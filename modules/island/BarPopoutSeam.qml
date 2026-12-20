@@ -106,6 +106,6 @@ Item {
             innerCorner: seam.p.corner; innerChamfer: seam.p.chamfered; innerInset: seam.p.barBevel
             gradTop: seam.p.edgeLine; gradBottom: seam.p.isBottom ? seam.panel.y : (seam.panel.y + seam.panel.height)
         }
-        BarPopoutChrome { popouts: seam.p; panel: seam.panel; showDots: false }
+        BarPopoutChrome { popouts: seam.p; panel: seam.panel; showDots: false; showInk: false }
     }
 }

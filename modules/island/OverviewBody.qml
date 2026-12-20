@@ -67,7 +67,7 @@ ColumnLayout {
 
     // Hypr.clients is demand-driven: hold the feed only while the bay is open, like WorkspaceOverview does.
     WindowFeedHold { when: root.active }
-    onActiveChanged: if (root.active) Hyprland.refreshMonitors()
+    onActiveChanged: if (root.active) Hyprland.refreshMonitors(); else leaveTimer.stop()
     Timer { id: refreshTimer; interval: 180; onTriggered: Hypr.refreshWindows() }
 
     function closePanel() {

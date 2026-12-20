@@ -9,18 +9,8 @@ Item {
     required property var host
     anchors.fill: parent
 
-    readonly property alias timePage: timePage
-    readonly property alias volumePage: volumePage
-    readonly property alias netPage: netPage
-    readonly property alias playerPage: playerPage
-    readonly property alias overviewPage: overviewPage
-    readonly property alias batteryPage: batteryPage
-    readonly property alias activityPage: activityPage
-    readonly property alias weatherPage: weatherPage
-
-    function pageFor(name) {
-        return ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage })[name] || null
-    }
+    readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage })
+    function pageFor(name) { return _pages[name] || null }   // built once: trackPointer calls this on every pointer move
 
     Loader {
         active: (ShellState.layout.activityPill || {}).enabled === true

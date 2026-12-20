@@ -355,8 +355,8 @@ ShellRoot {
     ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /Translate \{ y: root\.slideReveal \? \(root\.isBottom \? 1 : -1\) \* \(1 - root\.reveal\)/.test(stSrc) && !stSrc.includes("unrolled"))
     ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",
         stSrc.includes("FocusScope {\n                id: panel") && stSrc.includes('sequences: ["Tab"]') && stSrc.includes('sequences: ["Backtab", "Shift+Tab"]') && stSrc.includes("keyboardOpened ? focusables()[0]"))
-    ok("stage and IslandPopup share one popup fill (Theme.popupFill, Theme.fill fallback)",
-        [stSrc, ipSrc].every(s => s.includes('typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)')))
+    ok("stage and IslandPopup share one popup fill (Theme.barPopoutFill)",
+        [stSrc, ipSrc].every(s => s.includes("Theme.barPopoutFill(bar, ")))
     ok("SideRailBar does not mount BarPopoutStage (keeps standalone IslandPopup)", !srSrc.includes("BarPopoutStage") && !srSrc.includes("popoutStageH"))
 } finally {
     rmSync(tmpDir, { recursive: true, force: true })

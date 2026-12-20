@@ -97,7 +97,7 @@ ColumnLayout {
                     required property int index
                     spacing: 4
                     Layout.fillWidth: true
-                    Small { text: hourCol.index === 0 ? qsTr("NOW") : WeatherService.hour(hourCol.modelData.time); Layout.alignment: Qt.AlignHCenter }
+                    Small { text: (WeatherService.isSevere(hourCol.modelData.code) ? "[!] " : "") + (hourCol.index === 0 ? qsTr("NOW") : WeatherService.hour(hourCol.modelData.time)); color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.textSecondary; Layout.alignment: Qt.AlignHCenter }
                     WeatherGlyph {
                         name: WeatherService.kindIcon(hourCol.modelData.code, hourCol.modelData.day)
                         color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.text
@@ -131,8 +131,8 @@ ColumnLayout {
                     spacing: 8
                     Layout.fillWidth: true
                     BentoLabel {
-                        text: WeatherService.dayName(dayRow.modelData.date, dayRow.index)
-                        color: dayRow.index === 0 ? Theme.text : Theme.textSecondary
+                        text: (WeatherService.isSevere(dayRow.modelData.code) ? "[!] " : "") + WeatherService.dayName(dayRow.modelData.date, dayRow.index)
+                        color: WeatherService.isSevere(dayRow.modelData.code) ? Theme.warning : dayRow.index === 0 ? Theme.text : Theme.textSecondary
                         font.pixelSize: Theme.sizeSm
                         Layout.preferredWidth: 44
                     }

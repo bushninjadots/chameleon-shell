@@ -58,7 +58,18 @@ PopupWindow {
     property string pwTargetSsid: ""
     signal changed()
 
-    function close() { Ui.islandPopup = "" }
+    function close() { if (!pop.leaving) Ui.islandPopup = "" }
+    // exit: IslandPopupHost calls dismiss() and unloads when it is done; reopening mid-way calls undismiss()
+    property bool leaving: false
+    function dismiss(done) { pop.leaving = true; leaveAnim.done = done; leaveAnim.restart() }
+    function undismiss() { leaveAnim.stop(); pop.leaving = false; pop.contentItem.opacity = 1 }
+    NumberAnimation {
+        id: leaveAnim
+        property var done: null
+        target: pop.contentItem; property: "opacity"; to: 0
+        duration: Theme.animMs(140); easing.type: Easing.InCubic
+        onFinished: if (leaveAnim.done) leaveAnim.done()
+    }
     property bool keyboardOpened: false
 
     implicitWidth: panelW + margin * 2
@@ -77,7 +88,7 @@ PopupWindow {
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
-        active: pop.visible && !pop.keyboardOpened
+        active: pop.visible && !pop.keyboardOpened && !pop.leaving
         onCleared: pop.close()
     }
 
@@ -117,6 +128,9 @@ PopupWindow {
         textFloor: 0
         corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
         focus: true
+        enabled: !pop.leaving
+        Accessible.role: Accessible.Pane
+        Accessible.name: pop.title
         // Escape: close; a popup opened from the bar keyboard hands the keys back to its module (3un)
         Keys.onEscapePressed: { const back = pop.keyboardOpened ? pop.module : null; pop.close(); if (back) Ui.returnKeys(pop.bar, back) }
 

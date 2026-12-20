@@ -73,12 +73,13 @@ ColumnLayout {
             IslandButton {
                 id: toggleBtn
                 text: row.paused ? qsTr("RESUME") : qsTr("PAUSE")
+                label: (row.paused ? qsTr("Resume %1 timer") : qsTr("Pause %1 timer")).arg(row.modelData.label)
                 onActivated: { const kb = toggleBtn.keyFocused; TimeService.toggleTimer(row.modelData.id); if (kb) root.refocusAfter(row.modelData.id, row.index) }
             }
             IslandButton {
                 id: cancelBtn
                 text: "×"
-                label: qsTr("Cancel timer")
+                label: qsTr("Cancel %1 timer").arg(row.modelData.label)
                 onActivated: { const kb = cancelBtn.keyFocused; TimeService.removeTimer(row.modelData.id); if (kb) root.refocusAfter("", row.index) }
             }
         }

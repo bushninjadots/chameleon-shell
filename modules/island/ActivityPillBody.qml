@@ -39,12 +39,16 @@ Item {
     UsersDemand { service: MprisService; active: root.active && root.mode === "media" }
     UsersDemand { service: LyricsService; active: root.active && ActivityService.lyricsEnabled && MprisService.playing }
 
-    Connections {
-        target: ActivityService
-        function onHoldPausedChanged() {}
+    // setHoldPause takes a delta: hold once while this island is open and pinned, release on change and on destruction
+    QtObject {
+        id: holdDemand
+        readonly property bool want: root.active && Boolean(root.popouts && root.popouts.pinned)
+        property bool _held: false
+        function sync() { if (want !== _held) { _held = want; ActivityService.setHoldPause(want ? 1 : -1) } }
+        onWantChanged: sync()
+        Component.onCompleted: sync()
+        Component.onDestruction: { if (_held) ActivityService.setHoldPause(-1); _held = false }
     }
-
-    onActiveChanged: ActivityService.setHoldPause(active && popouts && popouts.pinned ? 1 : 0)
 
     ColumnLayout {
         id: col
@@ -56,11 +60,11 @@ Item {
             Layout.fillWidth: true; spacing: 3; visible: root.mode === "notify"
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal }
-                Text { text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                Text { Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.textSecondary }
+                Text { textFormat: Text.PlainText; text: (ActivityService.transientUrgency === "critical" ? "[!] " : "") + ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
-            Text { Layout.fillWidth: true; visible: text !== ""; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Text { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Item { Layout.fillWidth: true }
@@ -71,11 +75,11 @@ Item {
         // Media playback + transport
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: root.mode === "media"
-            Bar.EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing; color: Theme.signal }
+            Bar.EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing; color: Theme.nominal }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
-                Text { Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : (MprisService.title || ActivityService.transientTitle || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { Layout.fillWidth: true; text: MprisService.artist || ActivityService.transientBody || ""; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+                Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : (MprisService.title || ActivityService.transientTitle || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: MprisService.artist || ActivityService.transientBody || ""; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
             }
             IslandButton { text: MprisService.playing ? "||" : ">"; onActivated: MprisService.togglePlay() }
             IslandButton { text: ">>"; onActivated: MprisService.next() }
@@ -95,7 +99,7 @@ Item {
         // Herdr waiting alert
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: root.mode === "herdr"
-            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.text }
             ChamLabel {
                 Layout.fillWidth: true; font.pixelSize: Theme.sizeMd; font.weight: Font.Normal; elide: Text.ElideRight
                 text: ActivityService.topHerdrAgent?.summary || ActivityService.transientTitle || qsTr("Herdr agent needs input")
@@ -117,8 +121,8 @@ Item {
         // Recording status
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: root.mode === "recording"
-            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
-            Text { text: qsTr("RECORDING"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.nominal }
+            Text { text: qsTr("RECORDING"); color: Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { Layout.fillWidth: true; text: AL.fmtTime(ActivityService.recordingSec); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
             IslandButton { text: qsTr("Stop"); onActivated: CaptureService.recordToggle("screen") }
         }
@@ -126,8 +130,8 @@ Item {
         // Timer status
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: root.mode === "timer"
-            LineIcon { width: 13; height: 13; name: "clock"; color: Theme.signal }
-            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("Active timer"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            LineIcon { width: 13; height: 13; name: "clock"; color: Theme.textSecondary }
+            Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: ActivityService.transientTitle || qsTr("Active timer"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
             Text { text: ActivityService.activeTimerText || "0:00"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
         }
 
@@ -136,6 +140,7 @@ Item {
             Layout.fillWidth: true; spacing: 8
             visible: root.mode === "transfer" || root.mode === "volume" || root.mode === "charging" || root.mode === "workspace" || root.mode === "idle"
             Text {
+                textFormat: Text.PlainText
                 text: root.mode === "volume" ? (ActivityService.transientMuted ? "MUTE" : Math.round(ActivityService.transientValue * 100) + "%")
                     : root.mode === "charging" ? ("CHG " + Math.round(ActivityService.transientValue) + "%")
                     : root.mode === "workspace" ? ("WS " + AL.toRoman(ActivityService.transientWs))

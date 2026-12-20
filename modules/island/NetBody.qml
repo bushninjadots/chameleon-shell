@@ -95,8 +95,8 @@ ColumnLayout {
     }
     ConnLabel {
         visible: NetworkService.btBusyMac !== ""
-        text: NetworkService.btBusyMac !== "" ? qsTr("WAITING — CONFIRM ON THE DEVICE") : ""
-        color: Theme.signal
+        text: qsTr("WAITING — CONFIRM ON THE DEVICE")
+        color: Theme.textSecondary
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
         Layout.fillWidth: true

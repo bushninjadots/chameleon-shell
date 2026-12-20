@@ -67,4 +67,21 @@ Item {
 
     onWantModeChanged: Qt.callLater(sync)
     onEnabledHereChanged: Qt.callLater(sync)
+    // what blocked the last sync clearing must re-run it; the activity island closing itself does not (no reopen loop)
+    property string _lastCurrent: ""
+    Connections {
+        target: bridge.host
+        ignoreUnknownSignals: true
+        function onCurrentChanged() {
+            const was = bridge._lastCurrent
+            bridge._lastCurrent = bridge.host.current
+            if (bridge.host.current === "" && was !== "activity") Qt.callLater(bridge.sync)
+        }
+    }
+    Connections {
+        target: bridge.bar
+        ignoreUnknownSignals: true
+        function onBentoViewChanged() { if (bridge.bar.bentoView === "") Qt.callLater(bridge.sync) }
+        function onHerdrPinnedChanged() { if (!bridge.bar.herdrPinned) Qt.callLater(bridge.sync) }
+    }
 }

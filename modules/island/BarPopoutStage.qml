@@ -54,7 +54,6 @@ Item {
     property var pending: null
     property var queued: null
     property Item currentItem: null
-    property var currentHost: null
     property var lastPointer: null; property int _hostRev: 0
     readonly property Item page: pages.pageFor(shownName)
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
@@ -64,12 +63,6 @@ Item {
     readonly property var fillSpec: bar && bar.chassis && bar.chassis.fillMode !== "gradient" && bar.chassis.fillMode !== "none"
         ? ({ gradient: false, start: bar.chassis.fillColor, end: bar.chassis.fillColor }) : Theme.barPopoutFill(bar, barEdge, currentItem)
     readonly property var line: Theme.barPopoutStroke(bar, currentItem)
-    readonly property color panelFill: {
-        const mode = barFill === "none" ? "solid" : barFill
-        const op = Number(ShellState.barValue(bar ? bar.barId : "top", "opacity") ?? 0.92)
-        const _legacy = typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)
-        return panelSpec ? panelSpec.start : _legacy
-    }
     readonly property real panelW: panel.width
     readonly property var hostBounds: {
         const _ = (bar ? bar.width : 0) + root._hostRev
@@ -196,7 +189,6 @@ Item {
         notchCx = nf ? nf.cx : NaN
         notchW = nf ? Math.max(0, nf.flatX2 - nf.flatX1 - 2 * flare - 8) : 0
         currentItem = item; _hostRev++
-        currentHost = host
         shownName = name
         current = name
         instant = false
@@ -317,6 +309,8 @@ Item {
             FocusScope {
                 id: panel
                 focus: root.open && root.pinned
+                Accessible.role: Accessible.Pane
+                Accessible.name: root.page ? root.page.titleText : ""
                 width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
                 height: root.page ? root.page.implicitHeight : 0
                 x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line

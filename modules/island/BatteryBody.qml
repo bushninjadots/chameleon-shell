@@ -29,7 +29,7 @@ ColumnLayout {
     readonly property real energyWh: present ? Math.max(0, Number(device.energy) || 0) : 0
     readonly property real capacityWh: present ? Math.max(0, Number(device.energyCapacity) || 0) : 0
     readonly property real healthPct: healthDevice ? Math.max(0, Number(healthDevice.healthPercentage) || 0) : 0
-    readonly property color barTint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.signal
+    readonly property color barTint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.textSecondary
 
     readonly property string title: qsTr("BATTERY")
     readonly property string meta: !present ? qsTr("NO BATTERY")
@@ -77,7 +77,7 @@ ColumnLayout {
                 BentoLabel {
                     text: !root.present ? qsTr("No system battery detected")
                         : root.secsLeft > 60 ? (root.charging ? qsTr("%1 until full") : qsTr("%1 remaining")).arg(root.span(root.secsLeft))
-                        : root.onMains ? qsTr("Fully charged on AC")
+                        : root.onMains ? (root.percent >= 98 ? qsTr("Fully charged on AC") : qsTr("Plugged in · held at %1%").arg(root.percent))   // a charge limit (UPower: pending charge)
                         : UPowerDeviceState.toString(root.device.state)
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sizeSm
@@ -172,24 +172,26 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: 26
                 radius: 4
-                color: selected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.14)
-                     : (profAction.containsMouse || profBtn.activeFocus) ? Theme.elevated : Theme.surface
+                color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
+                     : (profAction.containsMouse || profAction.activeFocus) ? Theme.elevated : Theme.surface
                 border.width: 1
-                border.color: selected ? Theme.nominal : profBtn.activeFocus ? Theme.signal : Theme.hairline
+                border.color: selected || profAction.activeFocus ? Theme.signal : Theme.hairline
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                 BentoLabel {
                     anchors.centerIn: parent
                     text: BentoPowerService.label(profBtn.modelData)
-                    color: profBtn.selected ? Theme.nominal : Theme.text
+                    color: profBtn.selected ? Theme.signal : Theme.text
                     font.pixelSize: Theme.sizeSm
                 }
                 PanelAction {
                     id: profAction
                     anchors.fill: parent
                     label: BentoPowerService.label(profBtn.modelData)
-                    enabled: !BentoPowerService.busy && !profBtn.selected
+                    enabled: !BentoPowerService.busy   // the current one stays reachable so Tab and screen readers find it
                     hoverEnabled: true
-                    onActivated: BentoPowerService.select(profBtn.modelData)
+                    Accessible.checkable: true
+                    Accessible.checked: profBtn.selected
+                    onActivated: if (!profBtn.selected) BentoPowerService.select(profBtn.modelData)
                 }
             }
         }

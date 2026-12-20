@@ -34,6 +34,8 @@ Rectangle {
         enabled: root.enabled
         cursorShape: Qt.PointingHandCursor
         label: lbl.text
+        Accessible.checkable: root.selected || root.on
+        Accessible.checked: root.selected || root.on
         onActivated: root.activated()
     }
 }

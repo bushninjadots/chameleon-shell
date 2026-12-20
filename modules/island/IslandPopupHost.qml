@@ -72,8 +72,13 @@ Item {
     }
     onOpenChanged: {
         if (useStage) return
-        if (open) loader.setSource(host.popup, { module: host.module, keyboardOpened: host.keyboardOpened })
-        else loader.source = ""
+        const it = loader.item
+        if (open) {
+            if (it && it.leaving) { it.keyboardOpened = host.keyboardOpened; it.undismiss(); return }   // reopened while fading out
+            loader.setSource(host.popup, { module: host.module, keyboardOpened: host.keyboardOpened })
+        } else if (it && typeof it.dismiss === "function" && !Theme.reducedMotion) {
+            it.dismiss(() => { if (!host.open) loader.source = "" })   // fade out, then unload (matches the stage's animated close)
+        } else loader.source = ""
     }
     Loader {
         id: loader

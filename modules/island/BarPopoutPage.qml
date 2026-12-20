@@ -51,7 +51,7 @@ Item {
         }
     }
     Behavior on opacity {
-        enabled: page.here && !page.popouts.instant && !Theme.reducedMotion
+        enabled: page.popouts.open && !page.popouts.instant && !Theme.reducedMotion
         NumberAnimation {
             duration: Theme.animMs(145)
             easing.type: Easing.OutCubic

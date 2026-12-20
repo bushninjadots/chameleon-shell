@@ -11,6 +11,7 @@ Item {
     required property Item panel
     property bool showDots: true
     property bool showRim: true
+    property bool showInk: !showDots      // the seam's pass sets false: the stage's foreground pass owns the one ink layer
 
     readonly property var bar: popouts.bar
     readonly property var fl: popouts.flares
@@ -20,7 +21,7 @@ Item {
     readonly property real boxRight: Math.min(popouts.width, Math.ceil(panel.x + panel.width + padR) + 2)
     readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.edgeLine - popouts.clipReach)) - 2)
     readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.edgeLine + popouts.clipReach) : (panel.y + panel.height)) + 2)
-    readonly property var localSvg: M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.edgeLine - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
+    readonly property var localSvg: !(dotsActive || rimActive) ? ({ fill: "", stroke: "" }) : M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.edgeLine - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
     readonly property var dotCfg: bar && bar.dotSettings ? bar.dotSettings : ({})
     readonly property real bw: popouts.line.on ? Math.max(1.25, popouts.line.width) : 0
     readonly property point dotPt: bar && bar.dotPointer !== undefined ? bar.dotPointer : Qt.point(-1, -1)
@@ -70,7 +71,8 @@ Item {
         x: root.panelLX + 1; y: root.panelLY + 1
         width: Math.max(0, root.panel.width - 2); height: Math.max(0, root.panel.height - 2)
         clip: true
-        readonly property bool want: root.showDots && root.popouts.open
+        // kept until the close has finished, so the silk leaves with the panel's own fade/slide instead of before it
+        readonly property bool want: root.showDots && root.popouts.reveal > 0
         onWantChanged: want ? setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
         Component.onCompleted: if (want) setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false })
         onLoaded: {
@@ -80,7 +82,7 @@ Item {
             it.openEdge = Qt.binding(() => root.popouts.detached ? "" : root.popouts.isBottom ? "bottom" : "top")
             it.silkOpacity = Qt.binding(() => root.popouts.detached ? 0.14 : 0.28)
             it.useExternalPointer = true
-            it.shown = Qt.binding(() => root.popouts.open && root.popouts.reveal > 0.05)
+            it.shown = Qt.binding(() => root.popouts.reveal > 0.05)
             it.cornerRadius = Qt.binding(() => root.popouts.corner || 8)
             it.extMousePos = Qt.binding(() => root.peer && root.peer.inkLayer ? Qt.vector2d(root.peer.inkLayer.pointerPos.x - 1, root.peer.inkLayer.pointerPos.y - 1) : Qt.vector2d(-999, -999))
             it.extMouseStrength = Qt.binding(() => root.peer && root.peer.inkLayer ? root.peer.inkLayer.pointerStrength : 0)
@@ -99,7 +101,7 @@ Item {
     // foreground pass: the one pointer ink wake over the panel (layout.pointerInk)
     Loader {
         id: inkLoader
-        active: !root.showDots
+        active: root.showInk
         x: root.panelLX; y: root.panelLY
         width: root.panel.width; height: root.panel.height
         z: 55

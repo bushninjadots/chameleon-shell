@@ -45,8 +45,8 @@ ColumnLayout {
                 sourceSize: Qt.size(160, 160)
                 width: art.width; height: art.height
             }
-            Shape {
-                id: disc
+            Shape {   // the cut-corner frame stays still; only the disc inside it turns
+                id: frame
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
@@ -62,16 +62,28 @@ ColumnLayout {
                     PathLine { x: 0; y: art.height - art.c }
                     PathLine { x: 0; y: 0 }
                 }
+            }
+            Shape {   // no art: a hub and a groove arc, so the turn reads; it stops where it is when paused
+                id: disc
+                visible: !art.hasArt
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeWidth: 0
                     strokeColor: "transparent"
-                    fillColor: art.hasArt ? "transparent" : Theme.base
+                    fillColor: Theme.base
                     PathAngleArc { centerX: art.width / 2; centerY: art.height / 2; radiusX: art.width * 0.15; radiusY: art.width * 0.15; startAngle: 0; sweepAngle: 360 }
+                }
+                ShapePath {
+                    strokeWidth: 1.5
+                    strokeColor: Theme.hairline
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: art.width / 2; centerY: art.height / 2; radiusX: art.width * 0.3; radiusY: art.width * 0.3; startAngle: -20; sweepAngle: 70 }
                 }
                 RotationAnimator on rotation {
                     from: 0; to: 360; duration: Theme.animMs(8000) || 8000; loops: Animation.Infinite
                     running: !art.hasArt && root.playing && root.visible && !Theme.reducedMotion
-                    onRunningChanged: if (!running) disc.rotation = 0
                 }
             }
         }
@@ -131,11 +143,14 @@ ColumnLayout {
         }
     }
 
+    // a fixed 26 px row while a player is loaded: play/pause fades the bars instead of resizing the island
     Loader {
-        active: root.playing
+        active: root.loaded
         visible: active
         Layout.fillWidth: true
         Layout.preferredHeight: active ? 26 : 0
+        opacity: root.playing ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
         sourceComponent: SpectrumVis {
             implicitHeight: 26
             wanted: root.visible && root.panel.visible && root.playing

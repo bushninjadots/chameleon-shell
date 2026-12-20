@@ -78,6 +78,7 @@ ColumnLayout {
                     label: Qt.formatDate(cell.modelData.date, "d MMMM yyyy") + (TimeService.noteDays[cell.key] ? ", " + qsTr("has notes") : "")
                     onActivated: {
                         root.selected = cell.key
+                        root.fault = ""   // an old fault belongs to the day it was made on
                         if (!cell.modelData.inMonth) { root.year = cell.modelData.date.getFullYear(); root.month = cell.modelData.date.getMonth() }
                     }
                 }
@@ -138,7 +139,7 @@ ColumnLayout {
         root.month = d.getMonth()
     }
     function add() {
-        if (!noteField.text.trim()) return
+        if (!noteField.text.trim()) { if (timeField.text.trim()) root.fault = "[!] " + qsTr("Type the note first, then its time"); return }
         if (TimeService.addNote(root.selected, noteField.text, timeField.text.trim())) {
             noteField.clear(); timeField.clear(); root.fault = ""
         } else root.fault = "[!] " + qsTr("Reminder time must look like 14:30")
