@@ -202,16 +202,19 @@ Item {
 
             // Quick tool buttons using Chameleon LineIcons
             Repeater {
+                // a fixed model: the on-state is read per button, so toggling one does not rebuild the row and drop keyboard focus
                 model: [
-                    { id: "lens", icon: "region", label: "LENS", active: false },
-                    { id: "hud", icon: "gear", label: "HUD", active: bar.host.hudOpen },
-                    { id: "edit", icon: "panels", label: "EDIT", active: bar.host.editMode },
-                    { id: "fold", icon: "minus", label: "FOLD", active: bar.host.folded }
+                    { id: "lens", icon: "region", label: "LENS" },
+                    { id: "hud", icon: "gear", label: "HUD" },
+                    { id: "edit", icon: "panels", label: "EDIT" },
+                    { id: "fold", icon: "minus", label: "FOLD" }
                 ]
                 Rectangle {
                     id: toolBtn
                     required property var modelData
-                    readonly property bool on: modelData.active
+                    readonly property bool on: modelData.id === "hud" ? bar.host.hudOpen
+                        : modelData.id === "edit" ? bar.host.editMode
+                        : modelData.id === "fold" ? bar.host.folded : false
                     Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: bar.host.faultline ? 0 : 3
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
                     border.width: bar.host.faultline ? 0 : 1

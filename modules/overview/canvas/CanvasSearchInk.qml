@@ -128,7 +128,7 @@ Item {
         fieldCanvas.requestPaint()
     }
     function _spawnDiff(prev, next) {
-        if (!sampler.available || Theme.reducedMotion) return
+        if (!sampler.available || !root.liveMotion) return      // ink off / hidden / reduced motion: no pixel scan per keystroke
         const diff = IE.diffEdit(prev, next, root.editCursor), now = Date.now()
         const revert = diff.delta < 0 && diff.insertedEnd === diff.insertedStart
         if (diff.insertedEnd > diff.insertedStart && !revert) {
@@ -154,12 +154,24 @@ Item {
     onSelectedRowYChanged: fieldCanvas.requestPaint()
     on_TipYChanged: fieldCanvas.requestPaint()
     onActiveMatchChanged: { _resolveMatchIcon(); _remorph() }
+    // cached glyph/icon masks carry the theme's ink and accent colours: drop them when the theme changes
+    function _retheme() { _iconCache = ({}); _resolveMatchIcon(); _remorph() }
+    Connections {
+        target: Theme
+        function onTextChanged() { Qt.callLater(root._retheme) }
+        function onPrismPrimaryChanged() { Qt.callLater(root._retheme) }
+    }
     onVisibleChanged: if (visible) { _resolveMatchIcon(); _remorph() } else { _forming = []; _splash = []; _mouseStrength = 0 }
 
-    HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
+    // on the host bar, not this overlay: a HoverHandler stacked above the bar's controls starves their hover on Qt 6.12
+    HoverHandler {
+        id: ptrHover; parent: root.parent; enabled: root.liveMotion; blocking: false
+        onPointChanged: if (hovered) root._wake(600)
+        onHoveredChanged: root._wake(600)
+    }
 
     FrameAnimation {
-        running: root.liveMotion && (root._awake || ptrHover.hovered)
+        running: root.liveMotion && root._awake
         onTriggered: {
             root._time += Math.min(0.05, frameTime)
             if (ptrHover.hovered) {
@@ -168,7 +180,8 @@ Item {
                 root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.16)
             } else { root._mvx *= 0.7; root._mvy *= 0.7; root._mouseStrength = Math.max(0, root._mouseStrength - 0.08) }
             fieldCanvas.requestPaint()
-            if (ptrHover.hovered || root._mouseStrength > 0) root._wake(0)
+            // a still pointer lets the clock sleep; moving it (onPointChanged) wakes it again
+            if (!ptrHover.hovered && root._mouseStrength > 0) root._wake(0)
             else if (Date.now() > root._awakeUntil && !root._forming.length && !root._splash.length) root._awake = false
         }
     }

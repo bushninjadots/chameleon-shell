@@ -84,35 +84,40 @@ Item {
                 onSetLevel: v => BrightnessService.set(v)
             }
 
-            // Toggle pills
+            // Toggle pills: a fixed id list (an inline array of live values rebuilt every row on each toggle, which
+            // destroyed the keyboard-focused MouseArea); label/value/state are computed per id inside the delegate
             Repeater {
-                model: [
-                    { id: "dnd", label: qsTr("DO NOT DISTURB"), val: NotificationService.dnd ? qsTr("ON") : qsTr("OFF"), on: NotificationService.dnd },
-                    { id: "mic", label: qsTr("MICROPHONE"), val: AudioService.micMuted ? qsTr("MUTED") : qsTr("LIVE"), on: !AudioService.micMuted },
-                    { id: "edit", label: qsTr("EDIT & TILING"), val: hud.host.editMode ? qsTr("ACTIVE") : qsTr("CANVAS"), on: hud.host.editMode }
-                ]
+                model: ["dnd", "mic", "edit"]
                 Item {
                     id: tRow
-                    required property var modelData
+                    required property string modelData
+                    readonly property string pid: modelData
+                    readonly property bool active: pid === "dnd" ? NotificationService.dnd
+                        : pid === "mic" ? !AudioService.micMuted : hud.host.editMode
+                    readonly property string label: pid === "dnd" ? qsTr("DO NOT DISTURB")
+                        : pid === "mic" ? qsTr("MICROPHONE") : qsTr("EDIT & TILING")
+                    readonly property string val: pid === "dnd" ? (NotificationService.dnd ? qsTr("ON") : qsTr("OFF"))
+                        : pid === "mic" ? (AudioService.micMuted ? qsTr("MUTED") : qsTr("LIVE"))
+                        : (hud.host.editMode ? qsTr("ACTIVE") : qsTr("CANVAS"))
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
 
                     Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: Theme.hairline }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: tRow.modelData.label
+                        text: tRow.label
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.1
                         color: Theme.text
                     }
                     Rectangle {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         width: 78; height: 22
-                        color: tRow.modelData.on ? Theme.nominal : Theme.elevated
+                        color: tRow.active ? Theme.nominal : Theme.elevated
                         Text {
                             anchors.centerIn: parent
-                            text: tRow.modelData.val
+                            text: tRow.val
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
-                            color: tRow.modelData.on ? Theme.base : Theme.textSecondary
+                            color: tRow.active ? Theme.base : Theme.textSecondary
                         }
                     }
                     MouseArea {
@@ -123,13 +128,13 @@ Item {
                         Keys.onPressed: e => { if (hud.host.controlKey(tMa, e, () => tMa.act(), null)) e.accepted = true }
                         CanvasFocusRing {}
                         function act() {
-                            if (tRow.modelData.id === "dnd") NotificationService.setDnd(!NotificationService.dnd)
-                            else if (tRow.modelData.id === "mic") AudioService.toggleMicMute()
+                            if (tRow.pid === "dnd") NotificationService.setDnd(!NotificationService.dnd)
+                            else if (tRow.pid === "mic") AudioService.toggleMicMute()
                             else hud.host.toggleEdit()
                         }
                         Accessible.role: Accessible.CheckBox
-                        Accessible.name: tRow.modelData.label
-                        Accessible.checked: Boolean(tRow.modelData.on)
+                        Accessible.name: tRow.label
+                        Accessible.checked: tRow.active
                         Accessible.onPressAction: act()
                         Accessible.onToggleAction: act()
                         onClicked: act()
@@ -266,20 +271,19 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
 
+                // fixed ids: the playing state only changes the delegate's glyph, it never rebuilds the row
                 Repeater {
-                    model: [
-                        { id: "prev", glyph: "⏮" },
-                        { id: "toggle", glyph: MprisService.playing ? "⏸" : "▶" },
-                        { id: "next", glyph: "⏭" }
-                    ]
+                    model: ["prev", "toggle", "next"]
                     Rectangle {
                         id: mb
-                        required property var modelData
+                        required property string modelData
+                        readonly property string glyph: modelData === "prev" ? "⏮"
+                            : modelData === "toggle" ? (MprisService.playing ? "⏸" : "▶") : "⏭"
                         Layout.preferredWidth: 36; Layout.preferredHeight: 28
                         color: mbMa.containsMouse ? Theme.signal : Theme.elevated
                         Text {
                             anchors.centerIn: parent
-                            text: mb.modelData.glyph
+                            text: mb.glyph
                             font.pixelSize: Theme.sizeMd
                             color: mbMa.containsMouse ? Theme.base : Theme.text
                         }
@@ -292,12 +296,12 @@ Item {
                             Keys.onPressed: e => { if (hud.host.controlKey(mbMa, e, () => mbMa.act(), null)) e.accepted = true }
                             CanvasFocusRing {}
                             function act() {
-                                if (mb.modelData.id === "prev") MprisService.previous()
-                                else if (mb.modelData.id === "toggle") MprisService.togglePlay()
+                                if (mb.modelData === "prev") MprisService.previous()
+                                else if (mb.modelData === "toggle") MprisService.togglePlay()
                                 else MprisService.next()
                             }
                             Accessible.role: Accessible.Button
-                            Accessible.name: mb.modelData.id === "prev" ? qsTr("Previous track") : mb.modelData.id === "toggle" ? qsTr("Play or pause") : qsTr("Next track")
+                            Accessible.name: mb.modelData === "prev" ? qsTr("Previous track") : mb.modelData === "toggle" ? qsTr("Play or pause") : qsTr("Next track")
                             Accessible.onPressAction: act()
                             onClicked: act()
                         }
@@ -314,7 +318,7 @@ Item {
                         Rectangle {
                             id: hudBar
                             required property int index
-                            readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
+                            readonly property real amp: hud.visible && !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                                 ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
                             // fixed geometry, scaled from the base: a level change never re-lays-out the row
                             width: 3

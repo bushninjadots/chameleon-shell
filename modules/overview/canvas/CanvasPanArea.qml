@@ -34,6 +34,8 @@ MouseArea {
         lx = m.x; ly = m.y; lt = now
     }
     onReleased: {
+        // a pointer that stood still before release must not fling the camera
+        if (Date.now() - lt > 60) { panMa.ov.vX = 0; panMa.ov.vY = 0 }
         if (!moved) { panMa.ov.targetId = panMa.ov.activeId; panMa.ov.targetAddr = ""; panMa.ov.closeRequested() }
     }
     onWheel: w => {

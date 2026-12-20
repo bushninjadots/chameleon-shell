@@ -22,6 +22,8 @@ Item {
     readonly property var metrics: card.host.metrics
     readonly property var wins: OM.windowsOn(card.host.clients, card.wsId)
     readonly property int count: card.wins.length
+    // one label for the header and the screen reader: wsName re-filters its client list, so never call it twice
+    readonly property string wsLabel: OM.wsName(card.slot, card.wins)
     readonly property real pad: card.metrics.pad || 8
     readonly property real headH: 14
     readonly property real footH: 14
@@ -121,7 +123,7 @@ Item {
             Text {
                 width: parent.width - num.width - cnt.width - 12
                 anchors.baseline: num.baseline
-                text: OM.wsName(card.slot, card.host.clients).toUpperCase()
+                text: card.wsLabel.toUpperCase()
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Theme.textSecondary
@@ -202,7 +204,7 @@ Item {
     }
 
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Workspace %1, %2, %3").arg(card.wsId).arg(OM.wsName(card.slot, card.host.clients))
+    Accessible.name: qsTr("Workspace %1, %2, %3").arg(card.wsId).arg(card.wsLabel)
         .arg(card.count === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(card.count)) + (card.current ? qsTr(", current") : "")
     Accessible.onPressAction: card.host.pick(card.index)
 }

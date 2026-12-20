@@ -27,7 +27,7 @@ Item {
     // Compact Now Playing plate directly below SearchBar (auto-hides when nothing playing, search, edit, fold, or HUD)
     Item {
         id: mediaPlate
-        visible: chrome.ov.shown && chrome.ov.unfold > 0.01 && MprisService.hasPlayer && chrome.ov.editP < 0.95
+        visible: chrome.ov.shown && chrome.ov.unfold > 0.01 && MprisService.playing && chrome.ov.editP < 0.95
                  && chrome.ov.hudP < 0.95 && !chrome.ov.folded && !searchBar.resultsOpen
         opacity: chrome.ov.unfold * (Theme.reducedMotion ? chrome.ov.backdrop : 1) * Math.max(0, 1 - chrome.ov.editP) * Math.max(0, 1 - chrome.ov.hudP)
         anchors.horizontalCenter: parent.horizontalCenter
@@ -44,7 +44,7 @@ Item {
             Text { text: qsTr("NOW PLAYING"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.8; color: Theme.textSecondary }
             Text {
                 width: parent.width
-                text: MprisService.hasPlayer ? MprisService.title : qsTr("Nothing playing")
+                text: MprisService.title
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold
@@ -101,8 +101,6 @@ Item {
         CanvasSurface { anchors.fill: parent; bgAlpha: 0.92 }
         MouseArea { anchors.fill: parent; z: -1 }
         Rectangle { x: parent.width - 2; y: 0; width: 2; height: parent.height; color: Theme.hairline }
-
-        SystemClock { id: minClock; precision: SystemClock.Minutes; enabled: chrome.ov.shown && !chrome.ov.hudOpen && !chrome.ov.folded }
 
         RowLayout {
             anchors.fill: parent

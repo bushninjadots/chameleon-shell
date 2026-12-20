@@ -294,16 +294,17 @@ Item {
     }
 
     // Front living-ink pass (drag tethers, drop-slot/search/new morphs, closing edge ripple)
+    // half resolution, scaled 2x (see OverviewInkLayer's backCanvas): painted in full-size coordinates
     Canvas {
         id: frontInkCanvas
-        anchors.fill: parent
+        width: parent.width / 2; height: parent.height / 2; scale: 2; transformOrigin: Item.TopLeft
         z: 18
         visible: root.inkActive && inkLayer.hasFrontWork
         opacity: 1 - root.closeP
-        renderTarget: Canvas.FramebufferObject
+        renderTarget: Canvas.Image
         onPaint: {
             const ctx = getContext("2d")
-            if (ctx) inkLayer.paintFront(ctx, width, height)
+            if (ctx) { ctx.setTransform(0.5, 0, 0, 0.5, 0, 0); inkLayer.paintFront(ctx, width * 2, height * 2) }
         }
     }
 

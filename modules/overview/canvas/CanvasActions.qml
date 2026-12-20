@@ -58,7 +58,7 @@ QtObject {
             ov.folded = false
             if (ov.editMode) {
                 ov.editMode = false
-                ov.tX = 0; ov.tY = 0; ov.tZ = 1; ov.camMoving = false
+                ov.tX = 0; ov.tY = 0; ov.tZ = 1; ov.camMoving = false; ov.vX = 0; ov.vY = 0
                 if (Theme.reducedMotion || Theme.animMs(100) <= 0) {
                     ov.camX = 0; ov.camY = 0; ov.camZ = 1; ov.editP = 0; ov.spineIn = 1; ov.wsRailIn = 0
                 } else {

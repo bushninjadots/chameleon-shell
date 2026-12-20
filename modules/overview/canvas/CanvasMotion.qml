@@ -45,13 +45,13 @@ Item {
 
     SequentialAnimation {
         id: closeAnim
-        ParallelAnimation {
+        ParallelAnimation {   // exits accelerate (In curves); the open uses the Out curves
             NumberAnimation { target: motion.ov; property: "closeP"; to: 1; duration: Theme.animMs(135); easing.type: Easing.InOutQuad }
             NumberAnimation { target: motion.ov; property: "backdrop"; to: 0; duration: Theme.animMs(135); easing.type: Easing.InOutQuad }
-            NumberAnimation { target: motion.ov; property: "unfold"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "hudP"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "unfold"; to: 0; duration: Theme.animMs(110); easing.type: Easing.InCubic }
+            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.InCubic }
+            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.InCubic }
+            NumberAnimation { target: motion.ov; property: "hudP"; to: 0; duration: Theme.animMs(110); easing.type: Easing.InCubic }
         }
         ScriptAction { script: motion.finishClose() }
     }

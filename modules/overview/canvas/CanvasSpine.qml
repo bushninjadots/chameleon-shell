@@ -236,7 +236,7 @@ Item {
                     Rectangle {
                         id: specBar
                         required property int index
-                        readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
+                        readonly property real amp: spine.visible && !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                             ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
                         anchors.horizontalCenter: parent.horizontalCenter
                         // fixed width scaled about its centre: a level change never re-lays-out the column

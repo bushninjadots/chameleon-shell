@@ -23,7 +23,6 @@ Item {
     property var screenRect: ({ x: 0, y: 0, w: 1920, h: 1080 })
     property var reserved: [0, 0, 0, 0]
     property string wallpaper: ""
-    property bool leaveCloses: true             // the bar popout closes when the pointer leaves the bay + header
     signal goWorkspace(int id)
     signal focusWindow(string addr)
     signal moveWindow(string addr, int ws, string mode)   // mode: split | stack | float (the drop preview chosen)
@@ -31,7 +30,10 @@ Item {
     signal closeRequested()
 
     // layout
-    readonly property var slotList: (view.workspaces || []).map(w => ({ id: w.id, name: String(w.name || "") }))
+    // the host already passes [{ id, name }]: keep its array as-is, so the card repeaters (integer models below) reuse
+    // their delegates — and the live previews, hover and any window drag in progress — instead of rebuilding on every
+    // workspace / active change
+    readonly property var slotList: view.workspaces || []
     readonly property bool pins: view.style === "pins"
     readonly property var metrics: OM.cardMetrics(view.screenRect, view.style,
         view.pins && view.pinCols > 0 ? Math.floor((view.width - view.gap * (view.pinCols - 1)) / view.pinCols) : 188)
@@ -149,7 +151,6 @@ Item {
             })
         } else {
             view.cancelDrag()
-            leaveTimer.stop()
             view.runClock(0)
         }
     }
@@ -163,24 +164,6 @@ Item {
         view.focusCard = Math.max(0, OM.indexOfId(view.slotList, view.activeId))
         view.clock = view.clockEnd
         Qt.callLater(() => { view.forceActiveFocus(); view.ensureCard(view.focusCard) })
-    }
-
-    // ---- pointer-leave close (panel = bay + the page header above it), a short grace, never mid-drag ----
-    readonly property bool hoverInside: topHover.hovered || (view.pins ? pinHover.hovered : bodyHover.hovered)
-    onHoverInsideChanged: {
-        if (view.hoverInside) leaveTimer.stop()
-        else if (view.open && view.leaveCloses && !view.dragging) leaveTimer.restart()
-    }
-    onDraggingChanged: if (!view.dragging && view.open && view.leaveCloses && !view.hoverInside) leaveTimer.restart()
-    Timer {
-        id: leaveTimer
-        interval: 420
-        onTriggered: if (view.open && view.leaveCloses && !view.dragging && !view.hoverInside) view.closeRequested()
-    }
-    Item {                                   // header strip above the bay keeps the panel open while the pointer is on it
-        id: topHalo
-        x: 0; y: -52; width: view.width; height: 52
-        HoverHandler { id: topHover; blocking: false }
     }
 
     // ---- grabbing / drag & drop (card targets only) ----
@@ -233,7 +216,6 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         interactive: contentWidth > width + 1
-        HoverHandler { id: bodyHover; blocking: false }
 
         Row {
             id: row
@@ -242,10 +224,9 @@ Item {
             spacing: view.gap
             Repeater {
                 id: cardRep
-                model: view.pins ? [] : view.slotList
+                model: view.pins ? 0 : view.slotList.length
                 GridCard {
-                    required property var modelData
-                    slot: modelData
+                    slot: view.slotList[index]
                     host: view
                 }
             }
@@ -277,7 +258,6 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         interactive: contentHeight > height + 1
-        HoverHandler { id: pinHover; blocking: false }
 
         Grid {
             id: pinGrid
@@ -288,10 +268,9 @@ Item {
             columnSpacing: view.gap
             Repeater {
                 id: pinRep
-                model: view.pins ? view.slotList : []
+                model: view.pins ? view.slotList.length : 0
                 GridCard {
-                    required property var modelData
-                    slot: modelData
+                    slot: view.slotList[index]
                     host: view
                 }
             }

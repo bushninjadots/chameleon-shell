@@ -44,9 +44,7 @@ Scope {
     function focusWindow(addr) {
         if (!/^0x[0-9a-f]+$/i.test(addr)) return
         Ui.workspaceOverviewOpen = false
-        const sel = "address:" + addr
-        // focus the window's workspace then the window; move into Hypr.focusWindow() once that exists
-        Hyprland.dispatch(Hypr.lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
+        Hypr.focusWindow(addr)          // focuses the window's workspace, then the window
     }
     // no refresh timer after move/close: Hypr.qml re-queries on movewindowv2/closewindow and after a placement finishes
 
@@ -84,10 +82,8 @@ Scope {
         function onWorkspaceOverviewOpenChanged() {
             root._syncOpen()
             root._hold(Ui.workspaceOverviewOpen)
-            if (Ui.workspaceOverviewOpen) {
-                Hypr.refreshWindows()
-                Hyprland.refreshMonitors()
-            }
+            // the window list: _hold(true) above already fetched it (and raising Hypr.windowUsers does too)
+            if (Ui.workspaceOverviewOpen) Hyprland.refreshMonitors()
         }
     }
     Component.onCompleted: { _syncOpen(); _hold(Ui.workspaceOverviewOpen) }
@@ -115,14 +111,15 @@ Scope {
             live: win.visible
             workspaces: root.wsList
             takenIds: root.takenIds
-            clients: Hypr.clients || []
+            // closed: no window list, so Hyprland client events don't re-run every card's bindings in the background
+            clients: root.shownOpen || content.shown ? (Hypr.clients || []) : []
             activeId: root.activeId
             focusedAddress: Hypr.activeWindow && Hypr.activeWindow.address ? Hypr.activeWindow.address : ""
             screenRect: win.screen ? ({ x: win.screen.x, y: win.screen.y, w: win.screen.width, h: win.screen.height })
                                    : ({ x: 0, y: 0, w: win.width, h: win.height })
             reserved: root.reserved
             wallpaper: WallpaperService.current
-            outputName: win.screen ? win.screen.name : "DP-1"
+            outputName: win.screen ? win.screen.name : (Quickshell.screens[0] ? Quickshell.screens[0].name : "")
             appsList: DesktopEntries.applications.values || []
             onCloseRequested: Ui.workspaceOverviewOpen = false
             onGoWorkspace: id => { Hypr.focusWorkspace(id); Ui.workspaceOverviewOpen = false }

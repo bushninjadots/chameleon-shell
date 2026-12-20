@@ -18,6 +18,11 @@ Item {
     property string wallpaper: ""
     property bool fromBelow: false                // bar at the bottom: grows upwards
     readonly property int count: OM.windowsOn(peek.clients, peek.wsId).length
+    readonly property string wsLabel: OM.wsName({ id: peek.wsId, name: "" }, peek.clients)
+    // no suffix when there is nothing to count ("EMPTY · EMPTY" was the bug), and the counts are translatable
+    readonly property string countLabel: peek.count > 0
+        ? (peek.count === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(peek.count))
+        : (peek.wsLabel === "empty" ? "" : qsTr("empty"))
     property bool borderless: false
     property real chamfer: 8
     property real chamferBl: 3
@@ -102,8 +107,7 @@ Item {
                 }
                 Text {
                     anchors.baseline: n.baseline
-                    text: (OM.wsName({ id: peek.wsId, name: "" }, peek.clients) + " · "
-                           + (peek.count ? peek.count + (peek.count > 1 ? " windows" : " window") : "empty")).toUpperCase()
+                    text: (peek.wsLabel + (peek.countLabel ? " · " + peek.countLabel : "")).toUpperCase()
                     textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font.family: Theme.font

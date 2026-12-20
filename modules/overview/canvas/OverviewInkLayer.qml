@@ -47,6 +47,16 @@ Item {
     property var _tendrils: []
     property var _tethers: []
     property var _bgGrid: null
+    // the wallpaper grid's 32x18 colours as CSS strings, built once per wallpaper/theme (was one new string per particle per frame)
+    readonly property var _bgCss: {
+        const g = _bgGrid; if (!g || !g.length) return null
+        const out = []
+        for (let i = 0; i < 32 * 18; i++) out.push(OE.sampleBgGridColor(g, 32, 18, (i % 32) + 0.5, Math.floor(i / 32) + 0.5, 32, 18, _priCss, _inkRgb))
+        return out
+    }
+    // full tick rate only while something moves (a flight, a drag, opening/closing, the pointer); otherwise the ambient drift idles
+    property real _busyUntil: 0
+    function wake(ms) { _busyUntil = Math.max(_busyUntil, Date.now() + ms) }
     property string _pendingBgUrl: ""
     property real _closeRippleStart: 0
 
@@ -65,8 +75,10 @@ Item {
     function _particleColor(p) {
         if (p.color) return p.color
         if (p.role === "halo") return root._signalCss   // the active card's halo is the selection: one colour
-        if (root._bgGrid && (p.role === "ambient" || (p.a > 0.62 && p.role === "spine")))
-            return OE.sampleBgGridColor(root._bgGrid, 32, 18, p.x, p.y, root.width, root.height, root._priCss, root._inkRgb)
+        if (root._bgCss && (p.role === "ambient" || (p.a > 0.62 && p.role === "spine"))) {
+            const gx = OE.clamp(Math.floor((p.x / Math.max(1, root.width)) * 32), 0, 31), gy = OE.clamp(Math.floor((p.y / Math.max(1, root.height)) * 18), 0, 17)
+            return root._bgCss[gy * 32 + gx]
+        }
         const pal = root._palette
         return p.o < 0.38 ? root._signalCss : (p.o < 0.68 ? root._textCss : pal[Math.floor(p.a * pal.length) % pal.length])
     }
@@ -92,11 +104,13 @@ Item {
         if (!host.inkActive) return
         const r = host.cardScreenRect(focusWsId)
         if (!r) return
+        wake(600)
         const origin = fromSpine ? [root.width * 0.5, root.height * 0.5] : null
         OE.assignHaloTargets(_particles, r, Date.now(), fromSpine ? 420 : 300, origin, Theme.reducedMotion)
     }
     function _syncMorph(fromSpine) {
         if (!host.inkActive) return
+        wake(600)
         const now = Date.now()
         const origin = fromSpine ? [root.width * 0.5, root.height * 0.5] : null
         if (morphMode === "dropSlot") {
@@ -118,12 +132,23 @@ Item {
             ctx.lineWidth = cv.primary ? lineW * (cv.focus ? 1.2 : 1) : Math.max(0.7, lineW * 0.62)
             ctx.strokeStyle = cv.focus || cv.primary ? _rgba(Theme.signal, alpha) : _rgba(Theme.prismSecondary, alpha * 0.58)
             ctx.stroke()
-            if (cv.droplets) {
-                for (let d = 0; d < cv.droplets.length; d++) {
-                    ctx.beginPath(); ctx.arc(cv.droplets[d][0], cv.droplets[d][1], cv.primary ? 2.4 : 1.6, 0, Math.PI * 2)
-                    ctx.fillStyle = _rgba(Theme.signal, Math.min(1, alpha * 1.45)); ctx.fill()
-                }
+            if (cv.droplets && cv.droplets.length) {
+                const dr = cv.primary ? 2.4 : 1.6
+                ctx.fillStyle = _rgba(Theme.signal, Math.min(1, alpha * 1.45)); ctx.beginPath()
+                for (let d = 0; d < cv.droplets.length; d++) { ctx.moveTo(cv.droplets[d][0] + dr, cv.droplets[d][1]); ctx.arc(cv.droplets[d][0], cv.droplets[d][1], dr, 0, Math.PI * 2) }
+                ctx.fill()
             }
+        }
+    }
+    // Dots are drawn in batches: one path per (colour, alpha in 1/16 steps[, line width]) instead of ~12 context calls per
+    // particle. Overlapping dots of one batch fill once instead of stacking — visually the same at these alphas.
+    function _bucket(map, key, col, a, lw) { return map[key] || (map[key] = { col: col, a: a, lw: lw, pts: [] }) }
+    function _fillDots(ctx, map) {
+        for (const k in map) {
+            const b = map[k], q = b.pts
+            ctx.globalAlpha = b.a; ctx.fillStyle = b.col; ctx.beginPath()
+            for (let j = 0; j < q.length; j += 3) { ctx.moveTo(q[j] + q[j + 2], q[j + 1]); ctx.arc(q[j], q[j + 1], q[j + 2], 0, 6.283185307) }
+            ctx.fill()
         }
     }
     function paintFront(ctx, w, h) {
@@ -132,13 +157,15 @@ Item {
         const subtle = host.overviewInkMode === "subtle"
         if (dragMoving && _tethers.length) _paintCurveList(ctx, _tethers, subtle ? 1.1 : 1.5, subtle ? 0.42 : 0.72)
         if (morphMode !== "orbit") {
+            const dots = {}, mul = subtle ? 0.65 : 0.95
             for (let i = 0; i < _particles.length; i++) {
                 const p = _particles[i]
                 if (p.role !== "morph" || !isFinite(p.x) || !isFinite(p.y)) continue
-                ctx.globalAlpha = p.alpha * (subtle ? 0.65 : 0.95)
-                ctx.fillStyle = _particleColor(p)
-                ctx.beginPath(); ctx.arc(p.x + p.rx, p.y + p.ry, p.size, 0, Math.PI * 2); ctx.fill()
+                const a = Math.round(p.alpha * mul * 16) / 16; if (a <= 0) continue
+                const col = _particleColor(p)
+                _bucket(dots, col + a, col, a, 0).pts.push(p.x + p.rx, p.y + p.ry, p.size)
             }
+            _fillDots(ctx, dots)
             ctx.globalAlpha = 1
         }
         if (host.phase === "closing" && _closeRippleStart > 0) {
@@ -157,7 +184,7 @@ Item {
     Connections {
         target: host
         function onOverviewInkModeChanged() {
-            root._particles = OE.createParticles(host.overviewInkMode === "subtle" ? 230 : 460, 0x4F56494B)
+            // _particles is rebuilt by its own binding on overviewInkMode; only re-target it here
             Qt.callLater(() => { root._syncHalo(false); root._syncMorph(false) })
         }
         function onPhaseChanged() {
@@ -181,7 +208,12 @@ Item {
         function onCurrentChanged() { root._syncBgSampler() }
     }
 
-    HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
+    // on the canvas root, not this full-size overlay: a HoverHandler stacked above the chrome starves its hover on Qt 6.12
+    HoverHandler {
+        id: ptrHover; parent: root.parent; enabled: root.liveMotion; blocking: false
+        onPointChanged: if (hovered) root.wake(600)
+        onHoveredChanged: root.wake(600)
+    }
     Canvas {
         id: bgSampler; visible: false; width: 32; height: 18; renderTarget: Canvas.Image
         onAvailableChanged: if (available) root._syncBgSampler()
@@ -189,10 +221,12 @@ Item {
     }
 
     Timer {
+        id: inkTick
         interval: 32; repeat: true; running: root.liveMotion
+        onRunningChanged: if (running) root.wake(800)
         onTriggered: {
             const now = Date.now()
-            root.inkTime += 0.032
+            root.inkTime += inkTick.interval / 1000
             if (root.dragMoving) {
                 root._mvx = root._mx > -500 ? (root.host.dragX - root._mx) * 0.6 : 0
                 root._mvy = root._my > -500 ? (root.host.dragY - root._my) * 0.6 : 0
@@ -229,16 +263,23 @@ Item {
 
             backCanvas.requestPaint()
             if (root.frontCanvas && root.hasFrontWork) root.frontCanvas.requestPaint()
+            // idle: ~15 fps ambient drift, like the Silk backdrop's idle clock
+            const busy = root.dragMoving || root.host.phase !== "canvas" || now < root._busyUntil
+            inkTick.interval = busy ? 32 : 66
         }
     }
 
+    // Qt 6 ignores Canvas.FramebufferObject: a Canvas is a CPU image painted during polish on the GUI thread and uploaded
+    // whole. At half resolution (scaled 2x) the per-tick polish cost roughly halves (measured p95 14 -> 8 ms); the soft
+    // ink dots read the same.
     Canvas {
         id: backCanvas
-        anchors.fill: parent; visible: root.liveMotion; renderTarget: Canvas.FramebufferObject
+        width: parent.width / 2; height: parent.height / 2; scale: 2; transformOrigin: Item.TopLeft
+        visible: root.liveMotion; renderTarget: Canvas.Image
         opacity: OE.clamp((root.host.prog - 0.15) / 0.65, 0, 1) * (1 - OE.clamp(root.host.closeP / 0.65, 0, 1))
         onPaint: {
             const ctx = getContext("2d"); if (!ctx) return
-            ctx.clearRect(0, 0, width, height)
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, width, height); ctx.setTransform(0.5, 0, 0, 0.5, 0, 0)
             const subtle = root.host.overviewInkMode === "subtle", cardMul = subtle ? 0.58 : 1.0
             const haloSettle = root.host.phase === "opening" ? OE.clamp((root.host.prog - 0.55) / 0.45, 0, 1) : 1.0, hudDim = root.host.hudOpen ? 0.16 : 1.0, sp = root._spineSpan
             if (sp) {
@@ -251,6 +292,7 @@ Item {
                 }
             }
             if (root._tendrils.length) root._paintCurveList(ctx, root._tendrils, subtle ? 0.95 : 1.25, (subtle ? 0.24 : 0.44) * Math.max(0.15, root.host.prog) * (root.host.hudOpen ? 0.25 : 1.0))
+            const dots = {}, streaks = {}
             for (let i = 0; i < root._particles.length; i++) {
                 const p = root._particles[i]
                 if (p.role === "morph" && root.morphMode !== "orbit") continue
@@ -258,15 +300,24 @@ Item {
                 const roleMul = p.role === "spine" ? (cardMul * (root.host.hudOpen ? 0.92 : 1.0))
                               : p.role === "ambient" ? (cardMul * (root.host.hudOpen ? 0.5 : 1.0) * (p.fade || 1))
                               : (p.role === "morph" ? (cardMul * haloSettle * hudDim * 0.38) : (cardMul * haloSettle * hudDim))
-                if (roleMul <= 0.01) continue
+                const a = Math.round(p.alpha * roleMul * 16) / 16; if (a <= 0) continue
                 const col = root._particleColor(p), px = p.x + p.rx, py = p.y + p.ry
-                ctx.globalAlpha = p.alpha * roleMul; ctx.fillStyle = col; ctx.strokeStyle = col
                 if ((p.role === "spine" || p.role === "ambient") && isFinite(p.px) && isFinite(p.py)) {
-                    const sx = p.px + p.rx, sy = p.py + p.ry, slen = Math.hypot(px - sx, py - sy), cap = p.role === "spine" ? 18 : 12
-                    if (slen > 0.6 && slen <= cap) { ctx.lineWidth = Math.max(0.75, p.size * 0.70); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(px, py); ctx.stroke() }
+                    const sx = p.px + p.rx, sy = p.py + p.ry, ddx = px - sx, ddy = py - sy, sl2 = ddx * ddx + ddy * ddy, cap = p.role === "spine" ? 324 : 144
+                    if (sl2 > 0.36 && sl2 <= cap) {
+                        const lw = Math.max(0.75, Math.round(p.size * 1.4) / 2)
+                        root._bucket(streaks, col + a + "|" + lw, col, a, lw).pts.push(sx, sy, px, py)
+                    }
                 }
-                ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill()
+                root._bucket(dots, col + a, col, a, 0).pts.push(px, py, p.size)
             }
+            for (const k in streaks) {
+                const b = streaks[k], q = b.pts
+                ctx.globalAlpha = b.a; ctx.strokeStyle = b.col; ctx.lineWidth = b.lw; ctx.beginPath()
+                for (let j = 0; j < q.length; j += 4) { ctx.moveTo(q[j], q[j + 1]); ctx.lineTo(q[j + 2], q[j + 3]) }
+                ctx.stroke()
+            }
+            root._fillDots(ctx, dots)
             ctx.globalAlpha = 1
         }
     }

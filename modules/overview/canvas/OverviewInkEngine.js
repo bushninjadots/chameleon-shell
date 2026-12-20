@@ -62,23 +62,26 @@ function createParticles(count, seed) {
     return list
 }
 
-function rectPerimeterPoint(rect, u, jitter, t, pad) {
+// out: optional [x, y] to write into (the per-tick loop reuses one, so it allocates nothing per particle)
+function rectPerimeterPoint(rect, u, jitter, t, pad, out) {
+    const o = out || [0, 0]
     const p = (pad === undefined || pad === null) ? 5 : pad
     const x = (rect.x || 0) - p, y = (rect.y || 0) - p
     const w = Math.max(8, (rect.w || 40) + p * 2), h = Math.max(8, (rect.h || 40) + p * 2)
     let d = (((u % 1) + 1) % 1) * 2 * (w + h)
     const wave = Math.sin((t || 0) * 2.1 + u * Math.PI * 10) * 2.4 + Math.max(0, jitter || 0) * 2.6 + (jitter || 0) * 1.4
-    if (d < w) return [x + d, y - wave * 0.55]
+    if (d < w) { o[0] = x + d; o[1] = y - wave * 0.55; return o }
     d -= w
-    if (d < h) return [x + w + wave * 0.55, y + d]
+    if (d < h) { o[0] = x + w + wave * 0.55; o[1] = y + d; return o }
     d -= h
-    if (d < w) return [x + w - d, y + h + wave * 0.55]
+    if (d < w) { o[0] = x + w - d; o[1] = y + h + wave * 0.55; return o }
     d -= w
-    return [x - wave * 0.55, y + h - d]
+    o[0] = x - wave * 0.55; o[1] = y + h - d; return o
 }
 
-function spineFlowPoint(span, p, t, audioEnergy) {
-    if (!span) return [0, 0]
+function spineFlowPoint(span, p, t, audioEnergy, out) {
+    const o = out || [0, 0]
+    if (!span) { o[0] = 0; o[1] = 0; return o }
     const dx = (span.x1 || 0) - (span.x0 || 0), dy = (span.y1 || 0) - (span.y0 || 0)
     const len = Math.max(1, Math.hypot(dx, dy)), nx = -dy / len, ny = dx / len
     const dir = p.o < 0.55 ? 1 : -1, speed = 0.09 + p.s * 0.14
@@ -86,7 +89,15 @@ function spineFlowPoint(span, p, t, audioEnergy) {
     const envelope = Math.sin(prog * Math.PI)
     const weave = (Math.sin(prog * Math.PI * 6 + t * 2.4 + p.a * 6.283) * (4.5 + (audioEnergy || 0) * 5)
                  + p.lane * (3.5 + 4.0 * envelope)) * (0.25 + 0.75 * envelope)
-    return [(span.x0 || 0) + dx * prog + nx * weave, (span.y0 || 0) + dy * prog + ny * weave]
+    o[0] = (span.x0 || 0) + dx * prog + nx * weave; o[1] = (span.y0 || 0) + dy * prog + ny * weave
+    return o
+}
+
+let _plusKey = "", _plusPts = null; const _stepScratch = [0, 0]   // the "+" glyph only changes with its card's rect: cache the last one (asked every tick)
+function plusGlyphPointsCached(rect, count) {
+    const key = rect.x + "," + rect.y + "," + rect.w + "," + rect.h + "," + count
+    if (key !== _plusKey || !_plusPts) { _plusKey = key; _plusPts = plusGlyphPoints(rect, count) }
+    return _plusPts
 }
 
 function plusGlyphPoints(rect, count) {
@@ -189,10 +200,11 @@ function stepRepulsion(p, mx, my, mvx, mvy, active, radius, pushStrength) {
     }
 }
 
-function bezierPoint(cv, u) {
-    const m = 1 - u, m2 = m * m, u2 = u * u
-    return [m2 * m * cv.sx + 3 * m2 * u * cv.c1x + 3 * m * u2 * cv.c2x + u2 * u * cv.ex,
-            m2 * m * cv.sy + 3 * m2 * u * cv.c1y + 3 * m * u2 * cv.c2y + u2 * u * cv.ey]
+function bezierPoint(cv, u, out) {
+    const m = 1 - u, m2 = m * m, u2 = u * u, o = out || [0, 0]
+    o[0] = m2 * m * cv.sx + 3 * m2 * u * cv.c1x + 3 * m * u2 * cv.c2x + u2 * u * cv.ex
+    o[1] = m2 * m * cv.sy + 3 * m2 * u * cv.c1y + 3 * m * u2 * cv.c2y + u2 * u * cv.ey
+    return o
 }
 
 function stepParticles(particles, now, t, bounds, ptr, audioEnergy, reduced) {
@@ -204,7 +216,8 @@ function stepParticles(particles, now, t, bounds, ptr, audioEnergy, reduced) {
     const spineSpan = b.spineSpan || null, peelCurves = b.peelCurves || []
     let morphTotal = 0, morphIdx = 0
     if (morphMode === "plus" && plusRect) for (let k = 0; k < particles.length; k++) if (particles[k].role === "morph") morphTotal++
-    const plusPts = (morphMode === "plus" && plusRect && morphTotal > 0) ? plusGlyphPoints(plusRect, morphTotal) : null
+    const plusPts = (morphMode === "plus" && plusRect && morphTotal > 0) ? plusGlyphPointsCached(plusRect, morphTotal) : null
+    const scr = _stepScratch
 
     for (let i = 0; i < particles.length; i++) {
         const p = particles[i]
@@ -212,12 +225,13 @@ function stepParticles(particles, now, t, bounds, ptr, audioEnergy, reduced) {
         if (p.role === "spine") {
             let pt = null
             if (p.a > 0.82 && peelCurves.length > 0 && !b.snapping) {
-                pt = bezierPoint(peelCurves[i % peelCurves.length], ((p.u + t * (0.28 + p.s * 0.22)) % 1 + 1) % 1)
+                pt = bezierPoint(peelCurves[i % peelCurves.length], ((p.u + t * (0.28 + p.s * 0.22)) % 1 + 1) % 1, scr)
             } else if (spineSpan) {
-                pt = spineFlowPoint(spineSpan, p, t, energy)
+                pt = spineFlowPoint(spineSpan, p, t, energy, scr)
             }
             if (pt) {
-                if (!isFinite(p.x) || !isFinite(p.y) || Math.hypot(pt[0] - p.x, pt[1] - p.y) > 90) {
+                const jx = pt[0] - p.x, jy = pt[1] - p.y
+                if (!isFinite(p.x) || !isFinite(p.y) || jx * jx + jy * jy > 8100) {      // a jump of more than 90 px snaps
                     p.x = pt[0]; p.y = pt[1]; p.px = pt[0]; p.py = pt[1]
                 } else {
                     p.x += (pt[0] - p.x) * 0.45; p.y += (pt[1] - p.y) * 0.45
@@ -231,19 +245,20 @@ function stepParticles(particles, now, t, bounds, ptr, audioEnergy, reduced) {
             const ang = p.a * 6.283185 + (1 - e) * 0.40 * p.lane, rad = r0 + (r1 - r0) * e
             const tx = tgtX + Math.cos(ang) * rad * 1.18, ty = tgtY + Math.sin(ang) * rad * 0.86
             p.fade = clamp(Math.min(prog * 4.0, (1 - prog) * 3.5 + 0.25), 0, 1)
-            if (!isFinite(p.x) || !isFinite(p.y) || Math.hypot(tx - p.x, ty - p.y) > 95) { p.x = tx; p.y = ty; p.px = tx; p.py = ty }
+            const jx = tx - p.x, jy = ty - p.y
+            if (!isFinite(p.x) || !isFinite(p.y) || jx * jx + jy * jy > 9025) { p.x = tx; p.y = ty; p.px = tx; p.py = ty }   // > 95 px
             else { p.x += (tx - p.x) * 0.42; p.y += (ty - p.y) * 0.42 }
         } else {
             let tx = p.dx, ty = p.dy
             if (p.role === "halo" && haloRect && !b.snapping) {
-                const lp = rectPerimeterPoint(haloRect, p.u, p.j, t, 5 + energy * 2.5); tx = lp[0]; ty = lp[1]; p.dx = tx; p.dy = ty
+                const lp = rectPerimeterPoint(haloRect, p.u, p.j, t, 5 + energy * 2.5, scr); tx = lp[0]; ty = lp[1]; p.dx = tx; p.dy = ty
             } else if (p.role === "morph" && !b.snapping) {
                 if (morphMode === "dropSlot" && dropSlotRect) {
-                    const sl = rectPerimeterPoint(dropSlotRect, p.u, p.j * 0.4, t, 2); tx = sl[0]; ty = sl[1]; p.dx = tx; p.dy = ty
+                    const sl = rectPerimeterPoint(dropSlotRect, p.u, p.j * 0.4, t, 2, scr); tx = sl[0]; ty = sl[1]; p.dx = tx; p.dy = ty
                 } else if (plusPts) {
                     const pp = plusPts[morphIdx % plusPts.length]; tx = pp[0]; ty = pp[1]; p.dx = tx; p.dy = ty
                 } else if (morphMode === "orbit") {
-                    const orb = haloRect ? rectPerimeterPoint(haloRect, p.u + t * 0.02, p.j * 1.4, t, 12 + energy * 3)
+                    const orb = haloRect ? rectPerimeterPoint(haloRect, p.u + t * 0.02, p.j * 1.4, t, 12 + energy * 3, scr)
                         : [(b.cx || 640) + Math.cos(p.a * 6.283 + t * 0.3) * 86, (b.cy || 360) + Math.sin(p.a * 6.283 + t * 0.3) * 68]
                     tx = orb[0]; ty = orb[1]; p.dx = tx; p.dy = ty
                 }
