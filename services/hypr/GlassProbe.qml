@@ -16,7 +16,7 @@ Process {
     onWatchingChanged: if (!watching) { position = null; burst = 0 }
     property Timer sampler: Timer {
         running: probe.watching
-        interval: probe.moving ? 70 : 300
+        interval: probe.moving ? 80 : 650
         repeat: true
         onTriggered: if (!probe.running) probe.running = true
     }

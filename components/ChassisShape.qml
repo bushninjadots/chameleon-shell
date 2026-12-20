@@ -64,7 +64,7 @@ Shape {
     }
     LiquidReflection {
         id: reflection
-        enabled: root.fills && root.b.liquid && root.b.refractScreen != null
+        enabled: root.fills && root.b.liquid && root.b.effectiveScreen != null
         surface: root.b; origin: root.b.prismWindowOrigin
     }
     ShapePath {

@@ -64,7 +64,7 @@ Item {
     readonly property real dip: Math.max(0, Number(pop.bar ? pop.bar.notchDepth : 0) || 0)
     readonly property real winX: Math.round(pop.x0)
     readonly property real winY: Math.round(pop.host ? pop.hostT : 0) - bandLift
-    readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? { gradient: s.gradient, start: f(s.start), end: f(s.end) } : null }
+    readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? Object.assign({}, s, { start: f(s.start), end: f(s.end) }) : null }
     x: winX - hostOff.x; y: winY - hostOff.y
     width: pop.implicitWidth; height: seam.cutOpen ? (bandLift + 1) : (bandLift + Math.max(dip, 2)); clip: true; opacity: pop.revealAlpha
     Item {

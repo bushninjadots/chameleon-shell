@@ -148,6 +148,7 @@ Singleton {
         // Only assign complete snapshots, including the initial node list.
         readonly property var nodes: root.trackedNodes()
         onNodesChanged: nodeTracker.objects = nodeTracker.nodes || []
+        Component.onCompleted: nodeTracker.objects = nodeTracker.nodes || []
     }
 
     onSpectrumActiveChanged: {
