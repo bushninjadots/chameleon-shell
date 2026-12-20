@@ -13,18 +13,32 @@ function dateKey(d) {
 
 function _addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x }
 
+// the grid's dates only change at midnight: cache them per (end day, weeks) so the per-minute merges don't rebuild
+// 140 Date objects and date strings each time (QV4 pays ~5 ms for that). Cells are copied out, never shared.
+var _gridCache = { key: "", dates: null }
+function _gridDates(numWeeks, end) {
+    const weeks = Math.max(1, numWeeks | 0)
+    const key = dateKey(end) + "|" + weeks
+    if (_gridCache.key === key) return _gridCache.dates
+    const today = dateKey(end)
+    const start = _addDays(end, -end.getDay() - (weeks - 1) * 7)
+    const dates = []
+    for (let i = 0; i < weeks * 7; i++) { const k = dateKey(_addDays(start, i)); dates.push({ date: k, future: k > today }) }
+    _gridCache = { key: key, dates: dates }
+    return dates
+}
+
 // numWeeks*7 cells, column 0 starting on a Sunday, ending on the Saturday of endDate's week:
 // [{date, value, future}] with value = Number(dayMap[date]) || 0 (an object's .count is read too)
 function buildGrid(dayMap, numWeeks, endDate) {
     const end = _isDate(endDate) ? endDate : new Date()
-    const today = dateKey(end)
-    const start = _addDays(end, -end.getDay() - (Math.max(1, numWeeks | 0) - 1) * 7)
+    const dates = _gridDates(numWeeks, end)
     const out = []
-    for (let i = 0; i < Math.max(1, numWeeks | 0) * 7; i++) {
-        const key = dateKey(_addDays(start, i))
+    for (let i = 0; i < dates.length; i++) {
+        const key = dates[i].date
         const raw = dayMap ? dayMap[key] : 0
         const value = Number(raw !== null && typeof raw === "object" ? raw.count : raw) || 0
-        out.push({ date: key, value: value, future: key > today })
+        out.push({ date: key, value: value, future: dates[i].future })
     }
     return out
 }

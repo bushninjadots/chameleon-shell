@@ -37,6 +37,7 @@ Singleton {
     // ext-idle-notify needs a Wayland compositor: without one (offscreen QA, CI) there is no idle signal, never a warning
     LazyLoader { id: idleLoader; active: Boolean(Quickshell.env("WAYLAND_DISPLAY")); IdleMonitor { timeout: 300; respectInhibitors: false } }
 
+    // ActivityHeatmapMath caches the grid dates per day (2026-12-20)
     readonly property var days: (_rev, AM.mergeSystemDays(_days, _seed, GitActivityService.localGitDays, 20, "all"))
     readonly property var codingDays: (_rev, AM.mergeSystemDays(_days, ({}), GitActivityService.localGitDays, 20, "coding"))
     readonly property var _todayRec: (_rev, _days[_today.date] || ({ activeMin: 0, codingMin: 0 }))

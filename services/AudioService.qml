@@ -121,6 +121,7 @@ Singleton {
         node.audio.muted = !node.audio.muted
     }
 
+    property string _lastRaw: ""   // last cava line parsed (onRead skips repeats)
     function _clearSpectrum() {
         if (root.spectrum && root.spectrum.length === root.spectrumBins
                 && !root.spectrum.some(v => v !== 0)) return
@@ -158,6 +159,10 @@ Singleton {
                 const raw = line.trim()
                 if (!raw) return
                 root.cavaRetries = 0
+                // the same frame again (silence sends "0;0;…" 30 times a second): nothing to parse, nothing to allocate.
+                // Parsing it anyway made ~40 KB/s of garbage while idle, and the GC pauses that came with it.
+                if (raw === root._lastRaw) return
+                root._lastRaw = raw
                 const parts = raw.split(";")
                 const bins = new Array(root.spectrumBins)
                 let any = false
@@ -174,6 +179,7 @@ Singleton {
         }
         // crash or missing binary while wanted → clear stale frames + backoff retry (3s, 6s, 12s…, cap 5); intentional stops clear spectrumActive first
         onRunningChanged: {
+            root._lastRaw = ""   // a new cava run parses its first frame whatever it is
             if (running) return
             root._clearSpectrum()
             if (root.spectrumActive && root.cavaRetries < 5) cavaRetry.start()

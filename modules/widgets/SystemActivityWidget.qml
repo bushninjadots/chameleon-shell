@@ -35,7 +35,8 @@ Item {
         }
         return m
     }
-    readonly property int currentHour: (new Date()).getHours()
+    // re-read whenever the hours update (each active minute), not once at start: the highlight used to stay on the start hour
+    readonly property int currentHour: (hoursList, (new Date()).getHours())
     property int hoveredIdx: -1
     onStyleChanged: hoveredIdx = -1
     readonly property bool plotted: ["contours", "radial", "landscape"].includes(style)
@@ -127,12 +128,14 @@ Item {
                 rowSpacing: stage.gap
                 columnSpacing: stage.gap
 
+                // a count, not the array: cellDays is a new array every active minute, and as a model it destroyed and
+                // rebuilt all 140 cells (and their HoverHandlers) each time. Cells stay; only their values rebind.
                 Repeater {
-                    model: root.plotted || !root.hasActivity || root.style === "rhythm" ? [] : root.cellDays
+                    model: root.plotted || !root.hasActivity || root.style === "rhythm" ? 0 : root.cellDays.length
                     delegate: WidgetLevelCell {
                         id: sysCell
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: root.cellDays[sysCell.index]
                         width: stage.cellSize; height: stage.cellSize
                         visualCtx: root.widgetVisual
                         level: Number(sysCell.modelData?.level || 0)

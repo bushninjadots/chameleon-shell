@@ -221,7 +221,8 @@ Item {
             prism.kick()
         }
     }
-    // double-click toggles Focus (Do Not Disturb; the bar folds into this island while it is on)
+    // double-click toggles Focus (Do Not Disturb; the bar folds into this island while it is on). Only on the island's
+    // own ends and gaps: a module's MouseArea takes the press, so double-clicking a module stays that module's (tested)
     TapHandler {
         acceptedButtons: Qt.LeftButton
         enabled: !Ui.editMode && !prism.wing

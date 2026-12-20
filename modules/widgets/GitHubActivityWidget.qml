@@ -144,12 +144,13 @@ Item {
                 rowSpacing: stage.gap
                 columnSpacing: stage.gap
 
+                // a count, not the array: a new cellDays array as a model rebuilt every cell (SystemActivityWidget too)
                 Repeater {
-                    model: root.plotted ? [] : root.cellDays
+                    model: root.plotted ? 0 : root.cellDays.length
                     delegate: WidgetLevelCell {
                         id: dayCell
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: root.cellDays[dayCell.index]
                         width: stage.cellSize; height: stage.cellSize
                         visualCtx: root.widgetVisual
                         level: Number(dayCell.modelData?.level || 0)
