@@ -56,9 +56,10 @@ ColumnLayout {
         CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
     }
 
-    RowLayout {
+    GridLayout {                             // 7 tabs: one row when there is room, two when the panel is narrow
         Layout.fillWidth: true
-        spacing: 3
+        columns: compactNav.width < 560 ? 4 : compactNav.panel.allTabs.length
+        rowSpacing: 3; columnSpacing: 3
         Repeater {
             model: compactNav.panel.allTabs
             CustomizerChoice {

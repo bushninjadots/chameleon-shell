@@ -46,11 +46,13 @@ try {
 import Quickshell
 import qs.components
 import qs.services
+import qs.services.hypr as Bridge
 import qs.modules.bento as Bento
 import qs.modules.bento.cards as BentoCards
 
 ShellRoot {
     id: root
+    Bridge.GlassProbe { id: probe; active: false; client: ({ address: "mock", floating: true }) }
     FloatingWindow {
         id: win
         visible: true
@@ -98,6 +100,21 @@ ShellRoot {
         WallpaperService.current = "${pngPath}"
         if (Light.users !== 2) fail("expected Light.users === 2 for PrismRim + DropletBevel, got " + Light.users)
 
+        box.optics = "liquid"
+        box.borderMode = "none"
+        if (!box.liquid || box.edged || Light.users !== 0) fail("borderless lens retained a rim or bevel")
+        probe.active = true
+        probe.accept(JSON.stringify({ address: "mock", at: [10, 20], size: [80, 60] }))
+        if (!probe.position || probe.position.x !== 50 || probe.position.y !== 50) fail("incorrect glass origin")
+        probe.accept(JSON.stringify({ address: "mock", at: [90, 30], size: [80, 60] }))
+        if (!probe.moving || probe.position.x !== 130 || probe.position.y !== 60) fail("drag did not move reflection")
+        probe.active = false
+        if (probe.position || probe.moving) fail("glass probe did not release")
+        if (Light.lenses < 1) fail("borderless lens lost window tracking")
+        box.borderMode = "hairline"; box.borderSize = 0
+        if (box.edged || Light.users !== 0) fail("zero-width border retained a rim or bevel")
+        box.borderSize = 1
+        if (!box.edged || Light.users !== 2) fail("restoring the border did not restore the prism")
         // Check chamfer mode + pill clamp + LiquidSpan forward/backward direction
         box.chamfer = 12; box.radius = 0
         span.from = 200; span.to = 240
@@ -117,6 +134,7 @@ ShellRoot {
 
         // ReducedMotion check
         ShellState.set("theme", "reducedMotion", true)
+        if (Light.lenses !== 0) fail("reduced motion retained tracking")
         if (!Theme.reducedMotion) fail("Theme.reducedMotion failed")
         ShellState.set("theme", "reducedMotion", false)
 

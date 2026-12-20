@@ -31,7 +31,7 @@ Singleton {
     property bool settingsAdvanced: false   // reveal raw Hyprland / niche geometry
     property bool settingsTipsSeen: false   // first-run tips dismissed
     property string settingsFocusModule: ""     // a module key the BAR tab opens expanded (right-click on pinned apps)
-    property string settingsTab: "home"         // home | bar | look | windows (old names still map: modules, geometry, theme, hud, frames, hypr)
+    property string settingsTab: "home"         // a tab id or "tab/section" (modules/customizer/SettingsNav.js; old names and bare section names map too)
     property bool editMode: false
     property int notchTickerNotifUsers: 0
     readonly property bool notchOwnsNotifications: notchTickerNotifUsers > 0

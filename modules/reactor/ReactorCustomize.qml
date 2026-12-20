@@ -5,7 +5,7 @@ import qs.services
 import qs.modules.customizer
 import "ReactorGeom.js" as G
 
-// ReactorCustomize — the shelf's CUSTOMIZE page, opened by the ⚙ beside the dial: the same keys as SYS.CFG › Style
+// ReactorCustomize — the shelf's CUSTOMIZE page, opened by the ⚙ beside the dial: the same keys as SYS.CFG › PANELS › MUSIC
 // (Music dial & skin, Music bar), right where they act. Left: the bar's blocks, on/off and their order (the first sits
 // by the dial). Right: length (fit / fixed), the dial (Monolith / HUD / record), how it opens, the visualiser style and the corner. Every
 // change applies live; "ALL SETTINGS" opens SYS.CFG searched to the music cards.
@@ -121,7 +121,7 @@ RowLayout {
             Chip {
                 text: qsTr("ALL SETTINGS ↗")
                 hint: qsTr("Open SYS.CFG at the music dial cards")
-                onPicked: { Ui.settingsTab = "look"; Ui.settingsQuery = "music"; Ui.settingsOpen = true }
+                onPicked: { Ui.settingsTab = "panels/music"; Ui.settingsQuery = "music"; Ui.settingsOpen = true }
             }
         }
     }

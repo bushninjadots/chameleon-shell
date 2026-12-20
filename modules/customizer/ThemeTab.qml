@@ -4,11 +4,11 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// ThemeTab — STYLE › COLOUR: palette, readability and colour fine-tuning. Motion lives in STYLE › MOTION.
+// ThemeTab — THEME › COLOURS: palette, readability and colour fine-tuning. Motion lives in THEME › MOTION.
 ColumnLayout {
     id: tab
     required property var ctx
-    readonly property string settingsTab: "theme"
+    readonly property string settingsTab: "look"
     readonly property bool locked: ShellState.theme.lockPalette === true
     // Wallpaper colours on/off. A themed look (Neon Noir, Faultline) locks its own palette; choosing a source here is
     // an explicit choice, so it also lifts that lock (your own colours come back as the static fallback), otherwise
@@ -75,9 +75,9 @@ ColumnLayout {
             color: Theme.warning; font.pixelSize: Theme.sizeRead
             text: qsTr("[!] No wallpaper colours loaded — showing the fixed palette")
         }
-        CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: qsTr("Wallpaper colour style"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: qsTr("Wallpaper extraction"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerFlowPicker {
-            label: qsTr("Wallpaper colour style")
+            label: qsTr("Wallpaper extraction")
             visible: ShellState.theme.source === "matugen"
             options: [ { v: "auto", t: "AUTO" }, { v: "scheme-fidelity", t: "MATCH" }, { v: "scheme-tonal-spot", t: "SOFT" },
                        { v: "scheme-expressive", t: "BOLD" }, { v: "scheme-monochrome", t: "MONO" },
@@ -114,10 +114,12 @@ ColumnLayout {
         }
     }
 
+    ColorStyleCard { visible: Theme.fromMatugen && Theme.okPalette && !tab.locked }
+
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
     CustomizerCard {
         title: qsTr("Borders & outlines")
-        description: qsTr("The colour of every outline. WALLPAPER follows your wallpaper; GREY is a neutral line. Border style and size stay in STYLE › SHAPE, window border size in WINDOWS.")
+        description: qsTr("The colour of every outline. WALLPAPER follows your wallpaper; GREY is a neutral line. Border style and size are in THEME › SHAPE, window border size in WINDOWS › LOOK.")
         CustomizerLabel { text: qsTr("BARS & PANELS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Bar and panel border colour")

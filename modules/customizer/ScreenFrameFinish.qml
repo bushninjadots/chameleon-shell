@@ -84,6 +84,7 @@ ColumnLayout {
         }
     }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Border colour source")
         enabled: root.borderOn
         options: [{ v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },

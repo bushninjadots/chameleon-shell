@@ -6,7 +6,7 @@ import qs.components
 import "../bar/BarGeometry.js" as BarGeometry
 import "../bar/ModuleCatalog.js" as Catalog
 
-// NotchesCard — BAR › APPEARANCE: the classic top bar's notch bays (count, position, size, the modules inside).
+// NotchesCard — BAR › NOTCH & PILL: the classic top bar's notch bays (count, position, size, the modules inside).
 CustomizerCard {
     id: tab
     required property var ctx
@@ -14,9 +14,8 @@ CustomizerCard {
     readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
     readonly property bool drawsBays: bezelMode !== "tabs" && topMetrics.single && topMetrics.shape === "notch"
     // classic bar only: a themed bar style has no notch bays
-    visible: (ShellState.layout.barStyle || "classic") === "classic" && tab.topMetrics.shape === "notch" && Ui.settingsAdvanced
+    visible: (ShellState.layout.barStyle || "classic") === "classic" && tab.topMetrics.shape === "notch"
     title: "Notches"
-    advanced: true
     description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
     badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " BAYS" : ""
     RowLayout {

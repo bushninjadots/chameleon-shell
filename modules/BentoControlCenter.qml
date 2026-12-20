@@ -64,13 +64,11 @@ PopupWindow {
     }
     readonly property real x0: pop.dx1 - pop.margin; readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
     readonly property var outline: pop.morph ? Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad - pop.strokeHalf, d: slab.height + pop.strokeHalf, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
-    readonly property var fillSpec: pop.bar.chassis && pop.bar.chassis.fillMode !== "gradient" && pop.bar.chassis.fillMode !== "none"
-        ? ({ gradient: false, start: pop.bar.chassis.fillColor, end: pop.bar.chassis.fillColor })
-        : Theme.barPopoutFill(pop.bar, pop.host ? pop.hostT : 36, pop.bar.bentoOpener || pop.host)
+    readonly property var fillSpec: Theme.barPopoutFill(pop.bar, pop.host ? pop.hostT : 36, pop.bar.bentoOpener || pop.host)
     // measured: this popup surface composites with alpha ≈ sqrt(a) (0.80 → 0.905, 0.95 → 0.975) while the bar's layer
     // surface blends as written, so the slab read darker than the bar it grows out of. Its own fill is drawn at a² so
     // the two meet at the same tone (BentoSeam, in the bar window, keeps the plain spec).
-    readonly property var windowFillSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, c.a * c.a); return s ? { gradient: s.gradient, start: f(s.start), end: f(s.end) } : null }
+    readonly property var windowFillSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, c.a * c.a); return s ? Object.assign({}, s, { start: f(s.start), end: f(s.end) }) : null }
     readonly property var line: Theme.barPopoutStroke(pop.bar, pop.bar.bentoOpener || pop.host)
     readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays,
         pop.view === "agenda" ? "calendar" : pop.view === "power" ? "telemetry" : pop.view === "media" ? "media" : "controls")

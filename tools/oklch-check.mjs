@@ -22,6 +22,15 @@ for (const h of ["#2A1412", "#101830", "#202008"]) {
   ok(lad[0].l < lad[1].l && lad[1].l < lad[2].l, "ladder rises " + h)
 }
 
+for (const light of [false, true]) {
+  for (const contrast of [-1, -0.5, 0, 0.18, 0.5, 1]) {
+    const ramp = K.ladder(hex("#101114"), light, { contrast }).map(c => K.toOklch(c).l)
+    const [a, b, c] = ramp
+    ok(a < b && b < c && Math.abs((b - a) - (c - b)) < 0.012,
+       "distinct surface steps at contrast " + contrast + " light=" + light)
+  }
+}
+
 // Match / Image use the original seed even when the palette has no prism tokens.
 const seeded = seed => K.accents({ signal: hex("#ff8575"), seed: hex(seed),
   adjustments: { saturation: 0.55, contrast: 0.18 } }, false)

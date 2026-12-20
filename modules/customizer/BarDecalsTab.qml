@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import "../bar/BarGeometry.js" as BarGeometry
 import "../bar/ModuleCatalog.js" as Catalog
+import "SettingsNav.js" as Nav
 
 ColumnLayout {
     id: barTab
@@ -20,6 +21,25 @@ ColumnLayout {
         function onSettingsFocusModuleChanged() { if (Ui.settingsFocusModule) barTab.expandedModKey = Ui.settingsFocusModule }
     }
     property string motionBarId: "top"
+    // the bar the motion cards (Auto-hide, Notch motion, Notch text) edit, and whether it can morph a notch
+    readonly property bool motionHasNotches: {
+        const b = barTab.motionBar(), isBot = barTab.motionBarId === "bottom"
+        return isBot ? (b.mode === "notched") : (b.shape === "notch" || b.attach === "center-flush")
+    }
+    readonly property bool motionCanMorph: {
+        const bar = barTab.motionBar(), id = barTab.motionBarId
+        const metrics = BarGeometry.metrics(bar, id === "bottom", {}, ShellState.barInFrame(id))
+        return metrics.active && !metrics.ruler && ShellState.frameModeOf(id) !== "tabs"
+            && (metrics.shape === "notch" || metrics.attach === "center-flush"
+                || ["left", "center", "right"].some(section => (bar[section] || []).some(key =>
+                    (ShellState.layout.moduleOverrides?.[id + "." + section + "." + key] || {}).attach === "notch")))
+    }
+    function selectMotionBar(id) {
+        if (barTab.motionBarId === id) return
+        Ui.previewBarReveal = false
+        Ui.previewNotch = false
+        barTab.motionBarId = id
+    }
 
     readonly property var allModKeys: Catalog.keys()
     function modLabel(k) {
@@ -42,7 +62,7 @@ ColumnLayout {
         if (i >= 0) cur.splice(i, 1); else cur.push(ev)
         ShellState.setModule(mk, "peekOnEvents", cur)
     }
-    // BAR › SURFACE decides which cards apply: the classic-bar cards edit a bar that a themed style hides
+    // Bar style (BAR › LAYOUT) decides which cards apply: the classic-bar cards edit a bar that a themed style hides
     readonly property bool classicBar: (ShellState.layout.barStyle || "classic") === "classic"
     readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
     readonly property var bottomMetrics: BarGeometry.metrics(bottomConfig, true, {}, ShellState.barInFrame("bottom"))
@@ -121,122 +141,46 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    // BAR = APPEARANCE · MODULES · PRISM · CLOCK, one section at a time; a themed style only has APPEARANCE and CLOCK
+    // BAR = LAYOUT · MODULES · NOTCH & PILL · AUTO-HIDE · VISUALISER · CLOCK (SettingsNav); a themed style keeps LAYOUT and CLOCK
     SectionChips {
         id: chips
         ctx: barTab.ctx
         tabId: "bar"
-        options: barTab.classicBar
-            ? [ { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "prism", t: "PRISM" }, { v: "clock", t: "CLOCK" } ]
-            : [ { v: "appearance", t: "APPEARANCE" }, { v: "clock", t: "CLOCK" } ]
+        options: Nav.sectionsFor("bar", barTab.classicBar)
     }
 
     SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "appearance"; chips: chips
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "layout"; chips: chips
         BarSurfaceCard { ctx: barTab.ctx }
-        CustomizerCard {
-            visible: barTab.classicBar
-            title: "Top bar"
-            description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
-            badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
-            CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerFlowPicker {
-                label: qsTr("Bar shape")
-                options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL ONLY" } ]
-                current: barTab.topMetrics.shape
-                onChose: v => {
-                    if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
-                        barTab.ctx.setBar("notches", [Object.assign({ edge: "bottom" }, Catalog.newNotch)])
-                    barTab.ctx.setBar("shape", v)
-                }
-                // the notch shape also seeds a notch; resetting the shape alone is the honest minimum
-                resetAction: () => barTab.ctx.setBar("shape", "islands")
-            }
-            BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
-            CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerPicker {
-                label: qsTr("Bar edge placement")
-                enabled: !ShellState.barInFrame("top")
-                options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-                current: barTab.topMetrics.attach
-                onChose: v => barTab.ctx.setBar("attach", v)
-            }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 8
-                CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
-                CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
-                CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
-            }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 10
-                TacticalToggle { settingsRow: true;
-                    label: "Top bar"; checked: barTab.ctx.bar().enabled !== false
-                    onToggled: on => {
-                        const botOff = !barTab.bottomVisible
-                        if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
-                        else barTab.ctx.setBar("enabled", on)
-                    }
-                }
-                TacticalToggle { settingsRow: true;
-                    label: "Reserve edge"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
-                    onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
-                }
-            }
-        }
-
-        ActivityPillCard { visible: barTab.classicBar; barShape: barTab.topMetrics.shape }
-        BarExtrasCard  { visible: barTab.classicBar; ctx: barTab.ctx }
-        CustomizerCard {
-            title: "Bottom bar"
-            advanced: true
-            visible: barTab.classicBar && Ui.settingsAdvanced   // replaces the card's own advanced gate
-            description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
-            badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
-            CustomizerPicker {
-                label: qsTr("Bottom bar mode")
-                settingFile: "layout"; settingPath: "bars.bottom.mode"
-                options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
-                current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
-                onChose: v => barTab.setBottomMode(v)
-                // mode + enabled travel together ("off" also disables the bar)
-                resetAction: () => barTab.setBottomMode("off")
-            }
-            BarAppearance {
-                barId: "bottom"
-                frameless: barTab.bottomMetrics.shape === "frameless"
-                visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
-            }
-            CustomizerPicker {
-                label: qsTr("Bottom bar edge placement")
-                visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
-                enabled: !ShellState.barInFrame("bottom")
-                options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-                current: barTab.bottomMetrics.attach
-                onChose: v => ShellState.set("layout", "bars.bottom.attach", v)
-            }
-            RowLayout {
-                visible: barTab.bottomVisible
-                Layout.fillWidth: true; spacing: 8
-                CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
-                                   value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
-                CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                                   value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
-            }
-        }
-        BarMotionCard  { visible: barTab.classicBar; tab: barTab }
-        NotchesCard    { ctx: barTab.ctx }
+        TopBarCard { visible: barTab.classicBar; tab: barTab }
+        BottomBarCard { visible: barTab.classicBar && Ui.settingsAdvanced; tab: barTab }   // replaces the card's own advanced gate
         MonitorProfilePicker { visible: barTab.classicBar }
     }
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
+        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
         ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
     }
 
     SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "prism"; chips: chips
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "notch"; chips: chips
+        NotchesCard { ctx: barTab.ctx }
+        NotchMotionCard { tab: barTab }
+        NotchTextCard { visible: barTab.motionHasNotches; tab: barTab }
+        ActivityPillCard { visible: barTab.classicBar; barShape: barTab.topMetrics.shape }
         PrismCard { visible: barTab.classicBar; ctx: barTab.ctx }
+    }
+
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "hide"; chips: chips
+        AutoHideCard { tab: barTab }
+    }
+
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "visualiser"; chips: chips
+        BarVisualiserCard { visible: barTab.classicBar; ctx: barTab.ctx }
     }
 
     SettingsSection {

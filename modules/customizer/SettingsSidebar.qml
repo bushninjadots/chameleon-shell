@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../PenBar.js" as PenBar
+import "SettingsNav.js" as Nav
 
 // SettingsSidebar — left navigation rail for wide SYS.CFG (>= 620 px). Uses Column + explicit anchors
 // for the nav tree and icons so dynamic sub-section toggles lay out deterministically with zero overlap.
@@ -17,27 +18,9 @@ Rectangle {
     property alias searchField: sideSearch
     signal searchAccepted()
 
-    readonly property var navItems: [
-        { v: "home",    t: "HOME",    icon: "bento"  },
-        { v: "bar",     t: "BAR",     icon: "bars"   },
-        { v: "look",    t: "STYLE",   icon: "panels" },
-        { v: "windows", t: "WINDOWS", icon: "region" },
-        { v: "system",  t: "SYSTEM",  icon: "gear"   }
-    ]
+    readonly property var navItems: Nav.TABS
 
-    function sectionsFor(tabId) {
-        if (tabId === "bar") {
-            const classic = (ShellState.layout.barStyle || "classic") === "classic"
-            return classic
-                ? [ { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" },
-                    { v: "prism", t: "PRISM" },           { v: "clock", t: "CLOCK" } ]
-                : [ { v: "appearance", t: "APPEARANCE" }, { v: "clock", t: "CLOCK" } ]
-        }
-        if (tabId === "look")    return [ { v: "colour", t: "COLOUR" }, { v: "shape", t: "SHAPE" }, { v: "motion", t: "MOTION" }, { v: "desktop", t: "DESKTOP" } ]
-        if (tabId === "windows") return [ { v: "frame", t: "FRAME" },   { v: "layout", t: "LAYOUT" }, { v: "effects", t: "EFFECTS" } ]
-        if (tabId === "system")  return [ { v: "screen", t: "SCREEN" }, { v: "reset", t: "RESET" },   { v: "tools", t: "TOOLS" },  { v: "about", t: "ABOUT" } ]
-        return []
-    }
+    function sectionsFor(tabId) { return Nav.sectionsFor(tabId, (ShellState.layout.barStyle || "classic") === "classic") }
 
     function activeSectionOf(tabId) {
         const opts = sectionsFor(tabId)

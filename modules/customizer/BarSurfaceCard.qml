@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import "../PenBar.js" as PenBar
 
-// BarSurfaceCard — BAR › SURFACE: which bar is on screen (classic, or one of the themed rails) and, for a themed rail,
+// BarSurfaceCard — BAR › LAYOUT: which bar is on screen (classic, or one of the themed rails) and, for a themed rail,
 // its geometry (layout.penBar via modules/PenBar.js). The skin follows the style; STYLE keeps an advanced override.
 // Every write is risky: the 10 s auto-revert catches a style that hides the bar.
 CustomizerCard {
@@ -26,7 +26,7 @@ CustomizerCard {
         })
     }
 
-    title: "Bar surface"
+    title: "Bar style"
     badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "CLASSIC"
     description: card.themedBar
         ? "A themed bar replaces the classic bar. Its modules are fixed by the style; edge, thickness, inset and length are yours. Pick CLASSIC to return."

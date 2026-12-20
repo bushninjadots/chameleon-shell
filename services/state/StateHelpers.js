@@ -49,7 +49,8 @@ function mergePresetTheme(defaults, preset, current) {
     theme.windowInk = current.windowInk ?? defaults.windowInk
     theme.windowInkOriginal = current.windowInkOriginal ?? defaults.windowInkOriginal
     theme.fetchAnim = current.fetchAnim ?? defaults.fetchAnim
-    theme.glassOptics = current.glassOptics === "bevel" ? "bevel" : defaults.glassOptics
+    theme.glassOptics = ["bevel", "liquid"].includes(current.glassOptics) ? current.glassOptics : defaults.glassOptics
+    theme.colorStyle = current.colorStyle ?? defaults.colorStyle
     theme.palette = current.palette === "classic" ? "classic" : defaults.palette
     theme.hsl = clone(current.hsl ?? defaults.hsl)
     theme.hudContrast = current.hudContrast ?? defaults.hudContrast

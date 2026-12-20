@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 
-// IdleLockCard — SYS.CFG › SYSTEM › SCREEN: how long the session sits idle before hypridle dims, locks, turns the
+// IdleLockCard — SYS.CFG › SYSTEM › SCREEN & LOCK: how long the session sits idle before hypridle dims, locks, turns the
 // screen off and suspends (IdleService → tools/idle-settings.sh → hypridle.conf), plus keep-awake and lock-now.
 CustomizerCard {
     id: idleCard

@@ -122,8 +122,11 @@ ok("vertical split: no chip on the lower window", W.chipPlacement(bottom.y - 6, 
 
 // semantic colour contract (DESIGN.md): warning = faults only, hazard stripes = faults only
 const src = rel => readFileSync(root + rel, "utf8")
-ok("focus overlay colour picker doesn't offer WARN", !/OVERLAY COLOR[\s\S]{0,200}v: "warning"/.test(src("modules/customizer/FramesTab.qml")))
-ok("Hyprland active border picker doesn't offer WARN", !/v: "warning"/.test(src("modules/customizer/HyprTab.qml")))
+// WINDOWS › FRAMES and WINDOWS › LAYOUT/LOOK: the tab hosts plus the cards extracted from them
+const framesSrc = () => ["FramesTab", "ScreenFrameCard", "WindowFramesCard", "FrameModeCard", "ScreenFrameFinish"].map(n => src("modules/customizer/" + n + ".qml")).join("\n")
+const hyprCardsSrc = () => ["HyprTab", "WindowLayoutCard", "ScrollingLayoutCard", "DwindleMasterCard", "WorkspaceLayoutsCard", "WindowEffectsCard", "WindowBordersCard"].map(n => src("modules/customizer/" + n + ".qml")).join("\n")
+ok("focus overlay colour picker doesn't offer WARN", !/OVERLAY COLOR[\s\S]{0,200}v: "warning"/.test(framesSrc()))
+ok("Hyprland active border picker doesn't offer WARN", !/v: "warning"/.test(hyprCardsSrc()))
 ok("stepped border draws no hazard stripes", !/HazardBar\s*\{[^}]*borderMode === "stepped"/.test(src("components/AdaptiveContainer.qml")))
 ok("double-bevel corner ticks follow the line colour", !/double-bevel" && root.borderSize > 0 && root.effSkew === 0 \? root.resolvedAccent/.test(src("components/AdaptiveContainer.qml")))
 
@@ -199,7 +202,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("bezel draws no vernier ticks", !/railTicks|tickSvg/.test(bz))
     ok("bezel draws no bevel or corner bridges", !/cutoutBridges|showBevel/.test(bz))
     ok("bezel draws no machined lip", !/showLip/.test(bz))
-    ok("no vernier ticks setting", !/vernierTicks/.test(src("services/state/GeometryState.qml") + src("modules/customizer/FramesTab.qml")))
+    ok("no vernier ticks setting", !/vernierTicks/.test(src("services/state/GeometryState.qml") + framesSrc()))
     ok("no cap reach left in the bar", !/capReach/.test(src("modules/DynamicBar.qml") + src("modules/bar/BarGeometry.js")))
     let gone = true
     try { src("modules/DecalLayer.qml"); gone = false } catch (e) {}
@@ -230,7 +233,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     // WF-10: one clearance formula — the UI hint and the compositor reservation both use ShellState.focusOuterExtent
     ok("ShellState has focusOuterExtent", /function focusOuterExtent\(/.test(src("services/ShellState.qml")))
     ok("Hypr reserves with focusOuterExtent", /focusOuterExtent\(/.test(hy))
-    ok("FramesTab warns with focusOuterExtent", /focusOuterExtent\(/.test(src("modules/customizer/FramesTab.qml")))
+    ok("frame cards warn with focusOuterExtent", /focusOuterExtent\(/.test(framesSrc()))
 }
 
 // frame height (top/bottom thickness) and window spacing per axis
@@ -246,7 +249,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("rim: fused bar → at least the bar", BG.rimFor("fused", true, 32, 20) === 32 && BG.rimFor("fused", true, 32, 40) === 40)
     ok("rim: floating bar → thin rim", BG.rimFor("floating", true, 32, 20) === 4)
     ok("Hypr uses per-axis spacing", /bezelEdges\.gapY/.test(src("services/Hypr.qml")) && /bezelEdges\.gapX/.test(src("services/Hypr.qml")))
-    ok("SYS.CFG has height and both spacing sliders", /bezel\.height/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapX/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapY/.test(src("modules/customizer/FramesTab.qml")))
+    ok("SYS.CFG has height and both spacing sliders", /bezel\.height/.test(framesSrc()) && /bezel\.innerGapX/.test(framesSrc()) && /bezel\.innerGapY/.test(framesSrc()))
 }
 
 // no telemetry readouts: CPU/MEM meters, the CPU/MEM chip and SYS.STATUS are gone from the bar, catalog and defaults
@@ -265,7 +268,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("HUD widget layer and modules/hud deleted", gone)
     ok("shell creates no HUD layer and no perimeter mode", !/HudFramesLayer|hudPerimeter|hudGaps/.test(src("shell.qml")))
     ok("Hypr has no HUD perimeter gaps", !/hudPerimeter|hudGaps/.test(src("services/Hypr.qml")))
-    ok("SYS.CFG offers no HUD widgets or MAX HUD", !/HUD widgets|MAX HUD|SCREEN-EDGE HUD|hudLayout/.test(src("modules/customizer/FramesTab.qml") + src("modules/customizer/HomeTab.qml") + src("modules/customizer/DecalsFxCard.qml")))
+    ok("SYS.CFG offers no HUD widgets or MAX HUD", !/HUD widgets|MAX HUD|SCREEN-EDGE HUD|hudLayout/.test(framesSrc() + src("modules/customizer/HomeTab.qml") + src("modules/customizer/DecalsFxCard.qml")))
     ok("defaults carry no HUD frames or hud layout", !/sys_diag|hudLayout/.test(src("services/state/HudState.qml") + src("services/state/GeometryState.qml")))
     const presets = ["glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"]
     ok("presets set no HUD mode, layout or widget frames", presets.every(p => { const j = JSON.parse(src("presets/" + p + ".json")); return !((j.geometry || {}).global || {}).hud && !(j.geometry || {}).hudLayout && !((j.hud || {}).frames) }))
@@ -275,7 +278,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
 // no coordinate readouts (W×H / XP / Y numbers) on window frames, panels or the ruler
 {
     ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml")))
-    ok("no Coordinates setting", !/showFrameCoords/.test(src("modules/customizer/FramesTab.qml") + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
+    ok("no Coordinates setting", !/showFrameCoords/.test(framesSrc() + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
     const presets = ["glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"]
     ok("presets carry no coordinates switch", presets.every(p => !/showFrameCoords/.test(src("presets/" + p + ".json"))))
 }

@@ -75,6 +75,22 @@ Item {
     property bool selected: false
     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
     property bool prismRim: false
+    property string optics: ShellState.theme.glassOptics || "refract"
+    readonly property bool liquid: optics === "liquid" && (fillMode === "glass" || fillMode === "tinted")
+    readonly property bool edged: lineBorder && borderSize > 0
+    readonly property bool hasSheen: liquid || fillMode === "glass"
+    property string finishStyle: Theme.colorStyle
+    property color sheenA: Theme.prismPrimary
+    property color sheenB: Theme.prismSecondary
+    property color sheenC: Theme.prismTertiary
+    readonly property bool spectral: hasSheen && ["aurora", "prismatic", "holographic"].includes(finishStyle)
+    readonly property real shine: spectral && finishStyle === "holographic" ? 0.19 : 0.11
+    function wash(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+    HoverHandler {
+        id: sheenHover
+        enabled: root.visible && root.spectral && root.finishStyle === "holographic" && !Theme.reducedMotion
+        blocking: false
+    }
     property point prismWindowOrigin: Qt.point(0, 0)
     // Droplet-lens bevel (§2.3) under the content, and opt-in backdrop refraction (chameleon-vzd)
     property bool prismBevel: false
@@ -107,10 +123,13 @@ Item {
     Loader {
         x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
         // theme.glassOptics "bevel": the specular bevel alone, no backdrop sampling (Settings → Glass & blur)
-        active: root.glassRefract && (ShellState.theme || {}).glassOptics !== "bevel" && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
+        active: (root.glassRefract || root.liquid) && root.hasSheen && root.optics !== "bevel"
+            && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
+            && !root.cut && !root.cutout && !root.effSkew && !root.notches.length
+            && root.GraphicsInfo.api !== GraphicsInfo.Software
         sourceComponent: GlassRefraction {
-            target: root; screen: root.refractScreen
-            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
+            target: root; screen: root.refractScreen; liquid: root.liquid
+            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.liquid ? 0.96 : root.refractStrength
             follow: Qt.point(root.x + (root.parent ? root.parent.x : 0), root.y + (root.parent ? root.parent.y : 0))
         }
     }
@@ -152,7 +171,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: root.prismBevel && root.width > 0 && root.bodyHeight > 0
+        active: root.prismBevel && root.edged && root.width > 0 && root.bodyHeight > 0
             && root.topDepth === 0 && root.bottomDepth === 0 && root.leftDepth === 0 && root.rightDepth === 0
         sourceComponent: DropletBevel {
             windowOrigin: root.prismWindowOrigin
@@ -166,7 +185,7 @@ Item {
 
     // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
     Rectangle {
-        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
+        visible: root.edged && root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
         x: Math.round((root.width - width) * 0.5)
         y: root.topDepth + 1
         width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
@@ -182,11 +201,13 @@ Item {
     }
     LinearGradient {
         id: sheen
-        x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + Math.min(root.bodyHeight, 60)
-        GradientStop { position: 0; color: Theme.glassSheenPeak }
-        GradientStop { position: 0.08; color: Theme.glassSheenTop }
-        GradientStop { position: 0.48; color: Theme.glassSheenMid }
-        GradientStop { position: 1; color: Theme.glassSheenEdge }
+        readonly property real shift: sheenHover.enabled && sheenHover.hovered ? (sheenHover.point.position.x - root.width / 2) * 0.55 : 0
+        x1: sheen.shift; y1: root.topDepth; x2: sheen.shift + (root.spectral ? root.width : 0)
+        y2: root.topDepth + (root.spectral || root.liquid ? root.bodyHeight : Math.min(root.bodyHeight, 60))
+        GradientStop { position: 0; color: root.spectral ? root.wash(root.sheenA, root.shine) : Theme.glassSheenPeak }
+        GradientStop { position: root.spectral ? 0.32 : root.liquid ? 0.22 : 0.08; color: root.spectral ? root.wash(root.sheenB, root.shine * 0.55) : Theme.glassSheenTop }
+        GradientStop { position: root.spectral ? 0.72 : 0.48; color: root.spectral ? root.wash(root.sheenC, root.shine) : Theme.glassSheenMid }
+        GradientStop { position: 1; color: root.spectral ? root.wash(root.sheenA, root.shine * 0.6) : root.liquid ? Theme.glassSheenTop : Theme.glassSheenEdge }
     }
 
     Loader { anchors.fill: parent; sourceComponent: root.surfaceUnder }
@@ -200,7 +221,7 @@ Item {
     }
 
     Repeater {
-        model: root.prismRim && root.width > 0 && root.bodyHeight > 0
+        model: root.prismRim && root.edged && root.width > 0 && root.bodyHeight > 0
             ? (root.cut !== null ? root.lineRegions : [{ whole: true }]) : []
         Item {
             required property var modelData

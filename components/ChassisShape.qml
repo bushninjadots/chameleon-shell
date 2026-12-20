@@ -9,11 +9,11 @@ Shape {
     id: root
     required property Item box
     property string part: "fill"
-    readonly property bool lines: part === "line"
+    readonly property bool lines: part === "line" && (box.edged || box.selected)
     readonly property bool fills: part === "fill"
     readonly property var b: box
     // one outline for the five paths that share the borderSize/2 inset; previously each PathSvg rebuilt it
-    readonly property string innerPath: root.b.pathFor(root.b.borderSize / 2)
+    readonly property string innerPath: root.b.pathFor(root.b.edged || root.b.selected ? root.b.borderSize / 2 : 0)
     preferredRendererType: Shape.CurveRenderer
     // glow halo (under the main line)
     ShapePath {
@@ -59,8 +59,18 @@ Shape {
     ShapePath {
         strokeColor: "transparent"
         fillColor: "transparent"
-        fillGradient: root.fills && root.b.fillMode === "glass" ? root.b.sheenGrad : null
-        PathSvg { path: root.fills && root.b.fillMode === "glass" ? root.b.pathFor(root.b.borderSize + 0.5) : "" }
+        fillGradient: root.fills && root.b.hasSheen ? root.b.sheenGrad : null
+        PathSvg { path: root.fills && root.b.hasSheen ? root.b.pathFor(root.b.edged ? root.b.borderSize + 0.5 : 0) : "" }
+    }
+    LiquidReflection {
+        id: reflection
+        enabled: root.fills && root.b.liquid && root.b.refractScreen != null
+        surface: root.b; origin: root.b.prismWindowOrigin
+    }
+    ShapePath {
+        strokeColor: "transparent"; fillColor: "transparent"
+        fillGradient: reflection.enabled ? reflection : null
+        PathSvg { path: reflection.enabled ? root.innerPath : "" }
     }
     // double-bevel: inner 1px hairline inset by bevelInset (CH-A14: tighter in compact bodies so it clears module content)
     ShapePath {

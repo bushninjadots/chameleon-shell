@@ -1,4 +1,5 @@
 .pragma library
+.import "SettingsNav.js" as Nav
 
 // SettingsIndex — the runtime registry behind Ctrl+K. Cards register themselves and their sliders register
 // a labelled entry, so the index can never drift from the QML the way a hand-written table would.
@@ -19,20 +20,36 @@ function add(e) {
     return true
 }
 
-// the tab chip a registered tab id lives under (sub-tabs keep their old ids)
-function tabName(t) {
-    if (t === "modules" || t === "bar" || t === "geometry") return "BAR"
-    if (t === "theme" || t === "look" || t === "style" || t === "pen") return "STYLE"
-    if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "WINDOWS"
-    if (t === "system") return "SYSTEM"
-    return "HOME"
-}
-function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + String(e.section).toUpperCase() : "") }
+// the tab a registered tab id lives under (old ids resolve through SettingsNav)
+function tabName(t) { return Nav.tabTitle(t) }
+function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + Nav.sectionTitle(Nav.normTab(e.tab), e.section) : "") }
 
 // the nearest enclosing SettingsSection id, read at registration
 function sectionOf(item) {
     for (var p = item ? item.parent : null; p; p = p.parent) if (typeof p.settingsSection === "string") return p.settingsSection
     return ""
+}
+
+// what people type -> the words the settings use. Whole phrases first, then single words (US spellings, synonyms);
+// filler words ("change", "turn on") are dropped so "change wallpaper" still finds Wallpaper.
+var PHRASES = {
+    "hide bar": "auto-hide", "hide the bar": "auto-hide", "dark mode": "light or dark", "light mode": "light or dark",
+    "dark theme": "light or dark", "light theme": "light or dark", "rounded corners": "corners", "round corners": "corners",
+    "bar position": "edge placement", "second monitor": "monitors", "multiple monitors": "monitors", "lock screen": "screen & lock",
+    "screen lock": "screen & lock", "screen saver": "screen & lock", "screensaver": "screen & lock", "tiling": "window layout"
+}
+var WORDS = {
+    color: "colour", colors: "colours", colored: "coloured", gray: "grey", visualizer: "visualiser", visualizers: "visualiser",
+    transparency: "opacity", transparent: "opacity", translucent: "opacity", rounding: "corners", rounded: "corners", radius: "corners",
+    lockscreen: "screen & lock", idle: "screen & lock", sleep: "suspend", autohide: "auto-hide"
+}
+var FILLER = { change: 1, set: 1, setting: 1, settings: 1, the: 1, my: 1, a: 1, to: 1, how: 1, turn: 1, make: 1, edit: 1, enable: 1, disable: 1, toggle: 1 }
+function normalise(q) {
+    q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
+    var words = q.split(" ").filter(function (w) { return !FILLER[w] })
+    if (words.length) q = words.join(" ")
+    if (PHRASES[q]) return PHRASES[q]
+    return q.split(" ").map(function (w) { return WORDS[w] || w }).join(" ")
 }
 
 function score(q, s) {
@@ -41,7 +58,9 @@ function score(q, s) {
     if (s === q) return 1200
     if (s.indexOf(q) === 0) return 900 - Math.min(90, s.length - q.length)
     var idx = s.indexOf(q)
-    if (idx > 0) return 600 - Math.min(60, idx)
+    // "lock" inside "Screen & lock" is a word; inside "Clock" it is noise and ranks under every real word hit
+    if (idx > 0 && /[^a-z0-9]/.test(s[idx - 1])) return 700 - Math.min(60, idx)
+    if (idx > 0) return 300 - Math.min(60, idx)
     var qi = 0, last = -2, sc = 0
     for (var i = 0; i < s.length && qi < q.length; i++) {
         if (s[i] === q[qi]) {
@@ -51,32 +70,48 @@ function score(q, s) {
             last = i; qi++
         }
     }
-    return qi === q.length ? 200 + sc - Math.min(80, s.length) : -1
+    // a subsequence spread over the label ("font" in "Retry failed translations") is not a match
+    if (qi < q.length || sc < q.length * 8) return -1
+    return 150 + sc - Math.min(80, s.length)
+}
+
+// one entry against one query; search() tries the typed words and their normalised form and keeps the better
+function entryScore(q, e) {
+    var terms = q.split(" ")
+    var best = score(q, e.label)
+    if (terms.length > 1) {
+        var haystack = [e.label, e.card, e.keywords, groupOf(e)].join(" ").toLowerCase()
+        if (terms.every(t => haystack.indexOf(t) >= 0)) best = Math.max(best, 500 + terms.filter(t => String(e.label).toLowerCase().indexOf(t) >= 0).length * 60)
+    }
+    // card names and keywords only count as substrings: fuzzy subsequence there is pure noise.
+    // Compare the discounted value: assigning it when it is lower than an already good label score sunk the row.
+    if (e.card && String(e.card).toLowerCase().indexOf(q) >= 0) {
+        var byCard = score(q, e.card) * 0.8
+        if (byCard > best) best = byCard
+    }
+    if (e.keywords && String(e.keywords).toLowerCase().indexOf(q) >= 0) {
+        var byKeys = score(q, e.keywords) * 0.7
+        if (byKeys > best) best = byKeys
+    }
+    // a section or tab name ("music", "privacy", "theme") leads to the cards of that place, ahead of a same-named option
+    if (e.kind === "card") {
+        var sec = score(q, Nav.sectionTitle(Nav.normTab(e.tab), e.section))
+        var bySection = Math.max(sec >= 1200 ? sec + 5 : sec * 0.95, score(q, tabName(e.tab)) * 0.9)
+        if (bySection > best) best = bySection
+    }
+    return best
 }
 
 function search(q) {
-    q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
-    if (!q) return []
+    var typed = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
+    var norm = normalise(q)
+    if (!norm) return []
     var out = []
-    var terms = q.split(" ")
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
         if (!e.item) continue
-        var best = score(q, e.label)
-        if (terms.length > 1) {
-            var haystack = [e.label, e.card, e.keywords, groupOf(e)].join(" ").toLowerCase()
-            if (terms.every(t => haystack.indexOf(t) >= 0)) best = Math.max(best, 500 + terms.filter(t => String(e.label).toLowerCase().indexOf(t) >= 0).length * 60)
-        }
-        // card names and keywords only count as substrings: fuzzy subsequence there is pure noise.
-        // Compare the discounted value: assigning it when it is lower than an already good label score sunk the row.
-        if (e.card && String(e.card).toLowerCase().indexOf(q) >= 0) {
-            var byCard = score(q, e.card) * 0.8
-            if (byCard > best) best = byCard
-        }
-        if (e.keywords && String(e.keywords).toLowerCase().indexOf(q) >= 0) {
-            var byKeys = score(q, e.keywords) * 0.7
-            if (byKeys > best) best = byKeys
-        }
+        var best = entryScore(norm, e)
+        if (typed && typed !== norm) best = Math.max(best, entryScore(typed, e))
         if (best > 0) out.push({ entry: e, score: best })
     }
     out.sort(function (a, b) { return b.score - a.score })

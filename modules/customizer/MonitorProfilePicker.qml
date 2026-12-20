@@ -61,6 +61,7 @@ CustomizerCard {
         }
 
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Monitor bar shape")
             options: [
                 { v: "", t: "INHERIT" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" },
@@ -71,6 +72,7 @@ CustomizerCard {
         }
 
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Monitor density")
             options: [ { v: "", t: "INHERIT" }, { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
             current: root.prof.density || ""

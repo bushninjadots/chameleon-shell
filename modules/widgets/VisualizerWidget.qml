@@ -79,7 +79,7 @@ Item {
     }
 
     readonly property bool isHeroFace: style === "radial" || style === "horizon" || style === "liquid"
-    // SYS.CFG › STYLE › Desktop widgets and the editor's SHAPE panel (components/vis/visShape.mjs); the hero faces draw their own
+    // SYS.CFG › DESKTOP › WIDGETS and the editor's SHAPE panel (components/vis/visShape.mjs); the hero faces draw their own
     // (while the editor's Shape panel drags a slider it previews through the frame's visual draft)
     readonly property var shapeSrc: widgetVisual && widgetVisual.draft ? widgetVisual.effective : widgetData
     readonly property var shape: ({ count: shapeSrc?.visCount, caps: shapeSrc?.visCaps, weight: shapeSrc?.visWeight,

@@ -147,12 +147,13 @@ Item {
         chassisProfile: "island"
         edge: prism.barWin.edge
         barId: prism.barWin.barId
-        fillMode: prism.barWin.shape === "frameless" ? "none" : chassis.inh("fill", "solid")
+        fillMode: prism.barWin.shape === "frameless" ? "none" : prism.barWin.cfg.islandFills?.[prism.wing || "center"] || chassis.inh("fill", "solid")
         borderMode: prism.barWin.shape === "frameless" ? "none" : chassis.inh("border", "hairline")
         prismRim: prism.barWin.prismRimOn && prism.barWin.shape !== "frameless"
         prismBevel: chassis.prismRim
         prismGlint: prism.barWin.glintValue
         prismWindowOrigin: prism.barWin.windowOrigin
+        refractScreen: prism.barWin.screen || null
         surfaceUnder: prism.barWin.dayRibbonOn && prism.barWin.shape !== "frameless" ? prismRibbon : null
         Component { id: prismRibbon; DayRibbon { bar: prism.barWin; chassis: chassis } }
 

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 
 // Light — the single desktop light source behind the prismatic rim (design/master-spec.md §2.2).
-// Runtime only: never persisted to state/*.json. Event-driven, no polling and no timers:
+// Runtime only: never persisted to state/*.json. Hypr samples geometry only for a moving-capable floating client with a visible lens.
 //   - shell surfaces report the pointer with pointerAt(gx, gy) / pointerLeft() from a HoverHandler;
 //   - otherwise the light glides to the focused Hyprland window's centre (Hypr.activeWindow);
 //   - with no focused window it rests on the first screen's centre.
@@ -13,7 +13,8 @@ Singleton {
     id: root
 
     property int users: 0
-    readonly property bool wanted: users > 0
+    property int lenses: 0
+    readonly property bool wanted: users > 0 || lenses > 0
 
     readonly property point lightPos: _pos
 
@@ -27,7 +28,7 @@ Singleton {
     // Reduced motion snaps.
     Behavior on _pos {
         enabled: root._glide && !Theme.reducedMotion
-        PropertyAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic }
+        PropertyAnimation { duration: Theme.animMs(Hypr.glassMoving ? 90 : 260); easing.type: Easing.OutCubic }
     }
 
     function pointerAt(gx, gy) {
@@ -57,7 +58,7 @@ Singleton {
 
     function _rest() {
         if (!wanted || _pointerInside) return
-        _windowCentre = _centreOf(Hypr.activeWindow)
+        _windowCentre = Hypr.glassPosition || _centreOf(Hypr.activeWindow)
         const p = _windowCentre || _screenCentre()
         _glide = true
         _pos = p
@@ -83,6 +84,11 @@ Singleton {
     Connections {
         target: Hypr
         enabled: root.wanted
+        function onGlassPositionChanged() {
+            if (root._pointerInside || !root.lenses || !Hypr.glassPosition) return
+            root._glide = true
+            root._pos = Hypr.glassPosition
+        }
         function onActiveWindowChanged() { root._rest() }
     }
 }

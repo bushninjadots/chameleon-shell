@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 import qs.modules.customizer
 
-// PrismEditPanel — the prism's settings inside Edit Mode: the same PrismCard as SYS.CFG › BAR › PRISM (on/off,
+// PrismEditPanel — the prism's settings inside Edit Mode: the same PrismCard as SYS.CFG › BAR › NOTCH & PILL (on/off,
 // layout, faces and their modules, home face, feel, back-home delay, tilt, react), floating beside the editor.
 // Opened by the PRISM chip on the editor dock or the ◈ on the prism itself. Risky changes (on/off, layout) still
 // take effect at once; Edit Mode's UNDO and SYS.CFG's history cover them.

@@ -9,7 +9,7 @@ var FEELS = {
     wobbly: { k: 220, c: 9,  detent: 260, friction: 1.5 }
 }
 // used while a bar has no prism.faces of its own; every key is an ordinary bar module (ModuleCatalog)
-// ready-made faces for BAR › PRISM (+ templates); every key is an ordinary bar module
+// ready-made faces for BAR › NOTCH & PILL › Prism (+ templates); every key is an ordinary bar module
 var FACE_TEMPLATES = [
     { name: "NOW",    keys: ["clock"] },
     { name: "SYS",    keys: ["net", "volume", "battery"] },

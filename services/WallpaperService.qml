@@ -80,6 +80,13 @@ Singleton {
         }
     }
     property bool hasMatugen: false
+    DesktopPalette { id: desktopPalette; toolDir: root.toolDir; available: root.hasMatugen }
+    Connections {
+        target: Theme
+        function onOkPaletteChanged() {
+            if (!Theme.okPalette && Theme.settled && Theme.fromMatugen) matugenTimer.restart()
+        }
+    }
     WallProbes { id: probes; toolDir: root.toolDir; current: root.current; activeScheme: root.activeScheme; activeMode: root.activeMode }
     property alias swatch: probes.swatch
     property alias swatchFor: probes.swatchFor

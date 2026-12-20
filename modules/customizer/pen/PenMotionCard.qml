@@ -6,7 +6,7 @@ import qs.components
 import qs.modules.customizer
 import "../../../components/Spring.js" as Spring
 
-// PenMotionCard — STYLE › MOTION, the one motion card (the old Theme › Motion picker merged in). Chameleon has no free stiffness/damping tokens: each motion preset sets a
+// PenMotionCard — THEME › MOTION, the one motion card (the old Theme › Motion picker merged in). Chameleon has no free stiffness/damping tokens: each motion preset sets a
 // style (which picks the springs in components/Spring.js) and a speed factor (the duration scale). The graph plots
 // exactly those springs.
 CustomizerCard {

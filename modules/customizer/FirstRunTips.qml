@@ -38,7 +38,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Chips under each tab switch sections. ADVANCED expands extra options in place. Drag the :: header to move; RESET POS puts it back.")
+            text: qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED expands extra options in place. Drag the :: header to move; RESET POS puts it back.")
             color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
         }
         CustomizerLabel {
@@ -48,7 +48,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. SYSTEM › RESET resets one domain at a time.")
+            text: qsTr("Risky changes get a 10 second undo. SYSTEM › HISTORY resets one domain at a time.")
             color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
         }
     }

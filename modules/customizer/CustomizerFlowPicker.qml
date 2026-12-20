@@ -15,6 +15,8 @@ Flow {
 
     // what Ctrl+K lists for this row ("Wallpaper colour style")
     property string label: ""
+    // show `label` as a caption on its own line above the chips (a full-width item wraps the Flow)
+    property bool showLabel: false
     property string settingFile: ""
     property string settingPath: ""
     property var resetAction: null
@@ -45,8 +47,16 @@ Flow {
     }
 
     Layout.fillWidth: true
+    // the layout gives the width; the full-width caption below must not feed back into it through implicitWidth
+    Layout.preferredWidth: 0
     spacing: 3
 
+    CustomizerLabel {
+        visible: pk.showLabel && pk.label.length > 0
+        width: pk.width; elide: Text.ElideRight
+        text: pk.label
+        color: Theme.text; font.pixelSize: Theme.sizeRead
+    }
     Repeater {
         model: pk.options
         CustomizerChoice {

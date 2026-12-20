@@ -40,8 +40,8 @@ Item {
     }
     // A transparent, borderless host has no visible edge to join.
     readonly property bool detached: Boolean(bar && !bar.bezelMerged && !line.on && (barFill === "none" || bar.shape === "frameless"))
-    function withAlpha(s, a) { const f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, a)); return { gradient: Boolean(s.gradient), start: f(s.start), end: f(s.end) } }
-    readonly property var panelSpec: detached ? withAlpha(fillSpec, 0.94) : fillSpec
+    function withAlpha(s, a) { const f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, a)); return Object.assign({}, s, { start: f(s.start), end: f(s.end) }) }
+    readonly property var panelSpec: detached && !fillSpec.custom ? withAlpha(fillSpec, 0.94) : fillSpec
     readonly property var seamSpec: withAlpha(fillSpec, 0.97)
     property string shownName: ""
     property bool instant: false
@@ -60,8 +60,7 @@ Item {
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
     // one popup fill for stage + standalone IslandPopup (Theme.popupFill; Theme.fill until that lands)
     // panels grow out of the bar's chassis, so they wear its own fill (a module's well opacity would differ)
-    readonly property var fillSpec: bar && bar.chassis && bar.chassis.fillMode !== "gradient" && bar.chassis.fillMode !== "none"
-        ? ({ gradient: false, start: bar.chassis.fillColor, end: bar.chassis.fillColor }) : Theme.barPopoutFill(bar, barEdge, currentItem)
+    readonly property var fillSpec: Theme.barPopoutFill(bar, barEdge, currentItem)
     readonly property var line: Theme.barPopoutStroke(bar, currentItem)
     readonly property real panelW: panel.width
     readonly property var hostBounds: {

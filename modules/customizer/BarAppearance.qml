@@ -7,6 +7,7 @@ ColumnLayout {
     id: root
     required property string barId
     required property bool frameless
+    property bool single: false
     readonly property bool joined: ShellState.barInFrame(barId)
     Layout.fillWidth: true
     spacing: 4
@@ -50,6 +51,8 @@ ColumnLayout {
         current: root.overrideValue("border")
         onChose: v => root.setOverride("border", v)
     }
+
+    IslandBackgrounds { barId: root.barId; frameless: root.frameless; single: root.single }
 
     function sourceLabel(key, fallback) {
         const value = ShellState.barValue(barId, key) || fallback

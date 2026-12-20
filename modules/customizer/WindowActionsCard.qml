@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// WindowActionsCard — SYSTEM › TOOLS: one-off commands for the focused scrolling workspace (they change windows, not
+// WindowActionsCard — not placed in any tab (unused): one-off commands for the focused scrolling workspace (they change windows, not
 // settings, so they left WINDOWS › LAYOUT).
 CustomizerCard {
     id: card

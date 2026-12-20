@@ -170,7 +170,7 @@ Item {
                        ? Math.max(10, inh("chamferSize", 0))
                        : inh("chamferSize", 0)
                 readonly property bool chassisless: win.shape === "frameless" || isTab || (win.bezelMerged && placement.effective !== "float")
-                fillMode: chassisless ? "none" : inh("fill", "solid")
+                fillMode: chassisless ? "none" : (!isSplit && win.cfg.islandFills?.[strip.name]) || inh("fill", "solid")
                 textFloor: 0
                 borderMode: chassisless ? "none" : inh("border", "hairline")
                 prismRim: win.prismRimOn && !chassisless

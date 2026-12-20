@@ -160,11 +160,13 @@ FocusScope {
         fillMode: inh("fill", "solid")
         // smoked-glass floor: a low bar opacity never lets a light or dark wallpaper wash out the pill's text
         panelOpacity: Math.max(Number(inh("opacity", 0.92)) || 0.92, root.mode === "idle" && !root.expanded ? 0.78 : 0.88)
-        borderMode: (root.expanded || (root.mode === "notify" && ActivityService.transientUrgency === "critical")) ? "accent" : inh("border", "hairline")
+        borderMode: inh("border", "hairline") === "none" ? "none"
+            : (root.expanded || (root.mode === "notify" && ActivityService.transientUrgency === "critical")) ? "accent" : inh("border", "hairline")
         accentName: (root.mode === "notify" && ActivityService.transientUrgency === "critical") ? "warning" : inh("accent", "")
         textFloor: 0.85
         prismRim: root.bar ? root.bar.prismRimOn : false
         prismBevel: root.bar ? root.bar.prismRimOn : false
+        refractScreen: root.bar?.screen ?? null
         prismWindowOrigin: root.bar ? root.bar.windowOrigin : Qt.point(0, 0)
 
         // Background tap receiver: lower z than centerSec so idle bar modules stay clickable.

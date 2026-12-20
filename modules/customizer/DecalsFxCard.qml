@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// DecalsFxCard — STYLE › SHAPE Glass card: fill, opacity, refraction, Relay Glass finish, and hazard intensity.
+// DecalsFxCard — THEME › SHAPE Glass card: fill, opacity, refraction, Relay Glass finish, and hazard intensity.
 ColumnLayout {
     id: root
     required property var tab
@@ -23,13 +23,13 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             CustomizerChoice {
-                Layout.fillWidth: false; implicitHeight: 24
+                Layout.fillWidth: true; implicitHeight: 24   // two equal buttons; fillWidth false with no width collapsed them onto each other
                 text: qsTr("Blur & window effects ›")
-                hint: qsTr("Hyprland blur, blur size, shadows and dimming live in WINDOWS › EFFECTS")
+                hint: qsTr("Hyprland blur, blur size, shadows and dimming live in WINDOWS › LOOK")
                 onPicked: root.tab.ctx.jumpTo("windows", "effects")
             }
             CustomizerChoice {
-                Layout.fillWidth: false; implicitHeight: 24
+                Layout.fillWidth: true; implicitHeight: 24   // two equal buttons; fillWidth false with no width collapsed them onto each other
                 text: "RELAY GLASS"
                 hint: "The Overcast Relay finish: 70 % glass panels, 10 px cut corners, hairline borders"
                 onPicked: {
@@ -42,10 +42,21 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: "Prism glass"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
-            // off = theme.glassOptics "bevel": no wallpaper lensing, only the specular bevel (lighter on the GPU)
-            TacticalToggle { settingsRow: true; label: "Glass refraction"; enabled: root.tab.ctx.g("prismRim") === true
-                             checked: (ShellState.theme || {}).glassOptics !== "bevel"; onToggled: on => ShellState.set("theme", "glassOptics", on ? "refract" : "bevel") }
         }
-        CustomizerSlider { visible: Ui.settingsAdvanced; Layout.fillWidth: true; label: "Hazard intensity"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
+        CustomizerLabel { text: qsTr("GLASS OPTICS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        CustomizerFlowPicker {
+            label: qsTr("Glass optics")
+            options: [{ v: "bevel", t: "BEVEL · edge shine" }, { v: "refract", t: "REFRACT · wallpaper" }, { v: "liquid", t: "LIQUID · live screen refraction" }]
+            current: ShellState.theme.glassOptics || "refract"
+            onChose: v => ShellState.set("theme", "glassOptics", v)
+        }
+        CustomizerLabel {
+            visible: ShellState.theme.glassOptics === "liquid"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: qsTr("Refract bends the wallpaper. Liquid Glass samples the live screen and bends windows behind the surface. Both need compositor capture support. Glass uses Hyprland blur without refraction.")
+        }
+        CustomizerLabel { visible: Ui.settingsAdvanced; Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Controls how strong warning stripes look on alert and fault surfaces.") }
+        CustomizerSlider { visible: Ui.settingsAdvanced; Layout.fillWidth: true; label: "Warning stripe strength"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
     }
 }

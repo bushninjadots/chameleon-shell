@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float chamfer;     // 45-deg chamfer px (used when radius == 0)
     float rim;         // edge bend band px
     float strength;    // 0..1
+    float liquid;
     float rimOnly;     // 0 = full wallpaper refraction, 1 = rim-only live screencopy
 };
 layout(binding = 1) uniform sampler2D src;
@@ -53,7 +54,13 @@ void main() {
     vec2 at = rimOnly > 0.5
         ? px + n * (-d + 2.0 + bend * bw * 1.3)
         : half_ + p * (1.0 - 0.05 * strength) + n * bend * bw * 1.35 * strength;
-    vec2 ca = n * bend * 2.8 * strength;
+    // A rounded fluid meniscus bends most just inside the edge. Fade the
+    // sample into the centre so a borderless lens has no hard inner seam.
+    if (liquid > 0.5) {
+        bend = smoothstep(0.0, 1.0, t);
+        at = px + n * bw * strength * (1.7 * bend - 0.34 * sin(3.141593 * t));
+    }
+    vec2 ca = n * bend * (liquid > 0.5 ? 1.6 : 2.8) * strength;
     vec2 uvBase = clamp((itemPos + at) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
     vec2 uvRed = clamp((itemPos + at + ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
     vec2 uvBlue = clamp((itemPos + at - ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
@@ -64,5 +71,10 @@ void main() {
 
     float base = rimOnly > 0.5 ? 0.0 : 0.14;
     float a = (base + (rimOnly > 0.5 ? 0.82 : 0.76) * bend) * clamp(strength, 0.0, 1.0) * clamp(0.5 - d, 0.0, 1.0);
+    if (liquid > 0.5) {
+        float light = max(0.0, dot(n, vec2(-0.6, -0.8)));
+        col = mix(col, vec3(1.0), 0.26 * light * bend);
+        a *= smoothstep(0.0, 0.42, t);
+    }
     fragColor = vec4(col * a, a) * qt_Opacity;
 }

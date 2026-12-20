@@ -36,6 +36,7 @@ ColumnLayout {
     spacing: 6
 
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Style scope")
         options: [ { v: "all", t: qsTr("ALL"), hint: qsTr("Every module on every bar") },
                    { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar") },

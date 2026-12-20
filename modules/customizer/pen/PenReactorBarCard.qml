@@ -64,6 +64,7 @@ CustomizerCard {
         }
     }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Bar length mode")
         options: [ { v: "fit", t: "FIT TO BLOCKS" }, { v: "fixed", t: "FIXED LENGTH" } ]
         current: card.fit ? "fit" : "fixed"

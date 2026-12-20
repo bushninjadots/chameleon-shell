@@ -108,7 +108,7 @@ Rectangle {
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
                 }
-                CustomizerLabel {                    // "STYLE › MOTION" on the first hit of each group
+                CustomizerLabel {                    // "THEME › MOTION" on the first hit of each group
                     readonly property string group: SettingsIndex.groupOf(row.modelData)
                     readonly property bool first: row.index === 0 || SettingsIndex.groupOf(root.results[row.index - 1]) !== group
                     text: first ? group : String(row.modelData.card || "").toUpperCase()

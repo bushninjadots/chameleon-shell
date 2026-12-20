@@ -16,9 +16,9 @@ CustomizerCard {
 
     title: "Music dial & skin"
     badge: "SKIN " + String(card.lay.skin || "none").toUpperCase()
-    description: "The corner music dial: seek on its ring, click to open its bar (hover peeks when the trigger is HOVER+CLICK), scroll to seek. Music bar (below) picks its blocks and length. The skin follows BAR › Surface (ADVANCED shows an override)."
+    description: "The corner music dial: seek on its ring, click to open its bar (hover peeks when the trigger is HOVER+CLICK), scroll to seek. Music bar (below) picks its blocks and length. The skin follows BAR › LAYOUT › Bar style (ADVANCED shows an override)."
 
-    // the skin follows BAR › SURFACE; this override only matters when mixing a skin with another bar style
+    // the skin follows Bar style (BAR › LAYOUT); this override only matters when mixing a skin with another bar style
     CustomizerLabel { visible: Ui.settingsAdvanced; text: "SKIN OVERRIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         label: qsTr("Skin override")
@@ -35,6 +35,7 @@ CustomizerCard {
         onToggled: on => card.put(on ? "Corner reactor on" : "Corner reactor off", "reactor.enabled", on)
     }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Music dial corner")
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
@@ -44,6 +45,7 @@ CustomizerCard {
         onChose: v => card.put("Reactor corner", "reactor.corner", v)
     }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Extension trigger")
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5

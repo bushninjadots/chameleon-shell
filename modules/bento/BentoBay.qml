@@ -207,14 +207,14 @@ Item {
                                 visible: parent.boxed
                                 radius: 9
                                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
-                                border.width: 1
-                                border.color: ControlCenterService.cardBorders ? Theme.signal : Theme.hairline
+                                border.width: ControlCenterService.cardBorders ? 1 : 0
+                                border.color: Theme.hairline
                             }
                             HoverHandler { id: cardHover; enabled: !root.panel.editLayout && root.panel.dragCardId === "" }
                             PrismRim {
                                 anchors.fill: parent
                                 z: 2                                   // above the content: it only draws a 1.25px rim
-                                active: root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
+                                active: ControlCenterService.cardBorders && root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
                                 trackPointer: false
                                 path: active ? G.path(width, height, { radius: 9, inset: 0.75 }) : ""
                                 windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)

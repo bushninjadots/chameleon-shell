@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import "../bar/PrismMath.js" as PM
 
-// PrismCard — BAR › PRISM (chameleon-66b): the centre of the top bar as a rolling prism island (PrismStrip).
+// PrismCard — BAR › NOTCH & PILL (chameleon-66b): the centre of the top bar as a rolling prism island (PrismStrip).
 // On/off and layout go through ctx.risky (10 s auto-revert); faces, modules, feel and timing write bars.<id>.prism.*.
 // Layout: inline = the prism takes the centre of the current shape; solo = islands shape, left/right hidden;
 // wings = islands shape, left/right sections float beside it. Leaving solo/wings restores the shape it replaced.

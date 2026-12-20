@@ -213,6 +213,8 @@ PanelWindow {
         corners: win.attach === "flush" ? win.flatEdgeCorners : inh("corners", null)
         radius: (win.shape === "full" && win.attach === "flush") ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
+        refractScreen: win.screen
+        prismWindowOrigin: Qt.point((win.screen?.x || 0) + win.screenOriginX, (win.screen?.y || 0) + win.topClear)
         borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
 
         Column {
@@ -293,6 +295,8 @@ PanelWindow {
         height: Math.max(win.barW, rCol.implicitHeight + 16)
         corners: win.attach === "flush" ? win.flatEdgeCorners : null
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid")
+        refractScreen: win.screen
+        prismWindowOrigin: Qt.point((win.screen?.x || 0) + win.screenOriginX, (win.screen?.y || 0) + win.topClear)
         borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
         textFloor: win.bezelMerged ? 0 : 0.5
         prismRim: ShellState.barValue(win.barId, "prismRim") === true && !win.bezelMerged

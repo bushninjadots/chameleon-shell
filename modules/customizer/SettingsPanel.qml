@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.bento
+import "SettingsNav.js" as Nav
 
 // SettingsPanel — the SYS.CFG desktop settings window. Wide (>= 620 px) uses a two-pane split
 // with SettingsSidebar on the left and a spacious scrollable canvas on the right; narrow falls back
@@ -34,6 +35,7 @@ PanelWindow {
         host.sidebarSections = panel.wideMode
         markVisited(host.activeTab)
         if (host.pendingFocusSearch) { host.pendingFocusSearch = false; allTabsLoaded = true; Qt.callLater(focusSearch) }
+        else if (Ui.settingsQuery) allTabsLoaded = true   // opened with a query already set: load every tab so its hits register
     }
     visible: Ui.settingsOpen
     onVisibleChanged: {
@@ -43,10 +45,7 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
-    readonly property var allTabs: [
-        { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
-        { v: "windows", t: "WINDOWS" }, { v: "system", t: "SYSTEM" }
-    ]
+    readonly property var allTabs: Nav.TABS
     readonly property string activeTabTitle: {
         for (const t of panel.allTabs) if (t.v === host.activeTab) return t.t
         return "HOME"
@@ -139,7 +138,7 @@ PanelWindow {
         Keys.onPressed: (event) => {
             if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
             else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { panel.focusSearch(); event.accepted = true }
-            else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_5) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }
+            else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + panel.allTabs.length) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }
             else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
                 const idx = panel.allTabs.findIndex(t => t.v === host.activeTab)
                 const step = event.key === Qt.Key_Backtab ? -1 : 1
@@ -190,7 +189,7 @@ PanelWindow {
                                 anchors.fill: parent; spacing: 7
                                 CustomizerLabel { text: panel.activeTabTitle; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text }
                                 CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: "/"; color: Theme.muted; font.pixelSize: Theme.sizeMd }
-                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: sec.toUpperCase(); color: Theme.signal; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: Nav.sectionTitle(panel.host.activeTab, sec); color: Theme.signal; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
                                 Item { Layout.fillWidth: true }
                             }
                             DragHandler {
@@ -262,11 +261,13 @@ PanelWindow {
                     }
                     FirstRunTips {}
 
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]);    onLoaded: panel.indexRev++; sourceComponent: HomeTab      { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar";     active: panel.allTabsLoaded || Boolean(panel.visitedTabs["bar"]);     onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["look"]);    onLoaded: panel.indexRev++; sourceComponent: StyleTab     { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab   { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system";  active: panel.allTabsLoaded || Boolean(panel.visitedTabs["system"]);  onLoaded: panel.indexRev++; sourceComponent: SystemTab    { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["bar"]); onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "desktop"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["desktop"]); onLoaded: panel.indexRev++; sourceComponent: DesktopTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "panels"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["panels"]); onLoaded: panel.indexRev++; sourceComponent: PanelsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
                 }
 
                 Rectangle {
@@ -311,7 +312,7 @@ PanelWindow {
                 id: footerBar
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 8 }
                 height: 24; spacing: 6
-                Kbd { text: "ALT+1-5" }
+                Kbd { text: "ALT+1-" + panel.allTabs.length }
                 CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 Kbd { text: "CTRL+K" }
                 CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeXs }

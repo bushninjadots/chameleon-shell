@@ -10,6 +10,7 @@ import qs.services
 import qs.components
 import qs.modules.customizer
 import "../services/state/StateDiff.js" as SD
+import "customizer/SettingsNav.js" as Nav
 
 // RuntimeCustomizer — slim host for "SYS.CFG // LIVE CUSTOMIZER".
 // Sub-tabs live in modules/customizer/: BarDecalsTab, GeometryTab, ThemeTab, FramesTab, HyprTab.
@@ -137,22 +138,20 @@ Scope {
     readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout")
     function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
 
-    // four plain tabs; old names (and search entries from the sub-tabs) map onto them
+    // tabs and sections come from customizer/SettingsNav.js; old names map onto them there
     // section chips: the open section per tab (in memory; a tab with no entry opens its first section)
     property bool sidebarSections: false
     property var sections: ({})
     function sectionOf(tab) { return root.sections[tab] || "" }
     function showSection(tab, s) {
-        const mapped = (tab === "bar" && s === "surface") ? "appearance"
-            : (tab === "look" && s === "glass") ? "shape" : s
-        const m = Object.assign({}, root.sections); m[tab] = mapped; root.sections = m
+        const r = Nav.resolve(tab + "/" + s)
+        const m = Object.assign({}, root.sections); m[r.tab] = r.section || s; root.sections = m
     }
     // HOME quick switches: open a control's tab + section (search turns ADVANCED on only when it lands on an advanced card)
     function scrollTop() { if (panelLoader.item) panelLoader.item.scrollTop() }
     function resetPanelPos() { if (panelLoader.item) panelLoader.item.resetPos() }
     function jumpTo(tab, s) {
-        if (s) root.showSection(tab, s)
-        Ui.settingsTab = tab
+        Ui.settingsTab = s ? tab + "/" + s : tab   // the handler below resolves old names across tabs
         if (panelLoader.item) panelLoader.item.scrollTop()
     }
     // the screen frame switch, shared by HOME and WINDOWS › Screen frame so both write the same keys
@@ -163,22 +162,18 @@ Scope {
         if (on && !(Number(bz.width) > 0)) ShellState.set("geometry", "bezel.width", 12)
     }
 
-    function normTab(t) {
-        if (t === "modules" || t === "bar" || t === "geometry") return "bar"
-        if (t === "theme" || t === "look" || t === "style" || t === "pen") return "look"
-        if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "windows"
-        if (t === "system" || t === "lab" || t === "reset") return "system"
-        return "home"
-    }
-    readonly property string activeTab: root.normTab(String(Ui.settingsTab || "home").split("/")[0])
-    // deep links: Ui.settingsTab = "windows/layout" (or `cfg open windows/layout`) opens a tab at a section
+    function normTab(t) { return Nav.normTab(t) }
+    readonly property string activeTab: Nav.resolve(Ui.settingsTab || "home").tab
+    // deep links and old names: Ui.settingsTab = "windows/layout", "look/desktop" or "hypr" (or `cfg open …`)
+    // resolve through SettingsNav to a tab + section; Ui.settingsTab is then left holding the plain tab id
     Connections {
         target: Ui
         function onSettingsTabChanged() {
-            const t = String(Ui.settingsTab || ""), i = t.indexOf("/")
-            if (i <= 0) return
-            root.showSection(root.normTab(t.slice(0, i)), t.slice(i + 1))
-            Ui.settingsTab = t.slice(0, i)
+            const t = String(Ui.settingsTab || "")
+            if (!t) return
+            const r = Nav.resolve(t)
+            if (r.section) root.showSection(r.tab, r.section)
+            if (t !== r.tab) Ui.settingsTab = r.tab
         }
     }
 

@@ -5,8 +5,8 @@ import Quickshell
 import qs.services
 import qs.components
 
-// GeometryTab — STYLE › SHAPE: shell-wide corners and borders (they shape bars, panels and the bezel).
-// The notch bays are bar-specific and live in BAR › APPEARANCE (NotchesCard).
+// GeometryTab — THEME › SHAPE: shell-wide corners and borders (they shape bars, panels and the bezel).
+// The notch bays are bar-specific and live in BAR › NOTCH & PILL (NotchesCard).
 ColumnLayout {
     id: tab
     required property var ctx
@@ -45,7 +45,7 @@ ColumnLayout {
     CustomizerCard {
         title: "Shell borders"
         advanced: true
-        description: "Set shell-wide outline defaults. For a single bar, use BAR. For the desktop bezel, use WINDOWS › FRAME."
+        description: "Set shell-wide outline defaults. For a single bar, use BAR. For the desktop bezel, use WINDOWS › FRAMES."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, eight values: four structural forms and four finishes, in one 4×2 block
@@ -66,7 +66,7 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: STYLE › COLOUR › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
     }
 }

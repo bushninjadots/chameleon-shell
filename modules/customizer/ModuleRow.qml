@@ -68,6 +68,13 @@ ColumnLayout {
             color: "transparent"
             ColumnLayout {
                 id: mEditCol; x: 7; y: 6; width: parent.width - 14; spacing: 5
+                CustomizerLabel { text: row.isSplit ? qsTr("ISLAND BACKGROUND") : qsTr("MODULE FILL"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                CustomizerFlowPicker {
+                    label: row.isSplit ? qsTr("Island background") : qsTr("Module fill")
+                    options: [{ v: "", t: qsTr("Same as bar") }].concat(Catalog.styleOptions.fill.slice(1))
+                    current: row.ov.fill || ""; onChose: v => ShellState.setModule(row.mk, "fill", v || undefined)
+                }
+                IslandBackgrounds { barId: row.tab.ctx.barId; moduleKey: row.mk }
                 ModuleOptions { Layout.fillWidth: true; key: row.key; mk: row.mk; ov: row.ov }
                 // Expander-specific configuration when this module is an expander*
                 ColumnLayout {
@@ -213,12 +220,6 @@ ColumnLayout {
                     label: qsTr("Module shape")
                     options: Catalog.styleOptions.shapeOverride
                     current: row.ov.shapeOverride === "inherit" ? "" : (row.ov.shapeOverride || ""); onChose: v => ShellState.setModule(row.mk, "shapeOverride", v || undefined)
-                }
-                CustomizerLabel { text: "FILL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-                CustomizerPicker {
-                    label: qsTr("Module fill")
-                    options: Catalog.styleOptions.fill
-                    current: row.ov.fill || ""; onChose: v => ShellState.setModule(row.mk, "fill", v || undefined)
                 }
                 CustomizerLabel { text: "BORDER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 CustomizerPicker {

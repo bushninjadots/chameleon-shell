@@ -51,13 +51,13 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Wallpaper"
-        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in STYLE › DESKTOP."
+        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in DESKTOP › WALLPAPER."
         badge: root.procedural ? "PROCEDURAL · " + root.procedural.toUpperCase()
              : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (switch effects: FX, or E)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
-            CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in STYLE › DESKTOP"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("look", "desktop") }
+            CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in DESKTOP › WALLPAPER"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
         }
     }
 
@@ -66,18 +66,18 @@ ColumnLayout {
         description: "The things you change most. Each writes the same setting as its full control; long press one to open it."
         GridLayout {
             Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
-            QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "look"; section: "desktop"
+            QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "desktop"; section: "dock"
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }
-            QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"; section: "effects"
+            QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"; section: "look"
                 checked: Hypr.blurEnabled
                 onToggled: on => Hypr.setBlur(on) }
-            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"; section: "frame"
+            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"; section: "frames"
                 checked: ShellState.bezelWidth > 0
                 onToggled: on => root.ctx.setScreenFrame(on)
                 resetAction: () => root.ctx.setScreenFrame(false)
                 resetOffered: ShellState.bezelWidth > 0 }
-            QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frame"
+            QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frames"
                 checked: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none")
                 onToggled: on => {
                     if (!on) {
@@ -98,7 +98,7 @@ ColumnLayout {
                     ShellState.set("geometry", "frame.unfocusedFrameMode", "none")
                 }
                 resetOffered: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none") }
-            QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "appearance"
+            QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "visualiser"
                 visible: root.classicBar                 // a module of the classic bar; themed bars have their own
                 checked: root.visOn
                 onToggled: on => root.setVisualizer(on)
@@ -110,13 +110,13 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Window ink"; tab: "look"; section: "motion"
                 checked: (ShellState.theme || {}).windowInk !== false
                 onToggled: on => ShellState.set("theme", "windowInk", on) }
-            QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "look"; section: "desktop"
+            QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "panels"; section: "launcher"
                 checked: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
                 onToggled: on => ShellState.set("layout", "launcherStyle", on ? "inkform" : "classic") }
-            QuickSwitch { ctx: root.ctx; label: "Inkplate darkroom"; tab: "look"; section: "desktop"
+            QuickSwitch { ctx: root.ctx; label: "Inkplate darkroom"; tab: "desktop"; section: "wallpaper"
                 checked: ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
                 onToggled: on => ShellState.set("layout", "wallpaperStyle", on ? "inkplate" : "classic") }
-            QuickSwitch { ctx: root.ctx; label: "Top bar"; tab: "bar"; section: "appearance"
+            QuickSwitch { ctx: root.ctx; label: "Top bar"; tab: "bar"; section: "layout"
                 visible: root.classicBar                 // a themed style replaces the classic top bar
                 checked: root.ctx.bar().enabled !== false
                 onToggled: on => on ? root.ctx.setBar("enabled", true)

@@ -76,7 +76,7 @@ PopupWindow {
     readonly property real sideR: st.bst === "round" ? Math.min(st.br, 12) : 0
     readonly property real sideC: st.bst === "chamfer" ? Math.min(st.br, 8) : 0
 
-    readonly property var fillSpec: detached ? bar.popouts.panelSpec : Theme.barPopoutFill(bar, host.T, module)
+    readonly property var fillSpec: { const s = Theme.barPopoutFill(bar, host.T, module); return detached && !s.custom ? bar.popouts.withAlpha(s, 0.94) : s }
     readonly property var line: Theme.barPopoutStroke(bar, module)
     readonly property color fillColor: fillSpec.start
     // dividers from the ink, not the surface ramp: crisp on light and dark schemes over any wallpaper

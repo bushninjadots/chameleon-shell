@@ -20,7 +20,7 @@ CustomizerCard {
                 text: qsTr("The prism is on: CENTRE modules (C) are not shown. The prism's faces show instead.")
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
-            CustomizerChoice { text: qsTr("EDIT FACES"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/prism" }
+            CustomizerChoice { text: qsTr("EDIT FACES"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/notch" }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 4

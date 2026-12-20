@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// ActivityPillCard — BAR › APPEARANCE card for Dynamic Activity Pill configuration & event filters.
+// ActivityPillCard — BAR › NOTCH & PILL card for Dynamic Activity Pill configuration & event filters.
 CustomizerCard {
     id: card
     property string barShape: "islands"
@@ -65,7 +65,7 @@ CustomizerCard {
     }
     CustomizerSlider {
         visible: card.live
-        label: qsTr("Event hold time")
+        label: qsTr("Pill hold time")
         from: 1000; to: 8000; step: 500
         displayScale: 1; unit: " ms"
         value: ActivityService.holdMs

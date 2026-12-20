@@ -8,7 +8,7 @@ import qs.components
 import "ReactorGeom.js" as G
 
 // ReactorBar — the content row laid over the tendril bar (the shader in ReactorFlow draws the body). Its blocks come
-// in the user's order and choice (layout.reactor.sections, SYS.CFG › Style › Music dial): meta (art, source, title,
+// in the user's order and choice (layout.reactor.sections, SYS.CFG › PANELS › MUSIC › Music dial): meta (art, source, title,
 // artist, the current lyric line, the heart), transport (controls + dot-waveform seek), vis (a slot the shader fills
 // with the spectrum; click cycles its style) and tabs. Each block rises in after the bar is mostly out (host slots by
 // position) with opacity, a Translate and a short blur; nothing animates width. Mirrored padding for right corners.

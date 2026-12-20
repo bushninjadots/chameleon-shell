@@ -172,6 +172,17 @@ ShellRoot {
         if (!stage.page || stage.page.implicitWidth !== 380) fail("volume page failed to size: " + (stage.page ? stage.page.implicitWidth : "null"))
         if (Services.Ui.islandPopup !== hVol.popupId) fail("Ui.islandPopup did not sync for OSD suppression")
 
+        const state = Services.ShellState
+        const saved = state.layout
+        state.set("layout", "bars.top.popoutFill", "gradient")
+        if (!stage.panelSpec.gradient || stage.panelSpec.start === stage.panelSpec.end) fail("bar popout gradient missing")
+        state.setModule(volMod.moduleKey, "popoutFill", "solid")
+        if (stage.panelSpec.mode !== "solid" || stage.panelSpec.start.a !== 1) fail("volume override ignored")
+        state.setModule(volMod.moduleKey, "popoutFill", "bar")
+        if (stage.panelSpec.custom) fail("explicit match bar ignored")
+        state.setModule(volMod.moduleKey, "popoutFill", undefined)
+        if (!stage.panelSpec.gradient) fail("reset failed to restore bar popout default")
+        state.layout = saved
         const original = Services.ShellState.geometry
         Services.ShellState.geometry = Object.assign({}, original, { bars: { top: { fill: "none", border: "none" } } })
         if (!testMod.unframed || testWell.color.a || testWell.border.width) fail("active bar button retained fill or border " + [testMod.unframed, testWell.frameless, testWell.color.a, testWell.border.width])

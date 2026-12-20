@@ -59,7 +59,7 @@ ColumnLayout {
                     const items = barRow.modelData.id === "top" ? card.topIslands : card.bottomIslands
                     const bar = BarGeometry.metrics(cfg, barRow.modelData.id === "bottom", {}, ShellState.barInFrame(barRow.modelData.id))
                     if (!bar.active) return "Bar hidden"
-                    if (card.isFrameless(barRow.modelData.id)) return qsTr("Frameless bars always float: choose another shape in BAR › APPEARANCE to reuse them.")
+                    if (card.isFrameless(barRow.modelData.id)) return qsTr("Frameless bars always float: choose another shape in BAR › LAYOUT to reuse them.")
                     if (bar.ruler) {
                         const mode = ShellState.frameModeOf(barRow.modelData.id)
                         if (mode === "fused") return "Ruler uses the bezel as its chassis"

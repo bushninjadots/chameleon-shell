@@ -247,7 +247,7 @@ Item {
         activeFocusOnTab: true
         Keys.onPressed: event => overlay.nudge(event, true)
         Rectangle { anchors.fill: parent; visible: parent.activeFocus; color: "transparent"; border.color: Theme.text }
-            anchors.fill: parent; cursorShape: Qt.SizeFDiagCursor
+            anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.SizeFDiagCursor   // 24 px grab target around the 14 px mark
             Accessible.role: Accessible.Button; Accessible.name: qsTr("Resize widget")
             property real startX: 0; property real startY: 0; property real origW: 0; property real origH: 0
             onPressed: m => { const pt = mapToItem(host.parent, m.x, m.y); startX = pt.x; startY = pt.y; origW = host.width; origH = host.height }

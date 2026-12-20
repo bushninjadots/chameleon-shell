@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// settings-bar-check — offscreen smoke for SYS.CFG navigation: BAR opens on APPEARANCE (4 chips; themed trims to APPEARANCE + CLOCK);
-// STYLE has 4 sections (COLOUR · SHAPE · MOTION · DESKTOP); HOME holds Context profile, Looks gallery, and Quick switches;
-// WINDOWS splits into FRAME · LAYOUT · EFFECTS; SYSTEM › TOOLS holds dev cards behind ADVANCED (Window actions removed).
+// settings-bar-check — offscreen smoke for SYS.CFG navigation (map: modules/customizer/SettingsNav.js,
+// docs/superpowers/plans/2026-12-20-settings-ia.md). HOME · THEME · BAR · DESKTOP · WINDOWS · PANELS · SYSTEM; BAR opens on
+// LAYOUT (6 chips; a themed style trims to LAYOUT + CLOCK); every section shows at least one card; old deep links resolve.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -17,7 +17,20 @@ let failed = 0
     const vm = (await import("node:vm")).default
     const ix = {}
     vm.createContext(ix)
-    vm.runInContext(readFileSync(join(root, "modules/customizer/SettingsIndex.js"), "utf8").replace(/^\.pragma library.*$/m, ""), ix)
+    const strip = s => s.replace(/^\.pragma library.*$/m, "").replace(/^\.import .*$/m, "")
+    vm.runInContext(strip(readFileSync(join(root, "modules/customizer/SettingsNav.js"), "utf8"))
+        + "\nvar Nav = { TABS, resolve, normTab, sectionsFor, tabTitle, sectionTitle }", ix)
+    vm.runInContext(strip(readFileSync(join(root, "modules/customizer/SettingsIndex.js"), "utf8")), ix)
+    // old names keep landing somewhere real
+    const want = { "look/desktop": "desktop/wallpaper", "bar/appearance": "bar/layout", "bar/prism": "bar/notch", "windows/effects": "windows/look",
+                   "windows/frame": "windows/frames", "system/tools": "system/advanced", "system/reset": "system/history", hypr: "windows/layout",
+                   geometry: "look/shape", theme: "look/", modules: "bar/modules", nonsense: "home/",
+                   dock: "desktop/dock", privacy: "system/privacy", layout: "home/" }   // bare section names: only when one tab has it
+    for (const [from, to] of Object.entries(want)) {
+        const r = ix.Nav.resolve(from)
+        if (r.tab + "/" + r.section !== to) { failed++; console.log("FAIL SettingsNav alias " + from + " -> " + r.tab + "/" + r.section + " (want " + to + ")") }
+    }
+    if (ix.Nav.TABS.length !== 7 || ix.Nav.TABS.some(t => t.v !== "home" && !t.sections.length)) { failed++; console.log("FAIL SettingsNav tabs") }
     const add = (tab, section, card, label) => ix.add({ tab, section, card, label, kind: "slider", item: { label } })
     add("theme", "motion", "Motion", "Reduced motion")
     add("windows", "effects", "Window effects", "Blur size")
@@ -28,7 +41,7 @@ let failed = 0
     const seen = []
     let ok = true
     for (const g of groups) { if (seen.length && seen[seen.length - 1] !== g && seen.includes(g)) ok = false; seen.push(g) }
-    if (!ok || ix.groupOf({ tab: "theme", section: "motion" }) !== "STYLE › MOTION") { failed++; console.log("FAIL SettingsIndex grouping " + JSON.stringify(groups)) }
+    if (!ok || ix.groupOf({ tab: "theme", section: "motion" }) !== "THEME › MOTION") { failed++; console.log("FAIL SettingsIndex grouping " + JSON.stringify(groups)) }
     else console.log("PASS SettingsIndex grouping")
 }
 
@@ -43,6 +56,7 @@ import Quickshell
 import qs.services
 import qs.modules.customizer
 import qs.modules.customizer.pen
+import "modules/customizer/SettingsNav.js" as Nav
 
 ShellRoot {
     id: root
@@ -71,7 +85,7 @@ ShellRoot {
         function setScreenFrame(on) { ShellState.set("geometry", "bezel.enabled", on) }
         property var sections: ({})
         function sectionOf(t) { return sections[t] || "" }
-        function showSection(t, s) { const m = Object.assign({}, sections); m[t] = s; sections = m }
+        function showSection(t, s) { const r = Nav.resolve(t + "/" + s); const m = Object.assign({}, sections); m[r.tab] = r.section || s; sections = m }
         function risky(text, apply) { apply(); risks++ }
         function g(key) { return ShellState.barValue(barId, key) }
         function setG(key, v) { ShellState.set("geometry", "global." + key, v) }
@@ -86,7 +100,9 @@ ShellRoot {
                 id: col
                 width: 400
                 BarDecalsTab { id: tab; ctx: ctx }
-                StyleTab { id: style; ctx: ctx }
+                LookTab { id: style; ctx: ctx }
+                DesktopTab { id: desk; ctx: ctx }
+                PanelsTab { id: pans; ctx: ctx }
                 HomeTab { id: home; ctx: ctx }
                 WindowsTab { id: wins; ctx: ctx }
                 SystemTab { id: sys; ctx: ctx }
@@ -100,31 +116,72 @@ ShellRoot {
             onTriggered: {
                 const bc = chips(tab), sc = chips(style)
                 if (!bc || !sc) return root.fail("section chips missing")
-                if (bc.options.length !== 4 || bc.current !== "appearance") return root.fail("bar chips " + bc.options.length + " " + bc.current)
-                const app = section(tab, "appearance"), mods = section(tab, "modules")
-                if (!app.visible || mods.visible) return root.fail("only APPEARANCE should show first")
+                if (bc.options.length !== 6 || bc.current !== "layout") return root.fail("bar chips " + bc.options.length + " " + bc.current)
+                const app = section(tab, "layout"), mods = section(tab, "modules")
+                if (!app.visible || mods.visible) return root.fail("only LAYOUT should show first")
                 const surf = app.children[0]
-                if (!surf || surf.title !== "Bar surface") return root.fail("BarSurfaceCard missing in APPEARANCE: " + (surf ? surf.title : "none"))
+                if (!surf || surf.title !== "Bar style") return root.fail("BarSurfaceCard missing in LAYOUT: " + (surf ? surf.title : "none"))
+                // every section of every tab holds at least one card that shows, and the cards sit where the map says
+                Ui.settingsAdvanced = false
+                const where = { "bar/notch": "Activity pill", "bar/hide": "Auto-hide", "bar/visualiser": "Audio visualiser", "bar/modules": "Bar density & widgets",
+                                "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Arrival Core",
+                                "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Music dial & skin",
+                                "system/privacy": "Activity privacy", "system/history": "Edit history", "system/advanced": "State folder" }
+                const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }
+                for (const [tid, host] of Object.entries(hosts)) {
+                    for (const s of Nav.sectionsFor(tid, true)) {
+                        const sec = section(host, s.v)
+                        if (!sec) return root.fail("section missing " + tid + "/" + s.v)
+                        sec.reveal()                         // a closed section hides its cards (visible is effective visibility)
+                        const shown = []
+                        for (const c of sec.children) if (c.visible !== false && c.title !== undefined) shown.push(c.title)
+                        if (!shown.length && !(tid === "bar" && s.v === "notch") && !(tid === "look" && s.v !== "motion")) return root.fail("empty section " + tid + "/" + s.v)
+                        const w = where[tid + "/" + s.v]
+                        if (w && !kids(sec, c => c.title === w)) return root.fail(tid + "/" + s.v + " should hold " + w + ": " + shown.join(", "))
+                    }
+                }
+                ctx.sections = ({})                          // back to each tab's first section
+                function picker(item, label) {
+                    if (item.label === label && item.emitChose) return item
+                    for (const child of item.children) {
+                        const found = picker(child, label)
+                        if (found) return found
+                    }
+                    return null
+                }
+                const prev = ShellState.layout
+                ctx.setBar("shape", "islands")
+                ctx.setBar("right", ["volume", "net"])
+                const group = picker(app, "right island background")
+                const panel = picker(app, "Default popout background") || picker(app, "Module popout background")
+                if (!group || !panel) return root.fail("island controls missing")
+                group.emitChose("glass")
+                panel.emitChose("tinted")
+                if (ShellState.bar("top").islandFills?.right !== "glass" || ShellState.bar("top").popoutFill !== "tinted") return root.fail("island choices did not apply")
+                group.emitChose("")
+                panel.emitChose("")
+                if (ShellState.bar("top").islandFills?.right || ShellState.bar("top").popoutFill) return root.fail("same as bar did not reset")
+                ShellState.layout = prev
                 bc.pick("modules")
                 if (!mods.visible || app.visible) return root.fail("MODULES did not open")
                 bc.pick("appearance")
                 surf.setStyle("faultline")
                 if (ShellState.layout.barStyle !== "faultline" || ShellState.layout.skin !== "faultline") return root.fail("skin does not follow style: " + ShellState.layout.skin)
                 if (ShellState.bar("top").enabled !== false) return root.fail("classic top bar not hidden")
-                if (bc.options.length !== 2 || bc.current !== "appearance" || !app.visible) return root.fail("themed chips should be APPEARANCE+CLOCK and stay on APPEARANCE: " + bc.options.length + " " + bc.current)
+                if (bc.options.length !== 2 || bc.current !== "layout" || !app.visible) return root.fail("themed chips should be LAYOUT+CLOCK and stay on LAYOUT: " + bc.options.length + " " + bc.current)
                 surf.put("t", "penBar.height", 60)
                 if (ShellState.layout.penBar.height !== 60) return root.fail("penBar.height not written")
                 surf.setStyle("classic")
-                if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 4) return root.fail("classic not restored")
-                if (sc.options.length !== 4 || sc.current !== "colour") return root.fail("style chips " + sc.options.length + " " + sc.current)
+                if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 6) return root.fail("classic not restored")
+                if (sc.options.length !== 3 || sc.current !== "colours") return root.fail("theme chips " + sc.options.length + " " + sc.current)
                 const shapeSec = section(style, "shape")
                 if (kids(shapeSec.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")
                 Ui.settingsAdvanced = true
-                if (sc.options.length !== 4) return root.fail("STYLE should keep 4 chips with ADVANCED")
+                if (sc.options.length !== 3) return root.fail("THEME should keep 3 chips with ADVANCED")
                 const motion = section(style, "motion")
                 if (motion.visible) return root.fail("motion open early")
                 motion.reveal()
-                if (!motion.visible || section(style, "colour").visible) return root.fail("reveal() did not open MOTION")
+                if (!motion.visible || section(style, "colours").visible) return root.fail("reveal() did not open MOTION")
                 if (motion.children[0].title !== "Motion") return root.fail("merged motion card: " + motion.children[0].title)
                 // HOME: Context profile, Looks gallery (7 presets), canonical quick switches
                 const gal = kids(home, c => c.title === "Looks")
@@ -145,22 +202,24 @@ ShellRoot {
                 rm.toggled(before)
                 ctx.jumpTo(rm.tab, rm.section)
                 if (Ui.settingsTab !== "look" || ctx.sectionOf("look") !== "motion") return root.fail("jump target " + Ui.settingsTab + "/" + ctx.sectionOf("look"))
-                // WINDOWS: FRAME · LAYOUT · EFFECTS; jumpTo opens a section without forcing ADVANCED
+                // WINDOWS: LAYOUT · LOOK · FRAMES; jumpTo (old name "effects" included) opens a section without forcing ADVANCED
                 const wc = chips(wins)
-                if (!wc || wc.options.length !== 3 || wc.current !== "frame") return root.fail("windows chips " + (wc ? wc.options.length + " " + wc.current : "none"))
+                if (!wc || wc.options.length !== 3 || wc.current !== "layout") return root.fail("windows chips " + (wc ? wc.options.length + " " + wc.current : "none"))
                 const hypr = kids(wins, c => c.chips !== undefined && c.settingsSection === undefined && c.ctx !== undefined)
-                const lay = section(hypr, "layout"), eff = section(hypr, "effects"), frm = section(wins, "frame")
-                if (!lay || !eff || !frm || !frm.visible || lay.visible || eff.visible) return root.fail("windows sections")
-                if (!kids(lay, c => c.title === "Window layout") || !kids(eff, c => c.title === "Window effects")) return root.fail("hypr cards not split into LAYOUT/EFFECTS")
+                const lay = section(hypr, "layout"), eff = section(hypr, "look"), frm = section(wins, "frames")
+                if (!lay || !eff || !frm || !lay.visible || frm.visible || eff.visible) return root.fail("windows sections")
+                if (!kids(lay, c => c.title === "Window layout") || !kids(eff, c => c.title === "Window effects")) return root.fail("hypr cards not split into LAYOUT/LOOK")
+                if (!kids(frm.children[0], c => c.title === "Window frames") || !kids(frm.children[0], c => c.title === "Screen frame")) return root.fail("FRAMES should hold Window frames and Screen frame")
                 Ui.settingsAdvanced = false
                 ctx.jumpTo("windows", "effects")
                 if (Ui.settingsAdvanced || !eff.visible || frm.visible) return root.fail("jumpTo windows/effects " + Ui.settingsAdvanced + " " + eff.visible)
-                // SYSTEM: SCREEN · RESET · TOOLS · ABOUT (SCREEN = the idle / lock timers card); dev cards (Events, Tokens JSON) are advanced, Window actions removed
+                // SYSTEM: SCREEN & LOCK · PRIVACY · HISTORY · ADVANCED · ABOUT; dev cards (Events, Tokens JSON) are advanced
                 const yc = chips(sys)
-                if (!yc || yc.options.length !== 4 || yc.current !== "screen") return root.fail("system chips " + (yc ? yc.options.length + " " + yc.current : "none"))
-                const tools = section(sys, "tools")
-                for (const t of ["Events", "Tokens JSON", "State folder"]) if (!kids(tools, c => c.title === t)) return root.fail("SYSTEM › TOOLS missing " + t)
-                if (kids(tools, c => c.title === "Window actions")) return root.fail("Window actions still in SYSTEM › TOOLS")
+                if (!yc || yc.options.length !== 5 || yc.current !== "screen") return root.fail("system chips " + (yc ? yc.options.length + " " + yc.current : "none"))
+                const tools = section(sys, "advanced")
+                for (const t of ["Events", "Tokens JSON", "State folder"]) if (!kids(tools, c => c.title === t)) return root.fail("SYSTEM › ADVANCED missing " + t)
+                if (!kids(section(sys, "history"), c => c.title === "Reset")) return root.fail("SYSTEM › HISTORY missing Reset")
+                if (kids(tools, c => c.title === "Window actions")) return root.fail("Window actions still in SYSTEM › ADVANCED")
                 if (kids(tools, c => c.title === "Events").visible) return root.fail("Events should hide unless ADVANCED is on")
                 console.log("CHECK_OK settings-bar risks=" + ctx.risks)
                 Qt.quit()

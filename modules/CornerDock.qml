@@ -92,8 +92,8 @@ Scope {
         readonly property string fillMode: bezelFusedCorner ? ShellState.bezelFinish.fill : (ShellState.barValue("top", "fill") || "solid")
         readonly property string borderMode: bezelFusedCorner ? ShellState.bezelFinish.border : (ShellState.barValue("top", "border") || "hairline")
         readonly property real panelOpacity: bezelFusedCorner ? ShellState.bezelFinish.opacity : Number(ShellState.barValue("top", "opacity") ?? 0.92)
-        readonly property real borderSize: Math.max(1, line.width || 1)
-        readonly property bool prismRimOn: ShellState.barValue("top", "prismRim") === true && !ShellState.bezelMerged
+        readonly property real borderSize: line.on ? line.width : 0
+        readonly property bool prismRimOn: line.on && ShellState.barValue("top", "prismRim") === true && !ShellState.bezelMerged
         readonly property color accentInk: Theme.namedColor(bezelFusedCorner ? ShellState.bezelFinish.accent : ShellState.barValue("top", "accent"), Theme.decor)
         readonly property color fillColor: fillMode === "glass"
             ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
@@ -156,8 +156,8 @@ Scope {
             ShapePath {
                 fillColor: pod.fillMode === "gradient" ? "transparent" : pod.fillColor
                 fillGradient: pod.fillMode === "gradient" ? cGrad : null
-                strokeColor: pod.borderMode === "none" ? "transparent" : pod.lineColor
-                strokeWidth: pod.borderMode === "none" ? 0 : pod.borderSize
+                strokeColor: pod.line.on ? pod.lineColor : "transparent"
+                strokeWidth: pod.line.on ? pod.borderSize : -1
                 strokeStyle: pod.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
                 joinStyle: ShapePath.MiterJoin
                 PathSvg { path: pod.keys.length > 0 ? pod.pathMain : "" }
@@ -174,10 +174,10 @@ Scope {
             }
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: pod.borderMode === "double-bevel" ? Qt.rgba(pod.lineColor.r, pod.lineColor.g, pod.lineColor.b, 0.65) : "transparent"
+                strokeColor: pod.line.doubleBevel ? Qt.rgba(pod.lineColor.r, pod.lineColor.g, pod.lineColor.b, 0.65) : "transparent"
                 strokeWidth: 1
                 PathSvg {
-                    path: pod.borderMode === "double-bevel" ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
+                    path: pod.line.doubleBevel ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
                         inset: pod.borderSize + 2.5, armX: pod.armW, armY: pod.armH
                     }, pod.morphSpec)) : ""
                 }

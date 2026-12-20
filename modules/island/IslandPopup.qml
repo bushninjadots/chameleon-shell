@@ -123,8 +123,8 @@ PopupWindow {
         width: pop.panelW
         height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
         useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
-        fillMode: pop.morph ? "none" : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
-        borderMode: pop.morph ? "none" : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
+        fillMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
+        borderMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
         textFloor: 0
         corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
         focus: true

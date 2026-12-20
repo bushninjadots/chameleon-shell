@@ -60,6 +60,16 @@ Shape {
         strokeColor: "transparent"; strokeWidth: -1
         PathSvg { path: root.fillPath }
     }
+    LiquidReflection {
+        id: reflection
+        enabled: Boolean(root.fillSpec?.liquid && root.fillPath)
+        surface: root; origin: root.fillSpec?.origin || Qt.point(0, 0)
+    }
+    ShapePath {
+        strokeColor: "transparent"; fillColor: "transparent"
+        fillGradient: reflection.enabled ? reflection : null
+        PathSvg { path: reflection.enabled ? root.fillPath : "" }
+    }
     ShapePath {   // outer glow (+7, non-fused glow bars)
         fillColor: "transparent"; strokeColor: root.lineOn ? root.line.halo2 : "transparent"
         strokeWidth: root.lineOn ? root.line.width + 7 : -1

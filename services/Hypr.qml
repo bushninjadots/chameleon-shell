@@ -45,6 +45,10 @@ Singleton {
     }
     function optionsCommand(opts, strict = false) { return Options.command(opts, lua, strict) }
     readonly property string _blurLua: "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"
+    function reloadDesktopPalette() {
+        if (lua && !ShellState.safeMode)
+            Quickshell.execDetached(["hyprctl", "eval", 'pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-colors.lua")'])
+    }
     function ensureLayerRules() {
         if (ShellState.safeMode) return
         if (lua) {
@@ -378,6 +382,13 @@ Singleton {
         const sel = "address:" + address
         if (lua) Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.close({ window = " + JSON.stringify(sel) + " }))"])
         else Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", sel])
+    }
+    readonly property var glassPosition: lensProbe.position
+    readonly property bool glassMoving: lensProbe.moving
+    GlassProbe {
+        id: lensProbe
+        client: root.activeWindow
+        active: Light.lenses > 0 && root.windowSnapshotFresh && !Theme.reducedMotion
     }
     property int windowUsers: 0
     readonly property bool windowsWanted: windowUsers > 0

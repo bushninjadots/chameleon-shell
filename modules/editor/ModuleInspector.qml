@@ -187,6 +187,7 @@ PanelWindow {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
+                    IslandBackgrounds { barId: insp.bid; moduleKey: insp.mk; hasModule: insp.sel !== null }
                     EditorRow {
                         title: "FILL"; value: insp.styleLabel("fill", insp.isOv("fill") ? insp.cur("fill") : ""); overridden: insp.isOv("fill")
                         parentText: insp.parentTier("fill") + " / " + insp.styleLabel("fill", insp.parentVal("fill") || "solid")

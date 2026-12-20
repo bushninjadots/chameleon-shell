@@ -68,9 +68,14 @@ function shift(c, hsl, accent) {
 }
 
 // the chassis ladder from the base token's hue: even perceptual steps whatever the wallpaper's hue
-function ladder(base, light) {
+function ladder(base, light, adjustments) {
     var h = toOklch(base).h, out = [], steps = light ? LADDER_LIGHT : LADDER
-    for (var i = 0; i < steps.length; i++) out.push(fromOklch({ l: steps[i], c: light ? LADDER_C * 0.7 : LADDER_C, h: h, a: 1 }))
+    // Shift the whole ramp back into gamut together. Independent clipping
+    // flattens the two lightest surfaces even at modest positive contrast.
+    var k = Math.max(-0.75, Math.min(1, Number(adjustments && adjustments.contrast) || 0))
+    var levels = steps.map(function (l) { return 0.55 + (l - 0.55) * (1 + k) })
+    var offset = light ? Math.min(0, 0.99 - levels[2]) : Math.max(0, 0.135 - levels[0])
+    for (var i = 0; i < steps.length; i++) out.push(fromOklch({ l: levels[i] + offset, c: light ? LADDER_C * 0.7 : LADDER_C, h: h, a: 1 }))
     return out
 }
 
@@ -144,4 +149,43 @@ function mix(a, b, t) {
     var B = p.c * Math.sin(pr) + (r.c * Math.sin(rr) - p.c * Math.sin(pr)) * t
     var h = Math.atan2(B, A) * 180 / Math.PI
     return fromOklch({ l: p.l + (r.l - p.l) * t, c: Math.sqrt(A * A + B * B), h: h < 0 ? h + 360 : h, a: p.a + (r.a - p.a) * t })
+}
+
+// Style the Matugen result after extraction and slider adjustments. The preview
+// and the live theme use the same ramp. Semantic status hues stay independent.
+var STYLES = ["original", "obsidian", "aurora", "prismatic", "ink", "holographic"]
+function styled(name, ramp, accents, light) {
+    var plain = { ramp: ramp, accents: accents }
+    if (!ramp || !accents || STYLES.indexOf(name) <= 0) return plain
+    var sig = toOklch(accents.signal)
+    function tone(l, c, turn) {
+        return fromOklch({ l: l, c: c, h: (sig.h + turn + 360) % 360, a: 1 })
+    }
+    // Preserve a monochrome extraction and the user's saturation control.
+    var vivid = Math.min(1, sig.c / 0.12)
+    var scale = light ? 0.58 : 1
+    var tint = { obsidian: 0.009, aurora: 0.038, prismatic: 0.019, ink: 0, holographic: 0.027 }[name]
+    var surfaces = ramp.map(function (value, i) {
+        var l = toOklch(value).l
+        if (name === "obsidian") l -= light ? 0.045 : 0.052
+        if (name === "ink") l += light ? -0.02 : 0.035
+        var twist = name === "aurora" ? -55 + i * 36 : name === "holographic" ? 65 - i * 40 : 0
+        return tone(l, tint * scale * vivid, twist)
+    })
+    var out = { signal: accents.signal }
+    if (name === "ink") {
+        out.primary = tone(light ? 0.36 : 0.84, 0, 0)
+        out.secondary = tone(light ? 0.48 : 0.68, 0, 0)
+        out.tertiary = tone(light ? 0.24 : 0.94, 0, 0)
+    } else {
+        var turns = { obsidian: [0, -32, 38], aurora: [-12, -76, 52],
+                      prismatic: [0, 120, -120], holographic: [18, -64, 106] }[name]
+        var chroma = { obsidian: 0.085, aurora: 0.145, prismatic: 0.215, holographic: 0.12 }[name] * vivid
+        var l = light ? 0.49 : name === "holographic" ? 0.87 : 0.77
+        out.primary = tone(l, chroma, turns[0])
+        out.secondary = tone(l - 0.07, chroma * 0.9, turns[1])
+        out.tertiary = tone(l + 0.06, chroma, turns[2])
+        out.signal = tone(sig.l, sig.c * (name === "aurora" ? 0.82 : 1.15), 0)
+    }
+    return { ramp: surfaces, accents: out }
 }

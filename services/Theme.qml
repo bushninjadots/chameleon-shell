@@ -47,17 +47,19 @@ Singleton {
         const c = Qt.color(pick(name) || "#FF00FF")
         return okPalette ? q(OK.shift(c, hsl, accent === true)) : shift(c, accent === true)
     }
-    // OKLCH: the Matugen chassis as even perceptual steps tinted toward the wallpaper; accents set apart (see header)
-    readonly property var _ladder: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), isLight) : null
-    function rung(i, name) { return _ladder ? q(OK.shift(_ladder[i], hsl, false)) : tok(name) }
-    readonly property var _acc: okPalette ? OK.accents({
+    readonly property var _rawRamp: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), isLight, hsl) : null
+    function rung(i, name) { return _plan.ramp ? q(_plan.ramp[i]) : tok(name) }
+    readonly property var _rawAcc: okPalette ? OK.accents({
         seed: fromMatugen && mat.wallpaperSeed && ["scheme-fidelity", "scheme-content"].includes(ShellState.theme.matugenScheme)
               ? Qt.color(mat.wallpaperSeed) : null,
         adjustments: hsl, signal: tok("accentSignal", true),
         primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
         secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
         tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }, isLight) : null
-    // surfaces
+    readonly property string colorStyle: _rawRamp ? ShellState.theme.colorStyle || "original" : "original"
+    function stylePlan(name) { return OK.styled(name, _rawRamp, _rawAcc, isLight) }
+    readonly property var _plan: stylePlan(colorStyle)
+    readonly property var _acc: _plan.accents
     readonly property color _base: rung(0, "chassisBase")
     readonly property color _surface: rung(1, "chassisSurface")
     readonly property color _elevated: rung(2, "chassisElevated")
@@ -71,15 +73,13 @@ Singleton {
     readonly property color _muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 4.5)) : contrastFloor(tok("accentSignal", true))   // >= 4.5:1 on every chassis
-    // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
     // oklch: nominal / warning stay in their meaning's hue band (chartreuse→mint / amber) but step away from the signal
     readonly property var _sem: okPalette ? OK.semantics({ signal: _signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
     readonly property color _nominal: contrastFloor(_sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true))
     readonly property color _warning: contrastFloor(_sem && _sem.warning ? q(_sem.warning) : tok("accentWarning"))   // never hue-shifted by the sliders: warnings stay amber
-    // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
-    // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
+    // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only.
     readonly property color _prismPrimary: _acc && _acc.primary ? q(_acc.primary) : pick("prismPrimary") ? tok("prismPrimary", true) : _signal
     readonly property color _prismTertiary: !pick("prismTertiary") ? _nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
     readonly property color _prismSecondary: !pick("prismSecondary") ? _muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
@@ -218,45 +218,36 @@ Singleton {
 
     // Popout fill color (plus vertical gradient stops for "gradient" mode) matched to the host bar at edgeY
     function barPopoutFill(bar, edgeY, host) {
-        const barId = bar ? bar.barId : "top"
-        const merged = Boolean(bar && bar.bezelMerged)
-        const isBottom = Boolean(bar && bar.isBottom)
-        const finish = merged ? ShellState.bezelFinish : null
-        const prop = key => (host && host.moduleKey) ? ShellState.resolve(barId, host.moduleKey, key) : ShellState.barValue(barId, key)
-        const mode = finish ? finish.fill : (prop("fill") || "solid")
-        const rawOp = finish ? finish.opacity : Number(prop("opacity") ?? 0.92)
-        const fillInk = finish ? namedColor(finish.fillColor, base) : base
-        const accInk = finish ? namedColor(finish.accent, decor) : namedColor(prop("accent"), decor)
-        const lerp = (a, b, t, alpha) => Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, alpha)
-
-        if (mode === "none") {
-            const a = Math.max(merged ? glassFloor : 0.5, glassFloor)
-            const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, a)
-            return { gradient: false, start: c, end: c }
-        }
-        if (mode === "glass") {
-            const a = merged ? fill("glass", rawOp).a : Math.max(Math.min(rawOp, 0.78), glassFloor)
-            const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, a)
-            return { gradient: false, start: c, end: c }
-        }
-        if (mode === "tinted") {
-            const c = lerp(fillInk, accInk, 0.14, rawOp)
-            return { gradient: false, start: c, end: c }
-        }
+        const id = bar ? bar.barId : "top"
+        const key = host?.moduleKey || ""
+        const cfg = ShellState.bar(id)
+        const ov = (ShellState.layout.moduleOverrides || {})[key] || {}
+        const choice = ov.popoutFill || cfg.popoutFill || "bar"
+        const custom = choice !== "bar"
+        const finish = bar?.bezelMerged ? ShellState.bezelFinish : null
+        const prop = k => key && ov.popoutFill !== "bar" ? ShellState.resolve(id, key, k) : ShellState.barValue(id, k)
+        const chassis = bar?.chassis
+        const group = ov.popoutFill !== "bar" && !ov.split && (!ov.attach || ov.attach === "inherit") && cfg.islandFills?.[key.split(".")[1]]
+        const mode = custom ? choice : chassis?.fillMode || finish?.fill || group || prop("fill") || "solid"
+        const op = Number(finish?.opacity ?? prop("opacity") ?? 0.92)
+        const ink = finish ? namedColor(finish.fillColor, base) : base
+        const mix = (a, b, t, alpha) => Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, alpha)
+        const spec = (start, end) => ({ mode, custom, origin: bar?.windowOrigin, gradient: !!end, start, end: end || start,
+            liquid: ShellState.theme.glassOptics === "liquid" && (mode === "glass" || mode === "tinted") })
+        if (!custom && chassis && mode !== "gradient" && mode !== "none") return spec(chassis.fillColor)
+        if (mode === "none") return spec(mix(ink, ink, 0, Math.max(finish ? 0 : 0.5, glassFloor)))
+        if (mode === "glass") return spec(finish ? fill("glass", op, ink) : popupFill("glass", op, ink))
+        if (mode === "tinted") return spec(mix(ink, custom ? rim : namedColor(finish?.accent || prop("accent"), decor), 0.14, op))
         if (mode === "gradient") {
-            if (merged) {
-                const sh = (bar && bar.screen && bar.screen.height) ? bar.screen.height : 1080
-                const t = Math.max(0, Math.min(1, Number(edgeY) / Math.max(1, sh)))
-                const join = lerp(surface, fillInk, t, rawOp)
-                const far = isBottom ? lerp(fillInk, surface, 0.55, rawOp) : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
-                return { gradient: true, start: join, end: far }
+            const dark = mix(ink, ink, 0, op)
+            if (custom) return spec(dark, mix(elevated, rim, 0.09, op))
+            if (finish) {
+                const t = Math.max(0, Math.min(1, Number(edgeY) / Math.max(1, bar.screen?.height || 1080)))
+                return spec(mix(surface, ink, t, op), bar.isBottom ? mix(ink, surface, 0.55, op) : dark)
             }
-            const join = isBottom ? Qt.rgba(surface.r, surface.g, surface.b, rawOp) : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
-            const far = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
-            return { gradient: isBottom, start: join, end: far }
+            return bar?.isBottom ? spec(mix(surface, ink, 0, op), dark) : spec(dark)
         }
-        const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
-        return { gradient: false, start: c, end: c }
+        return spec(mix(ink, ink, 0, custom ? 1 : op))
     }
 
     // type
@@ -277,7 +268,7 @@ Singleton {
     property var matugenData: null
     property string matugenError: ""
     function acceptMatugen(raw) {
-        const r = MP.clean(raw, Object.keys(ShellState.theme.tokens || {}).concat(["wallpaperSeed"]))
+        const r = MP.clean(raw, Object.keys(ShellState.theme.tokens || {}).concat(["wallpaperSeed", "prismPrimary", "prismSecondary", "prismTertiary"]))
         if (r.data) { matugenData = r.data; matugenError = "" } else matugenError = r.error
         _matTried = true
     }

@@ -7,7 +7,7 @@ import qs.components
 import qs.modules.customizer.pen
 import "../../services/widgets/WidgetVisuals.js" as WV
 
-// DesktopWidgetsCard — STYLE › Desktop widgets: coding/auto toggles, edit mode, clock and visualiser layouts, the
+// DesktopWidgetsCard — DESKTOP › WIDGETS: coding/auto toggles, edit mode, clock and visualiser layouts, the
 // display-wide widget Visual, surface, tone and layout presets for the focused monitor.
 CustomizerCard {
     id: desktopCard
@@ -56,6 +56,7 @@ CustomizerCard {
         onToggled: on => WidgetLayoutService.editMode = on
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [
@@ -68,6 +69,7 @@ CustomizerCard {
         onChose: v => WidgetLayoutService.setFocusedClockStyle(v)
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [
@@ -91,6 +93,7 @@ CustomizerCard {
     VisShapeSlider { key: "visLean"; label: qsTr("Visualiser lean"); visWidgets: desktopCard.visWidgets }
     VisShapeSlider { key: "visBend"; label: qsTr("Visualiser bend"); visWidgets: desktopCard.visWidgets }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         visible: desktopCard.visWidgets.length > 0
         enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
@@ -100,6 +103,7 @@ CustomizerCard {
         onChose: v => desktopCard.setVis("visCaps", v, false)
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         // Apply visual to this display: patches the visual of every widget on the focused output; layouts, sizes,
         // fill, tone and data stay; an empty display stays empty
@@ -109,6 +113,7 @@ CustomizerCard {
         onChose: v => WidgetLayoutService.applyVisualToOutput(WidgetLayoutService.focusedOutput, "visual", v)
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Widget surface") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [
@@ -119,6 +124,7 @@ CustomizerCard {
         onChose: v => WidgetLayoutService.setFocusedFill(v)
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Matugen tone") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [ { v: "prism", t: "PRISM" }, { v: "signal", t: "SIGNAL" }, { v: "mono", t: "MONO" } ]
@@ -126,6 +132,7 @@ CustomizerCard {
         onChose: v => WidgetLayoutService.setFocusedTone(v)
     }
     CustomizerPicker {
+        showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Layout preset")
         options: [

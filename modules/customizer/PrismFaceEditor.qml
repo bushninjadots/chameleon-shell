@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import "../bar/ModuleCatalog.js" as Catalog
 
-// PrismFaceEditor — one face in BAR › PRISM: home star, name, order, delete, and its modules
+// PrismFaceEditor — one face in BAR › NOTCH & PILL › Prism: home star, name, order, delete, and its modules
 // (chips: click to take one off; + ADD lists every module). A module may sit on a face and in a section at once.
 ColumnLayout {
     id: ed
