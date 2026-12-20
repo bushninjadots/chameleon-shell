@@ -208,14 +208,14 @@ Item {
                     ReactorSeek { Layout.fillWidth: true; host: bar.host }
                     RowLayout {
                         Layout.fillWidth: true
-                        Mono { text: G.fmt(bar.host.pos); color: Theme.text }
+                        Mono { text: G.fmt(bar.host.shownPos); color: bar.host.scrubbing ? bar.host.progInk : Theme.text }
                         Mono {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: MprisService.loopStatus === MprisLoopState.Track ? qsTr("LOOP ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("LOOP ALL")
                                 : MprisService.shuffle ? qsTr("SHUFFLE") : ""
                         }
-                        Mono { text: "-" + G.fmt(Math.max(0, bar.host.len - bar.host.pos)) }
+                        Mono { text: "-" + G.fmt(Math.max(0, bar.host.len - bar.host.shownPos)) }
                     }
                 }
             }

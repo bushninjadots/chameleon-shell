@@ -7,7 +7,7 @@ import "../../components/Spring.js" as Spring
 import "ReactorGeom.js" as G
 
 // ReactorContent — the Corner Reactor as a plain Item, so CornerReactor hosts it and tools/reactor-check.mjs mounts it
-// offscreen (design/corner-reactor-handoff.md). Collapsed: the dial (ReactorDial). A click pins it open (hover peeks):
+// offscreen (design/corner-reactor-handoff.md). Collapsed: the dial (one face, see dialStyle). A click pins it open (hover peeks):
 // particle tendrils leave the dial's rim (reach), a thin bar (ReactorFlow draws it, ReactorBar holds its content)
 // follows along the screen edge with a little overshoot and a droplet end, and the content rises in, left to right.
 // Closing runs it back: content first, the bar retracts and the ribbons spiral into the dial, then one ring pulse.
@@ -63,8 +63,7 @@ Item {
     property real ringK: -1                  // rest pulse 0..1 after closing, -1 idle
     // the shelf: a scrollable list (ReactorShelf) that rises out of the bar above the tabs: next | playlists | songs | favs | search
     property string shelfKind: ""
-    property real shelf: 0
-    property real shelfV: 0
+    property real shelf: 0; property real shelfV: 0
     function openShelf(kind) {
         if (!root.pinned) ReactorState.toggle(root.screenName)   // the shelf takes typing: pin so the window can hold focus
         root.shelfKind = kind
@@ -123,11 +122,7 @@ Item {
 
     // ── media clock ── (MPRIS reports the position once a second; extrapolate between reports)
     property bool _mprisHeld: false
-    function holdMpris(on) {
-        if (on === root._mprisHeld) return
-        root._mprisHeld = on
-        MprisService.users = Math.max(0, MprisService.users + (on ? 1 : -1))
-    }
+    function holdMpris(on) { if (on === root._mprisHeld) return; root._mprisHeld = on; MprisService.users = Math.max(0, MprisService.users + (on ? 1 : -1)) }
     // while the bar is out: the lyric line and MPD's queue / library; the spectrum (cava) only while something plays
     property bool _barHeld: false
     function holdBar(on) {
@@ -145,12 +140,24 @@ Item {
     Component.onCompleted: { root.holdMpris(root.active); root.resync() }
     Component.onDestruction: { root.holdMpris(false); root.holdBar(false); if (root._specHeld) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1) }
 
-    property real pos: 0
-    property real _basePos: 0
-    property real _baseAt: 0
+    property real pos: 0; property real _basePos: 0; property real _baseAt: 0
     readonly property real len: MprisService.length
-    readonly property real prog: root.len > 0 ? Math.max(0, Math.min(1, root.pos / root.len)) : 0
+    // scrubbing (ReactorDialHit's ring, ReactorSeek): every face and readout previews scrubFrac; one seek on release
+    property bool scrubbing: false
+    property real scrubFrac: 0
+    readonly property real shownPos: root.scrubbing ? root.scrubFrac * root.len : root.pos
+    readonly property real prog: root.scrubbing ? root.scrubFrac : root.len > 0 ? Math.max(0, Math.min(1, root.pos / root.len)) : 0
+    property real _seekAt: 0
+    function seekTo(sec) {                   // seek and move the clock at once, not on the player's next report
+        if (!(root.len > 0) || !Number.isFinite(sec)) return
+        const t = Math.max(0, Math.min(root.len, sec))
+        MprisService.seekTo(t)
+        root._basePos = t; root._baseAt = Date.now(); root._seekAt = root._baseAt; root.pos = t
+    }
+    function flash(text) { cue.flash(text) }
     function resync() {
+        // just after a local seek the player may still report the old spot: keep the target until it catches up
+        if (Date.now() - root._seekAt < 1500 && Math.abs(MprisService.position - root.pos) > 2) return
         root._basePos = MprisService.position
         root._baseAt = Date.now()
         if (!frames.running) root.pos = root._basePos
@@ -159,7 +166,7 @@ Item {
         target: MprisService
         function onPositionChanged() { root.resync() }
         function onPlayingChanged() { root.resync() }
-        function onTitleChanged() { root.resync() }
+        function onTitleChanged() { root._seekAt = 0; root.resync() }
     }
 
     // ── audio ── the live spectrum while the bar is out (smoothed bass / energy, peak hold for the visualiser)
@@ -167,12 +174,8 @@ Item {
     property var peaks: []
     property real bass: 0
     property real energy: 0
-    Timer {                                  // reduced motion: the dots still follow the music, at 10 Hz
-        interval: 100
-        repeat: true
-        running: !root.animate && root.barOpen && MprisService.playing
-        onTriggered: root.peaks = G.peaks(root.peaks, root.spec, 0.1)
-    }
+    // reduced motion: the dots still follow the music, at 10 Hz
+    Timer { interval: 100; repeat: true; running: !root.animate && root.barOpen && MprisService.playing; onTriggered: root.peaks = G.peaks(root.peaks, root.spec, 0.1) }
 
     // ── pointer ── a passive hover over the dial and the bar (the window's input mask) stirs the flow, raises the
     // plume in the nearer bar edge and leans the dial
@@ -194,13 +197,8 @@ Item {
     property real clock: 0
     property real flowPhase: 0
     property real swirlPhase: 0
-    property real rotT: 0
-    property real rotS: 0
-    property real rotX: 0
-    property real rotO: 0
-    property real angle: 0
-    property real spin: 0
-    property real spinV: 0
+    property real rotT: 0; property real rotS: 0; property real rotX: 0; property real rotO: 0
+    property real angle: 0; property real spin: 0; property real spinV: 0
     property real spinRate: 0                            // the record/dial turn: spins up on play, coasts down on pause
     readonly property bool settled: Math.abs(root.barV) < 0.001 && Math.abs(root.reachV) < 0.001 && Math.abs(root.pressV) < 0.01
         && root.ringK < 0 && Math.abs(root.plumeA - root.plumeT) < 0.01 && Math.abs(root.spin - (root.want ? 1 : 0)) < 0.001
@@ -324,27 +322,24 @@ Item {
         y: root.atTop ? root.by + root.bh - 6 : root.by - root.shelfH
     }
     ReactorDialHit { id: dialHit; host: root }
-    ReactorMonolithDial { host: root; visible: root.dialStyle === "monolith" }
-    ReactorDial { host: root; visible: root.dialStyle === "hud" }
-    ReactorVinyl { host: root; visible: root.dialStyle === "vinyl" }
-
-    Rectangle {                                      // the pill the two rim buttons sit in
-        readonly property real ax: dialSwitch.x + 12
-        readonly property real ay: dialSwitch.y + 12
-        readonly property real bx: gear.x + 12
-        readonly property real by: gear.y + 12
-        width: Math.hypot(bx - ax, by - ay) + 32
-        height: 32
-        radius: 16
-        x: (ax + bx) / 2 - width / 2
-        y: (ay + by) / 2 - height / 2
-        rotation: Math.atan2(by - ay, bx - ax) * 180 / Math.PI
-        visible: dialSwitch.visible
-        opacity: root.c0
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
-        border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+    // only the chosen face is built (each holds springs, a shader or the spectrum); it fades in on a switch, and dims
+    // with no player
+    Item {
+        opacity: MprisService.hasPlayer ? 1 : 0.72
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
+        Loader {
+            id: face
+            sourceComponent: root.dialStyle === "vinyl" ? vinylFace : root.dialStyle === "hud" ? hudFace : monolithFace
+            onLoaded: if (root.animate) faceIn.restart()
+            NumberAnimation { id: faceIn; target: face; property: "opacity"; from: 0; to: 1; duration: Theme.animMs(260); easing.type: Easing.OutCubic }
+        }
+        Component { id: monolithFace; ReactorMonolithDial { host: root } }
+        Component { id: hudFace; ReactorDial { host: root } }
+        Component { id: vinylFace; ReactorVinyl { host: root } }
     }
+    ReactorScrubCue { id: cue; host: root; hit: dialHit }
+
+    ReactorRimPill { host: root; a: dialSwitch; b: gear }
     ReactorDialSwitch { id: dialSwitch; host: root }
     ReactorDialSwitch { id: gear; host: root; settings: true }
 }

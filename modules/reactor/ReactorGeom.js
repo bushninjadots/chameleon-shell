@@ -28,6 +28,17 @@ function ringFraction(dx, dy) {
     return a / (Math.PI * 2)
 }
 
+// one step of a scrub drag round the ring: a jump of more than half a turn is the pointer crossing 12 o'clock, so the
+// scrub holds at the end it came from instead of wrapping (past the end stays at 1, back past the start stays at 0)
+function scrubStep(prev, next) {
+    var p = clamp(Number(prev) || 0, 0, 1), n = clamp(Number(next) || 0, 0, 1)
+    if (n - p > 0.5) return 0
+    if (p - n > 0.5) return 1
+    return n
+}
+// is a point at distance d from the centre on the scrub ring (radius ringR, band ± half)?
+function onRing(d, ringR, half) { return Math.abs(d - ringR) < half }
+
 // radial ticks around (c, c): every `every`-th tick is longLen, the rest len (sandbox geometry.tickRing)
 function tickRing(c, r, count, len, every, longLen) {
     var d = ""

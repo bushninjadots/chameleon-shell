@@ -5,7 +5,8 @@ import "ReactorGeom.js" as G
 
 // ReactorSeek — the bar's seek control: a dot waveform (70 bars, a stable silhouette per track) with the played part
 // in the progress ink and a playhead. Bars within about 4 of the pointer swell up to 1.7x; played bars pulse a
-// little with the spectrum. Click or drag to seek; Left / Right seek 5 s from the keyboard.
+// little with the spectrum. Click or drag to seek (the dial and bar preview the target; one seek goes out on release);
+// Left / Right seek 5 s from the keyboard.
 Item {
     id: seek
     required property var host
@@ -17,8 +18,8 @@ Item {
     activeFocusOnTab: MprisService.canSeek
     Accessible.role: Accessible.Slider
     Accessible.name: qsTr("Track position")
-    Keys.onLeftPressed: MprisService.seek(-5)
-    Keys.onRightPressed: MprisService.seek(5)
+    Keys.onLeftPressed: seek.host.len > 0 ? seek.host.seekTo(seek.host.pos - 5) : MprisService.seek(-5)
+    Keys.onRightPressed: seek.host.len > 0 ? seek.host.seekTo(seek.host.pos + 5) : MprisService.seek(5)
 
     Repeater {
         model: seek.count
@@ -46,10 +47,12 @@ Item {
     HoverHandler { id: hov; cursorShape: MprisService.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor }
     MouseArea {
         anchors.fill: parent
-        enabled: MprisService.canSeek
+        enabled: MprisService.canSeek && MprisService.length > 0
         preventStealing: true
-        function seekAt(mx) { MprisService.seekTo(Math.max(0, Math.min(1, mx / width)) * MprisService.length) }
-        onPressed: mouse => seekAt(mouse.x)
-        onPositionChanged: mouse => { if (pressed) seekAt(mouse.x) }
+        function fracAt(mx) { return Math.max(0, Math.min(1, mx / width)) }
+        onPressed: mouse => { seek.host.scrubFrac = fracAt(mouse.x); seek.host.scrubbing = true }
+        onPositionChanged: mouse => { if (pressed) seek.host.scrubFrac = fracAt(mouse.x) }
+        onReleased: { if (seek.host.scrubbing) seek.host.seekTo(seek.host.scrubFrac * MprisService.length); seek.host.scrubbing = false }
+        onCanceled: seek.host.scrubbing = false
     }
 }

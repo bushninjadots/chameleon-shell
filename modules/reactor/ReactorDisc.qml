@@ -75,8 +75,8 @@ Item {
     Canvas {
         id: bars
         anchors.fill: parent
-        readonly property var spec: MprisService.playing ? G.resample(AudioService.spectrum, 48) : []
         readonly property bool onScreen: disc.visible && disc.host.active
+        readonly property var spec: MprisService.playing && bars.onScreen ? G.resample(AudioService.spectrum, 48) : []
         onSpecChanged: if (bars.onScreen) bars.requestPaint()
         onOnScreenChanged: if (bars.onScreen) bars.requestPaint()
         Connections {

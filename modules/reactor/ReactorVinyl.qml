@@ -8,7 +8,8 @@ import "ReactorGeom.js" as G
 // ReactorVinyl — the dial as a record (layout.reactor.dial = "vinyl"): a dark disc with grooves that turns while
 // playing, the album art as its label, a fixed light sheen across it and a tonearm whose stylus tracks the song from
 // the outer groove to the run-out (it lifts off the record when paused). Click the label to play / pause; the press
-// squish, hover lean and open kick follow the host like the HUD dial. Rotations are GPU transforms; no repaints.
+// squish, hover lean and open kick follow the host like the HUD dial; hovering the label shows the action and the
+// time (the scrub target while the ring is dragged). Rotations are GPU transforms; no repaints.
 Item {
     id: vinyl
     required property var host
@@ -165,17 +166,54 @@ Item {
         Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Theme.textSecondary }
     }
 
-    Item {                                               // the label plays / pauses
+    Item {                                               // the label plays / pauses; hover shows the action and the time
+        id: label
         anchors.centerIn: parent
         width: vinyl.rad * 0.84
         height: width
         activeFocusOnTab: true
+        readonly property bool hot: labelArea.containsMouse || label.activeFocus || vinyl.host.scrubbing
         Accessible.role: Accessible.Button
-        Accessible.name: MprisService.playing ? qsTr("Pause") : qsTr("Play")
+        Accessible.name: !MprisService.hasPlayer ? qsTr("No player") : MprisService.playing ? qsTr("Pause") : qsTr("Play")
+        Accessible.description: MprisService.hasPlayer ? MprisService.title + (vinyl.host.len > 0 ? " · " + G.fmt(vinyl.host.shownPos) + " / " + G.fmt(vinyl.host.len) : "") : ""
         Accessible.onPressAction: MprisService.togglePlay()
         Keys.onSpacePressed: MprisService.togglePlay()
         Keys.onReturnPressed: MprisService.togglePlay()
-        Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.signal; visible: parent.activeFocus }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: MprisService.togglePlay() }
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62)
+            border.width: 1
+            border.color: label.activeFocus ? Theme.signal : "transparent"
+            opacity: label.hot ? 1 : 0
+            visible: opacity > 0.01
+            scale: labelArea.pressed ? 0.94 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.animMs(140) } }
+            Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+            Column {
+                anchors.centerIn: parent
+                spacing: 2
+                ReactorGlyph {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: MprisService.hasPlayer && !vinyl.host.scrubbing
+                    width: 12; height: 12
+                    name: MprisService.playing ? "pause" : "play"
+                    color: Theme.text
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: label.width * 0.8
+                    horizontalAlignment: Text.AlignHCenter
+                    text: !MprisService.hasPlayer ? "--:--" : G.fmt(vinyl.host.shownPos) + (vinyl.host.len > 0 ? " / " + G.fmt(vinyl.host.len) : "")
+                    color: vinyl.host.scrubbing ? vinyl.host.progInk : Theme.text
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.sizeSm
+                    font.features: Theme.fontFeatures
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Theme.sizeXs
+                }
+            }
+        }
+        MouseArea { id: labelArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: MprisService.togglePlay() }
     }
 }

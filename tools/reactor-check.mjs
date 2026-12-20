@@ -17,7 +17,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 {
     const src = readFileSync(join(root, "modules/reactor/ReactorGeom.js"), "utf8").replace(/^\.pragma library/m, "")
     const G = {}
-    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs, BAR_H, dialOffset, barLength, barRect, lagTarget, contentTarget, approach, kickAt, swallowAt, droplet, rippleAmp, energy, slice16, peaks, waveHeights, albumKey, missingAlbums, releaseTag, firstSentence, SHELF_H, visModes, visIndex, nextVis, armAngle, grooveRadius, SECTIONS, normSections, fitLength, moveSection, smin })", { G })
+    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs, BAR_H, dialOffset, barLength, barRect, lagTarget, contentTarget, approach, kickAt, swallowAt, droplet, rippleAmp, energy, slice16, peaks, waveHeights, albumKey, missingAlbums, releaseTag, firstSentence, SHELF_H, visModes, visIndex, nextVis, armAngle, grooveRadius, SECTIONS, normSections, fitLength, moveSection, smin, scrubStep, onRing })", { G })
     const c = G.corner
     ok(c("bottom-left").left && !c("bottom-left").top, "corner bottom-left")
     ok(!c("bottom-right").left && !c("bottom-right").top, "corner bottom-right")
@@ -68,6 +68,10 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
         }
     }
     ok(G.grooveRadius(80, 0) > G.grooveRadius(80, 1), "tonearm runs inward")
+    // scrub drag: no wrap across 12 o'clock
+    ok(G.scrubStep(0.4, 0.45) === 0.45 && G.scrubStep(0.95, 0.03) === 1 && G.scrubStep(0.04, 0.97) === 0 && G.scrubStep(1, 0.2) === 1, "scrubStep holds at the ends")
+    ok(G.scrubStep(0.9, 2) === 1 && G.scrubStep(0.1, -1) === 0 && G.scrubStep(NaN, 0.2) === 0.2, "scrubStep clamps")
+    ok(G.onRing(55, 55.5, 12) && !G.onRing(30, 55.5, 12) && !G.onRing(70, 55.5, 12), "onRing band")
     ok(JSON.stringify(G.normSections(["vis", "bogus", "vis", "transport"])) === '["vis","transport"]', "sections: unknown and repeated keys dropped")
     ok(G.normSections([]).length === 4 && G.normSections(null).length === 4, "sections: empty falls back to all")
     ok(G.fitLength(["transport", "vis"]) === 110 + 18 + 280 + 130, "fit length for transport + vis")
@@ -136,6 +140,12 @@ ShellRoot {
                 if (!(rx.dialHit.width > 140)) return root.fail("dial hit " + rx.dialHit.width)
                 if (rx.dialStyle !== "monolith" || rx.triggerMode !== "click") return root.fail("defaults: dial " + rx.dialStyle + " trigger " + rx.triggerMode)
                 root.grab("collapsed")
+                rx.scrubFrac = 0.5; rx.scrubbing = true            // a scrub previews on the faces without a player
+                if (rx.prog !== 0.5) return root.fail("scrub preview not shown: prog " + rx.prog)
+                rx.scrubbing = false
+                if (rx.prog !== 0) return root.fail("scrub preview stuck: prog " + rx.prog)
+                rx.flash("VOL 50%")
+                rx.seekTo(10)                                     // no player: a no-op, never a throw
             } else if (s === 1) {
                 ShellState.set("layout", "skin", "cyber")
                 ShellState.set("layout", "reactor.corner", "top-right")

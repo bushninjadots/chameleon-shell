@@ -122,6 +122,7 @@ Item {
     Arc { visible: dial.sweep > 0; radius: dial.r0 * 0.74; start: -90; sweep: dial.sweep; stroke: 3; ink: dial.host.progInk }
     Rectangle {
         readonly property real a: dial.host.prog * Math.PI * 2 - Math.PI / 2
+        visible: dial.host.len > 0
         width: 10; height: 10; radius: 5
         x: dial.s + Math.cos(a) * dial.r0 * 0.74 - 5
         y: dial.s + Math.sin(a) * dial.r0 * 0.74 - 5
@@ -181,48 +182,14 @@ Item {
         opacity: (1 - Math.max(0, dial.host.ringK)) * 0.5
     }
 
-    // hub: play / pause + elapsed time
-    Rectangle {
-        id: hub
-        readonly property real d: dial.r0 * 0.36
-        width: hub.d; height: hub.d; radius: hub.d / 2
-        x: dial.s - hub.d / 2
-        y: dial.s - hub.d / 2
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
-        border.width: 1
-        border.color: hubArea.containsMouse || hub.activeFocus ? dial.host.ink2 : Qt.rgba(dial.host.ink.r, dial.host.ink.g, dial.host.ink.b, 0.55)
-        scale: hubArea.containsMouse ? 1.08 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: MprisService.playing ? qsTr("Pause") : qsTr("Play")
-        Accessible.onPressAction: MprisService.togglePlay()
-        Keys.onSpacePressed: MprisService.togglePlay()
-        Keys.onReturnPressed: MprisService.togglePlay()
-        Column {
-            anchors.centerIn: parent
-            spacing: 1
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: G.fmt(dial.host.pos)
-                color: Theme.text
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.sizeLg
-                font.features: Theme.fontFeatures
-            }
-            ReactorGlyph {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 9; height: 9
-                name: MprisService.playing ? "pause" : "play"
-                color: dial.host.ink2
-            }
-        }
-        MouseArea {
-            id: hubArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: MprisService.togglePlay()
-        }
+    // play / pause hub: elapsed time (time left on hover, the target while scrubbing)
+    ReactorHub {
+        host: dial.host
+        d: dial.r0 * 0.40
+        fill: 0.88
+        edge: Qt.rgba(dial.host.ink.r, dial.host.ink.g, dial.host.ink.b, 0.55)
+        edgeHot: dial.host.ink2
+        x: dial.s - width / 2
+        y: dial.s - height / 2
     }
 }
