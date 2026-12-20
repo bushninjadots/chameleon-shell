@@ -160,10 +160,15 @@ Singleton {
                 root.cavaRetries = 0
                 const parts = raw.split(";")
                 const bins = new Array(root.spectrumBins)
+                let any = false
                 for (let i = 0; i < root.spectrumBins; i++) {
                     const n = i < parts.length ? Number(parts[i]) : 0
                     bins[i] = isNaN(n) ? 0 : Math.max(0, Math.min(1, n / 100.0))
+                    if (bins[i] > 0) any = true
                 }
+                // silence: cava keeps sending zero frames at 30 fps; one is enough (each new array repaints every
+                // visualiser on screen, so a paused player cost 30 full repaints a second)
+                if (!any) { root._clearSpectrum(); return }
                 root.spectrum = bins
             }
         }

@@ -115,6 +115,20 @@ Singleton {
     function setVisStyle(output, style, bounds) { return setWidgetStyle(output, "visualizer", style, bounds) }
     function setFocusedClockStyle(style) { return setClockStyle(focusedOutput, style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
+    // the visualiser widgets' shape on the focused display: visCount / visCaps / visWeight / visLean / visBend
+    // (components/vis/visShape.mjs reads and clamps them); undefined clears one back to the style's own
+    function setFocusedVisShape(key, value) {
+        if (["visCount", "visCaps", "visWeight", "visLean", "visBend"].indexOf(key) < 0) return false
+        const list = savedWidgets(focusedOutput)
+        if (!list.some(it => it && it.type === "visualizer")) return false
+        _write(focusedOutput, list.map(it => {
+            if (!it || it.type !== "visualizer") return it
+            const next = Object.assign({}, it)
+            if (value === undefined || value === null) delete next[key]; else next[key] = value
+            return next
+        }))
+        return true
+    }
     function applyFocusedPreset(presetId) { return applyPreset(focusedOutput, presetId, focusedBounds) }
     function setFocusedFill(fill) { setAllFill(focusedOutput, fill, focusedBounds) }
     function setFocusedTone(tone) { setAllTone(focusedOutput, tone, focusedBounds) }

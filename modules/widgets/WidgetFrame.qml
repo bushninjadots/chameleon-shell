@@ -27,6 +27,13 @@ Item {
     width: widgetData.w
     height: widgetData.h
 
+    // a face can go dormant (the visualiser with nothing playing): the whole widget, frame included, fades out and takes
+    // no input; it stays loaded (still listening) and comes back the moment it wakes. Edit mode always shows it.
+    readonly property bool dormant: !editing && monolithLoader.item !== null && monolithLoader.item.dormant === true
+    opacity: dormant ? 0 : 1
+    enabled: !dormant
+    Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.dormant ? 420 : 180); easing.type: root.dormant ? Easing.InCubic : Easing.OutCubic } }
+
     QtObject {
         id: cardBridge
         readonly property bool visible: root.visible

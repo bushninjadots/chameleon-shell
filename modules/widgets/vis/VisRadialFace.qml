@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 import qs.components
+import "../../../components/vis/visShape.mjs" as VS
 
 // VisRadialFace — Orbital Halo circular desktop visualiser driven by Matugen prism inks.
 Item {
@@ -21,6 +22,17 @@ Item {
     readonly property real cy: height / 2
     readonly property real innerR: dim * 0.25
     readonly property real maxLen: Math.max(12, dim * 0.21)
+
+    // the widget's shape (Shape panel / SYS.CFG): spoke count, thickness, tip ticks (caps), lean = swirl (every spoke
+    // turned the same way about its root on the ring). Bend has no meaning on a ring and is not offered for HALO.
+    readonly property var sh: VS.normShape(host ? host.shape : null)
+    readonly property int n: sh.count > 0 ? sh.count : 32
+    readonly property real spokeH: Math.max(1.2, Math.min(10, 3 * VS.weightAt(sh.weight).line))
+    readonly property bool caps: sh.caps === true
+    function lvAt(i) {
+        const L = lv ? lv.length : 0
+        return L ? Number(lv[Math.min(L - 1, Math.floor((i + 0.5) * L / n))]) || 0 : 0
+    }
 
     function mixColor(t, a) {
         const f = Math.max(0, Math.min(1, t))
@@ -74,30 +86,41 @@ Item {
         }
     }
 
-    // 32 radial spokes arranged smoothly around the orbital ring
+    // radial spokes (32 unless the shape sets a count) arranged smoothly around the orbital ring
     Repeater {
-        model: 32
+        model: face.n
         delegate: Item {
             id: spoke
             required property int index
-            readonly property real v: face.lv && spoke.index < face.lv.length ? Number(face.lv[spoke.index]) || 0 : 0
-            readonly property real angleDeg: spoke.index * (360.0 / 32.0) - 90.0
-            readonly property real mixT: 0.5 - 0.5 * Math.cos(spoke.index * Math.PI * 2 / 32)
+            readonly property real v: face.lvAt(spoke.index)
+            readonly property real angleDeg: spoke.index * (360.0 / face.n) - 90.0
+            readonly property real mixT: 0.5 - 0.5 * Math.cos(spoke.index * Math.PI * 2 / face.n)
             readonly property real len: Math.max(3, (face.isLive ? Math.pow(v, 0.85) : 0.06) * face.maxLen)
 
             x: face.cx; y: face.cy; width: 0; height: 0
             rotation: spoke.angleDeg
 
-            Rectangle {     // full length once; the level drives an xScale from the ring outward
+            Item {          // the spoke's root on the ring; lean turns it (swirl)
                 x: face.innerR + 4
-                y: -1.5
-                width: Math.max(3, face.maxLen)
-                height: 3
-                radius: 1.5
-                color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
-                transform: Scale {
-                    xScale: spoke.len / Math.max(3, face.maxLen)
-                    Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                rotation: face.sh.lean
+                transformOrigin: Item.TopLeft
+                Rectangle {     // full length once; the level drives an xScale from the ring outward
+                    y: -face.spokeH / 2
+                    width: Math.max(3, face.maxLen)
+                    height: face.spokeH
+                    radius: face.spokeH / 2
+                    color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
+                    transform: Scale {
+                        xScale: spoke.len / Math.max(3, face.maxLen)
+                        Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                    }
+                }
+                Rectangle {     // tip tick (caps): trails the spoke's tip, settling a little slower
+                    visible: face.caps && face.isLive && spoke.v > 0.05
+                    x: spoke.len + 2; y: -(face.spokeH + 2) / 2
+                    width: 2; height: face.spokeH + 2
+                    color: face.colB
+                    Behavior on x { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
                 }
             }
         }

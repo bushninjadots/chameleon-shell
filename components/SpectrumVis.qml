@@ -2,6 +2,7 @@ import QtQuick
 import qs.services
 import "vis/circuitVis.mjs" as V
 import "vis/circuitVisPaint.mjs" as VP
+import "vis/visShape.mjs" as VS
 
 // SpectrumVis — the one audio visualiser, drawn by evil-disco's own code (vis/*.mjs, ported unchanged):
 //   style:  waves · bars · mirror · strands · led · spikes · dots · scope
@@ -19,6 +20,10 @@ Canvas {
     property var customInks: null                  // optional explicit ink array override
     property bool preview: false                   // settings tiles: always draw (levels are a sample)
     property bool wanted: true                     // acquire the audio stream (false when a parent holds it)
+    // optional { count, caps, weight, lean, bend } (vis/visShape.mjs; the desktop visualiser widget, bent in place). null / all
+    // defaults: drawn exactly as the bar draws it
+    property var shape: null
+    readonly property bool shaped: shape !== null && !VS.isPlain(shape)
     readonly property var lv: levels !== null ? levels : AudioService.spectrum
     readonly property bool live: preview || lv.some(v => v > 0.02)
     property real t: 0
@@ -48,6 +53,7 @@ Canvas {
     onStyleChanged: { peaks = []; requestPaint() }
     onColourModeChanged: requestPaint()
     onCustomInksChanged: requestPaint()
+    onShapeChanged: { peaks = []; requestPaint() }
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     Connections {
@@ -75,11 +81,20 @@ Canvas {
             g.fillRect(0, Math.round(style === "bars" || style === "led" || style === "dots" ? h - 1 : h / 2), w, 1)
             return
         }
+        const o = { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)) }
+        if (shaped) {
+            const caps = VS.capsOn(style, shape)
+            if (caps) peaks = VS.stepPeaks(style, lv, peaks, w, shape)
+            const sops = VS.bendPlan(VS.shapedPlan(style, lv, w, h, o, shape, caps ? peaks : null), w, h, shape)
+            VP.paintOps(g, sops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
+            return
+        }
         if (style === "led") {
             const cols = Math.max(6, Math.round(w / 6))
             peaks = V.fallPeaks(lv, peaks, cols, 0.04)
+            o.peaks = peaks
         }
-        const ops = VP.visPlan(style, lv, w, h, { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)) })
+        const ops = VP.visPlan(style, lv, w, h, o)
         VP.paintOps(g, ops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
     }
 }

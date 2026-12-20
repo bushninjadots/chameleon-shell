@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import "../../services/widgets/VisShapeFields.js" as VF
 import qs.components
 import qs.modules.customizer.pen
 import "../../services/widgets/WidgetVisuals.js" as WV
@@ -15,6 +16,16 @@ CustomizerCard {
         const list = type ? widgets.filter(w => w.type === type) : widgets
         const values = list.map(w => field === "visual" ? WV.normalize(field, w[field]) : (w[field] || fallback))
         return values.every(v => v === values[0]) ? (values[0] || "") : "mixed"
+    }
+    // the visualiser widgets' shape on this display (visCount / visCaps / visWeight / visLean / visBend), as a string
+    readonly property var visWidgets: widgets.filter(w => w && w.type === "visualizer")
+    readonly property bool visHero: visWidgets.length > 0 && visWidgets.every(w => !VF.supportsAny(w.style))
+    function visShared(field, fallback) {
+        const values = visWidgets.map(w => w[field] === undefined || w[field] === null ? fallback : String(w[field]))
+        return values.length && values.every(v => v === values[0]) ? values[0] : "mixed"
+    }
+    function setVis(field, v, numeric) {
+        WidgetLayoutService.setFocusedVisShape(field, v === "" ? undefined : numeric ? Number(v) : v === "on" ? true : v === "off" ? false : v)
     }
     title: "Desktop widgets"
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
@@ -69,6 +80,24 @@ CustomizerCard {
         ]
         current: desktopCard.shared("style", "horizon", "visualizer")
         onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
+    }
+    CustomizerLabel {
+        visible: desktopCard.visHero
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
+    }
+    VisShapeSlider { key: "visCount"; label: qsTr("Visualiser bars"); visWidgets: desktopCard.visWidgets }
+    VisShapeSlider { key: "visWeight"; label: qsTr("Visualiser thickness"); visWidgets: desktopCard.visWidgets }
+    VisShapeSlider { key: "visLean"; label: qsTr("Visualiser lean"); visWidgets: desktopCard.visWidgets }
+    VisShapeSlider { key: "visBend"; label: qsTr("Visualiser bend"); visWidgets: desktopCard.visWidgets }
+    CustomizerPicker {
+        // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.visWidgets.length > 0
+        enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
+        label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [ { v: "", t: "STYLE" }, { v: "on", t: "ON" }, { v: "off", t: "OFF" } ]
+        current: { const c = desktopCard.visShared("visCaps", ""); return c === "true" ? "on" : c === "false" ? "off" : c }
+        onChose: v => desktopCard.setVis("visCaps", v, false)
     }
     CustomizerPicker {
         // units-check: allow per-monitor desktop widget array helper

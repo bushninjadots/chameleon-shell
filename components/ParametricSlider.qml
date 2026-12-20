@@ -24,13 +24,17 @@ Item {
     property bool resettable: false
     property string settingFile: ""
     property string settingPath: ""
+    property string valueText: ""                 // replaces the badge's number ("AUTO", "∩45°")
+    property bool customized: false               // shows ↺ for a value kept outside ShellState's settings paths
+    property bool trackTouched: true              // false: moved() writes a whole list (desktop widgets), no ↺ path
     readonly property bool dragging: sliderPointer.pressed
-    readonly property bool showReset: resettable && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
+    readonly property bool showReset: resettable && (customized || settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath))
     readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
     signal moved(real value)
     signal resetRequested()
 
     function emitMoved(v) {
+        if (!root.trackTouched) { root.moved(v); return }
         Touched.begin(root)
         root.moved(v)
         Touched.end()
@@ -40,7 +44,7 @@ Item {
     activeFocusOnTab: enabled
     Accessible.role: Accessible.Slider
     Accessible.name: label
-    Accessible.description: displayValue
+    Accessible.description: valueText || displayValue
     Accessible.onIncreaseAction: adjust(1)
     Accessible.onDecreaseAction: adjust(-1)
     Keys.onLeftPressed: adjust(-1)
@@ -115,7 +119,7 @@ Item {
             Text {
                 id: badge; anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right
                 anchors.rightMargin: root.settingsRow ? 0 : 4
-                text: root.displayValue
+                text: root.valueText || root.displayValue
                 color: root.settingsRow ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
@@ -126,7 +130,7 @@ Item {
         id: track
         x: root.inlineHeader ? Math.floor(root.width * 0.42) : 0
         y: root.inlineHeader ? Math.round((root.height - height) / 2) : root.showHeader ? 17 : 2
-        width: root.inlineHeader ? root.width - x - 56 : parent.width; height: 6
+        width: root.inlineHeader ? root.width - x - (root.resettable ? 72 : 56) : parent.width; height: 6
         Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: root.activeFocus ? (root.settingsRow ? Theme.signal : Theme.text) : sliderPointer.containsMouse && root.settingsRow ? Theme.textSecondary : Theme.hairline }
         // segments
         Rectangle {

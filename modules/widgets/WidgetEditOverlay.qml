@@ -5,10 +5,11 @@ import "../../services/widgets/WidgetLayoutMath.js" as WM
 import "../../services/widgets/WidgetVisuals.js" as WV
 
 // WidgetEditOverlay — a WidgetFrame's edit chrome (only while editing): drag to move with sibling snap, corner-drag to
-// resize, and chips for Layout, Visual, tone, opacity, fill and remove. Writes go through WidgetLayoutService.
+// resize, and chips for Layout, Visual, Shape (visualisers: VisShapePanel), tone, opacity, fill and remove. Writes go
+// through WidgetLayoutService.
 Item {
     id: overlay
-    readonly property bool previewOpen: visPicker.open
+    readonly property bool previewOpen: visPicker.open || shapePanel.open
     required property var host
     anchors.fill: parent
     visible: host.editing
@@ -126,12 +127,27 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Widget visual: %1. Click to preview visuals, right-click for the next").arg(visChip.current)
                 onInvoke: button => {
-                    if (button === Qt.LeftButton) { visPicker.open ? visPicker.discard() : visPicker.show(); return }
+                    if (button === Qt.LeftButton) { if (visPicker.open) visPicker.discard(); else { shapePanel.close(); visPicker.show() } return }
                     const n = WV.VISUALS.length
                     const i = (WV.VISUALS.indexOf(visChip.current) + 1) % n
                     WidgetLayoutService.setVisualField(overlay.host.outputName, overlay.host.widgetData.id, "visual", WV.VISUALS[i], overlay.host.bounds)
                 }
             }
+        }
+        Rectangle {   // Shape: the visualiser's bars / thickness / lean / bend / caps (VisShapePanel)
+            visible: overlay.host.widgetData.type === "visualizer"
+            width: Math.max(50, shLbl.implicitWidth + 10); height: 18; radius: 4
+            color: shapePanel.open ? Theme.signal : Theme.surface; border.width: 1; border.color: shapePanel.open ? Theme.signal : Theme.hairline
+            Text { id: shLbl; anchors.centerIn: parent; text: qsTr("SHAPE"); color: shapePanel.open ? Theme.base : Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+            MouseArea {
+                activeFocusOnTab: true
+                Keys.onSpacePressed: parent.toggle(); Keys.onReturnPressed: parent.toggle(); Accessible.onPressAction: parent.toggle()
+                Rectangle { anchors.fill: parent; anchors.margins: -2; visible: parent.activeFocus; color: "transparent"; border.color: Theme.signal; radius: 4 }
+                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Visualiser shape: bars, thickness, lean, bend and caps")
+                onClicked: parent.toggle()
+            }
+            function toggle() { if (shapePanel.open) shapePanel.close(); else { visPicker.discard(); shapePanel.show() } }
         }
         Rectangle {
             width: Math.max(42, tnLbl.implicitWidth + 10); height: 18; radius: 4
@@ -248,6 +264,15 @@ Item {
                 WidgetLayoutService.update(host.outputName, host.widgetData.id, patch, host.bounds)
             }
         }
+    }
+
+    VisShapePanel {   // visualiser widgets: bars / thickness / lean / bend / caps, beside the widget like the Visual picker
+        id: shapePanel
+        host: overlay.host
+        readonly property bool below: overlay.host.y + overlay.host.height + height + 8 <= overlay.host.bounds.y + overlay.host.bounds.h
+        x: Math.max(overlay.host.bounds.x - overlay.host.x, parent.width - width)
+        y: below ? Math.max(parent.height, controls.height + 6) + 6 : Math.max(overlay.host.bounds.y - overlay.host.y, -height - 6)
+        z: 2
     }
 
     WidgetVisualPicker {

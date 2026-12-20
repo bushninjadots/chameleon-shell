@@ -57,6 +57,14 @@ Item {
     readonly property real high: _avgRange(18, 32)
     readonly property real energy: _avgRange(0, 32)
     readonly property bool isLive: energy > 0.015
+    // nothing playing → dormant: WidgetFrame fades the whole widget away (no label, no line, no frame). It wakes the
+    // moment a player plays or sound comes through (games, browser tabs without MPRIS), and sleeps 2.5 s after both stop
+    // so a gap between tracks doesn't blink it.
+    readonly property bool sounding: isLive || MprisService.playing
+    property bool awake: sounding
+    readonly property bool dormant: !awake
+    onSoundingChanged: if (sounding) { awake = true; sleepTimer.stop() } else sleepTimer.restart()
+    Timer { id: sleepTimer; interval: 2500; onTriggered: root.awake = root.sounding }
     readonly property string trackLabel: MprisService.hasPlayer && MprisService.title
         ? MprisService.title + (MprisService.artist ? " · " + MprisService.artist : "")
         : "AUDIO // " + style.toUpperCase()
@@ -71,6 +79,11 @@ Item {
     }
 
     readonly property bool isHeroFace: style === "radial" || style === "horizon" || style === "liquid"
+    // SYS.CFG › STYLE › Desktop widgets and the editor's SHAPE panel (components/vis/visShape.mjs); the hero faces draw their own
+    // (while the editor's Shape panel drags a slider it previews through the frame's visual draft)
+    readonly property var shapeSrc: widgetVisual && widgetVisual.draft ? widgetVisual.effective : widgetData
+    readonly property var shape: ({ count: shapeSrc?.visCount, caps: shapeSrc?.visCaps, weight: shapeSrc?.visWeight,
+                                    lean: shapeSrc?.visLean, bend: shapeSrc?.visBend })
 
     Loader {
         id: heroLoader
@@ -119,16 +132,10 @@ Item {
                 style: root.isHeroFace ? "strands" : root.style
                 colourMode: root.tone === "mono" ? "mono" : "prism"
                 customInks: root.customInks
+                shape: root.shape
                 visible: !root.isHeroFace
             }
 
-            Text {
-                anchors.centerIn: parent
-                visible: !root.isLive
-                text: MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE"
-                color: root.widgetInk.muted
-                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
-            }
         }
     }
 }

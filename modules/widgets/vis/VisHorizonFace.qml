@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import QtQuick.Shapes
 import "../content"
+import "../../../components/vis/visShape.mjs" as VS
 
 // VisHorizonFace — Mirrored Skyline desktop visualiser with wet-glass reflection in Matugen inks.
 Item {
@@ -15,6 +17,26 @@ Item {
     readonly property color colB: host ? host.accentSecondary : Theme.prismSecondary
     readonly property bool isLive: host ? host.isLive : false
     readonly property real bass: host ? host.bass : 0
+
+    // the widget's shape (Shape panel / SYS.CFG): column count, thickness, peak marks, lean (a shear around the horizon,
+    // so the reflection mirrors it) and bend (the horizon laid on an arc, columns along its normals); fitted in the stage
+    readonly property var sh: VS.normShape(host ? host.shape : null)
+    readonly property int n: sh.count > 0 ? sh.count : 32
+    readonly property var wt: VS.weightAt(sh.weight)
+    readonly property bool caps: sh.caps === null ? true : sh.caps
+    readonly property real half: Math.abs(sh.bend) * Math.PI / 360          // half the arc's sweep
+    readonly property bool arch: sh.bend > 0
+    function lvAt(i) {
+        const L = lv ? lv.length : 0
+        return L ? Number(lv[Math.min(L - 1, Math.floor((i + 0.5) * L / n))]) || 0 : 0
+    }
+    // arc: phi of a point along the stage, its sag (0 at the ends) and the column's tilt in degrees
+    function phiAt(x, w) { return half > 0 ? -half + (x / Math.max(1, w)) * 2 * half : 0 }
+    function sagAt(phi, w) {
+        if (half <= 0) return 0
+        const R = (w / 2) / Math.sin(half), smax = R * (1 - Math.cos(half)), s = R * (Math.cos(phi) - Math.cos(half))
+        return arch ? -(s - smax / 2) : s - smax / 2
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -50,6 +72,7 @@ Item {
 
             // Ambient center aura responding to bass
             Rectangle {     // full width once; the bass drives a Scale (render-thread transform, no relayout per audio frame)
+                visible: face.half <= 0          // a flat glow under a bent horizon reads as a blob
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: stage.midY - height * 0.65
                 width: stage.width * 0.87
@@ -63,33 +86,74 @@ Item {
                 }
             }
 
-            // Razor-sharp horizon line
+            Item {
+                id: cols
+                anchors.fill: parent
+                readonly property real pitch: width / face.n
+                readonly property real colW: face.wt.fill > 0 ? Math.max(1, pitch * face.wt.fill) : Math.max(2, pitch - 3)
+                // lean: x' = sx·x + ox + s·(midY − y), squeezed so the leaning tips and the reflection stay inside
+                readonly property real s: Math.tan(face.sh.lean * Math.PI / 180)
+                readonly property real spanUp: stage.topSpan
+                readonly property real spanDown: stage.botSpan * 0.72 + 2
+                readonly property real spread: Math.min(width * 0.6, Math.abs(s) * (spanUp + spanDown))
+                readonly property real sEff: Math.abs(s) * (spanUp + spanDown) > 0 ? s * spread / (Math.abs(s) * (spanUp + spanDown)) : 0
+                readonly property real sx: (width - spread) / Math.max(1, width)
+                readonly property real ox: sEff > 0 ? sEff * spanDown : -sEff * spanUp
+                // bend: one uniform scale about the stage centre keeps the arc, the tilted tips and the sag inside
+                readonly property real smax: face.half > 0 ? (width / 2) / Math.sin(face.half) * (1 - Math.cos(face.half)) : 0
+                readonly property real k: face.half > 0 ? Math.min(1, height / (height + smax), width / (width + 2 * Math.max(spanUp, spanDown) * Math.sin(face.half))) : 1
+                transform: [
+                    Matrix4x4 { matrix: Qt.matrix4x4(cols.sx, -cols.sEff, 0, cols.ox + cols.sEff * stage.midY, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) },
+                    Scale { origin.x: cols.width / 2; origin.y: stage.midY; xScale: cols.k; yScale: cols.k }
+                ]
+
+            // Razor-sharp horizon line (an arc when bent)
             Rectangle {
+                visible: face.half <= 0
                 x: 0; y: stage.midY
                 width: stage.width; height: 1
                 color: Qt.rgba(face.colA.r, face.colA.g, face.colA.b, face.isLive ? 0.48 : 0.20)
             }
-
-            Row {
+            Shape {
+                visible: face.half > 0
                 anchors.fill: parent
-                spacing: 3
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: "transparent"; strokeWidth: 1
+                    strokeColor: Qt.rgba(face.colA.r, face.colA.g, face.colA.b, face.isLive ? 0.48 : 0.20)
+                    PathPolyline {
+                        path: {
+                            const pts = [], w = stage.width
+                            for (let j = 0; j <= 32; j++) {
+                                const x = w * j / 32
+                                pts.push(Qt.point(x, stage.midY + face.sagAt(face.phiAt(x, w), w)))
+                            }
+                            return pts
+                        }
+                    }
+                }
+            }
 
                 Repeater {
-                    model: 32
+                    model: face.n
                     delegate: Item {
                         id: col
                         required property int index
-                        readonly property real v: face.lv && col.index < face.lv.length ? Number(face.lv[col.index]) || 0 : 0
+                        readonly property real v: face.lvAt(col.index)
                         readonly property real norm: face.isLive ? Math.min(1, Math.pow(v, 0.84)) : 0.035
                         readonly property real upH: Math.max(2, norm * stage.topSpan)
                         readonly property real dnH: Math.max(1, norm * stage.botSpan * 0.72)
+                        readonly property real phi: face.phiAt((col.index + 0.5) * cols.pitch, cols.width)
 
-                        width: Math.max(2, (stage.width - 31 * 3) / 32)
+                        x: col.index * cols.pitch + (cols.pitch - cols.colW) / 2
+                        y: face.sagAt(col.phi, cols.width)
+                        width: cols.colW
                         height: stage.height
+                        transform: Rotation { origin.x: cols.colW / 2; origin.y: stage.midY; angle: (face.arch ? 1 : -1) * col.phi * 180 / Math.PI }
 
                         // Peak bar floating subtly above sky column
                         Rectangle {
-                            visible: face.isLive && col.norm > 0.08
+                            visible: face.caps && face.isLive && col.norm > 0.08
                             x: 0; y: Math.max(1, stage.midY - col.upH - 4)
                             width: col.width; height: 2; radius: 1
                             color: face.colB
