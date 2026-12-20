@@ -8,7 +8,9 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stripTicks, stepWidth })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stepWidth })", { G, Math, Object, Number })
+const ticksSrc = readFileSync(fileURLToPath(new URL("../components/RulerTicks.js", import.meta.url)), "utf8")
+vm.runInNewContext(ticksSrc.replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(G, { stripTicks })", { G, Math, Object, Number })
 
 // Parse M/L/Q/Z into a polygon; each Q is flattened to 4 segments.
 function poly(d) {

@@ -3,7 +3,8 @@
 // sizes, no JSON clone, hyprctl only through the bridge). Regex + a small comment/string scanner, not a QML parser.
 // A ratchet, not a cleanup: tools/contract-baseline.json freezes today's per-file counts; a check fails only when a
 // file's count for a rule goes UP.
-//   node tools/lint-contract.mjs                 files changed vs HEAD (working tree + untracked)   [default]
+//   node tools/lint-contract.mjs                 files changed vs HEAD (working tree + untracked)   [default];
+//                                                a clean tree (CI's checkout) checks every file instead of none
 //   node tools/lint-contract.mjs --staged        staged files, read from the index (pre-commit hook)
 //   node tools/lint-contract.mjs --files a b     just these files
 //   node tools/lint-contract.mjs --all --report  whole tree, summary per rule, always exit 0
@@ -101,6 +102,9 @@ else if (has("--staged")) {
 else paths = [...new Set(git("diff", "HEAD", "--name-only", "--diff-filter=ACMR").split("\n")
                 .concat(git("ls-files", "--others", "--exclude-standard").split("\n")).filter(Boolean))]
 paths = paths.filter(p => SCANNED(p) && existsSync(join(root, p)))
+// nothing changed (CI checks out a clean commit): the default mode used to check zero files and always pass
+if (!paths.length && !has("--staged") && !has("--files"))
+    paths = walk("", []).filter(p => !/^(state|docs|design|data|audit)\//.test(p) && SCANNED(p))
 
 // ── run ────────────────────────────────────────────────────────────────────────────────────────────
 const baseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : {}

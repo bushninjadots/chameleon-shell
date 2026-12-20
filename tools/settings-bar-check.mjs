@@ -155,9 +155,9 @@ ShellRoot {
                 Ui.settingsAdvanced = false
                 ctx.jumpTo("windows", "effects")
                 if (Ui.settingsAdvanced || !eff.visible || frm.visible) return root.fail("jumpTo windows/effects " + Ui.settingsAdvanced + " " + eff.visible)
-                // SYSTEM: RESET · TOOLS · ABOUT; dev cards (Events, Tokens JSON) are advanced, Window actions removed
+                // SYSTEM: SCREEN · RESET · TOOLS · ABOUT (SCREEN = the idle / lock timers card); dev cards (Events, Tokens JSON) are advanced, Window actions removed
                 const yc = chips(sys)
-                if (!yc || yc.options.length !== 3 || yc.current !== "reset") return root.fail("system chips")
+                if (!yc || yc.options.length !== 4 || yc.current !== "screen") return root.fail("system chips " + (yc ? yc.options.length + " " + yc.current : "none"))
                 const tools = section(sys, "tools")
                 for (const t of ["Events", "Tokens JSON", "State folder"]) if (!kids(tools, c => c.title === t)) return root.fail("SYSTEM › TOOLS missing " + t)
                 if (kids(tools, c => c.title === "Window actions")) return root.fail("Window actions still in SYSTEM › TOOLS")

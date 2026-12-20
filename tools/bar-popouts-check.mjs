@@ -309,6 +309,8 @@ ShellRoot {
         // Isolated headless runs do not have a writable Quickshell IPC socket or session DBus.
         && !/quickshell\.ipc: Failed to start IPC server on path/.test(l)
         && !/quickshell\.service\.mpris\.watcher: Could not connect to DBus/.test(l)
+        // run beside a live shell (a developer's desktop): the session's notification server is already taken
+        && !/quickshell\.service\.notifications\b.*(Could not register notification server|Registration will be attempted again)/.test(l)
         && !/This plugin does not support setting window masks/.test(l)
         // Offscreen component-create teardown emits this after the stage checks above pass.
         && !/QQmlExpression: Attempted to evaluate an expression in an invalid context/.test(l))

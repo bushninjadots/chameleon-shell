@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "../../components/Geometry.js" as G
+import "../../components/RulerTicks.js" as RT
 
 // Bottom vernier ruler. Floating: its own scrim + baseline + L-brackets.
 // Fused (bottom frame mode "fused"): the strip lies inside the bezel's bottom span, whose rim stroke is the baseline,
@@ -39,7 +40,7 @@ Item {
         if (!fused || width <= 0) return ""
         const pad = 6
         const span = it => [it.x - pad, it.x + it.width + pad]
-        return G.stripTicks(tickL, tickR, 1, 24, 4, 2, 4, [span(leftRow), span(centerPill)])
+        return RT.stripTicks(tickL, tickR, 1, 24, 4, 2, 4, [span(leftRow), span(centerPill)])
     }
     readonly property string floatingSvg: {
         const w = Math.round(width), h = Math.round(height)

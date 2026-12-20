@@ -567,4 +567,27 @@ await check("repeat-stale-toast-done-does-not-skip", { notesJson: OLD, notify: "
 await check("repeat-stale-toast-snooze-does-not-rearm", { notesJson: OLD, notify: "late-snooze", wait: 2200, start: STALE, verify: STALE_OK },
     res => assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "no refusal toast: " + res.notify))
 
+// an edit that ends where the file already is (pin, unpin) writes nothing; FileView sends no saved() for an identical
+// write, so a write started anyway left _notesWriting stuck and every later edit unsaved (chameleon-5rmp)
+await check("identical-write-does-not-stall-saves", {
+    notesJson: OLD,
+    wait: 2600,
+    start: `
+        NotesService.add("note", "first", "", 0)
+        mid.fn = () => {
+            NotesService.togglePin("n_2"); NotesService.togglePin("n_2")   // back to what was written
+            mid.fn = () => {
+                if (NotesService._notesWriting) root.fail("write stuck after an identical save")
+                NotesService.add("note", "second after identical", "", 0)
+            }
+            mid.interval = 600; mid.start()
+        }
+        mid.interval = 700; mid.start()`,
+    verify: `if (NotesService._notesWriting) root.fail("write still pending")`
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.ok(j.notes.some(n => n.text === "first"), "first edit saved")
+    assert.ok(j.notes.some(n => n.text === "second after identical"), "edit after an identical save was written")
+})
+
 console.log("notes-service-check: " + passed + " passed")

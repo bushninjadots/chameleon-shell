@@ -406,31 +406,6 @@ function cutoutPath(x0, y0, x1, y1, opts) {
     return filleted(simplify(offsetPolygon(base, (opts && opts.grow) || 0)))
 }
 
-// Centered tick grid over [a, b]: even count so the span center is always a tick (and always major).
-function tickGrid(a, b, pitch, majorEvery) {
-    if (!(b > a) || pitch <= 0) return []
-    const n = 2 * Math.floor((b - a) / pitch / 2), start = (a + b) / 2 - n * pitch / 2, out = []
-    for (let k = 0; k <= n; k++)
-        out.push({ pos: Math.round(start + k * pitch), major: majorEvery > 0 && (k - n / 2) % majorEvery === 0 })
-    return out
-}
-
-
-// Horizontal strip ticks hanging down from y (the rim row above it). skip: [[x0, x1], …] intervals to avoid.
-function stripTicks(a, b, y, pitch, majorEvery, minor, major, skip) {
-    const f = v => Math.round(v * 100) / 100
-    let d = ""
-    for (const t of tickGrid(a, b, pitch, majorEvery)) {
-        if ((skip || []).some(s => t.pos >= s[0] && t.pos <= s[1])) continue
-        const len = t.major && major > 0 ? major : minor
-        d += "M " + f(t.pos + 0.5) + " " + f(y) + " V " + f(y + len) + " "
-    }
-    return d.trim()
-}
-
-
-
-
 // 45° diagonal corner bridge ticks connecting outer double-bevel stroke to the inner bevel
 function bevelBridgePath(w, h, outerInset, innerInset, opts) {
     opts = opts || {}
@@ -477,32 +452,3 @@ function panelBorder(barBorder) {
     if (barBorder === "double-bevel" || barBorder === "dashed" || barBorder === "glow" || barBorder === "accent") return barBorder
     return "hairline"
 }
-
-// FR-01: the bezel plate's finish. A fused/tabbed bar has no chassis of its own, so the plate wears the bar's fill,
-// opacity and border; the bezel block's own keys win. Island-only borders (brackets, stepped, dashed) become a rim.
-function bezelFinish(cfg, bar, shell) {
-    cfg = cfg || {}; bar = bar || {}
-    const pick = k => cfg[k] !== undefined && cfg[k] !== "" ? cfg[k] : bar[k]
-    const border = pick("border") || "hairline"
-    const op = Number(pick("opacity"))
-    const width = Number(cfg.borderWidth !== undefined ? cfg.borderWidth : (bar.borderSize ?? 1))
-    const colorMode = cfg.borderColorMode || (cfg.borderColor ? "override" : "shell")
-    const shellAccent = shell && (shell.border === "accent" || shell.border === "glow")
-    const shellColor = shell && (shell.borderColor || (shellAccent ? shell.accent || "decor" : "hairline"))
-    const legacyColor = cfg.borderColor || bar.borderColor || ""
-    const customColor = cfg.borderCustomColor || cfg.borderColor
-    const rgb = /^#[0-9a-f]{6}$/i
-    const borderColor = colorMode === "theme" ? cfg.borderThemeColor || (cfg.borderColor && !rgb.test(cfg.borderColor) ? cfg.borderColor : "hairline")
-        : colorMode === "custom" ? (rgb.test(customColor) ? customColor : shellColor || "hairline")
-        : colorMode === "shell" ? shellColor || legacyColor : legacyColor
-    return {
-        fill: pick("fill") || "solid",
-        opacity: isFinite(op) && pick("opacity") !== undefined ? clamp(op, 0, 1) : 1,
-        border: ["hairline", "double-bevel", "accent", "glow", "none"].indexOf(border) !== -1 ? border : "hairline",
-        borderColor,
-        borderWidth: isFinite(width) ? clamp(width, 1, 4) : 1,
-        fillColor: cfg.fillColor || "",
-        accent: pick("accent") || ""
-    }
-}
-

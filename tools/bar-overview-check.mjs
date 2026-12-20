@@ -170,7 +170,9 @@ ShellRoot {
             stage.show("overview", ovTrigger, null, true)
             if (!stage.open || stage.current !== "overview" || !stage.page) { root.fail("stage overview page " + stage.current); return }
             if (!stage.notchHosted || Math.abs(stage.notchCx - mockBar.width / 2) > 1) { root.fail("overview did not join the centre notch: " + stage.notchCx); return }
-            if (stage.notchW !== 300) { root.fail("overview notch width " + stage.notchW); return }
+            // one notch-join rule (BarPopoutMath.notchJoin): the page hangs from the notch's flat floor, so its minimum width is
+            // the floor (300 - 2 * 28 slope) less both flares and 8 px: 208. It used to take the whole notch width (300).
+            if (stage.notchW !== 208) { root.fail("overview notch width " + stage.notchW); return }
             if (ov.slotList.length !== 12) { root.fail("slots " + ov.slotList.length); return }
             if (ov.cardH < 128 || ov.rowW <= ov.width) { root.fail("expected strip test row h=" + ov.cardH + " row=" + ov.rowW + " w=" + ov.width); return }
             const cur = ov.focusCard
