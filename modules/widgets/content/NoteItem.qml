@@ -99,6 +99,8 @@ Item {
                 active: row.pinned || row.checked
             }
             Text {
+                style: row.visualCtx?.contour ? Text.Outline : Text.Normal
+                styleColor: row.visualCtx?.contourColor ?? Theme.base
                 visible: row.terminal
                 anchors.centerIn: parent
                 text: row.pinned ? "*" : ">"
@@ -113,6 +115,8 @@ Item {
             Layout.preferredHeight: row.implicitHeight - 2
 
             Text {
+                style: row.visualCtx?.contour ? Text.Outline : Text.Normal
+                styleColor: row.visualCtx?.contourColor ?? Theme.base
                 visible: !row.handwritten
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                 text: row.textValue
@@ -161,6 +165,8 @@ Item {
         }
 
         Text {
+            style: row.visualCtx?.contour ? Text.Outline : Text.Normal
+            styleColor: row.visualCtx?.contourColor ?? Theme.base
             visible: row.dayValue !== ""
             Layout.minimumWidth: row.dayValue !== "" ? 24 : 0
             horizontalAlignment: Text.AlignRight

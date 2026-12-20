@@ -185,6 +185,7 @@ const dir = mkdtempSync(join(tmpdir(), "canvas-ov-check-"))
 const midShotPath = process.env.CANVAS_MID_SHOT || ""
 const shotPath = process.env.CANVAS_SHOT || ""
 const searchShotPath = process.env.CANVAS_SEARCH_SHOT || ""
+const dragShotPath = process.env.CANVAS_DRAG_SHOT || ""
 const selectedShotPath = process.env.CANVAS_SELECTED_SHOT || ""
 const faultShotPath = process.env.CANVAS_FAULTLINE_SHOT || ""
 const editShotPath = process.env.CANVAS_EDIT_SHOT || ""
@@ -199,16 +200,24 @@ import qs.modules.overview.canvas
 
 ShellRoot {
     id: root
+    property string closedAddr: ""
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.exit(1) }
     FloatingWindow {
         implicitWidth: 1600; implicitHeight: 900; visible: true
         CanvasKeys { id: testKeys; ov: ov }
+        Timer {
+            id: dragShot
+            interval: 220
+            property var finish
+            onTriggered: ov.grabToImage(r => { r.saveToFile("${dragShotPath}"); finish() })
+        }
         CanvasOverview {
             id: ov
             anchors.fill: parent
             open: false
             live: true
             activeId: 1
+            onCloseWindowRequested: addr => root.closedAddr = addr
             focusedAddress: "0x1a"
             takenIds: [1, 2, 3, 4, 5]
             screenRect: ({ x: 0, y: 0, w: 1920, h: 1080 })
@@ -312,6 +321,24 @@ ShellRoot {
                 }
                 ShellState.set("theme", "reducedMotion", false)
                 ov.camX = 0; ov.camY = 0; ov.tX = 0; ov.tY = 0
+                const pick = key => testKeys.handleKey({ key, modifiers: Qt.ControlModifier }, false)
+                pick(Qt.Key_Left)
+                if (ov.pickedClient?.address !== "0x2b") { root.fail("reverse pick starts at last window"); return }
+                pick(Qt.Key_Right)
+                if (ov.pickedClient?.address !== "0x2a") { root.fail("window pick must wrap"); return }
+                const original = ov.clients
+                ov.clients = original.map(c => c.address === "0x2a" ? Object.assign({}, c, { workspace: { id: 1 } }) : c)
+                if (ov.pickAddr || ov.pickedClient) { root.fail("moved window still picked"); return }
+                press(Qt.Key_Delete)
+                if (ov.keyWin || root.closedAddr) { root.fail("Delete should dismiss stale pick without closing"); return }
+                ov.clients = original.map(c => c.address === "0x2a" ? Object.assign({}, c, { mapped: false }) : c)
+                pick(Qt.Key_Right)
+                if (ov.keyWin !== "0x2b") { root.fail("picked unmapped window"); return }
+                testKeys.handleKey({ key: Qt.Key_Delete, modifiers: Qt.NoModifier, isAutoRepeat: true }, false)
+                if (root.closedAddr || !ov.keyWin) { root.fail("repeat Delete should be ignored"); return }
+                press(Qt.Key_Escape)
+                if (ov.keyWin || !ov.open) { root.fail("Escape should only clear pick"); return }
+                ov.clients = original
                 // Reactive drag proxy check (drop target on ws 2 center)
                 const r2 = ov.cardScreenRect(2)
                 if (!r2) { root.fail("missing cardScreenRect(2)"); return }
@@ -321,14 +348,21 @@ ShellRoot {
                     root.fail("reactive drag failed: " + JSON.stringify({ dragX: ov.dragX, dropWs: ov.dropWs }))
                     return
                 }
-                ov.cancelDrag()
-                if (ov.dropWs !== -1 || ov.dragAddr !== "" || ov.dragX !== 0) {
-                    root.fail("cancelDrag did not clear reactive drag fields")
-                    return
+                if ("${dragShotPath}") {
+                    dragShot.finish = finishDrag
+                    dragShot.start()
+                } else finishDrag()
+                function finishDrag() {
+                    ov.cancelDrag()
+                    if (ov.dropWs !== -1 || ov.dragAddr !== "" || ov.dragX !== 0) {
+                        root.fail("cancelDrag did not clear reactive drag fields")
+                        return
+                    }
+                    if ("${selectedShotPath}") {
+                        pick(Qt.Key_Right)
+                        ov.grabToImage(r => { r.saveToFile("${selectedShotPath}"); ov.keyWin = ""; sOverview.start() })
+                    } else sOverview.start()
                 }
-                if ("${selectedShotPath}") {
-                    ov.grabToImage(r => { r.saveToFile("${selectedShotPath}"); sOverview.start() })
-                } else sOverview.start()
             }
         }
         Timer {

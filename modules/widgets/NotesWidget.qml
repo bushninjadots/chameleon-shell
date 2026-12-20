@@ -57,6 +57,8 @@ ColumnLayout {
             seed: 1
         }
         Text {
+            style: root.widgetVisual?.contour ? Text.Outline : Text.Normal
+            styleColor: root.widgetVisual?.contourColor ?? Theme.base
             visible: root.openCount > 0
             text: String(root.openCount)
             color: root.widgetInk.signal
@@ -67,6 +69,8 @@ ColumnLayout {
             Layout.preferredWidth: 22
             Layout.preferredHeight: 22
             Text {
+                style: root.widgetVisual?.contour ? Text.Outline : Text.Normal
+                styleColor: root.widgetVisual?.contourColor ?? Theme.base
                 anchors.centerIn: parent
                 text: "↗"
                 color: openMa.containsMouse ? root.widgetInk.signal : root.widgetInk.textSecondary
@@ -106,6 +110,8 @@ ColumnLayout {
     }
 
     Text {
+        style: root.widgetVisual?.contour ? Text.Outline : Text.Normal
+        styleColor: root.widgetVisual?.contourColor ?? Theme.base
         visible: root.rows.length === 0
         Layout.fillWidth: true
         Layout.fillHeight: true

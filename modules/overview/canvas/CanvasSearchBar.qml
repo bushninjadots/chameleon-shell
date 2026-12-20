@@ -128,7 +128,10 @@ Item {
 
                     Text {
                         visible: searchInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Search workspaces, windows, apps…"); color: Theme.muted; font: searchInput.font
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: qsTr("Search workspaces, windows, apps…") + "\u009c" + qsTr("Search…")
+                        color: Theme.textSecondary; font: searchInput.font
                     }
                 }
 
@@ -293,10 +296,24 @@ Item {
         // Inkform Keybind Footer
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            Text { text: bar.host.hiddenWsCount > 0 ? qsTr("%1 WINDOWS · %2 MORE WORKSPACES NOT SHOWN").arg(bar.windowCount).arg(bar.host.hiddenWsCount) : qsTr("%1 WINDOWS").arg(bar.windowCount); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
-            Item { Layout.fillWidth: true }
+            id: hints
+            readonly property var picked: !bar.inputFocused && !bar.resultsOpen && !bar.host.hudOpen && !bar.host.drag
+                ? bar.host.pickedClient : null
+            Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                text: hints.picked ? [hints.picked.class, hints.picked.title].filter(Boolean).join(" · ")
+                    : bar.host.hiddenWsCount > 0 ? qsTr("%1 WINDOWS · %2 MORE WORKSPACES NOT SHOWN").arg(bar.windowCount).arg(bar.host.hiddenWsCount)
+                    : qsTr("%1 WINDOWS").arg(bar.windowCount)
+                font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: hints.picked ? 0 : 1 }
+                color: hints.picked ? Theme.text : Theme.textSecondary
+            }
             Repeater {
-                model: [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+←→", l: "WINDOW" }, { k: "DEL", l: "CLOSE WINDOW" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
+                model: hints.picked
+                    ? [{ k: "CTRL+←→", l: qsTr("WINDOW") }, { k: "↵", l: qsTr("FOCUS") }, { k: "SHIFT+←→", l: qsTr("MOVE") }, { k: "DEL", l: qsTr("CLOSE") }, { k: "ESC", l: qsTr("BACK") }]
+                    : [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+←→", l: "WINDOW" }, { k: "DEL", l: "CLOSE WINDOW" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
                 RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
             }
         }

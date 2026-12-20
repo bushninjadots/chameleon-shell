@@ -56,13 +56,17 @@ Item {
             anchors { fill: parent; margins: 10 }
             spacing: 4
             Text {
-                text: (host.dragClass ? host.dragClass.toUpperCase() : "WIN") + " // MOVE"
+                width: parent.width
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                text: host.dropWs > 0 ? qsTr("→ WS %1 · %2").arg(host.dropWs).arg(host.dragMode.toUpperCase())
+                                      : qsTr("MOVE · %1").arg(host.dragClass ? host.dragClass.toUpperCase() : "WIN")
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
                 color: Theme.signal
             }
             Text {
                 width: parent.width
-                text: host.dragTitle
+                text: host.dragTitle || host.dragClass
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold
@@ -82,7 +86,7 @@ Item {
         width: chipRow.width + 20
         height: chipRow.height + 34
         x: layer.lastRect ? Math.max(16, Math.min(layer.width - width - 16, layer.lastRect.x + layer.lastRect.w / 2 - width / 2)) : 0
-        y: layer.lastRect ? Math.max(4, Math.min(layer.height - height - 12, layer.lastRect.y + layer.lastRect.h + 22)) : 0
+        y: layer.lastRect ? Math.max(4, Math.min(layer.height - height - 12, layer.lastRect.y + layer.lastRect.h + 38)) : 0
         transform: Translate { y: chips.shown ? 0 : 8; Behavior on y { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } } }
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
 

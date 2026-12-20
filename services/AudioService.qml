@@ -128,17 +128,26 @@ Singleton {
         root.spectrum = new Array(root.spectrumBins).fill(0)
     }
 
-    // Track all PipeWire nodes (default sink + all sinks + all streams) so audio properties bind live
-    PwObjectTracker {
-        objects: {
-            const list = root._allNodes ? root._allNodes.slice() : []
-            if (Pipewire.defaultAudioSink && list.indexOf(Pipewire.defaultAudioSink) < 0) {
-                list.push(Pipewire.defaultAudioSink)
-            }
-            if (root.source && !list.includes(root.source)) list.push(root.source)
-            // an entry not resolved yet (or mid-reload) would make the whole list unassignable: keep only live PwNodes
-            return list.filter(n => n && typeof n === "object" && n.audio !== undefined)
+    // Copy only live nodes. A single undefined entry invalidates the entire tracker list.
+    function trackedNodes() {
+        const nodes = root._allNodes || []
+        const tracked = []
+        for (let i = 0; i < nodes.length; ++i) {
+            const node = nodes[i]
+            if (node instanceof PwNode) tracked.push(node)
         }
+        for (const node of [root.sink, root.source]) {
+            if (node instanceof PwNode && !tracked.includes(node)) tracked.push(node)
+        }
+        return tracked
+    }
+
+    PwObjectTracker {
+        id: nodeTracker
+        // Keep the QObject list independent of binding teardown on reload.
+        // Only assign complete snapshots, including the initial node list.
+        readonly property var nodes: root.trackedNodes()
+        onNodesChanged: nodeTracker.objects = nodeTracker.nodes || []
     }
 
     onSpectrumActiveChanged: {

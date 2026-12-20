@@ -58,7 +58,7 @@ QtObject {
     function _cardWindows() {
         const ws = keys.ov.wsList[keys.ov.selectedIdx]
         if (!ws) return []
-        return (keys.ov.clients || []).filter(c => c && c.workspace && c.workspace.id === ws.id && c.address)
+        return (keys.ov.clients || []).filter(c => c && c.mapped !== false && c.workspace && c.workspace.id === ws.id && c.address)
             .sort((a, b) => ((a.at || [0])[0] - (b.at || [0])[0]) || ((a.at || [0, 0])[1] - (b.at || [0, 0])[1]))
     }
     // Ctrl+Left/Right: step the picked window through the selected card, starting from the active one when it is there
@@ -70,7 +70,7 @@ QtObject {
     }
     // what Delete closes: the picked window, else the active one when it sits in the selected card; never another card's
     function _closeTarget() {
-        if (keys.ov.keyWin && keys.ov.pickAddr === keys.ov.keyWin) return keys.ov.keyWin
+        if (keys.ov.keyWin) return keys.ov.pickAddr
         return _cardWindows().some(c => c.address === keys.ov.focusedAddress) ? keys.ov.focusedAddress : ""
     }
 
@@ -137,12 +137,20 @@ QtObject {
             }
             if (keys.ov.hudOpen) return false
             if (ctrl && (k === Qt.Key_Right || k === Qt.Key_Left)) { pickWindow(k === Qt.Key_Right ? 1 : -1); return true }
-            if (k === Qt.Key_Delete || (ctrl && k === Qt.Key_W)) {
+            const closeKey = k === Qt.Key_Delete || (ctrl && k === Qt.Key_W)
+            const moveKey = shift && (k === Qt.Key_Right || k === Qt.Key_Left)
+            const enterKey = k === Qt.Key_Return || k === Qt.Key_Enter
+            if (closeKey && e.isAutoRepeat) return true
+            if (keys.ov.keyWin && !keys.ov.pickedClient && (closeKey || moveKey || enterKey)) {
+                keys.ov.keyWin = ""
+                return true
+            }
+            if (closeKey) {
                 const addr = _closeTarget()
                 if (addr) { keys.ov.keyWin = ""; keys.ov.closeWindowRequested(addr) }
                 return true
             }
-            if (shift && (k === Qt.Key_Right || k === Qt.Key_Left)) {
+            if (moveKey) {
                 const len = keys.ov.wsList.length
                 const addr = keys.ov.pickAddr
                 if (addr && len > 0) {
@@ -153,7 +161,7 @@ QtObject {
                     const next = (base + (k === Qt.Key_Right ? 1 : -1) + len) % len
                     keys.ov.selectAt(next)
                     if (next !== from) keys.ov.moveWindow(addr, keys.ov.wsList[next].id, "split")
-                    if (addr !== keys.ov.focusedAddress) keys.ov.keyWin = addr   // it stays picked on its new card
+                    keys.ov.keyWin = addr   // it stays picked on its new card
                 }
                 return true
             }
@@ -163,12 +171,12 @@ QtObject {
                 keys.ov.selectAt(CM.directionalSlot(keys.ov.slots, keys.ov.selectedIdx, dx, dy))
                 return true
             }
-            if ((k === Qt.Key_Return || k === Qt.Key_Enter) && keys.ov.keyWin && keys.ov.pickAddr === keys.ov.keyWin) {
+            if (enterKey && keys.ov.pickedClient) {
                 keys.ov.targetId = _windowWs(keys.ov.keyWin); keys.ov.targetAddr = keys.ov.keyWin
                 keys.ov.focusWindow(keys.ov.keyWin)
                 return true
             }
-            if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+            if (enterKey) {
                 if (keys.ov.wsList.length > 0) keys.ov.activateCard(keys.ov.wsList[Math.min(keys.ov.selectedIdx, keys.ov.wsList.length - 1)])
                 return true
             }

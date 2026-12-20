@@ -81,7 +81,11 @@ Item {
     property string keyWin: ""
     onSelectedIdChanged: keyWin = ""
     onOpenChanged: keyWin = ""
-    readonly property string pickAddr: keyWin && clients.some(c => c && c.address === keyWin) ? keyWin : focusedAddress
+    // A client can move or disappear while the overview is open. Never retarget
+    // a pending keyboard action to another card or the newly focused window.
+    readonly property var pickedClient: keyWin ? clients.find(c => c && c.address === keyWin
+        && c.mapped !== false && c.workspace?.id === wsList[selectedIdx]?.id) || null : null
+    readonly property string pickAddr: keyWin ? (pickedClient ? keyWin : "") : focusedAddress
     property int hoverId: -1
 
     property var drag: null                    // { rect, fromWs, x0, y0, px, py, moved }

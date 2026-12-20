@@ -85,6 +85,15 @@ def main():
         base = Path(tmp)
         for folder in ("services", "components", "modules"):
             shutil.copytree(ROOT / folder, base / folder)
+        # A silent visualizer deliberately disappears. Supply a steady spectrum
+        # in the disposable scene so every face still exercises the bounds check.
+        (base / "services/AudioService.qml").write_text("""pragma Singleton
+import Quickshell
+Singleton {
+    property int spectrumUsers: 0
+    readonly property var spectrum: Array.from({length: 32}, (_, i) => 0.2 + (i % 7) / 10)
+}
+""")
         (base / "shell.qml").write_text(SCENE)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("WAYLAND_", "DISPLAY", "DBUS_", "HYPRLAND_", "XDG_"))}
         env.update(WIDGET_RENDER_ALL="1" if full else "0", HOME=tmp, XDG_RUNTIME_DIR=tmp, QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software",

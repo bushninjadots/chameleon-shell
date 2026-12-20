@@ -139,7 +139,11 @@ Item {
         z: 3   // above the (blank) WorkspaceMini frame
         opacity: card.frontFacing * card._searchAlpha
         scale: 1 / card.editK   // keep the label's type size while the card scales
-        text: qsTr("EMPTY · DROP A WINDOW")
+        width: Math.max(0, (card.width - 2 * card.pad) * card.editK)
+        horizontalAlignment: Text.AlignHCenter
+        // Qt chooses the longest translation that fits before eliding.
+        text: qsTr("EMPTY · DROP A WINDOW") + "\u009c" + qsTr("EMPTY")
+        elide: Text.ElideRight
         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
         color: Theme.textSecondary
     }
@@ -184,12 +188,6 @@ Item {
             fill: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
             stroke: Theme.signal
             strokeWidth: 1.5
-            Text {
-                anchors.centerIn: parent
-                text: card.dropPreview?.estimated ? qsTr("%1 · APPROX.").arg(card.host.dragMode.toUpperCase()) : qsTr("MOVE HERE")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
-                color: Theme.signal
-            }
         }
     }
 
@@ -218,15 +216,16 @@ Item {
                 color: card.dropTarget || card.keyboardTarget || card.searchSpotlit ? Theme.signal : Theme.text
             }
             Text {
-                text: (card.isNew ? qsTr("NEW SPACE")
-                     : card.dropTarget ? qsTr("DROP HERE")
+                text: (card.dropTarget ? (card.dropPreview?.estimated ? qsTr("APPROX.") : qsTr("DROP HERE"))
+                     : card.isNew ? qsTr("NEW SPACE")
                      : card.winCount + qsTr(" WIN"))
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
                 color: card.dropTarget || card.searchSpotlit ? Theme.signal : Theme.textSecondary
             }
             Text {
-                visible: card.isActive || card.keyboardTarget
-                text: card.isActive ? (card.keyboardTarget ? qsTr("ACTIVE · ↵") : qsTr("ACTIVE")) : qsTr("↵ SWITCH")
+                visible: !card.dropTarget && (card.isActive || card.keyboardTarget)
+                text: card.keyboardTarget && card.host.pickedClient ? qsTr("↵ FOCUS")
+                    : card.isActive ? (card.keyboardTarget ? qsTr("ACTIVE · ↵") : qsTr("ACTIVE")) : qsTr("↵ SWITCH")
                 color: card.keyboardTarget ? Theme.signal : Theme.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
             }
