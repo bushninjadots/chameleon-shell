@@ -288,7 +288,7 @@ PanelWindow {
                                         }
 
                                         Text {
-                                            visible: histCard.modelData.body.length > 0
+                                            textFormat: Text.PlainText; visible: histCard.modelData.body.length > 0
                                             Layout.fillWidth: true
                                             text: histCard.modelData.body
                                             color: Theme.textSecondary

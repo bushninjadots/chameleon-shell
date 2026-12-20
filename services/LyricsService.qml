@@ -34,6 +34,7 @@ Singleton {
         interval: 400
         onTriggered: {
             if (!root.wanted || !root.player || !MprisService.hasPlayer || fetch.running) { if (fetch.running) restart(); return }
+            if (!MprisService.online) { root.none = true; return }   // Activity privacy › online music lookups off
             fetch.forKey = root.key
             fetch.command = ["python3", "-I", Quickshell.shellDir + "/tools/lyrics-fetch.py",
                              MprisService.artist, MprisService.title, MprisService.album, String(MprisService.length || 0)]

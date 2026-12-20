@@ -139,6 +139,7 @@ QtObject {
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
         activityTracking: true,         // local estimated active minutes
         activityTrackApps: true,        // local app-class attribution, optional
+        mediaOnline: true,              // look up missing cover art (iTunes/Deezer/MusicBrainz) and lyrics (LRCLIB); load https player art
         contextProfile: "off",
         contextAdaptVisuals: true,
         contextAutoPower: false,

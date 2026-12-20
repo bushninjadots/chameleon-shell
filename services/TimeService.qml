@@ -64,7 +64,7 @@ Singleton {
     function dayKey(d) { return T.dayKey(d) }
 
     function _notify(title, body) {
-        Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", title, body])
+        Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", "--", title, body])
     }
 
     function _fireDue() {

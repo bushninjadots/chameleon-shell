@@ -137,6 +137,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: row.agent.appName || ""
                         color: root.widgetInk.text

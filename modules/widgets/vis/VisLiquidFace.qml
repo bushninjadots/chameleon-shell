@@ -27,6 +27,7 @@ Item {
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
+                textFormat: Text.PlainText
                 text: face.isLive ? "LIQUID" : (MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE")
                 color: face.isLive ? (face.host ? face.host.accentSecondary : Theme.prismSecondary) : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Bold

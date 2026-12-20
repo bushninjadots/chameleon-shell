@@ -65,6 +65,9 @@ Singleton {
         }
     }
 
+    function _plain(v) {
+        return String(v || "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&")
+    }
     function _urgencyName(u) {
         if (u === NotificationUrgency.Critical) return "critical"
         if (u === NotificationUrgency.Low) return "low"
@@ -169,8 +172,8 @@ Singleton {
             const entry = {
                 id: n.id,
                 appName: String(n.appName || "SYSTEM"),
-                summary: String(n.summary || ""),
-                body: String(n.body || ""),
+                summary: root._plain(n.summary),
+                body: root._plain(n.body),   // markup is not advertised (bodyMarkupSupported false): drop any tags a sender sends anyway
                 urgency: root._urgencyName(n.urgency),
                 timestamp: Date.now(),
                 actions: acts,

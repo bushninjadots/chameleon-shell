@@ -209,6 +209,7 @@ PanelWindow {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: toastCard.modelData.body.length > 0; Layout.fillWidth: true
                             text: toastCard.modelData.body; color: Theme.textSecondary
                             font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm

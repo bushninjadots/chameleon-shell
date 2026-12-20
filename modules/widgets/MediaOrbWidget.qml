@@ -222,12 +222,14 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             spacing: 4
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: root.loaded ? (MprisService.title || qsTr("Unknown Track")) : qsTr("No Active Player")
                 color: root.widgetInk.text; font.family: Theme.fontDisplay; font.pixelSize: Math.round(Theme.sizeMd * (root.widgetVisual ? root.widgetVisual.typeScale : 1)); font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: root.loaded ? (MprisService.artist || qsTr("Unknown Artist")) : qsTr("MEDIA // IDLE")
                 color: root.widgetInk.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm

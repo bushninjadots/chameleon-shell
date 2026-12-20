@@ -139,6 +139,7 @@ Item {
                                   .filter(s => s).join(" · ")
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             opacity: metaRow.k
                             transform: Translate { y: (1 - metaRow.k) * 10 }
@@ -163,6 +164,7 @@ Item {
                             MouseArea { id: artistArea; anchors.fill: parent; enabled: !!MprisService.artist; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.host.openShelf("artist") }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: LyricsService.current || MprisService.album
                             color: LyricsService.current ? bar.host.accent2 : Theme.textSecondary

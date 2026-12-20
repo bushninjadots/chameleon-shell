@@ -187,8 +187,8 @@ FocusScope {
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "media"
             EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing || root.mode === "media"; color: Theme.signal }
-            Text { Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : ((MprisService.hasPlayer && MprisService.title ? MprisService.title : ActivityService.transientTitle) || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
-            Text { text: (MprisService.hasPlayer && MprisService.length > 0) ? AL.fmtTime(MprisService.position) : ((MprisService.hasPlayer && MprisService.artist ? MprisService.artist : ActivityService.transientBody) || ""); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures; elide: Text.ElideRight; Layout.maximumWidth: 92 }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : ((MprisService.hasPlayer && MprisService.title ? MprisService.title : ActivityService.transientTitle) || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; text: (MprisService.hasPlayer && MprisService.length > 0) ? AL.fmtTime(MprisService.position) : ((MprisService.hasPlayer && MprisService.artist ? MprisService.artist : ActivityService.transientBody) || ""); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures; elide: Text.ElideRight; Layout.maximumWidth: 92 }
         }
 
         // 3. VOLUME
@@ -223,10 +223,10 @@ FocusScope {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Item { Layout.preferredWidth: 12; Layout.preferredHeight: 12; LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal } }
-                Text { text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                Text { Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
-            Text { Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; visible: text !== "" }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; visible: text !== "" }
         }
 
         // 6b. HERDR AGENT
@@ -234,7 +234,7 @@ FocusScope {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "herdr"
             Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.signal }
             Text { text: qsTr("HERDR"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("%1 waiting").arg(ActivityService.herdrWaiting); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("%1 waiting").arg(ActivityService.herdrWaiting); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
         }
 
         // 6c. RECORDING
@@ -257,7 +257,7 @@ FocusScope {
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "timer"
             Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "clock"; color: Theme.signal } }
-            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("TIMER"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("TIMER"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
             Text { text: ActivityService.activeTimerText || "0:00"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
         }
 
@@ -268,7 +268,7 @@ FocusScope {
             readonly property var tx: ActivityService.transferState
             readonly property real pct: tx ? AL.clamp(tx.progress, 0, 1) : AL.clamp(ActivityService.transientValue, 0, 1)
             Text { text: "TX"; color: ActivityService.transientValue < 0 ? Theme.warning : Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { Layout.fillWidth: true; text: txRow.tx ? txRow.tx.title : (ActivityService.transientTitle || qsTr("Transfer")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: txRow.tx ? txRow.tx.title : (ActivityService.transientTitle || qsTr("Transfer")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
             Rectangle {
                 visible: Boolean(txRow.tx)
                 Layout.preferredWidth: 58; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
@@ -280,8 +280,8 @@ FocusScope {
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "context"
             Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.nominal }
-            Text { text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight }
         }
 
         // 7. EXPANDED card
@@ -296,9 +296,9 @@ FocusScope {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 3
-                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown Track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: text !== ""; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No Artist")) : (ActivityService.transientBody || ""); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown Track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: text !== ""; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No Artist")) : (ActivityService.transientBody || ""); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {
                     Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 3; color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline

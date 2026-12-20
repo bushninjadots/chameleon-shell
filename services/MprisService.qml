@@ -23,8 +23,14 @@ Singleton {
     readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
     readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
     readonly property string _mprisArt: untagged ? "" : art(activePlayer?.trackArtUrl)
-    readonly property string _coverArt: (!hasPlayer || _mprisArt || localArtHint || !artist)
-        ? "" : CoverService.url(artist, untagged ? "" : album, title)
+    // SYS.CFG › SYSTEM › TOOLS › Activity privacy: off = nothing about what plays leaves the machine
+    readonly property bool online: (ShellState.layout || {}).mediaOnline !== false
+    // browsers give their own art; a lookup would send the titles of whatever plays in a tab
+    readonly property bool browser: /firefox|chrom|brave|zen|edge|vivaldi|opera|librewolf|floorp|epiphany|qutebrowser/i
+        .test([activePlayer?.identity, activePlayer?.desktopEntry, activePlayer?.dbusName].join(" "))
+    // never looked up: untagged files (the "title" is a local file name) and browser players
+    readonly property string _coverArt: (!hasPlayer || _mprisArt || localArtHint || !artist || untagged || browser || !online)
+        ? "" : CoverService.url(artist, album, title)
     readonly property url artUrl: _mprisArt || localArtHint || _coverArt
     // "01 - The_Link.flac" → "The Link"; "01-02 Backbone.FLAC.1099 kbps.flac" → "Backbone"
     function cleanFileTitle(name) {
@@ -43,7 +49,9 @@ Singleton {
 
     function artworkUrl(value) {
         const source = String(value || "").trim()
-        return /^(?:file:\/\/(?:localhost)?\/[^?#]+|https?:\/\/[^/?#\s]+(?:[/?#].*)?)$/i.test(source) ? source : ""
+        // local files, or https while online lookups are on (plain http would fetch in the clear for any player)
+        if (/^file:\/\/(?:localhost)?\/[^?#]+$/i.test(source)) return source
+        return online && /^https:\/\/[^/?#\s]+(?:[/?#].*)?$/i.test(source) ? source : ""
     }
 
     // Lightweight non-reading file check (`test -s`) replaces loading entire images through FileView.
@@ -62,6 +70,7 @@ Singleton {
     }
     function _queueProbe(u) {
         if (_probed[u]) return
+        if (Object.keys(_probed).length >= 64) { _probed = ({}); artOk = ({}); _retried = ({}) }   // bounded: a player rotating art URLs can't grow these forever
         const p = Object.assign({}, _probed); p[u] = true; _probed = p
         _probeQueue = _probeQueue.concat([u])
         _pumpProbe()

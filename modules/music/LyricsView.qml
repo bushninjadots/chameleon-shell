@@ -43,6 +43,7 @@ Item {
         FadeMask { id: lyrMask; anchors.fill: parent; fadeTop: lv.synced ? 0.22 : 0; fadeBottom: 0.12 }
 
         Text {
+            textFormat: Text.PlainText
             visible: !lv.lyr.loading && lv.lines.length === 0
             anchors.centerIn: parent
             text: lv.host.player.hasPlayer ? qsTr("No lyrics for this track") : qsTr("Nothing playing")
