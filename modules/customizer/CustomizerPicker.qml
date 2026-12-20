@@ -69,13 +69,12 @@ ColumnLayout {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 32
+            implicitHeight: 28
             enabled: !pk.unavailableReason.length
             opacity: enabled ? 1 : 0.55
             radius: 6
             color: Theme.base
-            border.width: 1
-            border.color: Theme.hairline
+            border.width: 0
 
             RowLayout {
                 anchors.fill: parent

@@ -24,7 +24,7 @@ Rectangle {
     radius: 8
     color: Theme.surface
     border.width: card.flashAmount > 0.02 ? 1.5 : 1
-    border.color: card.flashAmount > 0.02 ? Theme.signal : Theme.hairline
+    border.color: card.flashAmount > 0.02 ? Theme.signal : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.52)
 
     // search-jump flash overlay
     Rectangle {
@@ -144,8 +144,8 @@ Rectangle {
 
             ColumnLayout {
                 id: bodyCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 10 }
-                spacing: 9
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: 11 }
+                spacing: 11
 
                 CustomizerLabel {
                     visible: card.description.length > 0

@@ -123,8 +123,8 @@ PanelWindow {
               : Math.min(panel.height - y - 16, Math.max(520, Math.min(680, Math.round(panel.height * 0.78))))
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
         radius: Math.min(inh("cornerRadius", 8), 12)
-        panelOpacity: Math.max(Hypr.blurEnabled ? 0.88 : 0.96, inh("opacity", Hypr.blurEnabled ? 0.88 : 0.96))
-        fillMode: Hypr.blurEnabled ? "glass" : "solid"
+        panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.80 : 0.92)
+        fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
         focus: true
         onVisibleChanged: if (visible) forceActiveFocus()
 

@@ -9,8 +9,8 @@ CustomizerCard {
     id: fxCard
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window effects"
-    description: "Inner gaps separate tiled windows. The bezel manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
-    badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
+    description: "Native Hyprland app windows (Kitty, browsers, editors). Inner gaps separate tiled windows; blur, dimming and speed follow their toggles."
+    badge: "HYPRLAND · " + (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
 
     RowLayout {
         Layout.fillWidth: true; spacing: 8

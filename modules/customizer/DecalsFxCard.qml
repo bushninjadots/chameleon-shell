@@ -14,8 +14,8 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Glass"
-        description: "Set shell-wide background defaults. For a single bar, use its Background control in Bar."
-        badge: (root.shellStyle.fill || "solid").toUpperCase()
+        description: qsTr("Shell-wide background and optical effects for Chameleon bars, popouts, drawers, panels and widgets.")
+        badge: qsTr("SHELL · ") + (root.shellStyle.fill || "solid").toUpperCase()
         CustomizerPicker { label: qsTr("Fill"); options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]
                            current: root.shellStyle.fill; onChose: v => ShellState.set("geometry", "global.fill", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; value: root.shellStyle.opacity ?? 0.92
@@ -23,13 +23,13 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             CustomizerChoice {
-                Layout.fillWidth: true; implicitHeight: 24   // two equal buttons; fillWidth false with no width collapsed them onto each other
-                text: qsTr("Blur & window effects ›")
-                hint: qsTr("Hyprland blur, blur size, shadows and dimming live in WINDOWS › LOOK")
+                Layout.fillWidth: true; implicitHeight: 28
+                text: qsTr("Native app blur ›")
+                hint: qsTr("Hyprland blur, shadows and opacity for app windows live in WINDOWS › LOOK")
                 onPicked: root.tab.ctx.jumpTo("windows", "effects")
             }
             CustomizerChoice {
-                Layout.fillWidth: true; implicitHeight: 24   // two equal buttons; fillWidth false with no width collapsed them onto each other
+                Layout.fillWidth: true; implicitHeight: 28
                 text: "RELAY GLASS"
                 hint: "The Overcast Relay finish: 70 % glass panels, 10 px cut corners, hairline borders"
                 onPicked: {
@@ -39,26 +39,25 @@ ColumnLayout {
                 }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            TacticalToggle { settingsRow: true; label: "Prism glass"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
-        }
-        CustomizerLabel { text: qsTr("GLASS OPTICS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; wrapMode: Text.Wrap }
-        CustomizerFlowPicker {
-            label: qsTr("Glass optics")
-            options: [{ v: "bevel", t: "BEVEL · edge shine" }, { v: "refract", t: "REFRACT · wallpaper" }, { v: "liquid", t: "LIQUID · live screen refraction" }]
+        TacticalToggle { settingsRow: true; label: "Prism glass"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
+        CustomizerLabel { text: qsTr("GLASS OPTICS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+        GlassOpticsPicker {
             current: ShellState.theme.glassOptics || "refract"
             onChose: v => ShellState.set("theme", "glassOptics", v)
         }
         CustomizerLabel {
+            visible: ShellState.theme.glassOptics === "liquid" && LiveBackdrop.unsupported
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: ShellState.theme.glassOptics === "liquid" && LiveBackdrop.unsupported
-                ? LiveBackdrop.statusText
-                : qsTr("Applies to Chameleon shell windows, bars, popouts, drawers and widgets. Bevel adds edge shine; Refract bends the wallpaper; Liquid Glass refracts the live screen (rim-only to prevent feedback). Native app windows (Kitty, browsers, etc.) are composited by Hyprland — configure their blur & opacity under WINDOWS › LOOK.")
-            color: ShellState.theme.glassOptics === "liquid" && LiveBackdrop.unsupported ? Theme.warning : Theme.textSecondary
+            text: LiveBackdrop.statusText
+            color: Theme.warning
         }
-        CustomizerLabel { visible: Ui.settingsAdvanced; Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Controls how strong warning stripes look on alert and fault surfaces.") }
-        CustomizerSlider { visible: Ui.settingsAdvanced; Layout.fillWidth: true; label: "Warning stripe strength"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
+    }
+
+    CustomizerCard {
+        title: qsTr("Alerts & decals")
+        advanced: true
+        description: qsTr("Controls how strong warning stripes look on alert and fault surfaces.")
+        CustomizerSlider { Layout.fillWidth: true; label: "Warning stripe strength"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
     }
 }
