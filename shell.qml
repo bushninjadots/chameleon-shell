@@ -38,6 +38,7 @@ ShellRoot {
         NightLightService.enabled       // restores a night light that was on before a shell restart
         StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)
         SystemActivityService.streak    // start 60s daily activity tracking eagerly from login
+        LockModeSync.light              // tells the standalone lock whether theme.mode "auto" resolved to light
         if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)

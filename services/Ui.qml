@@ -45,6 +45,15 @@ Singleton {
     // to the bar, focused on the module that opened it (after the popup's own focus grab is gone).
     property var keyReturnItem: null
     property string keyReturnTarget: ""
+    // safe-mode bar rescue (IPC safeReset + the launcher's "Safe-Mode Bar Reset"): a visible islands top bar, context off
+    function safeBarReset() {
+        ShellState.set("layout", "bars.top.enabled", true)
+        ShellState.set("layout", "bars.top.mode", "normal")
+        ShellState.set("layout", "bars.top.shape", "islands")
+        ShellState.set("layout", "contextProfile", "off")
+        WidgetLayoutService.editMode = false
+        InputWatchService.osdRequested("SAFE", 1, true, "BAR RESTORED")
+    }
     function returnKeys(bar, item) {
         if (!bar || !item) return
         keyReturnItem = item

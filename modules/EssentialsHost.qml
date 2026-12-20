@@ -30,15 +30,7 @@ Scope {
     IpcHandler {
         target: "essentials"
         function keybinds(): void { Ui.keybindsOpen = !Ui.keybindsOpen }
-        function safeReset(): string {
-            ShellState.set("layout", "bars.top.enabled", true)
-            ShellState.set("layout", "bars.top.mode", "normal")
-            ShellState.set("layout", "bars.top.shape", "islands")
-            ShellState.set("layout", "contextProfile", "off")
-            WidgetLayoutService.editMode = false
-            InputWatchService.osdRequested("SAFE", 1, true, "BAR RESTORED")
-            return "OK"
-        }
+        function safeReset(): string { Ui.safeBarReset(); return "OK" }
         function drives(): void { Ui.drivesOpen = !Ui.drivesOpen }
         function tasks(): void { Ui.tasksOpen = !Ui.tasksOpen }
         function displays(): void { Ui.displaysOpen = !Ui.displaysOpen }

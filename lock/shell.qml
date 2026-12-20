@@ -14,9 +14,11 @@ ShellRoot {
     readonly property string user: Quickshell.env("USER") || ""
     // ── theme: Chameleon's tokens straight from state/theme.json (fallback = defaults) ──
     property bool reducedMotion: false
-    // theme.mode "light" swaps in the Matugen file's light block (or theme.lightTokens on the fixed palette); "auto" stays dark here
+    // theme.mode "light" swaps in the Matugen file's light block (or theme.lightTokens on the fixed palette); "auto" follows
+    // what the shell resolved from the wallpaper (state/lock-mode.json, services/LockModeSync.qml), else stays dark
+    property bool autoLight: false
     property string mode: "dark"; property var lightTok: null; property bool lockPalette: false; property var matTok: null; property var matLight: null
-    readonly property bool wantLight: mode === "light"
+    readonly property bool wantLight: mode === "light" || (mode === "auto" && autoLight)
     readonly property var tok: root.matugenPath && root.matTok ? Object.assign({}, root.baseTok, root.wantLight && root.matLight ? root.matLight : root.matTok)
         : root.wantLight && !root.lockPalette && root.lightTok ? Object.assign({}, root.baseTok, root.lightTok) : root.baseTok
     property var baseTok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
@@ -36,6 +38,11 @@ ShellRoot {
                 root.matugenPath = j.source === "matugen" ? String(j.matugenPath || "").replace(/^~/, Quickshell.env("HOME")) : ""
             } catch (e) {}
         }
+    }
+    FileView {
+        path: Quickshell.shellDir + "/../state/lock-mode.json"
+        printErrors: false
+        onLoaded: { try { root.autoLight = JSON.parse(text()).light === true } catch (e) {} }
     }
     // matugen mode: same token names as Theme.pick() (top level or under .colors)
     FileView {
