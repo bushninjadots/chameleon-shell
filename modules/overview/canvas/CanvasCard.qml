@@ -156,7 +156,7 @@ Item {
         screenRect: card.host.screenRect
         reserved: card.host.reserved
         wallpaper: card.host.wallpaper
-        focusedAddress: card.host.focusedAddress
+        focusedAddress: card.host.pickAddr   // the keyboard-picked window, else the active one
         liftedAddress: card.host.dragAddr
         showTitles: !card.host.editMode
         interactive: true

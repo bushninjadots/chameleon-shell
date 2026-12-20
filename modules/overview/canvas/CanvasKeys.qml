@@ -54,6 +54,26 @@ QtObject {
         return -1
     }
 
+    // the selected card's windows in reading order (left to right, then top to bottom)
+    function _cardWindows() {
+        const ws = keys.ov.wsList[keys.ov.selectedIdx]
+        if (!ws) return []
+        return (keys.ov.clients || []).filter(c => c && c.workspace && c.workspace.id === ws.id && c.address)
+            .sort((a, b) => ((a.at || [0])[0] - (b.at || [0])[0]) || ((a.at || [0, 0])[1] - (b.at || [0, 0])[1]))
+    }
+    // Ctrl+Left/Right: step the picked window through the selected card, starting from the active one when it is there
+    function pickWindow(step) {
+        const list = _cardWindows().map(c => c.address)
+        if (!list.length) return
+        const from = list.indexOf(keys.ov.pickAddr)
+        keys.ov.keyWin = list[from < 0 ? (step > 0 ? 0 : list.length - 1) : (from + step + list.length) % list.length]
+    }
+    // what Delete closes: the picked window, else the active one when it sits in the selected card; never another card's
+    function _closeTarget() {
+        if (keys.ov.keyWin && keys.ov.pickAddr === keys.ov.keyWin) return keys.ov.keyWin
+        return _cardWindows().some(c => c.address === keys.ov.focusedAddress) ? keys.ov.focusedAddress : ""
+    }
+
     function handleKey(e, fromSearch) {
         const k = e.key
         const ctrl = (e.modifiers & Qt.ControlModifier) !== 0
@@ -62,6 +82,7 @@ QtObject {
 
         if (k === Qt.Key_Escape) {
             if (keys.ov.drag) keys.ov.cancelDrag()
+            else if (keys.ov.keyWin !== "" && !fromSearch) keys.ov.keyWin = ""
             else if (keys.ov.query !== "") { keys.ov.query = ""; keys.ov.blurSearch() }
             else if (keys.ov.searchTab !== "ALL") { keys.ov.searchTab = "ALL"; keys.ov.blurSearch() }
             else if (fromSearch) keys.ov.blurSearch()
@@ -115,16 +136,24 @@ QtObject {
                 return true
             }
             if (keys.ov.hudOpen) return false
+            if (ctrl && (k === Qt.Key_Right || k === Qt.Key_Left)) { pickWindow(k === Qt.Key_Right ? 1 : -1); return true }
+            if (k === Qt.Key_Delete || (ctrl && k === Qt.Key_W)) {
+                const addr = _closeTarget()
+                if (addr) { keys.ov.keyWin = ""; keys.ov.closeWindowRequested(addr) }
+                return true
+            }
             if (shift && (k === Qt.Key_Right || k === Qt.Key_Left)) {
                 const len = keys.ov.wsList.length
-                if (keys.ov.focusedAddress && len > 0) {
+                const addr = keys.ov.pickAddr
+                if (addr && len > 0) {
                     // relative to the window's own workspace (not the selected card); the +NEW card is a valid target
                     const ids = keys.ov.wsList.map(w => w.id)
-                    const from = ids.indexOf(_windowWs(keys.ov.focusedAddress))
+                    const from = ids.indexOf(_windowWs(addr))
                     const base = from >= 0 ? from : keys.ov.selectedIdx
                     const next = (base + (k === Qt.Key_Right ? 1 : -1) + len) % len
                     keys.ov.selectAt(next)
-                    if (next !== from) keys.ov.moveWindow(keys.ov.focusedAddress, keys.ov.wsList[next].id, "split")
+                    if (next !== from) keys.ov.moveWindow(addr, keys.ov.wsList[next].id, "split")
+                    if (addr !== keys.ov.focusedAddress) keys.ov.keyWin = addr   // it stays picked on its new card
                 }
                 return true
             }
@@ -132,6 +161,11 @@ QtObject {
             const dy = k === Qt.Key_Up ? -1 : k === Qt.Key_Down ? 1 : 0
             if (dx || dy) {
                 keys.ov.selectAt(CM.directionalSlot(keys.ov.slots, keys.ov.selectedIdx, dx, dy))
+                return true
+            }
+            if ((k === Qt.Key_Return || k === Qt.Key_Enter) && keys.ov.keyWin && keys.ov.pickAddr === keys.ov.keyWin) {
+                keys.ov.targetId = _windowWs(keys.ov.keyWin); keys.ov.targetAddr = keys.ov.keyWin
+                keys.ov.focusWindow(keys.ov.keyWin)
                 return true
             }
             if (k === Qt.Key_Return || k === Qt.Key_Enter) {

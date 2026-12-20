@@ -296,7 +296,7 @@ Item {
             Text { text: bar.host.hiddenWsCount > 0 ? qsTr("%1 WINDOWS · %2 MORE WORKSPACES NOT SHOWN").arg(bar.windowCount).arg(bar.host.hiddenWsCount) : qsTr("%1 WINDOWS").arg(bar.windowCount); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
             Item { Layout.fillWidth: true }
             Repeater {
-                model: [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
+                model: [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+←→", l: "WINDOW" }, { k: "DEL", l: "CLOSE WINDOW" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
                 RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
             }
         }

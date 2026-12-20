@@ -76,6 +76,12 @@ Item {
         return act >= 0 ? act : 0
     }
     function selectAt(i) { if (i >= 0 && i < wsList.length) { selectedId = wsList[i].id; motion.revealSlot(slots[i]) } }
+    // a window picked with the keyboard inside the selected card (Ctrl+Left/Right, CanvasKeys); "" = none. The card
+    // highlights it instead of the active window; Enter focuses it, Delete closes it, Shift+Left/Right moves it.
+    property string keyWin: ""
+    onSelectedIdChanged: keyWin = ""
+    onOpenChanged: keyWin = ""
+    readonly property string pickAddr: keyWin && clients.some(c => c && c.address === keyWin) ? keyWin : focusedAddress
     property int hoverId: -1
 
     property var drag: null                    // { rect, fromWs, x0, y0, px, py, moved }
