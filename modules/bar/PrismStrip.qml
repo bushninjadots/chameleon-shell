@@ -65,7 +65,7 @@ Item {
     Accessible.name: (wing ? wing.charAt(0).toUpperCase() + wing.slice(1) + " wing" : "Prism") + ", face " + String((faces[front] && faces[front].name) || "") + ", " + (front + 1) + " of " + n
 
     function kick() {
-        if (Theme.reducedMotion) { angle = targetAngle; vel = 0; free = false; moving = false; return }
+        if (Theme.reducedMotion) { angle = targetAngle; vel = 0; free = false; tilt = tiltTarget = 0; moving = false; return }
         moving = true
     }
     function roll(d) {
@@ -84,7 +84,7 @@ Item {
     }
     // k: a module key or a list of them; rolls to the first face holding one (PrismReact calls this)
     function rollToKey(k) {
-        if (!react || !armed || n < 2 || drag.active || hover.hovered) return   // never yank it from under the pointer
+        if (!react || !armed || n < 1 || drag.active || hover.hovered) return   // never flip a tile under the pointer; one face flashes too
         if (barWin.popouts && barWin.popouts.open) return   // never roll an open island away from under the user
         let idx = -1
         const want = typeof k === "string" ? [k] : k
@@ -233,12 +233,14 @@ Item {
         onHoveredChanged: {
             if (hover.hovered) { homeTimer.stop(); return }
             prism.tiltTarget = 0
+            if (Theme.reducedMotion) prism.tilt = 0
             prism.moving = !Theme.reducedMotion
             homeTimer.restart()
         }
     }
 
-    // Edit Mode: the way into the prism's settings (PrismEditPanel)
+    // Edit Mode: the way into the prism's settings (PrismEditPanel); click and screen reader open it the same way
+    function toggleEdit() { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }
     Rectangle {
         id: editBtn
         visible: Ui.editMode && !prism.wing
@@ -249,16 +251,16 @@ Item {
         border.width: 1; border.color: Ui.prismEditOpen ? Theme.signal : Theme.hairline
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Prism settings")
-        Accessible.onPressAction: Ui.prismEditOpen = !Ui.prismEditOpen
+        Accessible.onPressAction: prism.toggleEdit()
         Text {
             anchors.centerIn: parent; text: "◈"
-            color: Ui.prismEditOpen ? Theme.base : Theme.signal
+            color: Ui.prismEditOpen ? Theme.base : Theme.textSecondary   // signal = selection only
             font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         MouseArea {
             id: editMa
             anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-            onClicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }
+            onClicked: prism.toggleEdit()
         }
     }
 }

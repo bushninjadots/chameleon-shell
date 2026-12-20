@@ -17,7 +17,7 @@ Item {
     readonly property real eye: Math.max(48, height * 2.6)   // same close eye as PrismFace
     visible: false
 
-    readonly property bool pinned: PrivacyWatch.active && flash.prism.react !== false
+    readonly property bool pinned: PrivacyWatch.active && flash.prism.react !== false && !flash.prism.wing   // the centre prism only, not each wing
     onPinnedChanged: if (flash.pinned) flash.show("privacy"); else if (flash.key === "privacy") flash.hide()
     Component.onCompleted: if (flash.pinned) flash.show("privacy")
 

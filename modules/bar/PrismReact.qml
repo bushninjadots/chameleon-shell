@@ -22,6 +22,13 @@ Item {
         lastPct = BatteryWatch.pct
     }
     function go(keys) { react.prism.rollToKey(keys) }
+    // the counters below only move while react is on: catch them up when it comes back (Focus ending), so a backlog of
+    // notifications or updates that arrived meanwhile doesn't flash on the next unrelated change
+    onOnChanged: if (on) {
+        lastNotes = NotificationService.notifications.length
+        lastUpdates = UpdatesService.total
+        lastPct = BatteryWatch.pct
+    }
 
     Connections {   // music: a new track, or playback starting
         target: MprisService

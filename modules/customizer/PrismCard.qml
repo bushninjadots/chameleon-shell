@@ -127,7 +127,7 @@ CustomizerCard {
                     text: "+ " + modelData.name
                     hint: qsTr("Add a %1 face: %2").arg(modelData.name).arg(modelData.keys.join(", ").toUpperCase())
                     onPicked: {
-                        const f = card.faces
+                        const f = ShellState.clone(card.faces)
                         f.push({ name: modelData.name, keys: modelData.keys.slice() })
                         card.setFacesHome(f, card.home)
                     }
@@ -139,7 +139,7 @@ CustomizerCard {
             enabled: card.faces.length < 6
             hint: card.faces.length < 6 ? qsTr("Add an empty face (up to 6)") : qsTr("A prism takes at most 6 faces")
             onPicked: {
-                const f = card.faces
+                const f = ShellState.clone(card.faces)
                 f.push({ name: "FACE " + (f.length + 1), keys: [] })
                 card.setFacesHome(f, card.home)
             }

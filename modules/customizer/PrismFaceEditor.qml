@@ -24,8 +24,9 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 3
 
+    // always a copy: card.faces is a cached binding value, and a write ShellState rejects must not stay in it
     function edit(fn) {
-        const f = ed.card.faces
+        const f = ShellState.clone(ed.card.faces)
         fn(f)
         ed.card.setFacesHome(f, ed.card.home)
     }
@@ -42,7 +43,7 @@ ColumnLayout {
     // swap this face with its neighbour; the home star travels with its face
     function move(d) {
         const i = ed.faceIndex, j = i + d, h = ed.card.home
-        const f = ed.card.faces
+        const f = ShellState.clone(ed.card.faces)
         f.splice(j, 0, f.splice(i, 1)[0])
         ed.card.setFacesHome(f, h === i ? j : h === j ? i : h)
     }
@@ -92,7 +93,7 @@ ColumnLayout {
             hint: qsTr("Delete this face")
             onPicked: {
                 const i = ed.faceIndex, h = ed.card.home
-                const f = ed.card.faces
+                const f = ShellState.clone(ed.card.faces)
                 f.splice(i, 1)
                 ed.card.setFacesHome(f, h === i ? 0 : h > i ? h - 1 : h)
             }

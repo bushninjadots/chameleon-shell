@@ -91,7 +91,9 @@ Item {
     }
     Loader {
         id: prismLoader
-        active: strip.prismOn
+        // only where this strip can show it: a one-piece bar (notch, full, pill) hides its strips, and a cutout bar
+        // seats the centre prism in PrismPillHost instead. A hidden prism still loaded its modules and took Ui.prismItem.
+        active: strip.prismOn && !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly
         // no explicit size: a sized Loader forces its item to that size (it pinned the prism narrower than its face)
         x: Math.round((strip.width - (item ? item.width : 0)) / 2)   // the strip keeps the widest face's width, so side islands never shift mid-roll
         y: strip.barWin.isBottom ? strip.height - strip.barWin.barH - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
