@@ -1,5 +1,6 @@
 .pragma library
 .import "../bar/ModuleCatalog.js" as Catalog
+.import "./NotchSize.js" as NS
 
 // PerimeterDrag — pure drop-zone hit-testing, edge/corner targeting, and direct-manipulation notch math
 // across top, bottom, left, right rails and all 4 screen corners (TL/TR/BL/BR). Zero QML imports.
@@ -102,14 +103,13 @@ function hitTarget(x, y, sw, sh, barRects, outputName) {
 }
 
 function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove, safeMargin) {
-    const len = Math.max(240, Number(barLen) || 1920)
-    const margin = Math.max(12, Number(safeMargin) || 12)
+    const lim = NS.limits(barLen, safeMargin), len = lim.len, margin = lim.margin
     const isVert = edge === "left" || edge === "right"
     const along = isVert ? dy : dx
     const outward = edge === "top" ? dy : edge === "bottom" ? -dy : edge === "left" ? dx : -dx
     const bPos = Number(base.pos)
     const bCx = (bPos > 1 ? bPos : (Number.isFinite(bPos) ? bPos : 0.5) * len)
-    const maxW = Math.max(80, Math.min(len * 0.88, len - margin * 2))
+    const maxW = lim.maxW
     const bW = clamp(Number(base.width) || 260, 80, maxW)
     const bD = clamp(Number(base.depth) || 16, 8, 96)
     const bS = clamp(Number(base.slope !== undefined ? base.slope : bD) || 0, 0, bW * 0.45)
@@ -124,18 +124,21 @@ function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove, safeMar
                 if (Math.abs(p - snap) <= 0.015) { cx = snap * len; snapped = true; break }
             }
         }
-    } else if (handle === "start" || handle === "cornerStart") {
+    } else if ((handle === "start" || handle === "end") && !freeMove) {
+        // a side pulled outward widens the notch on both sides: it stays centred where it is
+        const grow = handle === "start" ? -along : along
+        const room = 2 * Math.min(bCx - margin, len - margin - bCx)
+        width = clamp(Math.round(bW + grow * 2), 80, Math.max(80, Math.min(maxW, room)))
+    } else if (handle === "start") {          // Shift: only this side moves
         const rightEdge = bCx + bW / 2
         const newLeft = clamp(bCx - bW / 2 + along, margin, rightEdge - 80)
         width = clamp(Math.round(rightEdge - newLeft), 80, maxW)
         cx = rightEdge - width / 2
-        if (handle === "cornerStart") depth = clamp(Math.round(bD + outward), 8, 96)
-    } else if (handle === "end" || handle === "cornerEnd") {
+    } else if (handle === "end") {
         const leftEdge = bCx - bW / 2
         const newRight = clamp(bCx + bW / 2 + along, leftEdge + 80, len - margin)
         width = clamp(Math.round(newRight - leftEdge), 80, maxW)
         cx = leftEdge + width / 2
-        if (handle === "cornerEnd") depth = clamp(Math.round(bD + outward), 8, 96)
     } else if (handle === "depth") {
         depth = clamp(Math.round(bD + outward), 8, 96)
     } else if (handle === "slope") {
@@ -260,34 +263,56 @@ function addNotchToBar(L, barId) {
     return { layout: L, barId: bid, index: list.length - 1 }
 }
 
+// modules docked in the deleted bay go back to the bar's centre section instead of vanishing from the layout. Their
+// per-module overrides (<bar>.notch<i>.<key>) follow them to <bar>.center.<key>, and the later bays' overrides shift
+// down with their bays (notch<j> → notch<j-1>), so a style set on bay 3 stays on that bay once bay 2 is gone.
 function deleteNotchFromBar(L, barId, index) {
     const b = (L.bars || {})[barId]
     if (!b || !Array.isArray(b.notches) || index < 0 || index >= b.notches.length) return L
+    const docked = Array.isArray(b.notches[index].modules) ? b.notches[index].modules : []
+    if (docked.length) b.center = (Array.isArray(b.center) ? b.center : []).concat(docked.filter(k => (b.center || []).indexOf(k) < 0))
     const next = b.notches.slice()
     next.splice(index, 1)
     b.notches = next
+    shiftNotchOverrides(L, barId, index)
     return L
 }
+function shiftNotchOverrides(L, barId, index) {
+    const ov = L.moduleOverrides
+    if (!ov || typeof ov !== "object") return
+    const pre = barId + ".notch", moved = {}
+    Object.keys(ov).forEach(mk => {
+        if (mk.indexOf(pre) !== 0) return
+        const rest = mk.slice(pre.length), dot = rest.indexOf(".")
+        const j = dot > 0 ? Number(rest.slice(0, dot)) : NaN, key = dot > 0 ? rest.slice(dot + 1) : ""
+        if (!Number.isInteger(j) || j < index || !key) return
+        const to = j === index ? barId + ".center." + key : pre + (j - 1) + "." + key
+        // a module already in the centre keeps the centre's own override
+        if (!(j === index && ov[to] !== undefined)) moved[to] = ov[mk]
+        delete ov[mk]
+    })
+    Object.keys(moved).forEach(k => { ov[k] = moved[k] })
+}
 
-function notchResizeHandles(it, gp) {
-    const nr = it.rect, slopeOff = Math.min((it.vert ? nr.h : nr.w) * 0.36, (Number(it.notch.slope) || 12) + 8)
-    if (it.vert) {
-        return [
-            { h: "start",       hx: nr.x + nr.w / 2,                        hy: nr.y,            diamond: false, bar: false, primary: true },
-            { h: "end",         hx: nr.x + nr.w / 2,                        hy: nr.y + nr.h,     diamond: false, bar: false, primary: true },
-            { h: "depth",       hx: it.edge === "left" ? (nr.x + nr.w + 8) : (nr.x - 8), hy: nr.y + nr.h / 2, diamond: false, bar: true, primary: true },
-            { h: "cornerStart", hx: it.edge === "left" ? nr.x + nr.w : nr.x, hy: nr.y,           diamond: false, bar: false, primary: false },
-            { h: "cornerEnd",   hx: it.edge === "right" ? nr.x : nr.x + nr.w, hy: nr.y + nr.h,   diamond: false, bar: false, primary: false },
-            { h: "slope",       hx: nr.x + nr.w / 2,                        hy: nr.y + slopeOff, diamond: true,  bar: false, primary: false }
-        ]
+// Three resize handles, always live in edit mode (no select-first): the two sides (drag outward = wider) and the far
+// edge (drag away from the bar = deeper). hit: the whole side/edge is grabbable; pill: the visible grab bar.
+function notchResizeHandles(it) {
+    const nr = it.rect, vert = Boolean(it.vert), e = it.edge
+    const len = vert ? nr.h : nr.w, deep = Math.max(4, (vert ? nr.w : nr.h) - 2.5)
+    const s = Math.max(0, Math.min(len * 0.36, Number(it.notch && it.notch.slope) || 12))
+    // along: position on the notch's length; out: distance from the bar's edge
+    const at = (a, o) => e === "top" ? { x: nr.x + a, y: nr.y + 2 + o } : e === "bottom" ? { x: nr.x + a, y: nr.y + nr.h - 2 - o }
+        : e === "left" ? { x: nr.x + 2 + o, y: nr.y + a } : { x: nr.x + nr.w - 2 - o, y: nr.y + a }
+    const box = (a0, a1, o0, o1) => {
+        const p = at(a0, o0), q = at(a1, o1)
+        return { x: Math.round(Math.min(p.x, q.x)), y: Math.round(Math.min(p.y, q.y)), w: Math.round(Math.abs(q.x - p.x)), h: Math.round(Math.abs(q.y - p.y)) }
     }
+    const pill = (a, o, along, out) => box(a - along / 2, a + along / 2, o - out / 2, o + out / 2)
+    const sideOut = Math.max(18, deep * 0.7), mid = len / 2, bottomSpan = Math.max(40, len - s * 2 - 16)
     return [
-        { h: "start",       hx: nr.x,                                     hy: nr.y + nr.h / 2, diamond: false, bar: false, primary: true },
-        { h: "end",         hx: nr.x + nr.w,                              hy: nr.y + nr.h / 2, diamond: false, bar: false, primary: true },
-        { h: "depth",       hx: nr.x + nr.w / 2,                          hy: it.edge === "top" ? (nr.y + nr.h + 8) : (nr.y - 8), diamond: false, bar: true, primary: true },
-        { h: "cornerStart", hx: nr.x,                                     hy: it.edge === "bottom" ? nr.y : nr.y + nr.h, diamond: false, bar: false, primary: false },
-        { h: "cornerEnd",   hx: nr.x + nr.w,                              hy: it.edge === "top" ? nr.y + nr.h : nr.y, diamond: false, bar: false, primary: false },
-        { h: "slope",       hx: nr.x + slopeOff,                          hy: nr.y + nr.h / 2, diamond: true,  bar: false, primary: false }
+        { h: "start", hit: box(-12, s + 10, -4, deep + 4), pill: pill(s / 2, deep / 2, 8, sideOut) },
+        { h: "end",   hit: box(len - s - 10, len + 12, -4, deep + 4), pill: pill(len - s / 2, deep / 2, 8, sideOut) },
+        { h: "depth", hit: box(mid - bottomSpan / 2, mid + bottomSpan / 2, deep - 10, deep + 14), pill: pill(mid, deep, 48, 8) }
     ]
 }
 
@@ -321,13 +346,14 @@ function collectNotchItems(rects, drag, outputName) {
 }
 
 // The grip sits just outside the notch, past its depth: inside, it landed on the bar's own modules, which sit in
-// a wide notch even when the bay docks none (the centre row is seated into it).
+// a wide notch even when the bay docks none (the centre row is seated into it). 34 px out keeps its hit box clear of
+// the depth handle's (which reaches 19 px past the notch).
 function notchGripPoint(it) {
     const r = it.rect
     if (it.vert) {
-        return { x: it.edge === "left" ? (r.x + r.w + 22) : (r.x - 22), y: r.y + r.h / 2 }
+        return { x: it.edge === "left" ? (r.x + r.w + 34) : (r.x - 34), y: r.y + r.h / 2 }
     }
-    return { x: r.x + r.w / 2, y: it.edge === "bottom" ? (r.y - 22) : (r.y + r.h + 22) }
+    return { x: r.x + r.w / 2, y: it.edge === "bottom" ? (r.y - 34) : (r.y + r.h + 34) }
 }
 
 // the notch's outline in its rect's own coordinates, open on the bar side: [Qt.point-like {x, y}]
@@ -365,8 +391,6 @@ function makeNotchDrag(it, handleName, screenPt) {
 function handleCursorKind(handleName, vert) {
     if (handleName === "depth") return vert ? "h" : "v"
     if (handleName === "start" || handleName === "end" || handleName === "slope") return vert ? "v" : "h"
-    if (handleName === "cornerStart") return vert ? "fdiag" : "bdiag"
-    if (handleName === "cornerEnd") return vert ? "bdiag" : "fdiag"
     return "all"
 }
 
@@ -381,18 +405,8 @@ function buildEditMaskRects(notchItems, selectedNotch, gripPointFn) {
         if (!(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)) {
             bays.push({ x: Math.round(it.rect.x - 2), y: Math.round(it.rect.y - 2), w: Math.round(it.rect.w + 4), h: Math.round(it.rect.h + 4) })
         }
-        const isSel = Boolean(selectedNotch && selectedNotch.barId === it.barId && selectedNotch.index === it.index)
-        const pts = notchResizeHandles(it, gp)
-        for (let j = 0; j < pts.length; j++) {
-            const pt = pts[j]
-            if (!pt.primary && !isSel) continue
-            if (pt.bar) {
-                const bw = it.vert ? 22 : 38, bh = it.vert ? 38 : 22
-                hnds.push({ x: Math.round(pt.hx - bw / 2), y: Math.round(pt.hy - bh / 2), w: bw, h: bh })
-            } else {
-                hnds.push({ x: Math.round(pt.hx - 12), y: Math.round(pt.hy - 12), w: 24, h: 24 })
-            }
-        }
+        const pts = notchResizeHandles(it)
+        for (let j = 0; j < pts.length; j++) hnds.push(pts[j].hit)
     }
     return { grips: grips, bays: bays, hnds: hnds, all: grips.concat(bays, hnds) }
 }

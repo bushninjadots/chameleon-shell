@@ -27,10 +27,13 @@ const cornerGeo = vm.runInNewContext(cornerSrc + "\n;({ cornerMorphSpec, cornerP
 const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor, newNotch })", { Math, Object, Number, Array, String })
 
+const nsSrc = readFileSync(join(root, "modules/editor/NotchSize.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+const NS = vm.runInNewContext(nsSrc + "\n;({ clamp, safeMargin, limits, read, step })", { Math, Object, Number, Array })
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "")
     .replace(/^\.import ".*ModuleCatalog\.js" as Catalog\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, notchOutline, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog })
+    .replace(/^\.import ".*NotchSize\.js" as NS\s*$/m, "")
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, notchOutline, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog, NS })
 
 const notchFitSrc = readFileSync(join(root, "modules/bar/NotchFit.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const NotchFit = vm.runInNewContext(notchFitSrc + "\n;({ effectiveBay })", { Math, Object, Number, Array })
@@ -138,24 +141,94 @@ ok(collected.length === 1 && collected[0].barId === "top", "collectNotchItems co
 const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { modules: [] } })
 const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 }, notch: { modules: [] } })
 const gpPopTop = PDrag.notchGripPoint({ edge: "top", vert: false, rect: { x: 810, y: 30, w: 300, h: 32 }, notch: { modules: ["volume"] } })
-ok(gpTop.x === 960 && gpTop.y === 66 && gpBot.y === 1014,
+ok(gpTop.x === 960 && gpTop.y === 78 && gpBot.y === 1002,
    "notchGripPoint keeps the grip outside even an empty notch (the bar's centre row sits in wide notches)", { gpTop, gpBot })
 const outline = PDrag.notchOutline({ edge: "top", vert: false, notch: { slope: 72 } }, 980, 14)
 ok(outline.length === 4 && outline[0].y === 2 && outline[3].y === 2 && outline[1].x === 72 && outline[2].x === 908 && outline[1].y > 12,
    "notchOutline is the open trapezoid: no segment along the bar edge", outline)
-ok(gpPopTop.x === 960 && gpPopTop.y === 84,
+ok(gpPopTop.x === 960 && gpPopTop.y === 96,
    "notchGripPoint offsets grip outside bay when bay holds modules", gpPopTop)
-const topHandles = PDrag.notchResizeHandles({ vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { slope: 12 } }, gpTop)
-const topDepthH = topHandles.find(h => h.h === "depth")
-ok(topDepthH && topDepthH.bar === true && topDepthH.hy === 52, "depth resize handle is a wide pull bar separated from center grip", topDepthH)
+// three handles, live without selection: sides grab the whole slanted side, the depth bar spans the far edge
+for (const edge of ["top", "bottom", "left", "right"]) {
+    const vert = edge === "left" || edge === "right"
+    const rect = vert ? { x: 40, y: 400, w: 30, h: 300 } : { x: 810, y: 30, w: 300, h: 30 }
+    const hs = PDrag.notchResizeHandles({ vert, edge, rect, notch: { slope: 24 } })
+    const inside = (p, r) => p.x >= r.x && p.y >= r.y && p.x + p.w <= r.x + r.w && p.y + p.h <= r.y + r.h
+    const st = hs.find(h => h.h === "start"), en = hs.find(h => h.h === "end"), dp = hs.find(h => h.h === "depth")
+    const farEdge = edge === "top" ? rect.y + rect.h : edge === "bottom" ? rect.y : edge === "left" ? rect.x + rect.w : rect.x
+    const dpMid = vert ? dp.pill.x + dp.pill.w / 2 : dp.pill.y + dp.pill.h / 2
+    ok(hs.length === 3 && hs.every(h => inside(h.pill, h.hit)) && Math.abs(dpMid - farEdge) <= 5
+       && (vert ? st.hit.y < en.hit.y : st.hit.x < en.hit.x) && (vert ? dp.hit.h >= 40 : dp.hit.w >= 40),
+       "notchResizeHandles: 3 grab zones (sides + far edge) on a " + edge + " bar", hs)
+}
+// a side dragged outward widens symmetrically (centre stays); inward narrows; Shift moves one side only
+{
+    const base = { pos: 0.5, width: 260, depth: 24, slope: 24 }
+    const wOut = PDrag.notchHandleUpdate(base, "end", 30, 0, 1900, "top", false, 12)
+    const wIn = PDrag.notchHandleUpdate(base, "start", 30, 0, 1900, "top", false, 12)
+    const one = PDrag.notchHandleUpdate(base, "end", 30, 0, 1900, "top", true, 12)
+    const deeper = PDrag.notchHandleUpdate(base, "depth", 0, 10, 1900, "top", false, 12)
+    const deeperB = PDrag.notchHandleUpdate(base, "depth", 0, -10, 1900, "bottom", false, 12)
+    const sideV = PDrag.notchHandleUpdate(base, "start", 0, -20, 1000, "left", false, 12)
+    ok(wOut.width === 320 && wOut.pos === 0.5 && wIn.width === 200 && wIn.pos === 0.5 && one.width === 290 && one.pos !== 0.5
+       && deeper.depth === 34 && deeperB.depth === 34 && sideV.width === 300,
+       "side drag widens about the centre, far-edge drag deepens on every edge", { wOut, wIn, one, deeper, deeperB, sideV })
+}
+// chameleon-r1p7: the grip's hit box no longer overlaps the depth handle's
+{
+    const it = { vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 30 }, notch: { slope: 24, modules: [] } }
+    const m = PDrag.buildEditMaskRects([it], { barId: undefined, index: 0 })
+    const grip = m.grips[0], depthBox = m.hnds[2]
+    ok(grip && depthBox && depthBox.y + depthBox.h <= grip.y, "grip hit box sits clear below the depth handle's", { grip, depthBox })
+}
+// sizing steppers (NotchSize.step): clamps, centre pulled in, slope follows width
+{
+    const n = { pos: 0.5, width: 260, depth: 24, slope: 24 }
+    ok(JSON.stringify(NS.step(n, "width", 10, 1900, 12)) === JSON.stringify({ pos: 0.5, width: 270, depth: 24, slope: 24 }), "NotchSize.step widens about the centre")
+    ok(NS.step(n, "depth", -100, 1900, 12).depth === 8 && NS.step(n, "depth", 500, 1900, 12).depth === 96, "NotchSize.step clamps depth to 8..96")
+    ok(NS.step(n, "width", 5000, 1900, 12).width === Math.round(1900 * 0.88), "NotchSize.step clamps width to the bar's 88%")
+    const edgeN = NS.step({ pos: 0.95, width: 260, depth: 24, slope: 24 }, "width", 200, 1900, 12)
+    ok(edgeN.pos * 1900 + edgeN.width / 2 <= 1900 - 12, "NotchSize.step pulls a widened notch back inside the safe end", edgeN)
+    ok(NS.step({ pos: 0.5, width: 100, depth: 24, slope: 40 }, "width", -20, 1900, 12).slope === 36, "NotchSize.step re-clamps slope to 45% of a narrower notch")
+    ok(NS.step({ pos: 950, width: 260, depth: 24 }, "pos", 10, 1900, 12).pos === 0.5053, "NotchSize.step converts a px pos to a fraction")
+}
+// deleting a notch keeps its docked modules (they return to the centre section)
+{
+    const L = { bars: { top: { center: ["clock"], notches: [{ pos: 0.5, width: 260, depth: 24, modules: ["volume", "clock"] }] } } }
+    const out = PDrag.deleteNotchFromBar(L, "top", 0)
+    ok(out.bars.top.notches.length === 0 && JSON.stringify(out.bars.top.center) === JSON.stringify(["clock", "volume"]), "deleteNotchFromBar returns docked modules to the centre", out.bars.top)
+}
+{
+    // overrides keyed by bay index follow their bays (chameleon-r1p7.2)
+    const L = { bars: { top: { center: ["net"], notches: [{ modules: ["clock"] }, { modules: ["volume"] }, { modules: ["battery"] }] },
+                        bottom: { notches: [{ modules: ["x"] }] } },
+                moduleOverrides: { "top.notch0.clock": { tone: "a" }, "top.notch1.volume": { tone: "b" }, "top.notch2.battery": { tone: "c" },
+                                   "top.center.net": { tone: "n" }, "bottom.notch1.x": { tone: "keep" }, "top.notch10.y": { tone: "d" } } };
+    const out = PDrag.deleteNotchFromBar(L, "top", 1);
+    const o = out.moduleOverrides;
+    ok(o["top.notch0.clock"].tone === "a" && o["top.notch1.battery"].tone === "c" && o["top.center.volume"].tone === "b"
+       && o["top.notch9.y"].tone === "d" && o["bottom.notch1.x"].tone === "keep" && o["top.center.net"].tone === "n"
+       && !o["top.notch2.battery"] && !o["top.notch1.volume"] && !o["top.notch10.y"], "deleting bay 2 moves its overrides to the centre and shifts later bays", o);
+    const L2 = { bars: { top: { center: ["clock"], notches: [{ modules: ["clock"] }] } }, moduleOverrides: { "top.notch0.clock": { tone: "bay" }, "top.center.clock": { tone: "centre" } } };
+    const o2 = PDrag.deleteNotchFromBar(L2, "top", 0).moduleOverrides;
+    ok(o2["top.center.clock"].tone === "centre" && !o2["top.notch0.clock"], "a module already in the centre keeps the centre's override", o2);
+}
+// a resize starts from the saved size, not the extended edit-mode preview (no bake-in on click)
+{
+    const saved = { pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0, curve: "" }
+    const it = { barId: "top", edge: "top", index: 0, barLen: 1900, vert: false, notch: saved }
+    const d = PDrag.makeNotchDrag(it, "end", { x: 0, y: 0 })
+    const next = PDrag.notchHandleUpdate(d.base, "end", 0, 0, d.barLen, "top", false, 12)
+    const L = PDrag.applyNotchEdit({ bars: { top: { notches: [saved] } } }, "top", 0, Object.assign({}, d, next), "top").layout
+    const n = L.bars.top.notches[0]
+    ok(n.width === 260 && n.depth === 24 && n.slope === 24, "a zero-move resize keeps the saved size", n)
+}
 ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "top", width: 260, depth: 22, slope: 16, pos: 0.5, snapped: true }) === "W 260 · D 22 · S 16 · 50% [SNAP]",
    "formatNotchHud formats normal snapped resize")
 ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "bottom" }) === "MOVE NOTCH → BOTTOM",
    "formatNotchHud formats cross-edge transfer")
-ok(PDrag.buildEditMaskRects(collected, { barId: "top", index: 0 }).hnds.length === 6,
-   "buildEditMaskRects builds 6 handle mask rects for selected notch")
-ok(PDrag.buildEditMaskRects(collected, null).hnds.length === 3,
-   "buildEditMaskRects keeps 3 primary width/depth handle rects even without selection")
+ok(PDrag.buildEditMaskRects(collected, null).hnds.length === 3 && PDrag.buildEditMaskRects(collected, { barId: "top", index: 0 }).hnds.length === 3,
+   "buildEditMaskRects: the 3 resize handles take input with or without a selection")
 ok(PDrag.handleCursorKind("depth", false) === "v" && PDrag.handleCursorKind("start", false) === "h" && PDrag.handleCursorKind("depth", true) === "h",
    "handleCursorKind maps horizontal/vertical directional cursors")
 ok(PDrag.buildEditMaskRects([{ barId: "top", edge: "top", index: 0, barLen: 1920, vert: false, notch: { pos: 0.5, width: 200, depth: 14 }, rect: { x: 860, y: 30, w: 200, h: 14 } }], null).bays.length === 1,
@@ -231,7 +304,7 @@ ShellRoot {
             if (!Ui.cornerSizes || !Ui.cornerSizes[Quickshell.screens[0].name + ":tl"]) { r.fail("D-005 Ui.cornerSizes missing tl"); return }
             if (!ed.overlay || !ed.toolbar || !ed.cornerToolbar) { r.fail("EditPerimeterOverlay, NotchToolbar or CornerToolbar alias missing"); return }
             if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 2) { r.fail("notchItems missing top/left notches"); return }
-            if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2 || ed.overlay.maskRects.hnds.length < 6) {
+            if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2 || ed.overlay.maskRects.hnds.length < 6) {   // 3 per notch, 2 notches
                 r.fail("maskRects grips or unselected primary hnds missing"); return
             }
             Ui.selectedCorner = { cornerId: "tl", screen: Quickshell.screens[0], x: 6, y: 6, w: 80, h: 52 }

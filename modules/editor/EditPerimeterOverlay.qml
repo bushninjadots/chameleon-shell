@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import "../../components/CornerGeometry.js" as CornerGeometry
 import "./PerimeterDrag.js" as PDrag
+import "./NotchSize.js" as NS
 
 // EditPerimeterOverlay — full-screen perimeter drop zones, morphed corner/edge previews,
 // and direct-manipulation notch select/drag/resize handles while Ui.editMode is active.
@@ -21,7 +22,7 @@ PanelWindow {
     readonly property var hotTarget: draggingModule ? PDrag.hitTarget(Ui.drag.x, Ui.drag.y, width, height, Ui.barRects, outputName) : null
 
     readonly property var notchItems: PDrag.collectNotchItems(Ui.barRects, Ui.notchDrag, ov.outputName)
-    readonly property real frameSafeMargin: ShellState.bezelWidth > 0 ? (ShellState.bezelWidth + Math.max(ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius) + 8) : 12
+    readonly property real frameSafeMargin: NS.safeMargin(ShellState.bezelWidth, ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius)
 
     visible: Ui.editMode
     screen: ov.editor.screenNow
@@ -49,11 +50,12 @@ PanelWindow {
         const next = PDrag.notchHandleUpdate(d.base, d.handle, screenPt.x - d.startPt.x, screenPt.y - d.startPt.y, d.barLen, d.edge, free, ov.frameSafeMargin)
         const dst = d.handle === "body" ? PDrag.detectNotchTransferEdge(screenPt.x, screenPt.y, ov.width, ov.height, d.edge) : d.barId
         const tPos = dst !== d.barId ? PDrag.transferPos(screenPt.x, screenPt.y, ov.width, ov.height, dst, free) : undefined
-        Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst, transferPos: tPos })
+        Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst, transferPos: tPos, moved: true })
     }
     function commitHandle() {
         const d = Ui.notchDrag
         if (!d) return
+        if (!d.moved) { Ui.notchDrag = null; return }   // a click on a handle selects; only a real drag writes the layout
         const L = ShellState.clone(ShellState.layout)
         const res = PDrag.applyNotchEdit(L, d.barId, d.index, d, d.targetEdge)
         Ui.notchDrag = null
@@ -242,7 +244,7 @@ PanelWindow {
                 readonly property var nr: it ? it.rect : ({ x: 0, y: 0, w: 0, h: 0 })
                 readonly property var gp: it ? PDrag.notchGripPoint(it) : ({ x: 0, y: 0 })
                 readonly property bool bayEmpty: it !== null && !(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)
-                readonly property var handleSpecs: it ? PDrag.notchResizeHandles(it, gp) : []
+                readonly property var handleSpecs: it ? PDrag.notchResizeHandles(it) : []
                 visible: it !== null
 
                 Rectangle {
@@ -277,40 +279,42 @@ PanelWindow {
                     Accessible.name: (nCtrl.it ? nCtrl.it.barId + " notch " + (nCtrl.it.index + 1) : "notch") + (nCtrl.sel ? ", selected" : "")
                     Text {
                         anchors.centerIn: parent
-                        text: nCtrl.it && nCtrl.it.vert ? "◈" : "◈ NOTCH"
+                        text: nCtrl.it && nCtrl.it.vert ? "✥" : "✥ MOVE"
                         color: nCtrl.sel ? Theme.base : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                     }
                     NotchDragArea { id: gripMa; ctrl: nCtrl; anchors.margins: -5 }
                 }
 
-                // 6 direct-manipulation resize handles (primary width/depth handles always grabbable without prior click)
+                // 3 resize handles, live without selecting first: sides (drag out = wider, Shift = one side) and the far
+                // edge (drag away from the bar = deeper). The whole side/edge takes the press; the pill shows where.
                 Repeater {
-                    model: 6
-                    Rectangle {
+                    model: 3
+                    MouseArea {
+                        id: hMa
                         required property int index
                         readonly property var hd: index < nCtrl.handleSpecs.length ? nCtrl.handleSpecs[index] : null
-                        readonly property bool isBar: Boolean(hd && hd.bar)
-                        readonly property bool activeStyle: nCtrl.sel || hMa.containsMouse || hMa.pressed
-                        visible: hd !== null && (hd.primary || nCtrl.sel)
-                        width: isBar ? (nCtrl.it && nCtrl.it.vert ? 8 : 28) : 12
-                        height: isBar ? (nCtrl.it && nCtrl.it.vert ? 28 : 8) : 12
-                        x: hd ? Math.round(hd.hx - width / 2) : 0; y: hd ? Math.round(hd.hy - height / 2) : 0
-                        radius: isBar ? 4 : (hd && hd.diamond ? 1 : 2)
-                        rotation: hd && hd.diamond ? 45 : 0
-                        color: hMa.containsMouse || hMa.pressed ? Theme.text : (activeStyle ? Theme.signal : Theme.surface)
-                        border.width: 1; border.color: activeStyle ? Theme.base : Theme.signal
-                        opacity: activeStyle || bayMa.containsMouse || gripMa.containsMouse ? 1 : 0.85
+                        readonly property bool hot: containsMouse || pressed
+                        visible: hd !== null
+                        x: hd ? hd.hit.x : 0; y: hd ? hd.hit.y : 0
+                        width: hd ? hd.hit.w : 0; height: hd ? hd.hit.h : 0
+                        hoverEnabled: true
+                        cursorShape: hd ? ov.cursorFor(PDrag.handleCursorKind(hd.h, Boolean(nCtrl.it && nCtrl.it.vert))) : Qt.ArrowCursor
                         Accessible.role: Accessible.Button
-                        Accessible.name: hd ? ("Resize notch " + hd.h) : "Resize notch handle"
-                        MouseArea {
-                            id: hMa
-                            anchors.fill: parent; anchors.margins: -6; hoverEnabled: true
-                            cursorShape: hd ? ov.cursorFor(PDrag.handleCursorKind(hd.h, Boolean(nCtrl.it && nCtrl.it.vert))) : Qt.ArrowCursor
-                            onPressed: e => { if (hd && nCtrl.it) ov.beginHandle(nCtrl.it, hd.h, hMa.mapToItem(ov.contentItem, e.x, e.y)) }
-                            onPositionChanged: e => { if (pressed) ov.moveHandle(hMa.mapToItem(ov.contentItem, e.x, e.y), e.modifiers) }
-                            onReleased: ov.commitHandle()
-                            onCanceled: ov.cancelHandle()
+                        Accessible.name: hd ? (hd.h === "depth" ? qsTr("Drag to change notch depth") : qsTr("Drag to change notch width")) : ""
+                        onPressed: e => { if (hd && nCtrl.it) ov.beginHandle(nCtrl.it, hd.h, hMa.mapToItem(ov.contentItem, e.x, e.y)) }
+                        onPositionChanged: e => { if (pressed) ov.moveHandle(hMa.mapToItem(ov.contentItem, e.x, e.y), e.modifiers) }
+                        onReleased: ov.commitHandle()
+                        onCanceled: ov.cancelHandle()
+                        Rectangle {
+                            x: hMa.hd ? hMa.hd.pill.x - hMa.hd.hit.x : 0; y: hMa.hd ? hMa.hd.pill.y - hMa.hd.hit.y : 0
+                            width: hMa.hd ? hMa.hd.pill.w : 0; height: hMa.hd ? hMa.hd.pill.h : 0
+                            radius: Math.min(width, height) / 2
+                            color: hMa.hot ? Theme.text : Theme.signal
+                            border.width: 1; border.color: Theme.base
+                            opacity: hMa.hot || nCtrl.sel ? 1 : 0.8
+                            scale: hMa.hot ? 1.25 : 1
+                            Behavior on scale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
                         }
                     }
                 }
