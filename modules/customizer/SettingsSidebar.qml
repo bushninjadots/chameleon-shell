@@ -104,10 +104,19 @@ Rectangle {
             opacity: 0.7
         }
 
-        // Deterministic Column navigation tree + active sub-sections
+        // Scrollable navigation tree + active sub-sections (clipped above footer on short heights)
+        Flickable {
+            id: navFlick
+            anchors { top: topRule.bottom; bottom: footerCol.top; left: parent.left; right: parent.right; topMargin: 10; bottomMargin: 6 }
+            contentWidth: width
+            contentHeight: navTree.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+
         Column {
             id: navTree
-            anchors { top: topRule.bottom; left: parent.left; right: parent.right; topMargin: 10 }
+            width: navFlick.width
             spacing: 4
 
             Repeater {
@@ -164,7 +173,7 @@ Rectangle {
                             anchors { left: catIcon.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 9; rightMargin: 8 }
                             text: catGroup.modelData.t
                             color: catGroup.selected ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Math.max(11, Theme.sizeRead)
+                            font.pixelSize: Theme.sizeMd
                             font.weight: catGroup.selected ? Font.Bold : Font.Medium
                             elide: Text.ElideRight
                         }
@@ -222,7 +231,7 @@ Rectangle {
                                     anchors { left: subDot.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 7; rightMargin: 6 }
                                     text: subRow.modelData.t
                                     color: subRow.subOn ? Theme.text : Theme.textSecondary
-                                    font.pixelSize: Math.max(11, Theme.sizeSm)
+                                    font.pixelSize: Theme.sizeSm
                                     font.weight: subRow.subOn ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -243,9 +252,11 @@ Rectangle {
                 }
             }
         }
+        }
 
         // Session actions footer anchored cleanly to bottom
         ColumnLayout {
+            id: footerCol
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             spacing: 6
 

@@ -153,7 +153,7 @@ ColumnLayout {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "layout"; chips: chips
         BarSurfaceCard { ctx: barTab.ctx }
         TopBarCard { visible: barTab.classicBar; tab: barTab }
-        BottomBarCard { visible: barTab.classicBar && Ui.settingsAdvanced; tab: barTab }   // replaces the card's own advanced gate
+        BottomBarCard { visible: barTab.classicBar; tab: barTab }
         MonitorProfilePicker { visible: barTab.classicBar }
     }
 

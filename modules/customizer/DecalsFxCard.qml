@@ -51,10 +51,12 @@ ColumnLayout {
             onChose: v => ShellState.set("theme", "glassOptics", v)
         }
         CustomizerLabel {
-            visible: ShellState.theme.glassOptics === "liquid"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: qsTr("Refract bends the wallpaper. Liquid Glass samples the live screen and bends windows behind the surface. Both need compositor capture support. Glass uses Hyprland blur without refraction.")
+            text: ShellState.theme.glassOptics === "liquid" && LiveBackdrop.unsupported
+                ? LiveBackdrop.statusText
+                : qsTr("Applies to Chameleon shell windows, bars, popouts, drawers and widgets. Bevel adds edge shine; Refract bends the wallpaper; Liquid Glass refracts the live screen (rim-only to prevent feedback). Native app windows (Kitty, browsers, etc.) are composited by Hyprland — configure their blur & opacity under WINDOWS › LOOK.")
+            color: ShellState.theme.glassOptics === "liquid" && LiveBackdrop.unsupported ? Theme.warning : Theme.textSecondary
         }
         CustomizerLabel { visible: Ui.settingsAdvanced; Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Controls how strong warning stripes look on alert and fault surfaces.") }
         CustomizerSlider { visible: Ui.settingsAdvanced; Layout.fillWidth: true; label: "Warning stripe strength"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }

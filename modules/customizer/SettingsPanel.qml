@@ -249,7 +249,7 @@ PanelWindow {
                         RowLayout {
                             id: statusRow; anchors.fill: parent; anchors.margins: 8
                             CustomizerLabel {
-                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Math.max(11, Theme.sizeRead); color: Theme.warning
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeMd; color: Theme.warning
                                 text: Object.keys(ShellState.saveErrors).length ? qsTr("Unsaved settings: %1").arg(Object.keys(ShellState.saveErrors).join(", ")) : Ui.settingsSearchError
                             }
                             CustomizerChoice {

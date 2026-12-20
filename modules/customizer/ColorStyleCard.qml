@@ -31,7 +31,7 @@ CustomizerCard {
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         text: qsTr("The preview uses your glass optics (%1), set in THEME › SHAPE › Glass.").arg(card.optics.toUpperCase())
-              + " " + (card.optics === "liquid" ? qsTr("Liquid Glass bends wallpaper at glass and tinted edges. Solid and frameless surfaces keep their fill.")
+              + " " + (card.optics === "liquid" ? qsTr("Liquid Glass refracts live screen content (rim-only) on glass and tinted shell surfaces. Solid and frameless surfaces keep their fill.")
                                                 : qsTr("Prism glass controls the rim there too."))
     }
     RowLayout {

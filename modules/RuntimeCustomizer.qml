@@ -13,7 +13,7 @@ import "../services/state/StateDiff.js" as SD
 import "customizer/SettingsNav.js" as Nav
 
 // RuntimeCustomizer — slim host for "SYS.CFG // LIVE CUSTOMIZER".
-// Sub-tabs live in modules/customizer/: BarDecalsTab, GeometryTab, ThemeTab, FramesTab, HyprTab.
+// Tabs come from customizer/SettingsNav.js: HomeTab, LookTab, BarDecalsTab, DesktopTab, WindowsTab, PanelsTab, SystemTab.
 Scope {
     id: root
     readonly property string barId: "top"
