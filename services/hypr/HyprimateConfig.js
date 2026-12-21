@@ -14,7 +14,7 @@ function luaLines(hm, reduced) {
     if (!hm || typeof hm !== "object") return []
     var enabled = hm.enabled === true && !reduced
     if (!enabled) {
-        return ['if hl.plugin and hl.plugin.hyprimate then hl.config({ plugin = { ["hyprimate"] = { window = { enabled = false }, workspace = { enabled = false } } } }) end']
+        return ['pcall(hl.config, { plugin = { ["hyprimate"] = { window = { enabled = false }, workspace = { enabled = false } } } })']
     }
     var wStyle = WIN_STYLES.indexOf(hm.windowStyle) >= 0 ? hm.windowStyle : "liquid"
     var wsStyle = WS_STYLES.indexOf(hm.workspaceStyle) >= 0 ? hm.workspaceStyle : "rotation"
@@ -27,12 +27,12 @@ function luaLines(hm, reduced) {
     var wMove = hm.windowMove !== false
     var wsOn = hm.workspaceEnabled === true
     return [
-        'if hl.plugin and hl.plugin.hyprimate then hl.config({ decoration = { wobble = { enabled = false } }, plugin = { ["hyprimate"] = { '
+        'pcall(hl.config, { decoration = { wobble = { enabled = false } }, plugin = { ["hyprimate"] = { '
         + "window = { enabled = true, style = " + _luaStr(wStyle)
         + ", open = { enabled = " + wOpen + " }, close = { enabled = " + wClose + " }, movement = { enabled = " + wMove + " }"
         + ", options = { swarm = { sprite = " + _luaStr(sprite) + " } } }, "
         + "workspace = { enabled = " + wsOn + ", style = " + _luaStr(wsStyle)
         + ", options = { cube = { variant = " + _luaStr(cubeVar) + " }, lava = { variant = " + _luaStr(lavaVar) + " } } } "
-        + "} } }) end"
+        + "} } })"
     ]
 }
