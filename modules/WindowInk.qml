@@ -192,6 +192,23 @@ Scope {
             }
             Repeater {
                 model: win.effects
+                // Brief Arrival ink-condense veil inside the window rect so open/close reads as materializing
+                // from / dissolving into the orb, not just drawing a rim over a flat box.
+                Rectangle {
+                    required property var modelData
+                    readonly property real u: Math.max(0, Math.min(1, (win.now - modelData.born) / Math.max(1, modelData.dur)))
+                    readonly property real env: modelData.isPulse ? 0 : (modelData.open ? Math.pow(1 - u, 2.2) : Math.pow(u, 1.5))
+                    visible: !modelData.isPulse && env > 0.01
+                    x: modelData.rect.x; y: modelData.rect.y
+                    width: modelData.rect.width; height: modelData.rect.height
+                    radius: Math.min(12, Math.max(0, Number(ShellState.barValue("top", "cornerRadius")) || 8))
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, env * (modelData.open ? 0.52 : 0.44))
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, env * 0.42)
+                }
+            }
+            Repeater {
+                model: win.effects
                 InkGrains {
                     required property var modelData
                     anchors.fill: parent

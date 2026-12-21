@@ -73,12 +73,10 @@ CustomizerCard {
             label: qsTr("Swarm sprite")
             options: [
                 { v: "spider", t: "SPIDER" },
-                { v: "beetle", t: "BEETLE" },
-                { v: "ant", t: "ANT" },
-                { v: "bat", t: "BAT" },
-                { v: "moth", t: "MOTH" }
+                { v: "bird", t: "BIRD" },
+                { v: "cat", t: "CAT" }
             ]
-            current: card.hm.swarmSprite || "spider"
+            current: ["spider", "bird", "cat"].indexOf(card.hm.swarmSprite) >= 0 ? card.hm.swarmSprite : "spider"
             onChose: v => card.setOpt("swarmSprite", v)
         }
 

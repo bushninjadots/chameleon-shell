@@ -231,7 +231,8 @@ function hyprimateError(file, where, value) {
     if (sub === "workspaceStyle") return hmWsStyles.indexOf(value) >= 0 ? "" : bad(hmWsStyles.join("|"))
     if (sub === "cubeVariant") return hmCubeVars.indexOf(value) >= 0 ? "" : bad(hmCubeVars.join("|"))
     if (sub === "lavaVariant") return hmLavaVars.indexOf(value) >= 0 ? "" : bad(hmLavaVars.join("|"))
-    if (sub === "swarmSprite") return typeof value === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(value) ? "" : bad("a sprite name")
+var hmSprites = ["spider", "bird", "cat"]
+    if (sub === "swarmSprite") return hmSprites.indexOf(value) >= 0 ? "" : bad(hmSprites.join("|"))
     return ""
 }
 function _walk(file, key, value, where, depth) {

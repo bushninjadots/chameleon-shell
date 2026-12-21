@@ -4,7 +4,7 @@ var WIN_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn"
 var WS_STYLES = ["rotation", "cube", "planet_hop", "lava"]
 var CUBE_VARIANTS = ["solid", "inside_out"]
 var LAVA_VARIANTS = ["crust_plates", "cooling_flow", "basalt_flow", "pahoehoe"]
-var SWARM_SPRITES = ["spider", "beetle", "ant", "bat", "moth"]
+var SWARM_SPRITES = ["spider", "bird", "cat"]
 
 function _luaStr(s) {
     return JSON.stringify(String(s || ""))
@@ -28,8 +28,7 @@ function luaLines(hm, reduced) {
     var wsStyle = WS_STYLES.indexOf(hm.workspaceStyle) >= 0 ? hm.workspaceStyle : "rotation"
     var cubeVar = CUBE_VARIANTS.indexOf(hm.cubeVariant) >= 0 ? hm.cubeVariant : "solid"
     var lavaVar = LAVA_VARIANTS.indexOf(hm.lavaVariant) >= 0 ? hm.lavaVariant : "crust_plates"
-    var rawSprite = typeof hm.swarmSprite === "string" ? hm.swarmSprite.trim() : ""
-    var sprite = /^[A-Za-z0-9_-]{1,32}$/.test(rawSprite) ? rawSprite : "spider"
+    var sprite = SWARM_SPRITES.indexOf(hm.swarmSprite) >= 0 ? hm.swarmSprite : "spider"
     var wOpen = hm.windowOpen !== false
     var wClose = hm.windowClose !== false
     var wMove = hm.windowMove !== false

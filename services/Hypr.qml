@@ -311,8 +311,9 @@ Singleton {
                 },
                 shadow: { enabled: de.shadow_enabled !== false }
             },
+            input: { mouse_refocus: false },
             animations: { enabled: root.animOn },
-            misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0 }
+            misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0, focus_on_activate: true }
         }
         const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false
         for (const k of Object.keys(extra)) {
