@@ -221,8 +221,12 @@ function hyprimateError(file, where, value) {
     var m = /^hyprimate(?:\.(.+))?$/.exec(where)
     if (!m) return ""
     var sub = m[1] || "", bad = function (what) { return "ERR: " + where + " must be " + what + ", got " + JSON.stringify(value) }
+    var num = function (lo, hi) { return typeof value === "number" && isFinite(value) && value >= lo && value <= hi }
     if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")
     if (sub === "enabled" || sub === "windowOpen" || sub === "windowClose" || sub === "windowMove" || sub === "workspaceEnabled") return typeof value === "boolean" ? "" : bad("true or false")
+    if (sub === "openDuration" || sub === "closeDuration" || sub === "workspaceDuration") return num(100, 2000) ? "" : bad("100..2000 ms")
+    if (sub === "moveDuration") return num(100, 1500) ? "" : bad("100..1500 ms")
+    if (sub === "swarmSpeed") return num(300, 4000) ? "" : bad("300..4000")
     if (sub === "windowStyle") return hmWinStyles.indexOf(value) >= 0 ? "" : bad(hmWinStyles.join("|"))
     if (sub === "workspaceStyle") return hmWsStyles.indexOf(value) >= 0 ? "" : bad(hmWsStyles.join("|"))
     if (sub === "cubeVariant") return hmCubeVars.indexOf(value) >= 0 ? "" : bad(hmCubeVars.join("|"))

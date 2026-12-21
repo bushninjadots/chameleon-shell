@@ -9,8 +9,9 @@ CustomizerCard {
     id: card
     readonly property var hm: (ShellState.hypr && ShellState.hypr.hyprimate) || ({
         enabled: false, windowStyle: "liquid", windowOpen: true, windowClose: true,
-        windowMove: true, workspaceEnabled: false, workspaceStyle: "rotation",
-        cubeVariant: "solid", lavaVariant: "crust_plates", swarmSprite: "spider"
+        windowMove: true, openDuration: 450, closeDuration: 400, moveDuration: 300,
+        workspaceEnabled: false, workspaceStyle: "rotation", workspaceDuration: 500,
+        cubeVariant: "solid", lavaVariant: "crust_plates", swarmSprite: "spider", swarmSpeed: 1400
     })
     function setOpt(key, val) { Hypr.setHyprOption("hyprimate." + key, val) }
 
@@ -37,8 +38,8 @@ CustomizerCard {
                 { v: "swarm", t: "SWARM" },
                 { v: "bubble", t: "BUBBLE" },
                 { v: "smoke", t: "SMOKE" },
-                { v: "burn", t: "BURN" },
-                { v: "construction", t: "BUILD" }
+                { v: "burn", t: "BURN · WIP" },
+                { v: "construction", t: "BUILD · EXP" }
             ]
             current: card.hm.windowStyle || "liquid"
             onChose: v => card.setOpt("windowStyle", v)
@@ -49,6 +50,22 @@ CustomizerCard {
             TacticalToggle { settingsRow: true; label: qsTr("Open"); checked: card.hm.windowOpen !== false; onToggled: on => card.setOpt("windowOpen", on) }
             TacticalToggle { settingsRow: true; label: qsTr("Close"); checked: card.hm.windowClose !== false; onToggled: on => card.setOpt("windowClose", on) }
             TacticalToggle { settingsRow: true; label: qsTr("Move"); checked: card.hm.windowMove !== false; onToggled: on => card.setOpt("windowMove", on) }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Open speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+                               value: Math.round(Number(card.hm.openDuration ?? 450)); onMoved: v => card.setOpt("openDuration", Math.round(v)) }
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Close speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+                               value: Math.round(Number(card.hm.closeDuration ?? 400)); onMoved: v => card.setOpt("closeDuration", Math.round(v)) }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Move speed"); from: 100; to: 1500; step: 25; unit: "ms"; displayScale: 1
+                               value: Math.round(Number(card.hm.moveDuration ?? 300)); onMoved: v => card.setOpt("moveDuration", Math.round(v)) }
+            CustomizerSlider { Layout.fillWidth: true; enabled: card.hm.workspaceEnabled === true; label: qsTr("Workspace speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+                               value: Math.round(Number(card.hm.workspaceDuration ?? 500)); onMoved: v => card.setOpt("workspaceDuration", Math.round(v)) }
         }
 
         CustomizerFlowPicker {
@@ -65,14 +82,20 @@ CustomizerCard {
             onChose: v => card.setOpt("swarmSprite", v)
         }
 
+        CustomizerSlider {
+            visible: card.hm.windowStyle === "swarm"
+            Layout.fillWidth: true; label: qsTr("Swarm speed"); from: 300; to: 4000; step: 50; displayScale: 1
+            value: Math.round(Number(card.hm.swarmSpeed ?? 1400)); onMoved: v => card.setOpt("swarmSpeed", Math.round(v))
+        }
+
         CustomizerFlowPicker {
             enabled: card.hm.workspaceEnabled === true
             label: qsTr("Workspace style")
             options: [
                 { v: "rotation", t: "ROTATION" },
                 { v: "cube", t: "CUBE" },
-                { v: "planet_hop", t: "PLANET HOP" },
-                { v: "lava", t: "LAVA" }
+                { v: "planet_hop", t: "PLANET HOP · WIP" },
+                { v: "lava", t: "LAVA · WIP" }
             ]
             current: card.hm.workspaceStyle || "rotation"
             onChose: v => card.setOpt("workspaceStyle", v)

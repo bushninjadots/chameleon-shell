@@ -68,11 +68,16 @@ QtObject {
             windowOpen: true,
             windowClose: true,
             windowMove: true,
+            openDuration: 450,
+            closeDuration: 400,
+            moveDuration: 300,
             workspaceEnabled: false,
             workspaceStyle: "rotation",
+            workspaceDuration: 500,
             cubeVariant: "solid",
             lavaVariant: "crust_plates",
-            swarmSprite: "spider"
+            swarmSprite: "spider",
+            swarmSpeed: 1400
         },
         animations: {
             enabled: true,
