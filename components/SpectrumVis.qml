@@ -30,7 +30,7 @@ Canvas {
     property var peaks: []
 
     readonly property var inks: customInks && customInks.length > 0 ? customInks
-                                 : colourMode === "prism" ? [String(Theme.prismPrimary), String(Theme.prismSecondary), String(Theme.text)]
+                                 : colourMode === "prism" ? [String(Theme.prismPrimary), String(Theme.prismTertiary), String(Theme.prismSecondary), String(Theme.text)]
                                  : colourMode === "mono" ? [String(Theme.text)]
                                  : colourMode === "accent" ? [String(Theme.signal), String(Theme.text)]
                                  : [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
@@ -59,8 +59,12 @@ Canvas {
     Connections {
         target: Theme
         function onSignalChanged() { root.requestPaint() }
+        function onNominalChanged() { root.requestPaint() }
+        function onTextChanged() { root.requestPaint() }
+        function onHairlineChanged() { root.requestPaint() }
         function onPrismPrimaryChanged() { root.requestPaint() }
         function onPrismSecondaryChanged() { root.requestPaint() }
+        function onPrismTertiaryChanged() { root.requestPaint() }
     }
     Timer {                                        // waves / strands sway even between audio frames
         id: sway

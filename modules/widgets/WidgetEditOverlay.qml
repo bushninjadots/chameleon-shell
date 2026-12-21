@@ -134,6 +134,23 @@ Item {
                 }
             }
         }
+        Rectangle {   // Full width: span the entire usable desktop width in one click (still freely resizable)
+            id: fullChip
+            readonly property bool isFull: overlay.host.bounds && Math.abs(overlay.host.width - overlay.host.bounds.w) <= WM.GRID
+            visible: overlay.host.widgetData.type === "visualizer"
+            width: Math.max(44, flLbl.implicitWidth + 10); height: 18; radius: 4
+            color: fullChip.isFull ? Theme.signal : Theme.surface; border.width: 1; border.color: fullChip.isFull ? Theme.signal : Theme.hairline
+            Text { id: flLbl; anchors.centerIn: parent; text: qsTr("FULL"); color: fullChip.isFull ? Theme.base : Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+            MouseArea {
+                activeFocusOnTab: true
+                Keys.onSpacePressed: parent.toggle(); Keys.onReturnPressed: parent.toggle(); Accessible.onPressAction: parent.toggle()
+                Rectangle { anchors.fill: parent; anchors.margins: -2; visible: parent.activeFocus; color: "transparent"; border.color: Theme.signal; radius: 4 }
+                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button; Accessible.name: fullChip.isFull ? qsTr("Restore visualiser width") : qsTr("Stretch visualiser across full desktop width")
+                onClicked: parent.toggle()
+            }
+            function toggle() { WidgetLayoutService.setVisFullWidth(overlay.host.outputName, !fullChip.isFull, overlay.host.bounds) }
+        }
         Rectangle {   // Shape: the visualiser's bars / thickness / lean / bend / caps (VisShapePanel)
             visible: overlay.host.widgetData.type === "visualizer"
             width: Math.max(50, shLbl.implicitWidth + 10); height: 18; radius: 4

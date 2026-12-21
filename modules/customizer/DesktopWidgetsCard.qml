@@ -96,6 +96,18 @@ CustomizerCard {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         visible: desktopCard.visWidgets.length > 0
+        label: qsTr("Visualiser width")
+        options: [ { v: "compact", t: "CUSTOM" }, { v: "full", t: "FULL" } ]
+        current: {
+            const b = WidgetLayoutService.focusedBounds
+            return desktopCard.visWidgets.every(w => b && Math.abs((w.w || 0) - b.w) <= 16) ? "full" : "compact"
+        }
+        onChose: v => WidgetLayoutService.setFocusedVisFullWidth(v === "full")
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.visWidgets.length > 0
         enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
         label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [ { v: "", t: "STYLE" }, { v: "on", t: "ON" }, { v: "off", t: "OFF" } ]
@@ -127,7 +139,7 @@ CustomizerCard {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Matugen tone") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [ { v: "prism", t: "PRISM" }, { v: "signal", t: "SIGNAL" }, { v: "mono", t: "MONO" } ]
+        options: [ { v: "prism", t: "MATUGEN" }, { v: "signal", t: "SIGNAL" }, { v: "mono", t: "MONO" } ]
         current: desktopCard.shared("tone", "prism")
         onChose: v => WidgetLayoutService.setFocusedTone(v)
     }

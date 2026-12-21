@@ -115,6 +115,23 @@ Singleton {
     function setVisStyle(output, style, bounds) { return setWidgetStyle(output, "visualizer", style, bounds) }
     function setFocusedClockStyle(style) { return setClockStyle(focusedOutput, style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
+    function setVisFullWidth(output, on, bounds) {
+        if (!output) return false
+        const area = bounds || _boundsForName(output)
+        const list = savedWidgets(output)
+        if (!list.some(it => it && it.type === "visualizer")) return false
+        const spec = WM.specFor("visualizer")
+        _write(output, list.map(it => {
+            if (!it || it.type !== "visualizer") return it
+            const defSz = WM.suggestedSizeFor("visualizer", it.style || "horizon")
+            const rect = on
+                ? { x: area.x, y: it.y, w: area.w, h: it.h }
+                : { x: WM.snap(area.x + Math.round((area.w - defSz.w) / 2), WM.GRID), y: it.y, w: defSz.w, h: it.h }
+            return Object.assign({}, it, WM.clampRect(rect, area, spec))
+        }))
+        return true
+    }
+    function setFocusedVisFullWidth(on) { return setVisFullWidth(focusedOutput, on, focusedBounds) }
     // the visualiser widgets' shape on the focused display: visCount / visCaps / visWeight / visLean / visBend
     // (components/vis/visShape.mjs reads and clamps them); undefined clears one back to the style's own
     function setFocusedVisShape(key, value) {

@@ -27,11 +27,12 @@ Item {
         return validStyles.indexOf(s) >= 0 ? s : "horizon"
     }
     readonly property string tone: WM.TONES.includes(widgetData?.tone) ? widgetData.tone : "prism"
+    readonly property color accentTertiary: root.widgetInk.adapt ? root.widgetInk.adapt(Theme.prismTertiary) : Theme.prismTertiary
     readonly property var customInks: tone === "mono"
         ? [String(root.widgetInk.text), String(root.widgetInk.textSecondary), String(root.widgetInk.text)]
         : tone === "signal"
             ? [String(root.widgetInk.signal), String(root.widgetInk.nominal), String(root.widgetInk.text)]
-            : [String(root.accentPrimary), String(root.accentSecondary), String(root.widgetInk.text)]
+            : [String(root.accentPrimary), String(root.accentTertiary), String(root.accentSecondary), String(root.widgetInk.text)]
 
     UsersDemand { service: MprisService; active: root.visible && root.active }
 
