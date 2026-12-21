@@ -45,7 +45,22 @@ QtObject {
             blur_enabled: true,
             blur_size: 6,
             blur_passes: 2,
+            blur_vibrancy: 0.17,
+            blur_noise: 0.01,
+            blur_xray: false,
             shadow_enabled: true
+        },
+        hyprglass: {
+            enabled: true,
+            preset: "glass",
+            blurStrength: 2.0,
+            blurIterations: 3,
+            refractionStrength: 1.2,
+            chromaticAberration: 0.65,
+            specularStrength: 0.85,
+            glassOpacity: 0.92,
+            noiseStrength: 0.0,
+            layers: true
         },
         animations: {
             enabled: true,

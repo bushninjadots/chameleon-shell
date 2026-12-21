@@ -119,19 +119,43 @@ ColumnLayout {
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
     CustomizerCard {
         title: qsTr("Borders & outlines")
-        description: qsTr("The colour of every outline. WALLPAPER follows your wallpaper; GREY is a neutral line. Border style and size are in THEME › SHAPE, window border size in WINDOWS › LOOK.")
-        CustomizerLabel { text: qsTr("BARS & PANELS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        description: qsTr("Use MATCH ALL to lock bars, focused window and overlay to one colour. Defaults differ: bars use a subtle rim line while focused windows use the full wallpaper accent.")
+        CustomizerLabel { text: qsTr("MATCH ALL (BARS + FOCUSED WINDOW + OVERLAY)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Repeater {
+                model: [ { b: "signal", h: "signal", t: "ACCENT" }, { b: "nominal", h: "nominal", t: "OK" },
+                         { b: "text", h: "text", t: "TEXT" }, { b: "hairline", h: "hairline", t: "GREY" },
+                         { b: "", h: "auto", t: "RESET" } ]
+                CustomizerChoice {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: modelData.t
+                    active: ((ShellState.geometry.global || {}).borderColor || "") === modelData.b
+                         && tab.ctx.activeBorderRole === modelData.h
+                         && ((ShellState.geometry.windowFocus || {}).color || "") === modelData.b
+                    onPicked: {
+                        ShellState.set("geometry", "global.borderColor", modelData.b)
+                        ShellState.set("geometry", "windowFocus.color", modelData.b)
+                        tab.ctx.applyHyprBorder("active", modelData.h, tab.ctx.borderAngle)
+                    }
+                }
+            }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline; Accessible.ignored: true }
+        CustomizerLabel { text: qsTr("BARS & PANELS (DEFAULT = SUBTLE RIM)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Bar and panel border colour")
-            options: [ { v: "", t: "WALLPAPER" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
+            options: [ { v: "", t: "RIM" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
                        { v: "nominal", t: "OK" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "DIM" } ]
             current: (ShellState.geometry.global || {}).borderColor || ""
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
-        CustomizerLabel { text: qsTr("FOCUSED WINDOW BORDER"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: qsTr("FOCUSED WINDOW BORDER (DEFAULT = FULL ACCENT)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Active border colour")
-            options: [ { v: "auto", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },
+            options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },
                        { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.activeBorderRole
             onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
@@ -139,14 +163,14 @@ ColumnLayout {
         CustomizerLabel { text: qsTr("OTHER WINDOW BORDERS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Inactive border colour")
-            options: [ { v: "auto", t: "WALLPAPER" }, { v: "hairline", t: "GREY" }, { v: "muted", t: "DIM" }, { v: "base", t: "DARK" }, { v: "none", t: "NONE" } ]
+            options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "GREY" }, { v: "muted", t: "DIM" }, { v: "base", t: "DARK" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.inactiveBorderRole
             onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
         }
         CustomizerLabel { text: qsTr("WINDOW FRAME OVERLAY"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Overlay colour")
-            options: [ { v: "", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" } ]
+            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
         }

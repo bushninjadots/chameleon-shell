@@ -29,7 +29,17 @@ Item {
     readonly property bool react: pcfg.react !== false && barWin.focusOn !== true
     readonly property bool focusOn: barWin.focusOn === true
     onFocusOnChanged: if (focusOn && !wing && n > 1 && front !== home) rollTo(home)
-    readonly property real pad: Math.max(10, Number(barWin.pad) || 0)
+    readonly property real pad: pcfg.pad !== undefined ? Math.max(8, Math.min(28, Number(pcfg.pad))) : Math.max(16, Number(barWin.pad) || 0)
+    readonly property real sidePipPad: showPips && pipPos === "side" && n > 1 ? 8 : 0
+    readonly property bool isHovered: hover.hovered
+    readonly property bool awayFromHome: n > 1 && (front !== home || facePinned)
+    readonly property bool showTag: pcfg.showTag !== false
+    readonly property bool showPips: pcfg.showPips !== false
+    readonly property string pipStyle: pcfg.pipStyle || "bars"
+    readonly property string pipPos: pcfg.pipPos || "bottom"
+    readonly property bool sheen: pcfg.sheen !== false
+    readonly property string eventAction: pcfg.eventAction === "roll" ? "roll" : "flash"
+    property bool facePinned: false            // middle-click pins the current face (pauses homeTimer)
     property real faceH: barWin.barH         // the cutout pill sits a little inside the bar (DynamicBar passes barH - 4)
     readonly property int front: PM.front(targetAngle, n)
 
@@ -47,12 +57,12 @@ Item {
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); ws.push(it ? it.contentW : 0) }
         return PM.widthAt(angle, ws)
     }
-    width: Math.round(contentW + pad * 2)
+    width: Math.round(contentW + pad * 2 + sidePipPad)
     // the widest face: neighbours lay out against this, so nothing beside the prism moves while it rolls
     readonly property real layoutW: {
         let w = 0
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); if (it) w = Math.max(w, it.contentW) }
-        return Math.round(w + pad * 2)
+        return Math.round(w + pad * 2 + sidePipPad)
     }
     height: faceH
 
@@ -68,8 +78,24 @@ Item {
         if (Theme.reducedMotion) { angle = targetAngle; vel = 0; free = false; tilt = tiltTarget = 0; moving = false; return }
         moving = true
     }
+    function pickFace(idx) {
+        if (idx === front) return
+        facePinned = false
+        rollTo(idx)
+        homeTimer.restart()
+    }
+    property int _waveDir: 0
+    Timer { id: waveTimer; interval: 45; repeat: false; onTriggered: prism.roll(prism._waveDir) }
+    function rollWave(d, delayMs) {
+        if (n < 2) return
+        if (!delayMs || Theme.reducedMotion) { roll(d); return }
+        _waveDir = d
+        waveTimer.interval = delayMs
+        waveTimer.restart()
+    }
     function roll(d) {
         if (n < 2) return
+        facePinned = false
         const st = PM.step(n)
         targetAngle = Math.round(targetAngle / st) * st + d * st
         free = false
@@ -86,11 +112,16 @@ Item {
     function rollToKey(k) {
         if (!react || !armed || n < 1 || drag.active || hover.hovered) return   // never flip a tile under the pointer; one face flashes too
         if (barWin.popouts && barWin.popouts.open) return   // never roll an open island away from under the user
+        if (barWin.bentoView !== "" || barWin.herdrPinned === true) return
         let idx = -1
         const want = typeof k === "string" ? [k] : k
         for (let w = 0; w < want.length && idx < 0; w++)
             for (let i = 0; i < n && idx < 0; i++) { const ks = faces[i].keys || []; for (let j = 0; j < ks.length; j++) if (ks[j] === want[w]) { idx = i; break } }
         if (idx < 0) return
+        if (eventAction === "roll" && n > 1 && !facePinned) {
+            if (idx !== front) { rollTo(idx); homeTimer.restart() }
+            return
+        }
         flash.show(want)                   // one tile on the front face turns over to show that module, then back (PrismFlash); no roll
     }
     // the wheel: 120 (one notch, or a touchpad's worth) per face. BarWheel hands the bar's wheel here too, because
@@ -116,12 +147,17 @@ Item {
         moving = more || Math.abs(tiltTarget - tilt) > 0.05
     }
 
+    function ownsItem(it) {
+        for (let p = it; p; p = p.parent) if (p === prism) return true
+        return false
+    }
     onFrontChanged: {
         if (!wing) Ui.prismRolls++
-        if (barWin.popouts && barWin.popouts.open && !barWin.popouts.pinned) barWin.popouts.close()
+        if (barWin.popouts && barWin.popouts.open && ownsItem(barWin.popouts.currentItem)) barWin.popouts.close()
+        if (barWin.bentoView !== "" && ownsItem(barWin.bentoOpener) && !(barWin.bentoPanel && barWin.bentoPanel.closing)) barWin.toggleBento(barWin.bentoView)
     }
     onHomeChanged: rollTo(home)
-    onNChanged: { targetAngle = angle = PM.targetFor(Math.min(front, Math.max(0, n - 1)), angle, Math.max(1, n), 0); kick() }
+    onNChanged: { if (n < 1) return; targetAngle = angle = PM.targetFor(Math.min(front, n - 1), angle, n, 0); kick() }
     Component.onCompleted: { angle = targetAngle = home * PM.step(n); if (!wing) Ui.prismItem = prism }
     Component.onDestruction: if (Ui.prismItem === prism) Ui.prismItem = null
 
@@ -134,8 +170,10 @@ Item {
         id: homeTimer
         interval: Math.max(1000, prism.homeDelay * 1000)
         onTriggered: {
-            if (prism.homeDelay <= 0 || hover.hovered || drag.active || prism.front === prism.home) return
-            if (prism.barWin.popouts && prism.barWin.popouts.open) { restart(); return }
+            if (prism.homeDelay <= 0 || prism.facePinned || hover.hovered || drag.active || prism.front === prism.home) return
+            if ((prism.barWin.popouts && prism.barWin.popouts.open && prism.ownsItem(prism.barWin.popouts.currentItem))
+                || (prism.barWin.bentoView !== "" && prism.ownsItem(prism.barWin.bentoOpener))
+                || prism.barWin.herdrPinned === true) { restart(); return }
             prism.rollTo(prism.home)
         }
     }
@@ -170,7 +208,9 @@ Item {
                     barWin: prism.barWin
                     spec: modelData
                     section: prism.wing || "center"
-                    width: view.width
+                    showTag: prism.showTag
+                    sheen: prism.sheen
+                    width: view.width - prism.sidePipPad
                     height: view.height
                     rel: PM.rel(index, prism.angle, prism.n)
                     apo: PM.apothem(view.height, prism.n)
@@ -178,20 +218,38 @@ Item {
                     // the target face and its neighbours keep modules loaded, so a roll never lands on an empty face
                     near: Math.abs(PM.rel(index, prism.targetAngle, prism.n)) <= PM.step(prism.n) + 0.5 || Math.cos(rel * Math.PI / 180) > 0.02
                     flash: index === prism.front ? flash : null   // only the front face turns a tile over
+                    onNextFace: prism.roll(1)
                 }
             }
             PrismFlash { id: flash; anchors.fill: parent; prism: prism }
+            // cylindrical drum vignette: top & bottom inner edge shade so turning faces visibly tuck inside
+            Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right } height: 5; z: 8; Accessible.ignored: true; gradient: Gradient { GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) } GradientStop { position: 1.0; color: "transparent" } } }
+            Rectangle { anchors { bottom: parent.bottom; left: parent.left; right: parent.right } height: 5; z: 8; Accessible.ignored: true; gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) } } }
+            // away-from-home / pinned accent rail: subtle signal hairline along the bottom edge
+            Rectangle {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                width: prism.facePinned ? Math.max(24, parent.width * 0.42) : Math.max(16, parent.width * 0.22)
+                height: prism.facePinned ? 2 : 1.5
+                radius: 1
+                z: 9
+                color: Theme.signal
+                opacity: prism.awayFromHome ? (prism.facePinned ? 0.9 : 0.5) : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                Accessible.ignored: true
+            }
         }
+        PrismPips { prism: prism }
     }
 
-    // keyboard focus ring (bar key mode): signal = focus
+    // keyboard focus ring (bar key mode): signal = focus, follows chassis radius
     Rectangle {
         anchors.fill: parent
         visible: prism.activeFocus
         color: "transparent"
         border.width: 1
         border.color: Theme.signal
-        radius: 2
+        radius: Math.min(chassis.radius, height / 2)
     }
 
     WheelHandler {
@@ -222,6 +280,12 @@ Item {
             prism.kick()
         }
     }
+    // middle-click pins / unpins the current face so homeTimer will not roll it back
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        enabled: !Ui.editMode && prism.n > 1
+        onTapped: { prism.facePinned = !prism.facePinned; if (prism.facePinned) homeTimer.stop(); else homeTimer.restart() }
+    }
     // double-click toggles Focus (Do Not Disturb; the bar folds into this island while it is on). Only on the island's
     // own ends and gaps: a module's MouseArea takes the press, so double-clicking a module stays that module's (tested)
     TapHandler {
@@ -241,18 +305,23 @@ Item {
         }
     }
 
-    // Edit Mode: the way into the prism's settings (PrismEditPanel); click and screen reader open it the same way
-    function toggleEdit() { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }
+    // Edit Mode: the way into the prism's settings (PrismEditPanel); clicking a wing's ◈ opens directly on that wing
+    function toggleEdit() {
+        const target = prism.wing || "center"
+        Ui.selected = null; Ui.selectedCorner = null
+        if (Ui.prismEditOpen && Ui.prismEditSide === target) Ui.prismEditOpen = false
+        else { Ui.prismEditSide = target; Ui.prismEditOpen = true }
+    }
     Rectangle {
         id: editBtn
-        visible: Ui.editMode && !prism.wing
+        visible: Ui.editMode
         z: 20
         x: prism.width - width - 2; y: 2
         width: 20; height: 20; radius: 10
         color: Ui.prismEditOpen ? Theme.signal : editMa.containsMouse ? Theme.elevated : Theme.surface
         border.width: 1; border.color: Ui.prismEditOpen ? Theme.signal : Theme.hairline
         Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Prism settings")
+        Accessible.name: prism.wing ? qsTr("%1 wing settings").arg(prism.wing) : qsTr("Prism settings")
         Accessible.onPressAction: prism.toggleEdit()
         Text {
             anchors.centerIn: parent; text: "◈"

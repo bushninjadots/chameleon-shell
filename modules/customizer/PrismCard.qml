@@ -17,8 +17,46 @@ CustomizerCard {
     readonly property string layoutMode: pcfg.layout || "inline"
     readonly property string shape: ctx.bar().shape || "islands"
     readonly property bool shapeHolds: layoutMode !== "inline" || ["islands", "frameless", "cutout"].indexOf(shape) >= 0
-    // which prism the face editor shows: the centre, or a wing (layout "wings")
-    property string side: "center"
+    // which prism the face editor shows: the centre, or a wing (layout "wings"), synced with ◈ clicks on the bar
+    property string side: Ui.prismEditSide || "center"
+    Connections {
+        target: Ui
+        function onPrismEditSideChanged() { if (Ui.prismEditSide) card.side = Ui.prismEditSide }
+    }
+    readonly property var allReactEvents: [ "music", "workspace", "volume", "notifications", "battery", "net", "updates" ]
+    readonly property var reactLabels: ({ music: "MUSIC", workspace: "WS", volume: "VOL", notifications: "NOTIF", battery: "BAT", net: "NET", updates: "UPD" })
+    readonly property var activeEvents: Array.isArray(pcfg.reactEvents) ? pcfg.reactEvents : allReactEvents
+    function toggleEvent(ev) {
+        const cur = card.activeEvents.slice()
+        const i = cur.indexOf(ev)
+        if (i >= 0) cur.splice(i, 1); else cur.push(ev)
+        card.setP("reactEvents", cur)
+    }
+    function wingCount(w) {
+        const wings = PM.wingsFor(pcfg, ctx.bar().left || [], ctx.bar().right || [], PM.cornerKeys(ShellState.layout.corners))
+        return w === "center" ? PM.centerFaces(pcfg).length : (wings[w] || []).length
+    }
+    function applyPreset(name) {
+        const p = ShellState.clone(pcfg)
+        if (name === "minimal") {
+            p.faces = [ { name: "NOW", keys: ["clock", "bento"] }, { name: "MEDIA", keys: ["player"] } ]
+            p.home = 0; p.showTag = false; p.pipStyle = "dots"; p.pipPos = "side"; p.pad = 14
+        } else if (name === "cockpit") {
+            p.faces = [
+                { name: "NOW",    keys: ["clock", "weather", "bento"] },
+                { name: "MEDIA",  keys: ["player", "visualizer", "lofi"] },
+                { name: "SYS",    keys: ["drives", "displays", "kblayout", "settings"] },
+                { name: "ALERTS", keys: ["notifications", "updates", "herdr"] }
+            ]
+            p.home = 0; p.showTag = true; p.pipStyle = "bars"; p.pipPos = "bottom"; p.pad = 16
+        } else {
+            p.faces = ShellState.clone(PM.DEFAULT_FACES)
+            p.wings = { left: { faces: ShellState.clone(PM.WING_TEMPLATES.left), home: 0 }, right: { faces: ShellState.clone(PM.WING_TEMPLATES.right), home: 0 } }
+            p.home = 0; p.showTag = true; p.pipStyle = "dots"; p.pipPos = "side"; p.pad = 16
+        }
+        p.showPips = true; p.sheen = true
+        card.error = ShellState.set("layout", "bars." + card.ctx.barId + ".prism", p) || ""
+    }
     // last rejected write ("" = ok), shown by PrismFaceEditor; setFacesHome keeps it so errors are not dropped
     property string error: ""
     readonly property string sideNow: layoutMode === "wings" ? side : "center"
@@ -79,6 +117,14 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 6
 
+        CustomizerLabel { text: qsTr("PRESETS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("MINIMAL"); hint: qsTr("2 quiet faces, no labels, side dots"); onPicked: card.applyPreset("minimal") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("DAILY"); hint: qsTr("Balanced default 3-face setup"); onPicked: card.applyPreset("daily") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("COCKPIT"); hint: qsTr("4 dense faces with labels & bottom bars"); onPicked: card.applyPreset("cockpit") }
+        }
         CustomizerLabel { text: qsTr("LAYOUT"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "inline", t: "IN MY BAR" }, { v: "solo", t: "PRISM ONLY" }, { v: "wings", t: "PRISM + WINGS" } ]
@@ -95,11 +141,64 @@ CustomizerCard {
                 : qsTr("The prism takes the centre of your bar.")
         }
 
-        CustomizerPicker {
+        // clickable 3-island mini bar preview (replaces the plain wing text picker)
+        Rectangle {
             visible: card.layoutMode === "wings"
-            options: [ { v: "left", t: "LEFT WING" }, { v: "center", t: "CENTRE" }, { v: "right", t: "RIGHT WING" } ]
-            current: card.sideNow
-            onChose: v => card.side = v
+            Layout.fillWidth: true
+            implicitHeight: 34
+            radius: 6
+            color: Theme.base
+            border.width: 1
+            border.color: Theme.hairline
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 4
+                spacing: 6
+                Repeater {
+                    model: [ { v: "left", t: "LEFT WING" }, { v: "center", t: "CENTRE" }, { v: "right", t: "RIGHT WING" } ]
+                    Rectangle {
+                        id: isl
+                        required property var modelData
+                        readonly property bool sel: card.sideNow === isl.modelData.v
+                        readonly property int cnt: card.wingCount(isl.modelData.v)
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: height / 2
+                        color: isl.sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : islMa.containsMouse ? Theme.elevated : Theme.surface
+                        border.width: 1
+                        border.color: isl.sel ? Theme.signal : Theme.hairline
+                        Accessible.role: Accessible.Button
+                        Accessible.name: isl.modelData.t + ", " + isl.cnt + " faces"
+                        Accessible.onPressAction: { card.side = isl.modelData.v; Ui.prismEditSide = isl.modelData.v }
+                        Text {
+                            anchors.centerIn: parent
+                            text: isl.modelData.t + " · " + isl.cnt
+                            color: isl.sel ? Theme.text : Theme.textSecondary
+                            font.family: Theme.font
+                            font.pixelSize: Theme.sizeXs
+                            font.weight: isl.sel ? Font.Bold : Font.Medium
+                        }
+                        MouseArea {
+                            id: islMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { card.side = isl.modelData.v; Ui.prismEditSide = isl.modelData.v }
+                        }
+                    }
+                }
+            }
+        }
+        CustomizerChoice {
+            visible: card.layoutMode === "wings" && card.sideNow !== "center" && Boolean(card.pcfg.wings && card.pcfg.wings[card.sideNow])
+            text: qsTr("↺ RESET %1 WING TO AUTO").arg(card.sideNow.toUpperCase())
+            hint: qsTr("Drop custom faces on this wing and return to the smart template")
+            onPicked: {
+                const p = ShellState.clone(card.pcfg)
+                if (p.wings) delete p.wings[card.sideNow]
+                if (p.wings && Object.keys(p.wings).length === 0) delete p.wings
+                card.error = ShellState.set("layout", "bars." + card.ctx.barId + ".prism", p) || ""
+            }
         }
         CustomizerLabel {
             text: (card.sideNow === "center" ? qsTr("FACES") : card.sideNow === "left" ? qsTr("LEFT WING FACES") : qsTr("RIGHT WING FACES")) + qsTr(" · ★ HOME FACE")
@@ -165,11 +264,67 @@ CustomizerCard {
                 onMoved: v => card.setP("tilt", v)
             }
         }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            TacticalToggle { settingsRow: true; label: qsTr("Face labels"); checked: card.pcfg.showTag !== false; onToggled: v => card.setP("showTag", v) }
+            TacticalToggle { settingsRow: true; label: qsTr("Face pips"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
+            TacticalToggle { settingsRow: true; label: qsTr("Glass sheen"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
+        }
+        RowLayout {
+            visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6
+            CustomizerPicker { Layout.fillWidth: true; label: qsTr("Pip style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
+            CustomizerPicker { Layout.preferredWidth: 120; label: qsTr("Pip position"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            CustomizerSlider {
+                Layout.fillWidth: true; label: qsTr("End padding"); from: 8; to: 28; step: 1; unit: " px"; displayScale: 1
+                value: card.pcfg.pad !== undefined ? Number(card.pcfg.pad) : 14
+                onMoved: v => card.setP("pad", Math.round(v))
+            }
+            CustomizerSlider {
+                Layout.fillWidth: true; label: qsTr("Flash hold"); enabled: card.pcfg.react !== false && card.pcfg.eventAction !== "roll"; from: 1; to: 10; step: 0.5; unit: " s"; displayScale: 1
+                value: card.pcfg.flashSec !== undefined ? Number(card.pcfg.flashSec) : 3.5
+                onMoved: v => card.setP("flashSec", Math.round(v * 2) / 2)
+            }
+        }
         TacticalToggle {
             settingsRow: true
-            label: qsTr("Roll to what just happened (music, workspace, alerts)")
+            label: qsTr("Answer events (music, workspace, alerts…)")
             checked: card.pcfg.react !== false
             onToggled: v => card.setP("react", v)
+        }
+        CustomizerPicker {
+            visible: card.pcfg.react !== false
+            label: qsTr("Event action")
+            options: [ { v: "flash", t: "FLASH TILE" }, { v: "roll", t: "ROLL TO FACE" } ]
+            current: card.pcfg.eventAction || "flash"
+            onChose: v => card.setP("eventAction", v)
+        }
+        Flow {
+            visible: card.pcfg.react !== false
+            Layout.fillWidth: true
+            spacing: 3
+            Repeater {
+                model: card.allReactEvents
+                CustomizerChoice {
+                    required property string modelData
+                    width: implicitWidth; implicitWidth: Math.ceil(evLbl.advanceWidth) + 14; Layout.fillWidth: false
+                    text: card.reactLabels[modelData] || modelData.toUpperCase()
+                    active: card.activeEvents.indexOf(modelData) >= 0
+                    hint: qsTr("Toggle %1 event reaction").arg(modelData)
+                    onPicked: card.toggleEvent(modelData)
+                    TextMetrics { id: evLbl; font.family: Theme.font; font.pixelSize: Theme.sizeSm; text: card.reactLabels[modelData] || modelData.toUpperCase() }
+                }
+            }
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Theme.textSecondary
+            font.pixelSize: Theme.sizeXs
+            text: qsTr("Tip: scroll, drag, click face label/pips, middle-click to pin a face, or use ↑/↓ and Home.")
         }
     }
 }

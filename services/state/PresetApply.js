@@ -38,7 +38,8 @@ function layoutFor(p, cur, def) {
 // default or still holds what the previous look wrote (hypr.presetSet); switching to a look that does not name such a
 // key puts it back to the default, so one look's gaps do not linger in the next.
 var HYPR_KEYS = ["gaps_in", "gaps_out", "rounding", "rounding_power", "border_size", "blur_enabled", "blur_size",
-                 "blur_passes", "shadow_enabled", "active_opacity", "inactive_opacity", "dim_inactive", "dim_strength"]
+                 "blur_passes", "blur_vibrancy", "blur_noise", "blur_xray",
+                 "shadow_enabled", "active_opacity", "inactive_opacity", "dim_inactive", "dim_strength"]
 
 function _same(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b) }
 function hyprFor(p, cur, def) {

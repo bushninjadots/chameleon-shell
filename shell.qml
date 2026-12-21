@@ -159,6 +159,11 @@ ShellRoot {
         function petBar(): string { Ui.petClimbAsked("bar"); return "OK" }
         // Cham runs the prism like a hamster wheel
         function petHamster(): string { if (!Ui.prismItem) return "ERR: no centre prism"; Ui.petClimbAsked("hamster"); return "OK" }
+        // roll/jump/pin any prism island without hovering it (side: left|center|right|all)
+        function prismRoll(side: string, dir: int): string { const ps = shell.prisms(side), d = dir >= 0 ? 1 : -1; if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach((p, i) => p.rollWave ? p.rollWave(d, ps.length > 1 ? (d > 0 ? i : ps.length - 1 - i) * 45 : 0) : p.roll(d)); return "OK" }
+        function prismFace(side: string, idx: string): string { const ps = shell.prisms(side); if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach(p => idx === "home" ? p.pickFace(p.home) : p.pickFace(Number(idx) || 0)); return "OK" }
+        function prismPin(side: string): string { const ps = shell.prisms(side); if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach(p => { p.facePinned = !p.facePinned }); return ps[0].facePinned ? "PINNED" : "UNPINNED" }
+        function popout(name: string): string { const b = shell.focusedBar(); if (!b || !b.popouts) return "ERR: no bar"; b.popouts.toggleNamed(name, false); return "OK" }
         function petCamo(): string { Ui.petCamoAsked(); return "OK" }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
@@ -175,5 +180,11 @@ ShellRoot {
     function focusedBar() {
         const m = Hyprland.focusedMonitor
         return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
+    }
+    function prisms(side) {
+        const b = shell.focusedBar(), sec = n => b && typeof b.sectionItem === "function" ? b.sectionItem(n)?.prism : null
+        const map = { left: sec("left"), center: b?.centerPill || sec("center"), right: sec("right") }
+        const s = (side || "center").toLowerCase()
+        return (s === "all" ? [map.left, map.center, map.right] : [map[s]]).filter(p => p && typeof p.roll === "function")
     }
 }

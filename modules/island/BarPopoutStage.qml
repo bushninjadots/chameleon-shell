@@ -19,7 +19,7 @@ Item {
     readonly property Item hitbox: reveal > 0 ? hitArea : null
     readonly property int flare: chamfered ? Math.max(6, corner) : 14
     readonly property int overlap: 2; readonly property bool isBottom: Boolean(bar && bar.isBottom)
-    readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.bezelMerged) : false
+    readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.shape === "cutout" || bar.bezelMerged) : false
     readonly property bool chamfered: Boolean(bar && bar.shape !== "pill" && Number(ShellState.barValue(bar.barId, "chamferSize")) > 0)
     readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
@@ -121,10 +121,16 @@ Item {
             if (pinned || Ui.islandPopup === "" || ownsId(Ui.islandPopup)) Ui.islandPopup = h.host.popupId
         } else if (!open && ownsId(Ui.islandPopup)) Ui.islandPopup = ""
     }
+    function isShown(item) {
+        if (!item || item.width <= 0) return false
+        if (item.effectiveVisible !== undefined) return Boolean(item.effectiveVisible)
+        for (let p = item; p; p = p.parent) if (p.visible === false) return false
+        return true
+    }
     function triggerAt(px, py) {   // py optional: with it, the notch lip / bay below a module no longer counts as the module
         for (let i = 0; i < triggers.length; i++) {
             const t = triggers[i]
-            if (!t.item || !t.item.visible || t.item.width <= 0) continue
+            if (!isShown(t.item)) continue
             const p = t.item.mapToItem(root, 0, 0)
             if (py !== undefined && (isBottom ? py < p.y - 4 : py > p.y + t.item.height + 4)) continue   // bay side only; the screen edge still counts
             if (M.withinTrigger(p.x, t.item.width, px, 4)) return t
@@ -208,7 +214,8 @@ Item {
         show(name, item, host, true)
     }
     function toggleNamed(name, fromKeyboard) {
-        const t = triggers.find(entry => entry.name === name)
+        const t = triggers.find(entry => entry.name === name && isShown(entry.item))
+               || triggers.find(entry => entry.name === name)
         if (t) toggle(name, t.item, t.host, Boolean(fromKeyboard))
     }
     // keyboard: a keyboard-opened panel focuses its first control; Tab / Shift+Tab cycle inside the pinned panel (3un)

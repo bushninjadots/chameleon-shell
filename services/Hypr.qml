@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "./hypr"
 import "./hypr/HyprColor.js" as HyprColor
 import "./hypr/HyprOptions.js" as Options
+import "./hypr/HyprGlassConfig.js" as GlassCfg
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -21,15 +22,13 @@ Singleton {
     readonly property string currentLayout: (cfg && cfg.layout) || "dwindle"
     readonly property real columnWidth: Number((cfg && cfg.scrolling && cfg.scrolling.column_width) || 0.65)
     readonly property real masterMfact: Number((cfg && cfg.master && cfg.master.mfact) || 0.55)
-    // Reduced motion also pauses window animations (hypr animations.followReducedMotion, default on). The saved
-    // animations.enabled is never touched: Hyprland gets saved && !calm, so turning Reduced motion off restores it.
-    readonly property bool calmWindows: Theme.reducedMotion && (cfg.animations || {}).followReducedMotion !== false
+    readonly property bool calmWindows: Theme.reducedMotion && (cfg.animations || {}).followReducedMotion !== false   // saved animations.enabled untouched
     readonly property bool animOn: (cfg.animations || {}).enabled !== false && !calmWindows
     onAnimOnChanged: if (_backendReady) { setOptions({ "animations:enabled": animOn }); runtimeWriteTimer.restart() }
     FileView {
         path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"
         printErrors: false
-        onLoaded: { root.lua = true; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
+        onLoaded: { root.lua = true; root._backendReady = true; root.ensureLayerRules(); root._runHyprGlass(); root.readLiveState() }
         onLoadFailed: { root.lua = false; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
     }
     function _toLua(v) { return Options.toLua(v) }
@@ -44,18 +43,14 @@ Singleton {
         for (const command of commands) if (command.length) Quickshell.execDetached(command)
     }
     function optionsCommand(opts, strict = false) { return Options.command(opts, lua, strict) }
-    readonly property string _blurLua: "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"
     function reloadDesktopPalette() {
         if (lua && !ShellState.safeMode)
             Quickshell.execDetached(["hyprctl", "eval", 'pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-colors.lua")'])
     }
     function ensureLayerRules() {
         if (ShellState.safeMode) return
-        if (lua) {
-            rules.command = ["hyprctl", "eval", root._blurLua]
-        } else {
-            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
-        }
+        rules.command = lua ? ["hyprctl", "eval", GlassCfg.blurLayerLua()]
+            : ["hyprctl", "--batch", "keyword layerrule blur, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha 0.05, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
         rules.running = true
     }
     Process { id: rules }
@@ -103,11 +98,14 @@ Singleton {
         lua: root.lua
         onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
     }
+    Timer { id: glassDebounce; interval: 50; onTriggered: root._runHyprGlass() }
+    function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.isLight).join("\n")]) }
+    function applyHyprGlass() { if (lua && !ShellState.safeMode) glassDebounce.restart() }
     function setHyprOption(path, value) {
         if (ShellState.safeMode) return
         if (path === "layout") { layoutRequest.apply(String(value)); return }
-        ShellState.set("hypr", path, value)
-        const live = {}
+        ShellState.set("hypr", path, value); const live = {}
+        if (path.startsWith("hyprglass.")) { applyHyprGlass(); runtimeWriteTimer.restart(); return }
         if (path === "scrolling.direction") live["scrolling:direction"] = value
         else if (path === "scrolling.column_width") live["scrolling:column_width"] = Number(value)
         else if (path === "scrolling.fullscreen_on_one_column") live["scrolling:fullscreen_on_one_column"] = !!value
@@ -130,6 +128,9 @@ Singleton {
         else if (path === "decoration.blur_enabled") { blurEnabled = !!value; live["decoration:blur:enabled"] = !!value }
         else if (path === "decoration.blur_size") live["decoration:blur:size"] = Math.round(Number(value))
         else if (path === "decoration.blur_passes") live["decoration:blur:passes"] = Math.round(Number(value))
+        else if (path === "decoration.blur_vibrancy") live["decoration:blur:vibrancy"] = Number(value)
+        else if (path === "decoration.blur_noise") live["decoration:blur:noise"] = Number(value)
+        else if (path === "decoration.blur_xray") live["decoration:blur:xray"] = !!value
         else if (path === "decoration.shadow_enabled") live["decoration:shadow:enabled"] = !!value
         else if (path === "animations.enabled") live["animations:enabled"] = !!value && !calmWindows
         else if (path === "vrr") live["misc:vrr"] = Math.round(Number(value))
@@ -301,7 +302,10 @@ Singleton {
                 blur: {
                     enabled: de.blur_enabled !== false,
                     size: de.blur_size !== undefined ? Math.round(Number(de.blur_size)) : 6,
-                    passes: de.blur_passes !== undefined ? Math.round(Number(de.blur_passes)) : 2
+                    passes: de.blur_passes !== undefined ? Math.round(Number(de.blur_passes)) : 2,
+                    vibrancy: de.blur_vibrancy !== undefined ? Number(de.blur_vibrancy) : 0.17,
+                    noise: de.blur_noise !== undefined ? Number(de.blur_noise) : 0.01,
+                    xray: Boolean(de.blur_xray)
                 },
                 shadow: { enabled: de.shadow_enabled !== false }
             },
@@ -337,7 +341,7 @@ Singleton {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
-        lines.push(root._blurLua)
+        lines.push(root._blurLua); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
@@ -400,7 +404,7 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
-            if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps(); root.ensureLayerRules() }
+            if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps(); root.ensureLayerRules(); root.applyHyprGlass() }
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
                  "workspacev2", "focusedmonv2", "activespecial", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// BarDensityCard — BAR › MODULES: label density and the ambient gauges inside the bar.
+// BarDensityCard — BAR › LAYOUT: label density and the ambient gauges inside the bar.
 CustomizerCard {
     id: root
     required property var ctx

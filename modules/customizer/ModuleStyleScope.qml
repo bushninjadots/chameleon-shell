@@ -5,27 +5,25 @@ import qs.services
 import "../bar/ModuleCatalog.js" as Catalog
 import "../../services/state/ModuleStyle.js" as MS
 
-// ModuleStyleScope — which modules the Module style card edits: all, one bar, one section, or a hand-picked set.
-// Emits a plain scope object (services/state/ModuleStyle.js); the card owns the draft and the writes.
+// ModuleStyleScope — which modules the Module style card edits: one bar, one section, or a hand-picked set.
+// Shell-wide defaults live in THEME › SHAPE / THEME › COLOURS. Emits a plain scope object (services/state/ModuleStyle.js).
 ColumnLayout {
     id: sc
     required property string defaultBar      // SYS.CFG's current bar (ctx.barId)
-    property string kind: "all"              // all | bar | section | selected
+    property string kind: "bar"              // bar | section | selected
     property string barId: defaultBar
     property string section: MS.sectionsOf(barId)[0]
     property var picked: []                  // module keys for kind "selected"
     readonly property var placedBars: MS.barIds.filter(b => MS.barModules(ShellState.layout, b).length > 0)
     readonly property var allModules: MS.modulesIn(ShellState.layout, { kind: "all" })
-    readonly property var scope: kind === "bar" ? { kind: "bar", barId: barId }
-        : kind === "section" ? { kind: "section", barId: barId, section: section }
+    readonly property var scope: kind === "section" ? { kind: "section", barId: barId, section: section }
         : kind === "selected" ? { kind: "selected", modules: picked.filter(mk => allModules.some(m => m.mk === mk)) }
-        : { kind: "all" }
+        : { kind: "bar", barId: barId }
     readonly property int count: MS.modulesIn(ShellState.layout, scope).length
     readonly property string barName: barTitle(barId)
-    readonly property string name: kind === "bar" ? qsTr("%1 bar").arg(barName)
-        : kind === "section" ? qsTr("%1 · %2").arg(barName).arg(section.toUpperCase())
+    readonly property string name: kind === "section" ? qsTr("%1 · %2").arg(barName).arg(section.toUpperCase())
         : kind === "selected" ? qsTr("%1 picked").arg(scope.modules.length)
-        : qsTr("all modules")
+        : qsTr("%1 bar").arg(barName)
 
     function barTitle(b) { return ({ top: qsTr("TOP"), bottom: qsTr("BOTTOM"), left: qsTr("LEFT"), right: qsTr("RIGHT") })[b] || String(b).toUpperCase() }
     function where(m) { return m.barId === "corner" ? qsTr("CORNER") : barTitle(m.barId) + " · " + (m.section.indexOf("notch") === 0 ? qsTr("BAY %1").arg(Number(m.section.slice(5)) + 1) : m.section.toUpperCase()) }
@@ -38,8 +36,7 @@ ColumnLayout {
     CustomizerPicker {
         showLabel: true
         label: qsTr("Style scope")
-        options: [ { v: "all", t: qsTr("ALL"), hint: qsTr("Every module on every bar") },
-                   { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar") },
+        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (shell defaults live in THEME › SHAPE)") },
                    { v: "section", t: qsTr("SECTION"), hint: qsTr("One section of one bar") },
                    { v: "selected", t: qsTr("PICK"), hint: qsTr("Modules you pick below") } ]
         current: sc.kind

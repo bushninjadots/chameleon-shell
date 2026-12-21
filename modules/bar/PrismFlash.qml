@@ -59,6 +59,6 @@ Item {
         NumberAnimation { target: flash; property: "outA"; from: -90; to: 0; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
         ScriptAction { script: flash.key = "" }
     }
-    Timer { id: hold; interval: 3500; onTriggered: flash.hide() }
+    Timer { id: hold; interval: Math.round(Math.max(1, Math.min(10, Number(flash.prism.pcfg.flashSec ?? 3.5))) * 1000); onTriggered: flash.hide() }
 
 }

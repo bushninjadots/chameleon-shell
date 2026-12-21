@@ -155,6 +155,8 @@ function layoutContainerError(file, where, value) {
 }
 // chameleon-66b: bars.<id>.prism (modules/bar/PrismStrip.qml, customizer/PrismCard.qml)
 var prismFeels = ["snappy", "dial", "heavy", "wobbly"], prismLayouts = ["inline", "solo", "wings"]
+var prismPipStyles = ["bars", "dots", "fraction", "ticks"], prismPipPos = ["bottom", "side"], prismEventActions = ["flash", "roll"]
+var prismEvents = ["music", "workspace", "volume", "notifications", "battery", "net", "updates"]
 function prismError(file, where, value) {
     if (file !== "layout" || value === undefined) return ""
     var m = /^bars\.[^.]+\.prism(?:\.(.+))?$/.exec(where)
@@ -171,12 +173,19 @@ function prismError(file, where, value) {
     if (value === null && !/^faces\.\d+/.test(sub)) return ""   // null = delete marker, except inside a face list
     var num = function (lo, hi) { return typeof value === "number" && isFinite(value) && value >= lo && value <= hi }
     if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")
-    if (sub === "enabled" || sub === "react") return typeof value === "boolean" ? "" : bad("true or false")
+    if (sub === "enabled" || sub === "react" || sub === "showTag" || sub === "showPips" || sub === "sheen") return typeof value === "boolean" ? "" : bad("true or false")
     if (sub === "feel") return prismFeels.indexOf(value) >= 0 ? "" : bad(prismFeels.join("|"))
     if (sub === "layout") return prismLayouts.indexOf(value) >= 0 ? "" : bad(prismLayouts.join("|"))
+    if (sub === "eventAction") return prismEventActions.indexOf(value) >= 0 ? "" : bad(prismEventActions.join("|"))
+    if (sub === "pipStyle") return prismPipStyles.indexOf(value) >= 0 ? "" : bad(prismPipStyles.join("|"))
+    if (sub === "pipPos") return prismPipPos.indexOf(value) >= 0 ? "" : bad(prismPipPos.join("|"))
+    if (sub === "reactEvents") return Array.isArray(value) && value.every(function (v) { return prismEvents.indexOf(v) >= 0 }) ? "" : bad("events from " + prismEvents.join("|"))
+    if (/^reactEvents\.\d+$/.test(sub)) return prismEvents.indexOf(value) >= 0 ? "" : bad(prismEvents.join("|"))
     if (sub === "prevShape") return enums.shape.indexOf(value) >= 0 ? "" : bad(enums.shape.join("|"))
     if (sub === "home") return num(0, 5) && value === Math.floor(value) ? "" : bad("a face index 0..5")
     if (sub === "homeDelay") return num(0, 20) ? "" : bad("0..20 seconds")
+    if (sub === "flashSec") return num(1, 10) ? "" : bad("1..10 seconds")
+    if (sub === "pad") return num(8, 28) ? "" : bad("8..28 px")
     if (sub === "tilt") return num(0, 15) ? "" : bad("0..15 degrees")
     if (sub === "faces") return Array.isArray(value) && value.length <= 6 ? "" : bad("a list of at most 6 faces")
     if (/^faces\.\d+$/.test(sub)) return value !== null && typeof value === "object" && !Array.isArray(value) ? "" : bad("a face { name, keys }")
@@ -185,9 +194,30 @@ function prismError(file, where, value) {
     if (/^faces\.\d+\.keys\.\d+$/.test(sub)) return typeof value === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(value) ? "" : bad("a module key")
     return ""
 }
+var hyprGlassPresets = ["default", "clear", "subtle", "high_contrast", "glass"]
+function hyprGlassError(file, where, value) {
+    if (file !== "hypr" || value === undefined || value === null) return ""
+    var m = /^hyprglass(?:\.(.+))?$/.exec(where)
+    if (!m) return ""
+    var sub = m[1] || "", bad = function (what) { return "ERR: " + where + " must be " + what + ", got " + JSON.stringify(value) }
+    var num = function (lo, hi) { return typeof value === "number" && isFinite(value) && value >= lo && value <= hi }
+    if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")
+    if (sub === "enabled" || sub === "layers") return typeof value === "boolean" ? "" : bad("true or false")
+    if (sub === "preset") return hyprGlassPresets.indexOf(value) >= 0 ? "" : bad(hyprGlassPresets.join("|"))
+    if (sub === "blurStrength") return num(0, 4) ? "" : bad("0..4")
+    if (sub === "blurIterations") return num(1, 5) && value === Math.floor(value) ? "" : bad("an integer 1..5")
+    if (sub === "refractionStrength") return num(0, 4) ? "" : bad("0..4")
+    if (sub === "chromaticAberration") return num(0, 1.5) ? "" : bad("0..1.5")
+    if (sub === "specularStrength") return num(0, 1.5) ? "" : bad("0..1.5")
+    if (sub === "glassOpacity") return num(0.2, 1) ? "" : bad("0.2..1")
+    if (sub === "noiseStrength") return num(0, 0.4) ? "" : bad("0..0.4")
+    return ""
+}
 function _walk(file, key, value, where, depth) {
     var prismErr = prismError(file, where, value)
     if (prismErr) return prismErr
+    var glassErr = hyprGlassError(file, where, value)
+    if (glassErr) return glassErr
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)

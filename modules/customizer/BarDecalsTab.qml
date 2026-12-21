@@ -154,13 +154,13 @@ ColumnLayout {
         BarSurfaceCard { ctx: barTab.ctx }
         TopBarCard { visible: barTab.classicBar; tab: barTab }
         BottomBarCard { visible: barTab.classicBar; tab: barTab }
+        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
         MonitorProfilePicker { visible: barTab.classicBar }
     }
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
-        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
-        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
     }
 

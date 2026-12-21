@@ -35,7 +35,16 @@ QtObject {
                     feel: "snappy",          // snappy | dial | heavy | wobbly
                     homeDelay: 6,            // s back to the home face; 0 = stay
                     tilt: 6,                 // degrees of hover tilt
-                    react: true              // roll to the volume / notifications face when they change
+                    react: true,             // answer events (music, workspace, volume, alerts, battery, net, updates)
+                    eventAction: "flash",    // flash (tile pop-in) | roll (roll the prism to that face)
+                    reactEvents: ["music", "workspace", "volume", "notifications", "battery", "net", "updates"],
+                    showTag: true,           // show the face label ("NOW", "GO", "ALERTS")
+                    showPips: true,          // subtle clickable face indicator
+                    pipStyle: "dots",        // bars | dots | fraction | ticks
+                    pipPos: "side",          // bottom | side
+                    sheen: true,             // directional glass sheen sweeping across rolling faces
+                    flashSec: 3.5,           // how long an event flash stays up
+                    pad: 16                  // horizontal end padding inside each prism island (px)
                 },
                 notchMotion: {
                     behavior: "static",      // static | fold-in | extend | fold-away

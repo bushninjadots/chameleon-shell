@@ -47,6 +47,7 @@ Item {
     WallpaperTex { id: wallTex; wallpaperPath: dial.visible && dial.host.active && !Theme.reducedMotion ? WallpaperService.current : "" }
     InkOrb {
         coveredCenter: true
+        haloFloor: 0                                       // desktop dial: no halo square behind the ring
         listening: dial.host.active
         readonly property real k: Math.max(0.1, dial.r0 * 1.02 / 36.0)
         cx: dial.s; cy: dial.s

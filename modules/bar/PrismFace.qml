@@ -15,6 +15,9 @@ Item {
     property real apo: 0
     property real tilt: 0
     property var flash: null                 // PrismFlash, on the front face only: its module pops in beside the others
+    property bool showTag: true
+    property bool sheen: true
+    signal nextFace()
     readonly property var keyList: face.live && face.spec && face.spec.keys && face.spec.keys.length > 0 ? face.spec.keys : []   // QVariantList: no Array.isArray
     readonly property int swapAt: {
         if (!flash || flash.key === "" || keyList.length === 0) return -1
@@ -39,7 +42,7 @@ Item {
     }
     readonly property real relRad: rel * Math.PI / 180
     readonly property real facing: Math.cos(relRad)
-    readonly property bool hasTag: tag.text !== ""
+    readonly property bool hasTag: face.showTag && tag.text !== ""
     readonly property real contentW: live ? measuredW : cachedW
 
     visible: facing > 0.02
@@ -63,12 +66,20 @@ Item {
             visible: face.hasTag
             anchors.verticalCenter: parent.verticalCenter
             text: String((face.spec && face.spec.name) || "")
-            color: Theme.textSecondary
+            color: tagMa.containsMouse ? Theme.text : Theme.textSecondary
             font.family: Theme.font
             font.pixelSize: Theme.sizeXs
             font.weight: Font.DemiBold
             font.letterSpacing: 1.2
             Accessible.ignored: true
+            MouseArea {
+                id: tagMa
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: face.nextFace()
+            }
         }
         Row {
             id: row
@@ -112,6 +123,19 @@ Item {
                 transform: Rotation { origin.x: extra.width / 2; origin.y: extra.height / 2; axis { x: 1; y: 0; z: 0 } angle: face.flash ? face.flash.inA : 90; distanceToPlane: face.flash ? face.flash.eye : 120 }
                 sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
             }
+        }
+    }
+    // directional glass sheen sweeping across the face as it rotates (machined drum feel)
+    Rectangle {
+        anchors.fill: parent
+        visible: face.sheen && Math.abs(Math.sin(face.relRad)) > 0.04
+        opacity: Math.abs(Math.sin(face.relRad)) * 0.22
+        Accessible.ignored: true
+        gradient: Gradient {
+            orientation: Gradient.Vertical
+            GradientStop { position: 0.0; color: face.rel > 0 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.55) : "transparent" }
+            GradientStop { position: 0.5; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) }
+            GradientStop { position: 1.0; color: face.rel < 0 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.55) : "transparent" }
         }
     }
     // turning away darkens the face, like light falling off a side of the prism

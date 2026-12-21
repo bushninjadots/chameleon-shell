@@ -65,6 +65,7 @@ Singleton {
     property var selected: null
     property bool addOpen: false
     property bool prismEditOpen: false   // edit mode: the prism panel (modules/editor/PrismEditPanel.qml)
+    property string prismEditSide: "center"   // "left" | "center" | "right": which island ◈ opens in PrismCard
     property var prismItem: null         // the centre prism island (PrismStrip), for Cham's climb (pet/PetPerchHost.qml)
     signal petClimbAsked(string where)   // IPC petClimb / petBar: Cham goes up now ("prism" | "bar"; pet/PetPerchHost.qml)
     signal petCamoAsked()                // IPC petCamo: Cham tries (and fails) to camouflage now (pet/PetCamoFail.qml)

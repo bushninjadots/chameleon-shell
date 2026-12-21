@@ -18,7 +18,9 @@ CustomizerCard {
         { v: "classic-island", t: "CLASSIC ISLAND", h: "One glass notch island, rounded" },
         { v: "rounded-islands", t: "ROUNDED", h: "Solid rounded islands" },
         { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
-        { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" } ]
+        { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" },
+        { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar (29 unique modules)" },
+        { v: "cutout-prism", t: "CUTOUT PRISM", h: "Beveled cutout bar with centre rolling prism" } ]
     readonly property var themed: [
         { v: "faultline", t: "Faultline", d: "Split corner controls, full-height event rail, windows pressed into a dot-field fault line" },
         { v: "neon-noir", t: "Neon Noir", d: "Letter-flip window title, glitch clock, slanted workspace tabs, neon colours, glow borders" } ]
@@ -40,7 +42,7 @@ CustomizerCard {
     function live(v) { return card.picked === v && card.ctx.countdown > 0 }
 
     title: "Looks"
-    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : "7 LOOKS"
+    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : (card.everyday.length + card.themed.length) + " LOOKS"
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
     Repeater {

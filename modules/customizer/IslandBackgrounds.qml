@@ -33,7 +33,7 @@ ColumnLayout {
         visible: !root.individual && root.single && !root.frameless && !ShellState.barInFrame(root.barId)
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: qsTr("This bar is one piece. Choose Islands above for separate group backgrounds, or use Modules → ✎ for one module.")
+        text: qsTr("This bar is one piece. Choose Islands above for separate group backgrounds, or use BAR › MODULES › ✎ for one module.")
         color: Theme.textSecondary
     }
     Repeater {
@@ -77,6 +77,6 @@ ColumnLayout {
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         text: root.individual ? qsTr("Default follows BAR › LAYOUT › Top bar › Default popout background.")
-            : qsTr("Applies to panels opened by modules. Override a module under Modules → ✎ → Popout background.")
+            : qsTr("Applies to panels opened by modules. Override a module under BAR › MODULES › ✎ → Popout background.")
     }
 }

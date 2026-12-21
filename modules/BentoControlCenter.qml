@@ -35,7 +35,7 @@ PopupWindow {
     readonly property bool detached: Boolean(!isRail && !isCorner && pop.bar.popouts?.detached)
     readonly property bool morph: !pop.detached && !pop.opensUp && !isRail && !isCorner && pop.host !== null
     readonly property bool continuousHost: Boolean(pop.morph && !pop.inTabs && pop.host.kind !== "notch" && pop.host.kind !== "frameless"
-        && (pop.bar.shape === "full" || pop.bar.shape === "notch" || pop.bar.shape === "pill" || pop.bar.bezelMerged))
+        && (pop.bar.shape === "full" || pop.bar.shape === "notch" || pop.bar.shape === "pill" || pop.bar.shape === "cutout" || pop.bar.bezelMerged))
     readonly property real contPad: (pop.bar.bezelMerged || pop.bar.attach === "flush") ? 0 : pop.bar.inset
     readonly property real hostX1: pop.host ? (pop.continuousHost ? pop.contPad : pop.host.x1) : 0
     readonly property real hostX2: pop.host ? (pop.continuousHost ? pop.bar.width - pop.contPad : pop.host.x2) : pop.bar.width

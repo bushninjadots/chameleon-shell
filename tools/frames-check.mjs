@@ -20,12 +20,13 @@ const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + na
 // what each preset asks for (its own look): quiet presets get a hairline and nothing on unfocused windows
 const intent = {
     "classic-island": ["hairline", "none"],
+    "cutout-prism": ["hairline", "none"], "prism-wings": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
     "whisper-minimal": ["hairline", "none"],
     // ported from the pen.dev sandbox (their own presets/*.json frame block)
     "neon-noir": ["glow", "none"], "faultline": ["none", "none"]
 }
-const quiet = new Set(["classic-island", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
+const quiet = new Set(["classic-island", "cutout-prism", "prism-wings", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
     const g = H.merge(defaults, p.geometry || {}), m = W.modes(g)
@@ -132,8 +133,11 @@ ok("double-bevel corner ticks follow the line colour", !/double-bevel" && root.b
 
 // FR-04: every glass panel/popup layer is blurred by Hyprland (full-screen click-through layers are not)
 const hyprSrc = src("services/Hypr.qml")
-const luaRule = (hyprSrc.match(/namespace = \\"(\^chameleon-[^"\\]+)\\"/) || [])[1] || ""
-const keyRule = (hyprSrc.match(/keyword layerrule blur, (\^\(chameleon-[^ ]+\)\$)/) || [])[1] || ""
+const glassCfgSrc = src("services/hypr/HyprGlassConfig.js")
+const sharedRule = (glassCfgSrc.match(/var BLUR_NAMESPACE_REGEX = "(\^chameleon-[^"]+)"/) || [])[1] || ""
+ok("Hypr.qml uses GlassCfg.BLUR_NAMESPACE_REGEX for lua and classic blur rules", /GlassCfg\.BLUR_NAMESPACE_REGEX/.test(hyprSrc))
+const luaRule = sharedRule
+const keyRule = sharedRule
 for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toasts", "launcher", "notifications", "deck", "osd", "power", "privacy", "setups", "capture", "wallpaper"]) {
     ok("blur rule (lua) covers chameleon-" + ns, new RegExp(luaRule).test("chameleon-" + ns), luaRule)
     ok("blur rule (classic) covers chameleon-" + ns, new RegExp(keyRule).test("chameleon-" + ns), keyRule)

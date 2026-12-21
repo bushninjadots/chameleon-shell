@@ -45,10 +45,12 @@ Item {
                    : b.shape === "notch" && mod.section.indexOf("notch") === 0 ? "notch"
                    : b.frameMode === "tabs" ? "island" : b.bezelMerged ? "bezel"
                    : b.shape === "pill" ? "pill" : b.shape === "full" ? "square"
+                   : b.shape === "cutout" ? "cutout"
                    : b.shape === "frameless" ? "frameless" : "island"
         const edgeGap = ((b.isRuler || b.attach === "flush") ? 0 : b.inset) + (b.floatRimY || 0)
         const edge = b.isBottom ? b.height - (edgeGap + b.barH) : edgeGap + b.barH
         let x1 = b.inset, x2 = b.width - b.inset, T = edge, hostItem = null
+        if (kind === "cutout") hostItem = b.chassis || null
         if (kind === "ruler" || kind === "bezel" || (kind === "square" && b.attach === "flush")) { x1 = 0; x2 = b.width }
         if (kind === "bezel") T = b.isBottom ? b.height - Math.max(edgeGap + b.barH, ShellState.bezelRimBottom) : Math.max(edge, ShellState.bezelRimTop)
         if (kind === "notch") {

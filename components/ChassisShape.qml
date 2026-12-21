@@ -14,7 +14,7 @@ Shape {
     readonly property var b: box
     // one outline for the five paths that share the borderSize/2 inset; previously each PathSvg rebuilt it
     readonly property string innerPath: root.b.pathFor(root.b.edged || root.b.selected ? root.b.borderSize / 2 : 0)
-    preferredRendererType: Shape.CurveRenderer
+    preferredRendererType: box.cutout ? Shape.GeometryRenderer : Shape.CurveRenderer
     // glow halo (under the main line)
     ShapePath {
         fillColor: "transparent"

@@ -1,0 +1,113 @@
+{
+  "name": "Prism Wings",
+  "geometry": {
+    "global": {
+      "fill": "glass",
+      "border": "hairline",
+      "cornerRadius": 999,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.78,
+      "density": "compact",
+      "prismRim": true,
+      "hazardIntensity": 1,
+      "visStyle": "strands",
+      "visColour": "gradient"
+    },
+    "bars": {
+      "top": {}
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "windowFocus": {
+      "mode": "hairline",
+      "padding": 6
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "islands",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 6,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces",
+          "pinned",
+          "title"
+        ],
+        "center": [
+          "bento",
+          "clock"
+        ],
+        "right": [
+          "net",
+          "volume",
+          "battery"
+        ],
+        "unused": [],
+        "prism": {
+          "enabled": true,
+          "layout": "wings",
+          "home": 0,
+          "feel": "snappy",
+          "homeDelay": 6,
+          "tilt": 6,
+          "react": true,
+          "eventAction": "flash",
+          "reactEvents": ["music", "workspace", "volume", "notifications", "battery", "net", "updates"],
+          "showTag": true,
+          "showPips": true,
+          "pipStyle": "dots",
+          "pipPos": "side",
+          "sheen": true,
+          "flashSec": 3.5,
+          "pad": 16,
+          "faces": [
+            { "name": "NOW",   "keys": ["clock", "weather", "bento"] },
+            { "name": "MEDIA", "keys": ["player", "visualizer", "lofi"] },
+            { "name": "SYS",   "keys": ["drives", "displays", "kblayout", "settings"] }
+          ],
+          "wings": {
+            "left": {
+              "home": 0,
+              "faces": [
+                { "name": "GO",   "keys": ["launcher", "workspaces", "pinned", "title"] },
+                { "name": "VIEW", "keys": ["overview", "layout"] },
+                { "name": "WORK", "keys": ["notes", "tasks", "stash"] }
+              ]
+            },
+            "right": {
+              "home": 0,
+              "faces": [
+                { "name": "STATUS", "keys": ["net", "volume", "battery"] },
+                { "name": "ALERTS", "keys": ["notifications", "updates", "herdr"] },
+                { "name": "TOOLS",  "keys": ["shot", "record", "colorpick", "tray"] }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "moduleOverrides": {
+      "top.left.workspaces": {
+        "workspaceStyle": "pills"
+      }
+    }
+  },
+  "theme": {}
+}

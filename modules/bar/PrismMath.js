@@ -19,20 +19,19 @@ var FACE_TEMPLATES = [
     { name: "AGENTS", keys: ["herdr", "updates"] }
 ]
 var DEFAULT_FACES = [
-    { name: "NOW",   keys: ["clock"] },
-    { name: "SYS",   keys: ["net", "volume", "battery"] },
-    { name: "MEDIA", keys: ["player"] },
-    { name: "SPACE", keys: ["overview", "layout"] }   // overview: workspace cells + the live-window overview island
+    { name: "NOW",   keys: ["clock", "weather", "bento"] },
+    { name: "MEDIA", keys: ["player", "visualizer", "lofi"] },
+    { name: "SYS",   keys: ["drives", "displays", "kblayout", "settings"] }
 ]
 
-// wings (layout "wings"): the left and right sections as small prisms of their own (the prism lab's three prisms)
+// wings (layout "wings"): the left and right sections as small prisms of their own (zero duplicates across all 3)
 var WING_TEMPLATES = {
-    left:  [ { name: "GO",     keys: ["launcher", "workspaces", "layout"] },
-             { name: "WINDOW", keys: ["title", "pinned"] },
-             { name: "TRAY",   keys: ["tray", "stash"] } ],
-    right: [ { name: "SYS",    keys: ["net", "volume", "battery"] },
+    left:  [ { name: "GO",     keys: ["launcher", "workspaces", "pinned", "title"] },
+             { name: "VIEW",   keys: ["overview", "layout"] },
+             { name: "WORK",   keys: ["notes", "tasks", "stash"] } ],
+    right: [ { name: "STATUS", keys: ["net", "volume", "battery"] },
              { name: "ALERTS", keys: ["notifications", "updates", "herdr"] },
-             { name: "TOOLS",  keys: ["shot", "record", "settings"] } ]
+             { name: "TOOLS",  keys: ["shot", "record", "colorpick", "tray"] } ]
 }
 function _list(v) { var out = []; for (var i = 0; v && typeof v !== "string" && i < v.length; i++) out.push(v[i]); return out }
 // { name, keys[] } faces from hand-edited state (QVariantList-safe), at most 6

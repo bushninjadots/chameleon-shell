@@ -1,0 +1,71 @@
+.pragma library
+
+var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox|reactor|widgets)$"
+
+var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
+
+var LAYER_NAMESPACES = [
+    ["chameleon-bar", "subtle"],
+    ["chameleon-bottom-bar", "subtle"],
+    ["chameleon-cfg", "clear"],
+    ["chameleon-launcher", "clear"],
+    ["chameleon-deck", "clear"],
+    ["chameleon-power", "clear"],
+    ["chameleon-osd", "subtle"],
+    ["chameleon-notifications", "subtle"],
+    ["chameleon-control-hub", "clear"],
+    ["chameleon-reactor", "subtle"],
+    ["chameleon-widgets", "subtle"],
+    ["chameleon-wallpaper", "subtle"],
+    ["chameleon-notes", "clear"],
+    ["chameleon-dashboard", "clear"],
+    ["chameleon-updates", "subtle"]
+]
+
+function num(v, d, lo, hi) {
+    var n = Number(v)
+    if (!isFinite(n)) n = d
+    if (lo !== undefined && n < lo) n = lo
+    if (hi !== undefined && n > hi) n = hi
+    return Math.round(n * 1000) / 1000
+}
+
+function blurLayerLua() {
+    return 'pcall(hl.layer_rule, { name = "chameleon-blur", match = { namespace = "'
+        + BLUR_NAMESPACE_REGEX + '" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })'
+}
+
+function luaLines(hg, isLight, loadInLua) {
+    if (!hg) return []
+    var enabled = hg.enabled === true
+    var lines = []
+    // Never emit hl.plugin.load into chameleon-runtime.lua by default: loading hyprglass.so
+    // inside hyprland.lua during initial boot freezes Hyprland. tools/hypr-glass-apply.sh
+    // loads it via hyprctl after the compositor is running.
+    if (enabled && loadInLua === true) {
+        lines.push('if not (hl.plugin and hl.plugin.hyprglass) then pcall(hl.plugin.load, os.getenv("HOME") .. "/.local/lib/hyprland/plugins/hyprglass.so") end')
+    }
+    var preset = PRESETS.indexOf(hg.preset) >= 0 ? hg.preset : "glass"
+    var theme = isLight ? "light" : "dark"
+    var layersOn = enabled && hg.layers !== false
+    var cfg = "{ enabled = " + (enabled ? "true" : "false")
+        + ', default_theme = "' + theme + '"'
+        + ', default_preset = "' + preset + '"'
+        + ", blur_strength = " + num(hg.blurStrength, 2.0, 0, 4.0)
+        + ", blur_iterations = " + Math.round(num(hg.blurIterations, 3, 1, 5))
+        + ", refraction_strength = " + num(hg.refractionStrength, 1.2, 0, 4.0)
+        + ", chromatic_aberration = " + num(hg.chromaticAberration, 0.65, 0, 1.5)
+        + ", specular_strength = " + num(hg.specularStrength, 0.85, 0, 1.5)
+        + ", glass_opacity = " + num(hg.glassOpacity, 0.92, 0.2, 1.0)
+        + ", noise_strength = " + num(hg.noiseStrength, 0.0, 0, 0.4)
+        + ", layers = { enabled = " + (layersOn ? "true" : "false") + " } }"
+    var block = "if hl.plugin and hl.plugin.hyprglass then local hg = hl.plugin.hyprglass; hg.config(" + cfg + ")"
+    if (layersOn) {
+        for (var i = 0; i < LAYER_NAMESPACES.length; i++) {
+            block += '; hg.layer("' + LAYER_NAMESPACES[i][0] + '", { preset = "' + LAYER_NAMESPACES[i][1] + '", mask_threshold = 0.05 })'
+        }
+    }
+    block += " end"
+    lines.push(block)
+    return lines
+}

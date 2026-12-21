@@ -6,7 +6,7 @@ import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
 import "../../services/state/ModuleStyle.js" as MS
 
-// ModuleStyleCard — BAR › MODULES: style many modules at once. Pick a scope, set border, thickness, colour, fill
+// ModuleStyleCard — BAR › LAYOUT: style many modules at once. Pick a scope, set border, thickness, colour, fill
 // and radius in a draft (previewed here), then APPLY writes the scope's shared tier (global, a bar, a section, or
 // the picked modules), never each module. Overrides that still win are listed below with reset controls.
 CustomizerCard {

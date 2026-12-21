@@ -12,6 +12,8 @@ ColumnLayout {
     spacing: 16
     readonly property var shellStyle: ShellState.geometry.global || ({})
 
+    HyprGlassCard {}
+
     CustomizerCard {
         title: "Glass"
         description: qsTr("Shell-wide background and optical effects for Chameleon bars, popouts, drawers, panels and widgets.")
@@ -26,7 +28,7 @@ ColumnLayout {
                 Layout.fillWidth: true; implicitHeight: 28
                 text: qsTr("Native app blur ›")
                 hint: qsTr("Hyprland blur, shadows and opacity for app windows live in WINDOWS › LOOK")
-                onPicked: root.tab.ctx.jumpTo("windows", "effects")
+                onPicked: root.tab.ctx.jumpTo("windows", "look")
             }
             CustomizerChoice {
                 Layout.fillWidth: true; implicitHeight: 28

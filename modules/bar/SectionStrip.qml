@@ -95,7 +95,9 @@ Item {
         // seats the centre prism in PrismPillHost instead. A hidden prism still loaded its modules and took Ui.prismItem.
         active: strip.prismOn && !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly
         // no explicit size: a sized Loader forces its item to that size (it pinned the prism narrower than its face)
-        x: Math.round((strip.width - (item ? item.width : 0)) / 2)   // the strip keeps the widest face's width, so side islands never shift mid-roll
+        x: strip.name === "left" ? 0
+         : strip.name === "right" ? Math.round(strip.width - (item ? item.width : 0))
+         : Math.round((strip.width - (item ? item.width : 0)) / 2)   // wings hug their screen edge; centre stays centred inside its widest face
         y: strip.barWin.isBottom ? strip.height - strip.barWin.barH - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
         sourceComponent: Component { PrismStrip { barWin: strip.barWin; wing: strip.name === "center" ? "" : strip.name } }
     }

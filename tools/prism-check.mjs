@@ -50,7 +50,7 @@ for (const name of Object.keys(P.FEELS)) {   // every feel settles on its target
     ok(!wc.left.flatMap(f => f.keys).includes("launcher") && !wc.right.flatMap(f => f.keys).includes("shot"), "wings skip modules placed in a screen corner")
     const own = P.wingFaces("left", { wings: { left: { faces: [{ name: "MINE", keys: ["clock", 7] }] } } }, [], [])
     ok(own.length === 1 && own[0].name === "MINE" && own[0].keys.length === 1, "configured wing faces win, cleaned")
-    const none = P.wingFaces("right", { faces: [{ name: "ALL", keys: ["net", "volume", "battery", "notifications", "updates", "herdr", "shot", "record", "settings"] }] }, [], [])
+    const none = P.wingFaces("right", { faces: [{ name: "ALL", keys: ["net", "volume", "battery", "notifications", "updates", "herdr", "shot", "record", "colorpick", "tray", "settings"] }] }, [], [])
     ok(none.length === 1 && none[0].keys.length === 0, "a wing with nothing left gets one empty face")
 }
 console.log(fails ? fails + " prism check(s) failed" : "prism checks ok")

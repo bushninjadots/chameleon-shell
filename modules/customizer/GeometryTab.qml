@@ -48,7 +48,7 @@ ColumnLayout {
         description: "Set shell-wide outline defaults. For a single bar, use BAR. For the desktop bezel, use WINDOWS › FRAMES."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        // one enum, eight values: four structural forms and four finishes, in one 4×2 block
+        // one enum, seven values: three structural forms and four finishes
         GridLayout {
             Layout.fillWidth: true
             columns: 4

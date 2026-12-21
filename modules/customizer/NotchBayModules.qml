@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import "../bar/ModuleCatalog.js" as Catalog
 
-// NotchBayModules — which modules sit inside one notch bay (SYS.CFG → SHAPE → NOTCH BAYS).
+// NotchBayModules — which modules sit inside one notch bay (SYS.CFG › BAR › NOTCH & PILL).
 // Chips = modules in this bay (click to take one out, back to the right section).
 // + ADD opens every module; picking one MOVES it here from wherever it is (a section or another bay).
 ColumnLayout {
