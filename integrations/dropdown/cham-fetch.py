@@ -7,38 +7,45 @@
 # Colours are terminal palette slots, so they follow the Matugen kitty theme. Run as python3 -I. (2026-12-11)
 import json, os, random, select, shutil, subprocess, sys, tempfile, termios, time, tty
 
-W, H = 26, 9
+W, H = 28, 10
 BODY = [
-    "        _/\\/\\/\\_         ",
-    "     .-'        '-.      ",
-    "    (                )   ",
-    "    |                |   ",
-    "    |                |  _",
-    "    |   .   ..   .   | ( ",
-    "     \\    .    .    /__/ ",
-    "      '-.________.-'---' ",
-    "       ^^   ^^  ^^  ^^   ",
+    "          __                ",
+    "      _.-'  '-.             ",
+    "    .'          '._     __  ",
+    "   /               '._ (  ) ",
+    "  |                   \\ )_) ",
+    "  |                    \\    ",
+    "   \\     __..__       .'    ",
+    "    '---'      '-----'      ",
+    "     ^\\/        ^\\/         ",
+    "                            ",
 ]
 BODY = [r.ljust(W)[:W] for r in BODY]
-EYE_ROW, EYE_L, EYE_R = 2, 7, 15          # eyes: "( o)" four cells each
+EYE_ROW, EYE_L, EYE_R = 3, 6, 13          # independent turret eyes: "( o)" four cells each
 # pupil: (column inside the eye 1|2, char: ° up, o middle, . down)
 GAZE = {"l": (1, "o"), "r": (2, "o"), "u": (1, "°"), "ur": (2, "°"), "d": (1, "."), "dr": (2, ".")}
 MOUTHS = [  # (row, col, text) per grin stage
-    [(4, 9, "`-.__.-`")],
-    [(4, 8, "\\`-.__.-`/")],
-    [(4, 7, "\\ vVvVvVv /"), (5, 8, "'-^^^^^-'")],
-    [(3, 7, "\\          /"), (4, 8, "\\vVvVvVvV/"), (5, 9, "'^^^^^^'"), (6, 10, "'-..-'")],
+    [(5, 6, "`-.___.-`")],
+    [(5, 5, "\\`-.___.-`/")],
+    [(5, 4, "\\ vVvVvVvV /"), (6, 5, "'-^^^^^^-'")],
+    [(4, 4, "\\          /"), (5, 5, "\\vVvVvVvV/"), (6, 6, "'^^^^^^'"), (7, 7, "'-..-'")],
 ]
 E = "\x1b["
-BODYC, EYEC, PUPC, GRINC, RST = E + "32m", E + "1;97m", E + "1;35m", E + "1;97m", E + "0m"
+BODYC, RIDGE, TAILC, EYEC, PUPC, GRINC, RST = E + "32m", E + "1;32m", E + "36m", E + "1;97m", E + "1;35m", E + "1;97m", E + "0m"
+
+def body_color(y, x):
+    if x >= 21 and y in (2, 3, 4): return TAILC     # curled tail accent
+    if y in (0, 1) or (y == 2 and x < 18): return RIDGE  # casque crest / dorsal ridge
+    return BODYC
 
 def frame(gl, gr, grin, keep):
     # gl, gr: GAZE keys; grin: MOUTHS index; keep: set of body cells still shown (None = all)
-    cells = [[(ch, BODYC) if ch != " " and (keep is None or (y, x) in keep) else (" ", "") for x, ch in enumerate(row)]
+    cells = [[(ch, body_color(y, x)) if ch != " " and (keep is None or (y, x) in keep) else (" ", "") for x, ch in enumerate(row)]
              for y, row in enumerate(BODY)]
     for (row, col, text) in MOUTHS[grin]:
         for i, ch in enumerate(text):
-            if ch != " ": cells[row][col + i] = (ch, GRINC)
+            if ch != " " and 0 <= row < H and 0 <= col + i < W:
+                cells[row][col + i] = (ch, GRINC)
     for col, g in ((EYE_L, gl), (EYE_R, gr)):
         pc, pch = GAZE[g]
         for i, ch in enumerate("(  )"): cells[EYE_ROW][col + i] = (ch, EYEC)
