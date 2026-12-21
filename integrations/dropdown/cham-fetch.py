@@ -5,7 +5,7 @@
 # place (~1.8 s). Not a terminal, a small one, reduced motion on in Chameleon or its fetchAnim switch off: just the
 # still last frame.
 # Colours are terminal palette slots, so they follow the Matugen kitty theme. Run as python3 -I. (2026-12-11)
-import json, os, random, shutil, subprocess, sys, tempfile, time
+import json, os, random, select, shutil, subprocess, sys, tempfile, termios, time, tty
 
 W, H = 26, 9
 BODY = [
@@ -82,8 +82,10 @@ def main():
     last = fs[-1]
     with tempfile.NamedTemporaryFile("w", delete=False, suffix=".txt") as t:
         t.write("\n".join(last) + "\n"); logo = t.name
-    try: shell = subprocess.run(["fish", "--version"], capture_output=True, text=True).stdout.split()[-1]
-    except Exception: shell = ""
+    shell = os.environ.get("CHAM_FISH_VERSION", "")
+    if not shell:
+        try: shell = subprocess.run(["fish", "--version"], capture_output=True, text=True).stdout.split()[-1]
+        except Exception: shell = ""
     # fastfetch would name this script as the shell: the Shell line is a custom module filled in by hand
     with tempfile.NamedTemporaryFile("w", delete=False, suffix=".jsonc") as t:
         json.dump({"modules": [{"type": "custom", "key": "Shell", "keyColor": "yellow", "format": ("fish " + shell).strip()}]}, t)
@@ -96,15 +98,32 @@ def main():
     finally: os.unlink(logo); os.unlink(cfg)
     sys.stdout.write(out); sys.stdout.flush()
     n = out.count("\n")
-    if not sys.stdout.isatty() or reduced() or shutil.get_terminal_size().lines < n + 2: return
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or reduced() or shutil.get_terminal_size().lines < n + 2: return
+    fd = sys.stdin.fileno()
+    old_tty = None
+    try:
+        old_tty = termios.tcgetattr(fd)
+        tty.setcbreak(fd)
+    except Exception:
+        old_tty = None
     sys.stdout.write(E + "?25l")                                    # hide the cursor while he plays
     try:
         for f in fs:
             sys.stdout.write(E + str(n) + "A")                      # back to the logo's top row
             for line in f: sys.stdout.write("\r" + E + "2G" + line + "\n")
             if n > H: sys.stdout.write(E + str(n - H) + "B")         # and down past the info again
-            sys.stdout.flush(); time.sleep(0.09)
+            sys.stdout.flush()
+            # Abort instantly on the first keypress (key stays queued for Fish)
+            if select.select([fd], [], [], 0.045)[0]:
+                # Snap to the resting Cheshire frame before handing back the prompt
+                sys.stdout.write(E + str(n) + "A")
+                for line in last: sys.stdout.write("\r" + E + "2G" + line + "\n")
+                if n > H: sys.stdout.write(E + str(n - H) + "B")
+                break
     finally:
+        if old_tty is not None:
+            try: termios.tcsetattr(fd, termios.TCSADRAIN, old_tty)
+            except Exception: pass
         sys.stdout.write(E + "?25h"); sys.stdout.flush()
 
 main()
