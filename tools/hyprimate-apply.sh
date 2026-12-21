@@ -21,6 +21,8 @@ if [[ "$load" == "1" ]]; then
         echo "hyprimate-apply: plugin not found (build https://github.com/JustinBacher/hyprimate)" >&2
         exit 0
     fi
+    # Disable Hyprland's built-in wobble BEFORE loading hyprimate.so, otherwise PluginRuntime throws
+    hyprctl eval 'hl.config({ decoration = { wobble = { enabled = false } } })' >/dev/null 2>&1 || true
     if ! hyprctl plugin list 2>/dev/null | grep -qi "hyprimate"; then
         load_out="$(hyprctl plugin load "$plugin" 2>&1 || true)"
         if [[ "$load_out" != "ok" && -n "$load_out" ]]; then
