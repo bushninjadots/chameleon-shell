@@ -10,11 +10,8 @@ import "pet/PetBrain.js" as PB
 import "pet/PetPhysics.js" as PP
 import "pet/PetFloor.js" as PF
 
-// DeskPet — Cham, a jelly chameleon living on a full-width floor strip above the bottom bar of the main screen (specs:
-// docs/superpowers/specs/2026-11-30-desk-pet-design.md, 2026-12-01-desk-pet-v2-design.md). Layer Bottom: behind windows;
-// only his hit box (body + 24px) takes input. Behaviour in PetBrain.js, motion in PetPhysics.js (gravity, hops), floor
-// rules in PetFloor.js, sensing (colour, snacks, windows) in pet/PetSenses.qml, peeking in pet/PetPeek.qml. Zero idle
-// cost: frames run only while PetBrain.wantsFrames(); asleep, at most one one-shot timer waits for the next wake.
+// DeskPet — Cham, a jelly chameleon living on the floor strip above the bottom bar (specs: desk-pet-v2-design.md).
+// Only his hit box takes input. Behaviour: PetBrain.js; motion: PetPhysics.js; sensing: PetSenses.qml; menu: PetMenu.qml.
 PanelWindow {
     id: root
 
@@ -339,11 +336,13 @@ PanelWindow {
         }
         MouseArea {
             anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             preventStealing: true
-            onPressed: m => { const q = mapToItem(null, m.x, m.y); root.pressAt(q.x, q.y) }
-            onPositionChanged: m => { if (pressed) { const q = mapToItem(null, m.x, m.y); root.dragTo(q.x, q.y) } }
-            onReleased: root.release()
+            onPressed: m => { if (m.button === Qt.RightButton) { petMenu.showAt(root.phys.x); return } const q = mapToItem(null, m.x, m.y); root.pressAt(q.x, q.y) }
+            onPositionChanged: m => { if (pressed && (m.buttons & Qt.LeftButton)) { const q = mapToItem(null, m.x, m.y); root.dragTo(q.x, q.y) } }
+            onReleased: m => { if (m.button === Qt.LeftButton) root.release() }
             onCanceled: root.cancelGrab()
         }
     }
+    PetMenu { id: petMenu; pet: root }
 }
