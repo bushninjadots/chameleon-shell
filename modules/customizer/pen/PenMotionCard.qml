@@ -80,6 +80,22 @@ CustomizerCard {
     TacticalToggle {
         settingsRow: true
         Layout.fillWidth: true
+        label: "Window ink: move & float pulse"
+        enabled: !Theme.reducedMotion && (ShellState.theme || {}).windowInk !== false
+        checked: (ShellState.theme || {}).windowInkMove !== false
+        onToggled: on => ShellState.set("theme", "windowInkMove", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: "Window ink: workspace sweep"
+        enabled: !Theme.reducedMotion && (ShellState.theme || {}).windowInk !== false
+        checked: (ShellState.theme || {}).windowInkWorkspace !== false
+        onToggled: on => ShellState.set("theme", "windowInkWorkspace", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
         label: "Animated Cham in fastfetch"
         enabled: !Theme.reducedMotion
         checked: (ShellState.theme || {}).fetchAnim !== false

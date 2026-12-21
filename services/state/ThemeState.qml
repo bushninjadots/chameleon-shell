@@ -13,6 +13,8 @@ QtObject {
         reducedMotion: false,
         windowInk: true,               // Inkform on app windows opening / closing (modules/WindowInk.qml)
         windowInkOriginal: false,      // its app-icon dots in the icon's own colours instead of the theme's
+        windowInkMove: true,           // ink re-outline pulse when a window moves or toggles float/tile
+        windowInkWorkspace: true,      // directional Inkform sweep on workspace switch
         palette: "oklch",              // "oklch": perceptual chassis steps, signal apart from the prism, prism hues kept apart | "classic" (HSL, as before)
         colorStyle: "original",
         glassOptics: "refract",        // Glass: "liquid" (curved lens) | "refract" (wallpaper lensing at the edge) | "bevel" (specular bevel only, lighter)
