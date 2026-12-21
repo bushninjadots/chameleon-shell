@@ -64,7 +64,15 @@ Item {
     }
     // IPC petClimb / petBar: retry every 0.5 s for 15 s until he is free to go (wandering or curious, not mid-hop)
     property string askWhere: ""
-    Connections { target: Ui; function onPetClimbAsked(where) { host.askWhere = where; host.tries = 30; retry.restart() } }
+    Connections {
+        target: Ui
+        function onPetClimbAsked(where) {
+            host.askWhere = where
+            if (host.tryClimb(true, where)) { retry.stop(); return }
+            host.tries = 30
+            retry.restart()
+        }
+    }
     Timer { id: retry; interval: 500; repeat: true; onTriggered: { const ok = host.tryClimb(true, host.askWhere); if (ok || --host.tries <= 0) { stop(); console.info("petClimb:", ok ? "climbing" : "gave up, state " + host.pet.brain.state + (host.pet.brain.hopping ? " (hopping)" : "") + (host.pet.brain.paused ? " (paused)" : "") + (host.rect || host.gap ? "" : " (no prism or free bar gap on his screen)")) } } }
 
     LazyLoader {
