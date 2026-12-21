@@ -112,9 +112,9 @@ Item {
     readonly property var wsList: CM.workspaceList(workspaces, activeId, takenIds, wsCap)
     readonly property int hiddenWsCount: CM.workspaceOverflow(workspaces, activeId, wsCap)
     readonly property real aspect: (screenRect.h > 0 && screenRect.w > 0) ? (screenRect.h / screenRect.w) : 0.5625
-    readonly property real baseCardW: editMode ? 240 : 320
+    readonly property real baseCardW: editMode ? 240 : 400
     readonly property real baseCardH: Math.round(baseCardW * aspect)
-    readonly property real flankCardW: 320
+    readonly property real flankCardW: 400
     readonly property real flankCardH: Math.round(flankCardW * aspect)
     readonly property real editCardW: 240
     readonly property real editCardH: Math.round(editCardW * aspect)
@@ -128,8 +128,8 @@ Item {
     }
     readonly property bool showMediaPlate: MprisService.hasPlayer && !editMode && !hudOpen && !folded && !chrome.searchBar.resultsOpen
     readonly property real topClear: MprisService.hasPlayer && !editMode ? 196 : (editMode ? 210 : 132)
-    // capped near the 3-workspace scale: two bare columns would otherwise zoom to 2x and push the card labels into the stats bar
-    readonly property real flankFitZoom: Math.min(1.35, CM.fitZoom(_flankFitRect, Math.max(320, width), Math.max(240, height), 56, MprisService.hasPlayer ? 196 : 132, 112))
+    // cap at 1.0 so cards, 1px borders and footer text render crisp 1:1 instead of upscaling fuzzily
+    readonly property real flankFitZoom: Math.min(1.0, CM.fitZoom(_flankFitRect, Math.max(320, width), Math.max(240, height), 56, MprisService.hasPlayer ? 196 : 132, 112))
     readonly property real editFitZoom: CM.fitZoom(CM.bounds(editSlotsList), Math.max(320, width), Math.max(240, height), 56, 210, 112)
     readonly property real fitZoom: CM.lerp(flankFitZoom, editFitZoom, editP)
     readonly property real effZoom: fitZoom * camZ
@@ -304,17 +304,16 @@ Item {
     }
 
     // Front living-ink pass (drag tethers, drop-slot/search/new morphs, closing edge ripple)
-    // half resolution, scaled 2x (see OverviewInkLayer's backCanvas): painted in full-size coordinates
     Canvas {
         id: frontInkCanvas
-        width: parent.width / 2; height: parent.height / 2; scale: 2; transformOrigin: Item.TopLeft
+        anchors.fill: parent
         z: 18
         visible: root.inkActive && inkLayer.hasFrontWork
         opacity: 1 - root.closeP
         renderTarget: Canvas.Image
         onPaint: {
             const ctx = getContext("2d")
-            if (ctx) { ctx.setTransform(0.5, 0, 0, 0.5, 0, 0); inkLayer.paintFront(ctx, width * 2, height * 2) }
+            if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); inkLayer.paintFront(ctx, width, height) }
         }
     }
 

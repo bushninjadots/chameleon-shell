@@ -34,7 +34,7 @@ Item {
         id: playerComp
         PlayerBody { popouts: pages.host; active: playerPage.here; cockpit: pages.host.cockpit; moduleKey: pages.host.currentItem ? pages.host.currentItem.moduleKey : "" }
     }
-    Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; cockpit: pages.host.cockpit; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
+    Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
     Component { id: batteryComp; BatteryBody { popouts: pages.host; active: batteryPage.here; cockpit: pages.host.cockpit } }
     Component { id: weatherComp; WeatherBody { popouts: pages.host; active: weatherPage.here; cockpit: pages.host.cockpit } }
     Component { id: activityComp; ActivityPillBody { popouts: pages.host; active: activityPage.here; cockpit: pages.host.cockpit } }

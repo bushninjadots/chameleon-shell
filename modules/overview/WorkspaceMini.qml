@@ -36,7 +36,7 @@ Item {
         anchors.fill: parent
         visible: mini.wallpaper !== ""
         source: mini.wallpaper ? "file://" + mini.wallpaper : ""
-        sourceSize.width: 480
+        sourceSize.width: 960
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true

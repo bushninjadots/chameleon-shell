@@ -60,7 +60,9 @@ Item {
         sourceComponent: ScreencopyView {
             captureSource: mw.toplevel ? mw.toplevel.wayland : null
             live: mw.capture === 2
-            constraintSize: Qt.size(shot.width, shot.height)
+            readonly property real _k: mw.capture === 2 ? 2 : 1.5
+            constraintSize: Qt.size(Math.min(1280, Math.max(1, Math.round(shot.width * _k))),
+                                    Math.min(720, Math.max(1, Math.round(shot.height * _k))))
             opacity: hasContent ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
         }

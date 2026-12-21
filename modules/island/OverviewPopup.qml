@@ -12,7 +12,6 @@ IslandPopup {
 
     OverviewBody {
         id: body
-        cockpit: root.cockpit
         active: root.visible
         keyboardOpened: root.keyboardOpened
         module: root.module

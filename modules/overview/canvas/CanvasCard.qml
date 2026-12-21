@@ -69,8 +69,8 @@ Item {
 
     width: flankSlot.w
     height: flankSlot.h
-    x: CM.lerp(openPose.x, editSlot.x + editSlot.w * 0.5, editE) - width * 0.5
-    y: CM.lerp(openPose.y, editSlot.y + editSlot.h * 0.5, editE) - height * 0.5
+    x: Math.round(CM.lerp(openPose.x, editSlot.x + editSlot.w * 0.5, editE) - width * 0.5)
+    y: Math.round(CM.lerp(openPose.y, editSlot.y + editSlot.h * 0.5, editE) - height * 0.5)
     z: (isTarget && host.closeP > 0.01 ? 50 : 0) + (isHovered || searchSpotlit ? 20 : 0) + Math.round(openPose.depth * 10)
     scale: editK * openPose.scale * _hoverScale * (host.closeP > 0 ? (isTarget ? (1 + 0.015 * Math.sin(host.closeP * Math.PI)) : (1 - 0.03 * host.closeP)) : 1)
     opacity: openPose.opacity * _foldAlpha * (1 - 0.78 * host.hudP) * (host.closeP > 0 ? (1 - CM.smooth(isTarget ? 0.15 : 0.0, isTarget ? 0.95 : 0.65, host.closeP)) : 1)

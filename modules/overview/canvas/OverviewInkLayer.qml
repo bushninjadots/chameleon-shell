@@ -269,17 +269,16 @@ Item {
         }
     }
 
-    // Qt 6 ignores Canvas.FramebufferObject: a Canvas is a CPU image painted during polish on the GUI thread and uploaded
-    // whole. At half resolution (scaled 2x) the per-tick polish cost roughly halves (measured p95 14 -> 8 ms); the soft
-    // ink dots read the same.
+    // Full logical resolution so ink dots, spine curves and tendrils stay crisp.
+    // Batch draw by (colour, alpha, lineWidth) keeps per-tick GUI polish light.
     Canvas {
         id: backCanvas
-        width: parent.width / 2; height: parent.height / 2; scale: 2; transformOrigin: Item.TopLeft
+        anchors.fill: parent
         visible: root.liveMotion; renderTarget: Canvas.Image
         opacity: OE.clamp((root.host.prog - 0.15) / 0.65, 0, 1) * (1 - OE.clamp(root.host.closeP / 0.65, 0, 1))
         onPaint: {
             const ctx = getContext("2d"); if (!ctx) return
-            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, width, height); ctx.setTransform(0.5, 0, 0, 0.5, 0, 0)
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, width, height)
             const subtle = root.host.overviewInkMode === "subtle", cardMul = subtle ? 0.58 : 1.0
             const haloSettle = root.host.phase === "opening" ? OE.clamp((root.host.prog - 0.55) / 0.45, 0, 1) : 1.0, hudDim = root.host.hudOpen ? 0.16 : 1.0, sp = root._spineSpan
             if (sp) {

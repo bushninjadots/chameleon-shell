@@ -19,7 +19,6 @@ ColumnLayout {
     property bool active: true
     property bool keyboardOpened: false
     property var module: null
-    property bool cockpit: false                    // notch-shaped bar: the panel grows to the notch mouth's width
     property real maxBodyH: 0                       // standalone popup room; the stage supplies its own through popouts
     property var bar: popouts && popouts.bar ? popouts.bar : (module && module.bar ? module.bar : null)
     readonly property string style: root.module && root.module.overviewStyle === "strip" ? "strip" : "pins"
