@@ -16,7 +16,7 @@ Loader {
     z: 5
     active: host.on
     x: host.item ? Math.round((host.barWin.width - host.item.width) / 2) : 0
-    y: Math.round((host.barWin.attach === "flush" ? 0 : host.barWin.inset) + 2)
+    y: Math.round(host.barWin.attach === "flush" ? 0 : (host.barWin.inset + 2))
     sourceComponent: Component { PrismStrip { barWin: host.barWin; faceH: host.barWin.barH - 4 } }
     // cutout bay status hairline: lights gently when the seated prism is pinned or scrolled off its home face
     Rectangle {

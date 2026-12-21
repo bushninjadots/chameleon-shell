@@ -57,7 +57,7 @@ PanelWindow {
     readonly property bool centerFlush: attach === "center-flush"
     readonly property bool single: barMetrics.single
     readonly property real rawInset: barMetrics.inset
-    readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
+    readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : (attach === "flush" ? 0 : rawInset)
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barH: barMetrics.height
     readonly property bool dragTargetsHere: Boolean(Ui.notchDrag && Ui.notchDrag.targetEdge === barId)

@@ -86,7 +86,7 @@ Item {
         id: focusTagLoader
         active: strip.name === "center" && strip.barWin.focusOn !== undefined && strip.barWin.barId === "top"
         x: -(item ? item.implicitWidth : 0) - 12
-        y: Math.round(strip.barWin.rawInset + strip.barWin.floatRimY + (strip.barWin.barH - (item ? item.implicitHeight : 0)) / 2)
+        y: Math.round((strip.barWin.attach === "flush" ? 0 : strip.barWin.rawInset) + strip.barWin.floatRimY + (strip.barWin.barH - (item ? item.implicitHeight : 0)) / 2)
         sourceComponent: Component { FocusTag { barWin: strip.barWin } }
     }
     Loader {
@@ -98,7 +98,9 @@ Item {
         x: strip.name === "left" ? 0
          : strip.name === "right" ? Math.round(strip.width - (item ? item.width : 0))
          : Math.round((strip.width - (item ? item.width : 0)) / 2)   // wings hug their screen edge; centre stays centred inside its widest face
-        y: strip.barWin.isBottom ? strip.height - strip.barWin.barH - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
+        y: strip.barWin.isBottom
+           ? strip.height - strip.barWin.barH - (strip.barWin.attach === "flush" ? 0 : strip.barWin.rawInset) - strip.barWin.floatRimY
+           : (strip.barWin.attach === "flush" ? 0 : strip.barWin.rawInset) + strip.barWin.floatRimY
         sourceComponent: Component { PrismStrip { barWin: strip.barWin; wing: strip.name === "center" ? "" : strip.name } }
     }
 
