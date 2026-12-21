@@ -26,8 +26,9 @@ Row {
         for (let i = 0; i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (!it) continue
-            widths[it.key] = it.implicitWidth
-            if (it.implicitWidth > 0.5 || Ui.editMode) { w += it.implicitWidth; n++ }
+            const mw = it.measuredW
+            widths[it.key] = mw
+            if (mw > 0.5 || Ui.editMode) { w += mw; n++ }
         }
         return { widths: widths, full: w + Math.max(0, n - 1) * sec.gap }
     }

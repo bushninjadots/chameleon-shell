@@ -37,8 +37,15 @@ Item {
     readonly property bool contextHidden: ContextProfile.barQuiet && !Ui.editMode && ["cpu", "mem", "net", "stats", "visualizer", "tray", "updates", "weather"].includes(slot.key)
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
-    visible: !slot.overflowHidden && !slot.contextHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode))
+    visible: !slot.overflowHidden && !slot.contextHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.measuredW > 0.5 || Ui.editMode))
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
+    // Stored width breaks the BarSection._all <-> sideFit <-> overflowHidden <-> visible binding loop:
+    // hiding a slot drops child implicitWidth to 0, while measuredW stays frozen at the last unhidden width.
+    property real measuredW: 0
+    function _syncMeasuredW() { if (!slot.overflowHidden && slot.measuredW !== slot.implicitWidth) slot.measuredW = slot.implicitWidth }
+    onImplicitWidthChanged: if (!slot.overflowHidden) Qt.callLater(slot._syncMeasuredW)
+    onOverflowHiddenChanged: if (!slot.overflowHidden) Qt.callLater(slot._syncMeasuredW)
+    Component.onCompleted: slot.measuredW = slot.implicitWidth
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
