@@ -167,8 +167,8 @@ Item {
 
     Text {
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 5 }
-        text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : qsTr("CLICK TO SWITCH")
-        color: card.drop || card.current ? Theme.signal : Theme.muted
+        text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : qsTr("SWITCH")
+        color: card.drop || card.current ? Theme.signal : Theme.textSecondary
         font.family: Theme.font
         font.pixelSize: Theme.sizeXs
         font.letterSpacing: 0.8

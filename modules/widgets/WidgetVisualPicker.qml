@@ -62,7 +62,7 @@ FocusScope {
 
     // FocusScope keeps activeFocus while a tile or action has focus.
     onActiveFocusChanged: if (!activeFocus && open) Qt.callLater(() => {
-        if (open && !activeFocus) discard()
+        if (picker && picker.open && !picker.activeFocus) picker.discard()
     })
     onVisibleChanged: if (!visible && open) discard()
     Component.onDestruction: if (visualCtx) visualCtx.draft = null

@@ -105,7 +105,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        KeyHints { Layout.fillWidth: true; hints: [{ k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
+        KeyHints { Layout.fillWidth: true; hints: [{ k: "Drag", t: qsTr("move") }, { k: "Mid-click", t: qsTr("close win") }, { k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
         OverviewBayButton {
             label: qsTr("+ NEW")
             a11yName: qsTr("Create a new workspace")
