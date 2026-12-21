@@ -21,8 +21,13 @@ Item {
     readonly property string wallpaper: WallpaperService.current || ""
     // file URL with every path segment encoded (#, %, ?, spaces)
     readonly property string wallpaperUrl: root.wallpaper ? "file://" + root.wallpaper.split("/").map(s => encodeURIComponent(s)).join("/") : ""
-    readonly property color themeSkin: Theme.prismTertiary
-    onThemeSkinChanged: if (root.sampleX >= 0) canvas.requestPaint()      // theme changed: re-mix the skin
+    readonly property color themeSkin: Theme.prismPrimary
+    onThemeSkinChanged: if (root.sampleX >= 0) canvas.requestPaint(); else root.apply(null)      // theme changed: re-mix the skin
+    Connections {
+        target: Theme
+        function onPrismTertiaryChanged() { if (root.sampleX >= 0) canvas.requestPaint(); else root.apply(null) }
+        function onPrismSecondaryChanged() { if (root.sampleX >= 0) canvas.requestPaint(); else root.apply(null) }
+    }
 
     width: 96; height: 54
     visible: true
@@ -41,7 +46,7 @@ Item {
         root.sampleX = x; canvas.requestPaint()
         Ui.petNearCorner = PF.nearCorner(x, root.pet.width)     // corner neighbours lift only while he is near
     }
-    function tertiary() { return { r: Theme.prismTertiary.r, g: Theme.prismTertiary.g, b: Theme.prismTertiary.b } }
+    function tertiary() { return { r: Theme.prismPrimary.r, g: Theme.prismPrimary.g, b: Theme.prismPrimary.b } }
     function apply(rgb) {
         const c = rgb ? PC.readable(rgb, root.tertiary()) : root.tertiary()
         const old = root.pet.skinColor
@@ -86,6 +91,7 @@ Item {
         cache: false
         source: root.wallpaperUrl
         sourceSize: Qt.size(192, 108)
+        onSourceChanged: if (root.sampleX >= 0) root.apply(null)
         onStatusChanged: if (wallImg.status === Image.Ready) canvas.requestPaint()
     }
 
@@ -98,10 +104,15 @@ Item {
             if (!root.wallpaperUrl || wallImg.status !== Image.Ready) { root.apply(null); return }
             const ctx = canvas.getContext("2d")
             ctx.drawImage(wallImg, 0, 0, 96, 54)
-            const w = Math.max(1, root.pet.width), px = Math.max(0, Math.min(95, Math.floor((root.pet.margins.left + root.sampleX) / (root.scr ? root.scr.width : w) * 96)))
-            const row = Math.max(0, Math.min(53, Math.floor((root.floorTop + root.pet.floorH - 20) / (root.scr ? root.scr.height : 1080) * 54)))
-            const d = ctx.getImageData(px, row, 1, 1).data
-            root.apply({ r: d[0] / 255, g: d[1] / 255, b: d[2] / 255 })
+            const w = Math.max(1, root.pet.width)
+            const px = Math.max(1, Math.min(94, Math.floor((root.pet.margins.left + root.sampleX) / (root.scr ? root.scr.width : w) * 96)))
+            const row = Math.max(1, Math.min(52, Math.floor((root.floorTop + root.pet.floorH - 20) / (root.scr ? root.scr.height : 1080) * 54)))
+            // Sample a 3x3 patch around his feet instead of a single pixel (avoids stray dark/noisy pixels)
+            const d = ctx.getImageData(px - 1, row - 1, 3, 3).data
+            let r = 0, g = 0, b = 0
+            for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2] }
+            const n = d.length / 4
+            root.apply({ r: r / (n * 255), g: g / (n * 255), b: b / (n * 255) })
         }
     }
 

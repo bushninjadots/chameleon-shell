@@ -2,7 +2,7 @@
 // PetColor — keeps the wallpaper colour the pet picks up readable and still "ours" (25% theme tertiary mixed back).
 // Colours are { r, g, b } in 0..1. Checked by tools/pet-check.mjs.
 
-var S_MIN = 0.45, L_MIN = 0.45, L_MAX = 0.72, THEME_SHARE = 0.25, GREY = 0.08
+var S_MIN = 0.50, L_MIN = 0.45, L_MAX = 0.72, THEME_SHARE = 0.30, GREY = 0.08
 
 function hsl(c) {
     var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0
