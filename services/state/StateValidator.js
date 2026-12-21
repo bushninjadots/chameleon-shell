@@ -213,11 +213,30 @@ function hyprGlassError(file, where, value) {
     if (sub === "noiseStrength") return num(0, 0.4) ? "" : bad("0..0.4")
     return ""
 }
+var hmWinStyles = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction"]
+var hmWsStyles = ["rotation", "cube", "planet_hop", "lava"]
+var hmCubeVars = ["solid", "inside_out"], hmLavaVars = ["crust_plates", "cooling_flow", "basalt_flow", "pahoehoe"]
+function hyprimateError(file, where, value) {
+    if (file !== "hypr" || value === undefined || value === null) return ""
+    var m = /^hyprimate(?:\.(.+))?$/.exec(where)
+    if (!m) return ""
+    var sub = m[1] || "", bad = function (what) { return "ERR: " + where + " must be " + what + ", got " + JSON.stringify(value) }
+    if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")
+    if (sub === "enabled" || sub === "windowOpen" || sub === "windowClose" || sub === "windowMove" || sub === "workspaceEnabled") return typeof value === "boolean" ? "" : bad("true or false")
+    if (sub === "windowStyle") return hmWinStyles.indexOf(value) >= 0 ? "" : bad(hmWinStyles.join("|"))
+    if (sub === "workspaceStyle") return hmWsStyles.indexOf(value) >= 0 ? "" : bad(hmWsStyles.join("|"))
+    if (sub === "cubeVariant") return hmCubeVars.indexOf(value) >= 0 ? "" : bad(hmCubeVars.join("|"))
+    if (sub === "lavaVariant") return hmLavaVars.indexOf(value) >= 0 ? "" : bad(hmLavaVars.join("|"))
+    if (sub === "swarmSprite") return typeof value === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(value) ? "" : bad("a sprite name")
+    return ""
+}
 function _walk(file, key, value, where, depth) {
     var prismErr = prismError(file, where, value)
     if (prismErr) return prismErr
     var glassErr = hyprGlassError(file, where, value)
     if (glassErr) return glassErr
+    var hmErr = hyprimateError(file, where, value)
+    if (hmErr) return hmErr
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)

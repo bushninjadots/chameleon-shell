@@ -46,6 +46,8 @@ ColumnLayout {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "look"; chips: tab.chips
         WindowEffectsCard { tab: tab }
 
+        HyprimateCard {}
+
         WindowBordersCard { tab: tab }
     }
 }

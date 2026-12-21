@@ -7,6 +7,7 @@ import "./hypr"
 import "./hypr/HyprColor.js" as HyprColor
 import "./hypr/HyprOptions.js" as Options
 import "./hypr/HyprGlassConfig.js" as GlassCfg
+import "./hypr/HyprimateConfig.js" as HmCfg
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -98,14 +99,15 @@ Singleton {
         lua: root.lua
         onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
     }
-    Timer { id: glassDebounce; interval: 50; onTriggered: root._runHyprGlass() }
+    Timer { id: glassDebounce; interval: 50; onTriggered: { root._runHyprGlass(); root._runHyprimate() } }
     function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.isLight).join("\n")]) }
+    function _runHyprimate() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hyprimate-apply.sh", (cfg.hyprimate && cfg.hyprimate.enabled === true && !Theme.reducedMotion) ? "1" : "0", HmCfg.luaLines(cfg.hyprimate, Theme.reducedMotion).join("\n")]) }
     function applyHyprGlass() { if (lua && !ShellState.safeMode) glassDebounce.restart() }
     function setHyprOption(path, value) {
         if (ShellState.safeMode) return
         if (path === "layout") { layoutRequest.apply(String(value)); return }
         ShellState.set("hypr", path, value); const live = {}
-        if (path.startsWith("hyprglass.")) { applyHyprGlass(); runtimeWriteTimer.restart(); return }
+        if (path.startsWith("hyprglass.") || path.startsWith("hyprimate.")) { applyHyprGlass(); runtimeWriteTimer.restart(); return }
         if (path === "scrolling.direction") live["scrolling:direction"] = value
         else if (path === "scrolling.column_width") live["scrolling:column_width"] = Number(value)
         else if (path === "scrolling.fullscreen_on_one_column") live["scrolling:fullscreen_on_one_column"] = !!value
@@ -341,7 +343,7 @@ Singleton {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
-        lines.push(root._blurLua); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight))
+        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight)); lines.push(...HmCfg.luaLines(cfg.hyprimate, Theme.reducedMotion))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false

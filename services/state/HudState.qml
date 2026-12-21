@@ -62,6 +62,18 @@ QtObject {
             noiseStrength: 0.0,
             layers: true
         },
+        hyprimate: {
+            enabled: false,
+            windowStyle: "liquid",
+            windowOpen: true,
+            windowClose: true,
+            windowMove: true,
+            workspaceEnabled: false,
+            workspaceStyle: "rotation",
+            cubeVariant: "solid",
+            lavaVariant: "crust_plates",
+            swarmSprite: "spider"
+        },
         animations: {
             enabled: true,
             speed: 1.0,
