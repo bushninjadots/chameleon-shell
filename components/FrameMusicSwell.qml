@@ -31,7 +31,12 @@ Item {
     property var rightBays: []
     property var barTop: null                 // a floating bar { x0, x1, depth, slope } the frame flows round while it plays
     property var barBottom: null
-    property var holdTop: [0, 0]              // the span under an open panel stays still, so the panel's outline keeps meeting it
+    // an open panel's mouth: the frame meets the panel's shoulders at one height, which PanelSwell lowers them to
+    property real mouthDepth: 0
+    readonly property real mouth: mouthDepth * presence
+    property real holdTopReach: 0             // how far the panel reaches: the frame does not shine through it
+    property real holdBottomReach: 0
+    property var holdTop: [0, 0]
     property var holdBottom: [0, 0]
     property real holdTopAmount: 0
     property real holdBottomAmount: 0

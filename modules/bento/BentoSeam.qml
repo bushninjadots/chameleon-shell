@@ -13,7 +13,7 @@ Item {
     FrameLinkReporter {
         bar: seam.pop.bar; part: "bento"
         value: seam.pop.bar && seam.pop.bar.bezelMerged && seam.pop.visible && seam.pop.openT > 0.01
-            ? { x0: seam.pop.mouthX1, x1: seam.pop.mouthX2, amount: Math.min(1, seam.pop.openT) } : null
+            ? { x0: seam.pop.mouthX1, x1: seam.pop.mouthX2, reach: seam.slab.height, amount: Math.min(1, seam.pop.openT) } : null
     }
     readonly property Item hostChassis: pop.bar && pop.bar.chassis ? pop.bar.chassis : (pop.host && pop.host.item ? pop.host.item : null)
     readonly property bool islandMode: Boolean(hostChassis && !(pop.bar && pop.bar.chassis))
@@ -99,6 +99,7 @@ Item {
             line: pop.line; fillSpec: seam.islandMode ? pop.fillSpec : seam.seamSpec
             fillPath: (seam.islandMode || !seam.cutOpen) && pop.outline ? pop.outline.fill : ""
             strokePath: seam.bw > 0 && pop.outline ? pop.outline.stroke : ""
+            swell: seam.bevel > 0 ? pop.swell : null; swellNear: pop.topPad - pop.strokeHalf
             innerX1: seam.bevel > 0 ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
             innerNear: pop.topPad - seam.bevel; innerFar: pop.topPad + slab.height
             innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"; innerInset: seam.bevel

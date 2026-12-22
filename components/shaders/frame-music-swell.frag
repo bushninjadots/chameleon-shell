@@ -14,7 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 opening;        // the frame's opening: x0, y0, x1, y1
     vec4 edges;          // top, right, bottom, left: swells (1) or stays still (0)
     vec4 geometry;       // depth px, span, position, taper
-    vec4 corner;         // unused, chamfer, blend, joined
+    vec4 corner;         // how far down an open panel at the top reaches, chamfer, blend, joined
     vec4 material;       // thickness, detail, glow, materialIndex
     vec4 appearance;     // bodyOpacity, crestStrength, glowSpread, audioRange
     vec4 response;       // bassDrive, trebleDrive, transientStrength, beatGlow
@@ -22,16 +22,17 @@ layout(std140, binding = 0) uniform buf {
     vec4 motion;         // phase, idleMotion, colorSpeed, direction
     vec4 activity;       // energy, pulse, onset, presence (0 = resting frame)
     vec4 line;           // width, keyline width, keyline alpha, halo alpha
-    vec4 frame;          // framed (0 = no frame: everything fades with presence), swell strength, unused, unused
-    vec4 hold;           // spans kept still under an open panel: top x0, x1, bottom x0, x1
+    vec4 frame;          // framed (0 = no frame: everything fades with presence), swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
+    vec4 hold;           // spans an open panel grows out of: top x0, x1, bottom x0, x1
     vec4 holdAmount;     // top, bottom, corner radius at the top, at the bottom (a tab near a corner leaves it less room)
     vec4 barTop;         // a floating bar the frame flows round while it plays (same layout as a bay)
     vec4 barBottom;
+    vec4 fillet;         // rounding of the bays' shoulders on the top, bottom, left and right edge
     vec4 lineColor;
     vec4 inkColor;       // keyline
     vec4 plateColor;     // the frame's fill, top and bottom of the screen
     vec4 plateColorEnd;
-    vec4 top0;           // bays: centre along the edge, half width at the floor, depth, slope run per px of depth
+    vec4 top0;           // bays: centre along the edge, half width at the floor, depth, slope run per px of depth (negative: S-curved shoulders)
     vec4 top1;
     vec4 top2;
     vec4 top3;
@@ -91,11 +92,23 @@ float spectrum(vec4 a, vec4 b, vec4 c, float at) {
 }
 
 // signed distance to a trapezoid hanging from an edge ("out" = distance from that edge); far away when unused
-float bay(vec4 b, float at, float outward) {
+// Its shoulders are rounded like Geometry.filleted: a quadratic curve that leaves both lines r px from their corner.
+float bay(vec4 b, float at, float outward, float r) {
     if (b.z <= 0.01) return FAR;
+    if (b.w < 0.0) {                                              // Geometry._cutoutBay's cubic, solved for its height at "at"
+        float run = -b.w * b.z, past = abs(at - b.x) - b.y;
+        float want = clamp(1.0 - past / run, 0.0, 1.0), k = want;
+        for (int i = 0; i < 3; i++) {
+            float x = k * (1.35 - k * (1.05 - 0.7 * k));
+            k = clamp(k - (x - want) / (1.35 - k * (2.1 - 2.1 * k)), 0.0, 1.0);
+        }
+        float rise = 6.0 * k * (1.0 - k) / (1.35 - k * (2.1 - 2.1 * k)) * b.z / run;
+        return (outward - b.z * k * k * (3.0 - 2.0 * k)) / sqrt(1.0 + rise * rise) + max(past - run, 0.0) * 0.3;
+    }
     float dx = (abs(at - b.x) - b.y - max(b.z - outward, 0.0) * b.w) / sqrt(1.0 + b.w * b.w);
     float dy = outward - b.z;
-    return length(max(vec2(dx, dy), vec2(0.0))) + min(max(dx, dy), 0.0);
+    float k = max(r / sqrt(1.0 + b.w * b.w), 0.001), h = max(k - abs(dx - dy), 0.0);
+    return length(max(vec2(dx, dy), vec2(0.0))) + min(max(dx, dy), 0.0) + h * h / (4.0 * k) * (1.0 - smoothstep(0.0, k * 1.5, max(dx, dy)));
 }
 
 // min of two distances with the crease between them filled over k px
@@ -103,6 +116,13 @@ float soft(float a, float b, float k) {
     if (k <= 0.01) return min(a, b);
     float h = max(k - abs(a - b), 0.0) / k;
     return min(a, b) - h * h * k * 0.25;
+}
+
+// adds a bay to an edge: the resting one (x), and the one that swells, its valleys filled k px wide (y)
+vec2 withBay(vec2 edge, vec4 b, float at, float outward, float r, float k) {
+    if (b.z <= 0.01) return edge;
+    float d = bay(b, at, outward, r), own = b.w < 0.0 ? 0.0 : r / sqrt(1.0 + b.w * b.w);
+    return vec2(soft(edge.x, d, own), soft(edge.y, d, max(own, k)));
 }
 
 // cut or round corner nearest the point. Geometry.filleted rounds with sqrt x + sqrt y = sqrt r, not with a circle.
@@ -132,7 +152,13 @@ float envelope(float at, float len, float joinStart, float joinEnd) {
 }
 
 float held(float x, float x0, float x1, float amount) {
-    return amount * smoothstep(x0 - 64.0, x0 - 4.0, x) * (1.0 - smoothstep(x1 + 4.0, x1 + 64.0, x));
+    return amount * smoothstep(x0 - 80.0, x0, x) * (1.0 - smoothstep(x1, x1 + 80.0, x));
+}
+
+// where an open panel covers the frame: nothing of the frame may shine through it
+float covered(float x, float outward, float x0, float x1, float reach, float amount) {
+    return amount * step(0.0, outward) * smoothstep(x0 + 10.0, x0 + 24.0, x) * (1.0 - smoothstep(x1 - 24.0, x1 - 10.0, x))
+         * (1.0 - smoothstep(reach - 14.0, reach - 2.0, outward));
 }
 
 // source-over, premultiplied
@@ -156,26 +182,30 @@ void main() {
     float lift = mix(1.0, smoothstep(0.0, 0.7, presence), u.frame.x);
     barT.z *= lift;
     barB.z *= lift;
-    top = soft(top, bay(barT, p.x, p.y), kt);
-    bottom = soft(bottom, bay(barB, p.x, q.y), kb);
-    top = soft(top, bay(u.top0, p.x, p.y), kt);
-    top = soft(top, bay(u.top1, p.x, p.y), kt);
-    top = soft(top, bay(u.top2, p.x, p.y), kt);
-    top = soft(top, bay(u.top3, p.x, p.y), kt);
-    top = soft(top, bay(u.top4, p.x, p.y), kt);
-    top = soft(top, bay(u.top5, p.x, p.y), kt);
-    bottom = soft(bottom, bay(u.bottom0, p.x, q.y), kb);
-    bottom = soft(bottom, bay(u.bottom1, p.x, q.y), kb);
-    bottom = soft(bottom, bay(u.bottom2, p.x, q.y), kb);
-    bottom = soft(bottom, bay(u.bottom3, p.x, q.y), kb);
-    bottom = soft(bottom, bay(u.bottom4, p.x, q.y), kb);
-    bottom = soft(bottom, bay(u.bottom5, p.x, q.y), kb);
-    left = min(left, min(bay(u.left0, p.y, p.x), bay(u.left1, p.y, p.x)));
-    right = min(right, min(bay(u.right0, p.y, q.x), bay(u.right1, p.y, q.x)));
+    top = soft(top, bay(barT, p.x, p.y, 0.0), kt);
+    bottom = soft(bottom, bay(barB, p.x, q.y, 0.0), kb);
+    vec2 t2 = vec2(p.y, top), b2 = vec2(q.y, bottom), l2 = vec2(left), r2 = vec2(right);
+    t2 = withBay(t2, u.top0, p.x, p.y, u.fillet.x, kt);
+    t2 = withBay(t2, u.top1, p.x, p.y, u.fillet.x, kt);
+    t2 = withBay(t2, u.top2, p.x, p.y, u.fillet.x, kt);
+    t2 = withBay(t2, u.top3, p.x, p.y, u.fillet.x, kt);
+    t2 = withBay(t2, u.top4, p.x, p.y, u.fillet.x, kt);
+    t2 = withBay(t2, u.top5, p.x, p.y, u.fillet.x, kt);
+    b2 = withBay(b2, u.bottom0, p.x, q.y, u.fillet.y, kb);
+    b2 = withBay(b2, u.bottom1, p.x, q.y, u.fillet.y, kb);
+    b2 = withBay(b2, u.bottom2, p.x, q.y, u.fillet.y, kb);
+    b2 = withBay(b2, u.bottom3, p.x, q.y, u.fillet.y, kb);
+    b2 = withBay(b2, u.bottom4, p.x, q.y, u.fillet.y, kb);
+    b2 = withBay(b2, u.bottom5, p.x, q.y, u.fillet.y, kb);
+    l2 = withBay(l2, u.left0, p.y, p.x, u.fillet.z, 0.0);
+    l2 = withBay(l2, u.left1, p.y, p.x, u.fillet.z, 0.0);
+    r2 = withBay(r2, u.right0, p.y, q.x, u.fillet.w, 0.0);
+    r2 = withBay(r2, u.right1, p.y, q.x, u.fillet.w, 0.0);
+    top = t2.y; bottom = b2.y; left = l2.y; right = r2.y;
 
     float corner = cornerEdge(min(p, q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
     float edge = min(min(min(top, bottom), min(left, right)), corner);
-    float root = edge;                                            // the resting edge itself, before any rounding
+    float root = min(min(min(t2.x, b2.x), min(l2.x, r2.x)), corner);   // the edge as the resting frame draws it
     float spread = mix(5.0, 26.0, u.appearance.z);
     float reachMax = depth * 0.74 + 12.0 + spread * (u.effects.x >= 3.5 && u.effects.x < 4.5 ? 9.0 : 5.0);   // the glow's tail
     if (edge > reachMax || edge < -10.0) { fragColor = vec4(0.0); return; }
@@ -186,7 +216,7 @@ void main() {
     float zone = min(depth * 0.74 + 90.0, min(size.x, size.y) * 0.4);
     float y = mix(top, size.y - bottom, clamp((p.y - zone) / max(size.y - 2.0 * zone, 1.0), 0.0, 1.0));
     float nx = min(left, right), ny = min(top, bottom);
-    float at, len, env, start;
+    float at, len, env, start, mouth = 0.0;
     bool joined = u.corner.w > 0.5 && u.geometry.y > 0.995;
     if (ny <= nx) {
         bool isTop = top <= bottom;
@@ -196,7 +226,7 @@ void main() {
         start = isTop ? 0.0 : size.x + size.y;
         float sideL = joined ? u.edges.w : 0.0, sideR = joined ? u.edges.y : 0.0;
         env = (isTop ? u.edges.x : u.edges.z) * envelope(at, len, isTop ? sideL : sideR, isTop ? sideR : sideL);
-        env *= 1.0 - (isTop ? held(p.x, u.hold.x, u.hold.y, u.holdAmount.x) : held(p.x, u.hold.z, u.hold.w, u.holdAmount.y));
+        mouth = isTop ? held(p.x, u.hold.x, u.hold.y, u.holdAmount.x) : held(p.x, u.hold.z, u.hold.w, u.holdAmount.y);
     } else {
         bool isRight = right <= left;
         float v = y + nx * clamp((2.0 * p.y - size.y) / (size.y - 2.0 * zone), -1.0, 1.0);
@@ -235,7 +265,7 @@ void main() {
                + wave * (0.016 + detail * 0.02 + u.motion.y * 0.05 + level * 0.09)
                + u.activity.y * (0.025 + 0.05 * bass)
                + (jump * 0.07 + u.activity.z * 0.03) * u.response.z;
-    float height = depth * presence * env * clamp(push, 0.0, 0.74);
+    float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z * step(0.5, env), mouth);   // PanelSwell lowers the panel's shoulders as far
 
     // rounded where two swollen edges meet, by as much as they are swollen
     float round = 2.0 * u.corner.z * height;
@@ -301,5 +331,6 @@ void main() {
     if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
     c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
 
+    c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.frame.w, u.holdAmount.y));
     fragColor = c * u.qt_Opacity;
 }

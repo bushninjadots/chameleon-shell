@@ -250,6 +250,18 @@ Singleton {
     // frame joins there: "popout" / "bento" = an open panel's mouth, "bar" = a bar that floats off the frame.
     property var frameSwell: ({})
     function setFrameSwell(output, on) { if ((frameSwell[output] === true) !== on) frameSwell = Object.assign({}, frameSwell, { [output]: on }) }
+    // frameSwells: output → its FrameMusicSwell, so an open panel's outline can move with it (components/PanelSwell.qml).
+    property var frameSwells: ({})
+    function setFrameSwellItem(output, item) { frameSwells = Object.assign({}, frameSwells, { [output]: item }) }
+    // px a panel's outline may swell outward; popups keep this much of their window free round the panel
+    readonly property real swellRoom: (ShellState.geometry.frameMusic || {}).enabled === true && !Theme.reducedMotion ? Math.min(18, Number(ShellState.geometry.frameMusic.depth ?? 142) * 0.45) : 0
+    // where the frame and a panel growing out of it meet, px off the bar's edge (a bar in the frame only)
+    readonly property real swellMouth: swellRoom * 0.75
+    // x: the outline item's left edge on the screen; amount: how far the panel is open, 0..1
+    function panelSwell(bar, x, side, far, amount) {
+        const source = bar && swellRoom > 0 ? frameSwells[bar.outputName || ""] : null
+        return source ? { source: source, x: x, side: side, far: far, amount: Math.max(0, Math.min(1, amount)), bottom: bar.isBottom === true, mouth: bar.bezelMerged ? swellMouth : 0 } : null
+    }
     property var frameLinks: ({})
     function setFrameLink(barKey, part, value) {
         const parts = Object.assign({}, frameLinks[barKey] || {})

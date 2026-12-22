@@ -61,7 +61,7 @@ Item {
     // one popup fill for stage + standalone IslandPopup (Theme.popupFill; Theme.fill until that lands)
     // panels grow out of the bar's chassis, so they wear its own fill (a module's well opacity would differ)
     readonly property var fillSpec: Theme.barPopoutFill(bar, barEdge, currentItem)
-    readonly property var line: Theme.barPopoutStroke(bar, currentItem)
+    readonly property var line: Theme.barPopoutStroke(bar, currentItem); readonly property var swell: detached || reveal <= 0 ? null : Ui.panelSwell(bar, bar.screenOriginX || 0, Ui.swellRoom, Ui.swellRoom, reveal)
     readonly property real panelW: panel.width
     readonly property var hostBounds: {
         const _ = (bar ? bar.width : 0) + root._hostRev
@@ -302,7 +302,7 @@ Item {
             ]
             PopoutOutline {   // shared popout finish (fill, glow, double-bevel, line)
                 anchors.fill: parent
-                line: root.line; fillSpec: root.panelSpec; solidFill: root.panelSpec.start
+                line: root.line; fillSpec: root.panelSpec; solidFill: root.panelSpec.start; swell: root.swell
                 fillPath: root.outlineSvg.fill
                 strokePath: root.outlineSvg.stroke
                 innerX1: panel.x; innerX2: panel.x + panel.width; innerStepL: root.flares.leftShoulder ? root.flares.leftShoulder.hx - root.flares.leftShoulder.s : NaN; innerStepR: root.flares.rightShoulder ? root.flares.rightShoulder.hx + root.flares.rightShoulder.s : NaN

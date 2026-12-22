@@ -80,7 +80,7 @@ function ease(value, target, dt, riseTime, fallTime) {
 }
 
 // The frame's bays (Geometry.cutoutBays) as the shader reads them, count per edge: [centre, half width at the floor, depth,
-// slope run per px of depth], along the edge from the opening's corner. More bays than slots: the last ones merge into one.
+// slope run per px of depth, negative for S-curved shoulders], along the edge from the opening's corner. More bays than slots: the last ones merge into one.
 function bayUniforms(list, count) {
     var bays = (list || []).filter(function (b) { return b && b.depth > 0 }), out = []
     if (bays.length > count) {
@@ -90,9 +90,14 @@ function bayUniforms(list, count) {
     }
     for (var i = 0; i < count; i++) {
         var b = bays[i]
-        out.push(b ? [(b.x0 + b.x1) / 2, Math.max(0, (b.x1 - b.x0) / 2 - (b.slope || 0)), b.depth, (b.slope || 0) / b.depth] : [0, 0, 0, 0])
+        out.push(b ? [(b.x0 + b.x1) / 2, Math.max(0, (b.x1 - b.x0) / 2 - (b.slope || 0)), b.depth, (b.curve === "concave" && b.slope >= 2 ? -1 : 1) * (b.slope || 0) / b.depth] : [0, 0, 0, 0])
     }
     return out
+}
+
+// The rounding of an edge's bay shoulders: Geometry.filleted gives a corner at most half of the line beside it.
+function filletOf(list) {
+    return (list || []).reduce(function (r, b) { return Math.max(r, Math.min(b.radius || 0, Math.sqrt(b.depth * b.depth + (b.slope || 0) * (b.slope || 0)) / 2)) }, 0)
 }
 
 // Input curve: compression lifts quiet bins toward the loud ones (0 = the plain curve, 1 = nearly level).

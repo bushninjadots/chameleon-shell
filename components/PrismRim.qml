@@ -7,6 +7,12 @@ Item {
     id: root
 
     property string path: ""
+    // the panel this rim runs round, when it swells with the screen frame (same values as its PopoutOutline)
+    property var swell: null
+    property rect swellBox
+    layer.enabled: Boolean(swell && swell.source && swell.source.presence > 0.002 && drawing)
+    layer.smooth: true
+    layer.effect: PanelSwell { swell: root.swell; panelBox: root.swellBox; lit: false }
     property real rimWidth: 1.25
     property point windowOrigin: Qt.point(0, 0)
     property bool active: visible

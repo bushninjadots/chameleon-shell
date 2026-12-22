@@ -46,6 +46,19 @@ Shape {
              + " H" + (x2 - c) + turn(x2 - c, fy, x2, fy - dir * c, x2, fy) + tail
     }
 
+    // the outline swells with the screen frame while music plays (Ui.panelSwell; null = never)
+    property var swell: null
+    property real swellNear: innerNear        // the bar's edge at the mouth (seam copies start their inner line higher)
+    readonly property bool swelling: Boolean(swell && swell.source && swell.source.presence > 0.002 && isFinite(innerX1) && isFinite(innerFar))
+    layer.enabled: swelling
+    layer.smooth: true
+    layer.effect: PanelSwell {
+        swell: root.swell
+        panelBox: Qt.rect(root.innerX1, root.swellNear, root.innerX2 - root.innerX1, root.innerFar - root.swellNear)
+        cornerSize: root.innerCorner; cut: root.innerChamfer
+        lineWidth: root.lineOn ? root.line.width : 0
+    }
+
     preferredRendererType: Shape.CurveRenderer
 
     LinearGradient {

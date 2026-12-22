@@ -17,10 +17,11 @@ Item {
     readonly property var fl: popouts.flares
     readonly property real padL: fl && fl.left > 0 ? fl.left : 0
     readonly property real padR: fl && fl.right > 0 ? fl.right : 0
-    readonly property real boxX: Math.max(0, Math.floor(panel.x - padL) - 2)
-    readonly property real boxRight: Math.min(popouts.width, Math.ceil(panel.x + panel.width + padR) + 2)
-    readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.edgeLine - popouts.clipReach)) - 2)
-    readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.edgeLine + popouts.clipReach) : (panel.y + panel.height)) + 2)
+    readonly property real room: 2 + (popouts.swell ? Math.ceil(Ui.swellRoom) : 0)      // the rim swells with the screen frame
+    readonly property real boxX: Math.max(0, Math.floor(panel.x - padL) - room)
+    readonly property real boxRight: Math.min(popouts.width, Math.ceil(panel.x + panel.width + padR) + room)
+    readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.edgeLine - popouts.clipReach)) - room)
+    readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.edgeLine + popouts.clipReach) : (panel.y + panel.height)) + room)
     readonly property var localSvg: !(dotsActive || rimActive) ? ({ fill: "", stroke: "" }) : M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.edgeLine - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
     readonly property var dotCfg: bar && bar.dotSettings ? bar.dotSettings : ({})
     readonly property real bw: popouts.line.on ? Math.max(1.25, popouts.line.width) : 0
@@ -94,6 +95,8 @@ Item {
         visible: root.rimActive
         active: root.rimActive
         path: root.localSvg.stroke
+        swell: root.popouts.swell ? Object.assign({}, root.popouts.swell, { x: root.popouts.swell.x + root.boxX }) : null
+        swellBox: Qt.rect(root.panelLX, root.popouts.edgeLine - root.minY, root.panel.width, root.popouts.isBottom ? root.panel.y - root.popouts.edgeLine : root.panel.y + root.panel.height - root.popouts.edgeLine)
         rimWidth: root.bw
         windowOrigin: root.bar && root.bar.windowOrigin !== undefined ? root.bar.windowOrigin : Qt.point(0, 0)
     }

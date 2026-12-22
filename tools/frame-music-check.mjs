@@ -15,7 +15,7 @@ function lib(path, names) {
 let failed = 0, n = 0
 const ok = (name, cond, got) => { n++; if (!cond) { failed++; console.log("FAIL " + name + (got === undefined ? "" : " " + JSON.stringify(got))) } }
 
-const FM = lib("components/FrameMusicMath.js", ["drive", "bayUniforms", "bands", "relief", "loudness", "ease", "demoLevels", "smoothLevels", "applyProfile", "PROFILES", "BANDS"])
+const FM = lib("components/FrameMusicMath.js", ["drive", "bayUniforms", "filletOf", "bands", "relief", "loudness", "ease", "demoLevels", "smoothLevels", "applyProfile", "PROFILES", "BANDS"])
 const G = lib("components/Geometry.js", ["cutoutBays", "cutoutPath"])
 const V = lib("services/state/StateValidator.js", ["checkValue"])
 
@@ -53,12 +53,21 @@ ok("absurd values are refused", [["depth", 1e9], ["opacity", -5], ["smoothing", 
 ok("early builds' leftover keys still load", !V.checkValue("geometry", "frameMusic", { demo: false, cornerRadius: 24 }))
 
 // every uniform in the shader source is in the compiled shader and set by the QML
-const frag = src("components/shaders/frame-music-swell.frag"), qml = src("components/FrameSwellField.qml")
-const qsb = readFileSync(root + "components/shaders/frame-music-swell.frag.qsb")
-const uniforms = [...frag.slice(frag.indexOf("uniform buf"), frag.indexOf("} u;")).matchAll(/^\s+(?:vec[24]|float|mat4) (\w+);/gm)].map(m => m[1]).filter(k => !k.startsWith("qt_"))
-ok("uniforms found", uniforms.length > 20, uniforms.length)
-for (const k of uniforms) ok("the QML sets " + k, new RegExp("property vector[24]d " + k + ":").test(qml))
-ok("a compiled shader is there", qsb.length > 1000)
+for (const [shader, user, least] of [["frame-music-swell", "FrameSwellField", 20], ["panel-swell", "PanelSwell", 10]]) {
+    const frag = src("components/shaders/" + shader + ".frag"), qml = src("components/" + user + ".qml")
+    const uniforms = [...frag.slice(frag.indexOf("uniform buf"), frag.indexOf("} u;")).matchAll(/^\s+(?:vec[24]|float|mat4) (\w+);/gm)].map(m => m[1]).filter(k => !k.startsWith("qt_"))
+    ok(shader + ": uniforms found", uniforms.length > least, uniforms.length)
+    for (const k of uniforms) ok(user + " sets " + k, new RegExp("property vector[24]d " + k + ":").test(qml))
+    ok(shader + ": a compiled shader is there", readFileSync(root + "components/shaders/" + shader + ".frag.qsb").length > 1000)
+}
+
+// open panels swell with the frame
+const curved = FM.bayUniforms([{ x0: 0, x1: 100, depth: 20, slope: 10, curve: "concave" }], 1)[0]
+ok("S-curved shoulders are marked for the shader", curved[3] === -0.5 && curved[1] === 40, curved)
+ok("a shoulder rounds at most half its slope", FM.filletOf([{ depth: 30, slope: 40, radius: 99 }]) === 25 && FM.filletOf([]) === 0)
+for (const f of ["modules/island/BarPopoutStage.qml", "modules/BentoControlCenter.qml", "modules/HerdrDrawer.qml", "modules/island/IslandPopup.qml"])
+    ok(f + " swells with the frame", /Ui\.panelSwell\(/.test(src(f)) && /PopoutOutline \{[\s\S]{0,400}swell: /.test(src(f)))
+ok("a panel at rest is drawn without the extra layer", /layer\.enabled: swelling/.test(src("components/PopoutOutline.qml")) && /presence > 0\.002/.test(src("components/PopoutOutline.qml")))
 
 const layer = src("modules/FrameMusicLayer.qml")
 ok("it listens only while something plays", /listening: wantAudio && \(AudioService\.playbackStreamRunning \|\| MprisService\.playing\)/.test(layer))

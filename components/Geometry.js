@@ -385,6 +385,8 @@ function cutoutBays(x0, y0, x1, y1, opts) {
     if (dT + dB > ih - 20) { const f = (ih - 20) / (dT + dB); for (const b of top.concat(bot)) b.depth *= f }
     const dL = leftB.reduce((m, b) => Math.max(m, b.depth), 0), dR = rightB.reduce((m, b) => Math.max(m, b.depth), 0)
     if (dL + dR > iw - 20) { const f = (iw - 20) / (dL + dR); for (const b of leftB.concat(rightB)) b.depth *= f }
+    const sh = Math.max(0, opts.shoulder || 0)
+    for (const b of top.concat(bot, leftB, rightB)) b.radius = b.curve === "concave" && b.slope >= 2 ? 0 : b.radius > 0 ? b.radius : sh
     return { corner: c, top: top, bot: bot, left: leftB, right: rightB }
 }
 
@@ -393,7 +395,7 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     const bays = cutoutBays(x0, y0, x1, y1, opts)
     if (!bays) return []
     const c = bays.corner, top = bays.top, bot = bays.bot, leftB = bays.left, rightB = bays.right
-    const sh = Math.max(0, (opts && opts.shoulder) || 0), br = b => b.radius > 0 ? b.radius : sh, ch = c.chamfer, r = c.radius
+    const br = b => b.radius, ch = c.chamfer, r = c.radius
     const pts = ch > 0 ? [{ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 }] : [{ x: x0, y: y0, r: r }]
     for (const b of top) pts.push(..._cutoutBay("top", b, y0, br(b)))
     if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 })

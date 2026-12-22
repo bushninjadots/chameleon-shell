@@ -49,7 +49,9 @@ PopupWindow {
     readonly property var st: !pop.morph ? ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
         : pop.roundContinuous ? ({ s: 14, sh: "round", br: Math.min(18, Math.max(4, Math.round(pop.host.radius || 8) + 4)), bst: "round", hr: 0 })
         : Geom.style(pop.host.kind === "frameless" ? "pill" : pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer)
-    readonly property real margin: pop.morph ? pop.st.s + pop.line.bleed : 0
+    readonly property real baseMargin: pop.morph ? pop.st.s + pop.line.bleed : 0
+    readonly property real swellSide: pop.morph ? Math.max(0, Math.min(Ui.swellRoom, pop.dx1 - pop.baseMargin, pop.bar.width - pop.dx1 - pop.panelW - pop.baseMargin)) : 0   // free window for the outline to swell with the screen frame
+    readonly property real margin: pop.baseMargin + pop.swellSide; readonly property var swell: pop.morph ? Ui.panelSwell(pop.bar, (pop.bar.screenOriginX || 0) + pop.x0, pop.swellSide, Ui.swellRoom, pop.openT) : null
     readonly property real topPad: pop.morph ? pop.st.s + pop.st.hr + 3 : 0
     readonly property real edgeMin: pop.morph && (pop.host.kind === "ruler" || pop.host.kind === "bezel" || pop.hostX1 <= 0) ? 0 : (pop.host ? pop.host.inset : 12)
     readonly property real dx1: {   // centred on the module (or bar center in notch mode), kept on screen
@@ -59,8 +61,8 @@ PopupWindow {
             : Math.max(pop.edgeMin, Math.min(pop.host.mid - pop.panelW / 2, pop.bar.width - pop.edgeMin - pop.panelW))
         if (Math.abs(a - pop.hostX1) < 24) a = pop.hostX1
         else if (Math.abs(a + pop.panelW - pop.hostX2) < 24) a = pop.hostX2 - pop.panelW
-        const left = Math.max(pop.margin, pop.edgeMin)
-        return Math.round(Math.max(left, Math.min(pop.bar.width - pop.margin - pop.panelW, a)))
+        const left = Math.max(pop.baseMargin, pop.edgeMin)
+        return Math.round(Math.max(left, Math.min(pop.bar.width - pop.baseMargin - pop.panelW, a)))
     }
     readonly property real x0: pop.dx1 - pop.margin; readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
     readonly property var outline: pop.morph ? Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad - pop.strokeHalf, d: slab.height + pop.strokeHalf, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
@@ -113,7 +115,7 @@ PopupWindow {
     onChanged: panelGlint.trigger()
 
     implicitWidth: pop.morph ? pop.panelW + pop.margin * 2 : pop.panelW
-    implicitHeight: pop.morph ? pop.topPad + slab.height + pop.line.bleed : slab.height + pop.gap
+    implicitHeight: pop.morph ? pop.topPad + slab.height + pop.line.bleed + Ui.swellRoom : slab.height + pop.gap
     color: "transparent"
     visible: !pop.parked
     grabFocus: pop.keyboardOpened
@@ -269,7 +271,7 @@ PopupWindow {
                     visible: pop.morph
                     y: -finishClip.y; width: pop.implicitWidth; height: pop.implicitHeight
                     opacity: pop.revealAlpha
-                    line: pop.line; fillSpec: pop.windowFillSpec
+                    line: pop.line; fillSpec: pop.windowFillSpec; swell: pop.swell
                     fillPath: pop.outline ? pop.outline.fill : ""
                     strokePath: pop.outline ? pop.outline.stroke : ""
                     innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
@@ -331,7 +333,7 @@ PopupWindow {
                     active: rimOn
                     y: -rimClip.y; width: pop.implicitWidth; height: pop.implicitHeight
                     opacity: pop.revealAlpha
-                    path: pop.outline ? pop.outline.stroke : ""
+                    path: pop.outline ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.panelW, slab.height + pop.strokeHalf)
                     rimWidth: Math.max(1.25, pop.line.width)
                     windowOrigin: pop.prismOrigin; glint: pop.glintValue; phase: pop.openT < 1 || pop.slideT < 1 ? 1 : 0
                     transform: [

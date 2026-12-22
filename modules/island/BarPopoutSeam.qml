@@ -92,7 +92,7 @@ Item {
     FrameLinkReporter {
         bar: seam.p.bar; part: "popout"
         value: seam.p.bar && seam.p.bar.bezelMerged && seam.p.reveal > 0 && seam.panel.width > 0
-            ? { x0: seam.panel.x - seam.p.flare, x1: seam.panel.x + seam.panel.width + seam.p.flare, amount: seam.p.reveal } : null
+            ? { x0: seam.panel.x - seam.p.flare, x1: seam.panel.x + seam.panel.width + seam.p.flare, reach: seam.panel.height, amount: seam.p.reveal } : null
     }
 
     Item {
@@ -114,6 +114,7 @@ Item {
         PopoutOutline {   // the same finish repainted over the bar at the join (glow + bevel stay continuous)
             anchors.fill: parent
             line: seam.p.line; fillSpec: seam.p.seamSpec; solidFill: seam.p.seamSpec.start
+            swell: seam.p.swell; swellNear: seam.p.edgeLine
             fillPath: seam.cutOpen ? "" : seam.p.outlineSvg.fill
             strokePath: seam.bw > 0 ? seam.p.outlineSvg.stroke : ""
             innerX1: seam.panel.x; innerX2: seam.panel.x + seam.panel.width

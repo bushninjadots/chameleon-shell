@@ -8,7 +8,7 @@ import qs.components
 // FrameMusicLayer — the screen frame moving with music, one per monitor, click-through.
 // With a screen frame on, this draws the frame's own fill and line (BezelContour + BezelPaint: corners, bar tabs, notches, every
 // finish) at an edge the sound pushes inward, and ScreenBezelLayer leaves its line out meanwhile (Ui.frameSwell). One frame, one
-// line. A bar in the frame moves with it; a floating bar is wrapped while it plays; an open panel's mouth stays still.
+// line. A bar in the frame moves with it; a floating bar is wrapped while it plays; an open panel grows out of it (PanelSwell).
 // Without a frame, or with respectBars off, the edge appears and leaves with the sound.
 // Listens (AudioService.spectrumUsers) only while something plays and reads ShellState.geometry.frameMusic.
 PanelWindow {
@@ -38,8 +38,8 @@ PanelWindow {
     // a bar off the frame, measured from the opening's edge (rim = how far the frame already reaches)
     function barBay(links, rim) { return respectBars && links.bar && links.bar.depth > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: links.bar.depth - rim }) : null }
     function heldSpan(links) {
-        const on = [links.popout, links.bento].filter(Boolean)
-        return on.length ? { x: [Math.min(...on.map(l => l.x0)) - opening[0], Math.max(...on.map(l => l.x1)) - opening[0]], amount: Math.max(...on.map(l => l.amount)) } : { x: [0, 0], amount: 0 }
+        const on = [links.popout, links.bento, links.popup].filter(Boolean)
+        return on.length ? { x: [Math.min(...on.map(l => l.x0)) - opening[0], Math.max(...on.map(l => l.x1)) - opening[0]], amount: Math.max(...on.map(l => l.amount)), reach: Math.max(...on.map(l => l.reach * l.amount)) } : { x: [0, 0], amount: 0, reach: 0 }
     }
     readonly property var heldTop: heldSpan(topLinks)
     readonly property var heldBottom: heldSpan(bottomLinks)
@@ -58,9 +58,10 @@ PanelWindow {
     }
     onWantAudioChanged: _syncWatch()
     onListeningChanged: _syncAudio()
-    Component.onCompleted: { _syncWatch(); _syncAudio() }
+    Component.onCompleted: { _syncWatch(); _syncAudio(); Ui.setFrameSwellItem(outputName, swell) }
     Component.onDestruction: {
         Ui.setFrameSwell(win.outputName, false)
+        Ui.setFrameSwellItem(win.outputName, null)
         if (win._counted) { win._counted = false; AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1) }
         if (win._watching) { win._watching = false; AudioService.playbackStateUsers-- }
     }
@@ -97,8 +98,8 @@ PanelWindow {
         rightBays: win.bays ? win.local(win.bays.right, contour.y0) : []
         barTop: win.barBay(win.topLinks, win.opening[1])
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
-        holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount
-        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount
+        holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach
+        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; mouthDepth: Ui.swellMouth
         lineColor: win.framed ? paint.rimColor : Theme.windowLine
         lineWidth: win.framed ? paint.finish.borderWidth : ShellState.windowLineWidth
         lineGlow: win.framed && paint.finish.border === "glow"

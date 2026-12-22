@@ -28,7 +28,9 @@ PopupWindow {
     readonly property bool morph: !host.bottom && !lateral
     readonly property real gap: morph ? 0 : 6
     readonly property var st: morph ? Geom.style(host.kind === "frameless" ? "pill" : host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
-    readonly property real margin: morph ? st.s + line.bleed : 0
+    readonly property real swellSide: morph ? Math.max(0, Math.min(Ui.swellRoom, dx1 - st.s - line.bleed, host.winW - dx1 - panelW - st.s - line.bleed)) : 0   // free window for the outline to swell with the screen frame
+    readonly property var swell: morph ? Ui.panelSwell(bar, (bar.screenOriginX || 0) + dx1 - margin, swellSide, Ui.swellRoom, 1) : null
+    readonly property real margin: morph ? st.s + line.bleed + swellSide : 0
     readonly property real topPad: morph ? st.s + st.hr + 3 : 0
     readonly property real maxBodyH: Math.max(160, (bar.screen ? bar.screen.height : 900) * 0.72 - 60)
     readonly property real dx1: {
@@ -73,7 +75,7 @@ PopupWindow {
     property bool keyboardOpened: false
 
     implicitWidth: panelW + margin * 2
-    implicitHeight: morph ? topPad + box.height + line.bleed : box.height + gap
+    implicitHeight: morph ? topPad + box.height + line.bleed + Ui.swellRoom : box.height + gap
     color: "transparent"
     visible: true
     grabFocus: pop.keyboardOpened
@@ -92,10 +94,11 @@ PopupWindow {
         onCleared: pop.close()
     }
 
+    FrameLinkReporter { bar: pop.bar; part: "popup"; value: pop.morph && pop.bar.bezelMerged ? { x0: pop.dx1 - pop.st.s, x1: pop.dx1 + pop.panelW + pop.st.s, reach: box.height, amount: 1 } : null }
     PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
         visible: pop.morph
         width: pop.implicitWidth; height: pop.implicitHeight
-        line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.outlineFill
+        line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.outlineFill; swell: pop.swell
         fillPath: pop.outline ? pop.outline.fill : ""
         strokePath: pop.outline ? pop.outline.stroke : ""
         innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
@@ -109,6 +112,7 @@ PopupWindow {
         active: rimOn
         width: pop.implicitWidth; height: pop.implicitHeight
         path: pop.outline ? pop.outline.stroke : ""
+        swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.panelW, box.height + pop.strokeHalf)
         rimWidth: Math.max(1.25, pop.line.width)
         windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.anchor.rect.x,
                                (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.anchor.rect.y)
