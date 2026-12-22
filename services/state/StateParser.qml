@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "StateValidator.js" as V
 import "StateRepair.js" as R
 
@@ -7,9 +8,13 @@ import "StateRepair.js" as R
 // shell cannot use falls back to its default without touching the rest of the file. A changed or unreadable file is
 // backed up first; only an unreadable one (broken JSON, unknown version, too large) is ignored as a whole.
 QtObject {
+    // written from the text already read, and waited for: the cleaned file may replace the original right after
+    property Component backupFile: Component { FileView { blockWrites: true; atomicWrites: true; printErrors: true } }
     function backup(fv) {
         const path = fv.path + ".bad." + Math.floor(Date.now() / 1000)
-        Quickshell.execDetached(["cp", "-f", fv.path, path])
+        const file = backupFile.createObject(null, { path: path })
+        file.setText(fv.text())
+        file.destroy()
         return path
     }
     function alert(title, body) { Quickshell.execDetached(["notify-send", "-a", "Chameleon", "-u", "critical", title, body]) }
