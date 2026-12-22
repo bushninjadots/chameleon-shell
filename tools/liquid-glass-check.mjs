@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { isNoDesktopWarning, skip } from "./check-env.mjs"
 
 const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
 let pass = 0
@@ -16,7 +17,8 @@ function ok(name, cond, detail) {
 
 // 1. QSB binary verification
 const qsb = spawnSync(join(worktreeRoot, "tools/build-shaders.sh"), ["--check"], { encoding: "utf8" })
-ok("tools/build-shaders.sh --check passes for all 4 shaders", qsb.status === 0, qsb.stdout + qsb.stderr)
+const noQsb = qsb.status === 3   // build-shaders.sh: qsb is not installed
+if (!noQsb) ok("tools/build-shaders.sh --check: every committed .qsb matches its source", qsb.status === 0, qsb.stdout + qsb.stderr)
 
 // 2. Ceilings & policy checks
 const acLines = readFileSync(join(worktreeRoot, "components/AdaptiveContainer.qml"), "utf8").split(/\r?\n/).length - 1
@@ -164,6 +166,7 @@ ShellRoot {
     })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
     const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
+        && !isNoDesktopWarning(l)
         && !/This plugin does not support setting window masks/.test(l)
         && !/Unable to find hyprland socket/.test(l))
     ok("offscreen quickshell runtime exited 0 and printed VZD_OFFSCREEN_PASS", res.status === 0 && out.includes("VZD_OFFSCREEN_PASS"), out)
@@ -173,3 +176,4 @@ ShellRoot {
 }
 
 console.log(`liquid-glass-check: ${pass}/${pass} checks passed`)
+if (noQsb) skip("shader freshness: needs qsb (qt6-shadertools), which is not installed; the other cases passed")

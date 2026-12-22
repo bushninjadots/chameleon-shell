@@ -14,9 +14,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { SKIPPED } from "./check-env.mjs"
+import { sameShader } from "./qsb-same.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-let failed = 0
+let failed = 0, skipped = 0
+const skipPart = reason => { skipped++; console.log("SKIP " + reason) }
 const ok = (name, cond, info) => { if (cond) console.log("PASS " + name); else { failed++; console.log("FAIL " + name, info === undefined ? "" : JSON.stringify(info, null, 1)) } }
 
 // 1. catalog
@@ -75,16 +78,16 @@ if (existsSync(qsb)) {
             // koi-pond.frag lives beside the pond and needs GLSL 150+ (unsigned integers in its hash)
             const f = join(root, s === "koi" ? "modules/wallpaper/koi/koi-pond.frag" : "components/shaders/" + name + ".frag"), out = join(tmp, s + ".qsb")
             const r = spawnSync(qsb, ["--glsl", s === "koi" ? "300 es,150,330" : "100 es,120,150", "--hlsl", "50", "--msl", "12", "-o", out, f], { encoding: "utf8" })
-            ok(name + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && Buffer.compare(readFileSync(out), readFileSync(f + ".qsb")) === 0, r.stdout + r.stderr)
+            ok(name + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && sameShader(out, f + ".qsb"), r.stdout + r.stderr)
         }
         // the ASCII wallpaper's two passes (GLSL 150+ like koi: an unsigned-integer hash)
         for (const name of ["ascii-field", "ascii-glyph"]) {
             const f = join(root, "modules/wallpaper/ascii/" + name + ".frag"), out = join(tmp, name + ".qsb")
             const r = spawnSync(qsb, ["--glsl", "300 es,150,330", "--hlsl", "50", "--msl", "12", "-o", out, f], { encoding: "utf8" })
-            ok(name + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && Buffer.compare(readFileSync(out), readFileSync(f + ".qsb")) === 0, r.stdout + r.stderr)
+            ok(name + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && sameShader(out, f + ".qsb"), r.stdout + r.stderr)
         }
     } finally { rmSync(tmp, { recursive: true, force: true }) }
-} else console.log("SKIP qsb freshness (qt6-shadertools missing)")
+} else skipPart("shader freshness: needs qsb (qt6-shadertools), not found at " + qsb)
 {
     const fs = readFileSync(join(root, "modules/wallpaper/ascii/ascii-field.frag"), "utf8")
     const cases = [...fs.matchAll(/case (\d+): o = look/g)].map(m => Number(m[1]))
@@ -296,10 +299,12 @@ ShellRoot {
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
     const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|shader|ShaderEffect)|ERROR|WARN scene:|WARN qml:/i.test(l))
-    ok("offscreen: Faultline mounts, compiles, stays static at rest, wakes for lens + ripple and settles; Silk drifts in its colours; Koi swims, takes a paw and food, draws one still frame when not live; ASCII compiles, runs, takes a ripple and holds a still frame; zero warnings", out.includes("CHECK_OK pen-wall") && !out.includes("CHECK_FAIL") && bad.length === 0,
+    // Without a GPU driver Qt cannot create the renderer these shaders need, so nothing below would be a finding about them.
+    if (/Failed to create RHI \(backend/.test(out) && !out.includes("CHECK_OK pen-wall")) skipPart("live shaders (Faultline, Silk, Koi, ASCII): needs a GPU, Qt could not create an OpenGL context")
+    else ok("offscreen: Faultline mounts, compiles, stays static at rest, wakes for lens + ripple and settles; Silk drifts in its colours; Koi swims, takes a paw and food, draws one still frame when not live; ASCII compiles, runs, takes a ripple and holds a still frame; zero warnings", out.includes("CHECK_OK pen-wall") && !out.includes("CHECK_FAIL") && bad.length === 0,
        { status: res.status, bad, tail: out.split("\n").slice(-20) })
     if (process.env.PEN_WALL_VERBOSE) console.log(out.split("\n").filter(l => /WARN|ERROR|CHECK/.test(l)).join("\n"))
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
-process.exit(failed ? 1 : 0)
+process.exit(failed ? 1 : skipped ? SKIPPED : 0)

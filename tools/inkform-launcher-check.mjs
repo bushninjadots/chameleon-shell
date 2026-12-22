@@ -141,6 +141,10 @@ try {
         symlinkSync(join(root, sub), join(shellDir, sub))
     }
 
+    // a real image file, so the row icon loads on a machine without Firefox
+    const appIcon = join(dir, "firefox.svg")
+    writeFileSync(appIcon, '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><circle cx="24" cy="24" r="20"/></svg>')
+
     const sIdle = shotDir ? join(shotDir, "inkform-idle.png") : ""
     const sFiles = shotDir ? join(shotDir, "inkform-files.png") : ""
     const sTrans = shotDir ? join(shotDir, "inkform-trans.png") : ""
@@ -170,7 +174,7 @@ ShellRoot {
             property bool clipMode: false
             readonly property string activeMode: Cmd.activeMode(query, clipMode)
             readonly property var apps: [
-                { id: "firefox", name: "Firefox", sub: "Web Browser", icon: "/usr/share/icons/hicolor/scalable/apps/firefox.svg", entry: {} },
+                { id: "firefox", name: "Firefox", sub: "Web Browser", icon: "${appIcon}", entry: {} },
                 { id: "firefox-nightly", name: "Firefox Nightly", sub: "Beta Browser", icon: "", entry: {} },
                 { id: "firewall", name: "Firewall Settings", sub: "Network Security", icon: "", entry: {} },
                 { id: "terminal", name: "Terminal", sub: "Shell Console", icon: "utilities-terminal", entry: {} },
