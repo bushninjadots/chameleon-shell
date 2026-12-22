@@ -25,6 +25,8 @@ cmd_run() {
         if ( cd "$repo" && timeout 300 node "tools/$name" ) > "$logs/${name%.mjs}.log" 2>&1
         then printf '%s\tPASS\n' "$name" >> "$out"
         else printf '%s\tFAIL\n' "$name" >> "$out"
+            # the artifact is not always reachable; the job log always is
+            printf '::group::%s failed\n' "$name"; tail -n 60 "$logs/${name%.mjs}.log" | cut -c1-4000; printf '::endgroup::\n'
         fi
     done
 }
