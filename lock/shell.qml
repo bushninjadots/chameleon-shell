@@ -142,7 +142,7 @@ ShellRoot {
     }
     Timer { running: root.preview; interval: root.previewSecs * 1000; onTriggered: Qt.quit() }
     component Mono: Text {
-        font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
+        textFormat: Text.PlainText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
         font.letterSpacing: 0.8; color: root.cText
     }
     component Face: Item {

@@ -230,6 +230,7 @@ Item {
                             color: root.isFrameless ? "transparent" : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
                             Text {
                                 id: appTxt; anchors.centerIn: parent
+                                textFormat: Text.PlainText
                                 text: String(modelData.name || "app").toUpperCase() + " " + SystemActivityService.formatMinutes(modelData.minutes)
                                 color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                             }
@@ -250,7 +251,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
-                text: (SystemActivityService.todayCommits > 0 ? (SystemActivityService.todayCommits + " GIT · ") : "")
+                textFormat: Text.PlainText; text: (SystemActivityService.todayCommits > 0 ? (SystemActivityService.todayCommits + " GIT · ") : "")
                     + "STREAK " + (root.style === "coding" ? SystemActivityService.codingStreak : SystemActivityService.streak) + "D"
                 color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                 elide: Text.ElideRight

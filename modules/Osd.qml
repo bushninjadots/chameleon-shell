@@ -127,6 +127,7 @@ PanelWindow {
                 }
                 Text {
                     visible: win.message !== ""
+                    textFormat: Text.PlainText
                     text: win.message
                     anchors.verticalCenter: parent.verticalCenter
                     color: (win.kind === "MIC" && !win.messageOn) ? Theme.warning : (win.messageOn ? Theme.nominal : Theme.textSecondary)

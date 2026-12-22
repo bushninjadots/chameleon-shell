@@ -96,6 +96,7 @@ Item {
             Text {
                 id: backLbl
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: "← COLLECTIONS · " + (root.activeGroup ? root.activeGroup.title.toUpperCase() + " (" + root.activeGroup.count + ")" : "")
                 color: Theme.text
                 font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.DemiBold }

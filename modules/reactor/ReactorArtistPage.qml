@@ -53,6 +53,7 @@ Flickable {
         font.letterSpacing: 0.6
     }
     component Link: Text {
+        textFormat: Text.PlainText
         id: lk
         signal go()
         color: lkArea.containsMouse || lk.activeFocus ? page.host.accent2 : page.host.accent
@@ -182,6 +183,7 @@ Flickable {
         Text {
             Layout.fillWidth: true
             visible: text.length > 0
+            textFormat: Text.PlainText
             text: page.found ? page.info.bio : ""
             wrapMode: Text.WordWrap
             lineHeight: 1.35

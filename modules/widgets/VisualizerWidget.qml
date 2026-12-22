@@ -124,6 +124,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: root.trackLabel.toUpperCase()
                 color: root.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium

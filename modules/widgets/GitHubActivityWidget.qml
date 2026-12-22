@@ -66,6 +66,7 @@ Item {
                 color: GitActivityService.ghError && !GitActivityService.ghOk ? root.widgetInk.warning : (GitActivityService.ghBusy ? root.accentSecondary : root.accentPrimary)
             }
             Text {
+                textFormat: Text.PlainText
                 text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
                 color: ghUserMa.containsMouse ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold

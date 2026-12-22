@@ -33,6 +33,7 @@ Item {
         visible: av.tracks.length === 0
         anchors { top: hdr.bottom; topMargin: 40; left: parent.left; right: parent.right }
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
         text: !av.host.mpdReady ? qsTr("Albums come from MPD's library.") : !av.albumName ? qsTr("This track has no album tag.") : qsTr("Looking up %1…").arg(av.albumName)
         color: Theme.textSecondary
         font { family: Theme.font; pixelSize: av.host.tRow }
@@ -79,6 +80,7 @@ Item {
                     Text { Layout.fillWidth: true; text: av.artistName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: av.host.tRow } }
                     Text {
                         Layout.topMargin: 6
+                        textFormat: Text.PlainText
                         text: [qsTr("%1 tracks").arg(av.tracks.length), IM.fmtLong(av.total)].concat(av.tracks[0] && av.tracks[0].date ? [String(av.tracks[0].date).slice(0, 4)] : []).join("  ·  ")
                         color: Theme.textSecondary
                         font { family: Theme.fontMono; pixelSize: av.host.tMeta; features: { "tnum": 1 } }

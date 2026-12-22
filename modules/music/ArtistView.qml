@@ -75,11 +75,12 @@ Item {
                     Text { Layout.fillWidth: true; text: av.found ? av.info.name : ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: !av.found ? "" : [av.info.type, av.info.country, av.info.begin ? av.info.begin.slice(0, 4) + "–" + (av.info.end ? av.info.end.slice(0, 4) : "") : ""].filter(x => x).join("  ·  ")
                         color: Theme.textSecondary; elide: Text.ElideRight
                         font { family: Theme.font; pixelSize: av.host.tMeta }
                     }
-                    Text { Layout.fillWidth: true; visible: text !== ""; text: av.found ? av.info.tags.join(", ") : ""; color: Theme.textSecondary; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
+                    Text { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: av.found ? av.info.tags.join(", ") : ""; color: Theme.textSecondary; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
                     Row {
                         Layout.topMargin: 8
                         spacing: 22

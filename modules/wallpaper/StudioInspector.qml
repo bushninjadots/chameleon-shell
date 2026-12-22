@@ -116,6 +116,7 @@ Flickable {
                         Layout.fillWidth: true; spacing: 3
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideMiddle
+                            textFormat: Text.PlainText
                             text: WallpaperStudioService.selectedEntry ? WallpaperStudioService.selectedEntry.name : "Select or drop an image"
                             color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                         }

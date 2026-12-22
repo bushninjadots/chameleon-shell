@@ -115,6 +115,7 @@ Item {
                     Text {
                         id: brLbl; anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
+                        textFormat: Text.PlainText
                         text: root.repo ? ("⌥ " + root.repo.branch) : ""
                         color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                     }
@@ -165,10 +166,12 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: String(modelData.subject || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: String(modelData.age || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
@@ -206,6 +209,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideMiddle
+                            textFormat: Text.PlainText
                             text: String(rRow.modelData.branch || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }

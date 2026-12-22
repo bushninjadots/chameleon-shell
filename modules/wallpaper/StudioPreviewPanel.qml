@@ -113,6 +113,7 @@ ColumnLayout {
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
                 Text {
                     anchors.centerIn: parent
+                    textFormat: Text.PlainText
                     text: root.targetWidth + " × " + root.targetHeight + "  ·  " + root.outputTarget
                     color: Theme.textSecondary
                     font.family: Theme.font
@@ -158,6 +159,7 @@ ColumnLayout {
     Text {
         Layout.fillWidth: true
         elide: Text.ElideMiddle
+        textFormat: Text.PlainText
         text: root.previewPath ? root.previewPath.split("/").pop() : ""
         color: Theme.text
         font.family: Theme.font

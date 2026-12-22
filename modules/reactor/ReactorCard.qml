@@ -131,6 +131,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.sub
                 color: card.current ? Theme.signal : Theme.textSecondary
                 font.family: Theme.fontMono

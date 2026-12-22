@@ -88,6 +88,19 @@ ok("presetSpecs extend/mirror/internal/external produce valid specs",
     && DP.presetSpecs(mons, "external")[0] === "eDP-1,disable")
 ok("presetSpecs rejects mirror/external cleanly when single internal display",
     DP.presetSpecs([mons[0]], "mirror").length === 0 && DP.presetSpecs([mons[0]], "external").length === 0)
+{   // hl.monitor() keeps an output's earlier fields, so leaving a mirror has to say mirror = ""
+    const bin = mkdtempSync(join(tmpdir(), "display-ctl-"))
+    try {
+        writeFileSync(join(bin, "hyprctl"), "#!/bin/sh\nprintf %s \"$2\" > \"$OUT\"\n", { mode: 0o755 })
+        const apply = specs => {
+            const r = spawnSync("bash", [join(root, "tools/display-ctl.sh"), "apply", ...specs], { env: { ...process.env, PATH: bin + ":" + process.env.PATH, OUT: join(bin, "lua") } })
+            return r.status === 0 ? readFileSync(join(bin, "lua"), "utf8") : r.status
+        }
+        ok("display-ctl names the mirror on every output, also to end one",
+            /"HDMI-A-1".*mirror = "eDP-1"/.test(apply(DP.presetSpecs(mons, "mirror"))) && apply(DP.presetSpecs(mons, "extend")).split('mirror = ""').length === 3)
+        ok("display-ctl refuses a spec it does not know", apply(['DP-1") os.exit() --,preferred,auto,1']) === 2)
+    } finally { rmSync(bin, { recursive: true, force: true }) }
+}
 
 // ── 4. Offscreen QML compile & instantiation smoke ──────────────────────────────────────────────────
 const dir = mkdtempSync(join(tmpdir(), "essentials-w2-"))

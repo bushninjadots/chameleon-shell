@@ -54,6 +54,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // HORIZON"
                 color: face.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium

@@ -75,6 +75,7 @@ Item {
         MouseArea { id: btnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.activated() }
     }
     component Mono: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd

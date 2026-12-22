@@ -121,7 +121,7 @@ PanelWindow {
                     Layout.fillWidth: true; height: 28; radius: 6
                     color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
                     border.width: 1; border.color: Theme.warning
-                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                 }
 
                 Repeater {
@@ -140,8 +140,8 @@ PanelWindow {
                                 Rectangle { width: 8; height: 8; radius: 4; color: monCard.modelData.disabled ? Theme.muted : (monCard.modelData.focused ? Theme.signal : Theme.nominal) }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                    Text { textFormat: Text.PlainText; text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                                 }
                                 ChipBtn {
                                     label: monCard.modelData.disabled ? qsTr("OFF") : qsTr("ON")

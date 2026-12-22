@@ -23,7 +23,7 @@ Item {
         const r = (Ui.barRects || {})[ov.outputName + ":" + t.barId]
         const slots = ((r && r.slots && r.slots[t.section]) || []).filter(s => s.key !== Ui.drag.key)
         if (!slots.length) return ""
-        const i = PDrag.computeInsertIndex(slots, Ui.drag.key, Ui.drag.x)
+        const i = PDrag.computeInsertIndex(slots, Ui.drag.key, Catalog.isVerticalBar(t.barId) ? Ui.drag.y : Ui.drag.x)
         return i < slots.length ? qsTr("before %1").arg(ov.editor.labelOf(slots[i].key)) : qsTr("after %1").arg(ov.editor.labelOf(slots[i - 1].key))
     }
 

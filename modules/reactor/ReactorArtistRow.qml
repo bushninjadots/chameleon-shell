@@ -42,6 +42,7 @@ RowLayout {
     onNameChanged: ar.load()
 
     component Small: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd

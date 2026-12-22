@@ -18,9 +18,10 @@ PanelWindow {
     visible: Ui.editMode
     screen: win.editor.screenNow
     anchors.bottom: true
-    margins.bottom: ShellState.bottomBarReservedHeight + 16
+    margins.bottom: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelCutBottom) + 16
     implicitWidth: 660
     implicitHeight: dock.implicitHeight + 24
+    exclusionMode: ExclusionMode.Ignore   // from the display's own edges: the bars' reserved strips would move it off dockRectOn()
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-edit"

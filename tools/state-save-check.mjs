@@ -66,7 +66,8 @@ ShellRoot {
     const pending = k => out.match(new RegExp("STEP " + k + " pending=(\\w+)"))?.[1]
     check("saving an unchanged file finishes", pending("same") === "false", pending("same") ?? out.slice(-800))
     check("the next edit finishes", pending("edit") === "false", pending("edit"))
-    check("a failed write stays pending", pending("failed") === "true", pending("failed"))
+    if (process.getuid?.() !== 0) check("a failed write stays pending", pending("failed") === "true", pending("failed"))
+    else console.log("skip a failed write stays pending (root ignores the folder's read-only mode)")
     check("the retry finishes once the folder is writable", pending("retried") === "false", pending("retried"))
     check("edits after a failure reach the disk", pending("after") === "false" && theme() === 3, { pending: pending("after"), disk: theme() })
 } finally {

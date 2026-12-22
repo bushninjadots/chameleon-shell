@@ -17,9 +17,8 @@ case "$cmd" in
       if [[ $spec =~ ^($name),disable$ ]]; then
         lua+="hl.monitor({ output = \"${BASH_REMATCH[1]}\", disabled = true }) "
       elif [[ $spec =~ ^($name),(preferred|[0-9]+x[0-9]+@[0-9.]+),(auto|-?[0-9]+x-?[0-9]+),([0-9.]+)(,mirror,($name))?$ ]]; then
-        lua+="hl.monitor({ output = \"${BASH_REMATCH[1]}\", mode = \"${BASH_REMATCH[2]}\", position = \"${BASH_REMATCH[3]}\", scale = ${BASH_REMATCH[4]}, disabled = false"
-        [ -z "${BASH_REMATCH[6]}" ] || lua+=", mirror = \"${BASH_REMATCH[6]}\""
-        lua+=" }) "
+        # hl.monitor() starts from the output's existing rule, so mirror is always named: "" ends an earlier mirror
+        lua+="hl.monitor({ output = \"${BASH_REMATCH[1]}\", mode = \"${BASH_REMATCH[2]}\", position = \"${BASH_REMATCH[3]}\", scale = ${BASH_REMATCH[4]}, disabled = false, mirror = \"${BASH_REMATCH[6]}\" }) "
       else
         echo "display-ctl: bad monitor spec: $spec" >&2
         exit 2

@@ -102,7 +102,7 @@ PanelWindow {
             border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
             Row {
                 id: menuRow; anchors.centerIn: parent; spacing: 8
-                Text { text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                Text { textFormat: Text.PlainText; text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                 MouseArea {
                     width: nl.implicitWidth + 10; height: 20; cursorShape: Qt.PointingHandCursor
                     Rectangle { anchors.fill: parent; radius: 4; color: Theme.surface }

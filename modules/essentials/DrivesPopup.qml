@@ -122,7 +122,7 @@ PanelWindow {
                     ColumnLayout {
                         id: errCol; anchors { fill: parent; margins: 7 } spacing: 4
                         HazardBar { Layout.fillWidth: true; height: 6; variant: "warning"; opacity: 0.7 }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     }
                 }
 
@@ -154,10 +154,11 @@ PanelWindow {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle { width: 8; height: 8; radius: 4; color: modelData.mounted ? Theme.nominal : Theme.muted }
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.label; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Bold } }
-                                Text { text: modelData.fstype + " · " + modelData.sizeText; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                                Text { textFormat: Text.PlainText; text: modelData.fstype + " · " + modelData.sizeText; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                             }
                             Text {
                                 Layout.fillWidth: true; elide: Text.ElideMiddle
+                                textFormat: Text.PlainText
                                 text: modelData.mounted ? modelData.mountPoint : (modelData.devPath + (modelData.model ? " · " + modelData.model : ""))
                                 color: modelData.mounted ? Theme.nominal : Theme.muted
                                 font { family: Theme.font; pixelSize: Theme.sizeXs }

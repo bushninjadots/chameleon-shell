@@ -74,7 +74,7 @@ PanelWindow {
 
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                Text { textFormat: Text.PlainText; text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     width: openLbl.implicitWidth + 16; height: 24; radius: 5
