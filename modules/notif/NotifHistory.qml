@@ -146,7 +146,7 @@ PanelWindow {
                 NotifLabel {
                     x: 46
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "DO NOT DISTURB // POPUPS SUPPRESSED"
+                    text: "DO NOT DISTURB // ONLY CRITICAL ALERTS POP UP"
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sizeXs
                 }

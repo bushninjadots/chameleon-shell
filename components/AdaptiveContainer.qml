@@ -48,7 +48,7 @@ Item {
 
     // ── surface ──
     // fill:   solid | glass | gradient | tinted | none
-    // border: hairline | double-bevel | stepped | accent | glow | dashed | none  (a legacy saved "brackets" draws as a plain line)
+    // border: hairline | double-bevel | stepped | accent | glow | dashed | none  (a saved "brackets" is migrated to hairline on load: StateRepair.retired)
     property bool useBezelFinish: false
     readonly property bool _bezelOn: useBezelFinish && ShellState.bezelMerged
     property string fillMode: _bezelOn ? ShellState.bezelFinish.fill : inh("fill", "solid")

@@ -10,7 +10,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Live parametric bar** (`islands`, `frameless`, `pill`, `notch`, `full`) with configurable corner radii, chamfer cuts, multi-notch tabs, and per-module style overrides.
 - **Bento control centre** (`BentoControlCenter`, Super+N): draggable card bay with home, Wi-Fi, Bluetooth, audio/sink, VPN, agenda, media (MPRIS transport, seek, lyrics), power and mic meters; keyboard-navigable, layout editable in place, with a 140ms open/close that reverses mid-flight.
 - **Live Customizer** (`SYS.CFG`) & **Live Bar Editor**: real-time theme/HSL shifts, geometry morphing, Hyprland gaps/rounding, and drag/module inspection with 10s safety auto-revert.
-- **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · brackets · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
+- **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · stepped · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
 - **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate on the focused window, optional hairline frames with corner ticks on every other window.
 - **No desktop HUD** (removed 2026-12-01): the desktop decals, the five HUD widget cards and the MAX-HUD edge rails are gone; panels keep their framed look.
 - **Drawers**: connections (Wi-Fi scan/connect, Bluetooth, VPN — click NET) and audio mixer (per-app streams, output device — click VOL; right-click mutes).

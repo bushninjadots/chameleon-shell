@@ -15,7 +15,7 @@ Singleton {
         auto: qsTr("Switch after the context stays stable for 0.9 seconds."),
         normal: qsTr("No matching activity. Using your saved settings."),
         gaming: qsTr("Reduce motion, suspend blur/shadows, and hide routine alerts."),
-        focus: qsTr("Hide routine notifications, track and workspace changes, and reduce background polling. Critical alerts still respect DND."),
+        focus: qsTr("Hide routine notifications, track and workspace changes, and reduce background polling. Critical alerts still show."),
         battery: qsTr("Reduce motion, suspend blur/shadows, throttle polling, and pause live pill lyrics."),
         coding: qsTr("Keep track changes out of the pill and elevate Herdr agent alerts."),
         music: qsTr("Show playback in the dynamic pill when music events are enabled."),

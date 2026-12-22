@@ -167,7 +167,7 @@ Item {
             const n = (NotificationService.notifications || [])[0]
             if (!n || n.id === tk._lastNotif) return
             tk._lastNotif = n.id
-            if (!n.toastActive || n.dismissed || NotificationService.dnd || Ui.notificationsOpen) return
+            if (!n.toastActive || n.dismissed || Ui.notificationsOpen) return
             tk.show("notifications", n.appName, n.summary || String(n.body || "").replace(/<[^>]*>/g, ""), n.urgency === "critical")
         }
     }
