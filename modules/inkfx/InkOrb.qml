@@ -17,6 +17,9 @@ Item {
     property bool listening: true
     property bool wheelPreview: false
     property bool interactive: true
+    property real press: 0                         // the owner's press spring (see ArrivalRing)
+    function splash() { ring.splash() }
+    property bool pressable: true                  // false: presses go to whatever sits under the ring
     property bool useExternalPointer: false
     property vector2d extMousePos: Qt.vector2d(-999, -999)
     property vector2d extMouseVel: Qt.vector2d(0, 0)
@@ -62,7 +65,10 @@ Item {
     }
 
     ArrivalRing {
+        id: ring
+        press: orb.press
         wheelPreview: orb.wheelPreview
+        pressable: orb.pressable
         coveredCenter: orb.coveredCenter
         haloFloor: orb.haloFloor
         fixedGlyph: orb.fixedGlyph

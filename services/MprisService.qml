@@ -11,8 +11,32 @@ Singleton {
     property string selectedPlayer: ""
     property string localArtHint: ""
     readonly property var players: Mpris.players.values
+    // which player the shell shows: the picked one, else the one that started last (it stays on it while that one is
+    // paused, so pausing music doesn't hand the controls to an idle browser tab), else any that plays, else the first
+    property string lastStarted: ""
+    readonly property var _last: players.find(player => player.dbusName === lastStarted) || null
     readonly property var activePlayer: players.find(player => player.dbusName === selectedPlayer)
-        || players.find(player => player.isPlaying) || players[0] || null
+        || (_last?.isPlaying ? _last : players.find(player => player.isPlaying)) || _last || players[0] || null
+    Instantiator {
+        model: Mpris.players
+        delegate: QtObject {
+            required property var modelData
+            readonly property bool on: modelData?.isPlaying ?? false
+            onOnChanged: if (on) media._started(modelData.dbusName)
+            Component.onCompleted: if (on && !media.lastStarted) media._started(modelData.dbusName)
+        }
+    }
+    // a hand-picked player that is not playing gives way when another one starts
+    function _started(name) {
+        lastStarted = name
+        const picked = players.find(player => player.dbusName === selectedPlayer)
+        if (picked && !picked.isPlaying && picked.dbusName !== name) selectedPlayer = ""
+    }
+    // show the next player in the list
+    function cyclePlayer() {
+        if (players.length < 2) return
+        select(players[(players.indexOf(activePlayer) + 1) % players.length])
+    }
     readonly property bool hasPlayer: activePlayer !== null
     readonly property bool playing: Boolean(activePlayer?.isPlaying)
     // An untagged file: mpd-mpris sends its filename as the title and "unknown artist", and keeps the previous song's
@@ -21,6 +45,13 @@ Singleton {
     readonly property bool untagged: /\.(flac|mp3|ogg|oga|opus|m4a|aac|wav|wma|ape|wv|alac|aiff?)$/i.test(_rawTitle)
     readonly property string title: untagged ? cleanFileTitle(_rawTitle) : (_rawTitle || (hasPlayer ? "Unknown track" : "Nothing playing"))
     readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
+    // the one artist to look up: the first entry of the player's list (names may hold a comma: "Tyler, The Creator"),
+    // without a "feat." tail
+    readonly property string primaryArtist: {
+        const list = activePlayer?.metadata?.["xesam:artist"]
+        const first = list && typeof list !== "string" && list.length ? String(list[0]) : artist
+        return artist ? first.split(/\s*;\s*|\s+(?:feat|ft)\.?\s+/i)[0].trim() : ""
+    }
     readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
     readonly property string _mprisArt: untagged ? "" : art(activePlayer?.trackArtUrl)
     // SYS.CFG › SYSTEM › PRIVACY › Activity privacy: off = nothing about what plays leaves the machine
@@ -42,6 +73,13 @@ Singleton {
     readonly property real length: activePlayer?.lengthSupported ? Math.max(0, activePlayer.length) : 0
     readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
     readonly property bool canSeek: Boolean(activePlayer?.canSeek && activePlayer?.positionSupported)
+    readonly property bool canNext: Boolean(activePlayer?.canGoNext)
+    readonly property bool canPrevious: Boolean(activePlayer?.canGoPrevious)
+    readonly property bool canToggle: Boolean(activePlayer?.canTogglePlaying)
+    readonly property bool canShuffle: Boolean(activePlayer?.canControl && activePlayer?.shuffleSupported)
+    readonly property bool canLoop: Boolean(activePlayer?.canControl && activePlayer?.loopSupported)
+    readonly property bool live: hasPlayer && !(length > 0)   // a stream: no length, so no time left
+    readonly property bool ownArt: _mprisArt !== ""           // the player itself sent a cover
     readonly property bool shuffle: Boolean(activePlayer?.shuffle)
     readonly property int loopStatus: activePlayer?.loopState ?? MprisLoopState.None
 

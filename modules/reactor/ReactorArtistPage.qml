@@ -14,7 +14,7 @@ Flickable {
     id: page
     required property var host
     property bool active: false
-    readonly property string name: (MprisService.artist || "").split(/\s*[,;&]\s*|\s+feat\.?\s+/i)[0]
+    readonly property string name: MprisService.primaryArtist
     readonly property var info: ArtistService.get(page.name)
     readonly property bool found: !!page.info && !page.info.none
     property var local: null

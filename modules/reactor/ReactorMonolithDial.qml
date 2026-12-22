@@ -21,10 +21,6 @@ Item {
     y: dial.host.cy - dial.s + dial.host.leanY
     scale: dial.host.rr / dial.r0
     Accessible.ignored: true
-    // the C-ring parts toward the pointer and eases back (an animation, not another frame loop)
-    property real _hoverStr: dial.host.dialHover ? 1.0 : 0.0
-    Behavior on _hoverStr { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
-
     component Ring: Rectangle {
         property real r: 0
         x: dial.s - r
@@ -39,26 +35,31 @@ Item {
     // smoked backing halo
     Ring {
         r: dial.r0 * 0.96
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.74)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.74 + 0.22 * Math.min(1, dial.host.e))   // denser over the open bar, whose inner end tucks under it
         border.width: 1
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
     }
 
     WallpaperTex { id: wallTex; wallpaperPath: dial.visible && dial.host.active && !Theme.reducedMotion ? WallpaperService.current : "" }
+    // opening and closing throw a few drops off the ring
+    Connections { target: dial.host; function onWantChanged() { orb.splash() } }
     InkOrb {
+        id: orb
+        press: Math.max(0, dial.host.press)
         coveredCenter: true
         haloFloor: 0                                       // desktop dial: no halo square behind the ring
         listening: dial.host.active
         readonly property real k: Math.max(0.1, dial.r0 * 1.02 / 36.0)
         cx: dial.s; cy: dial.s
         orbR: dial.r0 * 1.02
-        time: dial.host.clock
+        time: dial.host.inkClock
         wallTex: wallTex
         interactive: false
+        pressable: false                                   // clicks belong to ReactorDialHit below
         useExternalPointer: true
         extMousePos: Qt.vector2d(48 + (dial.host.mouseX - dial.host.cx) / k, 48 + (dial.host.mouseY - dial.host.cy) / k)
         extMouseVel: Qt.vector2d((dial.host.mouseVX || 0) / 45.0 / k, (dial.host.mouseVY || 0) / 45.0 / k)
-        extMouseStrength: dial._hoverStr
+        extMouseStrength: dial.host.hoverK
     }
 
     // progress: hairline track, quantised arc (0.25 deg steps: a few re-tessellations a second), crisp knob
@@ -101,7 +102,7 @@ Item {
         r: dial.r0 * 0.60
         x: dial.s - width / 2
         y: dial.s - height / 2
-        scale: 1 + dial.host.kick * 0.03 + 0.07 * dial.host.openKick - 0.05 * dial.host.swallow + (dial.host.dialHover ? 0.025 : 0)
+        scale: 1 + dial.host.kick * 0.03 + 0.07 * dial.host.openKick - 0.05 * dial.host.swallow + 0.025 * dial.host.hoverK
     }
 
     // open kick ring, and the one rest pulse after the bar closes (as ReactorDial)

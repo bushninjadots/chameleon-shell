@@ -13,7 +13,7 @@ RowLayout {
     id: ar
     required property var host
     property bool active: false
-    readonly property string name: (MprisService.artist || "").split(/\s*[,;&]\s*|\s+feat\.?\s+/i)[0]
+    readonly property string name: MprisService.primaryArtist
     readonly property var info: ArtistService.get(ar.name)
     readonly property bool found: !!ar.info && !ar.info.none
     readonly property bool offline: ArtistService.failed === ar.name

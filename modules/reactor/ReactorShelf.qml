@@ -28,12 +28,12 @@ Item {
     readonly property string titleText: ({ next: qsTr("UP NEXT"), playlists: qsTr("PLAYLISTS"), songs: qsTr("SONGS A–Z"), favs: qsTr("FAVOURITES"), search: qsTr("SEARCH LIBRARY"), artist: qsTr("ARTIST"), customize: qsTr("CUSTOMIZE") })[shelf.kind] || ""
     // the height the island wants: a short list is short (capped at about nine rows). While a page reloads it keeps the
     // height it had, so a search doesn't jump to full height and back (R-1); a first load opens full (search: short).
-    readonly property real fitH: Math.min(440, Math.max(150, 92 + Math.max(1, Math.min(9, shelf.rows.length)) * 44))
+    readonly property real fitH: Math.min(G.SHELF_MAX, Math.max(150, 92 + Math.max(1, Math.min(9, shelf.rows.length)) * 44))
     readonly property bool reloading: shelf.paged && shelf.loading && !shelf.rows.length
     property real heldH: 0
     onFitHChanged: if (!shelf.reloading) shelf.heldH = shelf.fitH
     onKindChanged: shelf.heldH = 0
-    readonly property real wantH: !shelf.reloading ? shelf.fitH : shelf.heldH > 0 ? shelf.heldH : shelf.kind === "search" ? 150 : 440
+    readonly property real wantH: shelf.custom ? customPage.implicitHeight + 74 : !shelf.reloading ? shelf.fitH : shelf.heldH > 0 ? shelf.heldH : shelf.kind === "search" ? 150 : G.SHELF_MAX
     property real swap: 1                                // 0 → 1 when the list changes under an open island
     NumberAnimation { id: swapIn; target: shelf; property: "swap"; from: 0; to: 1; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
     visible: shelf.s > 0.004
@@ -100,6 +100,11 @@ Item {
         enabled: shelf.visible && !shelf.paged && shelf.kind !== "favs"
         function onWindowChanged() { shelf.more() }
         function onPlaylistsChanged() { shelf.more() }
+    }
+    Connections {
+        target: MpdService
+        enabled: shelf.visible && shelf.kind === "favs"
+        function onLikesRevChanged() { shelf.more() }
     }
     Timer { id: debounce; interval: 220; onTriggered: { shelf.query = field.text; shelf.reload() } }
 
@@ -189,13 +194,15 @@ Item {
                 host: shelf.host
                 active: shelf.artist && shelf.visible
             }
-            ReactorCustomize {
+            Flickable {                                  // scrolls on a short bar, where the page is one long column
                 visible: shelf.custom
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignTop
-                host: shelf.host
+                Layout.fillHeight: true
+                contentHeight: customPage.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ReactorCustomize { id: customPage; width: parent.width; host: shelf.host }
             }
-            Item { visible: shelf.custom; Layout.fillHeight: true }
             ListView {
                 id: list
                 visible: !shelf.page
@@ -232,7 +239,7 @@ Item {
                     required property var modelData
                     readonly property var c: shelf.card(row.modelData, row.index)
                     // rows rise in one after another as the island opens
-                    readonly property real enter: row.index > 9 ? 1 : Math.max(0, Math.min(1, (shelf.s - 0.62 - row.index * 0.035) / 0.25))
+                    readonly property real enter: row.index > 9 ? 1 : Math.max(0, Math.min(1, (shelf.s - 0.62 - row.index * 0.013) / 0.25))
                     width: ListView.view.width
                     opacity: row.enter
                     transform: Translate { y: (1 - row.enter) * 10 }

@@ -100,13 +100,16 @@ function kick(spec) {
     return clamp(s / n, 0, 1)
 }
 
+// the characters of a string, an emoji's two code units kept together (Qt's engine splits them in Array.from)
+function chars(s) { return String(s || "").match(/[\ud800-\udbff][\udc00-\udfff]|[^]/g) || [] }
+
 // the orbiting caption, repeated to fill exactly n characters
 function ringText(parts, n) {
     var seg = parts.filter(function (p) { return String(p || "").trim() }).map(function (p) { return String(p).toUpperCase() }).join(" // ") + " // "
     if (seg.length < 6) seg = "AUD.SYS // IDLE // "
     var s = ""
-    while (s.length < n) s += seg
-    return s.slice(0, n)
+    while (s.length < n * 2) s += seg                    // whole characters: an emoji is two code units
+    return chars(s).slice(0, n).join("")
 }
 
 // ── tendril bar (design/corner-reactor-handoff.md) ── all lengths in px, the bar grows away from the corner
@@ -126,11 +129,11 @@ function barRect(cx, cy, r0, left, len) {
 }
 // a channel's step target with a lead/lag after the toggle (t = seconds since it, delays already in seconds)
 function lagTarget(open, t, delayOpen, delayClose) { return open ? (t > delayOpen ? 1 : 0) : (t > delayClose ? 0 : 1) }
-// content segment i fades in once the bar is mostly out and its stagger slot has come; out at once
-function contentTarget(open, bar, t, i, slot0, slotStep) { return open && bar > 0.82 && t > slot0 + slotStep * i ? 1 : 0 }
+// content segment i fades in as the bar's front passes it and its stagger slot has come; out at once
+function contentTarget(open, bar, t, i, slot0, slotStep) { return open && bar > Math.min(0.85, 0.3 + 0.16 * i) && t > slot0 + slotStep * i ? 1 : 0 }
 function approach(x, target, rate, dt) { return x + (target - x) * clamp(rate * dt, 0, 1) }
 // spectrum dial: a short spread kick after opening, a swallow (pull-in) while closing
-function kickAt(open, t, span) { return open ? clamp(1 - t / span, 0, 1) : 0 }
+function kickAt(open, t, span) { return open && span > 0 ? clamp(1 - t / span, 0, 1) : 0 }
 function swallowAt(open, t, from, to) { return !open && t > from && t < to ? Math.sin(Math.PI * (t - from) / (to - from)) : 0 }
 // leading-end droplet stretch from the bar spring's velocity, and the edge ripple amplitude
 function droplet(v) { return clamp((Number(v) || 0) * 28, -18, 46) }
@@ -186,18 +189,42 @@ function firstSentence(bio, max) {
 
 // ── bar sections ── the content row's blocks, in the user's order (layout.reactor.sections); the bar can fit them
 var SECTIONS = ["meta", "transport", "vis", "tabs"]
-var SECTION_W = { meta: 256, transport: 280, vis: 130, tabs: 560 }
+var SECTION_W = { meta: 300, transport: 280, vis: 130, tabs: 560 }
+var SECTION_MIN = { meta: 230, transport: 240, vis: 130, tabs: 480 }
+var SECTION_GAP = 16                                      // between blocks (ReactorBar's row spacing)
+var BAR_PAD = 110                                         // content margins: 66 by the dial, 44 at the far end
 // keep known keys once each, in order; an empty or broken list falls back to all four
 function normSections(list) {
     var out = []
     ;(Array.isArray(list) ? list : []).forEach(function (k) { if (SECTIONS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k) })
     return out.length ? out : SECTIONS.slice()
 }
-// the bar length that just holds the sections: content margins 66 + 44, 18 px gaps
-function fitLength(list) {
-    var s = normSections(list), w = 110 + 18 * (s.length - 1)
-    s.forEach(function (k) { w += SECTION_W[k] })
+function _sum(s, widths) {
+    var w = BAR_PAD + SECTION_GAP * (s.length - 1)
+    s.forEach(function (k) { w += widths[k] })
     return w
+}
+// the bar length that just holds the sections (never so short that the settings page can't open over it)
+function fitLength(list) { return Math.max(480, _sum(normSections(list), SECTION_W)) }
+// the sections that fit a bar of this length: the visualiser goes first, then the lists, then now playing
+function shownSections(list, len) {
+    var s = normSections(list)
+    ;["vis", "tabs", "meta"].forEach(function (k) {
+        if (s.length > 1 && s.indexOf(k) >= 0 && _sum(s, SECTION_MIN) > len) s = s.filter(function (x) { return x !== k })
+    })
+    return s
+}
+// the source label: MPD's own long name is cut to three letters
+function playerName(identity) { return /music player daemon/i.test(String(identity || "")) ? "MPD" : String(identity || "").toUpperCase() }
+function _script(n) { return n >= 0x5d0 && n < 0x2000 || n > 0x303f && n < 0xd800 || n >= 0xf900 && n < 0xfe00 }   // letters without case (Hebrew, Thai, CJK…), not emoji
+// the first letter or digit of a title, for a card without a cover
+function initial(title) {
+    var all = chars(title)
+    for (var i = 0; i < all.length; i++) {
+        var c = all[i], up = c.toUpperCase()
+        if (up !== c.toLowerCase() || /[0-9]/.test(c) || _script(c.charCodeAt(0))) return up
+    }
+    return "♪"
 }
 // move key by delta (-1 up / +1 down) within the full order; returns a new array
 function moveSection(list, key, delta) {
@@ -210,9 +237,8 @@ function moveSection(list, key, delta) {
 function smin(a, b, k) { var h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h) }
 
 // ── shelf, vinyl, visualiser modes ──
-var SHELF_H = 250                                         // the scrollable shelf that rises out of the bar (customize)
-// lists get room for about nine rows, the artist page for its bio and a row of albums
-function shelfHeight(kind) { return kind === "customize" || !kind ? SHELF_H : kind === "artist" ? 380 : 440 }
+var SHELF_H = 250                                         // the shelf's height before its first list is known
+var SHELF_MAX = 440                                       // about nine rows
 var visModes = ["dots", "bars", "mirror", "wave"]
 function visIndex(name) { var i = visModes.indexOf(String(name || "")); return i < 0 ? 0 : i }
 function nextVis(name) { return visModes[(visIndex(name) + 1) % visModes.length] }
