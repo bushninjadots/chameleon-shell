@@ -14,6 +14,7 @@ import qs.modules.stash
 import qs.modules.notes
 import qs.modules.widgets
 import "services/state/StateValidator.js" as V
+import "services/state/IpcParse.js" as Ipc
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
 ShellRoot {
@@ -106,7 +107,7 @@ ShellRoot {
         }
         // apply + persist one Hyprland option, e.g. `hypr general:gaps_in 4`
         function hypr(option: string, value: string): string {
-            const parsed = V.parseHyprOption(option, value)
+            const parsed = Ipc.parseHyprOption(option, value)
             if (parsed.error) return parsed.error
             const options = { [option]: parsed.value }
             Hypr.setOptions(options); Hypr.persist(options)
@@ -115,12 +116,12 @@ ShellRoot {
         // set / setb64 / unset reply "OK" or "ERR: …" and never mutate state on a bad file, path, payload or value.
         // set takes JSON, or a bare word kept as a string (`set layout bars.top.shape notch`).
         function set(file: string, path: string, json: string): string {
-            const p = V.parseSetArg(json)
+            const p = Ipc.parseSetArg(json)
             return p.error || shell.write(file, path, p.value)
         }
         // same as set, but the JSON is base64 (qs ipc splits arguments on commas): `… setb64 layout bars.top.left $(echo -n '["clock"]' | base64 -w0)`
         function setb64(file: string, path: string, b64: string): string {
-            const p = V.parseB64Arg(b64)
+            const p = Ipc.parseB64Arg(b64)
             return p.error || shell.write(file, path, p.value)
         }
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
@@ -140,7 +141,7 @@ ShellRoot {
         function overviewFull(): void { const b = shell.focusedBar(); if (!Ui.workspaceOverviewOpen && b && b.popouts && b.popouts.open) b.popouts.close()   // no stale bar popout under the canvas
             Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
         function music(): void { Ui.musicOpen = !Ui.musicOpen }           // Inkform Music (modules/MusicSurface)
-        function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
+        function dnd(state: string): string { const p = Ipc.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
