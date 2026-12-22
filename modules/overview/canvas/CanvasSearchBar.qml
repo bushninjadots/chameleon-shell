@@ -33,7 +33,7 @@ Item {
     MouseArea { anchors.fill: parent; z: -1 }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.corner(10)
+        radius: bar.host.faultline ? 0 : Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.68, Math.min(0.84, Theme.glassFloor * 0.92)))
         border.width: bar.host.faultline ? 0 : 1
         border.color: searchInput.activeFocus || bar.resultsOpen
@@ -157,7 +157,7 @@ Item {
             // Clear button when query non-empty
             Rectangle {
                 visible: host.query.length > 0
-                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(3)
+                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: bar.host.faultline ? 0 : Theme.corner(3)
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
                 border.width: bar.host.faultline ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
@@ -180,7 +180,7 @@ Item {
                     required property string modelData
                     readonly property bool on: bar.host.searchTab === modelData
                     Layout.preferredWidth: tabTxt.implicitWidth + 14; Layout.preferredHeight: 24
-                    radius: Theme.corner(3)
+                    radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on ? bar.accentTint : Theme.hairline
@@ -218,7 +218,7 @@ Item {
                     readonly property bool on: modelData.id === "hud" ? bar.host.hudOpen
                         : modelData.id === "edit" ? bar.host.editMode
                         : modelData.id === "fold" ? bar.host.folded : false
-                    Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: Theme.corner(3)
+                    Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.hairline
