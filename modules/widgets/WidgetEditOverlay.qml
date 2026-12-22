@@ -70,13 +70,14 @@ Item {
             if (!pressed) return
             const h = overlay.host, pt = mapToItem(h.parent, m.x, m.y)
             if (!overlay.busy && Math.hypot(pt.x - start.x, pt.y - start.y) < 4) return
+            twice = false      // a drag, not a double-click
             const raw = { id: h.widgetData.id, x: from.x + pt.x - start.x, y: from.y + pt.y - start.y, w: h.width, h: h.height }
             const free = Boolean(m.modifiers & Qt.ShiftModifier)
             const sn = free ? { x: raw.x, y: raw.y, guideX: NaN, guideY: NaN } : WM.snapToSiblings(raw, h.siblings, 10, h.bounds)
             overlay.preview(WM.clampRect({ x: sn.x, y: sn.y, w: h.width, h: h.height }, h.bounds, h.spec))
             h.guidesChanged(sn.guideX, sn.guideY)
         }
-        onCanceled: overlay.restore()
+        onCanceled: { twice = false; overlay.restore() }
         property bool twice: false
         onDoubleClicked: twice = true       // opened on release: this press still takes the focus, which would close it
         onReleased: { overlay.commit(); if (twice) overlay.openVisuals(); twice = false }
