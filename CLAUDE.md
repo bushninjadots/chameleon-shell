@@ -33,6 +33,7 @@ tools/smoke.sh [--lock]   # full IPC smoke test — STOPS/RESTARTS the live cham
 - Full `qmllint` reports `qs.*` imports as unresolved (`.qmlls.ini` exists only while the shell runs) — treat that as noise.
 - No package manifest. CI: `.github/workflows/checks.yml` runs every check (offscreen Quickshell included) on each push and
   fails only on a regression against `main` (`tools/ci-checks.sh run|compare`); results on the run's summary page.
+  A check that needs a live desktop, a GPU or a missing program exits 77 with `SKIP <reason>` (`tools/check-env.mjs`), never on a wrong result.
   Work in small verifiable waves, never broad multi-subsystem rewrites.
 - Hyprland config lives outside the repo: `~/.config/hypr/hyprland.lua` (Lua `hl.*` API; binds call `qs ipc … call chameleon <fn>`).
   `services/Hypr.qml` writes `~/.config/hypr/chameleon-runtime.lua`; `hl.animation` takes a table (`{ leaf = …, speed = … }`).
