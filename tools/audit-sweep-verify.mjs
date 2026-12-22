@@ -501,7 +501,7 @@ ok(wipeRun.out.includes("CHECK_LOCK_WIPE_OK") && !/\b(ERROR|FATAL)\b|TypeError|R
 const shellSrc = readFileSync(join(root, "shell.qml"), "utf8")
 const shellLines = shellSrc.split(/\r?\n/).length - 1
 ok(shellLines <= 200, `shell.qml within 200-line ceiling (${shellLines}/200)`)
-ok(/LazyLoader\s*\{\s*active:\s*\(?\s*shell\.frameModes\.active\s*!==\s*"none"(\s*\|\|\s*shell\.frameModes\.showUnfocused\s*\))?(\s*&&\s*!ContextProfile\.suspendOverlays)?\s*;/.test(shellSrc) && /LazyLoader\s*\{\s*active:\s*ShellState\.bezelWidth\s*>\s*0/.test(shellSrc),
+ok(/LazyLoader\s*\{\s*active:\s*\(?\s*shell\.frameModes\.active\s*!==\s*"none"\s*\|\|\s*shell\.frameModes\.showUnfocused\s*\|\|\s*WFR\.litEdge\(ShellState\.geometry\)\.on\s*\)(\s*&&\s*!ContextProfile\.suspendOverlays)?\s*;/.test(shellSrc) && /LazyLoader\s*\{\s*active:\s*ShellState\.bezelWidth\s*>\s*0/.test(shellSrc),
    "shell.qml LazyLoader-gates WindowFocusOverlay and ScreenBezelLayer")
 
 const lazyRun = await runQuickshell({}, `import QtQuick
@@ -512,7 +512,7 @@ import "modules/WindowFocusRules.js" as WFR
 ShellRoot {
     id: r
     readonly property var frameModes: WFR.modes(ShellState.geometry)
-    LazyLoader { id: focusLazy; active: r.frameModes.active !== "none" || r.frameModes.showUnfocused; QtObject { property string tag: "focus" } }
+    LazyLoader { id: focusLazy; active: r.frameModes.active !== "none" || r.frameModes.showUnfocused || WFR.litEdge(ShellState.geometry).on; QtObject { property string tag: "focus" } }
     LazyLoader { id: bezelLazy; active: ShellState.bezelWidth > 0; QtObject { property string tag: "bezel" } }
     Timer {
         interval: 220; running: true
@@ -530,8 +530,17 @@ ShellRoot {
         onTriggered: {
             const offOk = !focusLazy.active && focusLazy.item === null && !bezelLazy.active && bezelLazy.item === null
             if (!offOk) { console.log("CHECK_FAIL lazy off failed"); Qt.quit(); return }
+            // the lit window edge alone keeps the overlay loaded, with every frame mode off
+            ShellState.geometry = Object.assign({}, ShellState.geometry, { frame: Object.assign({}, ShellState.geometry.frame || {}, { litEdge: { enabled: true } }) })
+            stepLit.start()
+        }
+    }
+    Timer {
+        id: stepLit; interval: 100
+        onTriggered: {
+            if (!focusLazy.active || focusLazy.item === null) { console.log("CHECK_FAIL lit edge does not load the overlay"); Qt.quit(); return }
             ShellState.geometry = Object.assign({}, ShellState.geometry, {
-                frame: Object.assign({}, ShellState.geometry.frame || {}, { activeFrameMode: "hairline" }),
+                frame: Object.assign({}, ShellState.geometry.frame || {}, { activeFrameMode: "hairline", litEdge: { enabled: false } }),
                 bezel: Object.assign({}, ShellState.geometry.bezel || {}, { enabled: true, mode: "cockpit", width: 12 })
             })
             stepOn.start()
