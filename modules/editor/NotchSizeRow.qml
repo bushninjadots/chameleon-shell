@@ -23,7 +23,7 @@ RowLayout {
     }
     Rectangle {
         Layout.preferredWidth: 56; Layout.preferredHeight: 24
-        radius: 4; color: "transparent"
+        radius: Theme.corner(4); color: "transparent"
         border.width: 1; border.color: wheelHover.hovered ? Theme.signal : Theme.hairline
         Accessible.role: Accessible.SpinBox
         Accessible.name: row.label + " " + row.value

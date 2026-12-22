@@ -94,7 +94,7 @@ Module {
             readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: restW
             height: root.vertical ? restH : Math.min(20, root.effH - 2)
-            radius: 10
+            radius: Theme.corner(10)
             x: root.vertical && snap.target ? Math.round((root.width - width) / 2) : 0
             y: root.vertical ? 0 : (root.height - height) / 2
             color: root.accentColor
@@ -135,7 +135,7 @@ Module {
         verticalItemAlignment: Grid.AlignVCenter
         anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
         anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-        spacing: (root.density === "full" || root.tightNotch) ? 3 : 5
+        spacing: (root.density === "full" || root.tightNotch) ? 3 : 4
         Repeater {
             id: rep
             model: root.count

@@ -110,7 +110,7 @@ FocusScope {
         }
 
         Rectangle {   // the title well
-            Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 8
+            Layout.fillWidth: true; Layout.preferredHeight: 40; radius: Theme.corner(8)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1; border.color: title.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
             Rectangle { x: 0; y: 7; width: 2; height: parent.height - 14; radius: 1; color: title.activeFocus ? Theme.signal : Theme.prismPrimary; opacity: title.activeFocus ? 1 : 0.45 }
@@ -140,7 +140,7 @@ FocusScope {
         }
 
         Rectangle {
-            Layout.fillWidth: true; Layout.fillHeight: true; radius: 8
+            Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(8)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1; border.color: body.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
             Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: body.activeFocus ? Theme.signal : Theme.prismPrimary; opacity: body.activeFocus ? 1 : 0.45 }

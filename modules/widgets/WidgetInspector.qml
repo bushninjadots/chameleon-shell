@@ -29,7 +29,7 @@ Item {
         anchors.fill: parent
         panelOpacity: Math.max(0.94, inh("opacity", 0.94))   // it can sit over other widgets: keep the text readable
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
-        radius: 10
+        radius: Theme.corner(10)
         chamfer: Math.min(inh("chamferSize", 0), 8)
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: w => { w.accepted = true } }   // presses stay on the panel
@@ -37,7 +37,7 @@ Item {
     Column {
         id: col
         x: 12; y: 12; width: parent.width - 24
-        spacing: 9
+        spacing: 8
 
         Item {
             width: parent.width; height: 18

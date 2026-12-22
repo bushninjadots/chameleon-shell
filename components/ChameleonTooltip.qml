@@ -6,7 +6,7 @@ import qs.services
 T.ToolTip {
     id: control
 
-    property real radius: 3
+    property real radius: Theme.corner(3)
     property color backgroundColor: Theme.elevated
     property color foregroundColor: Theme.text
     property color borderColor: Theme.hairline

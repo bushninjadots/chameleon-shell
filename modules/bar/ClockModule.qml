@@ -41,7 +41,7 @@ Module {
 
         Row {
             visible: !root.vertical
-            spacing: 7
+            spacing: 6
             Item { visible: root.balanced; width: chevWrap.width; height: 1 }
             GlitchClock {
                 id: glitchRef

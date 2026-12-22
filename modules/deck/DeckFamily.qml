@@ -9,7 +9,7 @@ Column {
     id: famCol
     required property var leaf
     visible: famCol.leaf.isKey && famCol.leaf.siblings.length > 0
-    width: parent.width; spacing: 2; topPadding: 14
+    width: parent.width; spacing: 2; topPadding: 12
     Mono {
         text: qsTr("ALSO IN %1").arg(famCol.leaf.it ? String(famCol.leaf.it.group).replace(/^KEYS \/\/ /, "") : "")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
@@ -21,7 +21,7 @@ Column {
             id: sib
             required property var modelData
             width: parent.width; height: 26
-            Rectangle { anchors.fill: parent; radius: 5; visible: sibHover.hovered; color: Theme.elevated }
+            Rectangle { anchors.fill: parent; radius: Theme.corner(5); visible: sibHover.hovered; color: Theme.elevated }
             Mono {
                 x: 6; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - sibKeys.implicitWidth - 24; elide: Text.ElideRight

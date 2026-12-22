@@ -41,7 +41,7 @@ Item {
     Flickable {
         id: fl
         visible: av.tracks.length > 0
-        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 18; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 16; bottom: parent.bottom }
         contentHeight: col.height + 80
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -101,7 +101,7 @@ Item {
                     }
                 }
             }
-            ViewHeader { width: col.width; topPadding: 22; host: av.host; label: qsTr("Tracklist"); meta: "" }
+            ViewHeader { width: col.width; topPadding: 24; host: av.host; label: qsTr("Tracklist"); meta: "" }
             Repeater {
                 model: av.tracks
                 TrackRow {

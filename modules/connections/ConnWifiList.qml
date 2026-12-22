@@ -36,7 +36,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 7
+        radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -88,12 +88,12 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 24
-                        radius: 5
+                        radius: Theme.corner(5)
                         clip: true
                         color: netEntry.modelData.active ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : "transparent"
                         border.width: netEntry.modelData.active || netEntry.isPromptOpen ? 1 : 0
                         border.color: netEntry.modelData.active ? Theme.nominal : Theme.signal
-                        InkPointerReaction { z: 0; radius: 5; selected: netEntry.modelData.active; accent: Theme.nominal; showRail: netEntry.modelData.active }
+                        InkPointerReaction { z: 0; radius: Theme.corner(5); selected: netEntry.modelData.active; accent: Theme.nominal; showRail: netEntry.modelData.active }
 
                         RowLayout {
                             anchors.fill: parent
@@ -160,7 +160,7 @@ Item {
                         visible: netEntry.isPromptOpen
                         width: parent.width
                         height: 26
-                        radius: 5
+                        radius: Theme.corner(5)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
                         border.width: 1
                         border.color: Theme.signal
@@ -227,6 +227,7 @@ Item {
                             }
 
                             Rectangle {
+                                radius: Theme.corner(4)
                                 implicitWidth: 18
                                 implicitHeight: 18
                                 color: "transparent"

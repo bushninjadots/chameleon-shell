@@ -62,7 +62,7 @@ Module {
         }
 
         Row {
-            spacing: 5
+            spacing: 4
             BarLabel {
                 visible: root.low
                 text: "[!]"

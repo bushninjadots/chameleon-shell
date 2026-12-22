@@ -38,7 +38,7 @@ PanelWindow {
         panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         shapeOverride: "inherit"
-        radius: 10
+        radius: Theme.corner(10)
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: true
         Keys.onPressed: e => win.editor.handleKey(e)
@@ -61,7 +61,7 @@ PanelWindow {
         ColumnLayout {
             id: dock
             x: 12; y: 12; width: parent.width - 24
-            spacing: 9
+            spacing: 8
             opacity: Ui.drag !== null ? 0.25 : 1
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
             RowLayout {
@@ -141,7 +141,7 @@ PanelWindow {
         Rectangle {   // while a placed module is in the air: drop it here to take it off the bar
             anchors { fill: parent; margins: 6 }
             visible: win.removing
-            radius: 7
+            radius: Theme.corner(7)
             color: win.overBin ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : "transparent"
             border.width: win.overBin ? 2 : 1
             border.color: win.overBin ? Theme.signal : Theme.textSecondary

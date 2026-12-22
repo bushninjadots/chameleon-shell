@@ -45,6 +45,11 @@ const LINE_RULES = [
     { id: "R5", msg: "JSON.parse(JSON.stringify(...)): use ShellState.clone()", skip: inTools, re: /JSON\.parse\s*\(\s*JSON\.stringify\s*\(/ },
     { id: "R6", msg: "hyprctl outside the Hypr bridge: go through services/Hypr.qml", strings: true,
       skip: p => inTools(p) || p === "services/Hypr.qml" || p.startsWith("services/hypr/"), re: /["'`]hyprctl["'`\s]/ },
+    // circles, pills and slider tracks write width / 2 or height / 2; the literal ones there were are in the baseline
+    { id: "R7", msg: "fixed corner radius: use Theme.corner(px), or width / 2 for a circle", skip: p => inTools(p) || p.startsWith("lock/"),
+      re: /(?<![\w.])(?:radius|cornerRadius|controlRadius|radiusOverride)\s*:\s*(?:[2-9]|1\.[5-9]|[1-9]\d+)(?:\.\d+)?\s*(?:[;}]|$)/ },
+    { id: "R8", msg: "gap off the spacing scale (0 1 2 3 4 6 8 10 12 16 20 24 32)", skip: p => inTools(p) || p.startsWith("lock/"),
+      re: /(?<![\w.])(?:spacing|rowSpacing|columnSpacing|margins|(?:left|right|top|bottom)(?:Margin|Padding)|padding)\s*:\s*(?!(?:0|1|2|3|4|6|8|10|12|16|20|24|32)\b)\d+\s*(?:[;,}]|[a-z]|$)/ },
 ]
 const SCANNED = p => /\.(qml|js|mjs)$/.test(p) && /^(services|components|modules|lock|shell\.qml)/.test(p)
 

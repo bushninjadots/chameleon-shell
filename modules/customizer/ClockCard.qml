@@ -16,6 +16,7 @@ CustomizerCard {
     function apply(key, value) { const e = ShellState.set("layout", key, value); card.error = e || "" }
 
     component Field: Rectangle {
+        radius: Theme.corner(4)
         id: fieldBox
         property alias text: input.text
         property string placeholder: ""

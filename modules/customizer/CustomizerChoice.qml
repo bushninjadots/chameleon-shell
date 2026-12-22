@@ -40,7 +40,7 @@ Rectangle {
         text: ch.text.split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
     }
     implicitHeight: ch.segmented ? 26 : 30
-    radius: ch.segmented ? 4 : 5
+    radius: Theme.corner(ch.segmented ? 4 : 5)
     color: active ? Theme.signal
          : (m.pressed && ch.enabled && ch.interactive ? Theme.surface
          : m.containsMouse ? Theme.elevated

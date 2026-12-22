@@ -12,7 +12,7 @@ Item {
     property color secondary: Theme.prismSecondary
     property color tertiary: Theme.prismTertiary
     property bool bare: false
-    property real cornerRadius: 4
+    property real cornerRadius: Theme.corner(4)
 
     readonly property string visual: visualCtx ? visualCtx.visual : "original"
     readonly property real thickness: Math.max(1, Math.round(Math.min(width, height) * 0.06))

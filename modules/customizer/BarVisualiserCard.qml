@@ -35,6 +35,7 @@ CustomizerCard {
         Repeater {
             model: ["waves", "bars", "mirror", "strands", "led", "spikes", "dots", "scope"]
             Rectangle {
+                radius: Theme.corner(5)
                 id: tile; required property string modelData
                 readonly property bool on: (visCard.ctx.g("visStyle") || "strands") === modelData
                 activeFocusOnTab: true

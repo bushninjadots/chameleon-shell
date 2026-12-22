@@ -42,7 +42,7 @@ Item {
         height: 24
         Row {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 7
+            spacing: 6
             Rectangle { visible: trace.td.waitedTotal > 0; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; color: Theme.signal }
             HerdrLabel {
                 text: trace.td.waitedTotal > 0 ? qsTr("Agents waited on you for ") + trace.td.waitedTotalText : qsTr("Nothing waited on you in this window.")

@@ -45,7 +45,7 @@ Item {
         visible: !row.isFrameless
         enabled: !row.isFrameless
         anchors.fill: parent
-        z: 0; radius: 5; showRail: false
+        z: 0; radius: Theme.corner(5); showRail: false
     }
 
     WidgetAction {

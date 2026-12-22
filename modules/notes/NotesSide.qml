@@ -50,7 +50,7 @@ FocusScope {
         required property string title
         property alias lbl: lbl
         readonly property bool on: side.mode === modeKey
-        Layout.fillWidth: true; Layout.fillHeight: true; radius: 5
+        Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(5)
         color: on ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.88) : "transparent"
         LauncherLabel {
             id: lbl; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -185,7 +185,7 @@ FocusScope {
         }
 
         Rectangle {   // the scratchpad: Monolith smoked editorial surface + left ink rail
-            Layout.fillWidth: true; Layout.preferredHeight: Math.round(side.height * 0.45); radius: 8
+            Layout.fillWidth: true; Layout.preferredHeight: Math.round(side.height * 0.45); radius: Theme.corner(8)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46); border.width: 1
             border.color: scratch.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
             Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !scratch.activeFocus }
@@ -220,7 +220,7 @@ FocusScope {
         }
 
         Rectangle {   // segmented lens switch: TO-DO · n  |  NOTES · n (Ctrl+Tab)
-            visible: side.editingId === ""; Layout.fillWidth: true; Layout.preferredHeight: 28; radius: 7
+            visible: side.editingId === ""; Layout.fillWidth: true; Layout.preferredHeight: 28; radius: Theme.corner(7)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
             RowLayout {
                 anchors { fill: parent; margins: 2 }
@@ -231,7 +231,7 @@ FocusScope {
         }
 
         Rectangle {   // the add-a-to-do capsule
-            visible: side.todoShown; Layout.fillWidth: true; Layout.preferredHeight: 38; radius: 8
+            visible: side.todoShown; Layout.fillWidth: true; Layout.preferredHeight: 38; radius: Theme.corner(8)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50); border.width: 1
             border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 

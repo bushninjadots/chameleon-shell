@@ -257,7 +257,7 @@ PopupWindow {
                         readonly property bool on: pop.layoutName === modelData
                         Layout.preferredHeight: 16
                         Layout.preferredWidth: chipLabel.implicitWidth + 10
-                        radius: 5
+                        radius: Theme.corner(5)
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
                         border { width: 1; color: on ? Theme.signal : pop.edge }
                         HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }

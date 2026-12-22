@@ -37,7 +37,7 @@ PanelWindow {
         width: parent.width
         height: Math.min(parent.height, Math.max(180, drawerCol.implicitHeight + 24))
         barId: "top"
-        radius: 10
+        radius: Theme.corner(10)
         panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
         fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
         focus: true
@@ -55,7 +55,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 2
             shown: drawerWin.visible
-            cornerRadius: 10
+            cornerRadius: Theme.corner(10)
         }
 
         ColumnLayout {
@@ -84,7 +84,7 @@ PanelWindow {
                 }
                 Rectangle {
                     visible: NotificationService.unreadCount > 0
-                    radius: 4; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                    radius: Theme.corner(4); color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                     border.width: 1; border.color: Theme.signal
                     implicitWidth: cntLbl.implicitWidth + 8; implicitHeight: 16
                     NotifLabel { id: cntLbl; anchors.centerIn: parent; text: String(NotificationService.unreadCount); color: Theme.signal; font.pixelSize: Theme.sizeXs }
@@ -130,7 +130,7 @@ PanelWindow {
                 visible: NotificationService.dnd
                 Layout.fillWidth: true
                 implicitHeight: 24
-                radius: 6
+                radius: Theme.corner(6)
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1
                 border.color: Theme.hairline
@@ -234,14 +234,14 @@ PanelWindow {
                                     readonly property bool isCritical: modelData.urgency === "critical"
                                     width: appGroup.width
                                     height: cardCol.implicitHeight + 12
-                                    radius: 7
+                                    radius: Theme.corner(7)
                                     clip: true
                                     color: cardMouse.containsMouse ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.82) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
                                     border.width: 1
                                     border.color: isCritical ? Theme.warning : Theme.hairline
 
                                     InkPointerReaction {
-                                        z: 0; radius: 7
+                                        z: 0; radius: Theme.corner(7)
                                         accent: histCard.isCritical ? Theme.warning : Theme.signal
                                         showRail: true
                                     }
@@ -312,7 +312,7 @@ PanelWindow {
                                                     required property var modelData
                                                     width: hActLbl.implicitWidth + 12
                                                     height: 18
-                                                    radius: 5
+                                                    radius: Theme.corner(5)
                                                     color: hActMouse.containsMouse ? Theme.signal : Theme.base
                                                     border.width: 1
                                                     border.color: hActMouse.containsMouse ? Theme.signal : Theme.hairline

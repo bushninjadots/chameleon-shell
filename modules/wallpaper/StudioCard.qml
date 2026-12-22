@@ -32,7 +32,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent; anchors.margins: 3
-        radius: 4
+        radius: Theme.corner(4)
         color: cardMa.containsMouse || root.selected ? Theme.elevated : Theme.surface
         border.width: root.selected ? 1.5 : 1
         border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
@@ -55,7 +55,7 @@ Item {
         // Status pill (top-left)
         Rectangle {
             visible: !root.itemData.pending && thumbnail.status === Image.Ready
-            x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: 2
+            x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: Theme.corner(2)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.badgeColor
             Text {
@@ -76,7 +76,7 @@ Item {
         // Panel queue button (top-right): click adds/removes from make-panels queue
         Rectangle {
             visible: root.composing || root.queuePos >= 0
-            x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: 2
+            x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: Theme.corner(2)
             color: root.queuePos >= 0 ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.Button
@@ -96,7 +96,7 @@ Item {
 
         Rectangle {
             x: parent.width - width - (root.composing || root.queuePos >= 0 ? 35 : 5)
-            y: 5; height: 24; width: 26; radius: 2
+            y: 5; height: 24; width: 26; radius: Theme.corner(2)
             color: root.batchSelected ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.batchSelected ? Theme.signal : (batchMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.CheckBox

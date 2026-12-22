@@ -68,6 +68,7 @@ Item {
                 Keys.onSpacePressed: strip.pick(chip.modelData.v)
 
                 Rectangle {
+                    radius: Theme.corner(4)
                     anchors.fill: parent
                     color: hov.containsMouse && !chip.on ? Theme.elevated : "transparent"
                     border.width: chip.activeFocus ? 1 : 0

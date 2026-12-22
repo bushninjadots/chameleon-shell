@@ -92,7 +92,7 @@ Item {
                 id: chip
                 required property string modelData
                 readonly property bool on: modelData === root.activeLayer
-                height: 24; width: chipT.implicitWidth + 18; radius: 6
+                height: 24; width: chipT.implicitWidth + 18; radius: Theme.corner(6)
                 color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (chipHit.containsMouse ? Theme.surface : "transparent")
                 border.width: 1; border.color: on ? Theme.signal : Theme.hairline
                 ChamLabel {
@@ -129,7 +129,7 @@ Item {
                 y: modelData.row === 0 ? 0 : root.mediaH + root.gap + (modelData.row - 1) * (root.keyH + root.gap)
                 width: modelData.w * root.unit + (modelData.w - 1) * root.gap
                 height: modelData.row === 0 ? root.mediaH : root.keyH
-                radius: 5
+                radius: Theme.corner(5)
                 color: sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                      : hot ? Theme.elevated
                      : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, modelData.mod ? 0.22 : 0.10)
@@ -176,7 +176,7 @@ Item {
             Rectangle {
                 id: oth
                 required property var modelData
-                height: 22; width: othT.implicitWidth + 14; radius: 5
+                height: 22; width: othT.implicitWidth + 14; radius: Theme.corner(5)
                 color: root.selected && root.selected.id === modelData.item.id ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : Theme.surface
                 border.width: 1; border.color: root.selected && root.selected.id === modelData.item.id ? Theme.signal : Theme.hairline
                 ChamLabel { id: othT; anchors.centerIn: parent; text: oth.modelData.key + "  " + oth.modelData.item.name; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
@@ -195,7 +195,7 @@ Item {
     // detail bar: the hovered action, else the selected one
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8 }
-        height: 46; radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+        height: 46; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline
         ChamLabel {
             x: 12; y: 8; width: parent.width - 24; elide: Text.ElideRight
             text: root.shown && root.shown.kind === "key" ? root.shown.name : qsTr("Hover a lit key · click selects it")

@@ -288,7 +288,7 @@ Item {
                 y: 8
                 width: notesList.width + 24
                 height: stageBox.height - 16
-                radius: 10
+                radius: Theme.corner(10)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.56)
                 border.width: 1
                 border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)

@@ -11,6 +11,7 @@ Row {
     Repeater {
         model: [ { m: "apps", t: "APPS" }, { m: "clip", t: "CLIP" } ]
         Rectangle {
+            radius: Theme.corner(5)
             id: chip
             required property var modelData
             readonly property bool active: Ui.launcherMode === chip.modelData.m

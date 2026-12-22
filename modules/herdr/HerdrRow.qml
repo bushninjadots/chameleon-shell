@@ -31,11 +31,11 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: Theme.corner(6)
         color: row.selected ? (row.glide ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
              : rowHover.hovered ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.45) : "transparent"
     }
-    InkPointerReaction { z: 0; radius: 6; selected: row.selected; showRail: false }
+    InkPointerReaction { z: 0; radius: Theme.corner(6); selected: row.selected; showRail: false }
     Rectangle {   // state accent
         x: 2; y: Math.round(parent.height * 0.2); width: 2; height: Math.round(parent.height * 0.6); radius: 1
         color: row.accent

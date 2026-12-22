@@ -66,7 +66,7 @@ ColumnLayout {
         property bool fault: false
         Layout.fillWidth: true
         implicitHeight: tileCol.implicitHeight + 14
-        radius: 7
+        radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         border.width: 1
         border.color: tile.fault ? Theme.warning : Theme.hairline
@@ -152,7 +152,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
-            spacing: 5
+            spacing: 4
             BentoLabel { text: "↓" + P.rate(NetworkService.rxRate) + " ↑" + P.rate(NetworkService.txRate); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
             BentoPillChip {
                 id: batteryAction

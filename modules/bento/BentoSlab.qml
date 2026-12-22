@@ -337,7 +337,7 @@ AdaptiveContainer {
         Rectangle {
             x: Math.max(8, Math.min(root.width - width - 8, root.panel.dragX - width / 2))
             y: Math.max(8, Math.min(root.height - height - 8, root.panel.dragY - 12))
-            width: 150; height: 24; radius: 6
+            width: 150; height: 24; radius: Theme.corner(6)
             color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.94)
             border.width: 1; border.color: Theme.signal
             BentoLabel {

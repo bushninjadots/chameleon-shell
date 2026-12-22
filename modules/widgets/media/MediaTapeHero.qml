@@ -22,13 +22,13 @@ Item {
 
     Rectangle {   // shell
         anchors.fill: parent; anchors.margins: 1
-        radius: 6
+        radius: Theme.corner(6)
         color: hero.host && !hero.host.isFrameless ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86) : "transparent"
         border.width: 1.5; border.color: Qt.rgba(hero.ink.r, hero.ink.g, hero.ink.b, 0.6)
     }
     Rectangle {   // label window with the art strip
         x: hero.width * 0.18; y: hero.height * 0.12; width: hero.width * 0.64; height: hero.height * 0.22
-        radius: 3; color: "transparent"; border.width: 1; border.color: Qt.rgba(hero.ink.r, hero.ink.g, hero.ink.b, 0.45)
+        radius: Theme.corner(3); color: "transparent"; border.width: 1; border.color: Qt.rgba(hero.ink.r, hero.ink.g, hero.ink.b, 0.45)
         clip: true
         Image {
             anchors.fill: parent; anchors.margins: 2

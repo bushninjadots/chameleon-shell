@@ -48,7 +48,7 @@ Module {
         Grid {
             columns: mod.vertical ? 1 : 2
             rowSpacing: 2
-            columnSpacing: 5
+            columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
 

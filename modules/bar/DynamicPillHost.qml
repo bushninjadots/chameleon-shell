@@ -246,7 +246,7 @@ FocusScope {
             Text { text: qsTr("REC"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { Layout.fillWidth: true; text: AL.fmtTime(ActivityService.recordingSec); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
             Rectangle {
-                z: 4; Layout.preferredWidth: 42; Layout.preferredHeight: 20; radius: 3
+                z: 4; Layout.preferredWidth: 42; Layout.preferredHeight: 20; radius: Theme.corner(3)
                 color: recStopHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.signal
                 Accessible.role: Accessible.Button; Accessible.name: qsTr("Stop recording")
                 HoverHandler { id: recStopHover; blocking: false }
@@ -288,11 +288,11 @@ FocusScope {
 
         // 7. EXPANDED card
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 14; spacing: 10; visible: root.mode === "expanded"
+            anchors.fill: parent; anchors.margins: 12; spacing: 10; visible: root.mode === "expanded"
             RowLayout {
                 Layout.fillWidth: true; spacing: 12
                 Rectangle {
-                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
+                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
                     Image { id: artImg; anchors.fill: parent; anchors.margins: 1; sourceSize: Qt.size(96, 96); source: MprisService.hasPlayer ? MprisService.artUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready }
                     LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 18; height: 18; name: "note"; color: Theme.textSecondary }
                 }
@@ -303,7 +303,7 @@ FocusScope {
                     Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 3; color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
+                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(3); color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Close expanded pill")
                     HoverHandler { id: closeHover; blocking: false }
                     TapHandler { onTapped: root.expanded = false }
@@ -328,7 +328,7 @@ FocusScope {
                     delegate: Rectangle {
                         id: ctlBtn
                         required property var modelData
-                        Layout.preferredWidth: 34; Layout.preferredHeight: 24; radius: 4
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 24; radius: Theme.corner(4)
                         color: ctlHover.hovered ? Theme.elevated : Theme.surface
                         border.width: 1; border.color: modelData.act === "play" ? Theme.signal : Theme.hairline
                         Accessible.role: Accessible.Button; Accessible.name: ctlBtn.modelData.act

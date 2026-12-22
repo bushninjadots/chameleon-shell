@@ -85,7 +85,7 @@ FocusScope {
 
     Rectangle {   // editor chrome (edit mode only), not part of the widget
         anchors.fill: parent
-        radius: 6
+        radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1; border.color: Theme.hairline
     }
@@ -124,7 +124,7 @@ FocusScope {
                         readonly property bool effects: false
                     }
                     Rectangle {
-                        anchors.fill: parent; radius: 4
+                        anchors.fill: parent; radius: Theme.corner(4)
                         color: "transparent"
                         border.width: cell.chosen ? 2 : 1
                         border.color: cell.activeFocus ? Theme.text : cell.chosen ? Theme.signal : Theme.hairline
@@ -170,7 +170,7 @@ FocusScope {
                     required property string modelData
                     readonly property string title: modelData === "typeScale" ? qsTr("TYPE") : modelData.toUpperCase()
                     readonly property string value: WV.normalize(modelData, picker.visualCtx.effective[modelData])
-                    width: (grid.width - 6) / 3; height: 30; radius: 4
+                    width: (grid.width - 6) / 3; height: 30; radius: Theme.corner(4)
                     color: "transparent"
                     border.color: cycleButton.containsMouse ? Theme.signal : Theme.hairline
                     Text {
@@ -201,7 +201,7 @@ FocusScope {
                 delegate: Rectangle {
                     id: btn
                     required property var modelData
-                    width: bl.implicitWidth + 12; height: 18; radius: 4
+                    width: bl.implicitWidth + 12; height: 18; radius: Theme.corner(4)
                     color: "transparent"
                     border.width: 1
                     border.color: btnMa.activeFocus || btnMa.containsMouse ? Theme.signal : Theme.hairline

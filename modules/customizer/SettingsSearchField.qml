@@ -9,7 +9,7 @@ Rectangle {
     id: root
     property bool compact: false
     implicitHeight: root.compact ? 28 : 26
-    radius: 6
+    radius: Theme.corner(6)
     color: Theme.base
     border.width: 1
     border.color: input.activeFocus ? Theme.signal : Theme.hairline

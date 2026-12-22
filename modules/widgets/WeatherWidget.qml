@@ -62,7 +62,7 @@ Item {
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Rectangle {
-                width: 18; height: 18; radius: 4
+                width: 18; height: 18; radius: Theme.corner(4)
                 color: root.isFrameless ? "transparent" : refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent; text: WeatherService.loading ? "…" : "↻"

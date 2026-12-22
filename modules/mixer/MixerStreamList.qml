@@ -15,7 +15,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 7
+        radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -41,7 +41,7 @@ Item {
         Column {
             id: streamsCol
             width: parent.width
-            spacing: 5
+            spacing: 4
 
             Repeater {
                 model: AudioService.streams
@@ -61,7 +61,7 @@ Item {
 
                     width: streamsCol.width
                     height: streamInner.implicitHeight + 10
-                    radius: 6
+                    radius: Theme.corner(6)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: 1
                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)

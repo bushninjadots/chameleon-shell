@@ -49,7 +49,7 @@ Item {
                     y: edge.vert ? a : (edge.modelData === "top" ? 4 : edge.height - 44)
                     width: edge.vert ? 40 : b - a
                     height: edge.vert ? b - a : 40
-                    radius: 8
+                    radius: Theme.corner(8)
                     color: isHot ? zones.hotFill : edge.off ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88) : "transparent"
                     border.width: isHot ? 2 : 1
                     border.color: isHot ? Theme.signal : Theme.textSecondary
@@ -102,7 +102,7 @@ Item {
         readonly property var r: zones.hot !== null && zones.hot.kind === "notch" ? zones.hot.previewRect : null
         visible: r !== null
         x: r ? r.x : 0; y: r ? r.y : 0; width: r ? r.w : 0; height: r ? r.h : 0
-        radius: 6
+        radius: Theme.corner(6)
         color: zones.hotFill
         border.width: 2; border.color: Theme.signal
     }
@@ -113,7 +113,7 @@ Item {
         readonly property bool below: d !== null && d.y < zones.height / 2
         x: d ? Math.max(8, Math.min(zones.width - width - 8, d.x - width / 2)) : 0
         y: d ? Math.max(8, Math.min(zones.height - height - 8, below ? d.y + 26 : d.y - height - 18)) : 0
-        width: ghostRow.implicitWidth + 24; height: 30; radius: 7
+        width: ghostRow.implicitWidth + 24; height: 30; radius: Theme.corner(7)
         color: Theme.surface
         border.width: 1; border.color: zones.hot || zones.toBin ? Theme.signal : Theme.textSecondary
         Row {

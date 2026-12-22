@@ -26,7 +26,7 @@ RowLayout {
             : { "text/uri-list": root.modelData.value + "\r\n" }
         Drag.active: drag.active
 
-        InkPointerReaction { radius: 6 }
+        InkPointerReaction { radius: Theme.corner(6) }
         RowLayout {
             anchors.fill: parent
             Image {
@@ -92,7 +92,7 @@ RowLayout {
             color: Theme.surface
             border.width: 1
             border.color: Theme.hairline
-            radius: 3
+            radius: Theme.corner(3)
         }
         Controls.MenuItem {
             text: qsTr("SEND TO PHONE")

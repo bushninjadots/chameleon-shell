@@ -63,7 +63,7 @@ PanelWindow {
             id: card
             anchors.fill: parent
             fillMode: "glass"
-            radius: 10
+            radius: Theme.corner(10)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.88)
             borderMode: (win.flow && win.flow.supplementaryIsError) ? "accent" : "hairline"
@@ -102,7 +102,7 @@ PanelWindow {
                         }
                     }
                     Rectangle {
-                        width: 24; height: 24; radius: 6
+                        width: 24; height: 24; radius: Theme.corner(6)
                         color: xMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                         LineIcon { anchors.centerIn: parent; name: "close"; width: 11; height: 11; color: Theme.textSecondary }
                         MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.cancel() }
@@ -126,7 +126,7 @@ PanelWindow {
                         delegate: Rectangle {
                             required property var modelData
                             readonly property bool sel: win.flow && win.flow.selectedIdentity === modelData
-                            width: idLbl.implicitWidth + 14; height: 22; radius: 5
+                            width: idLbl.implicitWidth + 14; height: 22; radius: Theme.corner(5)
                             color: sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: 1; border.color: sel ? Theme.signal : Theme.hairline
                             Text { id: idLbl; anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
@@ -137,7 +137,7 @@ PanelWindow {
 
                 Rectangle {
                     visible: !win.flow || win.flow.isResponseRequired !== false
-                    Layout.fillWidth: true; height: 38; radius: 7
+                    Layout.fillWidth: true; height: 38; radius: Theme.corner(7)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85)
                     border.width: 1; border.color: pwInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
 
@@ -162,7 +162,7 @@ PanelWindow {
 
                 Rectangle {
                     visible: Boolean(win.flow && win.flow.supplementaryMessage)
-                    Layout.fillWidth: true; Layout.preferredHeight: supCol.implicitHeight + 12; radius: 6
+                    Layout.fillWidth: true; Layout.preferredHeight: supCol.implicitHeight + 12; radius: Theme.corner(6)
                     readonly property bool err: Boolean(win.flow && win.flow.supplementaryIsError)
                     color: Qt.rgba((err ? Theme.warning : Theme.signal).r, (err ? Theme.warning : Theme.signal).g, (err ? Theme.warning : Theme.signal).b, 0.12)
                     border.width: 1; border.color: err ? Theme.warning : Theme.signal
@@ -177,14 +177,14 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Item { Layout.fillWidth: true }
                     Rectangle {
-                        width: cLbl.implicitWidth + 18; height: 28; radius: 6
+                        width: cLbl.implicitWidth + 18; height: 28; radius: Theme.corner(6)
                         color: cMa.containsMouse ? Theme.surface : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                         border.width: 1; border.color: Theme.hairline
                         Text { id: cLbl; anchors.centerIn: parent; text: qsTr("CANCEL"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                         MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Cancel authentication"); onClicked: win.cancel() }
                     }
                     Rectangle {
-                        width: aLbl.implicitWidth + 20; height: 28; radius: 6
+                        width: aLbl.implicitWidth + 20; height: 28; radius: Theme.corner(6)
                         color: aMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.24)
                         border.width: 1; border.color: Theme.signal
                         Text { id: aLbl; anchors.centerIn: parent; text: qsTr("AUTHENTICATE"); color: aMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }

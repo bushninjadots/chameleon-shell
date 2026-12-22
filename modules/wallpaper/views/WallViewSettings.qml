@@ -28,7 +28,7 @@ Rectangle {
     width: 272
     implicitHeight: Math.min(540, innerCol.implicitHeight + 24)
     height: implicitHeight
-    radius: 8
+    radius: Theme.corner(8)
     visible: open && viewMode !== "darkroom"
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor))
     border.width: 1
@@ -75,7 +75,7 @@ Rectangle {
                     font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold }
                 }
                 Rectangle {
-                    width: 22; height: 22; radius: 4
+                    width: 22; height: 22; radius: Theme.corner(4)
                     color: closeMa.containsMouse ? Theme.elevated : "transparent"
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text { anchors.centerIn: parent; text: "✕"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs } }
@@ -101,7 +101,7 @@ Rectangle {
                     Rectangle {
                         id: prChip
                         required property var modelData
-                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: 3
+                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: Theme.corner(3)
                         color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
@@ -152,7 +152,7 @@ Rectangle {
                                 id: pickChip
                                 required property var modelData
                                 readonly property bool on: ctrlRow.val === modelData.v
-                                implicitWidth: pt.implicitWidth + 12; implicitHeight: 22; radius: 4
+                                implicitWidth: pt.implicitWidth + 12; implicitHeight: 22; radius: Theme.corner(4)
                                 color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                                      : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                                 border.width: 1; border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
@@ -174,7 +174,7 @@ Rectangle {
                     Rectangle {
                         id: prChip
                         required property var modelData
-                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: 3
+                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: Theme.corner(3)
                         color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
@@ -189,14 +189,14 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 6
                 Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 24; radius: 4
+                    Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(4)
                     color: impMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text { anchors.centerIn: parent; text: qsTr("IMPORT SKWD"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
                     MouseArea { id: impMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Import skwd views"); onClicked: root.importSkwd() }
                 }
                 Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 24; radius: 4
+                    Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(4)
                     color: rstMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                     Text { anchors.centerIn: parent; text: qsTr("RESET VIEW"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }

@@ -40,13 +40,13 @@ Item {
     readonly property bool showTools: hover.hovered || root.panel.editLayout || avatarBtn.activeFocus || bannerBtn.activeFocus || syncBtn.activeFocus
     readonly property real tunerH: editUiLoader.visible && editUiLoader.item ? editUiLoader.item.tunerH : 0
 
-    implicitHeight: frame.height + (tunerH > 0 ? tunerH + 6 : 0) + (pickerFault.visible ? pickerFault.implicitHeight + 5 : 0)
+    implicitHeight: frame.height + (tunerH > 0 ? tunerH + 6 : 0) + (pickerFault.visible ? pickerFault.implicitHeight + 4 : 0)
 
     Rectangle {
         id: frame
         width: parent.width
         height: root.bannerH
-        radius: 4
+        radius: Theme.corner(4)
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -98,7 +98,7 @@ Item {
             width: (root.showFetch && root.fetchSide ? frame.width - root.fetchW - 8 : frame.width) - 16
 
             Rectangle {
-                radius: 4
+                radius: Theme.corner(4)
                 color: Theme.elevated
                 border.width: 1
                 border.color: avatarBtn.activeFocus ? Theme.signal : Theme.hairline
@@ -173,7 +173,7 @@ Item {
         Rectangle {
             visible: root.spanPreview !== ""
             anchors.centerIn: parent
-            width: spanLbl.implicitWidth + 16; height: 22; radius: 3
+            width: spanLbl.implicitWidth + 16; height: 22; radius: Theme.corner(3)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
             border.width: 1; border.color: Theme.signal
             BentoLabel {
@@ -255,7 +255,7 @@ Item {
     BentoFault {
         id: pickerFault
         anchors.top: frame.bottom
-        anchors.topMargin: root.tunerH > 0 ? root.tunerH + 11 : 5
+        anchors.topMargin: root.tunerH > 0 ? root.tunerH + 10 : 4
         width: parent.width
         message: ControlCenterService.pickError
     }
@@ -266,7 +266,7 @@ Item {
         property alias label: chipAct.label
         property bool on: false          // a toggle that is ON (nominal)
         signal activated()
-        implicitWidth: chipLbl.implicitWidth + 10; implicitHeight: 18; radius: 2
+        implicitWidth: chipLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(2)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1
         border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.hairline

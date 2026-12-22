@@ -9,7 +9,7 @@ Item {
     property bool hovered: false
     property bool focused: true
     property bool showRule: true
-    property real radius: 6
+    property real radius: Theme.corner(6)
     Accessible.ignored: true
 
     readonly property color railColor: root.focused ? Theme.signal : Theme.textSecondary

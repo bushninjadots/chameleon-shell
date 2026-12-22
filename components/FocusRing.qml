@@ -4,7 +4,7 @@ import qs.services
 // FocusRing — keyboard-focus halo shown around controls on visualFocus (adapted from qmlcn).
 Rectangle {
     property bool shown: false
-    property real controlRadius: 3
+    property real controlRadius: Theme.corner(3)
     property real ringWidth: 2
     property color ringColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
 

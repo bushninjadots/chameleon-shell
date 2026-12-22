@@ -264,6 +264,13 @@ Singleton {
     // settings surfaces read at arm's length, not from the bar: a 10px floor (end-4 stops at 10, Caelestia at 11)
     readonly property int sizeRead: 10
 
+    // corner(px): a corner drawn as px at the reference shell radius (8), scaled to the look's own: square looks (radius 0 or
+    // a chamfer) give 0, rounder ones up to 1.5x, never past an island's 14. Circles, pills and tracks keep a plain radius.
+    readonly property var _geo: (ShellState.geometry || {}).global || {}
+    readonly property bool chamfered: Number(_geo.chamferSize) > 0
+    readonly property real cornerScale: chamfered ? 0 : Math.max(0, Math.min(12, Number(_geo.cornerRadius ?? 8) || 0)) / 8
+    function corner(px) { return Math.min(14, Math.round(px * cornerScale)) }
+
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null
     property string matugenError: ""
