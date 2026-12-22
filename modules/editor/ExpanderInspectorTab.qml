@@ -121,7 +121,7 @@ ColumnLayout {
                 id: emChip; required property string modelData
                 text: tab.editor.labelOf(modelData)
                 active: tab.expMods.indexOf(modelData) >= 0
-                width: text.length * 7 + 12; height: implicitHeight
+                width: captionWidth + 14; height: implicitHeight
                 onPicked: ShellState.toggleExpanderModule(tab.bid, tab.mk, emChip.modelData, true)
             }
         }

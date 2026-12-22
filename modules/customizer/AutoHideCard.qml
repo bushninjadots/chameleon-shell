@@ -49,7 +49,7 @@ CustomizerCard {
             model: revCard.barModKeys
             CustomizerChoice {
                 required property string modelData
-                Layout.fillWidth: false; implicitWidth: Math.max(46, text.length * 6 + 12); implicitHeight: 24
+                Layout.fillWidth: false; implicitWidth: Math.max(46, captionWidth + 14); implicitHeight: 24
                 text: revCard.tab.modLabel(modelData)
                 active: (revCard.tab.motionBar().reveal || {}).triggerModule === modelData
                 onPicked: revCard.tab.setMotionBar("reveal", "triggerModule", modelData)
@@ -85,10 +85,12 @@ CustomizerCard {
                            value: revCard.rev.closeDelayMs !== undefined ? Number(revCard.rev.closeDelayMs) : 650
                            onMoved: v => revCard.tab.setMotionBar("reveal", "closeDelayMs", v) }
     }
-    RowLayout {
+    GridLayout {
+        id: peekGrid
         visible: (revCard.rev.mode || "all") !== "all"
-        Layout.fillWidth: true; spacing: 4
-        TacticalToggle { settingsRow: true; label: "Mid-click pin"; checked: revCard.rev.clickPin !== false
+        Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
+        columns: width < 460 ? 4 : 5             // narrow: the toggle takes a line of its own
+        TacticalToggle { Layout.columnSpan: peekGrid.columns === 5 ? 1 : 4; settingsRow: true; label: "Mid-click pin"; checked: revCard.rev.clickPin !== false
                          onToggled: on => revCard.tab.setMotionBar("reveal", "clickPin", on) }
         Repeater {
             model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]

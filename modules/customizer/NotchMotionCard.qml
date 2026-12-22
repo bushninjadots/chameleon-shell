@@ -102,14 +102,14 @@ CustomizerCard {
             }
         }
     }
-    CustomizerLabel { text: "NOTCH BAY MODULES (CLICK TO MOVE IN/OUT)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "NOTCH BAY MODULES (CLICK TO MOVE IN/OUT)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Flow {
         Layout.fillWidth: true; spacing: 3
         Repeater {
             model: nmCard.tab.allModKeys
             CustomizerChoice {
                 required property string modelData
-                Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 24
+                Layout.fillWidth: false; implicitWidth: Math.max(48, captionWidth + 14); implicitHeight: 24
                 text: nmCard.tab.modLabel(modelData)
                 active: nmCard.nmMods.indexOf(modelData) >= 0
                 onPicked: ShellState.toggleNotchModule(nmCard.tab.motionBarId, modelData, true)

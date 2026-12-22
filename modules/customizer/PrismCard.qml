@@ -221,7 +221,7 @@ CustomizerCard {
                 model: PM.FACE_TEMPLATES
                 CustomizerChoice {
                     required property var modelData
-                    width: 62; implicitWidth: 62; Layout.fillWidth: false
+                    width: implicitWidth; implicitWidth: Math.max(62, captionWidth + 14); Layout.fillWidth: false
                     enabled: card.faces.length < 6
                     text: "+ " + modelData.name
                     hint: qsTr("Add a %1 face: %2").arg(modelData.name).arg(modelData.keys.join(", ").toUpperCase())
@@ -310,12 +310,11 @@ CustomizerCard {
                 model: card.allReactEvents
                 CustomizerChoice {
                     required property string modelData
-                    width: implicitWidth; implicitWidth: Math.ceil(evLbl.advanceWidth) + 14; Layout.fillWidth: false
+                    width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
                     text: card.reactLabels[modelData] || modelData.toUpperCase()
                     active: card.activeEvents.indexOf(modelData) >= 0
                     hint: qsTr("Toggle %1 event reaction").arg(modelData)
                     onPicked: card.toggleEvent(modelData)
-                    TextMetrics { id: evLbl; font.family: Theme.font; font.pixelSize: Theme.sizeSm; text: card.reactLabels[modelData] || modelData.toUpperCase() }
                 }
             }
         }

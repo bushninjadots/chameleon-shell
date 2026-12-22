@@ -106,15 +106,14 @@ ColumnLayout {
             model: ed.keys
             CustomizerChoice {
                 required property string modelData
-                width: implicitWidth; implicitWidth: Math.ceil(lbl.advanceWidth) + 22; Layout.fillWidth: false
+                width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
                 text: Catalog.label(modelData) + "  ×"
                 hint: qsTr("Take %1 off this face").arg(Catalog.label(modelData))
                 onPicked: ed.edit(f => { f[ed.faceIndex].keys = ed.keys.filter(k => k !== modelData) })
-                TextMetrics { id: lbl; font.pixelSize: Theme.sizeSm; font.family: Theme.font; text: Catalog.label(modelData) + "  ×" }
             }
         }
         CustomizerChoice {
-            width: 54; implicitWidth: 54; Layout.fillWidth: false
+            width: implicitWidth; implicitWidth: Math.max(54, captionWidth + 14); Layout.fillWidth: false
             text: ed.picking ? qsTr("DONE") : qsTr("+ ADD"); active: ed.picking
             interactive: ed.picking || !ed.full
             hint: ed.full && !ed.picking ? qsTr("A face holds at most %1 modules. Take one off to add another.").arg(ed.maxKeys)
@@ -130,12 +129,11 @@ ColumnLayout {
             model: ed.picking ? Catalog.keys().filter(k => ed.keys.indexOf(k) < 0) : []
             CustomizerChoice {
                 required property string modelData
-                width: implicitWidth; implicitWidth: Math.ceil(pl.advanceWidth) + 14; Layout.fillWidth: false
+                width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
                 interactive: !ed.full
                 text: Catalog.label(modelData)
                 hint: qsTr("Add %1 to this face").arg(Catalog.label(modelData))
                 onPicked: if (!ed.full) ed.edit(f => { f[ed.faceIndex].keys = ed.keys.concat([modelData]) })
-                TextMetrics { id: pl; font.pixelSize: Theme.sizeSm; font.family: Theme.font; text: Catalog.label(modelData) }
             }
         }
     }
