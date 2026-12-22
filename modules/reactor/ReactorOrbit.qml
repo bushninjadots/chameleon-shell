@@ -15,8 +15,8 @@ Item {
     TextMetrics { id: tm; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; text: "M" }
     readonly property real tr: orbit.r0 * 1.14
     readonly property int count: Math.max(24, Math.min(160, Math.floor(Math.PI * 2 * orbit.tr / Math.max(4, tm.advanceWidth + 2.2))))
-    readonly property string caption: G.ringText(["AUD.SYS", MprisService.artist, MprisService.title, MprisService.album,
-        MprisService.activePlayer ? MprisService.activePlayer.identity : ""], orbit.count)
+    readonly property var caption: G.chars(G.ringText(["AUD.SYS", MprisService.artist, MprisService.title, MprisService.album,
+        MprisService.activePlayer ? MprisService.activePlayer.identity : ""], orbit.count))
 
     Item {
         anchors.fill: parent
@@ -27,7 +27,7 @@ Item {
                 required property int index
                 readonly property real deg: 180 + index * 360 / orbit.count
                 readonly property real rad: deg * Math.PI / 180
-                text: orbit.caption.charAt(index)
+                text: orbit.caption[index] || ""
                 x: orbit.c + Math.cos(rad) * orbit.tr - width / 2
                 y: orbit.c + Math.sin(rad) * orbit.tr - height / 2
                 rotation: deg + 90

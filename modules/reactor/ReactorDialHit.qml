@@ -28,20 +28,30 @@ Item {
     height: hit.radius * 2
 
     function seekBy(sec) {
-        if (!hit.seekable) { MprisService.seek(sec); return }     // a stream: relative seek, no length to show
+        if (!hit.seekable) {                                       // a stream: relative seek, no length to show
+            if (MprisService.canSeek) MprisService.seek(sec)
+            else if (MprisService.hasPlayer) hit.host.flash(MprisService.live ? qsTr("LIVE") : qsTr("CAN'T SEEK"))
+            return
+        }
         const t = Math.max(0, Math.min(hit.host.len, hit.host.pos + sec))
         hit.host.seekTo(t)
         hit.host.flash((sec > 0 ? "+" : "−") + Math.abs(sec) + "s · " + G.fmt(t))
     }
     function skip(dir) {
+        if (dir > 0 ? !MprisService.canNext : !MprisService.canPrevious) { hit.host.flash(dir > 0 ? qsTr("NO NEXT TRACK") : qsTr("NO PREVIOUS TRACK")); return }
         if (dir > 0) MprisService.next(); else MprisService.previous()
         hit.host.flash(dir > 0 ? qsTr("NEXT") : qsTr("PREV"))
     }
     function nudgeVolume(steps) {
-        AudioService.setVolume(AudioService.volume + 0.05 * steps)
-        hit.host.flash(qsTr("VOL ") + Math.round(Math.max(0, Math.min(1, AudioService.volume + 0.05 * steps)) * 100) + "%")
+        const v = Math.max(0, Math.min(1, AudioService.volume + 0.05 * steps))
+        AudioService.setVolume(v)
+        hit.host.flash(qsTr("VOL ") + Math.round(v * 100) + "%")
     }
 
+    // opening the bar hands the dial the keyboard without drawing a focus ring; the ring shows once the keyboard is used
+    property bool quiet: false
+    function focusQuietly() { hit.quiet = true; hit.forceActiveFocus() }
+    onActiveFocusChanged: if (!hit.activeFocus) hit.quiet = false
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: hit.host.want ? qsTr("Corner reactor: collapse music panel") : qsTr("Corner reactor: expand music panel")
@@ -54,6 +64,7 @@ Item {
     Keys.onReturnPressed: hit.host.togglePin()
     Keys.onPressed: event => {
         const shift = event.modifiers & Qt.ShiftModifier
+        if (event.key !== Qt.Key_Escape) hit.quiet = false
         switch (event.key) {
         case Qt.Key_Left: shift ? hit.skip(-1) : hit.seekBy(-5); break
         case Qt.Key_Right: shift ? hit.skip(1) : hit.seekBy(5); break
@@ -120,6 +131,8 @@ Item {
             else hit.seekBy(-5 * r.steps)
         }
     }
+    // Esc (ReactorContent) ends the scrub without seeking
+    Connections { target: hit.host; function onScrubbingChanged() { if (!hit.host.scrubbing) area.dragging = false } }
     // a track change or a lost player mid-drag ends the scrub without seeking
     Connections {
         target: MprisService
@@ -133,6 +146,6 @@ Item {
         color: "transparent"
         border.width: 1
         border.color: Theme.signal
-        visible: hit.activeFocus
+        visible: hit.activeFocus && !hit.quiet
     }
 }

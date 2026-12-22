@@ -17,8 +17,8 @@ Item {
     required property var host
     property Item visSlot: null
     property Item tabsSlot: null
-    readonly property rect visRect: bar.visSlot ? Qt.rect(bar.x + row.x + bar.visSlot.x, bar.y + row.y + bar.visSlot.y, bar.visSlot.width, bar.visSlot.height) : Qt.rect(0, 0, 0, 0)
-    readonly property rect tabsRect: bar.tabsSlot ? Qt.rect(bar.x + row.x + bar.tabsSlot.x, bar.y + row.y + bar.tabsSlot.y, bar.tabsSlot.width, bar.tabsSlot.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect visRect: bar.visSlot ? Qt.rect(bar.host.bx + row.x + bar.visSlot.x, bar.host.by + row.y + bar.visSlot.y, bar.visSlot.width, bar.visSlot.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect tabsRect: bar.tabsSlot ? Qt.rect(bar.host.bx + row.x + bar.tabsSlot.x, bar.host.by + row.y + bar.tabsSlot.y, bar.tabsSlot.width, bar.tabsSlot.height) : Qt.rect(0, 0, 0, 0)
     visible: bar.host.c0 > 0.005 || bar.host.c3 > 0.005
     enabled: bar.host.bar > 0.9
 
@@ -46,6 +46,7 @@ Item {
         property string label: ""
         property bool on: false
         property bool primary: false
+        property bool usable: true                       // false: the player doesn't offer this
         signal activated()
         implicitWidth: btn.primary ? 34 : 26
         implicitHeight: btn.implicitWidth
@@ -58,7 +59,9 @@ Item {
             : btnArea.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : "transparent"
         scale: btnArea.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
-        activeFocusOnTab: true
+        enabled: btn.usable
+        opacity: btn.usable ? 1 : 0.35
+        activeFocusOnTab: btn.usable
         Accessible.role: Accessible.Button
         Accessible.name: btn.label
         Accessible.checked: btn.on
@@ -73,6 +76,7 @@ Item {
             color: btn.primary ? Theme.base : btn.on ? Theme.signal : btnArea.containsMouse ? Theme.text : Theme.textSecondary
         }
         MouseArea { id: btnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.activated() }
+        ChameleonTooltip { visible: btnArea.containsMouse; delay: 600; text: btn.label }
     }
     component Mono: Text {
         textFormat: Text.PlainText
@@ -83,7 +87,8 @@ Item {
         elide: Text.ElideRight
     }
 
-    readonly property var widths: ({ meta: 256, transport: 280, vis: 130 })
+    // the block that takes the bar's spare room: the lists, else the visualiser, else the last one
+    readonly property string filler: ["tabs", "vis"].find(k => bar.host.sections.indexOf(k) >= 0) || bar.host.sections[bar.host.sections.length - 1]
     Component {
         id: metaC
         Seg {                                            // now playing
@@ -115,6 +120,14 @@ Item {
                             layer.enabled: albumArt.status === Image.Ready
                         }
                         color: Qt.rgba(bar.host.accent.r, bar.host.accent.g, bar.host.accent.b, 0.2)
+                        Text {                                   // no cover
+                            anchors.centerIn: parent
+                            visible: albumArt.status !== Image.Ready
+                            text: "♪"
+                            color: bar.host.accent
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.sizeXl
+                        }
                         Image {
                             id: albumArt
                             anchors.fill: parent
@@ -132,14 +145,41 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Mono {
+                        RowLayout {
                             Layout.fillWidth: true
-                            color: bar.host.accent
-                            text: [String(MprisService.activePlayer?.identity || "").toUpperCase(),
-                                   MpdService.isMpd && MpdService.status.length > 0 ? G.pad2(MpdService.status.song + 1) + "/" + G.pad2(MpdService.status.length) : ""]
-                                  .filter(s => s).join(" · ")
+                            spacing: 4
+                            Mono {                               // the source; with several players, a click shows the next one
+                                id: sourceLine
+                                readonly property bool many: MprisService.players.length > 1
+                                Layout.fillWidth: true
+                                color: sourceArea.containsMouse || sourceLine.activeFocus ? bar.host.accent2 : bar.host.accent
+                                text: (sourceLine.many ? "⇄ " : "") + [G.playerName(MprisService.activePlayer?.identity),
+                                       MpdService.isMpd && MpdService.status.length > 0 ? G.pad2(MpdService.status.song + 1) + "/" + G.pad2(MpdService.status.length) : ""]
+                                      .filter(s => s).join(" · ")
+                                activeFocusOnTab: sourceLine.many
+                                Accessible.role: sourceLine.many ? Accessible.Button : Accessible.StaticText
+                                Accessible.name: sourceLine.many ? qsTr("Playing from %1. Show the next player").arg(MprisService.activePlayer?.identity || "") : sourceLine.text
+                                Accessible.onPressAction: MprisService.cyclePlayer()
+                                Keys.onReturnPressed: MprisService.cyclePlayer()
+                                Keys.onSpacePressed: MprisService.cyclePlayer()
+                                MouseArea { id: sourceArea; anchors.fill: parent; enabled: sourceLine.many; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: MprisService.cyclePlayer() }
+                                ChameleonTooltip { visible: sourceArea.containsMouse; delay: 400; text: qsTr("%1 players open: click for the next one").arg(MprisService.players.length) }
+                            }
+                            Btn {
+                                visible: MpdService.isMpd
+                                implicitWidth: 22
+                                implicitHeight: 18
+                                glyph: "heart"
+                                label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                                on: MpdService.liked
+                                radius: 9
+                                onActivated: MpdService.toggleLike()
+                            }
                         }
                         Text {
+                            id: titleLine
+                            HoverHandler { id: titleHover }
+                            ChameleonTooltip { visible: titleHover.hovered && titleLine.truncated; delay: 400; text: titleLine.text }
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
                             opacity: metaRow.k
@@ -174,15 +214,6 @@ Item {
                             elide: Text.ElideRight
                         }
                     }
-                    Btn {
-                        visible: MpdService.isMpd
-                        Layout.alignment: Qt.AlignTop
-                        glyph: "heart"
-                        label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites")
-                        on: MpdService.liked
-                        radius: 13
-                        onActivated: MpdService.toggleLike()
-                    }
                 }
             }
     }
@@ -194,21 +225,22 @@ Item {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Btn { glyph: "shuffle"; label: qsTr("Shuffle"); on: MprisService.shuffle; onActivated: MprisService.toggleShuffle() }
+                        Btn { glyph: "shuffle"; label: MprisService.shuffle ? qsTr("Shuffle: on") : qsTr("Shuffle: off"); usable: MprisService.canShuffle; on: MprisService.shuffle; onActivated: MprisService.toggleShuffle() }
                         Item { Layout.fillWidth: true }
-                        Btn { glyph: "prev"; label: qsTr("Previous"); onActivated: MprisService.previous() }
-                        Btn { glyph: MprisService.playing ? "pause" : "play"; primary: true; label: MprisService.playing ? qsTr("Pause") : qsTr("Play"); onActivated: MprisService.togglePlay() }
-                        Btn { glyph: "next"; label: qsTr("Next"); onActivated: MprisService.next() }
+                        Btn { glyph: "prev"; label: qsTr("Previous"); usable: MprisService.canPrevious; onActivated: MprisService.previous() }
+                        Btn { glyph: MprisService.playing ? "pause" : "play"; primary: true; usable: MprisService.canToggle; label: MprisService.playing ? qsTr("Pause") : qsTr("Play"); onActivated: MprisService.togglePlay() }
+                        Btn { glyph: "next"; label: qsTr("Next"); usable: MprisService.canNext; onActivated: MprisService.next() }
                         Item { Layout.fillWidth: true }
                         Btn {
                             readonly property string mode: MprisService.loopStatus === MprisLoopState.Track ? qsTr("ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("ALL") : qsTr("OFF")
                             glyph: "loop"
+                            usable: MprisService.canLoop
                             label: qsTr("Repeat: %1").arg(mode)
                             on: MprisService.loopStatus !== MprisLoopState.None
                             onActivated: MprisService.cycleLoop()
                         }
                     }
-                    ReactorSeek { Layout.fillWidth: true; host: bar.host }
+                    ReactorSeek { Layout.fillWidth: true; host: bar.host; opacity: MprisService.canSeek && !MprisService.live ? 1 : 0.35 }
                     RowLayout {
                         Layout.fillWidth: true
                         Mono { text: G.fmt(bar.host.shownPos); color: bar.host.scrubbing ? bar.host.progInk : Theme.text }
@@ -218,7 +250,7 @@ Item {
                             text: MprisService.loopStatus === MprisLoopState.Track ? qsTr("LOOP ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("LOOP ALL")
                                 : MprisService.shuffle ? qsTr("SHUFFLE") : ""
                         }
-                        Mono { text: "-" + G.fmt(Math.max(0, bar.host.len - bar.host.shownPos)) }
+                        Mono { text: MprisService.live ? qsTr("LIVE") : "-" + G.fmt(Math.max(0, bar.host.len - bar.host.shownPos)) }
                     }
                 }
             }
@@ -253,7 +285,7 @@ Item {
         Seg {
             Rectangle {                                  // a divider when something sits before the tabs
                 visible: (parent.leftEdge || false)
-                x: -10
+                x: bar.host.atLeft ? -8 : parent.width + 7
                 y: (parent.height - 72) / 2
                 width: 1
                 height: 72
@@ -274,7 +306,7 @@ Item {
         anchors.rightMargin: 44
         anchors.topMargin: 12
         anchors.bottomMargin: 12
-        spacing: 16
+        spacing: G.SECTION_GAP
 
         Repeater {
             model: bar.host.sections
@@ -283,8 +315,11 @@ Item {
                 required property int index
                 required property string modelData
                 readonly property real v: bar.host.slotV(slot.index)
-                Layout.preferredWidth: bar.widths[slot.modelData] || 0
-                Layout.fillWidth: slot.modelData === "tabs"
+                readonly property bool fills: slot.modelData === bar.filler
+                Layout.preferredWidth: G.SECTION_W[slot.modelData]
+                Layout.minimumWidth: G.SECTION_MIN[slot.modelData]
+                Layout.maximumWidth: slot.fills ? Number.POSITIVE_INFINITY : G.SECTION_W[slot.modelData]
+                Layout.fillWidth: true
                 Layout.fillHeight: slot.modelData !== "vis"
                 Layout.preferredHeight: slot.modelData === "vis" ? 60 : -1
                 sourceComponent: ({ meta: metaC, transport: transC, vis: visC, tabs: tabsC })[slot.modelData]

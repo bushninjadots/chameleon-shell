@@ -29,10 +29,16 @@ ColumnLayout {
 
     function load() {
         if (!tabs.host.barOpen || !tabs.mpd) return
-        if (tabs.tab === 2 && !tabs.songs) MpdService.songs(0, 3, "", r => tabs.songs = r)
-        if (tabs.tab === 3 && !tabs.favs) MpdService.favs(r => { tabs.favs = r; MpdService.fetchArts(r.slice(0, 3).map(t => t.file)) })
+        if (tabs.tab === 2 && !tabs.songs) MpdService.songs(0, 3, "", r => { tabs.songs = r; MpdService.fetchArts((r.items || []).map(t => t.file)) })
+        if (tabs.tab === 3 && (!tabs.favs || tabs.favsStale)) {
+            tabs.favsStale = false
+            MpdService.favs(r => { tabs.favs = r; MpdService.fetchArts(r.slice(0, 3).map(t => t.file)) })
+        }
     }
     onTabChanged: tabs.load()
+    onMpdChanged: { tabs.songs = null; tabs.favs = null; tabs.load() }
+    property bool favsStale: false                        // a like changed: ask again, keeping the old row until then
+    Connections { target: MpdService; function onLikesRevChanged() { tabs.favsStale = true; tabs.load() } }
     Connections {
         target: tabs.host
         function onBarOpenChanged() { if (tabs.host.barOpen) { tabs.songs = null; tabs.favs = null; tabs.load() } }
@@ -190,13 +196,13 @@ ColumnLayout {
                 ReactorCard {
                     required property var modelData
                     host: tabs.host
-                    num: (modelData.title || "?").charAt(0).toUpperCase()
+                    art: MpdService.artUrl(modelData.file)
                     title: modelData.title
                     sub: [modelData.artist, G.fmt(modelData.duration)].filter(s => s).join(" · ")
                     onPicked: MpdService.playFile(modelData.file)
                 }
             }
-            More { kind: "songs"; visible: !!tabs.songs && tabs.songs.total > 0; big: tabs.songs ? String(tabs.songs.total) : ""; small: qsTr("A–Z") }
+            More { kind: "songs"; visible: tabs.mpd && !!tabs.songs && tabs.songs.total > 0; big: tabs.songs ? String(tabs.songs.total) : ""; small: qsTr("A–Z") }
         }
         RowLayout {                                      // FAVS
             spacing: 10
@@ -214,7 +220,7 @@ ColumnLayout {
                     onPicked: MpdService.playFile(modelData.file)
                 }
             }
-            More { kind: "favs"; visible: !!tabs.favs && tabs.favs.length > 3; big: tabs.favs ? String(tabs.favs.length) : ""; small: qsTr("LIKED") }
+            More { kind: "favs"; visible: tabs.mpd && !!tabs.favs && tabs.favs.length > 3; big: tabs.favs ? String(tabs.favs.length) : ""; small: qsTr("LIKED") }
         }
         ReactorArtistRow { host: tabs.host; active: tabs.tab === 4 }
     }

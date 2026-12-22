@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import qs.services
 import qs.components
+import "ReactorGeom.js" as G
 
 // ReactorCard — one compact row (the bar's tabs and the shelf lists): an optional index, a 30 px cover (or the title's
 // first letter on a tint when there is none), a title and a sub line. Plain rows: hover lays a soft tint, only the
@@ -95,7 +96,7 @@ Rectangle {
             Text {                                       // no cover: the title's first letter
                 anchors.centerIn: parent
                 visible: cover.status !== Image.Ready
-                text: (card.title.match(/[\p{L}\p{N}]/u) || ["♪"])[0].toUpperCase()
+                text: G.initial(card.title)
                 color: card.host.accent
                 font.family: Theme.fontDisplay
                 font.pixelSize: Theme.sizeLg
