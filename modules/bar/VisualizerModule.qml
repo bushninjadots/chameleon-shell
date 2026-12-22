@@ -4,9 +4,11 @@ import qs.services
 import qs.components
 import qs.modules.bar
 import "../../components/vis/circuitVis.mjs" as V
+import "../../components/vis/visShape.mjs" as VS
 
 // Bar visualiser inside BarWell: the spectrum only (the MEDIA PLAYER module shows the track). Appears while music
-// plays, folds to 0 width when idle (zero cava cost). No playback controls: any click cycles the visualiser style.
+// plays, folds to 0 width when idle (zero cava cost). No playback controls: a click
+// steps to the next visualiser style, a right-click goes back to the previous one.
 Module {
     id: root
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
@@ -57,6 +59,7 @@ Module {
         enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
+        onClicked: e => ShellState.set("geometry", "global.visStyle",
+            e.button === Qt.RightButton ? VS.previousVisualizer(vis.style) : V.nextVisualizer(vis.style))
     }
 }

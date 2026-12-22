@@ -123,11 +123,13 @@ function buildSandbox(ctx, width, height, samples, fromTop, topY, pitch, inset) 
         let lx = clamp(prevL - 22, 0, maxW - 1)
         while (lx < maxW && !ctx.isPointInPath(lx, y)) lx++
         if (lx >= maxW) { lx = 0; while (lx < maxW && !ctx.isPointInPath(lx, y)) lx++ }
-        prevL = lx; leftWall[r] = lx < maxW ? lx + inset : minX
+        if (lx < maxW) prevL = lx      // a row outside the shape keeps the last wall as the place to look from
+        leftWall[r] = lx < maxW ? lx + inset : minX
         let rx = clamp(prevR + 22, 0, maxW - 1)
         while (rx >= 0 && !ctx.isPointInPath(rx, y)) rx--
         if (rx < 0) { rx = maxW - 1; while (rx >= 0 && !ctx.isPointInPath(rx, y)) rx-- }
-        prevR = rx; rightWall[r] = rx >= 0 ? rx - inset : maxX
+        if (rx >= 0) prevR = rx
+        rightWall[r] = rx >= 0 ? rx - inset : maxX
     }
     return {
         width: width, height: height, pitch: pitch, minX: minX, maxX: maxX, nCols: nCols,

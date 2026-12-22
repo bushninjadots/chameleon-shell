@@ -6,8 +6,14 @@
 //           lean: -60..60 deg (tips sideways), bend: -180..180 deg (arc sweep: + arch ∩, - bowl ∪) }
 // QML JS limits: no flat/flatMap, no rest destructuring.
 
-import { bars, mirror, led, spikes, dots, fallPeaks } from "./circuitVis.mjs";
+import { VIS_STYLES, bars, mirror, led, spikes, dots, fallPeaks } from "./circuitVis.mjs";
 import { visPlan } from "./circuitVisPaint.mjs";
+
+// The style before `style` (right-click on the bar visualiser): undoes circuitVis.nextVisualizer. Unknown: the first one.
+export function previousVisualizer(style) {
+    const i = VIS_STYLES.indexOf(style);
+    return VIS_STYLES[i < 0 ? 0 : (i + VIS_STYLES.length - 1) % VIS_STYLES.length];
+}
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
 const INK = { role: "ink" }, ACCENT = { role: "accent" }, LINE = { role: "line" };

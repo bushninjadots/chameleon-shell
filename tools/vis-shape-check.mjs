@@ -4,6 +4,7 @@
 // look when nothing is set.
 import { fileURLToPath } from "node:url";
 const VS = await import(fileURLToPath(new URL("../components/vis/visShape.mjs", import.meta.url)));
+const CV = await import(fileURLToPath(new URL("../components/vis/circuitVis.mjs", import.meta.url)));
 const VP = await import(fileURLToPath(new URL("../components/vis/circuitVisPaint.mjs", import.meta.url)));
 let failed = 0;
 const ok = (c, name, extra) => { if (c) console.log("PASS " + name); else { failed++; console.log("FAIL " + name + (extra === undefined ? "" : " :: " + JSON.stringify(extra).slice(0, 300))) } };
@@ -13,6 +14,11 @@ const W = 320, H = 120;
 const pts = ops => { const o = []; for (const op of ops) { if (op.points) for (const p of op.points) o.push(p); else if (op.kind === "dot") o.push([op.x, op.y]); else if (op.w !== undefined) o.push([op.x, op.y], [op.x + op.w, op.y + op.h]) } return o };
 const box = ops => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of pts(ops)) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]) } return { x0, y0, x1, y1 } };
 const inside = (b, pad) => b.x0 >= -pad && b.y0 >= -pad && b.x1 <= W + pad && b.y1 <= H + pad;
+
+// the bar visualiser's clicks: left = next style, right = the one before, so one always undoes the other
+ok(CV.VIS_STYLES.every(s => VS.previousVisualizer(CV.nextVisualizer(s)) === s && CV.nextVisualizer(VS.previousVisualizer(s)) === s), "previous style undoes next style, for every style");
+ok(VS.previousVisualizer(CV.VIS_STYLES[0]) === CV.VIS_STYLES[CV.VIS_STYLES.length - 1], "previous wraps from the first style to the last");
+ok(VS.previousVisualizer("nope") === CV.VIS_STYLES[0] && VS.previousVisualizer(undefined) === CV.VIS_STYLES[0], "previous of an unknown style is the first one");
 
 ok(VS.isPlain({}) && VS.isPlain(null) && VS.isPlain({ count: 0, weight: "regular", lean: 0, bend: 0 }), "nothing set is plain (the bar's own drawing)");
 ok(!VS.isPlain({ lean: 10 }) && !VS.isPlain({ caps: false }), "any option set leaves the plain path");
