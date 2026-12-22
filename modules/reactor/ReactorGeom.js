@@ -106,7 +106,8 @@ function chars(s) { return String(s || "").match(/[\ud800-\udbff][\udc00-\udfff]
 // the orbiting caption, repeated to fill exactly n characters
 function ringText(parts, n) {
     var seg = parts.filter(function (p) { return String(p || "").trim() }).map(function (p) { return String(p).toUpperCase() }).join(" // ") + " // "
-    if (seg.length < 6) seg = "AUD.SYS // IDLE // "
+    if (seg.length < 6) seg = "NOTHING PLAYING // "
+    if (chars(seg).length > n) return chars(seg).slice(0, n - 3).join("") + " … "   // too long for one turn: say so at the seam
     var s = ""
     while (s.length < n * 2) s += seg                    // whole characters: an emoji is two code units
     return chars(s).slice(0, n).join("")
@@ -173,23 +174,17 @@ function missingAlbums(all, owned, n) {
     return (all || []).filter(function (a) { return a && a.title && !have[albumKey(a.title)] })
         .slice().sort(function (a, b) { return String(b.year || "").localeCompare(String(a.year || "")) }).slice(0, n)
 }
-// a short tag for a missing release: "EP '22", "LP '19"
+// what a missing release is: "EP · 2022", "Album · 2019"
 function releaseTag(a) {
-    var ty = String((a || {}).type || "").toLowerCase() === "ep" ? "EP" : "LP"
+    var ty = capital((a || {}).type) || "Album"
+    if (/^ep$/i.test(ty)) ty = "EP"
     var y = String((a || {}).year || "")
-    return y.length === 4 ? ty + " '" + y.slice(2) : ty
-}
-// first sentence of a bio, trimmed to max characters
-function firstSentence(bio, max) {
-    var s = String(bio || "").replace(/\s+/g, " ").trim()
-    var m = s.match(/^.*?[.!?](\s|$)/)
-    var out = (m ? m[0] : s).trim()
-    return out.length > max ? out.slice(0, max - 1).trim() + "…" : out
+    return y.length === 4 ? ty + " · " + y : ty
 }
 
 // ── bar sections ── the content row's blocks, in the user's order (layout.reactor.sections); the bar can fit them
 var SECTIONS = ["meta", "transport", "vis", "tabs"]
-var SECTION_W = { meta: 300, transport: 280, vis: 130, tabs: 560 }
+var SECTION_W = { meta: 350, transport: 280, vis: 130, tabs: 560 }
 var SECTION_MIN = { meta: 230, transport: 240, vis: 130, tabs: 480 }
 var SECTION_GAP = 16                                      // between blocks (ReactorBar's row spacing)
 var BAR_PAD = 110                                         // content margins: 66 by the dial, 44 at the far end
@@ -214,8 +209,20 @@ function shownSections(list, len) {
     })
     return s
 }
-// the source label: MPD's own long name is cut to three letters
-function playerName(identity) { return /music player daemon/i.test(String(identity || "")) ? "MPD" : String(identity || "").toUpperCase() }
+// the source label: MPD's own long name is cut to three letters, the others keep theirs with a capital first letter
+function playerName(identity) {
+    var s = String(identity || "")
+    return /music player daemon/i.test(s) ? "MPD" : s.charAt(0).toUpperCase() + s.slice(1)
+}
+// "1 song", "12 songs"
+function count(n, one, many) { n = Math.max(0, Math.floor(Number(n) || 0)); return n + " " + (n === 1 ? one : many) }
+function capital(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1) }
+// when an artist was active: "since 1998", "1998 to 2009"; a person's dates are a life, "born 1975", "1940 to 1980"
+function years(info) {
+    var a = String((info || {}).begin || "").slice(0, 4), b = String((info || {}).end || "").slice(0, 4)
+    if (!a) return b ? "until " + b : ""
+    return b ? a + " to " + b : (/person/i.test(String(info.type || "")) ? "born " : "since ") + a
+}
 function _script(n) { return n >= 0x5d0 && n < 0x2000 || n > 0x303f && n < 0xd800 || n >= 0xf900 && n < 0xfe00 }   // letters without case (Hebrew, Thai, CJK…), not emoji
 // the first letter or digit of a title, for a card without a cover
 function initial(title) {
@@ -238,7 +245,10 @@ function smin(a, b, k) { var h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b 
 
 // ── shelf, vinyl, visualiser modes ──
 var SHELF_H = 250                                         // the shelf's height before its first list is known
-var SHELF_MAX = 440                                       // about nine rows
+var SHELF_HEAD = 75                                       // the shelf's own rows above its list, margins included
+var SHELF_ROW = 50                                        // one list row and its gap
+var SHELF_HINT = 24                                       // the keyboard hint under a list
+var SHELF_MAX = SHELF_HEAD + SHELF_HINT + SHELF_ROW * 7   // seven whole rows
 var visModes = ["dots", "bars", "mirror", "wave"]
 function visIndex(name) { var i = visModes.indexOf(String(name || "")); return i < 0 ? 0 : i }
 function nextVis(name) { return visModes[(visIndex(name) + 1) % visModes.length] }
@@ -261,5 +271,6 @@ var glyphs = {
     next: { d: "M 9.5 2.5 L 11.5 2.5 L 11.5 11.5 L 9.5 11.5 Z M 2.5 2.5 L 9 7 L 2.5 11.5 Z", solid: true },
     shuffle: { d: "M 1.5 4 L 4.5 4 L 9.5 10 L 12.5 10 M 1.5 10 L 4.5 10 L 9.5 4 L 12.5 4 M 10.5 2 L 12.5 4 L 10.5 6 M 10.5 8 L 12.5 10 L 10.5 12", solid: false },
     loop: { d: "M 2 7 L 2 5 L 3.5 3.5 L 11.5 3.5 M 9.5 1.5 L 11.5 3.5 L 9.5 5.5 M 12 7 L 12 9 L 10.5 10.5 L 2.5 10.5 M 4.5 8.5 L 2.5 10.5 L 4.5 12.5", solid: false },
+    heartOff: { d: "M 7 12.2 L 2.2 7.2 C 0.6 5.5 1.4 2.4 4 2.4 C 5.3 2.4 6.3 3.2 7 4.3 C 7.7 3.2 8.7 2.4 10 2.4 C 12.6 2.4 13.4 5.5 11.8 7.2 Z", solid: false },
     heart: { d: "M 7 12.2 L 2.2 7.2 C 0.6 5.5 1.4 2.4 4 2.4 C 5.3 2.4 6.3 3.2 7 4.3 C 7.7 3.2 8.7 2.4 10 2.4 C 12.6 2.4 13.4 5.5 11.8 7.2 Z", solid: true }
 }

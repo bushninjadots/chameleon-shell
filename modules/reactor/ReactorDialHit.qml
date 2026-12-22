@@ -30,22 +30,22 @@ Item {
     function seekBy(sec) {
         if (!hit.seekable) {                                       // a stream: relative seek, no length to show
             if (MprisService.canSeek) MprisService.seek(sec)
-            else if (MprisService.hasPlayer) hit.host.flash(MprisService.live ? qsTr("LIVE") : qsTr("CAN'T SEEK"))
+            else if (MprisService.hasPlayer) hit.host.flash(MprisService.live ? qsTr("Live: can't skip") : qsTr("Can't skip in this song"))
             return
         }
         const t = Math.max(0, Math.min(hit.host.len, hit.host.pos + sec))
         hit.host.seekTo(t)
-        hit.host.flash((sec > 0 ? "+" : "−") + Math.abs(sec) + "s · " + G.fmt(t))
+        hit.host.flash((sec > 0 ? "+" : "−") + Math.abs(sec) + " s · " + G.fmt(t))
     }
     function skip(dir) {
-        if (dir > 0 ? !MprisService.canNext : !MprisService.canPrevious) { hit.host.flash(dir > 0 ? qsTr("NO NEXT TRACK") : qsTr("NO PREVIOUS TRACK")); return }
+        if (dir > 0 ? !MprisService.canNext : !MprisService.canPrevious) { hit.host.flash(dir > 0 ? qsTr("No next song") : qsTr("No previous song")); return }
         if (dir > 0) MprisService.next(); else MprisService.previous()
-        hit.host.flash(dir > 0 ? qsTr("NEXT") : qsTr("PREV"))
+        hit.host.flash(dir > 0 ? qsTr("Next song") : qsTr("Previous song"))
     }
     function nudgeVolume(steps) {
         const v = Math.max(0, Math.min(1, AudioService.volume + 0.05 * steps))
         AudioService.setVolume(v)
-        hit.host.flash(qsTr("VOL ") + Math.round(v * 100) + "%")
+        hit.host.flash(qsTr("Volume ") + Math.round(v * 100) + "%")
     }
 
     // opening the bar hands the dial the keyboard without drawing a focus ring; the ring shows once the keyboard is used
@@ -54,7 +54,7 @@ Item {
     onActiveFocusChanged: if (!hit.activeFocus) hit.quiet = false
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: hit.host.want ? qsTr("Corner reactor: collapse music panel") : qsTr("Corner reactor: expand music panel")
+    Accessible.name: hit.host.want ? qsTr("Music dial: close the music bar") : qsTr("Music dial: open the music bar")
     Accessible.description: MprisService.hasPlayer
         ? MprisService.title + (MprisService.artist ? " — " + MprisService.artist : "")
           + (hit.seekable ? " · " + G.fmt(hit.host.pos) + " / " + G.fmt(hit.host.len) : "")

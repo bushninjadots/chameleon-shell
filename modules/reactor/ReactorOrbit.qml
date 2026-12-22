@@ -3,8 +3,8 @@ import QtQuick
 import qs.services
 import "ReactorGeom.js" as G
 
-// ReactorOrbit — the reactor's outer life: the caption that orbits on a text ring (AUD.SYS // artist // title // album
-// // player), one glyph per Text laid tangent to the circle, and the CH-01 satellite whose label always reads upright.
+// ReactorOrbit — the reactor's outer life: the caption that orbits on a text ring (artist // title // album
+// // player), one glyph per Text laid tangent to the circle, and the volume, a satellite whose label always reads upright.
 Item {
     id: orbit
     required property var host
@@ -12,10 +12,10 @@ Item {
     readonly property real r0: orbit.host.r0
     Accessible.ignored: true
 
-    TextMetrics { id: tm; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; text: "M" }
+    TextMetrics { id: tm; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; text: "M" }
     readonly property real tr: orbit.r0 * 1.14
     readonly property int count: Math.max(24, Math.min(160, Math.floor(Math.PI * 2 * orbit.tr / Math.max(4, tm.advanceWidth + 2.2))))
-    readonly property var caption: G.chars(G.ringText(["AUD.SYS", MprisService.artist, MprisService.title, MprisService.album,
+    readonly property var caption: G.chars(G.ringText([MprisService.artist, MprisService.title, MprisService.album,
         MprisService.activePlayer ? MprisService.activePlayer.identity : ""], orbit.count))
 
     Item {
@@ -31,9 +31,9 @@ Item {
                 x: orbit.c + Math.cos(rad) * orbit.tr - width / 2
                 y: orbit.c + Math.sin(rad) * orbit.tr - height / 2
                 rotation: deg + 90
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.55)
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.8)
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeSm
             }
         }
     }
@@ -59,17 +59,16 @@ Item {
         height: satText.implicitHeight + 1
         x: Math.cos(orbit.sa) < 0 ? lx - width : lx
         y: ly - height / 2
-        color: "transparent"
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
         border.width: 1
         border.color: orbit.host.ink
         Text {
             id: satText
             anchors.centerIn: parent
-            text: "CH-01"
-            color: orbit.host.ink
+            text: AudioService.muted ? qsTr("Muted") : qsTr("Vol %1%").arg(Math.round(AudioService.volume * 100))
+            color: Theme.text
             font.family: Theme.fontMono
-            font.pixelSize: Theme.sizeXs
-            font.letterSpacing: 0.5
+            font.pixelSize: Theme.sizeSm
         }
     }
 }

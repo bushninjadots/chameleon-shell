@@ -33,7 +33,7 @@ Rectangle {
     border.color: sw.activeFocus ? Theme.signal : Theme.hairline
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: sw.settings ? qsTr("Customize the music bar") : sw.next === "hud" ? qsTr("Show the HUD dial") : sw.next === "vinyl" ? qsTr("Show the album as a record") : qsTr("Show the Monolith ring")
+    Accessible.name: sw.settings ? qsTr("Music bar settings") : sw.next === "hud" ? qsTr("Change the dial to a gauge") : sw.next === "vinyl" ? qsTr("Change the dial to a record") : qsTr("Change the dial to the ink ring")
     Accessible.onPressAction: sw.flip()
     Keys.onSpacePressed: sw.flip()
     Keys.onReturnPressed: sw.flip()
@@ -42,7 +42,7 @@ Rectangle {
         anchors.centerIn: parent
         text: "⚙"
         color: sw.lit ? Theme.base : switchArea.containsMouse ? Theme.text : Theme.textSecondary
-        font.pixelSize: Theme.sizeLg
+        font.pixelSize: ReactorState.textMain
     }
     // icon: the face the next click shows: Monolith = an open ring with a dot, HUD = a ring, record = a filled disc
     Rectangle {
