@@ -51,7 +51,7 @@ Rectangle {
         Item {
             id: headerBar
             Layout.fillWidth: true
-            implicitHeight: 34
+            implicitHeight: Math.max(34, titleText.implicitHeight + 16, badgeBox.implicitHeight + 14)
             activeFocusOnTab: card.collapsible
             Accessible.role: Accessible.Button
             Accessible.name: (card.open ? "Collapse " : "Expand ") + card.title
@@ -92,8 +92,9 @@ Rectangle {
                 }
 
                 CustomizerLabel {
+                    id: titleText
                     text: card.title
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                     color: Theme.text
                     font.pixelSize: Theme.sizeMd
                     font.weight: Font.DemiBold
@@ -106,12 +107,16 @@ Rectangle {
                     color: Theme.base
                     border.width: 1
                     border.color: Theme.hairline
-                    implicitHeight: 18
-                    implicitWidth: badgeText.implicitWidth + 10
+                    id: badgeBox
+                    implicitHeight: Math.max(18, badgeText.implicitHeight + 4)
+                    implicitWidth: badgeText.width + 10
                     CustomizerLabel {
                         id: badgeText
                         anchors.centerIn: parent
                         text: card.badge
+                        width: Math.min(implicitWidth, Math.floor(headerBar.width * 0.5))   // a long badge leaves room for the title
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
                         color: Theme.textSecondary
                         font.pixelSize: Theme.sizeXs
                     }

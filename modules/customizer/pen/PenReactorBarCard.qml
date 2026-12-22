@@ -43,7 +43,7 @@ CustomizerCard {
                 Layout.fillWidth: true
                 text: (r.shown ? (r.at + 1) + ". " : "") + card.names[r.modelData]
                 color: r.shown ? Theme.text : Theme.textSecondary
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
             CustomizerChoice {
                 Layout.fillWidth: false
