@@ -23,9 +23,9 @@ ColumnLayout {
         spacing: 5
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.minimumWidth: 40
+            Layout.minimumWidth: brand.implicitWidth
             spacing: 1
-            CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
+            CustomizerLabel { id: brand; text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
             CustomizerLabel {
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)
@@ -34,7 +34,7 @@ ColumnLayout {
                 color: Theme.muted
                 font.pixelSize: Theme.sizeRead
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
             DragHandler {
                 target: null
@@ -49,14 +49,15 @@ ColumnLayout {
             TapHandler { onDoubleTapped: compactNav.panel.resetPos() }
             HoverHandler { cursorShape: Qt.SizeAllCursor }
         }
-        CustomizerLabel { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0; text: compactNav.host.changedCount + " CHANGED"; color: Theme.signal; font.pixelSize: Theme.sizeSm }
-        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
-        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
+        CustomizerLabel { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0; text: compactNav.host.changedCount + (compactNav.width < 420 ? "\n" : " ") + "CHANGED"; color: Theme.signal; font.pixelSize: Theme.sizeSm }
+        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
+        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
         CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
     }
 
-    GridLayout {                             // 7 tabs: one row when there is room, two when the panel is narrow
+    GridLayout {
+        id: tabGrid                          // 7 tabs: one row when there is room, two when the panel is narrow
         Layout.fillWidth: true
         columns: compactNav.width < 560 ? 4 : compactNav.panel.allTabs.length
         rowSpacing: 3; columnSpacing: 3
@@ -66,6 +67,7 @@ ColumnLayout {
                 required property var modelData
                 text: modelData.t
                 implicitHeight: 30
+                Layout.preferredWidth: Math.floor((compactNav.width + 3) / tabGrid.columns - 3)
                 active: compactNav.host.activeTab === modelData.v
                 onPicked: { Ui.settingsTab = modelData.v; compactNav.flick.contentY = 0 }
             }

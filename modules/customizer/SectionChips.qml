@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import "ChipFit.js" as ChipFit
 
 // SectionChips — the section strip at the top of a SYS.CFG tab: one section shows at a time (SettingsSection).
 // Text tabs with an underline, so they never read as one more option picker. The open section lives in the host
 // (ctx.sectionOf / ctx.showSection); a stale or hidden one falls back to the first. Left/Right move between chips.
+// When the names do not fit in one row the strip takes a second one instead of shortening them.
 Item {
     id: strip
     required property var ctx
@@ -19,16 +21,22 @@ Item {
     function pick(v) { strip.ctx.showSection(strip.tabId, v); if (strip.ctx.scrollTop) strip.ctx.scrollTop() }
 
     Layout.fillWidth: true
-    implicitHeight: visible ? 26 : 0
+    implicitHeight: visible ? Math.max(26, row.implicitHeight) : 0
     visible: strip.options.length > 1 && !(strip.ctx && strip.ctx.sidebarSections === true)
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Sections")
 
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
-    RowLayout {
+    GridLayout {
         id: row
         anchors.fill: parent
-        spacing: 2
+        rowSpacing: 2; columnSpacing: 2
+        columns: fit.columns
+        readonly property var fit: {
+            const need = []
+            for (let i = 0; i < rep.count; i++) { const c = rep.itemAt(i); if (c) need.push(c.captionWidth) }
+            return ChipFit.fit(need, row.width, 2)
+        }
         Repeater {
             id: rep
             model: strip.options
@@ -43,8 +51,11 @@ Item {
                     const next = rep.itemAt(j)
                     if (next) next.forceActiveFocus(Qt.TabFocusReason)
                 }
+                readonly property real captionWidth: Math.ceil(caption.implicitWidth) + 4
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: row.fit.cell || chip.captionWidth
+                implicitHeight: 26
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTab
                 Accessible.name: chip.modelData.t
@@ -63,6 +74,7 @@ Item {
                     border.color: Theme.signal
                 }
                 Text {
+                    id: caption
                     anchors.centerIn: parent
                     width: parent.width - 4
                     horizontalAlignment: Text.AlignHCenter

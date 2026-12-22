@@ -32,6 +32,7 @@ CustomizerCard {
         spacing: 4
         CustomizerChoice {
             text: qsTr("ALL (GLOBAL)")
+            width: Math.max(44, captionWidth + 16)     // a Flow gives no width
             active: root.selectedOutput === ""
             onPicked: root.selectedOutput = ""
         }
@@ -41,6 +42,7 @@ CustomizerCard {
                 required property var modelData
                 readonly property string outName: modelData ? String(modelData.name || "") : ""
                 text: outName || "?"
+                width: Math.max(44, captionWidth + 16)
                 active: root.selectedOutput === outName
                 onPicked: root.selectedOutput = outName
             }

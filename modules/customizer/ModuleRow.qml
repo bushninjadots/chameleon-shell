@@ -28,25 +28,34 @@ ColumnLayout {
     opacity: parked ? 0.5 : 1
     Layout.fillWidth: true; spacing: 4
 
-    RowLayout {
-        Layout.fillWidth: true; spacing: 3
-        Rectangle {
-            Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
-            CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    GridLayout {                             // the buttons drop to their own line when the name would not fit beside them
+        Layout.fillWidth: true; columnSpacing: 3; rowSpacing: 3
+        columns: nameRow.implicitWidth + modeRow.implicitWidth + 3 <= width ? 2 : 1
+        RowLayout {
+            id: nameRow
+            Layout.fillWidth: true; spacing: 3
+            Rectangle {
+                Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
+                CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            }
+            CustomizerLabel {
+                text: row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
+                color: row.isSplit ? Theme.text : Theme.textSecondary
+                font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
+            }
         }
-        CustomizerLabel {
-            text: row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
-            color: row.isSplit ? Theme.text : Theme.textSecondary
-            font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
+        RowLayout {
+            id: modeRow
+            Layout.alignment: Qt.AlignRight; spacing: 3
+            CustomizerChoice {
+                text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
+                onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
+            }
+            CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: row.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "floating" }) }
+            CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: row.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "flush" }) }
+            CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: row.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "notch" }) }
+            CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: "Show module settings"; active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
         }
-        CustomizerChoice {
-            text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
-            onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
-        }
-        CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: row.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "floating" }) }
-        CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: row.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "flush" }) }
-        CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: row.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "notch" }) }
-        CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: "Show module settings"; active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
     }
 
     // The body reads only this row's required properties (through `row`), never a parent item's ad-hoc
