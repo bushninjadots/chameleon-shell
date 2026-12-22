@@ -210,8 +210,8 @@ PanelWindow {
                                 AppIcon { size: 16; entry: cardItem.appEntry }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 0
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: cardItem.modelData.title; color: cardItem.sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: cardItem.modelData.cls; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: cardItem.modelData.title; color: cardItem.sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: cardItem.modelData.cls; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                                 }
                             }
 

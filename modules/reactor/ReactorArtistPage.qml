@@ -118,6 +118,7 @@ Flickable {
         }
         Text {
             y: 96; width: 92
+            textFormat: Text.PlainText
             text: al.title
             color: Theme.text
             font.family: Theme.font
@@ -149,7 +150,7 @@ Flickable {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { Layout.fillWidth: true; text: page.name || qsTr("No artist playing"); color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeXl; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: page.name || qsTr("No artist playing"); color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeXl; font.weight: Font.DemiBold; elide: Text.ElideRight }
                 Label {
                     Layout.fillWidth: true
                     color: page.host.accent

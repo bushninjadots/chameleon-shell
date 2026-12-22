@@ -19,7 +19,7 @@ PanelWindow {
     screen: screenNow
     visible: Ui.colorPickerOpen
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + 12; right: 16 }
+    margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
     implicitWidth: 376
     implicitHeight: Math.min(540, Math.max(240, Math.ceil(rootCol.implicitHeight + 28)))
     exclusiveZone: 0
@@ -55,7 +55,7 @@ PanelWindow {
     FocusScope {
         id: rootScope
         anchors.fill: parent
-        Keys.onEscapePressed: { Ui.colorPickerOpen = false; e.accepted = true }
+        Keys.onEscapePressed: e => { Ui.colorPickerOpen = false; e.accepted = true }
 
         AdaptiveContainer {
             anchors.fill: parent

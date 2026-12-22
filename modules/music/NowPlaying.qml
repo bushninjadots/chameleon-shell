@@ -238,7 +238,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-        MusicButton { icon: np.host.audio.muted ? "volMute" : "vol"; size: 36; label: qsTr("Mute (M)"); checkable: true; on: np.host.audio.muted; onClicked: np.host.audio.toggleMute() }
+        MusicButton { icon: np.host.audio.muted ? "volMute" : "vol"; size: 36; label: qsTr("Mute (M)"); checkable: true; on: np.host.audio.muted; onColor: Theme.textSecondary; onClicked: np.host.audio.toggleMute() }
         MusicSlider {
             Layout.fillWidth: true
             label: qsTr("Volume")

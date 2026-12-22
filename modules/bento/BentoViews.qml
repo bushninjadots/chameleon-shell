@@ -138,8 +138,8 @@ QtObject {
                 TacticalToggle {
                     settingsRow: true
                     enabled: audioFace.outputAvailable
-                    label: "OUT"
-                    labelOff: audioFace.outputAvailable ? "MUT" : ""
+                    label: "SOUND"
+                    labelOff: audioFace.outputAvailable ? "OFF" : ""
                     checked: audioFace.outputAvailable && !AudioService.muted
                     onToggled: () => { AudioService.toggleMute(); views.panel.changed() }
                 }

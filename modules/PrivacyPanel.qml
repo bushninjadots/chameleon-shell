@@ -102,8 +102,8 @@ Scope {
             screen: root.screenNow
             anchors.top: true
             anchors.right: true
-            margins.top: Math.max(12, ShellState.topBarReservedHeight + 8)
-            margins.right: 8
+            margins.top: Ui.panelGap   // the layer already starts below the bar's reserved strip
+            margins.right: Ui.panelInset
             implicitWidth: 340
             implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
             exclusiveZone: 0
@@ -120,6 +120,7 @@ Scope {
             HudFrame {
                 id: frame
                 width: win.implicitWidth
+                radiusOverride: 10
                 frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
 
                 ColumnLayout {

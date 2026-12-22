@@ -87,6 +87,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true; elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: root.titleText || qsTr("No wallpaper selected")
             color: Theme.text
             font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg; weight: Font.DemiBold }

@@ -129,7 +129,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: shelf.titleText; color: shelf.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.bold: true; font.letterSpacing: 0.6 }
+                Text { textFormat: Text.PlainText; text: shelf.titleText; color: shelf.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.bold: true; font.letterSpacing: 0.6 }
                 Item { Layout.fillWidth: true; visible: shelf.page }
                 Rectangle {
                     visible: !shelf.page

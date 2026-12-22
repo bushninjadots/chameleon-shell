@@ -59,8 +59,7 @@ Item {
             Column {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 8
-                opacity: face.colonLit ? 1.0 : 0.28
-                Behavior on opacity { enabled: face.vis?.motionOn ?? !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(160) } }
+                opacity: face.colonLit ? 1.0 : 0.28   // steps, no fade: a fade redraws the full-screen widget layer every second
                 Rectangle { width: 5; height: 5; radius: 2.5; color: face.p1 }
                 Rectangle { width: 5; height: 5; radius: 2.5; color: face.p2 }
             }

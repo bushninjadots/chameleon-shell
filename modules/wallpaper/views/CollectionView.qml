@@ -194,6 +194,7 @@ Item {
                 Text {
                     id: infoTxt
                     anchors.centerIn: parent
+                    textFormat: Text.PlainText
                     text: stackItem.modelData.title.toUpperCase() + " · " + stackItem.modelData.count
                     color: stackItem.sel ? Theme.signal : Theme.text
                     font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold }

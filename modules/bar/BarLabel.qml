@@ -4,6 +4,7 @@ import qs.services
 // Tabular monospace label used by every bar module.
 // Honors per-module `textRole` overrides set in LiveBarEditor when present on an ancestor Module.
 Text {
+    textFormat: Text.PlainText
     property bool strong: false
     property bool ignoreTextOverride: false
     property color baseColor: Theme.text

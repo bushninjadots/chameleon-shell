@@ -200,7 +200,7 @@ Scope {
                             active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
                             onPicked: Ui.addOpen = !Ui.addOpen
                         }
-                        EditorLabel { text: "DRAG MODULES · NOTCH: PULL A SIDE = WIDER, BOTTOM = DEEPER, ✥ = MOVE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
+                        EditorLabel { text: "DRAG MODULES · PULL NOTCH EDGES · ✥ MOVE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                         EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
                     }
                 }

@@ -18,7 +18,7 @@ PanelWindow {
     screen: screenNow
     visible: Ui.displaysOpen
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + 12; right: 16 }
+    margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
     implicitWidth: 500
     implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 28)))
     exclusiveZone: 0
@@ -54,7 +54,7 @@ PanelWindow {
     FocusScope {
         id: rootScope
         anchors.fill: parent
-        Keys.onEscapePressed: { Ui.displaysOpen = false; e.accepted = true }
+        Keys.onEscapePressed: e => { Ui.displaysOpen = false; e.accepted = true }
 
         AdaptiveContainer {
             anchors.fill: parent

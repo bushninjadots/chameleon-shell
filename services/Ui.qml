@@ -120,6 +120,9 @@ Singleton {
     property bool petNearCorner: true                // DeskPet writes it when he settles (not per frame)
     property bool petPreview: false                  // transient preview (tools/smoke.sh); never persisted
     readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true && petNearCorner ? 128 : 0
+    // right-hand floating panels share one gap: below the bar's reserved strip and from the screen edge
+    readonly property int panelGap: 6
+    readonly property int panelInset: 14
     function petLift(scr) { return scr && scr === Quickshell.screens[0] ? petZoneLift : 0 }   // the pet lives on screens[0] only
     function openDeck(tab, query) {
         if (deckOpen && deckTab === tab && !query) { deckOpen = false; return }

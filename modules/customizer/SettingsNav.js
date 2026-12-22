@@ -7,12 +7,12 @@
 
 var TABS = [
     { v: "home",    t: "HOME",    icon: "bento",  sections: [] },
-    { v: "look",    t: "THEME",   icon: "panels", sections: [ { v: "colours", t: "COLOURS" }, { v: "shape", t: "SHAPE" }, { v: "motion", t: "MOTION" } ] },
+    { v: "look",    t: "THEME",   icon: "eyedropper", sections: [ { v: "colours", t: "COLOURS" }, { v: "shape", t: "SHAPE" }, { v: "motion", t: "MOTION" } ] },
     { v: "bar",     t: "BAR",     icon: "bars",   sections: [ { v: "layout", t: "LAYOUT" }, { v: "modules", t: "MODULES" }, { v: "notch", t: "NOTCH & PILL" },
                                                               { v: "hide", t: "AUTO-HIDE" }, { v: "visualiser", t: "VISUALISER" }, { v: "clock", t: "CLOCK" } ] },
-    { v: "desktop", t: "DESKTOP", icon: "region", sections: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "widgets", t: "WIDGETS" }, { v: "dock", t: "DOCK & PET" }, { v: "backdrops", t: "BACKDROPS" } ] },
-    { v: "windows", t: "WINDOWS", icon: "region", sections: [ { v: "layout", t: "LAYOUT" }, { v: "look", t: "LOOK" }, { v: "frames", t: "FRAMES" } ] },
-    { v: "panels",  t: "PANELS",  icon: "bento",  sections: [ { v: "launcher", t: "LAUNCHER" }, { v: "control", t: "CONTROL CENTER" }, { v: "music", t: "MUSIC" } ] },
+    { v: "desktop", t: "DESKTOP", icon: "monitor", sections: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "widgets", t: "WIDGETS" }, { v: "dock", t: "DOCK & PET" }, { v: "backdrops", t: "BACKDROPS" } ] },
+    { v: "windows", t: "WINDOWS", icon: "agents", sections: [ { v: "layout", t: "LAYOUT" }, { v: "look", t: "LOOK" }, { v: "frames", t: "FRAMES" } ] },
+    { v: "panels",  t: "PANELS",  icon: "panels",  sections: [ { v: "launcher", t: "LAUNCHER" }, { v: "control", t: "CONTROL CENTER" }, { v: "music", t: "MUSIC" } ] },
     { v: "system",  t: "SYSTEM",  icon: "gear",   sections: [ { v: "screen", t: "SCREEN & LOCK" }, { v: "privacy", t: "PRIVACY" }, { v: "history", t: "HISTORY" },
                                                               { v: "advanced", t: "ADVANCED" }, { v: "about", t: "ABOUT" } ] }
 ]

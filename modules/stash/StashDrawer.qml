@@ -18,9 +18,9 @@ PanelWindow {
     readonly property var placement: {
         const displayWidth = screen?.width ?? implicitWidth
         const displayHeight = screen?.height ?? implicitHeight
-        const inset = ShellState.bezelWidth + 8
+        const inset = Math.max(Ui.panelInset, ShellState.bezelWidth + 8)
         const fallback = { x: displayWidth - implicitWidth - inset,
-                           y: ShellState.topBarReservedHeight + 8 }
+                           y: ShellState.topBarReservedHeight + Ui.panelGap }
         if (!bar || !trigger) return fallback
         const point = trigger.mapToItem(bar.contentItem, 0, 0)
         const edge = bar.edge || "top"
@@ -40,19 +40,20 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-stash"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     HudFrame {   // same chassis as the other floating panels (notifications, privacy, clipboard)
         anchors.fill: parent
         barId: root.bar?.barId ?? ""
         frameStyle: "hairline"
+        radiusOverride: 10
         BentoInkBackdrop {   // global layout.inkBackdrop silk inside the chassis, driven by stashPtrInk
             anchors.fill: parent
             anchors.margins: 2
             clip: true
             shown: root.visible
             showAmbientOrb: false
-            cornerRadius: 8
+            cornerRadius: 10
             silkOpacity: 0.24
             useExternalPointer: true
             extMousePos: stashPtrInk.pointerPos
@@ -61,12 +62,8 @@ PanelWindow {
     }
     PointerInkLayer { id: stashPtrInk; anchors.fill: parent; z: 55; active: root.visible }   // pointer ink wake (layout.pointerInk)
 
-    // A click anywhere outside the drawer clears this grab and closes it, like the other floating panels.
-    HyprlandFocusGrab {
-        windows: [root]
-        active: true
-        onCleared: { StashService.grabClosedAt = Date.now(); StashService.opened = false }
-    }
+    // No focus grab here, unlike the other floating panels: picking a file, reading a note or starting a drag all press
+    // outside the drawer, and a grab would close the drop target first. Esc, × or the bar button close it.
 
     Component.onCompleted: Qt.callLater(() => content.forceActiveFocus())
 

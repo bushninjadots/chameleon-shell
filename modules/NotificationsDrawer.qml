@@ -18,7 +18,7 @@ Scope {
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
     // Overlay layers already start below the reserved top bar (its height and notch dip): only leave the gap.
-    readonly property real topClearance: 6
+    readonly property real topClearance: Ui.panelGap
 
     // Group active notifications by appName (preserving newest-app-first order)
     readonly property var appGroups: {

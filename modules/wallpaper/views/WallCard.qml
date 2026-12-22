@@ -127,6 +127,7 @@ Item {
         Text {
             anchors { fill: parent; leftMargin: 7; rightMargin: 7 }
             verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: root.titleText
             color: root.selected ? Theme.signal : Theme.text
             font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium }

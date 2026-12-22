@@ -59,7 +59,7 @@ QtObject {
             const d = Object.assign({}, dirty); delete d[f]; dirty = d
             const s = Object.assign({}, saving); s[f] = true; saving = s
             try {
-                files[f].setText(JSON.stringify(Object.assign({ version: host.schemaVersion }, host[f]), null, 2) + "\n")
+                files[f].write(JSON.stringify(Object.assign({ version: host.schemaVersion }, host[f]), null, 2) + "\n")
             } catch (e) { _finishSave(f, String(e)) }
         }
     }
@@ -70,6 +70,15 @@ QtObject {
         required property string name
         property bool ready: false
         property bool externalPending: false
+        property string onDisk: ""   // the text last loaded or saved
+        // setText() with the text FileView already holds emits neither saved() nor saveFailed(), so `saving` would stick.
+        // Already on disk: done. Held after a failed write: one more newline makes the retry a real write.
+        function write(out) {
+            if (out === onDisk) { store._finishSave(name, ""); return }
+            setText(out === text() ? out + "\n" : out)
+        }
+        onLoaded: onDisk = text()
+        onLoadFailed: onDisk = ""
         readonly property bool canPublish: !store.host.safeMode && !store.dirty[name] && !store.saving[name]
         path: store.host.safeMode ? "" : store.host.dir + "/" + name + ".json"
         watchChanges: !store.host.safeMode; printErrors: false; atomicWrites: true
@@ -78,7 +87,7 @@ QtObject {
             if (canPublish) reload()
             else externalPending = true
         }
-        onSaved: store._finishSave(name, "")
+        onSaved: { onDisk = text(); store._finishSave(name, "") }
         onSaveFailed: (error) => {
             console.warn("chameleon: failed to save", path, "error", error)
             store._finishSave(name, String(error) || "unknown write error")

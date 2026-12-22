@@ -37,6 +37,7 @@ Row {
             }
             Text {
                 id: lbl; x: 19; anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
                 text: btn.modelData.label
                 color: hit.containsMouse || btn.busy ? Theme.text : Theme.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6

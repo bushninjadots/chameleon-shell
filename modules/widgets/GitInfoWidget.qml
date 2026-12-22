@@ -200,6 +200,7 @@ Item {
                         spacing: 6
                         WidgetLevelCell { visualCtx: root.widgetVisual; level: rRow.modelData.dirty ? 4 : 2; width: 7; height: 7; color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal }
                         Text {
+                            textFormat: Text.PlainText
                             text: String(rRow.modelData.name || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                         }

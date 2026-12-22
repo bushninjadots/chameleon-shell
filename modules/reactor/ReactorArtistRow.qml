@@ -68,6 +68,7 @@ RowLayout {
         spacing: 1
         Text {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: ar.name || qsTr("No artist")
             color: Theme.text
             font.family: Theme.font

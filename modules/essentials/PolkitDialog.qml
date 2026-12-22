@@ -95,6 +95,7 @@ PanelWindow {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: (win.flow && win.flow.actionId) ? win.flow.actionId : qsTr("org.freedesktop.policykit.exec")
                             color: Theme.muted
                             font { family: Theme.font; pixelSize: Theme.sizeXs }
@@ -110,6 +111,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true; wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: (win.flow && win.flow.message) ? win.flow.message : qsTr("Authentication is needed to run this privileged action.")
                     color: Theme.text
                     font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Medium }
@@ -127,7 +129,7 @@ PanelWindow {
                             width: idLbl.implicitWidth + 14; height: 22; radius: 5
                             color: sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: 1; border.color: sel ? Theme.signal : Theme.hairline
-                            Text { id: idLbl; anchors.centerIn: parent; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            Text { id: idLbl; anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (win.flow) win.flow.selectedIdentity = modelData }
                         }
                     }
@@ -153,7 +155,7 @@ PanelWindow {
                             Keys.onReturnPressed: win.submit()
                             Keys.onEnterPressed: win.submit()
                             Component.onCompleted: Qt.callLater(() => pwInput.forceActiveFocus())
-                            Text { visible: pwInput.text.length === 0; text: (win.flow && win.flow.inputPrompt) ? win.flow.inputPrompt : qsTr("Password"); color: Theme.muted; font: pwInput.font }
+                            Text { visible: pwInput.text.length === 0; textFormat: Text.PlainText; text: (win.flow && win.flow.inputPrompt) ? win.flow.inputPrompt : qsTr("Password"); color: Theme.muted; font: pwInput.font }
                         }
                     }
                 }
@@ -167,7 +169,7 @@ PanelWindow {
                     ColumnLayout {
                         id: supCol; anchors { fill: parent; margins: 6 } spacing: 4
                         HazardBar { visible: parent.parent.err; Layout.fillWidth: true; height: 5; variant: "warning"; opacity: 0.7 }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: (parent.parent.err ? "[!] " : "") + (win.flow ? win.flow.supplementaryMessage : ""); color: parent.parent.err ? Theme.warning : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: (parent.parent.err ? "[!] " : "") + (win.flow ? win.flow.supplementaryMessage : ""); color: parent.parent.err ? Theme.warning : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     }
                 }
 

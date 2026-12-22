@@ -51,7 +51,7 @@ try {
     const restored = restore(groups)
     assert.deepEqual(restored.launched, ["sample"])
     assert.equal(restored.skipped.length, 13)
-    assert.equal(readFileSync(log,"utf8").trim(), "dispatch exec [workspace 2 silent] " + join(dir,"sample"))
+    assert.equal(readFileSync(log,"utf8").trim(), `dispatch hl.dsp.exec_cmd("${join(dir,"sample")}", { workspace = "2 silent" })`)
     ok("failed dispatch is skipped", restore([{workspace:1,apps:[app]}],"1").launched.length === 0)
 
     const svc = readFileSync(join(root, "services/SessionService.qml"), "utf8")

@@ -26,7 +26,8 @@ Item {
     readonly property int battPct: root.batt && root.batt.isPresent
         ? Math.round((root.batt.percentage > 1 ? root.batt.percentage / 100 : root.batt.percentage) * 100) : -1
     readonly property bool charging: !!root.batt && root.batt.state === UPowerDeviceState.Charging
-    readonly property string battText: (battPct >= 0 ? (charging ? "CHG " : "BAT ") + battPct + "%" : "AC") + " · " + ContextProfile.current.toUpperCase()
+    readonly property string battText: (battPct >= 0 ? (charging ? "CHG " : BatteryWatch.discharging ? "BAT " : "AC ") + battPct + "%" : "AC")
+        + (ContextProfile.current === "off" ? "" : " · " + ContextProfile.current.toUpperCase())   // "BAT 85% · OFF" read as a battery state
 
     readonly property bool needSeconds: (style === "analog" || style === "split") && (widgetVisual?.motionOn ?? !Theme.reducedMotion)
     SystemClock {

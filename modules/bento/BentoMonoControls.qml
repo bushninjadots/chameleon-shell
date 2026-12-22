@@ -117,7 +117,7 @@ ColumnLayout {
         }
         if (key === "glass") return glassOn ? qsTr("Prism") : qsTr("Flat")
         if (key === "ink") { const m = flowModes.find(x => x.v === inkLook); return m ? m.t : inkLook.toUpperCase() }
-        if (key === "dnd") return NotificationService.dnd ? qsTr("Silent") : qsTr("Active")
+        if (key === "dnd") return NotificationService.dnd ? qsTr("Silent") : qsTr("Off")
         return state(key) ? qsTr("On") : qsTr("Off")
     }
 

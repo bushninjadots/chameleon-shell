@@ -3,12 +3,13 @@ import qs.services
 import qs.components
 
 // MusicButton — round icon button for Inkform Music (44 px; the play button is 72 px with a ring). ON state
-// (shuffle / repeat / like / mute) is Theme.nominal; disabled is Theme.muted; focus shows the FocusRing.
+// (shuffle / repeat / like) is Theme.nominal, mute sets its own onColor; disabled is Theme.muted; focus shows the FocusRing.
 Item {
     id: b
     property string icon: "play"
     property real size: 44
     property bool on: false
+    property color onColor: Theme.nominal
     property bool checkable: false
     property bool ring: false
     property bool filled: false
@@ -45,7 +46,7 @@ Item {
         width: Math.round(b.size * (b.ring ? 0.32 : 0.4))
         height: width
         name: b.icon
-        color: !b.enabledState ? Theme.muted : b.on ? Theme.nominal : Theme.text
+        color: !b.enabledState ? Theme.muted : b.on ? b.onColor : Theme.text
         fill: b.filled ? color : "transparent"
     }
     Text {

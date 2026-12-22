@@ -115,7 +115,7 @@ Item {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: tile.sel ? 2 : 4 }
                 height: 20; visible: tile.sel || tm.containsMouse
                 gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88) } }
-                Text { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: tile.modelData.title; color: tile.sel ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
+                Text { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: tile.modelData.title; color: tile.sel ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
             }
             CornerBrackets {
                 visible: tile.sel; anchors.fill: parent

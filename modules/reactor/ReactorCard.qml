@@ -121,6 +121,7 @@ Rectangle {
             spacing: 1
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.title
                 color: Theme.text
                 font.family: Theme.font
