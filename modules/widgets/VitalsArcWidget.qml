@@ -16,6 +16,7 @@ ColumnLayout {
     property color accentSecondary: Theme.prismSecondary
     readonly property string style: ["gauges", "helix", "rings"].includes(widgetData.style) ? widgetData.style : "arc"
     readonly property bool plotted: style !== "arc"
+    readonly property bool dials: style === "gauges" && available   // the dials carry the readings themselves
     readonly property bool available: SystemStats.cpuAvailable || SystemStats.memTotalGiB > 0 || SystemStats.cpuTemp > 0
     readonly property real ts: widgetVisual?.typeScale || 1
     spacing: height < 160 ? 3 : plotted ? 6 : 8
@@ -49,11 +50,15 @@ ColumnLayout {
             Item { Layout.fillWidth: true }
             Text { text: gRow.readout; color: gRow.warn ? root.widgetInk.warning : root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeSm * root.ts); font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
         }
-        Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: 3; radius: 1.5; color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.55)
-            Rectangle {
-                width: Math.round(parent.width * Math.max(0, Math.min(1, gRow.frac)))
-                height: parent.height; radius: 1.5
+        Item {
+            id: track
+            readonly property bool plain: !root.widgetVisual || root.widgetVisual.visual === "original"
+            Layout.fillWidth: true; Layout.preferredHeight: plain ? 3 : 6
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: track.plain ? 3 : 1; radius: height / 2; color: Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.16) }
+            WidgetBar {
+                anchors.fill: parent
+                horizontal: true; visualCtx: root.widgetVisual; corner: 1.5
+                value: gRow.frac; shine: root.widgetInk.text
                 color: gRow.warn ? root.widgetInk.warning : gRow.label === "MEM" ? root.accentSecondary : gRow.label === "TEMP" ? root.widgetInk.text : root.accentPrimary
             }
         }
@@ -64,22 +69,26 @@ ColumnLayout {
         Text { text: root.available ? qsTr("VITALS // LIVE") : qsTr("VITALS // UNAVAILABLE"); color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
         Item { Layout.fillWidth: true }
         Text {
+            visible: ContextProfile.current !== "off"     // no profile running: nothing to name
             text: ContextProfile.current.toUpperCase()
             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
         }
     }
 
     GaugeRow {
+        visible: !root.dials
         label: "CPU"
         readout: SystemStats.cpuAvailable ? root.pct(SystemStats.cpu) : "—"
         frac: SystemStats.cpuAvailable ? SystemStats.cpu : 0
     }
     GaugeRow {
+        visible: !root.dials
         label: "MEM"
         readout: SystemStats.memTotalGiB > 0 ? (SystemStats.memUsedGiB.toFixed(1) + "/" + SystemStats.memTotalGiB.toFixed(0) + "G") : "—"
         frac: SystemStats.memTotalGiB > 0 ? SystemStats.mem : 0
     }
     GaugeRow {
+        visible: !root.dials || root.hot     // the fault row (stripes, [!]) always shows
         label: "TEMP"
         readout: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°C" : "—"
         frac: SystemStats.cpuTemp > 0 ? Math.min(1, SystemStats.cpuTemp / 100) : 0
@@ -107,15 +116,6 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 24
-        VisualMark {
-            visible: !!root.widgetVisual && root.widgetVisual.visual !== "original"
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 10; height: width
-            visualCtx: root.widgetVisual
-            color: root.accentPrimary
-            secondary: root.accentSecondary
-        }
         fitHistory: true
         values: SystemStats.cpuAvailable ? SystemStats.cpuHist : []
         Text {

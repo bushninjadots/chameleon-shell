@@ -28,7 +28,7 @@ PanelWindow {
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + 8; right: ShellState.bezelWidth + 8 }
+    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8) }
     implicitWidth: Math.min(432, Math.max(296, (screen?.width ?? 440) - 2 * ShellState.bezelWidth - 16))
     implicitHeight: Math.min(620, Math.max(280, (screen?.height ?? 720) - ShellState.topBarReservedHeight - 24))
     exclusionMode: ExclusionMode.Ignore

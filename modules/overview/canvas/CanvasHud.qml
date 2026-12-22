@@ -115,6 +115,7 @@ Item {
                         color: tRow.active ? Theme.nominal : Theme.elevated
                         Text {
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: tRow.val
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                             color: tRow.active ? Theme.base : Theme.textSecondary
@@ -232,6 +233,7 @@ Item {
                     }
                     Text {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        textFormat: Text.PlainText
                         text: (mRow.r.hot ? "[!] " : "") + mRow.r.v
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
                         color: mRow.r.hot ? Theme.warning : Theme.text

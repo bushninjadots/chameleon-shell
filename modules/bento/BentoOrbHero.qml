@@ -295,7 +295,7 @@ Item {
             BentoLabel {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                 text: (root.battPct >= 0
-                        ? qsTr("BAT %1% · %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "CHARGING" : root.fullBat ? "FULL" : "ON BATT")
+                        ? qsTr("BAT %1% · %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "CHARGING" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "ON BATT" : "ON AC")
                         : qsTr("AC · CPU %1% · MEM %2%").arg(SystemStats.cpuAvailable ? Math.round(SystemStats.cpu * 100) : 0).arg(SystemStats.memTotalGiB > 0 ? Math.round(SystemStats.mem * 100) : 0))
                 font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
             }

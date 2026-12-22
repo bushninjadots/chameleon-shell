@@ -121,6 +121,7 @@ Rectangle {
             spacing: 1
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.title
                 color: Theme.text
                 font.family: Theme.font
@@ -130,6 +131,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.sub
                 color: card.current ? Theme.signal : Theme.textSecondary
                 font.family: Theme.fontMono

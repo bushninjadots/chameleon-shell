@@ -30,14 +30,6 @@ Item {
             visible: false
             layer.enabled: true
             Rectangle { anchors.fill: parent; color: Theme.surface }
-            LineIcon {
-                visible: art.status !== Image.Ready
-                anchors.centerIn: parent
-                width: disc.size * 0.18; height: width
-                name: "note"
-                color: Theme.muted
-                rotation: disc.host.angle * 180 / Math.PI
-            }
             Image {
                 id: art
                 anchors.centerIn: parent

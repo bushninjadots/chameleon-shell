@@ -25,7 +25,7 @@ const cornerSrc = readFileSync(join(root, "components/CornerGeometry.js"), "utf8
 const cornerGeo = vm.runInNewContext(cornerSrc + "\n;({ cornerMorphSpec, cornerPath })", { G: geom, Math, Object, Number, Array })
 
 const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor, newNotch })", { Math, Object, Number, Array, String })
+const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor, newNotch, stepModule, searchUnused })", { Math, Object, Number, Array, String })
 
 const nsSrc = readFileSync(join(root, "modules/editor/NotchSize.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const NS = vm.runInNewContext(nsSrc + "\n;({ clamp, safeMargin, limits, read, step })", { Math, Object, Number, Array })
@@ -98,6 +98,20 @@ ok(layout.bars.top.center.includes("net") && !layout.corners.tr.includes("net"),
 layout = Catalog.moveModuleAnywhere(layout, "net", { kind: "bar", barId: "bottom", section: "right" })
 ok(layout.bars.bottom.mode === "islands" && layout.bars.bottom.right.includes("net") && layout.bars.bottom.left.length === 0,
    "dropping on off bottom bar enables clean islands bar with dropped module")
+
+// 3b. Keyboard reorder and the add tray's search
+{
+    const L = () => ({ bars: { top: { left: ["title"], center: [], right: ["net", "volume"] } }, corners: { tl: [], tr: [], bl: [], br: [] }, moduleOverrides: { "top.right.net": { accent: "nominal" } } })
+    const swap = Catalog.stepModule(L(), "top", "right", "net", 1)
+    ok(swap.section === "right" && swap.layout.bars.top.right.join() === "volume,net", "stepModule swaps with the neighbour", swap)
+    const cross = Catalog.stepModule(L(), "top", "right", "net", -1)
+    ok(cross.section === "center" && cross.layout.bars.top.center.join() === "net" && cross.layout.moduleOverrides["top.center.net"]?.accent === "nominal", "stepModule crosses sections and keeps the module's look", cross)
+    ok(Catalog.stepModule(L(), "top", "left", "title", -1) === null && Catalog.stepModule(L(), "top", "notch0", "net", 1) === null, "stepModule stops at the ends and outside sections")
+    ok(Catalog.searchUnused(L(), "key lay").join() === "kblayout" && !Catalog.searchUnused(L(), "").includes("net") && Catalog.searchUnused(L(), "zzz").length === 0, "searchUnused matches word starts and leaves out placed modules")
+    const parked = L(); parked.bars.bottom = { mode: "off", left: [], center: ["visualizer"], right: [] }
+    ok(Catalog.searchUnused(parked, "vis").join() === "visualizer", "a module parked on a bar that is off can still be added")
+    ok(Catalog.searchUnused({ bars: {}, corners: {} }, "s")[0] !== "tray" && Catalog.searchUnused({ bars: {}, corners: {} }, "tray")[0] === "tray", "names that begin with the query come first")
+}
 
 // 4. Direct notch manipulation + cross-edge transfer
 const snapped = PDrag.notchHandleUpdate({ pos: 0.48, width: 260, depth: 14, slope: 16 }, "body", 30, 0, 1920, "top", false)

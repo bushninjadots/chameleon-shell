@@ -30,6 +30,7 @@ Item {
     readonly property bool wire: deco === "wireframe"
     readonly property bool masked: halftone || chrome         // the solid glyph only feeds the mask
 
+    readonly property font glyphFont: t.font     // for an owner drawing its own outline over these glyphs
     implicitWidth: t.implicitWidth
     implicitHeight: t.implicitHeight
     Accessible.role: Accessible.StaticText

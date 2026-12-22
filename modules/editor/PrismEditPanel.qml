@@ -36,17 +36,17 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-prism-editor"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: panel.editor.keyOwner === "prism" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: inh("opacity", 0.84)
+        panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: panel.visible
-        Keys.onEscapePressed: Ui.prismEditOpen = false
+        Keys.onPressed: e => panel.editor.handleKey(e)
         Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
         PointerInkLayer { anchors.fill: parent; z: 55; active: panel.visible }   // pointer ink wake (layout.pointerInk)
 
@@ -63,8 +63,8 @@ PanelWindow {
                 Row {
                     width: parent.width
                     spacing: 6
-                    EditorLabel { text: "PRISM"; color: Theme.signal; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
-                    EditorLabel { text: "SCROLL THE PRISM TO SEE EACH FACE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; elide: Text.ElideRight }
+                    EditorLabel { text: qsTr("PRISM"); color: Theme.signal; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
+                    EditorLabel { text: qsTr("SCROLL THE PRISM TO SEE EACH FACE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; elide: Text.ElideRight }
                     EditorChip { text: "✕"; hint: qsTr("Close the prism panel"); width: 22; onPicked: Ui.prismEditOpen = false }
                 }
                 PrismCard { width: parent.width; ctx: ctx }

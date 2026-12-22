@@ -127,13 +127,15 @@ Item {
                 font { family: Theme.fontMono; pixelSize: row.textPx; weight: row.textWeight; letterSpacing: row.textTracking }
             }
             TextEdit {
+                id: noteEdit
                 visible: row.handwritten
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 width: Math.min(contentWidth + 2, parent.width)
                 readOnly: true
                 selectByMouse: true
                 clip: true
-                text: row.textValue
+                text: activeFocus ? row.textValue : elided.elidedText     // the whole line once it is being selected
+                TextMetrics { id: elided; font: noteEdit.font; text: row.textValue; elide: Text.ElideRight; elideWidth: noteEdit.parent.width - 2 }
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.NoWrap
                 color: row.inkColor

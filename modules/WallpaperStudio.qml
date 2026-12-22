@@ -271,6 +271,7 @@ FloatingWindow {
                     Text {
                         visible: grid.count === 0
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: WallpaperStudioService.scanning ? qsTr("Reading input folder…")
                             : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
                             : qsTr("No images here. Choose another input folder.")
@@ -319,7 +320,7 @@ FloatingWindow {
                 }
                 Text {
                     anchors { left: parent.left; leftMargin: 8; right: busyTag.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    elide: Text.ElideRight; text: WallpaperStudioService.statusLine
+                    elide: Text.ElideRight; textFormat: Text.PlainText; text: WallpaperStudioService.statusLine
                     color: WallpaperStudioService.statusError ? Theme.warning : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 }

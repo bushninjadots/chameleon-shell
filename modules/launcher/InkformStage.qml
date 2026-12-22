@@ -219,7 +219,7 @@ Item {
             ColumnLayout {
                 id: resultsCol
                 opacity: 1 - stage.imprintT
-                x: Math.round(stageBox.width * 0.56); width: Math.round(stageBox.width * 0.41)
+                x: Math.round(stageBox.width * 0.56); width: stageBox.width - x - 12   // the panel frame (margins -12) ends on the stage edge, like the header and hint rows
                 anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
@@ -288,7 +288,7 @@ Item {
                                     visible: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : "")).length > 0
                                     text: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : ""))
                                     color: rowItem.selected ? stage.fgSub : stage.fgDim; font.pixelSize: Theme.sizeRead
-                                    Layout.maximumWidth: 112; elide: Text.ElideRight
+                                    Layout.maximumWidth: Math.round(listView.width * 0.6); elide: Text.ElideRight
                                 }
                                 Item {
                                     visible: stage.launcher.clipMode && rowItem.selected; Layout.preferredWidth: 28; Layout.preferredHeight: 28

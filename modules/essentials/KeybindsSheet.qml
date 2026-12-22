@@ -37,6 +37,7 @@ PanelWindow {
     }
 
     component Label: Text {
+        textFormat: Text.PlainText
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd
         color: Theme.text

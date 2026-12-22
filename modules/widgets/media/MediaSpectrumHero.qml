@@ -37,13 +37,6 @@ Item {
             layer.effect: MultiEffect { maskEnabled: true; maskSource: m; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
         }
     }
-    VisualMark {
-        visible: !!hero.host?.widgetVisual && hero.host.widgetVisual.visual !== "original"
-        visualCtx: hero.host?.widgetVisual ?? null
-        x: (width + hero.d) * 0.5 - width; y: 0
-        width: 9; height: width
-        color: hero.host ? hero.host.widgetInk.text : Theme.text
-    }
     Text {
         visible: !spec.live && !!hero.host?.loaded
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }

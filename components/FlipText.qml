@@ -7,6 +7,7 @@ Text {
     id: ft
     property string value: ""
     property bool flip: true
+    textFormat: Text.PlainText   // window titles: a page's "<img src=…>" must never load
     text: dec.shown
     FlipDecoder { id: dec; target: ft.value; motion: ft.flip && ft.visible && !Theme.reducedMotion }
 }

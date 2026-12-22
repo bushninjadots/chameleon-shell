@@ -12,16 +12,18 @@ function point(mode, index, count, level, width, height) {
         var angle = print ? Math.PI * (0.62 + 1.76 * u) : Math.PI * (2 * u - 0.5)
         var r = 0.15 + 0.32 * v
         if (mode === "radial") r += 0.021 * strength
-        x = 0.5 + r * Math.cos(angle)
-        y = 0.5 + r * Math.sin(angle)
-        if (print) x += 0.035 * Math.sin(7 * y)
+        // round in any frame: a wide widget gets a circle in the middle, never an ellipse (the print may stretch a little)
+        var d = Math.min(width, height), dx = Math.min(width, d * (print ? 1.7 : 1)) / Math.max(1, width), dy = d / Math.max(1, height)
+        x = 0.5 + r * Math.cos(angle) * dx
+        y = 0.5 + r * Math.sin(angle) * dy
+        if (print) x += 0.035 * dx * Math.sin(7 * y)
         size = Math.min(width, height) * 0.043
     } else if (mode === "landscape") {
         x = (index + 0.5) / count
         y = 0.5
         size = width / count
     } else if (mode === "contours") {
-        y += (0.044 * Math.sin(u * 9) - 0.055 * strength)
+        y = 0.13 + 0.79 * v + 0.044 * Math.sin(u * 9) - 0.055 * strength   // the swell stays inside the frame
         size *= 0.65
     } else if (mode === "constellation") {
         x += 0.21 * Math.sin(index * 17) / weeks

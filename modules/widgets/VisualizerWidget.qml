@@ -38,7 +38,16 @@ Item {
 
     // Own a single AudioService.spectrumUsers refcount for whichever face is active.
     property bool holdingAudio: false
-    readonly property bool shouldHoldAudio: root.visible && root.active && root.width > 0
+    // Only while something plays (a PipeWire stream, so games and browser tabs count too): cava costs CPU even in silence.
+    readonly property bool canListen: root.visible && root.active && root.width > 0
+    readonly property bool shouldHoldAudio: canListen && (AudioService.playbackStreamRunning || MprisService.playing)
+    property bool watchingPlayback: false
+    function syncWatch() {
+        if (canListen === watchingPlayback) return
+        watchingPlayback = canListen
+        AudioService.playbackStateUsers += canListen ? 1 : -1
+    }
+    onCanListenChanged: syncWatch()
     function syncAudio() {
         if (shouldHoldAudio && !holdingAudio) {
             AudioService.spectrumUsers++
@@ -49,8 +58,12 @@ Item {
         }
     }
     onShouldHoldAudioChanged: syncAudio()
-    Component.onCompleted: syncAudio()
-    Component.onDestruction: if (holdingAudio) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1)
+    Component.onCompleted: { syncWatch(); syncAudio() }
+    Component.onDestruction: {
+        // clear the flags too: `visible` can still change during teardown and would release a second time
+        if (holdingAudio) { AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1); holdingAudio = false }
+        if (watchingPlayback) { AudioService.playbackStateUsers--; watchingPlayback = false }
+    }
 
     readonly property var spectrum: AudioService.spectrum || []
     readonly property real bass: _avgRange(0, 6)
@@ -111,6 +124,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: root.trackLabel.toUpperCase()
                 color: root.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
@@ -134,6 +148,7 @@ Item {
                 colourMode: root.tone === "mono" ? "mono" : "prism"
                 customInks: root.customInks
                 shape: root.shape
+                visual: root.widgetVisual ? root.widgetVisual.visual : "original"
                 visible: !root.isHeroFace
             }
 

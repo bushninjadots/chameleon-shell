@@ -129,7 +129,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { text: shelf.titleText; color: shelf.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.bold: true; font.letterSpacing: 0.6 }
+                Text { textFormat: Text.PlainText; text: shelf.titleText; color: shelf.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.bold: true; font.letterSpacing: 0.6 }
                 Item { Layout.fillWidth: true; visible: shelf.page }
                 Rectangle {
                     visible: !shelf.page
@@ -249,6 +249,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     visible: list.count === 0
+                    textFormat: Text.PlainText
                     text: !MpdService.isMpd ? qsTr("Your library needs MPD") : shelf.loading ? qsTr("Loading…") : shelf.query ? qsTr("Nothing matches “%1”").arg(shelf.query)
                         : shelf.kind === "next" ? qsTr("Nothing queued after this track") : shelf.kind === "playlists" ? qsTr("No saved playlists yet") : shelf.kind === "favs" ? qsTr("No liked songs yet: tap the heart") : qsTr("Nothing here yet")
                     color: Theme.textSecondary

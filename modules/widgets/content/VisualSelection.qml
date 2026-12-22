@@ -194,7 +194,7 @@ Item {
         }
         Rectangle {
             anchors { left: parent.left; bottom: parent.bottom }
-            width: Math.max(2, Math.round(sel.width * 0.12)); height: Math.max(5, Math.round(sel.height * 0.42))
+            width: 2; height: Math.max(5, Math.round(sel.height * 0.42))   // a rule beside the label, never over it
             color: sel.color
         }
     }

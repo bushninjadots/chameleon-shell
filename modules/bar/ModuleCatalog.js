@@ -283,3 +283,40 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
     if (oldKey && newKey && oldKey !== newKey) _renameOverride(L, oldKey, newKey)
     return L
 }
+
+// One place along its own bar: swaps with the neighbour, or crosses into the next section at an end. dir -1 | 1.
+// Returns { layout, section }, or null when there is nowhere to go (bays and corners are not ordered lists).
+function stepModule(L, barId, section, key, dir) {
+    var b = ((L || {}).bars || {})[barId], secs = sectionsFor(barId), at = secs.indexOf(section)
+    var list = b && at >= 0 ? (b[section] || []).slice() : [], i = list.indexOf(key), j = i + dir
+    if (i < 0) return null
+    if (j >= 0 && j < list.length) {
+        list[i] = list[j]; list[j] = key
+        b[section] = list
+        return { layout: L, section: section }
+    }
+    var next = secs[at + dir]
+    if (!next) return null
+    var target = { kind: "bar", barId: barId, section: next }
+    return { layout: moveModuleAnywhere(L, key, target, dir > 0 ? 0 : (b[next] || []).length), section: next }
+}
+
+// Whether a module can be seen: placed in a corner or on a bar that is on. A bar that is off keeps its old list.
+function isShown(L, key) {
+    var at = locateAnywhere(L, key)
+    if (!at || !at.barId) return Boolean(at)
+    var b = ((L || {}).bars || {})[at.barId] || {}
+    return b.enabled !== false && b.mode !== "off"
+}
+
+// Modules the add tray offers: every word of the query must start a word of the name or key; names that begin with the
+// query come first.
+function searchUnused(L, query) {
+    var q = String(query || "").trim().toUpperCase(), words = q.split(/\s+/).filter(function (w) { return w })
+    var hits = keys().filter(function (k) { return !isShown(L, k) }).filter(function (k) {
+        var parts = (label(k) + " " + k.toUpperCase()).split(/\s+/)
+        return words.every(function (w) { return parts.some(function (p) { return p.indexOf(w) === 0 }) })
+    })
+    function first(k) { return q && label(k).indexOf(q) === 0 }
+    return hits.filter(first).concat(hits.filter(function (k) { return !first(k) }))
+}

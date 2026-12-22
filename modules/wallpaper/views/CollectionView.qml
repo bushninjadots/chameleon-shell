@@ -96,6 +96,7 @@ Item {
             Text {
                 id: backLbl
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: "← COLLECTIONS · " + (root.activeGroup ? root.activeGroup.title.toUpperCase() + " (" + root.activeGroup.count + ")" : "")
                 color: Theme.text
                 font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.DemiBold }
@@ -194,6 +195,7 @@ Item {
                 Text {
                     id: infoTxt
                     anchors.centerIn: parent
+                    textFormat: Text.PlainText
                     text: stackItem.modelData.title.toUpperCase() + " · " + stackItem.modelData.count
                     color: stackItem.sel ? Theme.signal : Theme.text
                     font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold }

@@ -157,7 +157,7 @@ ColumnLayout {
             BentoPillChip {
                 id: batteryAction
                 compact: true
-                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : "DIS")) + " ›"
+                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "BAT" : "AC")) + " ›"
                 label: qsTr("Battery and power profiles")
                 onActivated: root.panel.openSubView("power", batteryAction.action)
             }

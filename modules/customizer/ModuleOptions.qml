@@ -118,7 +118,7 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: placeInput.text.length === 0
-                text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
+                textFormat: Text.PlainText; text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures

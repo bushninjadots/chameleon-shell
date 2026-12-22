@@ -11,6 +11,7 @@ Item {
     readonly property bool failed: UpdatesService.checked && !UpdatesService.ok
 
     component Mono: Text {
+        textFormat: Text.PlainText
         font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold; font.letterSpacing: 0.5; color: Theme.text
     }

@@ -17,7 +17,7 @@ PanelWindow {
              && !ContextProfile.hideAllToasts && visibleToasts.length > 0
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
-    margins { top: toastWin.drawer.topClearance; right: 14 }
+    margins { top: toastWin.drawer.topClearance; right: Ui.panelInset }
     implicitWidth: 332
     // the surface keeps its old height until the cards below a dismissed one have glided up: shrinking it at once
     // makes Hyprland squash the buffer mid-move (R8)
@@ -248,6 +248,7 @@ PanelWindow {
                                 Keys.onReturnPressed: if (replyInput.text.trim().length > 0) { NotificationService.sendInlineReply(toastCard.modelData.id, replyInput.text); replyInput.clear() }
                                 Text {
                                     visible: replyInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter
+                                    textFormat: Text.PlainText
                                     text: toastCard.modelData.inlineReplyPlaceholder || qsTr("Reply…")
                                     color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
                                 }

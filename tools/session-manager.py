@@ -142,7 +142,7 @@ def cmd_restore(sid):
                 continue
             cls = app["class"].strip().lower()
             cmd = app.get("cmd")
-            # Saved sessions contain executable names only. Hyprland interprets exec as shell text.
+            # Saved sessions contain executable names only. Hyprland runs them as shell text.
             if not cls or not isinstance(cmd, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", cmd) or cmd != cmd_for_client(app):
                 skipped.append("invalid app command")
                 continue
@@ -151,12 +151,14 @@ def cmd_restore(sid):
                 skipped.append(cmd)
                 continue
             try:
-                result = subprocess.run([dispatcher, "dispatch", "exec", f"[workspace {ws} silent] {exe}"],
-                                        capture_output=True, timeout=4)
+                # Lua dispatcher (hyprland.lua): the old "exec [workspace N silent] cmd" form is a syntax error there
+                result = subprocess.run([dispatcher, "dispatch",
+                                         f'hl.dsp.exec_cmd("{exe}", {{ workspace = "{ws} silent" }})'],
+                                        capture_output=True, text=True, timeout=4)
             except (OSError, subprocess.TimeoutExpired):
                 skipped.append(cmd)
                 continue
-            if result.returncode:
+            if result.returncode or result.stdout.startswith("error"):
                 skipped.append(cmd)
                 continue
             running.add(cls)

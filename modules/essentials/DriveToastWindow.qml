@@ -62,7 +62,7 @@ PanelWindow {
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 1
                     Text { text: qsTr("DRIVE CONNECTED"); color: Theme.nominal; font { family: Theme.fontDisplay; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 0.5 } }
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: win.drive ? (win.drive.label + " · " + win.drive.sizeText) : ""; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: win.drive ? (win.drive.label + " · " + win.drive.sizeText) : ""; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
                 }
                 Rectangle {
                     width: 22; height: 22; radius: 5
@@ -74,7 +74,7 @@ PanelWindow {
 
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                Text { textFormat: Text.PlainText; text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     width: openLbl.implicitWidth + 16; height: 24; radius: 5

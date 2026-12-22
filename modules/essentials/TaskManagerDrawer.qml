@@ -237,13 +237,13 @@ PanelWindow {
                                     visible: rowItem.appEntry === null
                                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
                                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
-                                    Text { anchors.centerIn: parent; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                    Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                                 }
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: rowItem.name; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: rowItem.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: rowItem.name; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: rowItem.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                             }
                             Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: String(rowItem.pid); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                             Text {
@@ -284,6 +284,7 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Text {
                         Layout.fillWidth: true; elide: Text.ElideRight
+                        textFormat: Text.PlainText
                         text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes · CPU is a share of the whole machine · END asks to quit, KILL twice forces").arg(ProcessService.filtered.length))
                         color: (ProcessService.errorMsg || ProcessService.listError) ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
                         font { family: Theme.font; pixelSize: Theme.sizeXs; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }

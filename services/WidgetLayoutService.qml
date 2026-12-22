@@ -11,6 +11,11 @@ Singleton {
     id: root
     property bool editMode: false
     property string selectedId: ""
+    property string selectedOutput: ""    // layouts give the same ids on every display, so an id alone is not enough
+    function select(output, id) { selectedOutput = output; selectedId = id }
+    function isSelected(output, id) { return selectedId !== "" && selectedId === id && selectedOutput === output }
+    property bool moving: false           // a widget is being dragged or resized: the editor's dock steps back
+    onEditModeChanged: { if (editMode) Ui.editMode = false; else selectedId = "" }   // one editor at a time: both docks sit bottom centre
     readonly property var catalog: WM.CATALOG
     readonly property var presets: WM.PRESETS
     readonly property var allByOutput: (ShellState.hud && ShellState.hud.desktopWidgets) || ({})
@@ -37,7 +42,7 @@ Singleton {
         return Array.isArray(list) ? fitVisible(list, out) : []
     }
 
-    // Styling must not persist display-specific clamping after a resolution change.
+    // Edits must not persist display-specific clamping after a resolution change.
     function savedWidgets(output) {
         const saved = (codingProfileActive ? codingByOutput : allByOutput)[output]
         return Array.isArray(saved) ? saved : widgetsFor(output)
@@ -58,11 +63,16 @@ Singleton {
         ShellState.set("hud", codingProfileActive ? "codingWidgets" : "desktopWidgets", nextMap)
     }
 
+    // Placed among the widgets as shown on this display, but saved next to the arrangement as it was saved.
+    function _append(output, shown, next) {
+        if (next.length <= shown.length) return
+        const made = next[next.length - 1]
+        _write(output, savedWidgets(output).concat([made]))
+        select(output, made.id)
+    }
     function add(output, type, bounds) {
-        const list = widgetsFor(output)
-        const next = WM.addWidget(list, type, bounds)
-        _write(output, next)
-        if (next.length) selectedId = next[next.length - 1].id
+        const shown = widgetsFor(output)
+        _append(output, shown, WM.addWidget(shown, type, bounds))
     }
 
     function update(output, id, patch, bounds) {
@@ -70,9 +80,15 @@ Singleton {
     }
 
     function remove(output, id) {
-        if (selectedId === id) selectedId = ""
-        _write(output, WM.removeWidget(widgetsFor(output), id))
+        if (isSelected(output, id)) selectedId = ""
+        _write(output, WM.removeWidget(savedWidgets(output), id))
     }
+
+    function duplicate(output, id, bounds) {
+        const shown = widgetsFor(output)
+        _append(output, shown, WM.duplicateWidget(shown, id, bounds))
+    }
+    function raise(output, id) { _write(output, WM.raiseWidget(savedWidgets(output), id)) }
 
     function clear(output) {
         selectedId = ""
@@ -82,7 +98,7 @@ Singleton {
     function applyPreset(output, presetId, bounds) {
         const next = WM.applyPreset(presetId, bounds)
         if (!next) return false
-        selectedId = next.length ? next[0].id : ""
+        select(output, next.length ? next[0].id : "")
         _write(output, next)
         return true
     }
@@ -107,7 +123,7 @@ Singleton {
                 ? Object.assign({}, it, { style: st }) : it)
             : WM.addWidget(list, type, area, "", { style: st })
         _write(output, next)
-        if (!selectedId) selectedId = next.find(it => it && it.type === type).id
+        if (!selectedId) select(output, next.find(it => it && it.type === type).id)
         return true
     }
 

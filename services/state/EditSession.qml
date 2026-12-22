@@ -18,20 +18,22 @@ QtObject {
     property bool historyLoaded: false
     property bool historyDirty: false
     property bool historySaving: false
+    property string _historyOnDisk: ""
     property string historyError: ""
     readonly property int undoCount: undoStack.length
     readonly property int redoCount: redoStack.length
     property FileView historyFile: FileView {
         path: session.host.safeMode ? "" : session.host.dir + "/edit-history.json"
         preload: false; blockAllReads: true; atomicWrites: true; printErrors: false
-        onSaved: { session.historySaving = false; session.historyError = ""; if (session.historyDirty) historyTimer.restart() }
+        onSaved: { session._historyOnDisk = text(); session.historySaving = false; session.historyError = ""; if (session.historyDirty) historyTimer.restart() }
         onSaveFailed: error => { session.historySaving = false; session.historyDirty = true; session.historyError = String(error) }
     }
     property Timer historyTimer: Timer { interval: 300; onTriggered: session.saveHistory() }
     function loadHistory() {
         if (historyLoaded || host.safeMode) return
         historyFile.reload()
-        const h = EJ.decodeHistory(historyFile.text(), domains)
+        _historyOnDisk = historyFile.text()
+        const h = EJ.decodeHistory(_historyOnDisk, domains)
         undoStack = h.undo; redoStack = h.redo; historyLoaded = true
     }
     function queueHistorySave() {
@@ -40,8 +42,11 @@ QtObject {
     }
     function saveHistory() {
         if (!historyDirty || historySaving || host.safeMode) return
-        historyDirty = false; historySaving = true
-        historyFile.setText(JSON.stringify({version: 1, undo: undoStack, redo: redoStack}) + "\n")
+        historyDirty = false
+        const out = JSON.stringify({version: 1, undo: undoStack, redo: redoStack}) + "\n"
+        if (out === _historyOnDisk) { historyError = ""; return }   // FileView emits no saved() for text it already holds
+        historySaving = true
+        historyFile.setText(out === historyFile.text() ? out + "\n" : out)
     }
     function remember(d, before, after) {
         if (!historyLoaded) return

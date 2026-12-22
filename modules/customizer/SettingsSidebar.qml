@@ -65,7 +65,7 @@ Rectangle {
             CustomizerLabel {
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)
-                anchors { left: parent.left; right: parent.right; top: brandTitle.bottom; topMargin: 2 }
+                anchors { left: brandTitle.left; right: parent.right; top: brandTitle.bottom; topMargin: 2 }
                 text: style !== "classic"
                     ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + "PX"
                     : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BTM " + (ShellState.bar("bottom").mode || "off").toUpperCase()

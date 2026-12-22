@@ -359,7 +359,7 @@ PanelWindow {
     onVisibleChanged: Qt.callLater(syncRectReport)
     onWidthChanged: Qt.callLater(syncRectReport)
     onHeightChanged: Qt.callLater(syncRectReport)
-    onNotchListChanged: Qt.callLater(syncRectReport)
+    onNotchListChanged: Qt.callLater(syncRectReport); readonly property bool dragInAir: Ui.drag !== null; onDragInAirChanged: if (dragInAir) syncRectReport()   // slots may have settled after the last edit's report
     Connections {
         target: Ui
         function onEditModeChanged() {

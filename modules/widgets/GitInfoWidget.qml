@@ -115,6 +115,7 @@ Item {
                     Text {
                         id: brLbl; anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
+                        textFormat: Text.PlainText
                         text: root.repo ? ("⌥ " + root.repo.branch) : ""
                         color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                     }
@@ -152,7 +153,7 @@ Item {
                 Layout.preferredHeight: 0
                 spacing: 4
                 FontMetrics { id: metrics; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
-                readonly property int capacity: Math.max(0, Math.min(3, Math.floor((height + spacing) / (Math.ceil(metrics.height) + spacing))))
+                readonly property int capacity: Math.max(0, Math.min(12, Math.floor((height + spacing) / (Math.ceil(metrics.height) + spacing))))
                 Repeater {
                     model: root.repo ? (root.repo.commits || []).slice(0, commits.capacity) : []
                     delegate: RowLayout {
@@ -165,10 +166,12 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: String(modelData.subject || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: String(modelData.age || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
@@ -200,11 +203,13 @@ Item {
                         spacing: 6
                         WidgetLevelCell { visualCtx: root.widgetVisual; level: rRow.modelData.dirty ? 4 : 2; width: 7; height: 7; color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal }
                         Text {
+                            textFormat: Text.PlainText
                             text: String(rRow.modelData.name || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideMiddle
+                            textFormat: Text.PlainText
                             text: String(rRow.modelData.branch || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }

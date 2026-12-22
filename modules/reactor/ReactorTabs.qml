@@ -39,6 +39,7 @@ ColumnLayout {
     }
 
     component Key: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd

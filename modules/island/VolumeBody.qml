@@ -50,8 +50,7 @@ ColumnLayout {
         }
         TacticalToggle {
             settingsRow: true
-            label: "OUT"
-            labelOff: "MUT"
+            label: "SOUND"
             checked: !AudioService.muted
             onToggled: () => AudioService.toggleMute()
         }

@@ -42,6 +42,7 @@ RowLayout {
     onNameChanged: ar.load()
 
     component Small: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd
@@ -68,6 +69,7 @@ RowLayout {
         spacing: 1
         Text {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: ar.name || qsTr("No artist")
             color: Theme.text
             font.family: Theme.font

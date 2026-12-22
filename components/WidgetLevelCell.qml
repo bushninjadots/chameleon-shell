@@ -35,6 +35,12 @@ Item {
         border.width: c.hollow ? 1 : 0
         border.color: c.color
     }
+    Rectangle {     // Wireframe: the level fills the open cell from its centre
+        visible: c.hollow && c.level > 1
+        anchors.centerIn: parent
+        width: Math.max(1, Math.round((c.width - 4) * (c.lv - 0.1))); height: Math.max(1, Math.round((c.height - 4) * (c.lv - 0.1)))
+        color: c.color
+    }
     Rectangle {
         visible: c.split || c.paired || c.chrome || c.visual === "particle" || c.visual === "technical"
         x: c.split ? c.width - width : c.paired || c.visual === "particle" ? c.width - width : 0

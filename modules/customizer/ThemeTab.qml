@@ -99,7 +99,7 @@ ColumnLayout {
             onToggled: on => ShellState.set("theme", "palette", on ? "oklch" : "classic")
         }
         GridLayout {
-            Layout.fillWidth: true; columns: 5; rowSpacing: 6; columnSpacing: 6
+            Layout.fillWidth: true; columns: 5; rowSpacing: 6; columnSpacing: 6; uniformCellWidths: true
             Repeater {
                 model: [ { n: qsTr("BG"), c: Theme.base }, { n: qsTr("PANEL"), c: Theme.surface }, { n: qsTr("CARD"), c: Theme.elevated },
                          { n: qsTr("ACCENT"), c: Theme.signal }, { n: qsTr("OK"), c: Theme.nominal }, { n: qsTr("FAULT"), c: Theme.warning },

@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
-import "../../components/CornerGeometry.js" as CornerGeometry
 import "./PerimeterDrag.js" as PDrag
 import "./NotchSize.js" as NS
 
@@ -16,10 +15,11 @@ PanelWindow {
     required property var editor
     readonly property string outputName: screen ? screen.name : ""
     readonly property bool draggingModule: Ui.drag !== null
-    // dropping on a bar that is off turns it on (ModuleCatalog.moveModuleAnywhere); say so before the drop
-    readonly property string offNote: hotTarget && hotTarget.barId && (ShellState.layout.bars?.[hotTarget.barId] || {}).enabled === false
-        ? " · TURNS THIS BAR ON" : ""
-    readonly property var hotTarget: draggingModule ? PDrag.hitTarget(Ui.drag.x, Ui.drag.y, width, height, Ui.barRects, outputName) : null
+    // dropping on a bar that is not showing turns it on (ModuleCatalog.moveModuleAnywhere); say so before the drop
+    function onScreen(barId) { return Boolean((Ui.barRects || {})[outputName + ":" + barId]) }
+    readonly property string offNote: hotTarget && hotTarget.barId && !onScreen(hotTarget.barId) ? " · " + qsTr("turns this bar on") : ""
+    // Ui.drag itself, not draggingModule: as a drag ends that one is a moment behind
+    readonly property var hotTarget: Ui.drag !== null && !editor.overDock(Ui.drag) ? PDrag.hitTarget(Ui.drag.x, Ui.drag.y, width, height, Ui.barRects, outputName) : null
 
     readonly property var notchItems: PDrag.collectNotchItems(Ui.barRects, Ui.notchDrag, ov.outputName)
     readonly property real frameSafeMargin: NS.safeMargin(ShellState.bezelWidth, ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius)
@@ -68,103 +68,7 @@ PanelWindow {
     Region { id: emptyMask }
     EditMaskPool { id: handlesMask; rects: ov.maskRects.all }
 
-    // Perimeter edge & corner drop guide rails (only visible while dragging a module)
-    Item {
-        visible: ov.draggingModule
-        anchors.fill: parent
-
-        Repeater {
-            model: [
-                { id: "top",    x: 96, y: 4, w: ov.width - 192, h: 36, label: "TOP" },
-                { id: "bottom", x: 96, y: ov.height - 40, w: ov.width - 192, h: 36, label: "BOTTOM" },
-                { id: "left",   x: 4,  y: 96, w: 36, h: ov.height - 192, label: "LEFT" },
-                { id: "right",  x: ov.width - 40, y: 96, w: 36, h: ov.height - 192, label: "RIGHT" }
-            ]
-            Rectangle {
-                required property var modelData
-                readonly property bool isHot: ov.hotTarget && ov.hotTarget.kind === "bar" && ov.hotTarget.barId === modelData.id
-                x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
-                radius: 6
-                opacity: isHot ? 0.9 : 0.28
-                color: isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06) : "transparent"
-                border.width: 1
-                border.color: isHot ? Theme.signal : Theme.hairline
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData.label; color: isHot ? Theme.signal : Theme.muted
-                    font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1
-                }
-            }
-        }
-
-        // 4 corner magnetic zones (TL/TR/BL/BR) with live morphed corner preview
-        Repeater {
-            model: ["tl", "tr", "bl", "br"]
-            Item {
-                id: cornerZone
-                required property string modelData
-                readonly property bool isR: modelData === "tr" || modelData === "br"
-                readonly property bool isB: modelData === "bl" || modelData === "br"
-                readonly property bool isHot: ov.hotTarget && ov.hotTarget.kind === "corner" && ov.hotTarget.id === modelData
-                readonly property var curKeys: (ShellState.layout.corners || {})[modelData] || []
-                readonly property var spec: CornerGeometry.cornerMorphSpec(modelData, curKeys.length + (isHot ? 1 : 0), {
-                    radius: Number(ShellState.barValue("top", "cornerRadius")) || 0,
-                    chamfer: Number(ShellState.barValue("top", "chamferSize")) || 0,
-                    chamferAngle: Number(ShellState.barValue("top", "chamferAngle")) || 45,
-                    flush: ShellState.bar("top").attach === "flush",
-                    cornerStyle: (ShellState.layout.cornerStyles || {})[modelData] || null
-                })
-                x: isR ? ov.width - width - 6 : 6
-                y: isB ? ov.height - height - 6 : 6
-                width: isHot ? 84 : 68
-                height: isHot ? 58 : 48
-                opacity: isHot ? 1.0 : 0.45
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        fillColor: cornerZone.isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
-                        strokeColor: cornerZone.isHot ? Theme.signal : Theme.hairline
-                        strokeWidth: 1
-                        PathSvg { path: CornerGeometry.cornerPath(cornerZone.width, cornerZone.height, Object.assign({ inset: 1, armX: 38, armY: 32 }, cornerZone.spec)) }
-                    }
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData.toUpperCase()
-                    color: cornerZone.isHot ? Theme.signal : Theme.muted
-                    font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
-                }
-            }
-        }
-
-        // Active drop slot highlight & floating module ghost
-        Rectangle {
-            visible: ov.hotTarget && ov.hotTarget.kind !== "corner"
-            x: visible ? ov.hotTarget.previewRect.x : 0
-            y: visible ? ov.hotTarget.previewRect.y : 0
-            width: visible ? ov.hotTarget.previewRect.w : 0
-            height: visible ? ov.hotTarget.previewRect.h : 0
-            radius: 6
-            color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10)
-            border.width: 1; border.color: Theme.signal
-        }
-        Rectangle {
-            visible: ov.draggingModule
-            x: Ui.drag ? Math.max(8, Math.min(ov.width - width - 8, Ui.drag.x - width / 2)) : 0
-            y: Ui.drag ? Math.max(8, Math.min(ov.height - height - 8, Ui.drag.y - height / 2)) : 0
-            width: Math.max(ghostLbl.implicitWidth + 16, 84)
-            height: 22; radius: 4
-            color: Theme.surface
-            border.width: 1; border.color: ov.hotTarget ? Theme.signal : Theme.hairline
-            Text {
-                id: ghostLbl
-                anchors.centerIn: parent
-                text: Ui.drag ? (":: " + ov.editor.labelOf(Ui.drag.key) + (ov.hotTarget ? " → " + ov.hotTarget.label + ov.offNote : "")) : ""
-                color: ov.hotTarget ? Theme.text : Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
-            }
-        }
-    }
+    Loader { anchors.fill: parent; active: ov.draggingModule; sourceComponent: EditDropZones { ov: ov } }
 
     // Center / quarter snap guide lines visible while dragging a notch
     Item {

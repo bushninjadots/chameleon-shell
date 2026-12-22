@@ -167,7 +167,7 @@ ColumnLayout {
                 font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true
             }
             BentoLabel {
-                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : "DIS")) + " ›"
+                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "BAT" : "AC")) + " ›"
                 font.pixelSize: Theme.sizeXs
                 color: battAct.containsMouse || battAct.activeFocus ? Theme.signal : Theme.textSecondary
                 PanelAction {

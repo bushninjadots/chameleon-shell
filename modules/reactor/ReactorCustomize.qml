@@ -21,6 +21,7 @@ RowLayout {
     spacing: 24
 
     component Head: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd

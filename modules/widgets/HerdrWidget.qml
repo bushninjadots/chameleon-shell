@@ -146,6 +146,7 @@ ColumnLayout {
                     }
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: (row.agent.address || "") + " · " + (row.agent.spaceName || "")
                         color: root.widgetInk.textSecondary
                         elide: Text.ElideMiddle
@@ -174,6 +175,7 @@ ColumnLayout {
                     Layout.preferredHeight: 8
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: row.label
                     color: row.ink
                     font { family: Theme.fontMono; pixelSize: Math.round(Theme.sizeSm * root.ts); weight: Font.Bold }

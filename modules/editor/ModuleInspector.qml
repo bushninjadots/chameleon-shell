@@ -32,7 +32,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-inspector"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: insp.editor.keyOwner === "module" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     readonly property string mk: sel ? sel.moduleKey : ""
     readonly property string bid: sel ? sel.barId : "top"
@@ -61,13 +61,13 @@ PanelWindow {
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: inh("opacity", 0.84)
+        panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         shapeOverride: "inherit"
         radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: true
-        Keys.onEscapePressed: Ui.selected = null
+        Keys.onPressed: e => insp.editor.handleKey(e)
         Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
         // global layout.inkBackdrop silk, loaded by URL so no module import can turn circular
         Loader {
@@ -103,15 +103,15 @@ PanelWindow {
                     ColumnLayout {
                         spacing: 1
                         EditorLabel { text: (insp.sel ? insp.editor.labelOf(insp.sel.key) : ""); font.pixelSize: Theme.sizeLg }
-                        EditorLabel { text: insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                        EditorLabel { text: insp.sel ? [insp.editor.barName(insp.bid), insp.sel.section.indexOf("notch") === 0 ? qsTr("NOTCH %1").arg(Number(insp.sel.section.slice(5)) + 1) : insp.editor.placeName(insp.sel.section)].join(" · ") : ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     }
                     Item { Layout.fillWidth: true }
                     EditorChip {
                         visible: insp.hasAnyOv
-                        text: "↺ RESET ALL"; Layout.fillWidth: false; implicitWidth: 74
+                        text: qsTr("↺ RESET ALL"); Layout.fillWidth: false; implicitWidth: captionWidth + 16
                         onPicked: ShellState.clearModule(insp.mk)
                     }
-                    EditorChip { text: "✕"; hint: "Close inspector"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selected = null }
+                    EditorChip { text: "✕"; hint: qsTr("Close inspector"); Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selected = null }
                 }
 
                 ModuleStyleSummary { moduleKey: insp.mk; overrides: insp.ov }
@@ -120,26 +120,26 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "ISLAND MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
+                        EditorLabel { text: qsTr("ISLAND MODE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                         EditorChip {
-                            text: "GROUPED"; active: !insp.isSplit
+                            text: qsTr("GROUPED"); active: !insp.isSplit
                             onPicked: ShellState.setModuleMany(insp.mk, { split: undefined, attach: undefined })
                         }
                         EditorChip {
-                            text: "SPLIT APART"; active: insp.isSplit; enabled: !insp.singleBar
+                            text: qsTr("SPLIT APART"); active: insp.isSplit; enabled: !insp.singleBar
                             hint: insp.singleBar ? "Split islands need the Islands or Frameless bar shape" : "Give this module its own island"
                             onPicked: ShellState.setModuleMany(insp.mk, { split: true })
                         }
                     }
                     CustomizerLabel {
                         visible: insp.singleBar
-                        text: "This bar is one piece; switch the bar to Islands or Frameless for split modules."
+                        text: qsTr("This bar is one piece; switch the bar to Islands or Frameless for split modules.")
                         color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; wrapMode: Text.Wrap; Layout.fillWidth: true
                     }
                     RowLayout {
                         visible: !insp.singleBar
                         Layout.fillWidth: true; spacing: 3
-                        EditorLabel { text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
+                        EditorLabel { text: qsTr("EDGE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                         Repeater {
                             model: Catalog.moduleEdges
                             EditorChip {
@@ -153,7 +153,7 @@ PanelWindow {
                             }
                         }
                     }
-                    EditorLabel { visible: !insp.singleBar; text: "QUICK LOOKS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { visible: !insp.singleBar; text: qsTr("QUICK LOOKS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     RowLayout {
                         visible: !insp.singleBar
                         Layout.fillWidth: true; spacing: 3
@@ -171,12 +171,12 @@ PanelWindow {
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
-                    EditorChip { visible: insp.isExpander; text: "EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
-                    EditorChip { visible: insp.isHerdr; text: "HERDR"; active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
-                    EditorChip { visible: insp.hasOptions; text: "OPTIONS"; active: insp.inspTab === "options"; onPicked: insp.inspTab = "options" }
-                    EditorChip { text: "SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
-                    EditorChip { text: "SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
-                    EditorChip { text: "COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
+                    EditorChip { visible: insp.isExpander; text: qsTr("EXPANDER"); active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
+                    EditorChip { visible: insp.isHerdr; text: qsTr("HERDR"); active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
+                    EditorChip { visible: insp.hasOptions; text: qsTr("OPTIONS"); active: insp.inspTab === "options"; onPicked: insp.inspTab = "options" }
+                    EditorChip { text: qsTr("SURFACE"); active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
+                    EditorChip { text: qsTr("SHAPE"); active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
+                    EditorChip { text: qsTr("COLORS"); active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
                 }
 
                 HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }
@@ -189,38 +189,38 @@ PanelWindow {
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     IslandBackgrounds { barId: insp.bid; moduleKey: insp.mk; hasModule: insp.sel !== null }
                     EditorRow {
-                        title: "FILL"; value: insp.styleLabel("fill", insp.isOv("fill") ? insp.cur("fill") : ""); overridden: insp.isOv("fill")
+                        title: qsTr("FILL"); value: insp.styleLabel("fill", insp.isOv("fill") ? insp.cur("fill") : ""); overridden: insp.isOv("fill")
                         parentText: insp.parentTier("fill") + " / " + insp.styleLabel("fill", insp.parentVal("fill") || "solid")
                         resetFn: () => ShellState.resetModule(insp.mk, "fill")
                         options: insp.styleChoices("fill")
                     }
                     EditorRow {
-                        title: "BORDER"; value: insp.styleLabel("border", insp.isOv("border") ? insp.cur("border") : ""); overridden: insp.isOv("border")
+                        title: qsTr("BORDER"); value: insp.styleLabel("border", insp.isOv("border") ? insp.cur("border") : ""); overridden: insp.isOv("border")
                         parentText: insp.parentTier("border") + " / " + insp.styleLabel("border", insp.parentVal("border") || "hairline")
                         resetFn: () => ShellState.resetModule(insp.mk, "border")
                         options: insp.styleChoices("border")
                     }
                     EditorRow {
-                        title: "DENSITY"; value: insp.styleLabel("density", insp.isOv("density") ? insp.cur("density") : ""); overridden: insp.isOv("density")
+                        title: qsTr("DENSITY"); value: insp.styleLabel("density", insp.isOv("density") ? insp.cur("density") : ""); overridden: insp.isOv("density")
                         parentText: insp.parentTier("density") + " / " + insp.styleLabel("density", insp.parentVal("density") || "compact")
                         resetFn: () => ShellState.resetModule(insp.mk, "density")
                         options: insp.styleChoices("density")
                     }
                     CustomizerCard {
-                        title: "Advanced surface"
+                        title: qsTr("Advanced surface")
                         open: false
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
+                            Layout.fillWidth: true; label: qsTr("Opacity"); from: 0; to: 1; step: 0.02
                             value: insp.cur("opacity") ?? 0.92
                             onMoved: v => ShellState.setModule(insp.mk, "opacity", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Padding"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: qsTr("Padding"); from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
                             value: insp.ov.padX !== undefined ? Number(insp.ov.padX) : insp.ov.shapeOverride === "parallelogram" ? 12 : 8   // BarModuleSlot.pad fallback
                             onMoved: v => ShellState.setModule(insp.mk, "padX", v)
                         }
                         EditorChip {
-                            text: "↺ Reset"; hint: "Restore the parent values for these controls"
+                            text: qsTr("↺ Reset"); hint: qsTr("Restore the parent values for these controls")
                             Layout.fillWidth: false; implicitWidth: 76
                             enabled: insp.isOv("opacity") || insp.isOv("padX")
                             onPicked: { ShellState.resetModule(insp.mk, "opacity"); ShellState.resetModule(insp.mk, "padX") }
@@ -233,13 +233,13 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 6
 
                     EditorRow {
-                        title: "SHAPE"; value: insp.styleLabel("shapeOverride", insp.ov.shapeOverride === "inherit" ? "" : (insp.ov.shapeOverride || "")); overridden: insp.isOv("shapeOverride")
-                        parentText: "Bar / Inherit"
+                        title: qsTr("SHAPE"); value: insp.styleLabel("shapeOverride", insp.ov.shapeOverride === "inherit" ? "" : (insp.ov.shapeOverride || "")); overridden: insp.isOv("shapeOverride")
+                        parentText: qsTr("Bar / Inherit")
                         resetFn: () => ShellState.resetModule(insp.mk, "shapeOverride")
                         options: insp.styleChoices("shapeOverride")
                     }
                     EditorRow {
-                        title: "CORNERS"
+                        title: qsTr("CORNERS")
                         value: insp.shapeName(insp.cur("cornerRadius") || 0, insp.cur("chamferSize") || 0)
                         overridden: insp.isOv("cornerRadius") || insp.isOv("chamferSize")
                         parentText: insp.parentTier("cornerRadius") + " / " + insp.shapeName(insp.parentVal("cornerRadius") || 0, insp.parentVal("chamferSize") || 0)
@@ -250,32 +250,32 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: qsTr("Corner radius"); from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
                             enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 14; island modules render at most 14 (AdaptiveContainer)
                             value: Math.min(14, insp.cur("cornerRadius") || 0)
                             onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Chamfer"; from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: qsTr("Chamfer"); from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("chamferSize") || 0
                             onMoved: v => ShellState.setModule(insp.mk, "chamferSize", v)
                         }
                     }
                     CustomizerCard {
-                        title: "Advanced shape"
+                        title: qsTr("Advanced shape")
                         open: false
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Chamfer angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                            Layout.fillWidth: true; label: qsTr("Chamfer angle"); from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
                             value: insp.cur("chamferAngle") || 45
                             onMoved: v => ShellState.setModule(insp.mk, "chamferAngle", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Border width"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: qsTr("Border width"); from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("borderSize") !== undefined ? insp.cur("borderSize") : 1
                             onMoved: v => ShellState.setModule(insp.mk, "borderSize", v)
                         }
                         EditorChip {
-                            text: "↺ Reset"; hint: "Restore the parent values for these controls"
+                            text: qsTr("↺ Reset"); hint: qsTr("Restore the parent values for these controls")
                             Layout.fillWidth: false; implicitWidth: 76
                             enabled: insp.isOv("chamferAngle") || insp.isOv("borderSize")
                             onPicked: { ShellState.resetModule(insp.mk, "chamferAngle"); ShellState.resetModule(insp.mk, "borderSize") }
@@ -288,19 +288,19 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 6
 
                     EditorRow {
-                        title: "ACCENT COLOUR"; value: insp.styleLabel("accent", insp.isOv("accent") ? insp.cur("accent") : ""); overridden: insp.isOv("accent")
-                        parentText: "Theme / Signal"
+                        title: qsTr("ACCENT COLOUR"); value: insp.styleLabel("accent", insp.isOv("accent") ? insp.cur("accent") : ""); overridden: insp.isOv("accent")
+                        parentText: qsTr("Theme / Signal")
                         resetFn: () => ShellState.resetModule(insp.mk, "accent")
                         options: insp.styleChoices("accent")
                     }
                     EditorRow {
-                        title: "TEXT COLOUR"; value: insp.styleLabel("textColor", insp.isOv("textColor") ? insp.cur("textColor") : ""); overridden: insp.isOv("textColor")
-                        parentText: "Theme / Auto"
+                        title: qsTr("TEXT COLOUR"); value: insp.styleLabel("textColor", insp.isOv("textColor") ? insp.cur("textColor") : ""); overridden: insp.isOv("textColor")
+                        parentText: qsTr("Theme / Auto")
                         resetFn: () => ShellState.resetModule(insp.mk, "textColor")
                         options: insp.styleChoices("textColor")
                     }
                     EditorRow {
-                        title: "BORDER COLOUR"; value: insp.styleLabel("borderColor", insp.isOv("borderColor") ? insp.cur("borderColor") : ""); overridden: insp.isOv("borderColor")
+                        title: qsTr("BORDER COLOUR"); value: insp.styleLabel("borderColor", insp.isOv("borderColor") ? insp.cur("borderColor") : ""); overridden: insp.isOv("borderColor")
                         parentText: insp.parentTier("borderColor") + " / " + insp.styleLabel("borderColor", insp.parentVal("borderColor") || "inherit")
                         resetFn: () => ShellState.resetModule(insp.mk, "borderColor")
                         options: insp.styleChoices("borderColor")
@@ -309,20 +309,24 @@ PanelWindow {
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
-                    EditorLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { text: qsTr("PLACE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     Repeater {
-                        model: Catalog.sectionsFor(insp.bid).map(s => ({ v: s, t: s.charAt(0).toUpperCase() })).concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
+                        model: Catalog.sectionsFor(insp.bid).map(s => ({ v: s, t: insp.editor.placeName(s) })).concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
                         EditorChip {
                             required property var modelData
-                            text: modelData.t; Layout.fillWidth: false; implicitWidth: modelData.t.length > 1 ? 40 : 24
+                            text: modelData.t; Layout.fillWidth: false; implicitWidth: captionWidth + 14
                             active: insp.sel !== null && insp.sel.section === modelData.v
                             onPicked: if (modelData.v.indexOf("notch") !== 0) insp.editor.moveToSection(insp.sel, modelData.v); else { ShellState.layout = Catalog.placeInBay(ShellState.clone(ShellState.layout), insp.bid, insp.sel.key, Number(modelData.v.slice(5))); ShellState.scheduleSave("layout"); Ui.selected = null }
                         }
                     }
                     Item { Layout.fillWidth: true }
-                    EditorChip { text: "STASH"; Layout.fillWidth: false; implicitWidth: 48; onPicked: insp.editor.stash(insp.sel) }
-                    Item { Layout.preferredWidth: 10 }
-                    EditorChip { text: "CLOSE"; Layout.fillWidth: false; implicitWidth: 48; onPicked: Ui.selected = null }
+                    EditorChip { text: qsTr("REMOVE"); hint: qsTr("Take it off the bar (Delete)"); Layout.fillWidth: false; implicitWidth: captionWidth + 16; onPicked: insp.editor.stash(insp.sel) }
+                }
+                EditorLabel {
+                    Layout.fillWidth: true
+                    text: insp.sel && Catalog.sectionsFor(insp.bid).indexOf(insp.sel.section) >= 0 && insp.sel.barId !== "corner"
+                        ? qsTr("Arrow keys move it along the bar · Delete removes it · Ctrl+Z undoes") : qsTr("Delete removes it · Ctrl+Z undoes")
+                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; font.letterSpacing: 0
                 }
             }
         }

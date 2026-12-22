@@ -428,7 +428,8 @@ check("fill, tone and visual patches preserve opacity endpoints, geometry and si
             { x: 0, y: 0, w: spec.maxW, h: spec.maxH }
         ]) {
             const out = WM.clampRect(rect, bounds, spec)
-            ok(out.w === rect.w && out.h === rect.h, `${layoutKey(l)} size rotated changed`, { rect, out })
+            // the visualiser's maxW (10000) means "the full desktop": the screen is its real limit
+            ok(out.w === Math.min(rect.w, bounds.w) && out.h === rect.h, `${layoutKey(l)} size rotated changed`, { rect, out })
         }
     }
 })
