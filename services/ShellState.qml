@@ -7,6 +7,7 @@ import Quickshell.Io
 import "./state"
 import "./state/StateHelpers.js" as H
 import "./state/StateValidator.js" as V
+import "./state/StateRepair.js" as R
 import "../modules/bar/BarGeometry.js" as BarGeometry
 import "../modules/PenBar.js" as PenBar
 import "../components/Geometry.js" as Geometry
@@ -230,7 +231,9 @@ Singleton {
     function applyPresetData(p) {
         if (!p || typeof p !== "object" || Array.isArray(p)) return "ERR: invalid preset"
         const defs = { geometry: defaultGeometry, layout: defaultLayout, theme: defaultTheme, hud: defaultHud, hypr: defaultHypr }
+        p = clone(p)
         for (const k of Object.keys(defs)) if (p[k] !== undefined) {
+            R.migrateRetired(k, p[k])
             const error = V.checkDocument(k, p[k], defs[k]); if (error) return error
         }
         const unknown = PA.unknownHyprKeys(p.hypr)
@@ -312,7 +315,7 @@ Singleton {
         editSession.external = true
         try { root[file] = value; editGeneration++ } finally { editSession.external = externalBefore }
     }
-    function restoreDomains(doc, expectedGeneration) { return setupTransfer.restoreDomains(doc, expectedGeneration) }
+    function restoreDomains(doc, expectedGeneration, repair) { return setupTransfer.restoreDomains(doc, expectedGeneration, repair === true) }
 
     // disk side (state/StateStore.qml): five FileViews, 200ms debounced atomic writes, retries
     StateStore { id: store; host: root }

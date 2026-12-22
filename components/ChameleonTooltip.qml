@@ -30,7 +30,7 @@ T.ToolTip {
         wrapMode: Text.WordWrap
         font {
             family: Theme.font
-            pixelSize: Theme.sizeSm
+            pixelSize: Theme.sizeMd
             features: Theme.fontFeatures
         }
     }

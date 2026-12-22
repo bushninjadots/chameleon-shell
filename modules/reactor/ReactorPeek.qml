@@ -14,7 +14,10 @@ Rectangle {
     property bool shown: false
     onWantChanged: if (peek.want) rest.restart(); else { rest.stop(); peek.shown = false }
     Timer { id: rest; interval: 350; onTriggered: peek.shown = true }
-    readonly property real textW: Math.min(280, Math.max(title.implicitWidth, sub.implicitWidth))
+    readonly property real textW: Math.min(320, Math.max(title.implicitWidth, sub.implicitWidth, hintRoom.advanceWidth))
+
+    // room for the longer hint, so the card keeps its width as the pointer moves over the dial
+    TextMetrics { id: hintRoom; font: hint.font; text: qsTr("Click to pause. Click further out to open.") }
 
     width: peek.textW + 24
     height: col.implicitHeight + 16
@@ -41,7 +44,7 @@ Rectangle {
             text: MprisService.title
             color: Theme.text
             font.family: Theme.fontDisplay
-            font.pixelSize: Theme.sizeLg
+            font.pixelSize: ReactorState.textMain
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
@@ -49,13 +52,24 @@ Rectangle {
             id: sub
             width: peek.textW
             textFormat: Text.PlainText
-            text: !MprisService.hasPlayer ? qsTr("Start a player to light the dial")
-                : [MprisService.artist, MprisService.live ? qsTr("LIVE") : "-" + G.fmt(Math.max(0, peek.host.len - peek.host.pos))].filter(s => s).join(" · ")
+            text: !MprisService.hasPlayer ? qsTr("Play a song and it shows up here")
+                : [MprisService.artist, MprisService.live ? qsTr("Live") : qsTr("%1 left").arg(G.fmt(Math.max(0, peek.host.len - peek.host.pos)))].filter(s => s).join(" · ")
             color: Theme.textSecondary
             font.family: Theme.fontMono
-            font.pixelSize: Theme.sizeMd
+            font.pixelSize: ReactorState.textSub
             font.features: Theme.fontFeatures
             elide: Text.ElideRight
+        }
+        Text {                                           // what the dial does, for anyone meeting it the first time
+            id: hint
+            width: peek.textW
+            wrapMode: Text.WordWrap
+            readonly property bool onHub: Math.hypot(peek.host.mouseX - peek.host.cx, peek.host.mouseY - peek.host.cy) < peek.host.r0 * (peek.host.dialStyle === "vinyl" ? 0.42 : 0.27)
+            text: !hint.onHub || !MprisService.hasPlayer ? qsTr("Click to open. Scroll to skip 5 seconds.")
+                : MprisService.playing ? qsTr("Click to pause. Click further out to open.") : qsTr("Click to play. Click further out to open.")
+            color: Theme.textSecondary
+            font.family: Theme.font
+            font.pixelSize: Theme.sizeLg
         }
     }
 }

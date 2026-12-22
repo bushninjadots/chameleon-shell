@@ -39,8 +39,8 @@ CustomizerCard {
         label: qsTr("Music dial corner")
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
-        options: [ { v: "top-left", t: "TOP L" }, { v: "top-right", t: "TOP R" },
-                   { v: "bottom-left", t: "BOTTOM L" }, { v: "bottom-right", t: "BOTTOM R" } ]
+        options: [ { v: "top-left", t: "TOP LEFT" }, { v: "top-right", t: "TOP RIGHT" },
+                   { v: "bottom-left", t: "BOTTOM LEFT" }, { v: "bottom-right", t: "BOTTOM RIGHT" } ]
         current: card.reactor.corner || "bottom-left"
         onChose: v => card.put("Reactor corner", "reactor.corner", v)
     }
@@ -58,7 +58,7 @@ CustomizerCard {
         label: qsTr("Dial face")
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
-        options: [ { v: "monolith", t: "MONOLITH" }, { v: "hud", t: "HUD" }, { v: "vinyl", t: "RECORD" } ]
+        options: [ { v: "monolith", t: "INK RING" }, { v: "hud", t: "GAUGE" }, { v: "vinyl", t: "RECORD" } ]
         current: card.reactor.dial || "monolith"
         onChose: v => card.put("Dial face", "reactor.dial", v)
     }

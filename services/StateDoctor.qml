@@ -64,7 +64,7 @@ Singleton {
             if (code !== 0) { root.showFailure(errorText || "No usable snapshot"); return }
             let doc
             try { doc = JSON.parse(payload) } catch (e) { root.showFailure("Invalid snapshot"); return }
-            const error = ShellState.restoreDomains(doc, generation)
+            const error = ShellState.restoreDomains(doc, generation, true)
             if (error) root.showFailure(error)
             else root.recoveryStatus = "Snapshot restored; saving validated settings"
         }

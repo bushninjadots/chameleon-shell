@@ -223,6 +223,16 @@ function isPresetId(name) {
 // remain supported, but every nested value is bounded and prototype keys are refused.
 function checkDocument(file, value, defaults) {
     if (files.indexOf(file) < 0 || !value || typeof value !== "object" || Array.isArray(value)) return "ERR: invalid " + file + " document"
+    var structure = _structure(file, value, defaults, "", 0)
+    if (structure) return structure
+    for (var k of Object.keys(value)) {
+        var err = checkValue(file, k, value[k])
+        if (err) return err
+    }
+    return ""
+}
+// Size, nesting, number and type limits for a value at a path; defaults give the expected types ("" when fine).
+function _structure(file, value, defaults, at, level) {
     var count = 0
     function walk(v, def, path, depth) {
         if (++count > 30000 || depth > 16) return "ERR: configuration exceeds structural limit"
@@ -242,11 +252,5 @@ function checkDocument(file, value, defaults) {
         }
         return ""
     }
-    var structure = walk(value, defaults, "", 0)
-    if (structure) return structure
-    for (var k of Object.keys(value)) {
-        var err = checkValue(file, k, value[k])
-        if (err) return err
-    }
-    return ""
+    return walk(value, defaults, at, level)
 }

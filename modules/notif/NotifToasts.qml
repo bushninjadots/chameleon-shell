@@ -12,7 +12,7 @@ PanelWindow {
     readonly property var visibleToasts: (ContextProfile.quiet || Ui.notchOwnsNotifications)
         ? NotificationService.activeToasts.filter(t => t.urgency === "critical")
         : NotificationService.activeToasts
-    visible: !NotificationService.dnd && !Ui.notificationsOpen
+    visible: !Ui.notificationsOpen
              && (!ActivityService.ownsNotifications || Ui.notchOwnsNotifications)
              && !ContextProfile.hideAllToasts && visibleToasts.length > 0
     screen: toastWin.drawer.screenNow

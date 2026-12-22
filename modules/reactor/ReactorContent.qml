@@ -121,7 +121,7 @@ Item {
     // the island sizes to what it shows (a short list is short) and eases between heights when the list changes. The
     // window always has room for the tallest: resizing a layer surface mid-animation makes the dial jump for a frame.
     readonly property real shelfMax: Math.max(150, Math.min(G.SHELF_MAX, root.screenHeight - root.off - G.BAR_H / 2 - 114))
-    readonly property real shelfHWant: Math.min(root.shelfMax, root._shelfFor === "artist" ? 380 : shelfBox.wantH)
+    readonly property real shelfHWant: Math.min(root.shelfMax, root._shelfFor === "artist" ? G.SHELF_MAX : shelfBox.wantH)
     property real shelfH: G.SHELF_H
     Binding on shelfH { value: root.shelfHWant; when: !root.animate || root.shelf < 0.01 }
     implicitHeight: Math.ceil(root.off + Math.max(root.r0 * 1.64 + 12, G.BAR_H / 2 + 34 + root.shelfMax))

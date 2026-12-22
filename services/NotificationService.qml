@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Services.Notifications
 
 // NotificationService — native freedesktop.org NotificationServer singleton (Quickshell.Services.Notifications).
-// Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd),
-// floating toast state, a read flag (markRead / markAllRead; an updated notification is unread again),
+// Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd;
+// critical ones still pop up), floating toast state, a read flag (markRead / markAllRead; an updated notification is unread again),
 // and click-to-dismiss / action invocation.
 Singleton {
     id: root
@@ -41,11 +41,10 @@ Singleton {
     }
 
     readonly property var activeToasts: {
-        if (root.dnd) return []
         const out = []
         const list = root.notifications || []
         for (let i = 0; i < list.length && out.length < 5; i++) {
-            if (!list[i].dismissed && list[i].toastActive) out.push(list[i])
+            if (!list[i].dismissed && list[i].toastActive && (!root.dnd || list[i].urgency === "critical")) out.push(list[i])
         }
         return out
     }
@@ -60,8 +59,8 @@ Singleton {
         const val = !!on
         ShellState.set("layout", "dnd", val)
         if (val) {
-            // Quiet any currently floating toasts when DND turns on
-            root.notifications = root.notifications.map(e => Object.assign({}, e, { toastActive: false }))
+            // Quiet any currently floating toasts when DND turns on; critical ones stay up
+            root.notifications = root.notifications.map(e => e.urgency === "critical" ? e : Object.assign({}, e, { toastActive: false }))
         }
     }
 
@@ -182,7 +181,7 @@ Singleton {
                 hasInlineReply: Boolean(n.hasInlineReply),
                 inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
                 dismissed: false,
-                toastActive: !root.dnd && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
+                toastActive: (!root.dnd || n.urgency === NotificationUrgency.Critical) && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
                 read: false
             }
 

@@ -7,8 +7,8 @@ import "ReactorGeom.js" as G
 
 // ReactorCustomize — the shelf's CUSTOMIZE page, opened by the ⚙ beside the dial: the same keys as SYS.CFG › PANELS › MUSIC
 // (Music dial & skin, Music bar), right where they act. The bar's blocks, on/off and their order (the first sits by the
-// dial; a block the bar is too short for says so), then the length, the dial (face, size, corner), the visualiser and how
-// the bar opens. One column on a short bar, two on a long one. Every change applies live; "ALL SETTINGS" opens SYS.CFG at
+// dial; a block the bar is too short for says so), how the bar opens and its corner, then the length, the dial (face, size)
+// and the visualiser. One column on a short bar, two on a long one. Every change applies live; "All settings" opens SYS.CFG at
 // the music cards.
 GridLayout {
     id: cz
@@ -16,7 +16,7 @@ GridLayout {
     readonly property var reactor: (ShellState.layout || {}).reactor || ({})
     readonly property var on: G.normSections(cz.reactor.sections)
     readonly property var rows: cz.on.concat(G.SECTIONS.filter(k => cz.on.indexOf(k) < 0))
-    readonly property var names: ({ meta: qsTr("Now playing"), transport: qsTr("Controls + seek"), vis: qsTr("Visualiser"), tabs: qsTr("Lists + artist") })
+    readonly property var names: ({ meta: qsTr("Now playing"), transport: qsTr("Playback controls"), vis: qsTr("Visualiser"), tabs: qsTr("Lists and artist") })
     readonly property bool fit: cz.reactor.fit === true
     function put(path, v) { ShellState.set("layout", "reactor." + path, v) }
     columns: cz.width >= 620 ? 2 : 1
@@ -26,20 +26,29 @@ GridLayout {
 
     component Head: Text {
         textFormat: Text.PlainText
-        color: Theme.textSecondary
-        font.family: Theme.fontMono
-        font.pixelSize: Theme.sizeMd
-        font.letterSpacing: 0.6
+        Layout.topMargin: 6
+        color: Theme.text
+        font.family: Theme.font
+        font.pixelSize: ReactorState.textSub
+        font.weight: Font.DemiBold
     }
-    component Chip: CustomizerChoice { Layout.fillWidth: false; implicitWidth: Math.max(30, captionWidth + 16); implicitHeight: 22 }
+    component Chip: CustomizerChoice { Layout.fillWidth: false; textSize: ReactorState.textSub; implicitWidth: Math.max(30, captionWidth + 20); implicitHeight: 26 }
 
-    ColumnLayout {                                       // blocks
+    ColumnLayout {                                       // blocks, how it opens, where it sits
         Layout.alignment: Qt.AlignTop
         Layout.preferredWidth: 280
         Layout.maximumWidth: cz.columns > 1 ? 300 : Number.POSITIVE_INFINITY
         Layout.fillWidth: true
         spacing: 6
-        Head { text: qsTr("BLOCKS · FIRST SITS BY THE DIAL") }
+        Head { text: qsTr("What the bar shows") }
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("Number 1 sits next to the dial.")
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            font.family: Theme.font
+            font.pixelSize: ReactorState.textSub
+        }
         Repeater {
             model: cz.rows
             RowLayout {
@@ -51,22 +60,38 @@ GridLayout {
                 Layout.fillWidth: true
                 spacing: 6
                 Chip {
-                    text: r.shown ? qsTr("ON") : qsTr("OFF")
+                    text: r.shown ? qsTr("On") : qsTr("Off")
                     active: r.shown
-                    hint: r.shown && cz.on.length === 1 ? qsTr("The bar keeps at least one block") : r.shown ? qsTr("Hide this block") : qsTr("Show this block")
+                    hint: r.shown && cz.on.length === 1 ? qsTr("The bar has to show at least one part") : r.shown ? qsTr("Hide this part") : qsTr("Show this part")
                     interactive: !(r.shown && cz.on.length === 1)
                     onPicked: cz.put("sections", r.shown ? cz.on.filter(k => k !== r.modelData) : cz.on.concat([r.modelData]))
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: (r.shown ? (r.at + 1) + ". " : "") + cz.names[r.modelData] + (r.fits ? "" : qsTr(" · no room"))
+                    text: (r.shown ? (r.at + 1) + ". " : "") + cz.names[r.modelData] + (r.fits ? "" : qsTr(" (needs a longer bar)"))
                     color: r.shown && r.fits ? Theme.text : Theme.textSecondary
                     font.family: Theme.font
-                    font.pixelSize: Theme.sizeMd
-                    elide: Text.ElideRight
+                    font.pixelSize: ReactorState.textSub
+                    wrapMode: Text.WordWrap
                 }
-                Chip { text: "▲"; hint: qsTr("Nearer the dial"); interactive: r.shown && r.at > 0; onPicked: cz.put("sections", G.moveSection(cz.on, r.modelData, -1)) }
-                Chip { text: "▼"; hint: qsTr("Further from the dial"); interactive: r.shown && r.at < cz.on.length - 1; onPicked: cz.put("sections", G.moveSection(cz.on, r.modelData, 1)) }
+                Chip { text: "▲"; hint: qsTr("Move nearer the dial"); interactive: r.shown && r.at > 0; onPicked: cz.put("sections", G.moveSection(cz.on, r.modelData, -1)) }
+                Chip { text: "▼"; hint: qsTr("Move further from the dial"); interactive: r.shown && r.at < cz.on.length - 1; onPicked: cz.put("sections", G.moveSection(cz.on, r.modelData, 1)) }
+            }
+        }
+        Head { text: qsTr("Open the bar with") }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            Chip { text: qsTr("A click"); active: cz.trigger === "click"; hint: qsTr("A click on the dial opens and closes the bar"); onPicked: cz.put("trigger", "click") }
+            Chip { text: qsTr("Hover or click"); active: cz.trigger === "hover+click"; hint: qsTr("Resting on the dial opens the bar until you move away; a click keeps it open"); onPicked: cz.put("trigger", "hover+click") }
+        }
+        Head { text: qsTr("Screen corner") }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: [ { v: "top-left", t: qsTr("Top left") }, { v: "top-right", t: qsTr("Top right") }, { v: "bottom-left", t: qsTr("Bottom left") }, { v: "bottom-right", t: qsTr("Bottom right") } ]
+                Chip { required property var modelData; text: modelData.t; active: (cz.reactor.corner || "bottom-left") === modelData.v; onPicked: cz.put("corner", modelData.v) }
             }
         }
     }
@@ -74,66 +99,52 @@ GridLayout {
         Layout.alignment: Qt.AlignTop
         Layout.fillWidth: true
         spacing: 6
-        Head { text: qsTr("LENGTH") }
+        Head { text: qsTr("Bar length") }
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Chip { text: qsTr("FIT"); active: cz.fit; hint: qsTr("Just long enough for the blocks"); onPicked: cz.put("fit", true) }
-            Chip { text: qsTr("FIXED"); active: !cz.fit; hint: qsTr("Set the length with the slider"); onPicked: cz.put("fit", false) }
+            Chip { text: qsTr("Automatic"); active: cz.fit; hint: qsTr("Just long enough for what it shows"); onPicked: cz.put("fit", true) }
+            Chip { text: qsTr("Fixed"); active: !cz.fit; hint: qsTr("Set the length with the slider"); onPicked: cz.put("fit", false) }
         }
         CustomizerSlider {
             Layout.fillWidth: true
             visible: !cz.fit
-            label: qsTr("Bar length")
+            textSize: ReactorState.textSub
+            label: qsTr("Length")
             from: 600; to: 2400; step: 20; unit: "px"; displayScale: 1
             value: Number(cz.reactor.barLength) || 1400
             onMoved: v => cz.put("barLength", Math.round(v))
         }
-        Head { text: qsTr("DIAL") }
+        Head { text: qsTr("Dial look") }
         Flow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: [ { v: "monolith", t: qsTr("MONOLITH") }, { v: "hud", t: qsTr("HUD") }, { v: "vinyl", t: qsTr("RECORD") } ]
+                model: [ { v: "monolith", t: qsTr("Ink ring") }, { v: "hud", t: qsTr("Gauge") }, { v: "vinyl", t: qsTr("Record") } ]
                 Chip { required property var modelData; text: modelData.t; active: cz.host.dialStyle === modelData.v; onPicked: cz.put("dial", modelData.v) }
             }
         }
         CustomizerSlider {
             Layout.fillWidth: true
-            label: qsTr("Size")
+            textSize: ReactorState.textSub
+            label: qsTr("Dial size")
             from: 100; to: 300; step: 2; unit: "px"; displayScale: 1
             value: Number(cz.reactor.size) || 150
             onMoved: v => cz.put("size", Math.round(v))
         }
-        Head { text: qsTr("VISUALISER") }
+        Head { text: qsTr("Visualiser style") }
         Flow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
                 model: G.visModes
-                Chip { required property string modelData; text: modelData.toUpperCase(); active: cz.host.visStyle === modelData; onPicked: cz.put("visStyle", modelData) }
-            }
-        }
-        Head { text: qsTr("OPENS ON") }
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-            Chip { text: qsTr("CLICK"); active: cz.trigger === "click"; hint: qsTr("A click on the dial opens and closes the bar"); onPicked: cz.put("trigger", "click") }
-            Chip { text: qsTr("HOVER OR CLICK"); active: cz.trigger === "hover+click"; hint: qsTr("Resting on the dial opens the bar until you move away; a click keeps it open"); onPicked: cz.put("trigger", "hover+click") }
-        }
-        Head { text: qsTr("CORNER") }
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-            Repeater {
-                model: [ { v: "top-left", t: qsTr("TOP L") }, { v: "top-right", t: qsTr("TOP R") }, { v: "bottom-left", t: qsTr("BOTTOM L") }, { v: "bottom-right", t: qsTr("BOTTOM R") } ]
-                Chip { required property var modelData; text: modelData.t; active: (cz.reactor.corner || "bottom-left") === modelData.v; onPicked: cz.put("corner", modelData.v) }
+                Chip { required property string modelData; text: G.capital(modelData); active: cz.host.visStyle === modelData; onPicked: cz.put("visStyle", modelData) }
             }
         }
         Chip {
-            Layout.topMargin: 4
-            text: qsTr("ALL SETTINGS ↗")
-            hint: qsTr("Open SYS.CFG at the music dial cards")
+            Layout.topMargin: 8
+            text: qsTr("All settings ↗")
+            hint: qsTr("Open the full settings window at the music dial")
             onPicked: { Ui.settingsTab = "panels/music"; Ui.settingsQuery = "music"; Ui.settingsOpen = true }
         }
     }

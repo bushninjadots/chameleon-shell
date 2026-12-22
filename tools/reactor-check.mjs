@@ -19,7 +19,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 {
     const src = readFileSync(join(root, "modules/reactor/ReactorGeom.js"), "utf8").replace(/^\.pragma library/m, "")
     const G = {}
-    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs, BAR_H, dialOffset, barLength, barRect, lagTarget, contentTarget, approach, kickAt, swallowAt, droplet, rippleAmp, energy, slice16, peaks, waveHeights, albumKey, missingAlbums, releaseTag, firstSentence, SHELF_H, visModes, visIndex, nextVis, armAngle, grooveRadius, SECTIONS, normSections, fitLength, shownSections, playerName, initial, moveSection, smin, scrubStep, onRing })", { G })
+    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs, BAR_H, dialOffset, barLength, barRect, lagTarget, contentTarget, approach, kickAt, swallowAt, droplet, rippleAmp, energy, slice16, peaks, waveHeights, albumKey, missingAlbums, releaseTag, count, years, SHELF_H, visModes, visIndex, nextVis, armAngle, grooveRadius, SECTIONS, normSections, fitLength, shownSections, playerName, initial, moveSection, smin, scrubStep, onRing })", { G })
     const c = G.corner
     ok(c("bottom-left").left && !c("bottom-left").top, "corner bottom-left")
     ok(!c("bottom-right").left && !c("bottom-right").top, "corner bottom-right")
@@ -35,7 +35,8 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     const r = G.resample([0, 1], 3)
     ok(r.length === 3 && r[0] === 0 && r[1] === 0.5 && r[2] === 1 && G.resample([], 4).every(v => v === 0), "resample")
     ok(G.kick([0.3, 0.6, 0.9, 1]) === 0.6 && G.kick([]) === 0, "kick")
-    ok(G.ringText(["AUD.SYS", "", "Song"], 40).length === 40 && G.ringText(["AUD.SYS", "Song"], 40).startsWith("AUD.SYS // SONG // "), "ringText")
+    ok(G.ringText(["AUD.SYS", "", "Song"], 40).length === 40 && G.ringText(["AUD.SYS", "Song"], 40).startsWith("AUD.SYS // SONG // ")
+        && G.ringText(["A very long song title that goes on"], 24).length === 24 && G.ringText(["A very long song title that goes on"], 24).endsWith(" … "), "ringText")
     ok((G.tickRing(100, 90, 72, 3, 6, 8).match(/M /g) || []).length === 72, "tickRing count")
     ok(/^M 0 18 L 18 0 .* Z$/.test(G.panelPath(560, 290)) && (G.hatchPath(560).match(/Z/g) || []).length === 7, "panel outline")
     ok(["play", "pause", "prev", "next", "shuffle", "loop"].every(k => G.glyphs[k] && G.glyphs[k].d), "glyphs")
@@ -59,8 +60,9 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     ok(G.albumKey("Still Water!") === G.albumKey("still-water"), "albumKey")
     const miss = G.missingAlbums([{ title: "Still Water", year: "2024" }, { title: "Driftglass", year: "2022", type: "EP" }, { title: "Old", year: "2010" }], ["still water"], 1)
     ok(miss.length === 1 && miss[0].title === "Driftglass", "missingAlbums")
-    ok(G.releaseTag({ type: "EP", year: "2022" }) === "EP '22" && G.releaseTag({ type: "Album" }) === "LP", "releaseTag")
-    ok(G.firstSentence("Taped in a ferry terminal. Then more.", 80) === "Taped in a ferry terminal." && G.firstSentence("x".repeat(100), 10).length === 10, "firstSentence")
+    ok(G.releaseTag({ type: "EP", year: "2022" }) === "EP · 2022" && G.releaseTag({ type: "Album" }) === "Album" && G.releaseTag({ type: "Single", year: "2020" }) === "Single · 2020" && G.releaseTag({ type: "ep" }) === "EP" && G.releaseTag({}) === "Album", "releaseTag")
+    ok(G.count(1, "song", "songs") === "1 song" && G.count(0, "song", "songs") === "0 songs" && G.count(NaN, "song", "songs") === "0 songs", "count")
+    ok(G.years({ begin: "1998-04" }) === "since 1998" && G.years({ begin: "1975", type: "Person" }) === "born 1975" && G.years({ begin: "1998", end: "2009" }) === "1998 to 2009" && G.years(null) === "", "years")
     ok(G.nextVis("dots") === "bars" && G.nextVis("wave") === "dots" && G.visIndex("nope") === 0 && G.visIndex("mirror") === 2, "visualiser modes cycle")
     for (const [px, py] of [[-80, -80], [80, -80]]) {
         for (const prog of [0, 0.5, 1]) {
@@ -80,7 +82,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     ok(G.fitLength(["vis"]) === 480, "fit never gets too short for the settings page")
     ok(G.shownSections(null, G.fitLength(null)).length === 4 && G.shownSections(null, 1400).length === 4, "sections: a full-length bar shows all four")
     ok(G.shownSections(null, 1158).join() === "meta,transport,tabs" && G.shownSections(null, 600).join() === "meta,transport" && G.shownSections(["vis"], 100).join() === "vis", "sections: what doesn't fit goes, visualiser first, never the last one")
-    ok(G.playerName("Music Player Daemon") === "MPD" && G.playerName("Firefox") === "FIREFOX" && G.playerName(undefined) === "", "playerName")
+    ok(G.playerName("Music Player Daemon") === "MPD" && G.playerName("Firefox") === "Firefox" && G.playerName("spotify") === "Spotify" && G.playerName(undefined) === "", "playerName")
     ok(G.initial("(élan)") === "É" && G.initial("🌊 夜") === "夜" && G.initial("99 Luft") === "9" && G.initial("…") === "♪" && G.initial("") === "♪", "initial letter of a title")
     ok(G.fitLength(G.SECTIONS) > G.fitLength(["transport"]), "fit grows with sections")
     ok(JSON.stringify(G.moveSection(["a", "b", "c"], "c", -1)) === '["a","c","b"]' && JSON.stringify(G.moveSection(["a", "b"], "a", -1)) === '["a","b"]', "moveSection")

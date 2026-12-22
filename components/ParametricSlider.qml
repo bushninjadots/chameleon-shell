@@ -9,6 +9,7 @@ import "../services/settings/Touched.js" as Touched
 Item {
     id: root
     property string label: ""
+    property int textSize: Theme.sizeXs           // label, value and reset
     property real value: 0
     property real from: 0
     property real to: 1
@@ -91,7 +92,7 @@ Item {
             wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
             elide: root.settingsRow ? Text.ElideNone : Text.ElideRight
             text: root.settingsRow ? root.label : root.label.toUpperCase()
-            color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: root.textSize; font.weight: Font.Bold
             font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
         }
         Text {
@@ -104,7 +105,7 @@ Item {
             color: Theme.signal
             font.family: Theme.font
             font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: root.textSize
             font.weight: Font.Bold
             MouseArea {
                 anchors.fill: parent
@@ -118,14 +119,14 @@ Item {
         Rectangle {
             id: readout
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            height: 13; width: root.inlineHeader ? 48 : badge.implicitWidth + 8
+            height: Math.max(13, badge.implicitHeight); width: root.inlineHeader ? 48 : badge.implicitWidth + 8
             color: "transparent"; border.width: root.settingsRow ? 0 : 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.6)
             Text {
                 id: badge; anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right
                 anchors.rightMargin: root.settingsRow ? 0 : 4
                 text: root.valueText || root.displayValue
                 color: root.settingsRow ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                font.pixelSize: root.textSize; font.weight: Font.Bold
             }
         }
     }
