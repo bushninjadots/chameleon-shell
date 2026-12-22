@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { hasProgram, skip } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let pass = 0
@@ -89,6 +90,7 @@ vm.runInNewContext(
 for (const m of W.MODES) ok(`StateValidator accepts wallView=${m}`, !SV.checkValue("layout", "wallView", m))
 
 // 3. Offscreen InkplateStage smoke test cycling views + sub-layouts + ScrollSpring
+if (!hasProgram("magick")) skip("offscreen stage: needs ImageMagick 7 (magick), which is not installed; the other cases passed")
 const shotDir = process.env.WALL_VIEWS_SHOT_DIR || ""
 const dir = mkdtempSync(join(tmpdir(), "wall-views-check-"))
 try {

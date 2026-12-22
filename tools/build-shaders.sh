@@ -21,13 +21,14 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 stale=0
 shopt -s nullglob
+same() { node "$here/tools/qsb-same.mjs" "$1" "$2" 2>/dev/null; }   # not cmp: see qsb-same.mjs
 compile_shader() {
   local src="$1" name="$2"
   shift 2
   out="$tmp/$name.qsb"
   "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 "$@" -o "$out" "$src"
   if (( check )); then
-    if ! cmp -s "$out" "$dir/$name.qsb"; then
+    if ! same "$out" "$dir/$name.qsb"; then
       echo "[!] stale: components/shaders/$name.qsb (run tools/build-shaders.sh)" >&2
       stale=1
     fi
@@ -47,7 +48,7 @@ for src in "$ascii"/*.frag; do
   out="$tmp/ascii-$name.qsb"
   "$qsb" --glsl "300 es,150,330" --hlsl 50 --msl 12 -o "$out" "$src"
   if (( check )); then
-    if ! cmp -s "$out" "$ascii/$name.qsb"; then
+    if ! same "$out" "$ascii/$name.qsb"; then
       echo "[!] stale: modules/wallpaper/ascii/$name.qsb (run tools/build-shaders.sh)" >&2
       stale=1
     fi
@@ -58,7 +59,7 @@ for src in "$ascii"/*.frag; do
 done
 lock_ring="$here/lock/inkform-ring.frag.qsb"
 if (( check )); then
-  if ! cmp -s "$tmp/inkform-ring.frag.qsb" "$lock_ring"; then
+  if ! same "$tmp/inkform-ring.frag.qsb" "$lock_ring"; then
     echo "[!] stale: lock/inkform-ring.frag.qsb (run tools/build-shaders.sh)" >&2
     stale=1
   fi

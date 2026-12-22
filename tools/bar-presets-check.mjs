@@ -7,6 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -208,6 +209,7 @@ ShellRoot {
     const hasOk = out.includes("CHECK_OK bar-modules-offscreen")
     const hasCheckFail = out.includes("CHECK_FAIL")
     const badWarn = out.split("\n").filter(l =>
+        !isNoDesktopWarning(l) &&
         !/(Unable to find hyprland socket|quickshell\.service\.(pipewire|mpris|notifications)|setting window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|module failed|Required property)|WARN scene:/i.test(l)
     )

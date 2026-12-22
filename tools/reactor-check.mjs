@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSyn
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { isNoDesktopWarning, skip } from "./check-env.mjs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
@@ -96,11 +97,13 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 }
 
 // ── CornerReactor: PanelWindow cannot load offscreen; parse it and check its mask / anchors wiring ──
+let noQmlformat = false
 {
     const qmlformat = "/usr/lib/qt6/bin/qmlformat"
     const p = join(root, "modules/reactor/CornerReactor.qml")
     const r = spawnSync(qmlformat, [p], { encoding: "utf8" })
-    ok(r.status === 0, "CornerReactor.qml parse: " + (r.stderr || "").slice(0, 300))
+    if (r.error?.code === "ENOENT") noQmlformat = true
+    else ok(r.status === 0, "CornerReactor.qml parse: " + (r.stderr || "").slice(0, 300))
     const t = readFileSync(p, "utf8")
     ok(/mask: Region \{\s*item: content\.dialHit/.test(t) && /item: content\.barHit/.test(t), "CornerReactor mask covers dial + bar only")
     ok(/WlrLayer\.Bottom/.test(t) && /exclusiveZone: 0/.test(t), "CornerReactor layer / exclusive zone")
@@ -237,7 +240,7 @@ ShellRoot {
     delete env.DBUS_SESSION_BUS_ADDRESS
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 30000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop)|ERROR|WARN scene:|qml:.*(Error|undefined)/i.test(l))
     const pass = out.includes("CHECK_OK reactor") && !out.includes("CHECK_FAIL") && bad.length === 0
     if (!pass) { failed++; console.log("FAIL reactor smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-30) }, null, 1)) }
@@ -246,4 +249,5 @@ ShellRoot {
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
-process.exit(failed ? 1 : 0)
+if (failed) process.exit(1)
+if (noQmlformat) skip("CornerReactor.qml parse: needs qmlformat (Qt 6 declarative tools), which is not installed; the other cases passed")

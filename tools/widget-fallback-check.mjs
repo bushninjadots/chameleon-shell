@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { skip } from './check-env.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+let missing = ''
 const dir = mkdtempSync(join(tmpdir(), 'cham-widget-fallback-'))
 try {
     for (const sub of ['qs/services', 'services/widgets', 'modules/widgets']) mkdirSync(join(dir, sub), {recursive:true})
@@ -41,11 +43,14 @@ TestCase {
         verify(c.fallback.includes("halftone"))
     }
 }`)
-    const run = spawnSync(process.env.QMLTESTRUNNER || '/usr/lib/qt6/bin/qmltestrunner', ['-input',dir,'-import',dir], {
+    const runner = process.env.QMLTESTRUNNER || '/usr/lib/qt6/bin/qmltestrunner'
+    const run = spawnSync(runner, ['-input',dir,'-import',dir], {
         env: {...process.env, QT_QPA_PLATFORM:'offscreen', QT_QUICK_BACKEND:'software'}, stdio:'inherit', timeout:15000
     })
-    if (run.error) throw run.error
-    process.exitCode = run.status ?? 1
+    if (run.error?.code === 'ENOENT') missing = runner
+    else if (run.error) throw run.error
+    else process.exitCode = run.status ?? 1
 } finally {
     rmSync(dir, {recursive:true, force:true})
 }
+if (missing) skip('needs qmltestrunner (Qt 6 declarative tools), not found at ' + missing)

@@ -1,6 +1,6 @@
 # Chameleon checks: every tools/*-check.mjs, including the offscreen Quickshell runs, on GitHub's machines.
-# A check only fails the run when it passes on the base (main, or the pull request's base) and fails here; checks
-# that need a real Hyprland/DBus desktop fail on both and are listed as known. Results: the run's summary page.
+# A check only fails the run when it passes on the base (main, or the pull request's base) and fails, or stops running,
+# here. Checks that need a real Hyprland desktop or a GPU report as skipped, with the reason. Results: the summary page.
 name: checks
 
 on:
@@ -27,7 +27,7 @@ jobs:
     env:
       LANG: C.UTF-8
       LC_ALL: C.UTF-8
-      # pinned: Quickshell 0.3.2, Qt 6.12 shader tools, matugen 4.2 (bump the revision to update them)
+      # pinned: Quickshell 0.3.2, Qt 6.12 shader and declarative tools, matugen 4.2, ImageMagick 7 (bump the revision to update them)
       NIXPKGS: github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33
     steps:
       - uses: actions/checkout@v4
@@ -42,14 +42,20 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install Quickshell, qsb, matugen and qmlformat
+      - name: Install Quickshell, qsb, matugen, ImageMagick, qmltestrunner and qmlformat
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q qt6-declarative-dev-tools
-          nix build --no-link --print-out-paths "$NIXPKGS#quickshell" "$NIXPKGS#qt6.qtshadertools" "$NIXPKGS#matugen" > "$RUNNER_TEMP/nix-paths"
+          nix build --no-link --print-out-paths "$NIXPKGS#quickshell" "$NIXPKGS#qt6.qtshadertools" "$NIXPKGS#matugen" "$NIXPKGS#imagemagick" "$NIXPKGS#qt6.qtdeclarative" > "$RUNNER_TEMP/nix-paths"
           while read -r p; do
             echo "$p/bin" >> "$GITHUB_PATH"
             if [ -x "$p/bin/qsb" ]; then sudo ln -sf "$p/bin/qsb" /usr/lib/qt6/bin/qsb; fi
+            # Ubuntu 24.04 has Qt 6.4 and no QtTest QML modules: run the widget tests on the same Qt as Quickshell
+            if [ -x "$p/bin/qmltestrunner" ]; then
+              printf '#!/bin/sh\nexport QML_IMPORT_PATH="%s/lib/qt-6/qml"\nexec "%s/bin/qmltestrunner" "$@"\n' "$p" "$p" > "$RUNNER_TEMP/qmltestrunner"
+              chmod +x "$RUNNER_TEMP/qmltestrunner"
+              echo "QMLTESTRUNNER=$RUNNER_TEMP/qmltestrunner" >> "$GITHUB_ENV"
+            fi
           done < "$RUNNER_TEMP/nix-paths"
           # no-op stand-ins: the shell calls these at start; missing binaries only add warnings to the logs
           mkdir -p "$RUNNER_TEMP/stubs"
