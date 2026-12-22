@@ -11,6 +11,11 @@ Singleton {
     id: root
     property bool editMode: false
     property string selectedId: ""
+    property string selectedOutput: ""    // layouts give the same ids on every display, so an id alone is not enough
+    function select(output, id) { selectedOutput = output; selectedId = id }
+    function isSelected(output, id) { return selectedId !== "" && selectedId === id && selectedOutput === output }
+    property bool moving: false           // a widget is being dragged or resized: the editor's dock steps back
+    onEditModeChanged: { if (editMode) Ui.editMode = false; else selectedId = "" }   // one editor at a time: both docks sit bottom centre
     readonly property var catalog: WM.CATALOG
     readonly property var presets: WM.PRESETS
     readonly property var allByOutput: (ShellState.hud && ShellState.hud.desktopWidgets) || ({})
@@ -62,7 +67,7 @@ Singleton {
         const list = widgetsFor(output)
         const next = WM.addWidget(list, type, bounds)
         _write(output, next)
-        if (next.length) selectedId = next[next.length - 1].id
+        if (next.length) select(output, next[next.length - 1].id)
     }
 
     function update(output, id, patch, bounds) {
@@ -70,9 +75,16 @@ Singleton {
     }
 
     function remove(output, id) {
-        if (selectedId === id) selectedId = ""
+        if (isSelected(output, id)) selectedId = ""
         _write(output, WM.removeWidget(widgetsFor(output), id))
     }
+
+    function duplicate(output, id, bounds) {
+        const next = WM.duplicateWidget(widgetsFor(output), id, bounds)
+        _write(output, next)
+        if (next.length) select(output, next[next.length - 1].id)
+    }
+    function raise(output, id) { _write(output, WM.raiseWidget(savedWidgets(output), id)) }
 
     function clear(output) {
         selectedId = ""
@@ -82,7 +94,7 @@ Singleton {
     function applyPreset(output, presetId, bounds) {
         const next = WM.applyPreset(presetId, bounds)
         if (!next) return false
-        selectedId = next.length ? next[0].id : ""
+        select(output, next.length ? next[0].id : "")
         _write(output, next)
         return true
     }
@@ -107,7 +119,7 @@ Singleton {
                 ? Object.assign({}, it, { style: st }) : it)
             : WM.addWidget(list, type, area, "", { style: st })
         _write(output, next)
-        if (!selectedId) selectedId = next.find(it => it && it.type === type).id
+        if (!selectedId) select(output, next.find(it => it && it.type === type).id)
         return true
     }
 

@@ -82,7 +82,7 @@ def repo_info(path: Path) -> dict | None:
     if (path / ".git").is_file() and not dirty:
         return None                       # a clean linked worktree adds nothing
     stash = git(path, "stash", "list")
-    log = git(path, "log", "-3", "--format=%h%x1f%s%x1f%cr%x1f%ct") or ""
+    log = git(path, "log", "-12", "--format=%h%x1f%s%x1f%cr%x1f%ct") or ""
     commits, last_ts = [], 0
     for line in log.splitlines():
         h, s, age, ts = (line.split("\x1f") + ["", "", "", "0"])[:4]

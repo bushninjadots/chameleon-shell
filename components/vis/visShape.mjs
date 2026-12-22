@@ -81,7 +81,7 @@ export function shapedPlan(style, levels, w, h, o, shape, peaks) {
         plan = list.map(b => ({ kind: "rrect", x: b.x, y: b.y, w: b.w, h: b.h, r: Math.min(1.5, b.w / 2), alpha: 1, paint: INK }));
         if (caps) plan = plan.concat(capOps(style, list.map(b => [b.x, b.w]), peaks, h, wt));
     } else if (style === "led") {
-        plan = led(levels, w, h, n, 5, caps ? peaks : null).map(c => ({
+        plan = led(levels, w, h, n, (o && o.rows) || 5, caps ? peaks : null).map(c => ({
             kind: "rect", x: c.x, y: c.y, w: c.w, h: c.h,
             alpha: c.kind === "off" ? 0.08 : c.kind === "cap" ? 1 : 0.55 + 0.4 * c.s / c.of,
             paint: c.kind === "cap" ? ACCENT : INK
@@ -92,8 +92,8 @@ export function shapedPlan(style, levels, w, h, o, shape, peaks) {
         plan = list.map(b => ({ kind: "rect", x: b.x, y: b.y, w: b.w, h: b.h, alpha: 0.5 + 0.5 * (b.h / h), paint: INK }));
         if (caps) plan = plan.concat(capOps("spikes", list.map(b => [b.x, b.w]), peaks, h, wt));
     } else if (style === "dots") {
-        plan = dots(levels, w, h, n, 4).map(d => ({
-            kind: "dot", x: d.x, y: d.y, r: Math.min(Math.min(w / n, h / 4) / 2, d.r * wt.dot),
+        plan = dots(levels, w, h, n, (o && o.rows) || 4).map(d => ({
+            kind: "dot", x: d.x, y: d.y, r: Math.min(Math.min(w / n, h / ((o && o.rows) || 4)) / 2, d.r * wt.dot),
             alpha: d.lit ? 1 : 0.12, paint: d.lit ? INK : LINE
         }));
     } else {

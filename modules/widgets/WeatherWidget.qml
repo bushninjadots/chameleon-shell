@@ -23,6 +23,7 @@ Item {
         const s = String((widgetData && widgetData.style) || "forecast")
         return ["forecast", "compact", "illustration", "atmosphere", "orbit"].indexOf(s) >= 0 ? s : "forecast"
     }
+    readonly property string vis: widgetVisual ? widgetVisual.visual : "original"
     readonly property bool fault: WeatherService.severe || (!WeatherService.ok && !!WeatherService.error)
     readonly property bool hasHours: WeatherService.ok && hoursList.length > 0
     readonly property bool traceMode: hasHours && !["forecast", "compact"].includes(style)
@@ -151,7 +152,7 @@ Item {
                     id: hrBox
                     required property var modelData
                     required property int index
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 38; radius: 6
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 34; radius: root.vis === "halftone" || root.vis === "inkform" ? 12 : ["stencil", "technical", "wireframe", "brutalist"].includes(root.vis) ? 0 : 6
                     color: root.isFrameless ? "transparent" : hrBox.index === 0
                         ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14)
                         : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.05)
@@ -160,7 +161,7 @@ Item {
 
                     Column {
                         anchors.centerIn: parent
-                        spacing: 3
+                        spacing: hrBox.height < 48 ? 0 : 3
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: hrBox.index === 0 ? "NOW" : (WeatherService.hour(hrBox.modelData.time) + "H")
@@ -169,7 +170,7 @@ Item {
                         }
                         LineIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 13; height: 13
+                            width: hrBox.height < 44 ? 11 : hrBox.height > 70 ? 18 : 13; height: width
                             name: WeatherService.kindIcon(hrBox.modelData.code, hrBox.modelData.day !== false)
                             color: hrBox.index === 0 ? root.accentSecondary : root.widgetInk.textSecondary
                         }

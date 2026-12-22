@@ -16,8 +16,9 @@ Item {
     required property var bounds
     required property var siblings
     required property bool editing
+    property var avoid: null              // { x, y, w, h } the editor's panels must not cover (its dock)
     z: editor.previewOpen ? 3 : selected ? 2 : 0
-    readonly property bool selected: editing && WidgetLayoutService.selectedId === widgetData.id
+    readonly property bool selected: editing && WidgetLayoutService.isSelected(outputName, widgetData.id)
     readonly property var spec: WM.specFor(widgetData.type)
 
     signal guidesChanged(real gx, real gy)
@@ -161,8 +162,7 @@ Item {
         Item {
             anchors {
                 fill: parent
-                leftMargin: 10; rightMargin: 10; bottomMargin: 10
-                topMargin: root.editing ? 26 : 10
+                margins: 10
             }
             Loader {
                 id: monolithLoader
@@ -204,6 +204,6 @@ Item {
         }
     }
 
-    // Edit overlay: drag to move, chips (layout, visual, tone, opacity, fill, remove), corner-drag to resize
+    // Edit overlay: drag to move, handles to resize, and the options panel beside the selected widget
     WidgetEditOverlay { id: editor; host: root }
 }

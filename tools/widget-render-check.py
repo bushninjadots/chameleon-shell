@@ -2,6 +2,7 @@
 """Render every registered desktop layout on five backdrops in a disposable software Quickshell."""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -101,7 +102,8 @@ Singleton {
         run = subprocess.run(["qs", "-p", tmp], env=env, cwd=tmp, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, timeout=300, check=True)
         cases, errors, expected = [], [], 0
-        for line in run.stdout.splitlines():
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", run.stdout)      # Quickshell colours its log when FORCE_COLOR is set
+        for line in plain.splitlines():
             if "qml: CASE " in line:
                 cases.append(line.split("qml: CASE ")[1].split())
             if "qml: DONE " in line:

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import QtQuick.Shapes
 import "../content"
 import "../../../components/vis/visShape.mjs" as VS
@@ -24,6 +25,8 @@ Item {
     readonly property int n: sh.count > 0 ? sh.count : 32
     readonly property var wt: VS.weightAt(sh.weight)
     readonly property bool caps: sh.caps === null ? true : sh.caps
+    readonly property QtObject vis: host ? host.widgetVisual : null
+    readonly property bool plain: !vis || vis.visual === "original"      // the gradient columns, driven by a transform
     readonly property real half: Math.abs(sh.bend) * Math.PI / 360          // half the arc's sweep
     readonly property bool arch: sh.bend > 0
     function lvAt(i) {
@@ -69,22 +72,6 @@ Item {
             readonly property real midY: Math.round(height * 0.62)
             readonly property real topSpan: Math.max(12, midY - 6)
             readonly property real botSpan: Math.max(8, height - midY - 6)
-
-            // Ambient center aura responding to bass
-            Rectangle {     // full width once; the bass drives a Scale (render-thread transform, no relayout per audio frame)
-                visible: face.half <= 0          // a flat glow under a bent horizon reads as a blob
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: stage.midY - height * 0.65
-                width: stage.width * 0.87
-                height: Math.max(6, face.bass * stage.topSpan * 0.9)
-                radius: height / 2
-                color: Qt.rgba(face.colA.r, face.colA.g, face.colA.b, face.isLive ? 0.14 : 0.02)
-                transform: Scale {
-                    origin.x: stage.width * 0.435
-                    xScale: Math.min(1 / 0.87, (0.42 + face.bass * 0.45) / 0.87)   // the old width clamp (stage.width)
-                    Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
-                }
-            }
 
             Item {
                 id: cols
@@ -162,6 +149,7 @@ Item {
 
                         // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
                         Rectangle {
+                            visible: face.plain
                             x: 0; y: stage.midY - stage.topSpan
                             width: col.width; height: stage.topSpan
                             radius: Math.min(3, col.width / 2)
@@ -177,8 +165,23 @@ Item {
                             }
                         }
 
+                        Loader {     // any other visual: the same reading in that visual's marks, mirrored faintly below
+                            active: !face.plain
+                            width: col.width; height: stage.topSpan
+                            y: stage.midY - stage.topSpan
+                            sourceComponent: WidgetBar { visualCtx: face.vis; seed: col.index; value: col.upH / Math.max(1, stage.topSpan); color: face.colA; tipColor: face.colB; shine: face.widgetInk.text; opacity: face.isLive ? 1 : 0.3 }
+                        }
+                        Loader {
+                            active: !face.plain
+                            width: col.width; height: stage.botSpan * 0.72
+                            y: stage.midY + 2
+                            transform: Scale { origin.y: stage.botSpan * 0.36; yScale: -1 }
+                            sourceComponent: WidgetBar { visualCtx: face.vis; seed: col.index; value: col.norm; color: face.colA; opacity: face.isLive ? 0.28 : 0.1 }
+                        }
+
                         // Mirrored reflection fading into glass
                         Rectangle {
+                            visible: face.plain
                             x: 0; y: stage.midY + 2
                             width: col.width; height: stage.botSpan * 0.72
                             radius: Math.min(2, col.width / 2)

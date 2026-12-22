@@ -15,7 +15,7 @@ Item {
     readonly property color p2: face.host ? face.host.accentSecondary : Theme.prismSecondary
     readonly property bool colonLit: face.host ? (face.host.secVal % 2 === 0 || !(face.vis?.motionOn ?? !Theme.reducedMotion)) : true
     readonly property real ts: vis ? vis.typeScale : 1   // typeScale; the caps below keep scaled numerals inside the face
-    readonly property int digitPx: Math.round(Math.min((Math.round(Theme.sizeXl * Math.max(1.4, Math.min(3.2, Math.min(width * 0.14, height * 0.34) / Math.max(12, Theme.sizeXl))))) * ts, height * 0.4))
+    readonly property int digitPx: Math.round(Math.min((Math.round(Theme.sizeXl * Math.max(1.4, Math.min(5, Math.min(width * 0.24, height * 0.5) / Math.max(12, Theme.sizeXl))))) * ts, height * 0.4))
 
     component FlapTile: Rectangle {
         id: tile
@@ -40,8 +40,8 @@ Item {
         Rectangle {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
             visible: !tile.bare
-            height: 1.5
-            color: Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.55)
+            height: 2      // the hinge gap between the two flaps: cut through the digits, not drawn over them
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
         }
     }
 

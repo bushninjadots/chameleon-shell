@@ -27,7 +27,9 @@ Item {
     // turned the same way about its root on the ring). Bend has no meaning on a ring and is not offered for HALO.
     readonly property var sh: VS.normShape(host ? host.shape : null)
     readonly property int n: sh.count > 0 ? sh.count : 32
-    readonly property real spokeH: Math.max(1.2, Math.min(10, 3 * VS.weightAt(sh.weight).line))
+    readonly property real spokeH: Math.max(1.2, Math.min(10, (plain ? 3 : 5) * VS.weightAt(sh.weight).line))
+    readonly property QtObject vis: host ? host.widgetVisual : null
+    readonly property bool plain: !vis || vis.visual === "original"
     readonly property bool caps: sh.caps === true
     function lvAt(i) {
         const L = lv ? lv.length : 0
@@ -50,7 +52,7 @@ Item {
         x: face.cx - width / 2; y: face.cy - height / 2
         width: full
         height: width; radius: width / 2
-        color: face.mixColor(0.35, face.isLive ? 0.10 + face.bass * 0.14 : 0.03)
+        color: face.host && face.host.isFrameless ? "transparent" : face.mixColor(0.35, face.isLive ? 0.10 + face.bass * 0.14 : 0.03)   // frameless: the ring only
         border.width: 1
         border.color: face.mixColor(0.5, face.isLive ? 0.35 : 0.14)
         scale: (face.innerR * 2.15 + face.bass * face.maxLen * 1.4) / Math.max(1, full)
@@ -104,7 +106,13 @@ Item {
                 x: face.innerR + 4
                 rotation: face.sh.lean
                 transformOrigin: Item.TopLeft
+                Loader {     // any other visual: the same reading in that visual's marks
+                    active: !face.plain
+                    y: -face.spokeH / 2; width: Math.max(3, face.maxLen); height: face.spokeH
+                    sourceComponent: WidgetBar { horizontal: true; visualCtx: face.vis; seed: spoke.index; value: spoke.len / Math.max(3, face.maxLen); color: face.mixColor(spoke.mixT, 1); shine: face.widgetInk.text; opacity: face.isLive ? 1 : 0.3 }
+                }
                 Rectangle {     // full length once; the level drives an xScale from the ring outward
+                    visible: face.plain
                     y: -face.spokeH / 2
                     width: Math.max(3, face.maxLen)
                     height: face.spokeH

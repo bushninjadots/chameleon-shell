@@ -152,7 +152,7 @@ Item {
                 Layout.preferredHeight: 0
                 spacing: 4
                 FontMetrics { id: metrics; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
-                readonly property int capacity: Math.max(0, Math.min(3, Math.floor((height + spacing) / (Math.ceil(metrics.height) + spacing))))
+                readonly property int capacity: Math.max(0, Math.min(12, Math.floor((height + spacing) / (Math.ceil(metrics.height) + spacing))))
                 Repeater {
                     model: root.repo ? (root.repo.commits || []).slice(0, commits.capacity) : []
                     delegate: RowLayout {

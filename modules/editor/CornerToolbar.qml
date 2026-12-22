@@ -59,106 +59,82 @@ PanelWindow {
     margins.left: {
         const sw = screen ? screen.width : 1920, r = anchorRect
         if (!r) return 16
-        return isRight ? Math.max(12, Math.round(r.x - implicitWidth - 14))
-                       : Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w + 14))
+        return isRight ? Math.max(12, Math.round(r.x + r.w - implicitWidth)) : Math.min(sw - implicitWidth - 12, Math.round(r.x))
     }
     margins.top: {
         const sh = screen ? screen.height : 1080, r = anchorRect
         if (!r) return 48
-        return isBottom ? Math.max(12, Math.round(r.y + r.h - implicitHeight))
-                        : Math.min(sh - implicitHeight - 12, Math.round(Math.max(12, r.y)))
+        return isBottom ? Math.max(12, Math.round(r.y - implicitHeight - 14)) : Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h + 14))   // off the corner and the bar beside it
     }
-    implicitWidth: Math.max(324, col.implicitWidth + 16)
-    implicitHeight: col.implicitHeight + 16
+    implicitWidth: 400
+    implicitHeight: col.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-corner-toolbar"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: cb.editor.keyOwner === "corner" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: inh("opacity", 0.84)
+        panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: cb.visible
-        Keys.onEscapePressed: Ui.selectedCorner = null
+        Keys.onPressed: e => cb.editor.handleKey(e)
         Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
         PointerInkLayer { anchors.fill: parent; z: 55; active: cb.visible }   // pointer ink wake (layout.pointerInk)
         ColumnLayout {
             id: col
-            anchors.fill: parent; anchors.margins: 8; spacing: 5
+            x: 12; y: 12; width: parent.width - 24; spacing: 7
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: "CORNER " + cb.cid.toUpperCase()
-                    color: Theme.signal; font.pixelSize: Theme.sizeXs
+                    text: ({ tl: qsTr("TOP LEFT CORNER"), tr: qsTr("TOP RIGHT CORNER"), bl: qsTr("BOTTOM LEFT CORNER"), br: qsTr("BOTTOM RIGHT CORNER") })[cb.cid] || ""
+                    color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
                 EditorLabel {
                     text: cb.curStyle.toUpperCase() + (cb.curRadius >= 90 ? " · FULL" : cb.curRadius >= 0 ? (" · " + Math.round(cb.curRadius) + "PX") : "")
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                 }
                 Item { Layout.fillWidth: true }
-                EditorChip { text: "↺"; Layout.fillWidth: false; implicitWidth: 22; onPicked: cb.resetStyle() }
-                EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedCorner = null }
+                EditorChip { text: "↺"; hint: qsTr("Back to the automatic shape"); Layout.fillWidth: false; implicitWidth: 24; onPicked: cb.resetStyle() }
+                EditorChip { text: "✕"; hint: qsTr("Close"); Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selectedCorner = null }
             }
             RowLayout {   // what sits in this corner: ✕ takes it out
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: cb.mods.length ? "MODULES" : "EMPTY CORNER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                EditorLabel { text: cb.mods.length ? qsTr("MODULES") : qsTr("EMPTY CORNER"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: cb.mods.length ? 54 : -1 }
                 Repeater {
                     model: cb.mods
                     EditorChip {
                         required property var modelData
                         text: Catalog.label(String(modelData)).toUpperCase() + "  ✕"
                         Layout.fillWidth: false
-                        implicitWidth: Math.max(60, text.length * 8 + 12)
-                        hint: qsTr("Remove %1 from this corner (add it back from + ADD)").arg(Catalog.label(String(modelData)))
+                        implicitWidth: captionWidth + 16
+                        hint: qsTr("Remove %1 from this corner (add it back from + MODULE)").arg(Catalog.label(String(modelData)))
                         onPicked: cb.removeModule(String(modelData))
                     }
                 }
                 Item { Layout.fillWidth: true }
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 4
-                Repeater {
-                    model: [
-                        { id: "auto", label: "AUTO" },
-                        { id: "chamfer", label: "CHAMFER" },
-                        { id: "round", label: "ROUND" },
-                        { id: "semicircle", label: "ARC" },
-                        { id: "concave", label: "CONCAVE" }
-                    ]
-                    EditorChip {
-                        required property var modelData
-                        text: modelData.label
-                        active: cb.curStyle === modelData.id
-                        onPicked: cb.patchStyle({ style: modelData.id })
-                    }
-                }
+            EditorOptionRow {
+                Layout.fillWidth: true
+                title: qsTr("SHAPE")
+                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "chamfer", t: qsTr("CHAMFER") }, { v: "round", t: qsTr("ROUND") },
+                          { v: "semicircle", t: qsTr("ARC") }, { v: "concave", t: qsTr("CONCAVE") }]
+                current: cb.curStyle
+                onPicked: v => cb.patchStyle({ style: v })
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 4
+            EditorOptionRow {
+                Layout.fillWidth: true
                 enabled: cb.radiusEnabled
                 opacity: cb.radiusEnabled ? 1 : 0.45
-                EditorLabel { text: "RADIUS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                Repeater {
-                    model: [
-                        { label: "SHARP", val: 0 },
-                        { label: "SOFT", val: 14 },
-                        { label: "DEEP", val: 28 },
-                        { label: "HALF", val: 48 },
-                        { label: "FULL", val: 96 }
-                    ]
-                    EditorChip {
-                        required property var modelData
-                        text: modelData.label
-                        active: Math.round(cb.curRadius) === modelData.val
-                        onPicked: cb.patchStyle({ style: cb.curStyle === "auto" ? "semicircle" : cb.curStyle, radius: modelData.val })
-                    }
-                }
+                title: qsTr("RADIUS")
+                choices: [{ v: "0", t: qsTr("SHARP") }, { v: "14", t: qsTr("SOFT") }, { v: "28", t: qsTr("DEEP") }, { v: "48", t: qsTr("HALF") }, { v: "96", t: qsTr("FULL") }]
+                current: String(Math.round(cb.curRadius))
+                onPicked: v => cb.patchStyle({ style: cb.curStyle === "auto" ? "semicircle" : cb.curStyle, radius: Number(v) })
             }
         }
     }

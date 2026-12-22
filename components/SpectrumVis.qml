@@ -3,6 +3,7 @@ import qs.services
 import "vis/circuitVis.mjs" as V
 import "vis/circuitVisPaint.mjs" as VP
 import "vis/visShape.mjs" as VS
+import "vis/visVisual.mjs" as VV
 
 // SpectrumVis — the one audio visualiser, drawn by evil-disco's own code (vis/*.mjs, ported unchanged):
 //   style:  waves · bars · mirror · strands · led · spikes · dots · scope
@@ -23,7 +24,11 @@ Canvas {
     // optional { count, caps, weight, lean, bend } (vis/visShape.mjs; the desktop visualiser widget, bent in place). null / all
     // defaults: drawn exactly as the bar draws it
     property var shape: null
-    readonly property bool shaped: shape !== null && !VS.isPlain(shape)
+    property string visual: "original"             // desktop widgets: the Visual its marks are drawn in (vis/visVisual.mjs)
+    onVisualChanged: requestPaint()
+    // a tall face gets as many LED / dot rows as fit; the bar's strip keeps its own 5 / 4
+    readonly property int rows: height < 60 ? 0 : style === "led" ? Math.round(height / 12) : style === "dots" ? Math.round(height / 10) : 0
+    readonly property bool shaped: rows > 0 || shape !== null && !VS.isPlain(shape)
     readonly property var lv: levels !== null ? levels : AudioService.spectrum
     readonly property bool live: preview || lv.some(v => v > 0.02)
     property real t: 0
@@ -85,11 +90,11 @@ Canvas {
             g.fillRect(0, Math.round(style === "bars" || style === "led" || style === "dots" ? h - 1 : h / 2), w, 1)
             return
         }
-        const o = { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)) }
+        const o = { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)), rows: rows }
         if (shaped) {
             const caps = VS.capsOn(style, shape)
             if (caps) peaks = VS.stepPeaks(style, lv, peaks, w, shape)
-            const sops = VS.bendPlan(VS.shapedPlan(style, lv, w, h, o, shape, caps ? peaks : null), w, h, shape)
+            const sops = VS.bendPlan(VV.dress(VS.shapedPlan(style, lv, w, h, o, shape, caps ? peaks : null), visual, h), w, h, shape)
             VP.paintOps(g, sops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
             return
         }
@@ -98,7 +103,7 @@ Canvas {
             peaks = V.fallPeaks(lv, peaks, cols, 0.04)
             o.peaks = peaks
         }
-        const ops = VP.visPlan(style, lv, w, h, o)
+        const ops = VV.dress(VP.visPlan(style, lv, w, h, o), visual, h)
         VP.paintOps(g, ops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
     }
 }

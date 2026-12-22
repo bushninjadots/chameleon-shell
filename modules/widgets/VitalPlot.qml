@@ -44,10 +44,19 @@ Item {
                     y: graph.height / 2 + Math.sin(a) * (graph.helix ? graph.height * 0.34 : r) - height / 2
                 }
             }
+            Text {     // gauges: the reading sits in its own dial
+                visible: !graph.rings && !graph.helix && graph.height >= 30
+                x: (lane.index + 0.5) * parent.width / 3 - width / 2
+                y: parent.height / 2 - height + 2
+                text: lane.series.value < 0 ? "—" : Math.round(lane.series.value * 100) + (lane.index === 2 ? "°" : "%")
+                color: lane.index === 2 && graph.host.hot ? graph.host.widgetInk.warning : graph.host.widgetInk.text
+                font.family: Theme.fontMono; font.weight: Font.DemiBold; font.features: Theme.fontFeatures
+                font.pixelSize: Math.round((graph.diameter > 72 ? Theme.sizeMd : Theme.sizeSm) * (graph.host.widgetVisual?.typeScale || 1))
+            }
             Text {
                 visible: !graph.rings && graph.height >= (graph.helix ? 84 : 30)
                 x: graph.helix ? ((parent.width - width) * lane.index / 2) : (lane.index + 0.5) * parent.width / 3 - width / 2
-                y: graph.helix ? (lane.index ? parent.height - height : 0) : parent.height / 2 - height / 2
+                y: graph.helix ? (lane.index ? parent.height - height : 0) : parent.height / 2 + 2
                 text: lane.series.name
                 color: lane.series.ink
                 font.family: Theme.fontMono

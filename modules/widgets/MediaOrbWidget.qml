@@ -47,7 +47,7 @@ Item {
     readonly property real progress: root.scrubbing ? root.scrubFrac : root.liveProgress
     readonly property string artSrc: root.loaded
         ? (MprisService.artUrl || CoverService.url(MprisService.artist, MprisService.album, MprisService.title)) : ""
-    readonly property real orbPx: Math.max(56, Math.min(92, root.height - 24))
+    readonly property real orbPx: Math.max(56, Math.min(132, root.height - 24, root.width * 0.34))
 
     component CtrlBtn: Rectangle {
         id: cbtn
@@ -99,7 +99,7 @@ Item {
         Loader {   // vinyl / tape / spectrum heroes in place of the orb
             active: root.style === "vinyl" || root.style === "tape" || root.style === "spectrum"
             visible: active
-            Layout.preferredWidth: root.style === "tape" ? Math.round(root.orbPx * 1.5) : root.orbPx
+            Layout.preferredWidth: root.style === "tape" ? Math.round(Math.min(root.orbPx * 1.5, root.width * 0.42)) : root.orbPx
             Layout.preferredHeight: root.orbPx
             Layout.alignment: Qt.AlignVCenter
             source: root.style === "vinyl" ? Qt.resolvedUrl("media/MediaVinylHero.qml")
@@ -238,7 +238,7 @@ Item {
             VisualDivider {
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 6 : 2
-                visible: root.widgetVisual && root.widgetVisual.visual !== "original"
+                visible: root.widgetVisual && root.widgetVisual.visual !== "original" && !seek.visible     // the seek bar already draws the visual
                 visualCtx: root.widgetVisual
                 color: root.widgetInk.textSecondary
                 accent: root.accentPrimary
@@ -251,7 +251,10 @@ Item {
                 Layout.preferredHeight: 10
                 readonly property bool canSeek: root.loaded && MprisService.canSeek && MprisService.length > 0 && !WidgetLayoutService.editMode
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; radius: 1; color: Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.25) }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.progress; height: 2; radius: 1; color: root.accentPrimary }
+                WidgetBar {
+                    anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: !root.widgetVisual || root.widgetVisual.visual === "original" ? 2 : 6
+                    horizontal: true; corner: 1; visualCtx: root.widgetVisual; value: root.progress; color: root.accentPrimary; shine: root.widgetInk.text
+                }
                 Rectangle { x: parent.width * root.progress - 4; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: root.accentPrimary; visible: seekMa.containsMouse || root.scrubbing || seekMa.activeFocus }
                 MouseArea {
                     id: seekMa

@@ -14,7 +14,7 @@ function ok(name, cond, detail) { assert.ok(cond, name + (detail !== undefined ?
 const WM = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "services/widgets/WidgetLayoutMath.js"), "utf8"))
-    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, WEATHER_STYLES, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, addWidget, updateWidget, removeWidget, applyPreset })",
+    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, WEATHER_STYLES, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, freeSpot, duplicateWidget, raiseWidget, resizeRect, placePanel, dockAtTop, addWidget, updateWidget, removeWidget, applyPreset })",
     { WM, Math, String, Number, Array, Object, Date, NaN, isFinite }
 )
 
@@ -81,7 +81,44 @@ ok("updateWidget updates clamped rect and fill", list[0].x === 200 && list[0].w 
 list = WM.removeWidget(list, "w1")
 ok("removeWidget filters by id", list.length === 1 && list[0].id === "w2")
 
+// the editor's own geometry
+const area = { x: 24, y: 56, w: 1872, h: 980 }
+const apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+let many = []
+for (const t of ["clock", "notes", "media", "telemetry", "weather", "github", "calendar", "workspaces", "gitinfo", "herdr"]) many = WM.addWidget(many, t, area, t)
+ok("ten added widgets never overlap", many.every((a, i) => many.slice(i + 1).every(b => apart(a, b))))
+ok("a full display still takes a widget", WM.addWidget([{ id: "x", x: 20, y: 40, w: 1000, h: 600 }], "clock", bounds, "y").length === 2 && WM.freeSpot([{ x: 20, y: 40, w: 1000, h: 600 }], 130, 80, bounds) === null)
+const dup = WM.duplicateWidget([{ ...many[0], visual: "led", opacity: 0.4 }], "clock", area, "copy")
+ok("duplicate keeps every option, new id, free spot", dup.length === 2 && dup[1].id === "copy" && dup[1].visual === "led" && dup[1].opacity === 0.4 && apart(dup[0], dup[1]))
+ok("duplicate of an unknown id changes nothing", WM.duplicateWidget(many, "nope", area).length === many.length)
+ok("raise puts the widget last, once", (r => r.length === many.length && r[r.length - 1].id === "clock")(WM.raiseWidget(many, "clock")))
+const box = { x: 400, y: 300, w: 256, h: 128 }, clk = WM.specFor("clock")
+const left = WM.resizeRect(box, -1, 0, -50, 99, area, clk)
+ok("left handle moves the left edge only", left.x + left.w === 656 && left.x === 352 && left.y === 300 && left.h === 128, left)
+const tl = WM.resizeRect(box, -1, -1, 5000, 5000, area, clk)
+ok("shrinking past the minimum keeps the far corner", tl.w === clk.minW && tl.h === clk.minH && tl.x + tl.w === 656 && tl.y + tl.h === 428, tl)
+const br = WM.resizeRect(box, 1, 1, 9000, 9000, area, clk)
+ok("growing stops at the maximum, not past the display", br.x === 400 && br.w === clk.maxW && br.y + br.h <= area.y + area.h, br)
+ok("step 1 turns the grid off", WM.resizeRect(box, 1, 0, 3, 0, area, clk, 1).w === 259)
+const mid = WM.snapToSiblings({ id: "a", x: 836, y: 60, w: 256, h: 128 }, [], 10, area)
+ok("snaps to the display's centre line and edge", mid.x === 832 && mid.guideX === 960 && mid.y === 56 && mid.guideY === 56, mid)
+ok("without bounds only the grid", WM.snapToSiblings({ id: "a", x: 836, y: 60, w: 256, h: 128 }, [], 10).x === 832)
+for (const r of [{ x: 32, y: 64, w: 288, h: 176 }, { x: 1600, y: 304, w: 288, h: 192 }, { x: 752, y: 816, w: 416, h: 176 }, { x: 24, y: 700, w: 1872, h: 160 }]) {
+    const p = WM.placePanel(r, 320, 340, area, null), q = { x: p.x, y: p.y, w: 320, h: 340 }
+    ok("panel sits beside the widget, on the display", apart(q, r) && q.x >= area.x && q.y >= area.y && q.x + q.w <= area.x + area.w && q.y + q.h <= area.y + area.h, p)
+}
+ok("the dock steps to the top for a widget under it", WM.dockAtTop([{ id: "v", x: 752, y: 816, w: 416, h: 176 }], "", 640, 180, area) && !WM.dockAtTop([], "", 640, 180, area))
+
 for (const [rel, max] of [
+    ["services/EditHistory.qml", 350],
+    ["modules/widgets/WidgetEditOverlay.qml", 350],
+    ["modules/widgets/WidgetEditCanvas.qml", 350],
+    ["modules/widgets/WidgetEditDock.qml", 350],
+    ["modules/widgets/WidgetInspector.qml", 350],
+    ["modules/widgets/WidgetResizeHandle.qml", 350],
+    ["modules/editor/EditDock.qml", 350],
+    ["modules/editor/EditDropZones.qml", 350],
+    ["modules/editor/ModuleTray.qml", 350],
     ["services/WidgetLayoutService.qml", 350],
     ["modules/widgets/WidgetFrame.qml", 350],
     ["modules/widgets/DesktopWidgetsLayer.qml", 350],

@@ -147,6 +147,7 @@ Item {
                 colourMode: root.tone === "mono" ? "mono" : "prism"
                 customInks: root.customInks
                 shape: root.shape
+                visual: root.widgetVisual ? root.widgetVisual.visual : "original"
                 visible: !root.isHeroFace
             }
 

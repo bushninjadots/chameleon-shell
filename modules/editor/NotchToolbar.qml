@@ -89,26 +89,28 @@ PanelWindow {
         if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
         return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 56))   // clear of the grip (34 px out)
     }
-    implicitWidth: Math.min(430, Math.max(352, row.implicitWidth + 16))
-    implicitHeight: row.implicitHeight + 16
+    implicitWidth: 400
+    implicitHeight: row.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-notch-toolbar"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: tb.editor.keyOwner === "notch" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: inh("opacity", 0.84)
+        panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: tb.visible
-        Keys.onEscapePressed: Ui.selectedNotch = null
         // arrows nudge the selected notch: along the bar = move (Shift: 1 px), across = depth; Alt + along = width
         Keys.onPressed: e => {
+            if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) { tb.removeNotch(); e.accepted = true; return }
+            tb.editor.handleKey(e)
+            if (e.accepted) return
             const fine = (e.modifiers & Qt.ShiftModifier) ? 1 : 10, alongKeys = tb.vert ? [Qt.Key_Up, Qt.Key_Down] : [Qt.Key_Left, Qt.Key_Right]
             const acrossKeys = tb.vert ? [Qt.Key_Left, Qt.Key_Right] : [Qt.Key_Up, Qt.Key_Down]
             const outward = ({ top: Qt.Key_Down, bottom: Qt.Key_Up, left: Qt.Key_Right, right: Qt.Key_Left })[tb.sel ? tb.sel.barId : "top"]
@@ -119,33 +121,29 @@ PanelWindow {
         PointerInkLayer { anchors.fill: parent; z: 55; active: tb.visible }   // pointer ink wake (layout.pointerInk)
         ColumnLayout {
             id: row
-            anchors.fill: parent; anchors.margins: 8; spacing: 5
+            x: 12; y: 12; width: parent.width - 24; spacing: 7
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: tb.sel ? ("NOTCH #" + (tb.sel.index + 1) + " · " + tb.sel.barId.toUpperCase()) : "NOTCH"
-                    color: Theme.signal; font.pixelSize: Theme.sizeXs
+                    text: tb.sel ? qsTr("NOTCH %1").arg(tb.sel.index + 1) + " · " + tb.editor.barName(tb.sel.barId) : ""
+                    color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
-                EditorLabel { text: qsTr("ARROWS MOVE · ALT+ARROWS WIDTH"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                 Item { Layout.fillWidth: true }
                 EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedNotch = null }
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 4
-                EditorChip { text: "ANGLED"; active: !tb.isConcave; onPicked: tb.patchNotch({ curve: "" }) }
-                EditorChip { text: "CURVED"; active: tb.isConcave; onPicked: tb.patchNotch({ curve: "concave" }) }
-                Repeater {
-                    model: [{ label: "SHARP", val: 0 }, { label: "SOFT", val: 8 }, { label: "ROUND", val: 14 }]
-                    EditorChip {
-                        required property var modelData
-                        text: modelData.label
-                        active: Math.round(tb.curRadius) === modelData.val
-                        onPicked: tb.patchNotch({ radius: modelData.val })
-                    }
-                }
-                EditorChip { text: "CENTER"; onPicked: tb.patchNotch({ pos: 0.5 }) }
-                EditorChip { text: "DUP"; onPicked: tb.duplicateNotch() }
-                EditorChip { text: "DEL"; onPicked: tb.removeNotch() }
+            EditorOptionRow {
+                Layout.fillWidth: true
+                title: qsTr("SIDES")
+                choices: [{ v: "", t: qsTr("ANGLED") }, { v: "concave", t: qsTr("CURVED") }]
+                current: tb.isConcave ? "concave" : ""
+                onPicked: v => tb.patchNotch({ curve: v })
+            }
+            EditorOptionRow {
+                Layout.fillWidth: true
+                title: qsTr("CORNERS")
+                choices: [{ v: "0", t: qsTr("SHARP") }, { v: "8", t: qsTr("SOFT") }, { v: "14", t: qsTr("ROUND") }]
+                current: String(Math.round(tb.curRadius))
+                onPicked: v => tb.patchNotch({ radius: Number(v) })
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: 12; rowSpacing: 4
@@ -159,46 +157,51 @@ PanelWindow {
                 visible: tb.hiddenByTabs
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: "[!] TABS FRAME HIDES NOTCH BAYS"
+                    text: qsTr("[!] TABS FRAME HIDES NOTCH BAYS")
                     color: Theme.warning; font.pixelSize: Theme.sizeXs
                     Layout.fillWidth: true
                 }
                 EditorChip {
-                    text: "FLOATING"
+                    text: qsTr("FLOATING")
                     onPicked: if (tb.sel) ShellState.set("geometry", "bezel.frameModes." + tb.sel.barId, "floating")
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
-                Repeater {
-                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "FOLD-IN" }, { id: "extend", label: "EXTEND" }, { id: "fold-away", label: "FOLD-AWAY" }]
-                    EditorChip { required property var modelData; text: modelData.label; active: tb.curBehavior === modelData.id; onPicked: tb.patchNotch({ behavior: modelData.id }) }
-                }
+            EditorOptionRow {
+                Layout.fillWidth: true
+                title: qsTr("MODE")
+                choices: [{ v: "static", t: qsTr("ALWAYS"), hint: qsTr("Always open") }, { v: "fold-in", t: qsTr("FOLD-IN"), hint: qsTr("Shallow until used") },
+                          { v: "extend", t: qsTr("EXTEND"), hint: qsTr("Grows deeper when used") }, { v: "fold-away", t: qsTr("FOLD-AWAY"), hint: qsTr("Hidden until used") }]
+                current: tb.curBehavior
+                onPicked: v => tb.patchNotch({ behavior: v })
             }
-            RowLayout {
+            EditorOptionRow {
                 visible: tb.curBehavior !== "static"
-                Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
-                Repeater {
-                    model: [{ id: "hover", label: "HOVER" }, { id: "click", label: "CLICK" }, { id: "hover+click", label: "HOV+PIN" }, { id: "event", label: "EVENTS" }]
-                    EditorChip { required property var modelData; text: modelData.label; active: tb.curTrigger === modelData.id; onPicked: tb.patchNotch({ trigger: modelData.id }) }
-                }
+                Layout.fillWidth: true
+                title: qsTr("TRIGGER")
+                choices: [{ v: "hover", t: qsTr("HOVER") }, { v: "click", t: qsTr("CLICK") }, { v: "hover+click", t: qsTr("HOVER + PIN") }, { v: "event", t: qsTr("EVENTS") }]
+                current: tb.curTrigger
+                onPicked: v => tb.patchNotch({ trigger: v })
             }
-            RowLayout {
+            EditorOptionRow {
                 visible: tb.curBehavior !== "static"
-                Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
-                Repeater {
-                    model: [
-                        { id: "music", label: "MUSIC" },
-                        { id: "volume", label: "VOL" },
-                        { id: "notifications", label: "NOTIF" },
-                        { id: "workspace", label: "WS" },
-                        { id: "agents", label: "AGENTS" }
-                    ]
-                    EditorChip { required property var modelData; text: modelData.label; active: tb.curEvents.indexOf(modelData.id) >= 0; onPicked: tb.toggleEvent(modelData.id) }
-                }
+                Layout.fillWidth: true
+                title: qsTr("SHOW ON")
+                choices: [{ v: "music", t: qsTr("MUSIC") }, { v: "volume", t: qsTr("VOLUME") }, { v: "notifications", t: qsTr("ALERTS") },
+                          { v: "workspace", t: qsTr("WORKSPACE") }, { v: "agents", t: qsTr("AGENTS") }]
+                currents: tb.curEvents
+                onPicked: v => tb.toggleEvent(v)
+            }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
+            Row {
+                spacing: 4
+                EditorChip { width: captionWidth + 18; text: qsTr("CENTER"); hint: qsTr("Move it to the middle of the bar"); onPicked: tb.patchNotch({ pos: 0.5 }) }
+                EditorChip { width: captionWidth + 18; text: qsTr("DUPLICATE"); hint: qsTr("A second, empty notch beside it"); onPicked: tb.duplicateNotch() }
+                EditorChip { width: captionWidth + 18; text: qsTr("REMOVE"); hint: qsTr("Its modules go back to the bar (Delete)"); onPicked: tb.removeNotch() }
+            }
+            EditorLabel {
+                Layout.fillWidth: true
+                text: qsTr("Arrows move and deepen it · Alt+arrows change the width · Shift for 1 px")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; font.letterSpacing: 0
             }
         }
     }

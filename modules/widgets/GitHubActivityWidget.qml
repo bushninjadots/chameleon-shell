@@ -142,7 +142,7 @@ Item {
                 rows: 7
                 columns: root.cols
                 rowSpacing: stage.gap
-                columnSpacing: stage.gap
+                columnSpacing: Math.max(stage.gap, Math.min(7, Math.floor((stage.width - root.cols * stage.cellSize) / Math.max(1, root.cols - 1))))
 
                 // a count, not the array: a new cellDays array as a model rebuilt every cell (SystemActivityWidget too)
                 Repeater {
@@ -182,16 +182,14 @@ Item {
                         readonly property real barH: Math.max(3, Math.round((tot / root.maxWeekTotal) * (stage.height - 6)))
                         width: parent.colW; height: stage.height
 
-                        Rectangle {
-                            anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                            width: parent.width; height: wkCol.barH
-                            radius: Math.min(3, Math.round(width / 2))
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: root.hoveredIdx === wkCol.index ? root.widgetInk.text : root.accentSecondary }
-                                GradientStop { position: 1.0; color: root.accentPrimary }
-                            }
+                        WidgetBar {
+                            anchors.fill: parent
+                            visualCtx: root.widgetVisual
+                            seed: wkCol.index
+                            value: wkCol.barH / Math.max(1, height)
+                            color: root.accentPrimary; shine: root.widgetInk.text
+                            tipColor: root.hoveredIdx === wkCol.index ? root.widgetInk.text : root.accentSecondary
                             opacity: wkCol.tot > 0 ? 0.92 : 0.16
-
                         }
                         HoverHandler {
                             enabled: root.visible
@@ -204,12 +202,18 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: (root.style === "skyline" ? root.weeksList.length : root.cellDays.length) === 0
-                text: GitActivityService.ghBusy ? qsTr("LOADING GITHUB...") : (GitActivityService.ghError || qsTr("NO GITHUB DATA"))
+                width: parent.width
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                text: GitActivityService.ghBusy ? qsTr("LOADING GITHUB...")
+                    : /GH_TOKEN|gh auth login/.test(GitActivityService.ghError) ? qsTr("Not signed in to GitHub. Run: gh auth login")
+                    : (GitActivityService.ghError || qsTr("NO GITHUB DATA"))
                 color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
         }
 
         RowLayout {
+            visible: GitActivityService.ghOk     // signed out or offline: no invented zeros under the message
             Layout.fillWidth: true
             spacing: 8
             Text {

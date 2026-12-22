@@ -98,7 +98,8 @@ ColumnLayout {
                     readonly property var apps: root.appsOn(tile.wsId)
                     readonly property bool active: tile.wsId === root.activeId
 
-                    width: 72
+                    // desktop widget: the tiles share the width, so the last one is never chopped; past 44 px they scroll
+                    width: root.widgetVisual ? Math.max(44, Math.floor((root.width - (root.wsList.length - 1) * row.spacing) / Math.max(1, root.wsList.length))) : 72
                     height: 52
                     radius: root.vis === "halftone" ? 12 : root.squared ? 0 : 3
                     // frameless: no plate or resting border, only the foreground active mark
@@ -148,7 +149,7 @@ ColumnLayout {
                         Row {
                             spacing: 2
                             Repeater {
-                                model: tile.apps.slice(0, 4)
+                                model: tile.apps.slice(0, Math.max(1, Math.min(4, Math.floor((tile.width - 8) / 15))))
                                 AppIcon {
                                     required property var modelData
                                     appId: modelData.id
@@ -157,7 +158,7 @@ ColumnLayout {
                                 }
                             }
                             BentoLabel {
-                                visible: tile.apps.length > 4
+                                visible: tile.apps.length > 4 && tile.width >= 72
                                 text: "+" + (tile.apps.length - 4)
                                 font.pixelSize: Math.round(Theme.sizeXs * root.ts)
                                 color: root.widgetInk.textSecondary

@@ -1,46 +1,52 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
-import qs.components
 import qs.modules.editor
 import "bar/ModuleCatalog.js" as Catalog
 import "editor/PerimeterDrag.js" as PDrag
 
-// LiveBarEditor — edit mode:
-//   • full-perimeter drag & drop across top/bottom/left/right bars, notch bays & 4 corners (EditPerimeterOverlay)
-//   • direct click/drag/resize notches + floating NotchToolbar
-//   • bottom dock: edge attach + SPLIT ALL / MERGE ALL + + NOTCH + SYS.CFG + ADD MODULE + DONE
-//   • tabbed per-module inspector under the selected module:
-//     always-visible SPLIT / ATTACH (INHERIT | FLOAT | FLUSH | NOTCH) + 1-click quick templates,
-//     plus SURFACE / SHAPE / COLORS sub-tabs, section move, STASH, and ↺ reset.
+// LiveBarEditor — bar edit mode: what the pieces share and every layout edit they make.
+//   • EditPerimeterOverlay: drop zones on all four edges, notch bays and corners; notch grips and handles
+//   • EditDock: which bar, undo / redo, edge, islands, the add tray (ModuleTray), and the place to drop a module to remove it
+//   • ModuleInspector, NotchToolbar, CornerToolbar, PrismEditPanel: the options of whatever is selected
+// Keys (handleKey, from whichever piece holds the keyboard): arrows reorder the selected module, Delete takes it off the
+// bar, Ctrl+Z / Ctrl+Shift+Z undo and redo (services/EditHistory.qml), Escape backs out one step at a time.
 Scope {
     id: root
     readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId !== "corner" ? Ui.selected.barId
-        : (Ui.selectedNotch && Ui.selectedNotch.barId ? Ui.selectedNotch.barId : "top")
+        : (Ui.selectedNotch && Ui.selectedNotch.barId ? Ui.selectedNotch.barId : liveBars.indexOf(pickedBar) >= 0 ? pickedBar : "top")
+    property string pickedBar: "top"     // the dock's bar while nothing is selected
+    readonly property var liveBars: Catalog.barIds.filter(id => id === "top" || Object.keys(Ui.barRects || {}).some(k => k.endsWith(":" + id)))   // bars really on screen
+    property var dockSize: ({ w: 0, h: 0, bottom: 0 })   // EditDock reports its size; it sits bottom centre
+    property var dockAtDrag: null        // the same, as last seen during a drag: the dock changes display as the drag ends, before the drop is handled
+    property string addTo: ""            // the add tray's section; "" = the far end
+    readonly property string addSection: Catalog.sectionsFor(barId).indexOf(addTo) >= 0 ? addTo : Catalog.sectionsFor(barId)[2]
+    // which piece takes the keyboard, so keys work without clicking it first; none while another surface needs it
+    readonly property string keyOwner: !Ui.editMode || Ui.settingsOpen || Ui.exclusiveOverlays.some(k => Ui[k]) ? ""
+        : Ui.selected ? "module" : Ui.selectedNotch ? "notch" : Ui.selectedCorner ? "corner" : Ui.prismEditOpen ? "prism" : "dock"
+    onKeyOwnerChanged: if (keyOwner && keyOwner !== "dock") Ui.addOpen = false
     readonly property var screenNow: {
+        if (Ui.drag && Ui.drag.screen) return Ui.drag.screen     // the drop zones and the dock stay with the drag
         if (Ui.selected && Ui.selected.screen) return Ui.selected.screen
         if (Ui.selectedNotch && Ui.selectedNotch.screen) return Ui.selectedNotch.screen
         if (Ui.selectedCorner && Ui.selectedCorner.screen) return Ui.selectedCorner.screen
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
-    readonly property var allKeys: Catalog.keys()
     readonly property var bar: ShellState.bar(root.barId)        // the dock acts on the selected module's bar
-    readonly property var unused: allKeys.filter(k => !Catalog.locateAnywhere(ShellState.layout, k))
 
     Connections {
         target: Ui
         function onDragFinished(info) {
             if (!info || !info.key) return
+            if (root.overDock(info)) { if (info.fromBar) root.stash(info); return }
             const scr = info.screen || root.screenNow
             const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080
             const out = scr ? scr.name : ""
             const tgt = PDrag.hitTarget(info.x, info.y, sw, sh, Ui.barRects, out)
-            if (!tgt) { Ui.selected = null; return }
+            if (!tgt) return   // let go over the desktop: nothing moves
             let insertIdx = -1
             if (tgt.kind === "bar") {
                 const br = (Ui.barRects || {})[out + ":" + tgt.barId]
@@ -55,19 +61,70 @@ Scope {
         }
     }
 
+    Connections {
+        target: Ui
+        function onDragChanged() { if (Ui.drag) root.dockAtDrag = root.dockSize }
+        function onEditModeChanged() { if (Ui.editMode) WidgetLayoutService.editMode = false; root.addTo = "" }   // one editor at a time
+    }
+    Connections {
+        target: EditHistory
+        function onStepped() {   // an undo can move or drop what is selected
+            const s = Ui.selected, at = s ? Catalog.locateAnywhere(ShellState.layout, s.key) : null
+            if (s && !(at && (at.corner ? at.corner === s.section : at.barId === s.barId && (at.section === s.section || s.section === "notch" + at.bay)))) Ui.selected = null
+            const n = Ui.selectedNotch
+            if (n && !((ShellState.bar(n.barId).notches || [])[n.index])) Ui.selectedNotch = null
+        }
+    }
+
+    function barName(id) { return ({ top: qsTr("TOP BAR"), bottom: qsTr("BOTTOM BAR"), left: qsTr("LEFT BAR"), right: qsTr("RIGHT BAR") })[id] || "" }
+    function placeName(sec) { return ({ left: qsTr("LEFT"), center: qsTr("CENTER"), right: qsTr("RIGHT"), top: qsTr("TOP"), bottom: qsTr("BOTTOM") })[sec] || "" }
+    function dockRectOn(scr, size) {
+        const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080, d = size || dockSize
+        return Qt.rect(Math.round((sw - d.w) / 2), sh - d.bottom - d.h, d.w, d.h)
+    }
+    function overDock(d) {
+        if (!d) return false
+        const scr = d.screen || screenNow, r = dockRectOn(scr, Ui.drag ? dockSize : dockAtDrag)
+        return d.x >= r.x && d.x <= r.x + r.width && d.y >= r.y && d.y <= Math.min(r.y + r.height, (scr ? scr.height : 1080) - 44)
+    }
+    function handleKey(e) {
+        if (EditHistory.handleKey(e)) return
+        const s = Ui.selected
+        if (e.key === Qt.Key_Escape) {
+            if (Ui.drag) Ui.clearDrag()
+            else if (Ui.notchDrag) Ui.notchDrag = null
+            else if (Ui.addOpen) Ui.addOpen = false
+            else if (Ui.selectedNotch) Ui.selectedNotch = null
+            else if (Ui.selectedCorner) Ui.selectedCorner = null
+            else if (s) Ui.selected = null
+            else if (Ui.prismEditOpen) Ui.prismEditOpen = false
+            else Ui.editMode = false
+        }
+        else if (s && (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace)) stash(s)
+        else if (s && (e.key === Qt.Key_Left || e.key === Qt.Key_Up)) step(s, -1)
+        else if (s && (e.key === Qt.Key_Right || e.key === Qt.Key_Down)) step(s, 1)
+        else return
+        e.accepted = true
+    }
+    function step(sel, dir) {
+        const r = Catalog.stepModule(ShellState.clone(ShellState.layout), sel.barId, sel.section, sel.key, dir)
+        if (!r) return
+        ShellState.layout = r.layout
+        ShellState.scheduleSave("layout")
+        Ui.selected = Object.assign({}, sel, { section: r.section, moduleKey: Catalog.keyOf(sel.barId, r.section, sel.key) })
+    }
     function labelOf(k) {
         if (k !== "expander" && ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
         return Catalog.label(k || "")
     }
     function addModule(k) {
-        if (Catalog.locateAnywhere(ShellState.layout, k)) return
-        const sec = (root.barId === "left" || root.barId === "right") ? "bottom" : "right"
-        ShellState.set("layout", "bars." + root.barId + "." + sec, [k].concat(bar[sec] || []))
-        Ui.addOpen = false
+        if (Catalog.isShown(ShellState.layout, k)) return
+        const sec = root.addSection, list = bar[sec] || [], far = sec === "right" || sec === "bottom"
+        ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), k, { kind: "bar", barId: root.barId, section: sec }, far ? 0 : list.length)   // the side nearest the middle
+        ShellState.scheduleSave("layout")
     }
     function addExpander() {
-        const sec = (root.barId === "left" || root.barId === "right") ? "bottom" : "right"
-        ShellState.addExpander(root.barId, sec)
+        ShellState.addExpander(root.barId, root.addSection)
         Ui.addOpen = false
     }
     function addNotch() {
@@ -95,118 +152,7 @@ Scope {
         Ui.selected = Object.assign({}, sel, { section: target.kind === "corner" ? target.id : toSec, moduleKey: mk })
     }
 
-    // ── dock ───────────────────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        active: Ui.editMode
-        PanelWindow {
-            visible: Ui.editMode
-            screen: root.screenNow
-            anchors.bottom: true
-            margins.bottom: ShellState.bottomBarReservedHeight + 16
-            implicitWidth: 560
-            implicitHeight: dock.implicitHeight + 16
-            exclusiveZone: 0
-            color: "transparent"
-            WlrLayershell.namespace: "chameleon-edit"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-            AdaptiveContainer {
-                barId: "top"
-                anchors.fill: parent
-                panelOpacity: inh("opacity", 0.84)
-                fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
-                shapeOverride: "inherit"
-                radius: 10
-                chamfer: Math.min(inh("chamferSize", 0), 8)
-                focus: true
-                Keys.onEscapePressed: {
-                    if (Ui.drag) Ui.clearDrag()
-                    else if (Ui.notchDrag) Ui.notchDrag = null
-                    else if (Ui.addOpen) Ui.addOpen = false
-                    else if (Ui.selectedNotch) Ui.selectedNotch = null
-                    else if (Ui.selectedCorner) Ui.selectedCorner = null
-                    else if (Ui.selected) Ui.selected = null
-                    else Ui.editMode = false
-                }
-                Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
-                // global layout.inkBackdrop silk, loaded by URL so no module import can turn circular
-                Loader {
-                    anchors.fill: parent; z: -1
-                    readonly property bool want: Ui.editMode
-                    onWantChanged: want ? setSource(Qt.resolvedUrl("bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
-                    Component.onCompleted: if (want) setSource(Qt.resolvedUrl("bento/BentoInkBackdrop.qml"), { shown: false })
-                    onLoaded: {
-                        item.showAmbientOrb = false; item.silkOpacity = 0.14; item.useExternalPointer = true
-                        item.shown = Qt.binding(() => Ui.editMode)
-                        item.extMousePos = Qt.binding(() => dockInk.pointerPos)
-                        item.extMouseStrength = Qt.binding(() => dockInk.pointerStrength)
-                    }
-                }
-                PointerInkLayer { id: dockInk; anchors.fill: parent; z: 55; active: Ui.editMode }   // pointer ink wake (layout.pointerInk)
-                ColumnLayout {
-                    id: dock
-                    anchors.fill: parent; anchors.margins: 8; spacing: 6
-                    Flow {
-                        visible: Ui.addOpen
-                        Layout.fillWidth: true; spacing: 4
-                        EditorChip {
-                            text: "+ EXPANDER"
-                            Layout.fillWidth: false; implicitWidth: 88
-                            onPicked: root.addExpander()
-                        }
-                        Repeater {
-                            model: root.unused
-                            EditorChip {
-                                required property string modelData
-                                text: "+ " + root.labelOf(modelData)
-                                width: text.length * 7 + 12; height: implicitHeight
-                                onPicked: root.addModule(modelData)
-                            }
-                        }
-                        EditorLabel { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-                        EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
-                        Repeater {
-                            model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-                            EditorChip {
-                                required property var modelData
-                                readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
-                                text: modelData.t
-                                active: curAttach === modelData.v
-                                onPicked: ShellState.set("layout", "bars." + root.barId + ".attach", modelData.v)
-                            }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-                        EditorLabel { text: "LAYOUT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                        EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
-                        EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
-                        EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
-                        EditorChip { text: "PRISM"; active: Ui.prismEditOpen; visible: root.barId === "top"; onPicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen } }
-                        Item { Layout.fillWidth: true }
-                        EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
-                    }
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
-                    RowLayout {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
-                        EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }
-                        Item { Layout.fillWidth: true }
-                        EditorChip {
-                            text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"
-                            active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
-                            onPicked: Ui.addOpen = !Ui.addOpen
-                        }
-                        EditorLabel { text: "DRAG MODULES · PULL NOTCH EDGES · ✥ MOVE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                        EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
-                    }
-                }
-            }
-        }
-    }
+    LazyLoader { active: Ui.editMode; EditDock { editor: root } }
 
     // ── full-perimeter drag overlay, notch editor & per-module inspector ───────────────────────────
     readonly property alias overlay: perimeterOverlay

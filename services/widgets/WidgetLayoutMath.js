@@ -115,7 +115,8 @@ function clampRect(rect, bounds, spec) {
     return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
 }
 
-function snapToSiblings(rect, siblings, threshold) {
+// bounds (optional): the usable display area; its edges and centre lines snap too.
+function snapToSiblings(rect, siblings, threshold, bounds) {
     var thr = Number(threshold) || 10
     var list = Array.isArray(siblings) ? siblings : []
     var origX = Number(rect.x) || 0, origY = Number(rect.y) || 0
@@ -138,9 +139,98 @@ function snapToSiblings(rect, siblings, threshold) {
             if (dy < bestDy) { bestDy = dy; y = candY[cy][0]; guideY = candY[cy][1] }
         }
     }
+    if (bounds) {
+        var midX = bounds.x + bounds.w / 2, midY = bounds.y + bounds.h / 2
+        var edgeX = [[bounds.x, bounds.x], [bounds.x + bounds.w - w, bounds.x + bounds.w], [midX - w / 2, midX]]
+        var edgeY = [[bounds.y, bounds.y], [bounds.y + bounds.h - h, bounds.y + bounds.h], [midY - h / 2, midY]]
+        for (var e = 0; e < 3; e++) {
+            var ex = Math.abs(origX - edgeX[e][0]), ey = Math.abs(origY - edgeY[e][0])
+            if (ex < bestDx) { bestDx = ex; x = edgeX[e][0]; guideX = edgeX[e][1] }
+            if (ey < bestDy) { bestDy = ey; y = edgeY[e][0]; guideY = edgeY[e][1] }
+        }
+    }
     if (!isFinite(guideX)) x = snap(origX, GRID)
     if (!isFinite(guideY)) y = snap(origY, GRID)
     return { x: Math.round(x), y: Math.round(y), guideX: guideX, guideY: guideY }
+}
+
+function _overlaps(a, b, gap) {
+    return a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap
+}
+
+// The first spot (left to right, then down) where a w x h widget touches no other; null when the display is full.
+function freeSpot(list, w, h, bounds) {
+    var taken = (Array.isArray(list) ? list : []).filter(function (it) { return it })
+    for (var y = bounds.y + 16; y + h <= bounds.y + bounds.h; y += GRID * 2) {
+        for (var x = bounds.x + 16; x + w <= bounds.x + bounds.w; x += GRID * 2) {
+            var spot = { x: snap(x, GRID), y: snap(y, GRID), w: w, h: h }
+            if (spot.x < bounds.x || spot.y < bounds.y || spot.x + w > bounds.x + bounds.w || spot.y + h > bounds.y + bounds.h) continue
+            if (!taken.some(function (it) { return _overlaps(spot, it, GRID - 1) })) return spot
+        }
+    }
+    return null
+}
+
+// One widget copied to a free spot (or stepped down-right of the original when nothing is free).
+function duplicateWidget(list, id, bounds, newId) {
+    var arr = Array.isArray(list) ? list.slice() : []
+    var src = arr.find(function (it) { return it && it.id === id })
+    if (!src) return arr
+    var at = freeSpot(arr, src.w, src.h, bounds) || { x: src.x + GRID * 2, y: src.y + GRID * 2 }
+    var rect = clampRect({ x: at.x, y: at.y, w: src.w, h: src.h }, bounds, specFor(src.type))
+    arr.push(Object.assign({}, src, rect, { id: String(newId || ("w_" + Date.now() + "_" + arr.length)) }))
+    return arr
+}
+
+// Later in the list draws on top.
+function raiseWidget(list, id) {
+    var arr = Array.isArray(list) ? list : []
+    return arr.filter(function (it) { return !it || it.id !== id }).concat(arr.filter(function (it) { return it && it.id === id }))
+}
+
+// Resize from a handle: ex / ey are -1 (left / top edge), 1 (right / bottom edge) or 0; the opposite edge stays put.
+// step 1 turns the grid off.
+function resizeRect(rect, ex, ey, dx, dy, bounds, spec, step) {
+    var g = Number(step) || GRID
+    var axis = function (pos, size, dir, delta, lo, hi, min, max) {
+        if (!dir) return [pos, size]
+        var far = pos + size
+        if (dir > 0) return [pos, Math.max(min, Math.min(max, hi - pos, snap(far + delta, g) - pos))]
+        var s = Math.max(min, Math.min(max, far - lo, far - snap(pos + delta, g)))
+        return [far - s, s]
+    }
+    var X = axis(rect.x, rect.w, ex, dx, bounds.x, bounds.x + bounds.w, spec.minW, spec.maxW)
+    var Y = axis(rect.y, rect.h, ey, dy, bounds.y, bounds.y + bounds.h, spec.minH, spec.maxH)
+    return clampRect({ x: X[0], y: Y[0], w: X[1], h: Y[1] }, bounds, spec)
+}
+
+// Whether the editor's dock (w x h, centred) covers less at the top of the display than at the bottom; the picked
+// widget counts most, a tie stays at the bottom.
+function dockAtTop(list, pickedId, w, h, bounds) {
+    var x = bounds.x + (bounds.w - w) / 2
+    var covered = function (y) {
+        return (Array.isArray(list) ? list : []).reduce(function (sum, it) {
+            if (!it) return sum
+            var ox = Math.min(x + w, it.x + it.w) - Math.max(x, it.x), oy = Math.min(y + h, it.y + it.h) - Math.max(y, it.y)
+            return ox > 0 && oy > 0 ? sum + ox * oy * (it.id === pickedId ? 20 : 1) : sum
+        }, 0)
+    }
+    return covered(bounds.y) < covered(bounds.y + bounds.h - h)
+}
+
+// Where an editor panel goes beside a widget: right, left, below, above, wherever it fits without covering the widget
+// or `avoid` (the dock); otherwise inside the display on the roomier side.
+function placePanel(rect, w, h, bounds, avoid) {
+    var gap = 12, right = bounds.x + bounds.w, bottom = bounds.y + bounds.h
+    var px = Math.max(bounds.x, Math.min(right - w, rect.x)), py = Math.max(bounds.y, Math.min(bottom - h, rect.y))
+    var spots = [[rect.x + rect.w + gap, py], [rect.x - w - gap, py], [px, rect.y + rect.h + gap], [px, rect.y - h - gap - 24]]   // above: clear of the widget's name tag
+    for (var i = 0; i < spots.length; i++) {
+        var s = { x: spots[i][0], y: spots[i][1], w: w, h: h }
+        if (s.x < bounds.x || s.y < bounds.y || s.x + w > right || s.y + h > bottom) continue
+        if (avoid && _overlaps(s, avoid, 0)) continue
+        return { x: Math.round(s.x), y: Math.round(s.y) }
+    }
+    return { x: Math.round(rect.x + rect.w / 2 > bounds.x + bounds.w / 2 ? bounds.x : right - w), y: Math.round(py) }
 }
 
 function addWidget(list, type, bounds, id, extra) {
@@ -153,6 +243,10 @@ function addWidget(list, type, bounds, id, extra) {
     var offset = (arr.length % 11) * 32
     var defX = t === "visualizer" ? snap(b.x + Math.round((b.w - defSz.w) / 2), GRID) : snap(b.x + 24 + offset, GRID)
     var defY = t === "visualizer" ? snap(b.y + b.h - defSz.h - 72, GRID) : snap(b.y + 24 + offset, GRID)
+    var placed = extra && (extra.x !== undefined || extra.y !== undefined)
+    var free = !placed && arr.some(function (it) { return it && _overlaps({ x: defX, y: defY, w: defSz.w, h: defSz.h }, it, GRID - 1) })
+        ? freeSpot(arr, defSz.w, defSz.h, b) : null
+    if (free) { defX = free.x; defY = free.y }
     var rect = clampRect({ x: (extra && extra.x !== undefined) ? extra.x : defX, y: (extra && extra.y !== undefined) ? extra.y : defY, w: (extra && extra.w) || defSz.w, h: (extra && extra.h) || defSz.h }, b, sp)
     arr.push({
         id: String(id || ("w_" + Date.now() + "_" + arr.length)),

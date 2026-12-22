@@ -24,10 +24,8 @@ Item {
         ShapePath {
             strokeColor: "transparent"
             fillColor: Qt.rgba(spark.color.r, spark.color.g, spark.color.b, 0.18)
-            startX: spark.pts.length ? spark.pts[0].x : 0
-            startY: spark.height
-            PathPolyline { path: spark.pts }
-            PathLine { x: spark.pts.length ? spark.pts[spark.pts.length - 1].x : 0; y: spark.height }
+            // PathPolyline starts at its own first point, so the two floor corners belong in the list (else the fill is a wedge)
+            PathPolyline { path: spark.pts.length > 1 ? [Qt.point(spark.pts[0].x, spark.height)].concat(spark.pts, [Qt.point(spark.pts[spark.pts.length - 1].x, spark.height)]) : [] }
         }
         ShapePath {
             strokeColor: spark.color

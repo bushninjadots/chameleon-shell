@@ -76,13 +76,6 @@ Item {
                 readonly property bool rain: trace.host.style === "atmosphere"
                 width: trace.width / Math.max(1, trace.host.hoursList.length)
                 height: parent.height
-                VisualMark {
-                    visible: trace.host.widgetVisual?.visual !== "original" && hour.width > 32
-                    visualCtx: trace.host.widgetVisual
-                    color: trace.host.accentSecondary
-                    width: 6; height: width
-                    anchors.right: parent.right
-                }
                 LineIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.max(10, Math.min(hour.width - 4, hour.height - (hour.rain ? 20 : 14), 30))

@@ -38,7 +38,8 @@ Item {
                 anchors.topMargin: face.gpu ? 0 : Math.round(parent.height * (1 - face.level))
                 clip: true
                 WidgetGlyph {
-                    visualCtx: face.vis
+                    id: fill
+                    visualCtx: face.vis && face.vis.visual === "wireframe" ? null : face.vis   // open glyphs would hide the level
                     y: -parent.anchors.topMargin
                     width: glyphBox.width; height: glyphBox.height
                     text: face.timeStr; color: face.p1
@@ -71,7 +72,7 @@ Item {
             text: face.timeStr
             color: "transparent"
             style: Text.Outline; styleColor: face.widgetInk.text
-            font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures }
+            font: fill.glyphFont     // same weight and tracking as the liquid, in every visual
             Accessible.ignored: true
         }
     }

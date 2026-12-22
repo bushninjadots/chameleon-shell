@@ -95,7 +95,7 @@ Item {
                     ? (root.hoveredDay.date + " · "
                         + SystemActivityService.formatMinutes(root.style === "coding" ? root.hoveredDay.codingMin : root.hoveredDay.activeMin)
                         + (root.hoveredDay.commits > 0 ? (" · " + root.hoveredDay.commits + " GIT") : ""))
-                    : ("PROFILE · " + ContextProfile.current.toUpperCase())
+                    : (ContextProfile.current !== "off" ? "PROFILE · " + ContextProfile.current.toUpperCase() : root.style === "rhythm" ? qsTr("TODAY") : qsTr("20 WEEKS"))
                 color: root.hoveredDay ? root.accentSecondary : root.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
@@ -126,7 +126,7 @@ Item {
                 rows: 7
                 columns: 20
                 rowSpacing: stage.gap
-                columnSpacing: stage.gap
+                columnSpacing: Math.max(stage.gap, Math.min(7, Math.floor((stage.width - 20 * stage.cellSize) / 19)))
 
                 // a count, not the array: cellDays is a new array every active minute, and as a model it destroyed and
                 // rebuilt all 140 cells (and their HoverHandlers) each time. Cells stay; only their values rebind.
@@ -171,9 +171,11 @@ Item {
                             readonly property real barH: Math.max(2, Math.round((mins / root.maxHourVal) * Math.max(12, hourRow.height - 4)))
                             width: hourRow.colW; height: hourRow.height
 
-                            Rectangle {
-                                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                                width: parent.width; height: hCol.barH; radius: 2
+                            WidgetBar {
+                                anchors.fill: parent
+                                visualCtx: root.widgetVisual; corner: 2; shine: root.widgetInk.text
+                                seed: hCol.index
+                                value: hCol.barH / Math.max(1, height)
                                 color: hCol.index === root.currentHour ? root.accentSecondary : (hCol.mins > 0 ? root.accentPrimary : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10))
                                 opacity: hCol.mins > 0 || hCol.index === root.currentHour ? 0.92 : 0.45
                             }
@@ -181,6 +183,21 @@ Item {
                     }
                 }
 
+                Item {     // the hours the columns stand on
+                    visible: root.height >= 140
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: hourLbl.height
+                    Text { id: hourLbl; visible: false; text: "00"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                    Repeater {
+                        model: [0, 6, 12, 18]
+                        Text {
+                            required property int modelData
+                            x: modelData * (hourRow.colW + 2)
+                            text: String(modelData).padStart(2, "0")
+                            color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                        }
+                    }
+                }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 6
