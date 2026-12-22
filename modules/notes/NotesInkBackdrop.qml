@@ -14,7 +14,7 @@ Item {
     property real _internalStrength: 0
     onUseExternalPointerChanged: _internalStrength = 0
     readonly property bool livelyMode: ((ShellState.layout || {}).pointerInk || "subtle") === "lively"
-    property real cornerRadius: 10
+    property real cornerRadius: Theme.corner(10)
     property real baseAlpha: 0.94
     property real silkOpacity: 0.30
     readonly property alias time: silk.time

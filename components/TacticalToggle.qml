@@ -15,7 +15,7 @@ Rectangle {
     property bool autoToggle: false
     property bool interactive: true
     property bool settingsRow: false
-    property int paddingX: 7
+    property int paddingX: 6
     property int innerSpacing: 6
 
     signal toggled(bool nextChecked)
@@ -182,7 +182,7 @@ Rectangle {
                 id: thumb
                 width: 12
                 height: 8
-                radius: 2
+                radius: Theme.corner(2)
                 y: 2
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted

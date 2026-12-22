@@ -40,7 +40,7 @@ Module {
         Grid {
             columns: root.vertical ? 1 : 4
             rowSpacing: 3
-            columnSpacing: 5
+            columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             BarLabel {

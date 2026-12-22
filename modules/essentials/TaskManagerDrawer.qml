@@ -84,7 +84,7 @@ PanelWindow {
         Keys.onReturnPressed: if (enabled) triggered()
         Keys.onEnterPressed: if (enabled) triggered()
         Keys.onSpacePressed: if (enabled) triggered()
-        width: pbTxt.implicitWidth + 14; height: 24; radius: 5
+        width: pbTxt.implicitWidth + 14; height: 24; radius: Theme.corner(5)
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
         border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
@@ -113,7 +113,7 @@ PanelWindow {
             id: card
             anchors.fill: parent
             fillMode: "glass"
-            radius: 10
+            radius: Theme.corner(10)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)
             borderMode: "hairline"
@@ -126,13 +126,13 @@ PanelWindow {
             PointerInkLayer { anchors.fill: parent; z: 40; active: win.visible }
 
             ColumnLayout {
-                anchors { fill: parent; margins: 14 }
+                anchors { fill: parent; margins: 12 }
                 spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Rectangle {
-                        width: 24; height: 24; radius: 6
+                        width: 24; height: 24; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.12)
                         border.width: 1; border.color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.4)
                         LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.text }
@@ -154,17 +154,17 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     Rectangle {
-                        Layout.fillWidth: true; height: 30; radius: 6
+                        Layout.fillWidth: true; height: 30; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.8)
                         border.width: 1; border.color: searchInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                         LineIcon {
                             id: sIcon
-                            anchors { left: parent.left; leftMargin: 9; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
                             name: "lens"; width: 11; height: 11; color: searchInput.activeFocus ? Theme.signal : Theme.muted
                         }
                         TextInput {
                             id: searchInput
-                            anchors { left: sIcon.right; leftMargin: 7; right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                            anchors { left: sIcon.right; leftMargin: 6; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             clip: true
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                             font { family: Theme.font; pixelSize: Theme.sizeSm }
@@ -186,7 +186,7 @@ PanelWindow {
 
                 // one set of column widths for the heading and the rows (win.colPid / colCpu / colMem / colAct)
                 RowLayout {
-                    Layout.fillWidth: true; Layout.leftMargin: 9; Layout.rightMargin: 9 + (procList.contentHeight > procList.height ? 6 : 0); spacing: 8
+                    Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8 + (procList.contentHeight > procList.height ? 6 : 0); spacing: 8
                     Item { Layout.preferredWidth: 18 }
                     Text { Layout.fillWidth: true; text: qsTr("PROCESS"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("PID"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
@@ -220,7 +220,7 @@ PanelWindow {
                         readonly property bool armedKill: win.confirmPid === pid && win.confirmIdentity === identity
                         readonly property bool killable: !critical && ProcessService.snapshotValid && !ProcessService.signalBusy && identity !== "" && PP.canKill(pid, ProcessService.selfPid)
                         readonly property bool hot: cpu >= 10
-                        width: procList.width - (procList.contentHeight > procList.height ? 6 : 0); height: 36; radius: 6
+                        width: procList.width - (procList.contentHeight > procList.height ? 6 : 0); height: 36; radius: Theme.corner(6)
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
                         InkPointerReaction { radius: parent.radius; showRail: false }
@@ -233,7 +233,7 @@ PanelWindow {
                                 Layout.preferredWidth: 18; Layout.preferredHeight: 18
                                 AppIcon { anchors.centerIn: parent; size: 16; entry: rowItem.appEntry; visible: rowItem.appEntry !== null }
                                 Rectangle {     // no desktop entry: a monogram instead of the generic grid glyph
-                                    anchors.centerIn: parent; width: 16; height: 16; radius: 4
+                                    anchors.centerIn: parent; width: 16; height: 16; radius: Theme.corner(4)
                                     visible: rowItem.appEntry === null
                                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
                                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)

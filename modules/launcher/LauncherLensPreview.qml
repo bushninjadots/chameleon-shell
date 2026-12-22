@@ -22,6 +22,7 @@ Item {
         spacing: 8
 
         Rectangle {
+            radius: Theme.corner(4)
             Layout.preferredWidth: 132
             Layout.preferredHeight: 78
             color: Theme.base

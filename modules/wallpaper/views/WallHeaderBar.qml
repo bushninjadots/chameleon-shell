@@ -50,11 +50,11 @@ ColumnLayout {
     component Chip: Rectangle {
         id: pc
         property string text: ""; property string labelName: ""; property bool active: false; signal clicked()
-        implicitWidth: pLbl.implicitWidth + 14; implicitHeight: 24; radius: 3; activeFocusOnTab: true
+        implicitWidth: pLbl.implicitWidth + 14; implicitHeight: 24; radius: Theme.corner(3); activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: pc.labelName || pc.text; Accessible.onPressAction: pc.clicked()
         color: pc.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
         border.width: 1; border.color: pc.active ? Theme.signal : (pm.containsMouse ? Theme.signal : Theme.hairline)
-        FocusRing { shown: pc.activeFocus; controlRadius: 3 }
+        FocusRing { shown: pc.activeFocus; controlRadius: Theme.corner(3) }
         Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pc.clicked() }
         Keys.onSpacePressed: pc.clicked(); Keys.onReturnPressed: pc.clicked(); Keys.onEnterPressed: pc.clicked()
@@ -70,7 +70,7 @@ ColumnLayout {
         Chip { text: root.backdropOn ? qsTr("BG: BACKGROUND") : qsTr("BG: TRANSPARENT"); labelName: qsTr("Wallpaper switcher background"); active: root.backdropOn; onClicked: root.toggleBackdrop() }
         Item { Layout.fillWidth: true }
         Rectangle {
-            Layout.preferredWidth: 184; Layout.preferredHeight: 24; radius: 3
+            Layout.preferredWidth: 184; Layout.preferredHeight: 24; radius: Theme.corner(3)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
             border.width: 1; border.color: searchField.activeFocus ? Theme.signal : Theme.hairline
             TextInput {
@@ -108,7 +108,7 @@ ColumnLayout {
         Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
         Chip { visible: !root.whActive; text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH"); active: WallpaperService.scanning; onClicked: root.refreshClicked() }
         Chip { text: qsTr("Live"); active: root.livePreview; onClicked: root.toggleLiveClicked() }
-        WallEffectBar { id: fxBar; inlineDrawer: false; chipHeight: 24; chipRadius: 3; Layout.preferredWidth: implicitWidth; Layout.alignment: Qt.AlignVCenter }
+        WallEffectBar { id: fxBar; inlineDrawer: false; chipHeight: 24; chipRadius: Theme.corner(3); Layout.preferredWidth: implicitWidth; Layout.alignment: Qt.AlignVCenter }
         Item { Layout.fillWidth: true }
         Chip { text: qsTr("↝ Random"); onClicked: root.randomClicked() }
         Chip { text: qsTr("+ Import"); onClicked: root.importClicked() }

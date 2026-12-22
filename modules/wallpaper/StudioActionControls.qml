@@ -15,7 +15,7 @@ ColumnLayout {
     signal selectedImageRequested()
     signal lastOutputRequested()
 
-    spacing: 7
+    spacing: 6
     Layout.fillWidth: true
     Layout.fillHeight: true
 

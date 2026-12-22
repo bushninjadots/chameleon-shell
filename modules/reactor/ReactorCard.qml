@@ -24,13 +24,13 @@ Rectangle {
     Layout.minimumWidth: 60
     Layout.maximumWidth: 260          // two cards don't stretch across the whole bar (R-3); the row left-aligns them
     implicitHeight: 40
-    radius: 7
+    radius: Theme.corner(7)
     color: "transparent"
     InkPointerReaction {
         anchors.fill: parent
         active: card.hot
         selected: card.current
-        radius: 7
+        radius: Theme.corner(7)
         accent: card.current ? Theme.signal : card.host.accent
     }
     border.width: card.activeFocus || card.current ? 1 : 0
@@ -80,7 +80,7 @@ Rectangle {
         Rectangle {
             implicitWidth: 30
             implicitHeight: 30
-            radius: 6
+            radius: Theme.corner(6)
             border.width: 1
             border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
             Rectangle {

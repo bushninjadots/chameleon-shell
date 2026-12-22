@@ -42,7 +42,7 @@ ColumnLayout {
         if (root._mprisHeld) { root._mprisHeld = false; MprisService.users = Math.max(0, MprisService.users - 1) }
         if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", false)
     }
-    spacing: 7
+    spacing: 6
 
     SpectrumVis {
         visible: root.showVis

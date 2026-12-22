@@ -137,7 +137,7 @@ Scope {
                 MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
                 Rectangle {                              // glass body: the blurred desktop shows through; glassFloor keeps text readable
                     anchors.fill: parent
-                    radius: 12
+                    radius: Theme.corner(12)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.78, Theme.glassFloor))   // Hyprland blurs behind it (layer rule blur-deck)
                     border.width: 1
                     border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
@@ -149,7 +149,7 @@ Scope {
                     clip: true
                     shown: win.visible
                     showAmbientOrb: false
-                    cornerRadius: 12
+                    cornerRadius: Theme.corner(12)
                     silkOpacity: 0.24
                     useExternalPointer: true
                     extMousePos: deckPtrInk.pointerPos

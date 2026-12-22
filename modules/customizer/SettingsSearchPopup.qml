@@ -25,7 +25,7 @@ Rectangle {
     anchors.topMargin: 6
     height: Math.min(7, Math.max(1, root.results.length)) * 32 + 10
     color: Theme.surface
-    radius: 8
+    radius: Theme.corner(8)
     border.width: 1
     border.color: Theme.signal
     z: 60
@@ -75,7 +75,7 @@ Rectangle {
     ListView {
         id: resultsView
         anchors.fill: parent
-        anchors.margins: 5
+        anchors.margins: 4
         clip: true
         spacing: 2
         model: root.results
@@ -90,7 +90,7 @@ Rectangle {
             required property int index
             width: resultsView.width
             height: 30
-            radius: 4
+            radius: Theme.corner(4)
             color: row.index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                  : (hov.containsMouse ? Theme.base : "transparent")
             border.width: row.index === Ui.settingsIndex ? 1 : 0

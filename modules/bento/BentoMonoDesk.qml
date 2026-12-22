@@ -31,7 +31,7 @@ RowLayout {
     onDayChanged: root.status = ""
     onVisibleChanged: if (visible) root.now = new Date()
 
-    spacing: 14
+    spacing: 12
 
     function stepMonth(delta) {
         const d = new Date(root.viewYear, root.viewMonth + delta, 1)
@@ -86,7 +86,7 @@ RowLayout {
         }
 
         GridLayout {
-            columns: 7; rowSpacing: 5; columnSpacing: 2; Layout.fillWidth: true
+            columns: 7; rowSpacing: 4; columnSpacing: 2; Layout.fillWidth: true
 
             Repeater {
                 model: ["M", "T", "W", "T", "F", "S", "S"]
@@ -278,7 +278,7 @@ RowLayout {
                         required property var modelData
                         Layout.fillWidth: true; implicitHeight: 28
 
-                        InkPointerReaction { z: 0; radius: 4; selected: !root.day && noteItem.modelData.pinned === true; showRail: false }
+                        InkPointerReaction { z: 0; radius: Theme.corner(4); selected: !root.day && noteItem.modelData.pinned === true; showRail: false }
 
                         // Permanent delicate left ink caret matching Arrival concept
                         Rectangle {

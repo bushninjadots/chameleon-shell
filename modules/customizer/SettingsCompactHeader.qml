@@ -16,11 +16,11 @@ ColumnLayout {
     property alias searchField: compactSearch
     signal searchAccepted()
 
-    spacing: 7
+    spacing: 6
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 5
+        spacing: 4
         ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: brand.implicitWidth

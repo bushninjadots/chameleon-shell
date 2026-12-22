@@ -18,7 +18,7 @@ Item {
         anchors.centerIn: parent
         width: handle.corner ? 10 : handle.ex === 0 ? 26 : 6
         height: handle.corner ? 10 : handle.ey === 0 ? 26 : 6
-        radius: 3
+        radius: Theme.corner(3)
         color: handle.hot ? Theme.text : Theme.signal
         border.width: 1; border.color: Theme.base
         scale: handle.hot ? 1.2 : 1

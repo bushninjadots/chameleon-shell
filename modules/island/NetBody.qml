@@ -23,7 +23,7 @@ ColumnLayout {
     readonly property color metaColor: !NetworkService.connected || NetworkService.state === "limited"
                                      ? Theme.warning : Theme.nominal
     signal changed()
-    spacing: 7
+    spacing: 6
 
     onActiveChanged: if (active) {
         NetworkService.refresh()

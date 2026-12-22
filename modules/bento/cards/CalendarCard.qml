@@ -21,7 +21,7 @@ ColumnLayout {
     readonly property real ts: widgetVisual ? widgetVisual.typeScale : 1
     readonly property bool squared: root.vis === "stencil" || root.vis === "brutalist"
         || root.vis === "technical" || root.vis === "wireframe"
-    readonly property int dayRadius: root.vis === "halftone" ? 10 : root.squared ? 0 : root.vis === "inkform" ? 7 : 5
+    readonly property int dayRadius: root.vis === "halftone" ? 10 : root.squared ? 0 : Theme.corner(root.vis === "inkform" ? 7 : 5)
     readonly property bool outlineToday: root.vis === "technical" || root.vis === "wireframe" || root.vis === "editorial"
     readonly property int dayWeight: root.vis === "editorial" ? Font.Light
         : root.vis === "stencil" || root.vis === "brutalist" ? Font.DemiBold : Font.Medium
@@ -39,7 +39,7 @@ ColumnLayout {
     readonly property var noteDays: NotesService.days   // TimeService.noteDays + notes.json items with a day
     readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
 
-    spacing: root.widgetVisual && height < 211 ? 2 : 5
+    spacing: root.widgetVisual && height < 211 ? 2 : 4
 
     function stepMonth(delta) {
         const d = new Date(root.viewYear, root.viewMonth + delta, 1)
@@ -105,7 +105,7 @@ ColumnLayout {
             PanelAction { anchors.fill: parent; label: qsTr("Jump to current month"); cursorShape: Qt.PointingHandCursor; onActivated: root.jumpToday() }
         }
         Rectangle {
-            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : 5
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : Theme.corner(5)
             color: root.isFrameless ? "transparent" : prevBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
             border.width: root.isFrameless ? (prevBtn.activeFocus ? 1 : 0) : 1
             border.color: prevBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline
@@ -113,7 +113,7 @@ ColumnLayout {
             PanelAction { id: prevBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
         }
         Rectangle {
-            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : 5
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : Theme.corner(5)
             color: root.isFrameless ? "transparent" : nextBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
             border.width: root.isFrameless ? (nextBtn.activeFocus ? 1 : 0) : 1
             border.color: nextBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline

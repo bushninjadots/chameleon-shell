@@ -130,7 +130,7 @@ Item {
                         readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData.toUpperCase() })
                         property real appearT: Theme.reducedMotion ? 1 : 0
                         width: cardsCol.width
-                        spacing: 5
+                        spacing: 4
                         opacity: (root.panel.dragCardId === slot.modelData ? 0.3 : 1.0) * appearT
                         transform: Translate { y: (1 - slot.appearT) * 12 }
                         SequentialAnimation {
@@ -155,7 +155,7 @@ Item {
                             height: active && item ? item.height : 0
                             sourceComponent: Rectangle {
                                 readonly property alias slotFocus: slotFocus
-                                width: slot.width; height: 22; radius: 6
+                                width: slot.width; height: 22; radius: Theme.corner(6)
                                 color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
                                 border.width: 1; border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
                                 RowLayout {
@@ -205,7 +205,7 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 visible: parent.boxed
-                                radius: 9
+                                radius: Theme.corner(9)
                                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
                                 border.width: ControlCenterService.cardBorders ? 1 : 0
                                 border.color: Theme.hairline
@@ -216,7 +216,7 @@ Item {
                                 z: 2                                   // above the content: it only draws a 1.25px rim
                                 active: ControlCenterService.cardBorders && root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
                                 trackPointer: false
-                                path: active ? G.path(width, height, { radius: 9, inset: 0.75 }) : ""
+                                path: active ? G.path(width, height, { radius: Theme.corner(9), inset: 0.75 }) : ""
                                 windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)
                                 baseLevel: 0.22; echo: 0.4
                                 intensity: cardHover.hovered ? 0.95 : 0.4
@@ -264,7 +264,7 @@ Item {
                     width: cardsCol.width
                     height: Math.max(180, homeFlick.height)
                     visible: root.cards.length === 0
-                    radius: 4
+                    radius: Theme.corner(4)
                     color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.elevated : Theme.surface
                     border.width: 1
                     border.color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.signal : Theme.hairline
@@ -287,7 +287,7 @@ Item {
         anchors.fill: parent
         sourceComponent: Rectangle {
             id: drillCard
-            radius: 9
+            radius: Theme.corner(9)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             border.width: 1
             border.color: Theme.hairline

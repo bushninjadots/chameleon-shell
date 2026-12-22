@@ -45,7 +45,7 @@ PanelWindow {
     AdaptiveContainer {
         anchors.fill: parent
         barId: "top"
-        radius: 10
+        radius: Theme.corner(10)
         panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
         fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
 
@@ -57,7 +57,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 2
             shown: root.visible
-            cornerRadius: 10
+            cornerRadius: Theme.corner(10)
         }
     }
 
@@ -148,7 +148,7 @@ PanelWindow {
         ListView {
             id: list
             Layout.fillWidth: true; Layout.fillHeight: true
-            clip: true; spacing: 5; boundsBehavior: Flickable.StopAtBounds
+            clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: root.entries
             Controls.ScrollBar.vertical: ChameleonScrollBar {}
 
@@ -159,7 +159,7 @@ PanelWindow {
                 readonly property bool selected: index === root.currentIndex
                 width: list.width - (list.contentHeight > list.height ? 6 : 0)
                 height: 46
-                radius: 7
+                radius: Theme.corner(7)
                 clip: true
                 color: row.selected
                      ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
@@ -167,7 +167,7 @@ PanelWindow {
                 border.width: 1
                 border.color: row.selected ? Theme.signal : Theme.hairline
 
-                InkPointerReaction { z: 0; selected: row.selected; radius: 7; showRail: true }
+                InkPointerReaction { z: 0; selected: row.selected; radius: Theme.corner(7); showRail: true }
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
@@ -179,7 +179,7 @@ PanelWindow {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
                     spacing: 8
                     Rectangle {
-                        Layout.preferredWidth: 46; Layout.preferredHeight: 19; radius: 5
+                        Layout.preferredWidth: 46; Layout.preferredHeight: 19; radius: Theme.corner(5)
                         color: Theme.base; border.width: 1; border.color: row.selected ? Theme.signal : Theme.hairline
                         BentoLabel { anchors.centerIn: parent; text: row.modelData.badge; font.pixelSize: Theme.sizeXs; color: row.selected ? Theme.signal : Theme.textSecondary }
                     }

@@ -24,8 +24,8 @@ Rectangle {
     implicitHeight: root.compact ? 22 : 26
     implicitWidth: (root.hasIcon && !root.hasText)
         ? implicitHeight
-        : ((root.hasIcon ? 12 + (root.hasText ? 5 : 0) : 0) + (root.hasText ? cap.implicitWidth : 0) + padH * 2)
-    radius: 6
+        : ((root.hasIcon ? 12 + (root.hasText ? 4 : 0) : 0) + (root.hasText ? cap.implicitWidth : 0) + padH * 2)
+    radius: Theme.corner(6)
     scale: Theme.reducedMotion ? 1.0 : (hit.pressed && enabled && root.interactive ? 0.95 : 1.0)
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
     opacity: enabled && root.interactive ? 1 : 0.48
@@ -36,7 +36,7 @@ Rectangle {
     border.color: root.active ? accentColor : (hit.activeFocus || hit.containsMouse ? Theme.signal : Theme.hairline)
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
 
-    FocusRing { shown: hit.activeFocus; controlRadius: 6 }
+    FocusRing { shown: hit.activeFocus; controlRadius: Theme.corner(6) }
 
     LineIcon {
         id: ico
@@ -56,7 +56,7 @@ Rectangle {
         visible: root.hasText
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: root.hasIcon ? ico.right : parent.left
-        anchors.leftMargin: root.hasIcon ? 5 : root.padH
+        anchors.leftMargin: root.hasIcon ? 4 : root.padH
         text: root.text
         color: root.active ? root.accentColor : Theme.text
         font.pixelSize: root.compact ? Theme.sizeXs : Theme.sizeSm

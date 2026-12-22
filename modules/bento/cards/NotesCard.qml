@@ -13,7 +13,7 @@ ColumnLayout {
     id: root
     required property var panel
 
-    spacing: 5
+    spacing: 4
 
     readonly property string day: Ui.noteDay
     readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM").toUpperCase() : ""
@@ -82,12 +82,12 @@ ColumnLayout {
     }
 
     RowLayout {
-        spacing: 5
+        spacing: 4
         Layout.fillWidth: true
 
         Rectangle {
             implicitHeight: 28
-            radius: 6
+            radius: Theme.corner(6)
             color: Theme.base
             border.width: 1
             border.color: newInput.activeFocus ? Theme.signal : Theme.hairline
@@ -169,15 +169,15 @@ ColumnLayout {
                     id: dayRow
                     required property var modelData
                     implicitHeight: 26
-                    radius: 6
+                    radius: Theme.corner(6)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
                     border.color: Theme.hairline
                     Layout.fillWidth: true
                     clip: true
-                    InkPointerReaction { z: 0; radius: 6; showRail: false }
+                    InkPointerReaction { z: 0; radius: Theme.corner(6); showRail: false }
                     RowLayout {
-                        spacing: 5
+                        spacing: 4
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         BentoLabel {
                             visible: dayRow.modelData.remindAt > 0
@@ -209,16 +209,16 @@ ColumnLayout {
                     required property var modelData
                     property bool editing: false
                     implicitHeight: 26
-                    radius: 6
+                    radius: Theme.corner(6)
                     color: noteRow.modelData.pinned ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
                     border.color: noteEdit.activeFocus || noteRow.modelData.pinned ? Theme.signal : Theme.hairline
                     Layout.fillWidth: true
                     clip: true
-                    InkPointerReaction { z: 0; radius: 6; selected: noteRow.modelData.pinned; showRail: noteRow.modelData.pinned }
+                    InkPointerReaction { z: 0; radius: Theme.corner(6); selected: noteRow.modelData.pinned; showRail: noteRow.modelData.pinned }
 
                     RowLayout {
-                        spacing: 5
+                        spacing: 4
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
 
                         BentoLabel {

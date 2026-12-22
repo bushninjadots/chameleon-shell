@@ -30,7 +30,7 @@ LauncherLabel {
     elide: Text.ElideRight
     leftPadding: 8; rightPadding: 8; topPadding: 3; bottomPadding: 3
     Rectangle {
-        z: -1; anchors.fill: parent; radius: 5
+        z: -1; anchors.fill: parent; radius: Theme.corner(5)
         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
         border.width: 1; border.color: Theme.hairline
     }

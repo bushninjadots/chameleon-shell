@@ -26,7 +26,7 @@ Column {
             readonly property bool on: sug.deckWin.suggestIndex === index
             width: sug.width; height: 24
             Rectangle {
-                anchors.fill: parent; radius: 4
+                anchors.fill: parent; radius: Theme.corner(4)
                 visible: opt.on || optHover.hovered
                 color: opt.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : Theme.elevated
                 border.width: opt.on ? 1 : 0; border.color: Theme.signal

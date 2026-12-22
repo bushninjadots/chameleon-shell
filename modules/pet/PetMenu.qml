@@ -90,7 +90,7 @@ PanelWindow {
         x: Math.max(8, Math.min((menu.screen ? menu.screen.width : 1920) - width - 8,
                     Math.round(menu.pet.margins.left + menu.anchorX - width / 2)))
         y: Math.max(8, Math.round((menu.screen ? menu.screen.height : 1080) - menu.pet.margins.bottom - menu.pet.floorH - height + 10))
-        radius: 6
+        radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -99,7 +99,7 @@ PanelWindow {
 
         ColumnLayout {
             id: col
-            anchors { fill: parent; margins: 5 }
+            anchors { fill: parent; margins: 4 }
             spacing: 2
             Repeater {
                 model: menu.actions
@@ -108,7 +108,7 @@ PanelWindow {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
-                    radius: 4
+                    radius: Theme.corner(4)
                     color: rma.containsMouse ? Theme.elevated : "transparent"
                     Text {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8 }

@@ -153,7 +153,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     id: closeBtn
-                    width: 24; height: 24; radius: 4
+                    width: 24; height: 24; radius: Theme.corner(4)
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: "Close hidden modules"

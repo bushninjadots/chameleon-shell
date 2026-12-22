@@ -135,7 +135,7 @@ Item {
                     visible: !shelf.page
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    radius: 7
+                    radius: Theme.corner(7)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1
                     border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)

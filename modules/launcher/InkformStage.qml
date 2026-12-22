@@ -176,7 +176,7 @@ Item {
             }
             RowLayout {
                 anchors { left: parent.left; bottom: parent.bottom; margins: 12 }
-                spacing: 5
+                spacing: 4
                 LauncherLabel { text: qsTr("TOOLS"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
                 Repeater {
                     model: [{ m: "apps", t: "APPS" }, { m: "files", t: "FILES" }, { m: "calc", t: "CALC" }, { m: "units", t: "UNITS" }, { m: "trans", t: "TRANS" }, { m: "emoji", t: "EMOJI" }, { m: "clip", t: "CLIP" }]
@@ -184,7 +184,7 @@ Item {
                         id: modeBtn
                         required property var modelData
                         readonly property bool on: stage.modeNow === modelData.m
-                        Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: 2
+                        Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: Theme.corner(2)
                         color: on ? stage.accentTint : (mbMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58))
                         opacity: on ? 1.0 : 0.92
                         border.width: 1; border.color: on ? stage.accentTint : Theme.hairline
@@ -197,7 +197,7 @@ Item {
                 }
                 Rectangle {
                     visible: stage.launcher.query.length > 0
-                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 2
+                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(2)
                     color: clrMa.containsMouse ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
                     MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { stage.launcher.query = ""; searchInput.forceActiveFocus() } }
@@ -305,7 +305,7 @@ Item {
         RowLayout {
             id: keyBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 32; spacing: 14
+            height: 32; spacing: 12
             LauncherLabel { visible: !stage.emptyMatches; text: stage.launcher.query.trim().length > 0 ? qsTr("LIVE MATCH · %1").arg(stage.activeItem ? (stage.activeItem.name || stage.activeItem.text || "") : qsTr("NONE")) : qsTr("READY"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             RowLayout {

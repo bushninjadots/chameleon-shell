@@ -138,7 +138,7 @@ PanelWindow {
                     anchors.fill: parent
                     barId: "top"; edge: "none"; fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
                     panelOpacity: inh("opacity", 0.86)
-                    radius: 10; chamfer: 0; borderMode: "hairline"
+                    radius: Theme.corner(10); chamfer: 0; borderMode: "hairline"
                     strokeColor: toastCard.isCritical ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.58)
                                                       : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
 
@@ -155,7 +155,7 @@ PanelWindow {
                     }
 
                     InkPointerReaction {
-                        anchors.fill: parent; active: toastCard.hovered; showRail: false; radius: 10
+                        anchors.fill: parent; active: toastCard.hovered; showRail: false; radius: Theme.corner(10)
                         accent: toastCard.isCritical ? Theme.warning : Theme.signal
                     }
 
@@ -167,14 +167,14 @@ PanelWindow {
 
                     ColumnLayout {
                         id: bodyCol
-                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 12; topMargin: 10 }
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 10 }
                         spacing: 6
 
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
 
                             Rectangle {
-                                visible: toastCard.isCritical; width: critTag.implicitWidth + 8; height: 15; radius: 4
+                                visible: toastCard.isCritical; width: critTag.implicitWidth + 8; height: 15; radius: Theme.corner(4)
                                 color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
                                 border.width: 1; border.color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55)
                                 NotifLabel { id: critTag; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
@@ -190,7 +190,7 @@ PanelWindow {
                             }
 
                             Rectangle {
-                                width: 18; height: 18; radius: 5
+                                width: 18; height: 18; radius: Theme.corner(5)
                                 color: closeAct.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                                 NotifLabel { anchors.centerIn: parent; text: "✕"; color: closeAct.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
@@ -217,12 +217,12 @@ PanelWindow {
                         }
 
                         Flow {
-                            visible: (toastCard.modelData.actions || []).length > 0; Layout.fillWidth: true; spacing: 5
+                            visible: (toastCard.modelData.actions || []).length > 0; Layout.fillWidth: true; spacing: 4
                             Repeater {
                                 model: toastCard.modelData.actions || []
                                 Rectangle {
                                     id: actBtn; required property var modelData
-                                    width: actLbl.implicitWidth + 14; height: 20; radius: 6
+                                    width: actLbl.implicitWidth + 14; height: 20; radius: Theme.corner(6)
                                     color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                                     border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                                     NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label.toUpperCase(); color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
@@ -236,7 +236,7 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            visible: toastCard.modelData.hasInlineReply === true; Layout.fillWidth: true; implicitHeight: 24; radius: 6
+                            visible: toastCard.modelData.hasInlineReply === true; Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(6)
                             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                             border.width: 1; border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                             TextInput {

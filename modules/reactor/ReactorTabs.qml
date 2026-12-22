@@ -53,7 +53,7 @@ ColumnLayout {
         property string kind: ""
         implicitWidth: Math.max(56, moreCol.implicitWidth + 16)
         implicitHeight: 40
-        radius: 7
+        radius: Theme.corner(7)
         color: moreArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.64)
         border.width: 1
         border.color: more.activeFocus ? Theme.signal : moreArea.containsMouse ? tabs.host.accent : Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.45)
@@ -105,7 +105,7 @@ ColumnLayout {
                     anchors.margins: -3
                     z: -1
                     visible: tb.on
-                    radius: 6
+                    radius: Theme.corner(6)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 }
                 Rectangle {

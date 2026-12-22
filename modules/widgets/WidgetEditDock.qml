@@ -19,7 +19,7 @@ AdaptiveContainer {
     width: 640
     height: dock.implicitHeight + 24
     barId: "top"
-    radius: 10
+    radius: Theme.corner(10)
     chamfer: Math.min(inh("chamferSize", 0), 8)
     fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
     panelOpacity: Math.max(0.94, inh("opacity", 0.94))
@@ -42,7 +42,7 @@ AdaptiveContainer {
     ColumnLayout {
         id: dock
         x: 12; y: 12; width: parent.width - 24
-        spacing: 9
+        spacing: 8
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             EditorLabel { text: qsTr("EDIT WIDGETS"); color: Theme.text; font.pixelSize: Theme.sizeMd }

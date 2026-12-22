@@ -74,7 +74,7 @@ Item {
             Accessible.role: Accessible.ListItem
 
             Rectangle {
-                radius: 6
+                radius: Theme.corner(6)
                 visible: row.index === queueList.currentIndex || rowHover.hovered
                 color: row.index === queueList.currentIndex ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
                      : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.48)
@@ -82,7 +82,7 @@ Item {
                 border.color: row.fault ? Theme.warning : Theme.signal
                 anchors.fill: parent
             }
-            InkPointerReaction { z: 0; radius: 6; selected: row.index === queueList.currentIndex; showRail: row.index === queueList.currentIndex }
+            InkPointerReaction { z: 0; radius: Theme.corner(6); selected: row.index === queueList.currentIndex; showRail: row.index === queueList.currentIndex }
 
             RowLayout {
                 spacing: 8

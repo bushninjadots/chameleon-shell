@@ -36,7 +36,7 @@ Item {
     Flickable {
         id: grid
         visible: pv.host.mpdReady && pv.openName === ""
-        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 14; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 12; bottom: parent.bottom }
         contentHeight: flow.height + 80
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -59,7 +59,7 @@ Item {
                     Keys.onReturnPressed: pv.open(modelData.name)
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
+                        radius: Theme.corner(10)
                         color: Theme.surface
                         clip: true
                         LineIcon { anchors.centerIn: parent; visible: cImg.status !== Image.Ready; width: 28; height: 28; name: "note"; color: Theme.muted }
@@ -90,7 +90,7 @@ Item {
                         Rectangle { anchors.fill: parent; z: -1; radius: width / 2; color: Theme.base }
                         onClicked: pv.playAll(card.modelData.name)
                     }
-                    FocusRing { shown: card.activeFocus; controlRadius: 10 }
+                    FocusRing { shown: card.activeFocus; controlRadius: Theme.corner(10) }
                     MouseArea { id: cMa; anchors.fill: parent; z: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pv.open(card.modelData.name) }
                 }
             }
@@ -126,7 +126,7 @@ Item {
                 spacing: 16
                 Rectangle {
                     Layout.preferredWidth: 112; Layout.preferredHeight: 112
-                    radius: 10; color: Theme.surface; clip: true
+                    radius: Theme.corner(10); color: Theme.surface; clip: true
                     readonly property var pl: pv.mpd.playlists.find(p => p.name === pv.openName)
                     LineIcon { anchors.centerIn: parent; visible: dImg.status !== Image.Ready; width: 22; height: 22; name: "note"; color: Theme.muted }
                     Image { id: dImg; anchors.fill: parent; source: parent.pl ? pv.mpd.artUrl(parent.pl.first) : ""; sourceSize: Qt.size(224, 224); fillMode: Image.PreserveAspectCrop; asynchronous: true }

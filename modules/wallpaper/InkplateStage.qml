@@ -235,9 +235,9 @@ Item {
                 height: root.expandedPreview ? Math.min(760, parent.height - 48) : Math.min(620, Math.max(468, parent.height - 110))
                 anchors.centerIn: parent; opacity: root.openT; scale: Theme.reducedMotion ? 1.0 : (0.975 + 0.025 * root.openT)
                 MouseArea { anchors.fill: parent; z: -2 }
-                Rectangle { anchors.fill: parent; z: -1; visible: root.backdropOn; radius: 10; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84); border.width: 1; border.color: Theme.hairline }
+                Rectangle { anchors.fill: parent; z: -1; visible: root.backdropOn; radius: Theme.corner(10); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84); border.width: 1; border.color: Theme.hairline }
                 ColumnLayout {
-                    anchors { fill: parent; margins: 14 }
+                    anchors { fill: parent; margins: 12 }
                     spacing: 8
                     WallHeaderBar { id: hdr; Layout.fillWidth: true; viewMode: root.viewMode; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: root.expandedPreview
                         onShowAllClicked: { WallhavenService.active = false; root.showStars = false }
@@ -252,12 +252,12 @@ Item {
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; opacity: 0.45; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
                     RowLayout {
-                        Layout.fillWidth: true; Layout.fillHeight: true; spacing: 14; z: 1
+                        Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12; z: 1
                         Rectangle {
-                            id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: 6; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+                            id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: Theme.corner(6); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
                             InkplateCanvas { id: proofCanvas; anchors.fill: parent; sourceUrl: root.curPreviewUrl; sampleUrl: root.curSampleUrl; fitMode: root.fitMode; speedMode: root.speedMode; direction: root.browseDir; active: root.active }
                             Text { visible: root.filteredList.length === 0; anchors.centerIn: parent; text: WallhavenService.loading || WallpaperService.scanning ? qsTr("LOADING WALLPAPERS…") : root.showStars ? qsTr("NO STARRED WALLPAPERS") : qsTr("NO MATCHING WALLPAPERS"); color: Theme.muted; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
-                            MouseArea { visible: root.expandedPreview; anchors { top: parent.top; right: parent.right; margins: 10 } width: 24; height: 24; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close preview"); onClicked: root.expandedPreview = false; Rectangle { anchors.fill: parent; radius: 3; color: Theme.signal; Text { anchors.centerIn: parent; text: "✕"; color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } } } }
+                            MouseArea { visible: root.expandedPreview; anchors { top: parent.top; right: parent.right; margins: 10 } width: 24; height: 24; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close preview"); onClicked: root.expandedPreview = false; Rectangle { anchors.fill: parent; radius: Theme.corner(3); color: Theme.signal; Text { anchors.centerIn: parent; text: "✕"; color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } } } }
                             WheelHandler { orientation: Qt.Vertical | Qt.Horizontal; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => strip.handleWheel(e) }
                         }
                         InkplateInspector { visible: !root.expandedPreview; Layout.preferredWidth: 238; Layout.alignment: Qt.AlignTop; currentNumber: Math.max(1, root.curIdx + 1); totalCount: root.filteredList.length; titleText: root.curItem ? root.curItem.title : ""; dimensionsText: proofCanvas.dimensionsText; paletteColors: root.activePalette; starred: !root.whActive && root.curItem !== null && root.stars.indexOf(root.curItem.path) >= 0; outputTarget: root.outputTarget; fitMode: root.fitMode; speedMode: root.speedMode; hasSelection: root.curItem !== null; expandedPreview: root.expandedPreview; statusText: root.statusMsg || (root.outputs[root.outputTarget] ? qsTr("Active · %1").arg(root.outputs[root.outputTarget].name) : ""); onStarToggled: root.toggleStar()
@@ -285,7 +285,7 @@ Item {
             opacity: root.openT
             Rectangle {
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-                height: spHdr.implicitHeight + 16; radius: 8; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16); z: 10
+                height: spHdr.implicitHeight + 16; radius: Theme.corner(8); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16); z: 10
                 MouseArea { anchors.fill: parent }
                 WallHeaderBar { id: spHdr; viewMode: root.viewMode; viewCfg: root.viewCfg; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: false
                     anchors { fill: parent; margins: 10; topMargin: 8; bottomMargin: 8 }

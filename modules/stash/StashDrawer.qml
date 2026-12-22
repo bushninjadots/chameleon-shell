@@ -46,14 +46,14 @@ PanelWindow {
         anchors.fill: parent
         barId: root.bar?.barId ?? ""
         frameStyle: "hairline"
-        radiusOverride: 10
+        radiusOverride: Theme.corner(10)
         BentoInkBackdrop {   // global layout.inkBackdrop silk inside the chassis, driven by stashPtrInk
             anchors.fill: parent
             anchors.margins: 2
             clip: true
             shown: root.visible
             showAmbientOrb: false
-            cornerRadius: 10
+            cornerRadius: Theme.corner(10)
             silkOpacity: 0.24
             useExternalPointer: true
             extMousePos: stashPtrInk.pointerPos
@@ -113,7 +113,7 @@ PanelWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 55
-            radius: 6
+            radius: Theme.corner(6)
             color: Theme.surface
             border.width: 1
             border.color: drop.containsDrag ? Theme.signal : Theme.hairline

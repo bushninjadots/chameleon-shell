@@ -17,7 +17,7 @@ ColumnLayout {
 
     readonly property bool hasOptions: Catalog.optionKeys.indexOf(opts.key) >= 0
     visible: opts.hasOptions
-    spacing: 5
+    spacing: 4
 
     // ── pinned apps: one shared list (ShellState.layout.pinnedApps); legacy per-module ov.apps still read ──
     readonly property var pins: Array.isArray(ShellState.layout.pinnedApps)
@@ -92,6 +92,7 @@ ColumnLayout {
     // ── weather: place (a city, "lat,lon", or empty = the timezone's city) + units, shared by every weather module ──
     Heading { visible: opts.key === "weather"; text: "WEATHER PLACE · EMPTY = YOUR TIMEZONE'S CITY" }
     Rectangle {
+        radius: Theme.corner(4)
         visible: opts.key === "weather"
         Layout.fillWidth: true
         implicitHeight: 22
@@ -187,6 +188,7 @@ ColumnLayout {
         }
     }
     Rectangle {
+        radius: Theme.corner(4)
         visible: opts.key === "pinned" && opts.pins.length < Catalog.maxPinnedApps
         Layout.fillWidth: true
         implicitHeight: 22

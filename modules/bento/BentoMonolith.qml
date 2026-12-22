@@ -108,7 +108,7 @@ Item {
         id: rightField
         Rectangle {
             anchors { fill: parent; leftMargin: root.narrow ? 0 : -12 }
-            radius: 8
+            radius: Theme.corner(8)
             Accessible.ignored: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
@@ -150,7 +150,7 @@ Item {
                         width: lensLbl.implicitWidth + 24
                         height: parent.height
 
-                        InkPointerReaction { z: 0; radius: 4; selected: lensTab.selected; showRail: false }
+                        InkPointerReaction { z: 0; radius: Theme.corner(4); selected: lensTab.selected; showRail: false }
 
                         BentoLabel {
                             id: lensLbl
@@ -255,7 +255,7 @@ Item {
                                 spacing: 10
                                 Rectangle {
                                     Layout.preferredWidth: 44; Layout.preferredHeight: 44; Layout.alignment: Qt.AlignBottom
-                                    radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
+                                    radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
                                     Image { anchors.fill: parent; source: ControlCenterService.effectiveAvatarUrl; sourceSize: Qt.size(96, 96); visible: status === Image.Ready; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                     PanelAction { anchors.fill: parent; label: qsTr("Choose profile picture"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.pickImage("avatar") }
                                 }

@@ -54,7 +54,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: heroCol.implicitHeight + 16
-        radius: 6
+        radius: Theme.corner(6)
         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
         border.width: 1
         border.color: root.low ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -120,7 +120,7 @@ ColumnLayout {
             property string label: ""
             property string value: "--"
             implicitHeight: 42
-            radius: 6
+            radius: Theme.corner(6)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
             border.width: 1
             border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -171,7 +171,7 @@ ColumnLayout {
                 readonly property bool selected: BentoPowerService.current === modelData
                 Layout.fillWidth: true
                 implicitHeight: 26
-                radius: 4
+                radius: Theme.corner(4)
                 color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                      : (profAction.containsMouse || profAction.activeFocus) ? Theme.elevated : Theme.surface
                 border.width: 1

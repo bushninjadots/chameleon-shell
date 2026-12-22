@@ -52,7 +52,7 @@ ColumnLayout {
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
-        radius: 4
+        radius: Theme.corner(4)
         clip: true
 
         Rectangle {
@@ -62,7 +62,7 @@ ColumnLayout {
             color: Theme.base
             border.color: Theme.textSecondary
             border.width: 2
-            radius: 4
+            radius: Theme.corner(4)
             clip: true
 
             Image {

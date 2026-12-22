@@ -39,7 +39,7 @@ Flow {
             width: Math.min(actions.width, caption.implicitWidth + 18)
             height: 28
             readonly property bool primary: chip.modelData.primary === true
-            radius: 5
+            radius: Theme.corner(5)
             color: chip.primary ? Theme.signal : action.containsMouse ? Theme.elevated : Theme.surface
             border.width: 1
             border.color: chip.primary || action.activeFocus ? Theme.signal : Theme.hairline

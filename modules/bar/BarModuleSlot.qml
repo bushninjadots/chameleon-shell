@@ -79,7 +79,7 @@ Item {
         }
         Rectangle {
             visible: slot.isSelected || editMa.containsMouse || Ui.editMode
-            anchors.fill: parent; anchors.margins: -2; radius: 4
+            anchors.fill: parent; anchors.margins: -2; radius: Theme.corner(4)
             color: slot.isSelected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                  : editMa.containsMouse ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
                  : "transparent"

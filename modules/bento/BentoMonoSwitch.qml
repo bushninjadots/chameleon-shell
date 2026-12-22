@@ -32,7 +32,7 @@ Item {
         // Ethereal left-to-right ink bleed when active
         Rectangle {
             anchors.fill: parent
-            radius: 6
+            radius: Theme.corner(6)
             opacity: sw.on ? (body.containsMouse || drillHit.containsMouse ? 1.0 : 0.86) : 0.0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
@@ -47,7 +47,7 @@ Item {
         // Whisper hover wash when inactive
         Rectangle {
             anchors.fill: parent
-            radius: 6
+            radius: Theme.corner(6)
             color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.24)
             opacity: !sw.on && (body.containsMouse || drillHit.containsMouse) ? 1.0 : 0.0
             visible: opacity > 0.01
@@ -73,7 +73,7 @@ Item {
 
         // Keyboard focus ring only
         Rectangle {
-            anchors.fill: parent; radius: 6; color: "transparent"
+            anchors.fill: parent; radius: Theme.corner(6); color: "transparent"
             visible: body.activeFocus || drillHit.activeFocus
             border.width: 1; border.color: Theme.signal
         }

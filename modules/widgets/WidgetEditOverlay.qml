@@ -87,7 +87,7 @@ Item {
         visible: overlay.host.selected || overlay.hovered || overlay.host.isFrameless
         anchors { fill: parent; margins: -3 }
         color: "transparent"
-        radius: 11
+        radius: Theme.corner(11)
         border.width: overlay.host.selected ? 2 : 1
         border.color: overlay.host.selected ? Theme.signal : overlay.hovered ? Theme.text : Theme.textSecondary
         opacity: overlay.host.selected || overlay.hovered ? 1 : 0.4
@@ -98,7 +98,7 @@ Item {
         visible: overlay.host.selected || overlay.hovered
         readonly property bool above: overlay.host.y - height - 8 >= 0
         x: -3; y: above ? -height - 7 : 4
-        width: tagText.implicitWidth + 14; height: 20; radius: 5
+        width: tagText.implicitWidth + 14; height: 20; radius: Theme.corner(5)
         color: overlay.host.selected ? Theme.signal : Theme.surface
         border.width: overlay.host.selected ? 0 : 1; border.color: Theme.hairline
         Text {

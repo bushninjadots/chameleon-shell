@@ -58,12 +58,12 @@ ColumnLayout {
             readonly property bool selected: BentoPowerService.current === modelData
             Layout.fillWidth: true
             implicitHeight: 28
-            radius: 6
+            radius: Theme.corner(6)
             clip: true
             color: selected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : action.containsMouse ? Theme.elevated : Theme.base
             border.width: 1
             border.color: selected ? Theme.nominal : Theme.hairline
-            InkPointerReaction { z: 0; radius: 6; selected: row.selected; accent: Theme.nominal; showRail: true }
+            InkPointerReaction { z: 0; radius: Theme.corner(6); selected: row.selected; accent: Theme.nominal; showRail: true }
             BentoLabel {
                 anchors.fill: parent
                 anchors.leftMargin: 10

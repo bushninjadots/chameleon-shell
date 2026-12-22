@@ -38,11 +38,11 @@ ColumnLayout {
 
     RowLayout {
         id: mediaRow
-        spacing: 9
+        spacing: 8
         Layout.fillWidth: true
 
         Rectangle {
-            radius: 8
+            radius: Theme.corner(8)
             color: Theme.base
             border.width: 1
             border.color: root.playing ? Theme.signal : Theme.hairline
@@ -75,7 +75,7 @@ ColumnLayout {
             Layout.fillWidth: true
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: 4
                 Rectangle {
                     visible: root.loaded
                     Layout.preferredWidth: 5

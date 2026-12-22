@@ -22,7 +22,7 @@ ColumnLayout {
     readonly property color metaColor: !AudioService.sink ? Theme.warning : Theme.textSecondary
     readonly property bool isBusy: root.active && (masterSlider.dragging || root.streamDragCount > 0)
     signal changed()
-    spacing: 7
+    spacing: 6
 
     function noteDragging(on) {
         root.streamDragCount = Math.max(0, root.streamDragCount + (on ? 1 : -1))

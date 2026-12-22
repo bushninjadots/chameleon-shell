@@ -105,13 +105,13 @@ Item {
                     Row {                // one combo: separate caps, the same style as the list rows
                         id: combo
                         required property string modelData
-                        spacing: 5
+                        spacing: 4
                         Repeater {
                             model: combo.modelData.split("+").map(k => k.trim()).filter(k => k)
                             Rectangle {
                                 id: cap
                                 required property string modelData
-                                width: Math.max(30, capT.implicitWidth + 14); height: 30; radius: 5
+                                width: Math.max(30, capT.implicitWidth + 14); height: 30; radius: Theme.corner(5)
                                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                                 Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeMd }
                             }
@@ -212,7 +212,7 @@ Item {
                     font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
                 }
                 Rectangle {
-                    width: parent.width; height: outT.implicitHeight + 12; radius: 4
+                    width: parent.width; height: outT.implicitHeight + 12; radius: Theme.corner(4)
                     color: Theme.base; border.width: 1; border.color: Theme.hairline
                     Text {
                         id: outT

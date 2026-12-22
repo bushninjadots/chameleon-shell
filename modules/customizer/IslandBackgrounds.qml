@@ -26,7 +26,7 @@ ColumnLayout {
     readonly property var options: [{ v: "", t: qsTr("Same as bar") }, { v: "solid", t: qsTr("Solid") },
         { v: "glass", t: ShellState.theme.glassOptics === "liquid" ? qsTr("Liquid Glass") : qsTr("Glass") }, { v: "tinted", t: qsTr("Tinted") }, { v: "gradient", t: qsTr("Gradient") }]
     Layout.fillWidth: true
-    spacing: 5
+    spacing: 4
     visible: individual ? supported.includes(key) : true
 
     CustomizerLabel {

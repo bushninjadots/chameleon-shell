@@ -35,6 +35,7 @@ ColumnLayout {
             id: nameRow
             Layout.fillWidth: true; spacing: 3
             Rectangle {
+                radius: Theme.corner(3)
                 Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
                 CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             }
@@ -76,7 +77,7 @@ ColumnLayout {
             implicitHeight: mEditCol.implicitHeight + 12
             color: "transparent"
             ColumnLayout {
-                id: mEditCol; x: 7; y: 6; width: parent.width - 14; spacing: 5
+                id: mEditCol; x: 6; y: 6; width: parent.width - 12; spacing: 4
                 CustomizerLabel { text: row.isSplit ? qsTr("ISLAND BACKGROUND") : qsTr("MODULE FILL"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 CustomizerFlowPicker {
                     label: row.isSplit ? qsTr("Island background") : qsTr("Module fill")
@@ -124,6 +125,7 @@ ColumnLayout {
                         onChose: v => ShellState.setModule(row.mk, "glyph", v)
                     }
                     Rectangle {
+                        radius: Theme.corner(4)
                         visible: row.ov.glyph === "custom"
                         Layout.fillWidth: true; implicitHeight: 24
                         color: Theme.base; border.width: 1

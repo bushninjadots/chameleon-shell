@@ -20,7 +20,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
     implicitWidth: 420
-    implicitHeight: Math.min(540, Math.max(180, Math.ceil(rootCol.implicitHeight + 28)))
+    implicitHeight: Math.min(540, Math.max(180, Math.ceil(rootCol.implicitHeight + 24)))
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-drives"
@@ -43,7 +43,7 @@ PanelWindow {
         property bool primary: false
         property bool disabled: false
         signal triggered()
-        width: btnRow.implicitWidth + 16; height: 26; radius: 6
+        width: btnRow.implicitWidth + 16; height: 26; radius: Theme.corner(6)
         opacity: disabled ? 0.45 : 1
         color: primary
             ? (ma.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22))
@@ -51,7 +51,7 @@ PanelWindow {
         border.width: 1; border.color: primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, ma.containsMouse ? 0.34 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Row {
-            id: btnRow; anchors.centerIn: parent; spacing: 5
+            id: btnRow; anchors.centerIn: parent; spacing: 4
             LineIcon { visible: btn.icon !== ""; name: btn.icon; width: 11; height: 11; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone }
             Text { text: btn.label; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
         }
@@ -72,7 +72,7 @@ PanelWindow {
             anchors.fill: parent
             contrastZone: "tr"
             fillMode: "glass"
-            radius: 10
+            radius: Theme.corner(10)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)
             borderMode: "hairline"
@@ -88,13 +88,13 @@ PanelWindow {
 
             ColumnLayout {
                 id: rootCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                 spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Rectangle {
-                        width: 24; height: 24; radius: 6
+                        width: 24; height: 24; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "usb"; width: 12; height: 12; color: Theme.signal }
@@ -116,11 +116,11 @@ PanelWindow {
 
                 Rectangle {
                     visible: DriveService.errorText !== ""
-                    Layout.fillWidth: true; Layout.preferredHeight: errCol.implicitHeight + 14; radius: 6
+                    Layout.fillWidth: true; Layout.preferredHeight: errCol.implicitHeight + 12; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.12)
                     border.width: 1; border.color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55)
                     ColumnLayout {
-                        id: errCol; anchors { fill: parent; margins: 7 } spacing: 4
+                        id: errCol; anchors { fill: parent; margins: 6 } spacing: 4
                         HazardBar { Layout.fillWidth: true; height: 6; variant: "warning"; opacity: 0.7 }
                         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     }
@@ -143,13 +143,13 @@ PanelWindow {
                         id: rowCard
                         required property var modelData
                         readonly property bool busy: DriveService.busyDev === modelData.devPath
-                        Layout.fillWidth: true; Layout.preferredHeight: rowCol.implicitHeight + 16; radius: 8
+                        Layout.fillWidth: true; Layout.preferredHeight: rowCol.implicitHeight + 16; radius: Theme.corner(8)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
                         border.width: 1; border.color: modelData.mounted ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.35) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         InkPointerReaction { radius: parent.radius }
 
                         ColumnLayout {
-                            id: rowCol; anchors { fill: parent; margins: 9 } spacing: 6
+                            id: rowCol; anchors { fill: parent; margins: 8 } spacing: 6
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle { width: 8; height: 8; radius: 4; color: modelData.mounted ? Theme.nominal : Theme.muted }

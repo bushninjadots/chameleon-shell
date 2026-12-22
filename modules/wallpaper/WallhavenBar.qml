@@ -11,6 +11,7 @@ Column {
     spacing: 4
 
     component Chip: Rectangle {
+        radius: Theme.corner(4)
         id: chip
         property alias text: chipT.text
         property bool on: false
@@ -38,6 +39,7 @@ Column {
         height: 20
 
         Rectangle {
+            radius: Theme.corner(4)
             width: 170; height: 18
             color: Theme.base
             border.width: 1
@@ -110,6 +112,7 @@ Column {
             color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         Rectangle {
+            radius: Theme.corner(4)
             width: 240; height: 18
             color: Theme.base
             border.width: 1

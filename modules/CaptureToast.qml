@@ -58,7 +58,7 @@ Scope {
         id: act
         property string text: ""
         signal hit()
-        width: actT.implicitWidth + 14; height: 22; radius: 5
+        width: actT.implicitWidth + 14; height: 22; radius: Theme.corner(5)
         color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
         border.width: 1; border.color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
@@ -93,7 +93,7 @@ Scope {
             anchors.fill: parent
             contrastZone: win.reactorBottomRight ? "bl" : "br"
             fillMode: "glass"
-            radius: 10
+            radius: Theme.corner(10)
             chamfer: 0
             panelOpacity: inh("opacity", 0.86)
             borderMode: root.kind === "error" ? "accent" : "hairline"
@@ -109,17 +109,17 @@ Scope {
                 width: 2.5; height: Math.max(24, parent.height - 16); radius: 1.5
                 color: card.accentTone
             }
-            InkPointerReaction { anchors.fill: parent; radius: 10; showRail: false }
+            InkPointerReaction { anchors.fill: parent; radius: Theme.corner(10); showRail: false }
             PointerInkLayer { anchors.fill: parent; z: 20; active: win.visible }
 
             Item {
-                anchors { fill: parent; leftMargin: 14; rightMargin: 12; topMargin: 11; bottomMargin: 11 }
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 12; bottomMargin: 12 }
                 HoverHandler { id: hov; blocking: false }
 
                 ColumnLayout {
                     id: col
                     width: parent.width
-                    spacing: 7
+                    spacing: 6
                     HazardBar {
                         visible: root.kind === "error"
                         variant: "warning"
@@ -131,7 +131,7 @@ Scope {
                         spacing: 10
                         Rectangle {
                             visible: root.kind === "shot" && root.filePath.length > 0
-                            implicitWidth: 108; implicitHeight: 68; radius: 6; clip: true
+                            implicitWidth: 108; implicitHeight: 68; radius: Theme.corner(6); clip: true
                             color: Theme.base; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                             Image {
                                 id: thumb
@@ -170,7 +170,7 @@ Scope {
                             Item { Layout.fillHeight: true }
                             Flow {
                                 Layout.fillWidth: true
-                                spacing: 5
+                                spacing: 4
                                 visible: root.kind !== "error"
                                 Act { visible: root.kind === "shot"; text: "PIN"
                                       onHit: { Ui.pinSnip(root.filePath); root.dismiss() } }

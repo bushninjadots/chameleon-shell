@@ -71,7 +71,7 @@ ColumnLayout {
             Rectangle {
                 implicitWidth: badge.implicitWidth + 10
                 implicitHeight: 18
-                radius: 3
+                radius: Theme.corner(3)
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.textSecondary

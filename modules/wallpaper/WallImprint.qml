@@ -29,7 +29,7 @@ Item {
             y: modelData.at[1] - root.oy
             width: modelData.size[0]
             height: modelData.size[1]
-            radius: 24
+            radius: Theme.corner(24)
             color: Theme.text            // only the alpha channel is read
             opacity: 0.9
         }

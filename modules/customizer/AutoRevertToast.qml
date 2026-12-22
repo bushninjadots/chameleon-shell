@@ -27,6 +27,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     Rectangle {
+        radius: Theme.corner(8)
         anchors.fill: parent
         focus: win.visible
         Keys.onEscapePressed: win.revert()

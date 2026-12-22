@@ -97,7 +97,7 @@ PanelWindow {
         Rectangle {
             visible: win.menuItem !== null && win.revealed
             anchors { bottom: dockCard.top; bottomMargin: 6; horizontalCenter: dockCard.horizontalCenter }
-            width: menuRow.implicitWidth + 16; height: 28; radius: 7
+            width: menuRow.implicitWidth + 16; height: 28; radius: Theme.corner(7)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
             border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
             Row {
@@ -105,20 +105,20 @@ PanelWindow {
                 Text { textFormat: Text.PlainText; text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                 MouseArea {
                     width: nl.implicitWidth + 10; height: 20; cursorShape: Qt.PointingHandCursor
-                    Rectangle { anchors.fill: parent; radius: 4; color: Theme.surface }
+                    Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: Theme.surface }
                     Text { id: nl; anchors.centerIn: parent; text: qsTr("NEW"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     onClicked: { if (win.menuItem) AppCatalog.launch(win.menuItem.appId); win.menuIdx = -1 }
                 }
                 MouseArea {
                     width: pl.implicitWidth + 10; height: 20; cursorShape: Qt.PointingHandCursor
-                    Rectangle { anchors.fill: parent; radius: 4; color: Theme.surface }
+                    Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: Theme.surface }
                     Text { id: pl; anchors.centerIn: parent; text: (win.menuItem && win.menuItem.pinned) ? qsTr("UNPIN") : qsTr("PIN"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     onClicked: { if (win.menuItem) win.togglePin(win.menuItem); win.menuIdx = -1 }
                 }
                 MouseArea {
                     visible: Boolean(win.menuItem && win.menuItem.running)
                     width: cl.implicitWidth + 10; height: 20; cursorShape: Qt.PointingHandCursor
-                    Rectangle { anchors.fill: parent; radius: 4; color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.2) }
+                    Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.2) }
                     Text { id: cl; anchors.centerIn: parent; text: qsTr("CLOSE"); color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     onClicked: { if (win.menuItem) win.closeAll(win.menuItem); win.menuIdx = -1 }
                 }
@@ -177,7 +177,7 @@ PanelWindow {
                             width: win.iconSize + 8; height: win.barH - 6
 
                             Rectangle {
-                                anchors.fill: parent; anchors.margins: 2; radius: 8
+                                anchors.fill: parent; anchors.margins: 2; radius: Theme.corner(8)
                                 color: ma.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.86) : "transparent"
                                 border.width: slot.modelData.focused ? 1 : 0
                                 border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.55)

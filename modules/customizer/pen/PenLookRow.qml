@@ -9,6 +9,7 @@ import qs.modules.customizer
 // PenLookRow — one look: its name set in the preset's own display face, a one-line description and the preset's
 // palette read from presets/<id>.json (looks without a palette follow the wallpaper).
 Rectangle {
+    radius: Theme.corner(6)
     id: row
     property string presetId: ""
     property string name: ""

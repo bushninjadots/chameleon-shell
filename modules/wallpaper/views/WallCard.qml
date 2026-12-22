@@ -11,7 +11,7 @@ Item {
     property bool selected: false
     property bool starred: false
     property int shapeKind: 0          // 0=round, 1=chamfer, 2=hex, 3=skew blade
-    property real cornerRadius: 8
+    property real cornerRadius: Theme.corner(8)
     property real skewPx: 0
     property real dimFactor: 0
     property real applyPulse: 0
@@ -111,7 +111,7 @@ Item {
 
     Rectangle {
         visible: root.starred
-        anchors { top: parent.top; right: parent.right; margins: 7 }
+        anchors { top: parent.top; right: parent.right; margins: 6 }
         width: 17; height: 17; radius: 8.5
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
@@ -121,11 +121,11 @@ Item {
     Rectangle {
         visible: (root.showTitle || root.selected || cardMa.containsMouse) && root.titleText.length > 0
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
-        height: 22; radius: 4
+        height: 22; radius: Theme.corner(4)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
         border.width: 1; border.color: root.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
         Text {
-            anchors { fill: parent; leftMargin: 7; rightMargin: 7 }
+            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
             verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
             textFormat: Text.PlainText
             text: root.titleText

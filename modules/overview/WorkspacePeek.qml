@@ -86,7 +86,7 @@ Item {
             id: col
             x: 8; y: 8
             width: inner.width - 16
-            spacing: 7
+            spacing: 6
             WorkspaceMini {
                 width: col.width
                 wsId: peek.wsId

@@ -11,7 +11,7 @@ ColumnLayout {
     property QtObject widgetVisual: null
     property var widgetData: ({})
     property bool isFrameless: false
-    spacing: 5
+    spacing: 4
 
     readonly property string vis: widgetVisual ? widgetVisual.visual : "original"
     readonly property real ts: widgetVisual ? widgetVisual.typeScale : 1
@@ -118,7 +118,7 @@ ColumnLayout {
             InkPointerReaction {
                 visible: !root.isFrameless
                 enabled: !root.isFrameless
-                z: 0; radius: 5; showRail: false
+                z: 0; radius: Theme.corner(5); showRail: false
             }
             RowLayout {
                 anchors { fill: parent; leftMargin: 4; rightMargin: 4 }

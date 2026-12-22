@@ -21,7 +21,7 @@ Rectangle {
     visible: !card.advanced || Ui.settingsAdvanced
     Layout.fillWidth: true
     implicitHeight: cardCol.implicitHeight
-    radius: 8
+    radius: Theme.corner(8)
     color: Theme.surface
     border.width: card.flashAmount > 0.02 ? 1.5 : 1
     border.color: card.flashAmount > 0.02 ? Theme.signal : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.52)
@@ -29,7 +29,7 @@ Rectangle {
     // search-jump flash overlay
     Rectangle {
         anchors.fill: parent
-        radius: 8
+        radius: Theme.corner(8)
         color: Theme.signal
         opacity: card.flashAmount * 0.14
         visible: card.flashAmount > 0.01
@@ -63,7 +63,7 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 7
+                radius: Theme.corner(7)
                 color: hm.pressed ? Theme.base : hm.containsMouse && card.collapsible ? Theme.elevated : "transparent"
                 opacity: hm.containsMouse ? 0.65 : 1
                 border.width: headerBar.activeFocus ? 1 : 0
@@ -102,7 +102,7 @@ Rectangle {
 
                 Rectangle {
                     visible: card.badge.length > 0
-                    radius: 4
+                    radius: Theme.corner(4)
                     color: Theme.base
                     border.width: 1
                     border.color: Theme.hairline
@@ -140,12 +140,12 @@ Rectangle {
             id: cardBody
             visible: card.open
             Layout.fillWidth: true
-            implicitHeight: card.open ? bodyCol.implicitHeight + 22 : 0
+            implicitHeight: card.open ? bodyCol.implicitHeight + 24 : 0
 
             ColumnLayout {
                 id: bodyCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: 11 }
-                spacing: 11
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 12 }
+                spacing: 10
 
                 CustomizerLabel {
                     visible: card.description.length > 0
@@ -157,7 +157,7 @@ Rectangle {
                     text: card.description
                 }
 
-                ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 9 }
+                ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 8 }
             }
         }
     }

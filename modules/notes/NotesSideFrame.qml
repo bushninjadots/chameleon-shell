@@ -182,7 +182,7 @@ FocusScope {
             id: panelBody
             width: sheet.width
             height: sheet.height
-            radius: 10
+            radius: Theme.corner(10)
             clip: true
             color: "transparent"
             border.width: 1
@@ -200,7 +200,7 @@ FocusScope {
                 extMousePos: ptrInk.pointerPos
                 extMouseStrength: ptrInk.pointerStrength
                 anchors.fill: parent
-                cornerRadius: 10
+                cornerRadius: Theme.corner(10)
                 baseAlpha: 0.94
                 silkOpacity: frame.compactH > 0 ? 0.28 : 0.34
                 active: frame.shown
@@ -208,7 +208,7 @@ FocusScope {
 
             RowLayout {
                 id: headerRow
-                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 12; topMargin: 12 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 12 }
                 spacing: 8
                 Item {
                     Layout.preferredWidth: 18; Layout.preferredHeight: 18
@@ -267,7 +267,7 @@ FocusScope {
             }
             Item {   // the scratchpad and to-do list go here
                 id: content
-                anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; margins: 14 }
+                anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; margins: 12 }
             }
         }
     }

@@ -24,7 +24,7 @@ ColumnLayout {
     function playerName(item) { return item?.identity || item?.desktopEntry || qsTr("Media player") }
 
     RowLayout {
-        spacing: 14
+        spacing: 12
         Layout.fillWidth: true
 
         Item {

@@ -49,7 +49,7 @@ Item {
         signal activated()
         implicitWidth: btn.primary ? 34 : 26
         implicitHeight: btn.implicitWidth
-        radius: btn.primary ? 17 : 7
+        radius: btn.primary ? 17 : Theme.corner(7)
         color: btn.primary ? (btnArea.containsMouse ? bar.host.accent2 : Theme.signal)
             : btnArea.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
@@ -103,7 +103,7 @@ Item {
                         implicitHeight: 72
                         scale: 0.9 + 0.1 * metaRow.k
                         opacity: 0.35 + 0.65 * metaRow.k
-                        radius: 8
+                        radius: Theme.corner(8)
                         border.width: 1
                         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                         Rectangle {
@@ -274,7 +274,7 @@ Item {
         anchors.rightMargin: 44
         anchors.topMargin: 12
         anchors.bottomMargin: 12
-        spacing: 18
+        spacing: 16
 
         Repeater {
             model: bar.host.sections

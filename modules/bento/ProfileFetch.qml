@@ -17,7 +17,7 @@ Rectangle {
     readonly property var shown: root.compact ? SysInfoService.rows.filter(r => root.keys.indexOf(r.key) >= 0) : SysInfoService.rows
 
     implicitHeight: body.implicitHeight + 12
-    radius: 3
+    radius: Theme.corner(3)
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62)
     border.width: 1
     border.color: Theme.hairline

@@ -8,6 +8,6 @@ Rectangle {
     color: "transparent"
     border.width: 2
     border.color: Theme.signal
-    radius: 2
+    radius: Theme.corner(2)
     Accessible.ignored: true
 }

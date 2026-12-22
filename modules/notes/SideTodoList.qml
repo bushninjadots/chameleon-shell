@@ -234,7 +234,7 @@ FocusScope {
                     visible: row.when !== ""
                     Layout.preferredWidth: whenLbl.implicitWidth + 10
                     Layout.preferredHeight: 18
-                    radius: 4
+                    radius: Theme.corner(4)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Theme.hairline
                     LauncherLabel {

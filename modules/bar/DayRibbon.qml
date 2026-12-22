@@ -308,7 +308,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
         width: tipTxt.implicitWidth + 10
         height: 15
-        radius: 4
+        radius: Theme.corner(4)
         x: M.clamp(rib.hoverX - width * 0.5, 8, Math.max(8, rib.width - width - 8))
         y: rib.fromTop ? Math.max(2, rib.height - height - 2) : 2
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)

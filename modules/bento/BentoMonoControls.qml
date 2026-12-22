@@ -51,7 +51,7 @@ ColumnLayout {
         ShellState.set("layout", "inkGlyph", glyphModes[(i + 1) % glyphModes.length])
     }
 
-    spacing: 13
+    spacing: 12
 
     function setGlass(on) {
         const scope = ShellState.sourceOf(root.barId, "", "prismRim") === "bar" ? "bars." + root.barId : "global"
@@ -189,7 +189,7 @@ ColumnLayout {
 
     // 2x3 Frameless Ink Switches
     GridLayout {
-        columns: 2; columnSpacing: 14; rowSpacing: 10
+        columns: 2; columnSpacing: 12; rowSpacing: 10
         Layout.fillWidth: true
         Repeater {
             id: swRep
@@ -281,7 +281,7 @@ ColumnLayout {
         Rectangle {
             id: wakeChip
             readonly property bool on: root.wakeMode !== "off"
-            implicitWidth: wakeLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+            implicitWidth: wakeLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
             color: on ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
             border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.hairline)
             BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: "WAKE · " + root.wakeMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
@@ -293,7 +293,7 @@ ColumnLayout {
         }
         Rectangle {
             id: glyphChip
-            implicitWidth: glyphLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+            implicitWidth: glyphLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
             color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16)
             border.width: 1; border.color: glyphAct.activeFocus ? Theme.signal : Theme.prismPrimary
             BentoLabel { id: glyphLbl; anchors.centerIn: parent; text: "GLYPH · " + root.glyphMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: Theme.text }

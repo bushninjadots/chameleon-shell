@@ -64,7 +64,7 @@ PanelWindow {
         panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         shapeOverride: "inherit"
-        radius: 10
+        radius: Theme.corner(10)
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: true
         Keys.onPressed: e => insp.editor.handleKey(e)
