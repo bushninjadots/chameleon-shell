@@ -30,7 +30,7 @@ ColumnLayout {
 
     GridLayout {                             // the buttons drop to their own line when the name would not fit beside them
         Layout.fillWidth: true; columnSpacing: 3; rowSpacing: 3
-        columns: nameRow.implicitWidth + modeRow.implicitWidth + 3 <= width ? 2 : 1
+        columns: nameRow.implicitWidth + modeRow.implicitWidth + columnSpacing <= width ? 2 : 1
         RowLayout {
             id: nameRow
             Layout.fillWidth: true; spacing: 3
@@ -186,14 +186,14 @@ ColumnLayout {
                             }
                         }
                     }
-                    CustomizerLabel { text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     Flow {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
                             model: row.tab.allModKeys
                             CustomizerChoice {
                                 required property string modelData
-                                Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 24
+                                Layout.fillWidth: false; implicitWidth: Math.max(48, captionWidth + 14); implicitHeight: 24
                                 text: row.tab.modLabel(modelData)
                                 active: expCol.expMods.indexOf(modelData) >= 0
                                 onPicked: ShellState.toggleExpanderModule(row.tab.ctx.barId, row.mk, modelData, true)

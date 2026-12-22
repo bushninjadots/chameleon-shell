@@ -175,7 +175,7 @@ ColumnLayout {
                 }
                 CustomizerChoice {
                     text: pinRow.label + "  ×"; hint: "Remove " + pinRow.label
-                    implicitWidth: Math.max(60, text.length * 6 + 14); implicitHeight: 24
+                    implicitWidth: Math.min(opts.width - 44, Math.max(60, captionWidth + 14)); implicitHeight: 24
                     onPicked: opts.writePins(opts.pins.filter(x => x !== pinRow.modelData))
                 }
                 CustomizerChoice {
@@ -234,7 +234,7 @@ ColumnLayout {
                 required property var modelData
                 text: "+ " + modelData.name
                 hint: modelData.comment || modelData.id
-                implicitWidth: Math.max(60, text.length * 6 + 14)
+                implicitWidth: Math.max(60, captionWidth + 14)
                 implicitHeight: 24
                 onPicked: {
                     opts.addPin(modelData.id)
