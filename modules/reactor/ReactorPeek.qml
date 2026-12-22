@@ -59,7 +59,9 @@ Rectangle {
         }
         Text {                                           // what the dial does, for anyone meeting it the first time
             id: hint
-            text: qsTr("Click to open. Scroll to skip 5 seconds.")
+            readonly property bool onHub: Math.hypot(peek.host.mouseX - peek.host.cx, peek.host.mouseY - peek.host.cy) < peek.host.r0 * (peek.host.dialStyle === "vinyl" ? 0.42 : 0.27)
+            text: !hint.onHub || !MprisService.hasPlayer ? qsTr("Click to open. Scroll to skip 5 seconds.")
+                : MprisService.playing ? qsTr("Click to pause. Click further out to open.") : qsTr("Click to play. Click further out to open.")
             color: Theme.textSecondary
             font.family: Theme.font
             font.pixelSize: Theme.sizeLg
