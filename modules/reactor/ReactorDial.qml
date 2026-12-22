@@ -49,6 +49,9 @@ Item {
         antialiasing: true
     }
 
+    // smoked ground: the caption and the ticks stay readable over any wallpaper
+    Ring { r: dial.r0 * 1.22; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72) }
+
     // orbit (static, dashed)
     Shape {
         anchors.fill: parent
@@ -185,7 +188,7 @@ Item {
     // play / pause hub: elapsed time (time left on hover, the target while scrubbing)
     ReactorHub {
         host: dial.host
-        d: dial.r0 * 0.40
+        d: dial.r0 * 0.50
         fill: 0.88
         edge: Qt.rgba(dial.host.ink.r, dial.host.ink.g, dial.host.ink.b, 0.55)
         edgeHot: dial.host.ink2

@@ -124,7 +124,7 @@ Item {
     // play / pause hub: elapsed time (time left on hover, the target while scrubbing)
     ReactorHub {
         host: dial.host
-        d: dial.r0 * 0.44
+        d: dial.r0 * 0.54
         x: dial.s - width / 2
         y: dial.s - height / 2
     }

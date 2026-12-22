@@ -9,6 +9,7 @@ Rectangle {
     readonly property real captionWidth: Math.ceil(caption.implicitWidth)
     property bool active: false
     property string hint: ""
+    property int textSize: Math.max(11, Theme.sizeSm)
     property bool segmented: false
     // interactive:false keeps the chip enabled-looking and hoverable (so its hint tooltip can explain why)
     // while gating the action, focus and pressed feedback. enabled:false still disables the whole item.
@@ -59,7 +60,7 @@ Rectangle {
         elide: Text.ElideRight      // last resort, for callers that set a fixed size
         text: ch.text
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
-        font.pixelSize: Math.max(11, Theme.sizeSm)
+        font.pixelSize: ch.textSize
         font.weight: ch.active ? Font.Bold : Font.Medium
     }
     // Hover stays live for an interactive:false chip, so its hint tooltip can explain why it is unavailable.

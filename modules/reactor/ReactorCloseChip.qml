@@ -1,13 +1,13 @@
 import QtQuick
 import qs.services
 
-// ReactorCloseChip — a 22 px ✕ that closes the reactor's shelf (focusable, named for screen readers).
+// ReactorCloseChip — a 26 px ✕ that closes the reactor's shelf (focusable, named for screen readers).
 Rectangle {
     id: chip
     required property var host
     signal picked()
-    implicitWidth: 22
-    implicitHeight: 22
+    implicitWidth: 26
+    implicitHeight: 26
     radius: Theme.corner(3)
     color: chipArea.containsMouse ? Theme.elevated : "transparent"
     border.width: 1
@@ -23,7 +23,7 @@ Rectangle {
         text: "✕"
         color: chipArea.containsMouse ? Theme.text : Theme.textSecondary
         font.family: Theme.fontMono
-        font.pixelSize: Theme.sizeMd
+        font.pixelSize: ReactorState.textSub
     }
     MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.picked() }
 }

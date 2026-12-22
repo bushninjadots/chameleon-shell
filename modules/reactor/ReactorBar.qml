@@ -48,9 +48,9 @@ Item {
         property bool primary: false
         property bool usable: true                       // false: the player doesn't offer this
         signal activated()
-        implicitWidth: btn.primary ? 34 : 26
+        implicitWidth: btn.primary ? 36 : 30
         implicitHeight: btn.implicitWidth
-        radius: btn.primary ? 17 : Theme.corner(7)
+        radius: btn.primary ? 18 : Theme.corner(7)
         color: btn.primary ? (btnArea.containsMouse ? bar.host.accent2 : Theme.signal)
             : btnArea.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
@@ -60,7 +60,7 @@ Item {
         scale: btnArea.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
         enabled: btn.usable
-        opacity: btn.usable ? 1 : 0.35
+        opacity: btn.usable ? 1 : 0.4
         activeFocusOnTab: btn.usable
         Accessible.role: Accessible.Button
         Accessible.name: btn.label
@@ -70,7 +70,7 @@ Item {
         Keys.onReturnPressed: btn.activated()
         ReactorGlyph {
             anchors.centerIn: parent
-            width: btn.primary ? 15 : 13
+            width: btn.primary ? 17 : 16
             height: width
             name: btn.glyph
             color: btn.primary ? Theme.base : btn.on ? Theme.signal : btnArea.containsMouse ? Theme.text : Theme.textSecondary
@@ -82,7 +82,7 @@ Item {
         textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
-        font.pixelSize: Theme.sizeMd
+        font.pixelSize: ReactorState.textSub
         font.features: Theme.fontFeatures
         elide: Text.ElideRight
     }
@@ -152,9 +152,9 @@ Item {
                                 id: sourceLine
                                 readonly property bool many: MprisService.players.length > 1
                                 Layout.fillWidth: true
-                                color: sourceArea.containsMouse || sourceLine.activeFocus ? bar.host.accent2 : bar.host.accent
+                                color: sourceArea.containsMouse || sourceLine.activeFocus ? Theme.text : sourceLine.many ? bar.host.accent : Theme.textSecondary
                                 text: (sourceLine.many ? "⇄ " : "") + [G.playerName(MprisService.activePlayer?.identity),
-                                       MpdService.isMpd && MpdService.status.length > 0 ? G.pad2(MpdService.status.song + 1) + "/" + G.pad2(MpdService.status.length) : ""]
+                                       MpdService.isMpd && MpdService.status.length > 0 ? (sourceLine.width < 170 ? qsTr("%1 of %2") : qsTr("Song %1 of %2")).arg(MpdService.status.song + 1).arg(MpdService.status.length) : ""]
                                       .filter(s => s).join(" · ")
                                 activeFocusOnTab: sourceLine.many
                                 Accessible.role: sourceLine.many ? Accessible.Button : Accessible.StaticText
@@ -167,12 +167,12 @@ Item {
                             }
                             Btn {
                                 visible: MpdService.isMpd
-                                implicitWidth: 22
-                                implicitHeight: 18
-                                glyph: "heart"
+                                implicitWidth: 26
+                                implicitHeight: 20
+                                glyph: MpdService.liked ? "heart" : "heartOff"
                                 label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites")
                                 on: MpdService.liked
-                                radius: 9
+                                radius: 10
                                 onActivated: MpdService.toggleLike()
                             }
                         }
@@ -184,18 +184,23 @@ Item {
                             Layout.fillWidth: true
                             opacity: metaRow.k
                             transform: Translate { y: (1 - metaRow.k) * 10 }
+                            // a title too long for one line takes two smaller ones, in the album's place (a lyric keeps its line)
+                            readonly property bool two: titleFull.advanceWidth > titleLine.width && !LyricsService.current
+                            TextMetrics { id: titleFull; text: MprisService.title; font.family: Theme.fontDisplay; font.pixelSize: ReactorState.textTitle; font.weight: Font.DemiBold }
                             text: MprisService.title
                             color: Theme.text
                             font.family: Theme.fontDisplay
-                            font.pixelSize: Theme.sizeXl
+                            font.pixelSize: titleLine.two ? ReactorState.textMain + 1 : ReactorState.textTitle
                             font.weight: Font.DemiBold
+                            wrapMode: titleLine.two ? Text.Wrap : Text.NoWrap
+                            maximumLineCount: titleLine.two ? 2 : 1
                             elide: Text.ElideRight
                         }
                         Mono {                                   // the artist opens the artist page
                             id: artistLine
                             Layout.fillWidth: true
-                            text: MprisService.artist ? MprisService.artist + (artistArea.containsMouse || artistLine.activeFocus ? "  ▸ " + qsTr("ABOUT") : "")
-                                : (MprisService.hasPlayer ? "" : qsTr("Start a player to light the reactor"))
+                            text: MprisService.artist ? MprisService.artist + (artistArea.containsMouse || artistLine.activeFocus ? "  ▸ " + qsTr("About") : "")
+                                : (MprisService.hasPlayer ? "" : qsTr("Play a song and it shows up here"))
                             color: artistArea.containsMouse || artistLine.activeFocus ? bar.host.accent : Theme.textSecondary
                             font.underline: artistArea.containsMouse
                             activeFocusOnTab: !!MprisService.artist
@@ -207,10 +212,11 @@ Item {
                         Text {
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
+                            visible: !titleLine.two
                             text: LyricsService.current || MprisService.album
                             color: LyricsService.current ? bar.host.accent2 : Theme.textSecondary
                             font.family: Theme.font
-                            font.pixelSize: Theme.sizeMd
+                            font.pixelSize: ReactorState.textSub
                             elide: Text.ElideRight
                         }
                     }
@@ -232,7 +238,7 @@ Item {
                         Btn { glyph: "next"; label: qsTr("Next"); usable: MprisService.canNext; onActivated: MprisService.next() }
                         Item { Layout.fillWidth: true }
                         Btn {
-                            readonly property string mode: MprisService.loopStatus === MprisLoopState.Track ? qsTr("ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("ALL") : qsTr("OFF")
+                            readonly property string mode: MprisService.loopStatus === MprisLoopState.Track ? qsTr("this song") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("all songs") : qsTr("off")
                             glyph: "loop"
                             usable: MprisService.canLoop
                             label: qsTr("Repeat: %1").arg(mode)
@@ -247,10 +253,10 @@ Item {
                         Mono {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
-                            text: MprisService.loopStatus === MprisLoopState.Track ? qsTr("LOOP ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("LOOP ALL")
-                                : MprisService.shuffle ? qsTr("SHUFFLE") : ""
+                            text: [MprisService.shuffle ? qsTr("Shuffle") : "", MprisService.loopStatus === MprisLoopState.Track ? qsTr("Repeat one")
+                                : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("Repeat all") : ""].filter(s => s).join(" · ")
                         }
-                        Mono { text: MprisService.live ? qsTr("LIVE") : "-" + G.fmt(Math.max(0, bar.host.len - bar.host.shownPos)) }
+                        Mono { text: MprisService.live ? qsTr("Live") : qsTr("%1 left").arg(G.fmt(Math.max(0, bar.host.len - bar.host.shownPos))) }
                     }
                 }
             }
@@ -272,12 +278,12 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.bottom
                     anchors.topMargin: -2
-                    color: bar.host.accent
-                    text: (flash.running || visArea.containsMouse || vis.activeFocus ? "◂ " : "") + String(bar.host.visStyle).toUpperCase() + (flash.running || visArea.containsMouse || vis.activeFocus ? " ▸" : "")
-                    opacity: flash.running || visArea.containsMouse || vis.activeFocus ? 1 : 0.6
+                    text: qsTr("Style: %1").arg(G.capital(bar.host.visStyle))
+                    opacity: flash.running || visArea.containsMouse || vis.activeFocus ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
                 }
                 MouseArea { id: visArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vis.cycle() }
+                ChameleonTooltip { visible: visArea.containsMouse; delay: 600; text: qsTr("Click to change the visualiser style") }
             }
     }
     Component {

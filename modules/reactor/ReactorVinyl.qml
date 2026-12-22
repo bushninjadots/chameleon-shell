@@ -204,10 +204,10 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: label.width * 0.8
                     horizontalAlignment: Text.AlignHCenter
-                    text: !MprisService.hasPlayer ? "--:--" : G.fmt(vinyl.host.shownPos) + (vinyl.host.len > 0 ? " / " + G.fmt(vinyl.host.len) : "")
+                    text: !MprisService.hasPlayer ? "--:--" : G.fmt(vinyl.host.shownPos)
                     color: vinyl.host.scrubbing ? vinyl.host.progInk : Theme.text
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: ReactorState.textSub
                     font.features: Theme.fontFeatures
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Theme.sizeXs

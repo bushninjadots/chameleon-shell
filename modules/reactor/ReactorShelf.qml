@@ -25,15 +25,16 @@ Item {
     readonly property bool artist: shelf.kind === "artist"
     readonly property bool custom: shelf.kind === "customize"
     readonly property bool page: shelf.artist || shelf.custom             // no filter, no list
-    readonly property string titleText: ({ next: qsTr("UP NEXT"), playlists: qsTr("PLAYLISTS"), songs: qsTr("SONGS A–Z"), favs: qsTr("FAVOURITES"), search: qsTr("SEARCH LIBRARY"), artist: qsTr("ARTIST"), customize: qsTr("CUSTOMIZE") })[shelf.kind] || ""
-    // the height the island wants: a short list is short (capped at about nine rows). While a page reloads it keeps the
+    readonly property string titleText: ({ next: qsTr("Up next"), playlists: qsTr("Playlists"), songs: qsTr("All songs"), favs: qsTr("Favourites"), search: qsTr("Search your music"), artist: qsTr("About the artist"), customize: qsTr("Music bar settings") })[shelf.kind] || ""
+    // the height the island wants: a short list is short (capped at seven whole rows). While a page reloads it keeps the
     // height it had, so a search doesn't jump to full height and back (R-1); a first load opens full (search: short).
-    readonly property real fitH: Math.min(G.SHELF_MAX, Math.max(150, 92 + Math.max(1, Math.min(9, shelf.rows.length)) * 44))
+    readonly property real fitH: Math.min(G.SHELF_MAX, Math.max(150, G.SHELF_HEAD + (shelf.hinted ? G.SHELF_HINT : 0) + Math.max(1, Math.min(7, shelf.rows.length)) * G.SHELF_ROW))
+    readonly property bool hinted: shelf.rows.length > 0 && shelf.kind !== "playlists" && shelf.kind !== "next"
     readonly property bool reloading: shelf.paged && shelf.loading && !shelf.rows.length
     property real heldH: 0
     onFitHChanged: if (!shelf.reloading) shelf.heldH = shelf.fitH
     onKindChanged: shelf.heldH = 0
-    readonly property real wantH: shelf.custom ? customPage.implicitHeight + 74 : !shelf.reloading ? shelf.fitH : shelf.heldH > 0 ? shelf.heldH : shelf.kind === "search" ? 150 : G.SHELF_MAX
+    readonly property real wantH: shelf.custom ? customPage.implicitHeight + 78 : !shelf.reloading ? shelf.fitH : shelf.heldH > 0 ? shelf.heldH : shelf.kind === "search" ? 150 : G.SHELF_MAX
     property real swap: 1                                // 0 → 1 when the list changes under an open island
     NumberAnimation { id: swapIn; target: shelf; property: "swap"; from: 0; to: 1; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
     visible: shelf.s > 0.004
@@ -70,11 +71,11 @@ Item {
         }
     }
     function card(t, i) {
-        if (shelf.kind === "playlists") return { num: "", art: MpdService.artUrl(t.first), title: t.name, sub: t.count + qsTr(" TRACKS") + (t.missing ? qsTr(" · %1 MISSING").arg(t.missing) : ""), now: false }
-        if (shelf.kind === "next") return { num: G.pad2(i + 1), art: MpdService.artUrl(t.file), title: t.title, sub: [t.artist, G.fmt(t.time)].filter(x => x).join(" · "), now: false }
+        if (shelf.kind === "playlists") return { num: "", art: MpdService.artUrl(t.first), title: t.name, sub: G.count(t.count, qsTr("song"), qsTr("songs")) + (t.missing ? qsTr(" · %1 missing").arg(t.missing) : ""), now: false }
+        if (shelf.kind === "next") return { num: String(i + 1), art: MpdService.artUrl(t.file), title: t.title, sub: [t.artist, G.fmt(t.time)].filter(x => x).join(" · "), now: false }
         const now = t.file === MpdService.currentFile
         return { num: "", art: MpdService.artUrl(t.file),
-                 title: t.title, sub: now ? qsTr("▶ PLAYING") : [t.artist, G.fmt(t.duration)].filter(x => x).join(" · "), now: now }
+                 title: t.title, sub: now ? qsTr("Playing now") : [t.artist, G.fmt(t.duration)].filter(x => x).join(" · "), now: now }
     }
     function pick(t) {
         if (shelf.kind === "playlists") MpdService.loadPlay(t.name)
@@ -134,12 +135,12 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Text { textFormat: Text.PlainText; text: shelf.titleText; color: shelf.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.bold: true; font.letterSpacing: 0.6 }
+                Text { textFormat: Text.PlainText; text: shelf.titleText; color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: ReactorState.textMain + 1; font.weight: Font.DemiBold }
                 Item { Layout.fillWidth: true; visible: shelf.page }
                 Rectangle {
                     visible: !shelf.page
                     Layout.fillWidth: true
-                    implicitHeight: 24
+                    implicitHeight: 28
                     radius: Theme.corner(7)
                     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1
@@ -152,11 +153,11 @@ Item {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: Theme.sizeMd
+                        font.pixelSize: ReactorState.textSub
                         clip: true
                         activeFocusOnTab: true
                         Accessible.role: Accessible.EditableText
-                        Accessible.name: qsTr("Filter")
+                        Accessible.name: shelf.paged ? qsTr("Search by title, artist or album") : qsTr("Find in this list")
                         onTextChanged: debounce.restart()
                         Keys.onEscapePressed: shelf.host.closeShelf()
                         Keys.onDownPressed: list.forceActiveFocus()
@@ -166,18 +167,19 @@ Item {
                         anchors.fill: field
                         verticalAlignment: Text.AlignVCenter
                         visible: !field.text
-                        text: shelf.paged ? qsTr("Title, artist or album…") : qsTr("Filter…")
+                        text: shelf.paged ? qsTr("Title, artist or album…") : qsTr("Find in this list…")
+                        elide: Text.ElideRight
                         color: Theme.textSecondary
                         font.family: Theme.font
-                        font.pixelSize: Theme.sizeMd
+                        font.pixelSize: ReactorState.textSub
                     }
                 }
                 Text {
                     visible: !shelf.page
-                    text: shelf.loading && !shelf.rows.length ? qsTr("…") : String(shelf.total)
+                    text: shelf.loading && !shelf.rows.length ? qsTr("…") : shelf.kind === "playlists" ? G.count(shelf.total, qsTr("playlist"), qsTr("playlists")) : G.count(shelf.total, qsTr("song"), qsTr("songs"))
                     color: Theme.textSecondary
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.sizeMd
+                    font.pixelSize: ReactorState.textSub
                 }
                 ReactorCloseChip { host: shelf.host; onPicked: shelf.host.closeShelf() }
             }
@@ -211,16 +213,6 @@ Item {
                 clip: true
                 spacing: 4
                 model: shelf.rows
-                footer: Text {                           // keyboard hint
-                    visible: list.count > 0 && shelf.kind !== "playlists" && shelf.kind !== "next"
-                    width: ListView.view.width
-                    height: visible ? 22 : 0
-                    verticalAlignment: Text.AlignBottom
-                    text: qsTr("↵ play now · N play next")
-                    color: Theme.textSecondary
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.sizeXs
-                }
                 boundsBehavior: Flickable.StopAtBounds
                 keyNavigationEnabled: true
                 activeFocusOnTab: true
@@ -250,18 +242,19 @@ Item {
                     art: row.c.art
                     title: row.c.title || ""
                     sub: row.c.sub
-                    current: row.c.now || (row.ListView.isCurrentItem && list.activeFocus)
+                    current: row.c.now
+                    selected: row.ListView.isCurrentItem && list.activeFocus
                     onPicked: shelf.pick(row.modelData)
                 }
                 Text {
                     anchors.centerIn: parent
                     visible: list.count === 0
                     textFormat: Text.PlainText
-                    text: !MpdService.isMpd ? qsTr("Your library needs MPD") : shelf.loading ? qsTr("Loading…") : shelf.query ? qsTr("Nothing matches “%1”").arg(shelf.query)
-                        : shelf.kind === "next" ? qsTr("Nothing queued after this track") : shelf.kind === "playlists" ? qsTr("No saved playlists yet") : shelf.kind === "favs" ? qsTr("No liked songs yet: tap the heart") : qsTr("Nothing here yet")
+                    text: !MpdService.isMpd ? qsTr("Your music shows here when MPD is playing") : shelf.loading ? qsTr("Loading…") : shelf.query ? qsTr("Nothing matches “%1”").arg(shelf.query)
+                        : shelf.kind === "next" ? qsTr("Nothing queued after this track") : shelf.kind === "playlists" ? qsTr("No saved playlists yet") : shelf.kind === "favs" ? qsTr("No favourites yet: click the heart by a song") : qsTr("Nothing here yet")
                     color: Theme.textSecondary
                     font.family: Theme.font
-                    font.pixelSize: Theme.sizeMd
+                    font.pixelSize: ReactorState.textSub
                 }
                 Rectangle {                              // scroll position
                     visible: list.contentHeight > list.height
@@ -269,8 +262,17 @@ Item {
                     y: list.visibleArea.yPosition * list.height
                     width: 2
                     height: Math.max(16, list.visibleArea.heightRatio * list.height)
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
                 }
+            }
+            Text {                                       // keyboard hint
+                visible: shelf.hinted
+                Layout.preferredHeight: G.SHELF_HINT - 8
+                verticalAlignment: Text.AlignVCenter
+                text: qsTr("Enter plays the selected song. N plays it next.")
+                color: Theme.textSecondary
+                font.family: Theme.font
+                font.pixelSize: Theme.sizeLg
             }
         }
     }
