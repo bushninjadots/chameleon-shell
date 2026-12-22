@@ -11,6 +11,7 @@ import "./bar/NotchFit.js" as NotchFit
 import "./bar/SideFit.js" as SideFit
 import "./bar/BarKeys.js" as BarKeys
 import "./bar/ModuleCatalog.js" as Catalog
+import "./bar/SingleBarBand.js" as SingleBarBand
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 import qs.modules.island
 
@@ -446,9 +447,7 @@ PanelWindow {
         }
         return false
     }
-    property string dragKey: ""
-    property real dragX: 0
-    property real dragY: 0
+    property string dragKey: ""; property real dragX: 0; property real dragY: 0
 
     function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
@@ -478,10 +477,8 @@ PanelWindow {
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
     readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim)
-    readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null
-    readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
-    readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0
-    readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
+    readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null; readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
+    readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0; readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
     readonly property var sideFit: Ui.editMode ? ({ left: -1, right: -1 }) : single
         ? SideFit.budgets(singleBox.width - pad * 2 - (win.isCutout ? prismPill.seatW(win.centerPill) + 24 + pad * 2 : (secC.width > 0 ? secC.width + pad * 2 : pad)), secL.fullW, secR.fullW, notchDepth > 0)
@@ -491,6 +488,7 @@ PanelWindow {
     readonly property bool prismCenter: prismPill.center   // chameleon-66b prism hook: rules live in bar/PrismPillHost.qml
     readonly property bool prismPillOn: prismPill.on
     readonly property Item centerPill: prismPill.item ? prismPill.item : (dynPill.visible ? dynPill : null)
+    function singleBarBand() { return SingleBarBand.of(win, singleBox, [secL, win.isCutout ? null : secC, secR, win.centerPill]) }
     DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar && !win.prismPillOn; visible: win.pillMode && !win.isRuler && !win.prismPillOn; z: 5 }
     PrismPillHost { id: prismPill; barWin: win }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
@@ -562,6 +560,8 @@ PanelWindow {
             radius: Number(singleBox.inh("chamferSize", 0)) > 0 ? 0 : Math.min(Math.round(Number(singleBox.inh("cornerRadius", 8)) * 0.6), 6)
             color: Theme.surface; border.width: 1; border.color: Theme.hairline
         }
+        PrismPlate { parent: singleBody; barWin: win; target: secL; section: "left"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
+        PrismPlate { parent: singleBody; barWin: win; target: secR; section: "right"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
         BarSection {
             barWin: win; parent: singleBody
             id: secL; name: "left"; inSingleBar: true; budget: win.sideFit.left; x: win.pad; height: win.barH

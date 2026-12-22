@@ -344,5 +344,5 @@ PanelWindow {
             onCanceled: root.cancelGrab()
         }
     }
-    PetMenu { id: petMenu; pet: root }
+    PetMenu { id: petMenu; pet: root; perch: perch }
 }

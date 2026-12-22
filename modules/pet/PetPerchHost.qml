@@ -21,7 +21,7 @@ Item {
         return { x: (it.barWin.screenOriginX || 0) + p.x, y: (it.barWin.screenOriginY || 0) + p.y, w: it.width, h: it.height }
     }
     // DeskPet.startHop: true when he went up instead of hopping
-    // the widest free span of the top bar on his screen (between islands and corner pods), at least 110 px; or null
+    // the widest free span of the top bar on his screen (between islands and corner pods, or inside a single bar), at least 110 px; or null
     function barGap() {
         const scr = host.pet.screen
         if (!scr) return null
@@ -36,10 +36,25 @@ Item {
             spans.push([x, x + s.width])
             if (!band) band = { y: (w.screenOriginY || 0) + p.y + (w.rawInset || 0) + (w.floatRimY || 0), h: w.barH || 32 }
         }
-        if (!band) return null
-        const cs = Ui.cornerSizes || {}
-        const l = (cs[scr.name + ":tl"] || { w: 0 }).w, r = (cs[scr.name + ":tr"] || { w: 0 }).w
-        spans.push([-1, l + 8]); spans.push([scr.width - r - 8, scr.width + 1])
+        if (!band) {
+            // Single-bar modes (cutout, full, pill) hide SectionStrips; ask the top bar window for its inner sections
+            let single = null
+            for (let i = 0; i < isl.length; i++) {
+                const w = isl[i] ? isl[i].barWin : null
+                if (w && w.screen === scr && typeof w.singleBarBand === "function") {
+                    single = w.singleBarBand()
+                    if (single) break
+                }
+            }
+            if (!single) return null
+            band = { y: single.y, h: single.h }
+            for (let i = 0; i < single.spans.length; i++) spans.push(single.spans[i])
+            spans.push([-1, single.x0]); spans.push([single.x1, scr.width + 1])
+        } else {
+            const cs = Ui.cornerSizes || {}
+            const l = (cs[scr.name + ":tl"] || { w: 0 }).w, r = (cs[scr.name + ":tr"] || { w: 0 }).w
+            spans.push([-1, l + 8]); spans.push([scr.width - r - 8, scr.width + 1])
+        }
         spans.sort((a, b) => a[0] - b[0])
         let best = null, end = spans[0][1]
         for (let i = 1; i < spans.length; i++) {
