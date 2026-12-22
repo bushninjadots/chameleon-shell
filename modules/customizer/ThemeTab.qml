@@ -114,6 +114,38 @@ ColumnLayout {
         }
     }
 
+    CustomizerCard {
+        title: qsTr("Typography")
+        description: qsTr("Choose the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
+        CustomizerPicker {
+            label: qsTr("Shell font")
+            options: [
+                { v: "DotMatrix Mono", t: qsTr("DOTMATRIX MONO") },
+                { v: "DotMatrix Code", t: qsTr("DOTMATRIX CODE") },
+                { v: "JetBrains Mono", t: qsTr("JETBRAINS MONO") }
+            ]
+            current: (ShellState.theme.fonts || {}).ui || "JetBrains Mono"
+            onChose: v => {
+                ShellState.set("theme", "fonts", { ui: v, display: v, mono: v })
+            }
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            text: qsTr("DotMatrix Mono and Code share the same letter shapes. Code enables programming ligatures; the dotted strokes can be harder to read at small sizes.")
+        }
+        Text {
+            Layout.fillWidth: true
+            text: "a -> b   x => y   a != b   a === b   x <= y   ::   |>"
+            color: Theme.text
+            font.family: Theme.font
+            font.features: Theme.fontFeatures
+            font.pixelSize: Theme.sizeSm
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+    }
+
     ColorStyleCard { visible: Theme.fromMatugen && Theme.okPalette && !tab.locked }
 
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
