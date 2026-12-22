@@ -108,7 +108,7 @@ FocusScope {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
-                radius: 8
+                radius: Theme.corner(8)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.48)
                 border.width: 1
                 border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -120,7 +120,7 @@ FocusScope {
                         readonly property bool asTodo: win.todo || win.parsed.kind === "todo"
                         Layout.preferredWidth: modeTxt.implicitWidth + 12
                         Layout.preferredHeight: 20
-                        radius: 5
+                        radius: Theme.corner(5)
                         color: asTodo ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                         border.width: 1; border.color: asTodo ? Theme.prismPrimary : Theme.hairline
                         Text { id: modeTxt; anchors.centerIn: parent; text: parent.asTodo ? qsTr("[ ] TO-DO") : qsTr("NOTE"); color: parent.asTodo ? Theme.text : Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold }

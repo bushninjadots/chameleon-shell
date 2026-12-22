@@ -27,9 +27,20 @@ Rectangle {
     opacity: enabled && interactive ? 1 : 0.5
     ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
 
+    // In a layout a chip asks for its whole caption and is never narrower than its longest word; past that the caption
+    // wraps and the chip grows taller, so larger text or a narrow panel never cuts it off.
+    readonly property real captionPad: 8
     Layout.fillWidth: true
+    Layout.preferredWidth: Math.max(ch.implicitWidth, ch.captionWidth + ch.captionPad)
+    Layout.minimumWidth: Math.ceil(longestWord.advanceWidth) + ch.captionPad
+    Layout.minimumHeight: Math.ceil(caption.implicitHeight) + 4
+    TextMetrics {
+        id: longestWord
+        font: caption.font
+        text: ch.text.split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
+    }
     implicitHeight: ch.segmented ? 26 : 30
-    radius: ch.segmented ? 4 : 5
+    radius: Theme.corner(ch.segmented ? 4 : 5)
     color: active ? Theme.signal
          : (m.pressed && ch.enabled && ch.interactive ? Theme.surface
          : m.containsMouse ? Theme.elevated
@@ -40,11 +51,12 @@ Rectangle {
     CustomizerLabel {
         id: caption
         anchors.fill: parent
-        anchors.leftMargin: 4
-        anchors.rightMargin: 4
+        anchors.leftMargin: ch.captionPad / 2
+        anchors.rightMargin: ch.captionPad / 2
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
+        elide: Text.ElideRight      // last resort, for callers that set a fixed size
         text: ch.text
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: Math.max(11, Theme.sizeSm)

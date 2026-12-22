@@ -23,7 +23,7 @@ ColumnLayout {
         else if (presets.count > 0 && presets.itemAt(0)) presets.itemAt(0).takeFocus()
         refocusId = ""; refocusIndex = -1
     }
-    spacing: 7
+    spacing: 6
 
     RowLayout {
         spacing: 4

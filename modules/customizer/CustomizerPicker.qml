@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import "../../services/settings/Touched.js" as Touched
 import "SettingsIndex.js" as SettingsIndex
+import "ChipFit.js" as ChipFit
 
 // a caption (showLabel) above the options, then the options and their reset button in one row
 ColumnLayout {
@@ -69,24 +70,33 @@ ColumnLayout {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 28
+            implicitHeight: Math.max(28, seg.implicitHeight + 4)   // more than one row when the options do not fit in one
             enabled: !pk.unavailableReason.length
             opacity: enabled ? 1 : 0.55
-            radius: 6
+            radius: Theme.corner(6)
             color: Theme.base
             border.width: 0
 
-            RowLayout {
+            GridLayout {
+                id: seg
                 anchors.fill: parent
                 anchors.margins: 2
-                spacing: 2
+                rowSpacing: 2; columnSpacing: 2
+                columns: fit.columns
+                readonly property var fit: {
+                    const need = []
+                    for (let i = 0; i < segRep.count; i++) { const c = segRep.itemAt(i); if (c) need.push(c.captionWidth + c.captionPad) }
+                    return ChipFit.fit(need, seg.width, 2)
+                }
 
                 Repeater {
+                    id: segRep
                     model: pk.options
                     CustomizerChoice {
                         required property var modelData
                         segmented: true
                         Layout.fillHeight: true
+                        Layout.preferredWidth: seg.fit.cell || captionWidth + captionPad
                         text: modelData.t
                         hint: modelData.hint || ""
                         active: pk.current === modelData.v

@@ -124,7 +124,7 @@ Scope {
                 Rectangle { x: parent.width - 1; y: parent.height - 9; width: 2; height: 10; color: Theme.prismPrimary }
                 Rectangle {
                     anchors { right: parent.right; bottom: parent.bottom; margins: 6 }
-                    width: dimTxt.implicitWidth + 10; height: dimTxt.implicitHeight + 4; radius: 5
+                    width: dimTxt.implicitWidth + 10; height: dimTxt.implicitHeight + 4; radius: Theme.corner(5)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text {
@@ -138,8 +138,8 @@ Scope {
             // Smoked-glass hint pill while aiming
             Rectangle {
                 visible: !win.chosen
-                anchors { left: parent.left; top: parent.top; margins: 14 }
-                width: hintTxt.implicitWidth + 18; height: 26; radius: 8
+                anchors { left: parent.left; top: parent.top; margins: 12 }
+                width: hintTxt.implicitWidth + 18; height: 26; radius: Theme.corner(8)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.88, Theme.glassFloor))
                 border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                 Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.glassSheenTop }
@@ -158,7 +158,7 @@ Scope {
                 x: Math.max(8, Math.min(win.selX + win.selW - width, win.width - width - 8))
                 y: (win.selY + win.selH + 8 + height <= win.height) ? win.selY + win.selH + 8 : Math.max(8, win.selY - height - 8)
                 width: acts.implicitWidth + 14
-                height: 30; radius: 8
+                height: 30; radius: Theme.corner(8)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.92, Theme.glassFloor))
                 border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
                 z: 20
@@ -168,7 +168,7 @@ Scope {
                 Row {
                     id: acts
                     anchors.centerIn: parent
-                    spacing: 5
+                    spacing: 4
 
                     component Act: Rectangle {
                         id: act
@@ -176,7 +176,7 @@ Scope {
                         property string key: ""
                         property bool primary: false
                         signal hit()
-                        width: label.implicitWidth + 14; height: 22; radius: 5
+                        width: label.implicitWidth + 14; height: 22; radius: Theme.corner(5)
                         color: hitArea.containsMouse || primary ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                         border.width: 1
                         border.color: hitArea.containsMouse || primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)

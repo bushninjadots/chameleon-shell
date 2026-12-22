@@ -49,18 +49,20 @@ Item {
             }
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: WeatherService.placeName ? WeatherService.placeName.toUpperCase() : "WEATHER"
                 color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
                 Layout.maximumWidth: root.width * 0.53
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: (root.fault ? "[!] " : "") + (WeatherService.ok ? WeatherService.condition.toUpperCase() : (WeatherService.loading ? "SYNC..." : "OFFLINE"))
                 color: root.fault ? root.widgetInk.warning : root.accentSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Rectangle {
-                width: 18; height: 18; radius: 4
+                width: 18; height: 18; radius: Theme.corner(4)
                 color: root.isFrameless ? "transparent" : refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent; text: WeatherService.loading ? "…" : "↻"
@@ -102,6 +104,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 2
                 Text {
+                    Layout.fillWidth: true
                     visible: WeatherService.ok
                     text: "FEELS " + WeatherService.temp(WeatherService.current.feels)
                         + " · H " + WeatherService.temp(WeatherService.today.max)
@@ -110,6 +113,7 @@ Item {
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                 }
                 Text {
+                    Layout.fillWidth: true
                     visible: WeatherService.ok && root.style === "forecast"
                     text: "WIND " + Math.round(Number(WeatherService.current.wind || 0)) + WeatherService.windUnit
                         + " · HUM " + Math.round(Number(WeatherService.current.humidity || 0)) + "%"
@@ -117,7 +121,9 @@ Item {
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                 }
                 Text {
+                    Layout.fillWidth: true
                     visible: !WeatherService.ok && !!WeatherService.error
+                    textFormat: Text.PlainText
                     text: WeatherService.error
                     color: root.widgetInk.warning; elide: Text.ElideRight
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs

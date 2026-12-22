@@ -13,7 +13,7 @@ RowLayout {
     id: ar
     required property var host
     property bool active: false
-    readonly property string name: (MprisService.artist || "").split(/\s*[,;&]\s*|\s+feat\.?\s+/i)[0]
+    readonly property string name: MprisService.primaryArtist
     readonly property var info: ArtistService.get(ar.name)
     readonly property bool found: !!ar.info && !ar.info.none
     readonly property bool offline: ArtistService.failed === ar.name
@@ -42,6 +42,7 @@ RowLayout {
     onNameChanged: ar.load()
 
     component Small: Text {
+        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeMd
@@ -51,7 +52,7 @@ RowLayout {
     Rectangle {
         implicitWidth: 44
         implicitHeight: 44
-        radius: 2
+        radius: Theme.corner(2)
         color: Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.2)
         Image {
             anchors.fill: parent
@@ -92,7 +93,7 @@ RowLayout {
             readonly property bool now: G.albumKey(cov.modelData.album) === G.albumKey(MprisService.album)
             implicitWidth: 40
             implicitHeight: 40
-            radius: 2
+            radius: Theme.corner(2)
             color: Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.2)
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -105,7 +106,7 @@ RowLayout {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
-            Rectangle { anchors.fill: parent; color: "transparent"; radius: 2; border.width: 2; border.color: Theme.signal; visible: cov.now || cov.activeFocus }
+            Rectangle { anchors.fill: parent; color: "transparent"; radius: Theme.corner(2); border.width: 2; border.color: Theme.signal; visible: cov.now || cov.activeFocus }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: MpdService.replaceWith(cov.modelData.files, 0) }
         }
     }
@@ -150,7 +151,7 @@ RowLayout {
     Rectangle {                                          // the artist page in the shelf
         implicitWidth: readCol.implicitWidth + 16
         implicitHeight: 40
-        radius: 3
+        radius: Theme.corner(3)
         color: readArea.containsMouse ? Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.14) : "transparent"
         border.width: 1
         border.color: activeFocus ? Theme.signal : readArea.containsMouse ? ar.host.accent : Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.45)

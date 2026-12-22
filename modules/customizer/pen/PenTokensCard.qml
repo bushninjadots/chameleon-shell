@@ -60,6 +60,7 @@ CustomizerCard {
         onChose: v => card.domain = v
     }
     Rectangle {
+        radius: Theme.corner(6)
         Layout.fillWidth: true
         implicitHeight: 240
         color: Theme.surface

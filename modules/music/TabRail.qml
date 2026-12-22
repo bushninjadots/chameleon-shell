@@ -35,7 +35,7 @@ Item {
                 Accessible.onPressAction: rail.host.setTab(index)
                 Keys.onLeftPressed: e => { rail.host.setTab((index + rail.tabs.length - 1) % rail.tabs.length); rep.itemAt(rail.host.tab).forceActiveFocus(); e.accepted = true }
                 Keys.onRightPressed: e => { rail.host.setTab((index + 1) % rail.tabs.length); rep.itemAt(rail.host.tab).forceActiveFocus(); e.accepted = true }
-                FocusRing { shown: tabTxt.activeFocus; controlRadius: 3 }
+                FocusRing { shown: tabTxt.activeFocus; controlRadius: Theme.corner(3) }
                 MouseArea { id: tabMa; anchors { fill: parent; margins: -8 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rail.host.setTab(tabTxt.index) }
             }
         }

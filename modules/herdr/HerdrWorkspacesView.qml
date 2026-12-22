@@ -96,7 +96,7 @@ Item {
         property string text: ""
         Layout.fillWidth: true
         Layout.preferredHeight: 20
-        spacing: 7
+        spacing: 6
         HazardBar { variant: "warning"; Layout.preferredWidth: 22; Layout.preferredHeight: 6; stripeWidth: 3; stripeGap: 3 }
         HerdrLabel { Layout.fillWidth: true; text: "[!] " + notice.text; size: "xs"; color: Theme.warning }
     }
@@ -119,7 +119,7 @@ Item {
                     delegate: Row {
                         id: cnt
                         required property var modelData
-                        spacing: 5
+                        spacing: 4
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: cnt.modelData.c }
                         HerdrLabel { text: cnt.modelData.n; size: "sm" }
                         HerdrLabel { text: cnt.modelData.t; size: "xs"; strong: false; color: Theme.textSecondary }
@@ -132,7 +132,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: 2
                 Layout.bottomMargin: 6
-                spacing: 5
+                spacing: 4
                 Repeater {
                     model: [
                         { id: "all", t: qsTr("ALL") },
@@ -144,7 +144,7 @@ Item {
                         id: fChip
                         required property var modelData
                         readonly property bool on: view.statusFilter === modelData.id
-                        width: fLbl.implicitWidth + 12; height: 18; radius: 5
+                        width: fLbl.implicitWidth + 12; height: 18; radius: Theme.corner(5)
                         color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                              : fHov.hovered ? Theme.elevated : "transparent"
                         border.width: 1
@@ -190,7 +190,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
 
             Rectangle {   // gliding selection, behind the rows
-                width: listCol.width; height: view.hlH; y: view.hlY; radius: 6
+                width: listCol.width; height: view.hlH; y: view.hlY; radius: Theme.corner(6)
                 visible: view.activeWorkspace !== null && view.hlH > 0
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)

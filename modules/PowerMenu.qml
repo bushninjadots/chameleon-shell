@@ -130,7 +130,7 @@ Scope {
                 width: win.implicitWidth
                 implicitHeight: Math.round(mainCol.implicitHeight + 28)
                 barId: "top"
-                radius: 10
+                radius: Theme.corner(10)
                 panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
                 fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
                 borderMode: root.pendingId.length > 0 ? "accent" : "hairline"
@@ -147,7 +147,7 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: 2
                     shown: win.visible
-                    cornerRadius: 10
+                    cornerRadius: Theme.corner(10)
                 }
 
                 Item {
@@ -229,7 +229,7 @@ Scope {
                                     readonly property bool selected: index === root.currentIndex
                                     readonly property bool confirming: root.pendingId === modelData.id
 
-                                    Layout.fillWidth: true; implicitHeight: 66; radius: 8; clip: true
+                                    Layout.fillWidth: true; implicitHeight: 66; radius: Theme.corner(8); clip: true
                                     scale: Theme.reducedMotion ? 1.0 : (tileMouse.pressed ? 0.95 : 1.0)
                                     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
                                     color: confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
@@ -237,13 +237,13 @@ Scope {
                                          : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
                                     border.width: 1; border.color: confirming ? Theme.warning : selected ? Theme.signal : Theme.hairline
 
-                                    InkPointerReaction { z: 0; radius: 8; selected: tile.selected || tile.confirming; accent: tile.confirming ? Theme.warning : Theme.signal; showRail: false }
+                                    InkPointerReaction { z: 0; radius: Theme.corner(8); selected: tile.selected || tile.confirming; accent: tile.confirming ? Theme.warning : Theme.signal; showRail: false }
                                     Rectangle { visible: tile.selected || tile.confirming; anchors { top: parent.top; left: parent.left; right: parent.right } height: 2; color: tile.confirming ? Theme.warning : Theme.signal }
 
                                     Column {
                                         anchors.centerIn: parent; spacing: 6
                                         Rectangle {
-                                            anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 28; radius: 7
+                                            anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 28; radius: Theme.corner(7)
                                             color: tile.confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.22) : tile.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.20) : Theme.base
                                             LineIcon { visible: !tile.confirming; anchors.centerIn: parent; name: tile.modelData.icon; width: 14; height: 14; color: tile.selected ? Theme.signal : Theme.textSecondary }
                                             Label { visible: tile.confirming; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
@@ -272,7 +272,7 @@ Scope {
                             visible: root.pendingId.length > 0
                             Layout.fillWidth: true
                             implicitHeight: 26
-                            radius: 6
+                            radius: Theme.corner(6)
                             color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.10)
                             border.width: 1
                             border.color: Theme.warning

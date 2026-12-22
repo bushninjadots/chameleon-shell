@@ -145,4 +145,28 @@ for (const [rel, max] of [
     ok(`${rel} zero hex & literal font sizes`, !/#[0-9A-Fa-f]{3,8}\b/.test(src) && !/font\.pixelSize\s*:\s*\d/.test(src))
 }
 
+// WidgetLayoutService: an edit on a smaller display keeps the other widgets where they were saved
+{
+    const src = readFileSync(join(root, "services/WidgetLayoutService.qml"), "utf8")
+    const fns = ["_defaultBounds", "widgetsFor", "savedWidgets", "fitVisible", "_append", "add", "remove", "duplicate"]
+        .map(n => src.match(new RegExp("^    function " + n + "\\([\\s\\S]*?^    }$", "m"))?.[0] ?? "").join("\n")
+    const far = { id: "far", type: "clock", style: "editorial", x: 3000, y: 1500, w: 400, h: 200 }
+    const near = { ...far, id: "near", x: 24, y: 56 }
+    const b = { x: 24, y: 56, w: 1872, h: 1000 }
+    const run = call => new Function("WM", "Quickshell", "saved", "b", `
+        let selectedId = "", out = null
+        const codingProfileActive = false, codingByOutput = {}, allByOutput = { A: saved }
+        const isSelected = () => false, select = (o, id) => { selectedId = id }, _write = (o, l) => { out = l }
+        ${fns}
+        ${call}
+        return { out, selectedId }`)(WM, { screens: [{ name: "A", width: 1920, height: 1080 }] }, [far, near], b)
+    const kept = r => { const w = r.out.find(x => x.id === "far"); return w && w.x === 3000 && w.y === 1500 }
+    const inside = w => w.x >= b.x && w.y >= b.y && w.x + w.w <= b.x + b.w && w.y + w.h <= b.y + b.h
+    for (const [name, call, n] of [["duplicate", 'duplicate("A", "far", b)', 3], ["add", 'add("A", "weather", b)', 3], ["remove", 'remove("A", "near")', 1]]) {
+        const r = run(call)
+        ok(`${name} keeps saved positions`, r.out.length === n && kept(r), r.out)
+        if (n === 3) ok(`${name} puts the new widget on the display and selects it`, inside(r.out[2]) && r.selectedId === r.out[2].id, r)
+    }
+}
+
 console.log(`desktop-widgets-check: ${pass}/${pass} checks passed`)

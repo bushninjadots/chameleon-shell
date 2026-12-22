@@ -66,6 +66,7 @@ Item {
                 color: GitActivityService.ghError && !GitActivityService.ghOk ? root.widgetInk.warning : (GitActivityService.ghBusy ? root.accentSecondary : root.accentPrimary)
             }
             Text {
+                textFormat: Text.PlainText
                 text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
                 color: ghUserMa.containsMouse ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
@@ -78,7 +79,7 @@ Item {
             }
             Rectangle {
                 visible: GitActivityService.ghOpenPrs > 0
-                Layout.preferredWidth: prTxt.implicitWidth + 10; Layout.preferredHeight: 16; radius: 4
+                Layout.preferredWidth: prTxt.implicitWidth + 10; Layout.preferredHeight: 16; radius: Theme.corner(4)
                 color: root.isFrameless ? "transparent" : prMa.containsMouse ? Qt.rgba(root.accentSecondary.r, root.accentSecondary.g, root.accentSecondary.b, 0.28)
                     : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
                 border.width: root.isFrameless ? 0 : 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
@@ -107,7 +108,7 @@ Item {
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Rectangle {
-                width: 18; height: 18; radius: 4
+                width: 18; height: 18; radius: Theme.corner(4)
                 color: root.isFrameless ? "transparent" : refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent

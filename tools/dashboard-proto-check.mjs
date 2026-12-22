@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runInNewContext } from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
 let pass = 0
@@ -195,6 +196,7 @@ ShellRoot {
     })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
     const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
+        && !isNoDesktopWarning(l)
         && !/pipewire/i.test(l)
         && !/quickshell\.service\.notifications/.test(l)
         && !/Unable to assign \[undefined\]/.test(l)

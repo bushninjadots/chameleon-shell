@@ -54,6 +54,7 @@ ColumnLayout {
         EditorChip { text: Ui.previewExpanderKey === tab.mk ? "● OPEN" : "PREVIEW"; active: Ui.previewExpanderKey === tab.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === tab.mk ? "" : tab.mk) }
     }
     Rectangle {
+        radius: Theme.corner(4)
         visible: tab.ov.glyph === "custom"
         Layout.fillWidth: true; implicitHeight: 24
         color: Theme.base; border.width: 1
@@ -121,7 +122,7 @@ ColumnLayout {
                 id: emChip; required property string modelData
                 text: tab.editor.labelOf(modelData)
                 active: tab.expMods.indexOf(modelData) >= 0
-                width: text.length * 7 + 12; height: implicitHeight
+                width: captionWidth + 14; height: implicitHeight
                 onPicked: ShellState.toggleExpanderModule(tab.bid, tab.mk, emChip.modelData, true)
             }
         }

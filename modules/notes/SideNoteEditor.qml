@@ -110,7 +110,7 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 10
             Rectangle {
-                Layout.preferredWidth: back.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                Layout.preferredWidth: back.implicitWidth + 14; Layout.preferredHeight: 22; radius: Theme.corner(5)
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: Theme.hairline
                 LauncherLabel {
@@ -127,7 +127,7 @@ FocusScope {
             SideTag { Layout.fillWidth: true; src: root.item ? root.item.src || null : null }
             Item { Layout.fillWidth: true; visible: !root.item || !root.item.src }
             Rectangle {
-                Layout.preferredWidth: del.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                Layout.preferredWidth: del.implicitWidth + 14; Layout.preferredHeight: 22; radius: Theme.corner(5)
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: Theme.hairline
                 LauncherLabel {
@@ -149,7 +149,7 @@ FocusScope {
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1
             border.color: title.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-            radius: 8
+            radius: Theme.corner(8)
             Rectangle { x: 0; y: 6; width: 2; height: parent.height - 12; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !title.activeFocus }
             Rectangle { x: 0; y: 6; width: 2; height: parent.height - 12; radius: 1; color: Theme.signal; visible: title.activeFocus }
             TextInput {
@@ -188,7 +188,7 @@ FocusScope {
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1
             border.color: body.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-            radius: 8
+            radius: Theme.corner(8)
             Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !body.activeFocus }
             Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.signal; visible: body.activeFocus }
             Flickable {

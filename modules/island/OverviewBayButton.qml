@@ -11,7 +11,7 @@ Rectangle {
     signal triggered()
     implicitWidth: lbl.implicitWidth + 16
     implicitHeight: 24
-    radius: Math.min(4, height / 2)
+    radius: Math.min(Theme.corner(4), height / 2)
     color: area.containsMouse ? Theme.elevated : "transparent"
     border.width: 1
     border.color: btn.activeFocus ? Theme.signal : Theme.hairline

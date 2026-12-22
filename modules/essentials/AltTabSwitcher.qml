@@ -96,7 +96,7 @@ PanelWindow {
         id: scope
         anchors.centerIn: parent
         width: Math.min(win.width - 56, Math.max(380, win.windows.length * 214 + 26))
-        height: Math.min(win.height - 80, contentCol.implicitHeight + 28)
+        height: Math.min(win.height - 80, contentCol.implicitHeight + 24)
 
         Keys.onPressed: e => {
             if (e.key === Qt.Key_Escape) { Ui.altTabOpen = false; e.accepted = true; return }
@@ -112,7 +112,7 @@ PanelWindow {
         AdaptiveContainer {
             anchors.fill: parent
             fillMode: "glass"
-            radius: 12
+            radius: Theme.corner(12)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)
             borderMode: "hairline"
@@ -126,7 +126,7 @@ PanelWindow {
 
             ColumnLayout {
                 id: contentCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                 spacing: 10
 
                 RowLayout {
@@ -136,7 +136,7 @@ PanelWindow {
                     Text { text: win.windows.length + " " + (win.currentWsOnly ? qsTr("ON WS %1").arg(win.activeWsId || "?") : qsTr("OPEN")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                     Item { Layout.fillWidth: true }
                     Rectangle {
-                        width: wsLbl.implicitWidth + 14; height: 22; radius: 5
+                        width: wsLbl.implicitWidth + 14; height: 22; radius: Theme.corner(5)
                         color: win.currentWsOnly ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                         border.width: 1; border.color: win.currentWsOnly ? Theme.signal : Theme.hairline
                         Text { id: wsLbl; anchors.centerIn: parent; text: win.currentWsOnly ? qsTr("THIS WS") : qsTr("ALL WS"); color: win.currentWsOnly ? Theme.signal : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
@@ -171,7 +171,7 @@ PanelWindow {
                         width: 204; height: 158
 
                         Rectangle {
-                            anchors.fill: parent; radius: 9
+                            anchors.fill: parent; radius: Theme.corner(9)
                             color: cardItem.sel ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.92) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.56)
                             border.width: cardItem.sel ? 1.5 : 1
                             border.color: cardItem.sel ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, cardMa.containsMouse ? 0.28 : 0.14)
@@ -179,10 +179,10 @@ PanelWindow {
 
                             Item {
                                 id: previewBox
-                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
                                 height: 108; clip: true
 
-                                Rectangle { anchors.fill: parent; radius: 6; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.8) }
+                                Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.8) }
                                 Loader {
                                     id: shotLoader
                                     anchors.fill: parent; anchors.margins: 1
@@ -196,11 +196,11 @@ PanelWindow {
                                 }
                                 AppIcon { anchors.centerIn: parent; visible: !cardItem.hasShot; size: 38; entry: cardItem.appEntry }
                                 Rectangle {
-                                    anchors { top: parent.top; left: parent.left; margins: 5 }
-                                    width: badgeT.implicitWidth + 10; height: 18; radius: 4
+                                    anchors { top: parent.top; left: parent.left; margins: 4 }
+                                    width: badgeT.implicitWidth + 10; height: 18; radius: Theme.corner(4)
                                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
                                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                                    Text { id: badgeT; anchors.centerIn: parent; text: "WS " + cardItem.modelData.wsName; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                    Text { id: badgeT; anchors.centerIn: parent; textFormat: Text.PlainText; text: "WS " + cardItem.modelData.wsName; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                                 }
                             }
 

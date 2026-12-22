@@ -32,7 +32,7 @@ Item {
         required property string glyph
         required property string aName
         signal pressed()
-        width: 18; height: 18; radius: 4
+        width: 18; height: 18; radius: Theme.corner(4)
         color: root.isFrameless ? "transparent" : nbMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.12) : "transparent"
         Text {
             anchors.centerIn: parent; text: nb.glyph
@@ -106,15 +106,16 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: 4
                 Rectangle {
                     Layout.preferredWidth: Math.min(140, brLbl.implicitWidth + 12)
-                    Layout.preferredHeight: 18; radius: 4
+                    Layout.preferredHeight: 18; radius: Theme.corner(4)
                     color: root.isFrameless ? "transparent" : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
                     border.width: root.isFrameless ? 0 : 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
                     Text {
                         id: brLbl; anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
+                        textFormat: Text.PlainText
                         text: root.repo ? ("⌥ " + root.repo.branch) : ""
                         color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                     }
@@ -165,10 +166,12 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: String(modelData.subject || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: String(modelData.age || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
@@ -191,7 +194,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool cur: rRow.index === GitActivityService.selectedRepoIndex
-                    Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 5
+                    Layout.fillWidth: true; Layout.preferredHeight: 26; radius: Theme.corner(5)
                     color: root.isFrameless ? "transparent" : rRow.cur ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14) : (rMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.06) : "transparent")
                     border.width: !root.isFrameless && rRow.cur ? 1 : 0; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
 
@@ -206,6 +209,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideMiddle
+                            textFormat: Text.PlainText
                             text: String(rRow.modelData.branch || "")
                             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }

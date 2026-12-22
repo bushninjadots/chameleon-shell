@@ -15,7 +15,7 @@ Rectangle {
     property bool autoToggle: false
     property bool interactive: true
     property bool settingsRow: false
-    property int paddingX: 7
+    property int paddingX: 6
     property int innerSpacing: 6
 
     signal toggled(bool nextChecked)
@@ -60,12 +60,17 @@ Rectangle {
         emitToggled(next)
     }
 
-    implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
+    // measured apart from the label item: its wrapped width must not feed back into implicitWidth
+    TextMetrics { id: labelMetrics; font: labelText.font; text: root.label }
+    readonly property real labelNatural: root.label.length > 0 ? Math.ceil(labelMetrics.advanceWidth) + 1 : 0
+    readonly property real besideLabel: Math.ceil(stateText.implicitWidth) + switchHousing.width + innerSpacing
+                                        + (label.length > 0 ? innerSpacing : 0) + (showReset ? Math.ceil(resetText.implicitWidth) + innerSpacing : 0)
+    implicitWidth: Math.max(76, labelNatural + besideLabel + paddingX * 2)
     Component.onCompleted: if (settingsRow) Ui.registerSettingsControl(root, "toggle", label)
     Component.onDestruction: if (settingsRow) Ui.unregisterSettingsEntry(root)
     onLabelChanged: if (settingsRow && label) { Ui.unregisterSettingsEntry(root); Ui.registerSettingsControl(root, "toggle", label) }
 
-    implicitHeight: settingsRow ? 30 : 22
+    implicitHeight: settingsRow ? Math.max(30, Math.ceil(labelText.implicitHeight) + 10) : 22
     radius: 0
     color: settingsRow && mouseArea.pressed ? Theme.elevated : mouseArea.containsMouse && interactive ? Theme.surface : settingsRow ? "transparent" : Theme.base
     border.width: !settingsRow || activeFocus ? 1 : 0
@@ -89,6 +94,10 @@ Rectangle {
                 id: labelText
                 visible: root.label.length > 0
                 text: root.label
+                // a settings row narrower than its label wraps it instead of pushing the switch out of the panel
+                width: root.settingsRow && root.width > 0
+                     ? Math.min(root.labelNatural, Math.max(40, root.width - root.besideLabel - root.paddingX * 2)) : root.labelNatural
+                wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
                 color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: root.settingsRow ? Math.max(11, Theme.sizeSm) : Theme.sizeSm
@@ -182,7 +191,7 @@ Rectangle {
                 id: thumb
                 width: 12
                 height: 8
-                radius: 2
+                radius: Theme.corner(2)
                 y: 2
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted

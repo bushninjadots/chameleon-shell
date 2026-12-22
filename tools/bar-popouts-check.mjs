@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runInNewContext } from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
 const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js"), "utf8")
@@ -315,6 +316,7 @@ ShellRoot {
     })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
     const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
+        && !isNoDesktopWarning(l)
         && !/pipewire/i.test(l)
         && !/Unable to assign \[undefined\]/.test(l)
         // Isolated headless runs do not have a writable Quickshell IPC socket or session DBus.

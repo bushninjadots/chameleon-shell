@@ -138,7 +138,7 @@ CustomizerCard {
         Layout.fillWidth: true; spacing: 6
         HazardBar { variant: "warning"; Layout.preferredWidth: 28; Layout.preferredHeight: 8 }
         CustomizerLabel {
-            Layout.fillWidth: true; elide: Text.ElideRight
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: "[!] The compositor adds clearance for the focus frame."
             color: Theme.warning; font.pixelSize: Theme.sizeRead
         }

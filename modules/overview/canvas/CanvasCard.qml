@@ -197,14 +197,14 @@ Item {
         scale: 1 / card.editK
         transformOrigin: Item.TopLeft
         width: Math.min(card.width * card.editK, footerRow.implicitWidth + 14)
-        height: 20; radius: 4
+        height: 20; radius: Theme.corner(4)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
         border.width: 1; border.color: (card.dropTarget || card.keyboardTarget || card.searchSpotlit) ? Theme.signal : Theme.hairline
         opacity: card.frontFacing * card.openPose.opacity * CM.clamp(1 - card.host.closeP * 1.8, 0, 1)
         RowLayout {
             id: footerRow
-            anchors { fill: parent; leftMargin: 7; rightMargin: 7 }
-            spacing: 7
+            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+            spacing: 6
             Text {
                 id: wsTag
                 Layout.fillWidth: true

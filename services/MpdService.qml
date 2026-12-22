@@ -28,6 +28,7 @@ Singleton {
     property var _artMisses: ({})
     property string _ratedFile: ""
     property bool _ratedLiked: false
+    property int likesRev: 0          // bumped when any like changes: lists of favourites reload
     readonly property bool liked: currentFile !== "" && currentFile === _ratedFile && _ratedLiked
     readonly property var current: active ? window.find(t => t.id === status.songid) || null : null
     readonly property string currentFile: current ? current.file : ""
@@ -148,7 +149,7 @@ Singleton {
     }
     function toggleLike() {
         const file = currentFile
-        if (file) call(["like", file, liked ? "off" : "on"], _setRating, true)
+        if (file) call(["like", file, liked ? "off" : "on"], r => { root._setRating(r); root.likesRev++ }, true)
     }
 
     // ── change events: `mpd.py idle` returns when MPD changes, then the loop re-arms ──
@@ -163,7 +164,7 @@ Singleton {
             try { ch = JSON.parse(idleOut.text).changed || [] } catch (e) {}
             if (ch.indexOf("player") >= 0 || ch.indexOf("playlist") >= 0 || ch.indexOf("options") >= 0 || ch.indexOf("database") >= 0) root.refresh()
             if (ch.indexOf("stored_playlist") >= 0) root.refreshPlaylists()
-            if (ch.indexOf("sticker") >= 0) root._syncLiked()
+            if (ch.indexOf("sticker") >= 0) { root._syncLiked(); root.likesRev++ }
             if (ch.indexOf("database") >= 0) prefetchWait.restart()
             Qt.callLater(() => { if (root.active && !idle.running) idle.running = true })
         }

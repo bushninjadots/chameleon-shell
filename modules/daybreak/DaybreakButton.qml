@@ -25,7 +25,7 @@ Item {
     property color activeInk: btn.ink
     property bool mark: false
     property int badge: 0
-    property real padX: 9
+    property real padX: 8
     property real minW: 38
     property string accessibleName: btn.label
     signal activated()
@@ -33,7 +33,7 @@ Item {
     readonly property color curInk: btn.active ? btn.activeInk : btn.ink
     readonly property bool hovered: mouse.containsMouse
     readonly property bool lit: btn.hovered || btn.activeFocus
-    readonly property real gap: 7
+    readonly property real gap: 6
     readonly property real iconPart: btn.icon !== "" ? btn.iconSize + (btn.caption !== "" || btn.label !== "" ? btn.gap : 0) : 0
     readonly property real captionPart: btn.caption !== "" ? captionText.implicitWidth + (btn.label !== "" ? 6 : 0) : 0
     readonly property real labelRoom: Math.max(0, btn.width - btn.padX * 2 - btn.iconPart - btn.captionPart)
@@ -52,7 +52,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: btn.active || btn.lit
-        radius: btn.square ? 0 : 5
+        radius: btn.square ? 0 : Theme.corner(5)
         color: btn.active ? btn.activeFill : btn.lit && btn.enabled ? Theme.elevated : "transparent"
         border.width: btn.activeFocus ? 2 : 0
         border.color: btn.curInk
@@ -108,7 +108,7 @@ Item {
         visible: btn.badge > 0
         anchors.top: parent.top; anchors.right: parent.right
         width: Math.max(16, badgeText.implicitWidth + 6); height: 16
-        radius: btn.square ? 0 : 8
+        radius: btn.square ? 0 : Theme.corner(8)
         color: Theme.text
         Text {
             id: badgeText

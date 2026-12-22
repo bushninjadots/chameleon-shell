@@ -81,7 +81,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: seek.activeFocus
-        radius: 3
+        radius: Theme.corner(3)
         color: "transparent"
         border.width: 1
         border.color: Theme.signal

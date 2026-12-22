@@ -65,7 +65,7 @@ ColumnLayout {
         title: "Quick switches"
         description: "The things you change most. Each writes the same setting as its full control; long press one to open it."
         GridLayout {
-            Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+            Layout.fillWidth: true; columns: width < 420 ? 1 : 2; rowSpacing: 4; columnSpacing: 8
             QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "desktop"; section: "dock"
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }

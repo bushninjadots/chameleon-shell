@@ -13,7 +13,7 @@ ColumnLayout {
     required property var host
     readonly property var p: host.player
     readonly property string playlistTrack: host.mpdReady ? host.mpd.currentFile : ""
-    spacing: 28
+    spacing: 24
 
     // status line
     Row {
@@ -88,7 +88,7 @@ ColumnLayout {
                 readonly property bool isLike: modelData.id === "like"
                 readonly property bool on: isLike ? np.host.mpd.liked : addMenu.visible
                 readonly property bool usable: np.playlistTrack !== ""
-                width: 54; height: 46; radius: 6
+                width: 54; height: 46; radius: Theme.corner(6)
                 color: sqMa.containsMouse && usable ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent"
                 border.width: 1
                 border.color: Theme.hairline
@@ -116,7 +116,7 @@ ColumnLayout {
                     color: sq.isLike && np.host.mpd.liked ? Theme.nominal : Theme.text
                     fill: sq.isLike && np.host.mpd.liked ? Theme.nominal : "transparent"
                 }
-                FocusRing { shown: sq.activeFocus; controlRadius: 6 }
+                FocusRing { shown: sq.activeFocus; controlRadius: Theme.corner(6) }
                 MouseArea { id: sqMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sq.press() }
             }
         }
@@ -136,7 +136,7 @@ ColumnLayout {
         focus: true
         closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutside
         onOpened: { addList.currentIndex = 0; addList.forceActiveFocus() }
-        background: Rectangle { radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
+        background: Rectangle { radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
         contentItem: ColumnLayout {
             Text { text: qsTr("ADD TO"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: np.host.tLabel; letterSpacing: 1.4 } bottomPadding: 6 }
             ListView {
@@ -151,7 +151,7 @@ ColumnLayout {
                 delegate: Rectangle {
                     id: addRow
                     required property string modelData
-                    width: addList.width; height: 30; radius: 4
+                    width: addList.width; height: 30; radius: Theme.corner(4)
                     color: arMa.containsMouse || (ListView.isCurrentItem && addList.activeFocus) ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Add to %1").arg(modelData)

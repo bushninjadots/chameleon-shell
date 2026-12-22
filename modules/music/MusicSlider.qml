@@ -61,7 +61,7 @@ Item {
         scale: ma.containsMouse || s.dragging ? 1.25 : 1
         Behavior on scale { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
     }
-    FocusRing { shown: s.activeFocus; controlRadius: 4 }
+    FocusRing { shown: s.activeFocus; controlRadius: Theme.corner(4) }
     MouseArea {
         id: ma
         anchors { fill: parent; topMargin: -6; bottomMargin: -6 }

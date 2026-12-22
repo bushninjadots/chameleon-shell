@@ -53,7 +53,7 @@ Item {
         }
 
         Row {
-            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 3
             Repeater {
                 model: 12

@@ -23,7 +23,7 @@ Item {
     // the frame it is: opening, corners, bays (Geometry.cutoutBays, along each edge from the opening's corner), line and fill
     property var opening: [0, 0, width, height]
     property bool framed: false               // false: no screen frame, so the whole edge appears and leaves with the sound
-    property real cornerRadius: 24
+    property real cornerRadius: 0             // px on screen, from the layer
     property real cornerChamfer: 0            // > 0: cut corners (wins over the radius)
     property var topBays: []
     property var bottomBays: []

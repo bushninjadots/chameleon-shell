@@ -36,19 +36,19 @@ Rectangle {
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.56, Math.min(0.84, Theme.glassFloor * 0.85)))
     border.width: 1
     border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.22)
-    radius: 6
+    radius: Theme.corner(6)
 
     component SegChip: Rectangle {
         id: sc
         property string text: ""
         property bool on: false
         signal clicked()
-        Layout.fillWidth: true; implicitHeight: 24; radius: 3
+        Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(3)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: sc.text
         color: sc.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (sm.pressed ? Theme.base : (sm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)))
         border.width: 1; border.color: sc.on ? Theme.signal : (sm.containsMouse ? Theme.signal : Theme.hairline)
-        FocusRing { shown: sc.activeFocus; controlRadius: 3 }
+        FocusRing { shown: sc.activeFocus; controlRadius: Theme.corner(3) }
         Text { anchors.centerIn: parent; text: sc.text; textFormat: Text.PlainText; color: sc.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: sc.on ? Font.DemiBold : Font.Medium } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sc.clicked() }
         Keys.onSpacePressed: sc.clicked()
@@ -60,12 +60,12 @@ Rectangle {
         id: ib
         property string text: ""; property bool accent: false; property bool lit: false; property bool enabledState: true
         signal clicked()
-        opacity: enabledState ? 1 : 0.45; implicitHeight: 28; radius: 3
+        opacity: enabledState ? 1 : 0.45; implicitHeight: 28; radius: Theme.corner(3)
         activeFocusOnTab: enabledState
         Accessible.role: Accessible.Button; Accessible.name: ib.text
         color: ib.accent ? Theme.signal : (ibm.pressed ? Theme.base : (ibm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.76)))
         border.width: 1; border.color: (ib.accent || ib.lit || ibm.containsMouse) ? Theme.signal : Theme.hairline
-        FocusRing { shown: ib.activeFocus; controlRadius: 3 }
+        FocusRing { shown: ib.activeFocus; controlRadius: Theme.corner(3) }
         Text { anchors.centerIn: parent; text: ib.text; textFormat: Text.PlainText; color: ib.accent ? Theme.base : (ib.lit ? Theme.signal : Theme.text); font { family: Theme.font; pixelSize: Theme.sizeMd; weight: ib.accent ? Font.DemiBold : Font.Medium } }
         MouseArea { id: ibm; anchors.fill: parent; enabled: ib.enabledState; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
         Keys.onSpacePressed: if (ib.enabledState) ib.clicked()
@@ -76,7 +76,7 @@ Rectangle {
     ColumnLayout {
         id: bodyCol
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-        spacing: 9
+        spacing: 8
 
         RowLayout {
             Layout.fillWidth: true; spacing: 6
@@ -97,7 +97,7 @@ Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 14; Layout.maximumHeight: 14; spacing: 3
             Repeater {
                 model: root.paletteColors.length > 0 ? root.paletteColors : [Theme.surface, Theme.elevated, Theme.hairline, Theme.muted, Theme.signal]
-                Rectangle { id: sw; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; radius: 2; color: sw.modelData }
+                Rectangle { id: sw; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(2); color: sw.modelData }
             }
         }
 
@@ -117,7 +117,7 @@ Rectangle {
             Layout.fillWidth: true; spacing: 4
             Text { text: qsTr("FRAMING"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
             RowLayout {
-                Layout.fillWidth: true; spacing: 5
+                Layout.fillWidth: true; spacing: 4
                 Repeater {
                     model: ["Fill", "Fit"]
                     SegChip { required property string modelData; text: modelData; on: root.fitMode === modelData; onClicked: root.fitChangedTo(modelData) }
@@ -129,7 +129,7 @@ Rectangle {
             Layout.fillWidth: true; spacing: 4
             Text { text: qsTr("INK SPEED"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
             RowLayout {
-                Layout.fillWidth: true; spacing: 5
+                Layout.fillWidth: true; spacing: 4
                 Repeater {
                     model: ["Fast", "Normal", "Slow"]
                     SegChip { required property string modelData; text: modelData; on: root.speedMode === modelData; onClicked: root.speedChangedTo(modelData) }

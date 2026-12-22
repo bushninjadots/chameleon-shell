@@ -24,6 +24,7 @@ Item {
             VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9; color: face.isLive ? (face.host ? face.host.accentPrimary : Theme.prismPrimary) : face.widgetInk.muted }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // LIQUID"
                 color: face.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium

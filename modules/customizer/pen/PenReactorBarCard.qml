@@ -16,6 +16,7 @@ CustomizerCard {
     readonly property var on: G.normSections(card.reactor.sections)
     readonly property var rows: card.on.concat(G.SECTIONS.filter(k => card.on.indexOf(k) < 0))
     readonly property var names: ({ meta: qsTr("Now playing"), transport: qsTr("Playback controls + seek"), vis: qsTr("Visualiser"), tabs: qsTr("Lists: up next, playlists, songs, favs, artist") })
+    readonly property var fitting: G.shownSections(card.reactor.sections, Number(card.reactor.barLength) || 1400)
     readonly property bool fit: card.reactor.fit === true
     function put(list) { ShellState.set("layout", "reactor.sections", list) }
 
@@ -41,9 +42,9 @@ CustomizerCard {
             }
             CustomizerLabel {
                 Layout.fillWidth: true
-                text: (r.shown ? (r.at + 1) + ". " : "") + card.names[r.modelData]
+                text: (r.shown ? (r.at + 1) + ". " : "") + card.names[r.modelData] + (r.shown && !card.fit && card.fitting.indexOf(r.modelData) < 0 ? qsTr(" · needs a longer bar") : "")
                 color: r.shown ? Theme.text : Theme.textSecondary
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
             CustomizerChoice {
                 Layout.fillWidth: false
@@ -62,6 +63,14 @@ CustomizerCard {
                 onPicked: card.put(G.moveSection(card.on, r.modelData, 1))
             }
         }
+    }
+    CustomizerPicker {
+        showLabel: true
+        label: qsTr("Visualiser style")
+        visible: card.on.indexOf("vis") >= 0
+        options: G.visModes.map(v => ({ v: v, t: v.toUpperCase() }))
+        current: card.reactor.visStyle || "dots"
+        onChose: v => ShellState.set("layout", "reactor.visStyle", v)
     }
     CustomizerPicker {
         showLabel: true

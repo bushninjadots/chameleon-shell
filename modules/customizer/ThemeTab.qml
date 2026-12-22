@@ -72,6 +72,7 @@ ColumnLayout {
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !Theme.matugenData
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
             color: Theme.warning; font.pixelSize: Theme.sizeRead
             text: qsTr("[!] No wallpaper colours loaded — showing the fixed palette")
         }
@@ -152,7 +153,7 @@ ColumnLayout {
     CustomizerCard {
         title: qsTr("Borders & outlines")
         description: qsTr("Use MATCH ALL to lock bars, focused window and overlay to one colour. Defaults differ: bars use a subtle rim line while focused windows use the full wallpaper accent.")
-        CustomizerLabel { text: qsTr("MATCH ALL (BARS + FOCUSED WINDOW + OVERLAY)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("MATCH ALL (BARS + FOCUSED WINDOW + OVERLAY)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -176,7 +177,7 @@ ColumnLayout {
             }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline; Accessible.ignored: true }
-        CustomizerLabel { text: qsTr("BARS & PANELS (DEFAULT = SUBTLE RIM)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("BARS & PANELS (DEFAULT = SUBTLE RIM)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Bar and panel border colour")
             options: [ { v: "", t: "RIM" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
@@ -184,7 +185,7 @@ ColumnLayout {
             current: (ShellState.geometry.global || {}).borderColor || ""
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
-        CustomizerLabel { text: qsTr("FOCUSED WINDOW BORDER (DEFAULT = FULL ACCENT)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("FOCUSED WINDOW BORDER (DEFAULT = FULL ACCENT)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             label: qsTr("Active border colour")
             options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },

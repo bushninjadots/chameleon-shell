@@ -15,10 +15,11 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec2 res;
+    vec2 origin;        // the item's top left in the window: every position below is in window px
     float time;
     float dir;          // +1: the bar grows right of the dial, -1: left
-    vec3 dial;          // centre x, y and r0 (dial base radius), item px
-    vec4 barRect;       // full-length bar: x, y, w, h (item px)
+    vec3 dial;          // centre x, y and r0 (dial base radius), window px
+    vec4 barRect;       // full-length bar: x, y, w, h (window px)
     float reach;        // tendril front 0..1
     float barLen;       // bar spring (overshoots past 1, may dip under 0)
     float barVel;       // bar spring velocity (per second)
@@ -30,8 +31,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 audio;         // bass, mids, highs, energy (0..1)
     vec4 mouse;         // x, y, vx, vy (item px, px/s)
     float mouseStrength;
-    vec4 plume;         // x along the bar (item px), amount 0..1, side (-1 top, +1 bottom), unused
-    vec4 visRect;       // visualiser area (item px); w = 0 hides it
+    vec4 plume;         // x along the bar (window px), amount 0..1, side (-1 top, +1 bottom), unused
+    vec4 visRect;       // visualiser area (window px); w = 0 hides it
     float visAlpha;
     float visMode;      // 0 dots, 1 bars, 2 mirror, 3 wave
     vec4 shelfBox;      // the shelf island: x, width, grown height, side (-1 rises above the bar, +1 drops below); w = 0 off
@@ -79,7 +80,7 @@ float streak(float row, float s, float phase) {
 }
 
 void main() {
-    vec2 px = qt_TexCoord0 * res;
+    vec2 px = qt_TexCoord0 * res + origin;
     float r0 = dial.z;
     float bass = clamp(audio.x, 0.0, 1.0);
     float energy = clamp(audio.w, 0.0, 1.0);
@@ -153,17 +154,19 @@ void main() {
         float amp = 1.2 + 3.5 * bass + 2.0 * energy;
         float env = smoothstep(start, start + 80.0, p.x);
         float pl = plume.y * exp(-pow((p.x - (plume.x - dial.x) * dir) / 38.0, 2.0)) * 7.0;
-        float yTop = -BAR_HALF - (amp * sin(p.x * 0.03 - time * 3.0) * env + (plume.z < 0.0 ? pl : 0.0));
-        float yBot = BAR_HALF + (amp * sin(p.x * 0.03 - time * 3.0 + 1.7) * env + (plume.z > 0.0 ? pl : 0.0));
-        float rr = min(BAR_HALF, (R - start) * 0.5);
+        // a short bar is a drop leaving the dial's rim: its height follows its length until it is full
+        float H = BAR_HALF * pow(clamp((R - start) / 120.0, 0.0, 1.0), 0.6);
+        float yTop = -H - (amp * sin(p.x * 0.03 - time * 3.0) * env + (plume.z < 0.0 ? pl : 0.0));
+        float yBot = H + (amp * sin(p.x * 0.03 - time * 3.0 + 1.7) * env + (plume.z > 0.0 ? pl : 0.0));
+        float rr = min(H, (R - start) * 0.5);
         float stretch = clamp(barVel * 28.0, -18.0, 46.0);
         float d;
         if (p.x < R - rr) {
             d = max(start - p.x, max(yTop - p.y, p.y - yBot));
-            if (p.x < start + 6.0 && abs(p.y) > BAR_HALF - 6.0)
-                d = max(d, length(vec2(start + 6.0 - p.x, abs(p.y) - (BAR_HALF - 6.0))) - 6.0);
+            if (p.x < start + 6.0 && abs(p.y) > H - 6.0)
+                d = max(d, length(vec2(start + 6.0 - p.x, abs(p.y) - (H - 6.0))) - 6.0);
         } else {
-            vec2 q = vec2((p.x - (R - rr)) / max(1.0, rr + stretch), p.y / max(1.0, rr));
+            vec2 q = vec2((p.x - (R - rr)) / max(1.0, rr + stretch), p.y / max(1.0, H));
             d = (length(q) - 1.0) * rr;
         }
         // the shelf island: a rounded box that grows out of the bar's edge, joined to it by a smooth union so the two
@@ -181,8 +184,8 @@ void main() {
         // leading-end glow while the bar moves
         float mv = clamp(abs(barVel) * 0.35, 0.0, 1.0);
         if (mv > 0.02) {
-            float g = length(p - vec2(R + stretch, 0.0)) / 90.0;
-            col = over(col, tint(inkA, 0.35 * mv * (1.0 - smoothstep(0.0, 1.0, g)) * (1.0 - inside)));
+            float g = length(p - vec2(R + stretch, 0.0)) / 60.0;
+            col = over(col, tint(inkA, 0.16 * mv * (1.0 - smoothstep(0.0, 1.0, g)) * (1.0 - inside)));
         }
 
         vec4 body = tint(surface, 0.96 * inside);
@@ -254,7 +257,7 @@ void main() {
                     if (dd < 1.6) vc = inkA;
                     else if (dd < 4.0 && mod(vp.y, 4.0) < 2.0) vc = tint(inkB, 0.35);
                 }
-                body = over(body, tint(vc, visAlpha));
+                body = over(body, tint(vc, visAlpha * inside));
             }
         }
         col = over(col, body * barAlpha);

@@ -71,7 +71,7 @@ ColumnLayout {
             Rectangle {
                 implicitWidth: badge.implicitWidth + 10
                 implicitHeight: 18
-                radius: 3
+                radius: Theme.corner(3)
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.textSecondary
@@ -86,7 +86,7 @@ ColumnLayout {
             }
             CustomizerLabel {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
                 text: ov.title(line.modelData) + "  " + line.modelData.keys.map(k => ov.keyNames[k] || k).join(", ")
                 color: Theme.text
                 font.pixelSize: Theme.sizeRead

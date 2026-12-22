@@ -8,7 +8,7 @@ import qs.services
 T.ComboBox {
     id: control
 
-    property real radius: 3
+    property real radius: Theme.corner(3)
     property color backgroundColor: Theme.surface
     property color foregroundColor: Theme.text
     property color borderColor: Theme.hairline

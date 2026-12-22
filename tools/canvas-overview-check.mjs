@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let pass = 0
@@ -475,7 +476,7 @@ ShellRoot {
     delete env.WAYLAND_DISPLAY; delete env.DBUS_SESSION_BUS_ADDRESS; delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|ERROR|WARN scene:/i.test(l))
     ok("offscreen quickshell runtime exits 0 with CHECK_OK and zero warnings",
         res.status === 0 && out.includes("CHECK_OK canvas-overview") && !out.includes("CHECK_FAIL") && bad.length === 0,

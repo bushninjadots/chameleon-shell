@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import qs.services
 import qs.components
+import "ReactorGeom.js" as G
 
 // ReactorCard — one compact row (the bar's tabs and the shelf lists): an optional index, a 30 px cover (or the title's
 // first letter on a tint when there is none), a title and a sub line. Plain rows: hover lays a soft tint, only the
@@ -24,13 +25,13 @@ Rectangle {
     Layout.minimumWidth: 60
     Layout.maximumWidth: 260          // two cards don't stretch across the whole bar (R-3); the row left-aligns them
     implicitHeight: 40
-    radius: 7
+    radius: Theme.corner(7)
     color: "transparent"
     InkPointerReaction {
         anchors.fill: parent
         active: card.hot
         selected: card.current
-        radius: 7
+        radius: Theme.corner(7)
         accent: card.current ? Theme.signal : card.host.accent
     }
     border.width: card.activeFocus || card.current ? 1 : 0
@@ -80,7 +81,7 @@ Rectangle {
         Rectangle {
             implicitWidth: 30
             implicitHeight: 30
-            radius: 6
+            radius: Theme.corner(6)
             border.width: 1
             border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
             Rectangle {
@@ -95,7 +96,7 @@ Rectangle {
             Text {                                       // no cover: the title's first letter
                 anchors.centerIn: parent
                 visible: cover.status !== Image.Ready
-                text: (card.title.match(/[\p{L}\p{N}]/u) || ["♪"])[0].toUpperCase()
+                text: G.initial(card.title)
                 color: card.host.accent
                 font.family: Theme.fontDisplay
                 font.pixelSize: Theme.sizeLg
@@ -131,6 +132,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.sub
                 color: card.current ? Theme.signal : Theme.textSecondary
                 font.family: Theme.fontMono

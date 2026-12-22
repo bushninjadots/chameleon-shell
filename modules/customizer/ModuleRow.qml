@@ -28,25 +28,35 @@ ColumnLayout {
     opacity: parked ? 0.5 : 1
     Layout.fillWidth: true; spacing: 4
 
-    RowLayout {
-        Layout.fillWidth: true; spacing: 3
-        Rectangle {
-            Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
-            CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    GridLayout {                             // the buttons drop to their own line when the name would not fit beside them
+        Layout.fillWidth: true; columnSpacing: 3; rowSpacing: 3
+        columns: nameRow.implicitWidth + modeRow.implicitWidth + columnSpacing <= width ? 2 : 1
+        RowLayout {
+            id: nameRow
+            Layout.fillWidth: true; spacing: 3
+            Rectangle {
+                radius: Theme.corner(3)
+                Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
+                CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            }
+            CustomizerLabel {
+                text: row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
+                color: row.isSplit ? Theme.text : Theme.textSecondary
+                font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
+            }
         }
-        CustomizerLabel {
-            text: row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
-            color: row.isSplit ? Theme.text : Theme.textSecondary
-            font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
+        RowLayout {
+            id: modeRow
+            Layout.alignment: Qt.AlignRight; spacing: 3
+            CustomizerChoice {
+                text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
+                onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
+            }
+            CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: row.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "floating" }) }
+            CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: row.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "flush" }) }
+            CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: row.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "notch" }) }
+            CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: "Show module settings"; active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
         }
-        CustomizerChoice {
-            text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
-            onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
-        }
-        CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: row.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "floating" }) }
-        CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: row.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "flush" }) }
-        CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: row.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "notch" }) }
-        CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: "Show module settings"; active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
     }
 
     // The body reads only this row's required properties (through `row`), never a parent item's ad-hoc
@@ -67,7 +77,7 @@ ColumnLayout {
             implicitHeight: mEditCol.implicitHeight + 12
             color: "transparent"
             ColumnLayout {
-                id: mEditCol; x: 7; y: 6; width: parent.width - 14; spacing: 5
+                id: mEditCol; x: 6; y: 6; width: parent.width - 12; spacing: 4
                 CustomizerLabel { text: row.isSplit ? qsTr("ISLAND BACKGROUND") : qsTr("MODULE FILL"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 CustomizerFlowPicker {
                     label: row.isSplit ? qsTr("Island background") : qsTr("Module fill")
@@ -115,6 +125,7 @@ ColumnLayout {
                         onChose: v => ShellState.setModule(row.mk, "glyph", v)
                     }
                     Rectangle {
+                        radius: Theme.corner(4)
                         visible: row.ov.glyph === "custom"
                         Layout.fillWidth: true; implicitHeight: 24
                         color: Theme.base; border.width: 1
@@ -177,14 +188,14 @@ ColumnLayout {
                             }
                         }
                     }
-                    CustomizerLabel { text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     Flow {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
                             model: row.tab.allModKeys
                             CustomizerChoice {
                                 required property string modelData
-                                Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 24
+                                Layout.fillWidth: false; implicitWidth: Math.max(48, captionWidth + 14); implicitHeight: 24
                                 text: row.tab.modLabel(modelData)
                                 active: expCol.expMods.indexOf(modelData) >= 0
                                 onPicked: ShellState.toggleExpanderModule(row.tab.ctx.barId, row.mk, modelData, true)

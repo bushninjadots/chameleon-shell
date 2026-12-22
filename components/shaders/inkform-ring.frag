@@ -1,6 +1,9 @@
 #version 440
 // inkform-ring.frag — GPU Arrival circular living-ink ring: poised, calm contour that
 // draws live background wallpaper pigment & inward radial strands directly into the C-arc.
+// The ink runs along its own stroke: bristle marks, wet edge, sheen and drops all travel round the form on noise that
+// repeats once per turn (no seam), and the brush's weight circles with them. On music the beat is a crest that runs round
+// the ring; a change of glyph sweeps from one side to the other while the stroke thins, as if the ink were pulled across.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -38,26 +41,25 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
-float vnoise(vec2 p) {
+// value noise that repeats every `per` cells along x, so a turn of the ring closes on itself
+float pnoise(vec2 p, float per) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    float x0 = mod(i.x, per), x1 = mod(i.x + 1.0, per);
+    return mix(mix(hash21(vec2(x0, i.y)), hash21(vec2(x1, i.y)), f.x),
+               mix(hash21(vec2(x0, i.y + 1.0)), hash21(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
-
-float fbm(vec2 p) {
+float pfbm(vec2 p, float per) {
     float v = 0.0;
     float a = 0.54;
-    for (int i = 0; i < 4; i++) {
-        v += a * vnoise(p);
-        p = p * 2.09 + vec2(13.7, 7.9);
+    for (int i = 0; i < 3; i++) {
+        v += a * pnoise(p, per);
+        p = p * 2.0 + vec2(13.0, 7.9);
+        per *= 2.0;
         a *= 0.5;
     }
-    return v;
+    return v * 1.07;
 }
 
 float ringContour(float a, float lane, float t) {
@@ -84,7 +86,7 @@ vec3 stroke(int k, vec2 p, float a, float r, float t) {
     if (k == 1) return vec3(0.96, 0.76, 1.0); // Halo
     if (k == 2) { // Eclipse: opposing arcs on different orbits
         float s = sin(a + 0.22 * t);
-        return vec3(s > 0.0 ? 1.01 : 0.68, 0.58 + 0.45 * abs(s), smoothstep(0.27, 0.56, abs(s)));
+        return vec3(s > 0.0 ? 1.01 : 0.68, 0.10 + 0.98 * abs(s), smoothstep(0.20, 0.42, abs(s)));
     }
     if (k == 3) { // Trilobe
         float petal = cos(3.0 * a - 0.26 * t);
@@ -94,7 +96,7 @@ vec3 stroke(int k, vec2 p, float a, float r, float t) {
         float inner = 0.12 + 0.47 * u;
         float turn = step(inner + 0.235, r);
         float progress = (u + turn) * 0.5;
-        return vec3(inner + turn * 0.47, 0.36 + 0.43 * progress, smoothstep(0.0, 0.05, progress));
+        return vec3(inner + turn * 0.47, (0.30 + 0.62 * progress) * (1.0 - smoothstep(0.80, 1.0, progress)), smoothstep(0.0, 0.05, progress) * (1.0 - smoothstep(0.97, 1.0, progress)));
     }
     if (k == 5) { // Fracture: seven offset shards
         float shard = u * 7.0 + 0.18 * sin(3.0 * a);
@@ -135,13 +137,16 @@ vec3 stroke(int k, vec2 p, float a, float r, float t) {
     return vec3(0.82 + 0.10 * cos(4.0 * a), 1.72, cloud * (0.17 + 1.68 * dotInk * step(0.29, seed)));
 }
 
+// a change of form crosses the ring from right to left instead of fading everywhere at once
+float sweep(float b, float a) { return smoothstep(0.0, 1.0, clamp(b * 1.7 - 0.7 * (0.5 - 0.5 * cos(a)), 0.0, 1.0)); }
+
 vec3 glyphStroke(float mode, vec2 erel, float R, float a, float r, float wake, float mvNorm) {
     vec3 brush;
     if (mode < 0.5) {
         float phase = mod(time * 0.085 + wake * 0.12 + mvNorm * 0.18, float(FORMS));
         int i = int(floor(phase));
         brush = stroke(i, erel / R, a, r / R, time);
-        float blend = smoothstep(0.15, 0.85, fract(phase));
+        float blend = sweep(smoothstep(0.35, 0.95, fract(phase)), a);
         if (blend > 0.0)
             brush = mix(brush, stroke(i + 1 == FORMS ? 0 : i + 1, erel / R, a, r / R, time), blend);
     } else {
@@ -176,13 +181,18 @@ void main() {
     vec3 brush = glyphStroke(glyphMode, erel, R, a, r, wake, mvNorm);
 #ifdef ARRIVAL_CORE
     if (evolution.y < 1.0)
-        brush = mix(glyphStroke(evolution.x, erel, R, a, r, wake, mvNorm), brush, evolution.y);
+    {
+        float b = sweep(evolution.y, a);
+        brush = mix(glyphStroke(evolution.x, erel, R, a, r, wake, mvNorm), brush, b);
+        brush.y *= 1.0 - 0.42 * sin(3.14159265 * b);
+    }
     float pulse = sin(3.14159265 * evolution.w);
     float energy = echoData.w;
     float bass = echoData.y * energy;
     brush.x *= 1.0 - 0.74 * evolution.z + 0.15 * pulse * energy;
-    brush.x += bass * (0.068 + 0.075 * sin(13.0 * a + time)) + 0.05 * echoData.x * energy * sin(6.0 * a - strands.z);
-    brush.y *= 1.0 + 0.28 * bass - 0.43 * pulse * energy;
+    float crest = pow(0.5 + 0.5 * cos(a - time * 2.2), 5.0);       // the beat runs round the ring
+    brush.x += bass * (0.03 + 0.14 * crest) + 0.05 * echoData.x * energy * sin(6.0 * a - strands.z);
+    brush.y *= 1.0 + bass * (0.10 + 0.90 * crest) - 0.43 * pulse * energy;
     if (rimBias > 0.0) {
         brush.x = 0.83 + 0.25 * smoothstep(0.12, 1.15, brush.x);
         brush.y *= 0.72;
@@ -192,6 +202,7 @@ void main() {
         brush.z *= 0.16 + 0.84 * (1.0 - smoothstep(echoData.z, echoData.z + 0.012, arc));
     }
 #endif
+    brush.y *= 0.80 + 0.40 * (0.5 + 0.5 * cos(a - time * 0.42));   // the brush's weight circles slowly
     float shapeR = brush.x;
     float gap = brush.z;
     float density = 0.62 + 0.34 * sin(a * 3.0 + 1.0) + 0.10 * sin(a * 11.0 - time * 0.14);
@@ -202,25 +213,38 @@ void main() {
     float distR = abs(r - targetR);
     float halfW = max(1.0, R * bandWidth * brush.y);
 
-    vec2 uv = vec2(a * 4.2, lane * 2.1);
-    vec2 warp = vec2(fbm(uv + vec2(time * 0.08, -time * 0.10)), fbm(uv + vec2(4.7 - time * 0.05, 2.1 + time * 0.06)));
-    float swirl = fbm(uv + 1.8 * warp + vec2(time * 0.13, -time * 0.05));
-    float fine = fbm(vec2(a * 15.0 - time * 0.14, lane * 6.5 + 1.3 * swirl));
+    // ink texture in stroke space: along the form (one turn = `per` cells) and across it
+    float u = a / TAU;
+    float flow = time * 0.62;
+    vec2 uv = vec2(u * 26.0 - flow, lane * 1.7);
+    vec2 warp = vec2(pfbm(uv + vec2(0.0, -time * 0.09), 26.0), pfbm(uv + vec2(4.0 - time * 0.21, 2.1 + time * 0.05), 26.0));
+    float swirl = pfbm(uv + vec2(1.6, 1.3) * warp, 26.0);
+    float hairs = pfbm(vec2(u * 18.0 - flow * 1.25 + 0.5 * warp.x, lane * 7.5 + 1.1 * swirl), 18.0);   // bristle marks run along the stroke
 
-    float mist = exp(-pow(distR / max(halfW * 1.15, 1.0), 2.0));
-    float coreStroke = exp(-pow(distR / max(halfW * 0.62, 1.0), 2.0)) * smoothstep(0.16, 0.60, swirl);
-    float filament = exp(-pow(distR / max(halfW * 0.94, 1.0), 2.0)) * smoothstep(0.24, 0.68, fine);
-    float outerPull = exp(-pow(distR / max(halfW * 2.5, 1.0), 2.0)) * smoothstep(0.26, 0.72, swirl) * 0.25;
+    // the body has a wet, ragged edge; pigment pools just inside it and thins to dry bristles where the brush was light
+    float e = distR / halfW;
+    float ragged = e + 0.55 * (0.5 - hairs) + 0.40 * (0.5 - swirl);
+    float body = 1.0 - smoothstep(0.80, 1.02, ragged);
+    float pool = smoothstep(0.42, 0.86, ragged) * body;
+    float dry = smoothstep(0.30, 0.52, hairs + 0.20 * (1.0 - e));
+    float mist = exp(-pow(e / 1.35, 2.0));
+    float outerPull = exp(-pow(e / 2.4, 2.0)) * smoothstep(0.42, 0.80, swirl) * 0.22;
     float radialStrands = step(targetR, r)
                         * exp(-pow((r - targetR) / max(halfW * 3.4, 1.0), 2.0))
-                        * smoothstep(0.38, 0.76, fbm(vec2(a * 28.0, (r / R) * 4.2 + time * 0.30)))
+                        * smoothstep(0.44, 0.80, pfbm(vec2(u * 120.0 - flow * 0.6, (r / R) * 4.2 - time * 0.30), 120.0))
                         * 0.30 * clamp(hasBgTex, 0.0, 1.0);
 
-    float speckA = hash21(floor((samplePx + vec2(sin(time * 0.16 + a) * 6.0, cos(time * 0.14 - a) * 5.0)) * 0.55));
-    float outerBand = exp(-pow((distR - halfW * 0.72) / max(halfW * 0.98, 1.0), 2.0));
-    float droplets = step(0.958 - wake * 0.055, speckA) * outerBand * 0.68;
+    // round drops thrown off the stroke: each swells, drifts outward and is gone, a few at a time
+    vec2 dropP = vec2(u * 40.0 - flow * 0.55, (r / R - shapeR) * 6.4);
+    vec2 dropId = vec2(mod(floor(dropP.x), 40.0), floor(dropP.y));
+    float dropSeed = hash21(dropId + 3.7);
+    float life = fract(time * (0.10 + 0.10 * dropSeed) + dropSeed * 9.0);
+    vec2 dropD = fract(dropP) - vec2(0.3 + 0.4 * hash21(dropId + 11.0), 0.28 + 0.44 * life);
+    float dropR = (0.05 + 0.17 * hash21(dropId + 23.0)) * sin(3.14159265 * life);
+    float droplets = step(0.70 - 0.25 * wake, dropSeed) * (1.0 - smoothstep(dropR, dropR + 0.07, length(dropD)))
+                   * step(0.01, dropR) * smoothstep(0.7, 1.1, e) * exp(-pow(max(e - 1.0, 0.0) / 1.7, 2.0)) * 0.85;
 
-    float ringInk = gap * clamp(mist * 0.44 + coreStroke * 0.94 + filament * 0.60 + outerPull + radialStrands + droplets + wake * mist * (0.28 + 0.22 * mvNorm), 0.0, 1.0) * clamp(ringAlpha, 0.0, 1.0);
+    float ringInk = gap * clamp(body * mix(0.46, 0.97, dry) * (0.82 + 0.18 * swirl) + pool * 0.16 + mist * 0.15 + outerPull + radialStrands + droplets + wake * mist * (0.28 + 0.22 * mvNorm), 0.0, 1.0) * clamp(ringAlpha, 0.0, 1.0);
 
 #ifdef ARRIVAL_CORE
     // Each terminal owns one angular sector, avoiding a loop over all agents per pixel.
@@ -273,7 +297,11 @@ void main() {
     float pMix = 0.5 + 0.5 * sin(a * 2.0 + time * 0.28 + swirl * 2.0);
     float tMix = 0.5 + 0.5 * cos(a * 3.0 - time * 0.22);
     vec3 prism = mix(mix(primaryColor.rgb, secondaryColor.rgb, pMix), tertiaryColor.rgb, tMix * 0.48);
-    vec3 ringTone = mix(inkColor.rgb, prism, 0.48 + 0.28 * smoothstep(0.32, 0.78, swirl));
+    vec3 ringTone = mix(inkColor.rgb, prism, 0.66 + 0.26 * smoothstep(0.32, 0.78, swirl));
+    ringTone *= 1.0 - 0.34 * pool;                                       // pigment settles at the wet edge
+    // sheen: light from the upper left catches the raised side of the wet stroke
+    float side = dot(r > 0.5 ? rel / r : vec2(0.0), vec2(-0.53, -0.85)) * clamp((r - targetR) / halfW, -1.0, 1.0);
+    float sheen = body * smoothstep(0.16, 0.50, side) * (1.0 - smoothstep(0.55, 0.88, side)) * smoothstep(0.36, 0.62, swirl);
     ringTone = mix(ringTone, mix(inkColor.rgb, primaryColor.rgb, 0.72), clamp(wake * (0.45 + 0.30 * mvNorm), 0.0, 0.88));
 
 #ifdef ARRIVAL_CORE
@@ -288,6 +316,8 @@ void main() {
         bgPigment = mix(bgRaw, max(bgRaw, vec3(0.22)), 0.28);
         ringTone = mix(ringTone, mix(bgPigment, inkColor.rgb, 0.24), 0.58 * bgMix);
     }
+
+    ringTone = mix(ringTone, mix(vec3(1.0), inkColor.rgb, 0.5), 0.52 * sheen);
 
     float edgeX = smoothstep(0.0, 0.08, qt_TexCoord0.x) * smoothstep(1.0, 0.92, qt_TexCoord0.x);
     float edgeY = smoothstep(0.0, 0.09, qt_TexCoord0.y) * smoothstep(1.0, 0.91, qt_TexCoord0.y);

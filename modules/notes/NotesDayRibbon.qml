@@ -94,7 +94,7 @@ FocusScope {
                     anchors.centerIn: parent
                     width: Math.min(parent.width - 4, 38)
                     height: parent.height - 4
-                    radius: 6
+                    radius: Theme.corner(6)
                     color: cell.isSel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                          : (dayMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55) : "transparent")
                     border.width: cell.isToday || cell.isKeyFocus ? 1 : 0

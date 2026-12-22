@@ -41,8 +41,9 @@ CustomizerCard {
         current: tab.sc.explicit_column_widths || "0.333, 0.5, 0.667, 1.0"
         onChose: v => Hypr.setHyprOption("scrolling.explicit_column_widths", v)
     }
-    RowLayout {
-        Layout.fillWidth: true; spacing: 6
+    GridLayout {
+        Layout.fillWidth: true; columnSpacing: 6; rowSpacing: 4
+        columns: width < 460 ? 1 : 3
         TacticalToggle { settingsRow: true; label: "1-col full"; checked: tab.sc.fullscreen_on_one_column !== false; onToggled: on => Hypr.setHyprOption("scrolling.fullscreen_on_one_column", on) }
         TacticalToggle { settingsRow: true; label: "Follow"; checked: tab.sc.follow_focus !== false; onToggled: on => Hypr.setHyprOption("scrolling.follow_focus", on) }
         TacticalToggle { settingsRow: true; label: "Wrap"; checked: tab.sc.wrap_focus !== false; onToggled: on => Hypr.setHyprOption("scrolling.wrap_focus", on) }

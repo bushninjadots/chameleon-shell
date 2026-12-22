@@ -59,6 +59,7 @@ PanelWindow {
                 spacing: 4
 
                 Rectangle {
+                    radius: Theme.corner(5)
                     Layout.fillWidth: true
                     implicitHeight: 26
                     color: Theme.base
@@ -174,6 +175,7 @@ PanelWindow {
                     model: win.launcher.results
 
                     delegate: Rectangle {
+                        radius: Theme.corner(4)
                         id: rowItem
                         required property var modelData
                         required property int index
@@ -210,9 +212,9 @@ PanelWindow {
                         RowLayout {
                             visible: !win.launcher.clipMode
                             anchors.fill: parent
-                            anchors.leftMargin: 7
-                            anchors.rightMargin: 7
-                            spacing: 7
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            spacing: 6
 
                             Image {
                                 id: appImg
@@ -224,6 +226,7 @@ PanelWindow {
                             }
 
                             Rectangle {
+                                radius: Theme.corner(3)
                                 visible: !appImg.visible
                                 Layout.preferredWidth: rowItem.modelData.command ? 44 : (rowItem.modelData.smart ? 30 : 14); Layout.preferredHeight: 14
                                 color: Theme.elevated
@@ -266,7 +269,7 @@ PanelWindow {
                         RowLayout {
                             visible: win.launcher.clipMode
                             anchors.fill: parent
-                            anchors.leftMargin: 7
+                            anchors.leftMargin: 6
                             anchors.rightMargin: 6
                             spacing: 6
 

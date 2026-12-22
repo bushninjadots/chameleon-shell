@@ -61,7 +61,7 @@ FloatingWindow {
 
         ColumnLayout {
             anchors { fill: parent; margins: win.viewerFullscreen ? 0 : 12 }
-            spacing: 7
+            spacing: 6
 
             RowLayout {
                 visible: !win.viewerFullscreen
@@ -127,7 +127,7 @@ FloatingWindow {
                     color: Theme.surface
                     border.width: 1
                     border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
-                    radius: 3
+                    radius: Theme.corner(3)
                     TextInput {
                         id: searchInput
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
@@ -180,7 +180,7 @@ FloatingWindow {
 
                 Rectangle {
                     visible: !win.viewerFullscreen
-                    Layout.fillWidth: true; Layout.fillHeight: true; radius: 4
+                    Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(4)
                     color: dropArea.containsDrag ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
                          : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
                     border.width: dropArea.containsDrag ? 2 : 1
@@ -271,6 +271,7 @@ FloatingWindow {
                     Text {
                         visible: grid.count === 0
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: WallpaperStudioService.scanning ? qsTr("Reading input folder…")
                             : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
                             : qsTr("No images here. Choose another input folder.")
@@ -280,7 +281,7 @@ FloatingWindow {
 
                     Rectangle {
                         visible: dropArea.containsDrag
-                        anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: 4
+                        anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
                         Text { id: dropHint; anchors.centerIn: parent; text: qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
@@ -309,17 +310,17 @@ FloatingWindow {
             // Progress & status footer
             Rectangle {
                 visible: !win.viewerFullscreen
-                Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 3
+                Layout.fillWidth: true; Layout.preferredHeight: 26; radius: Theme.corner(3)
                 color: Theme.surface; border.width: 1; border.color: WallpaperStudioService.statusError ? Theme.warning : Theme.hairline
                 Rectangle {
                     visible: WallpaperStudioService.busy && WallpaperStudioService.progress > 0
-                    height: parent.height; radius: 3
+                    height: parent.height; radius: Theme.corner(3)
                     width: Math.round(parent.width * WallpaperStudioService.progress)
                     color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22)
                 }
                 Text {
                     anchors { left: parent.left; leftMargin: 8; right: busyTag.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    elide: Text.ElideRight; text: WallpaperStudioService.statusLine
+                    elide: Text.ElideRight; textFormat: Text.PlainText; text: WallpaperStudioService.statusLine
                     color: WallpaperStudioService.statusError ? Theme.warning : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 }

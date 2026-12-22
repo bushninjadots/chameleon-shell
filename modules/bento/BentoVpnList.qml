@@ -19,12 +19,12 @@ ColumnLayout {
             readonly property bool isBusy: NetworkService.vpnBusyName === modelData.name
             Layout.fillWidth: true
             implicitHeight: 24
-            radius: 6
+            radius: Theme.corner(6)
             clip: true
             color: modelData.active ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.54)
             border.width: 1
             border.color: modelData.active ? Theme.nominal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-            InkPointerReaction { z: 0; radius: 6; selected: vpnRow.modelData.active; accent: Theme.nominal; showRail: vpnRow.modelData.active }
+            InkPointerReaction { z: 0; radius: Theme.corner(6); selected: vpnRow.modelData.active; accent: Theme.nominal; showRail: vpnRow.modelData.active }
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 6; anchors.rightMargin: 6

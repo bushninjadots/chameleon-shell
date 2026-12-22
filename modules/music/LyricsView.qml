@@ -35,7 +35,7 @@ Item {
 
     Item {
         id: list
-        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 14; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 12; bottom: parent.bottom }
         clip: true
         // top 22 % and bottom 12 % fade out (plain lyrics: bottom only)
         layer.enabled: lv.visible && lv.synced

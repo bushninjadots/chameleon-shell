@@ -144,8 +144,7 @@ Singleton {
         if (name === "surface") return surface
         if (name === "elevated") return elevated
         if (name === "hairline") return hairline
-        if (name === "rimLine") return rimLine
-        if (name === "window") return windowLine
+        if (name === "rimLine" || name === "window") return name === "window" ? windowLine : rimLine
         if (typeof name === "string" && name.charAt(0) === "#") return Qt.color(name)
         return fallback
     }
@@ -261,13 +260,18 @@ Singleton {
     readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
     readonly property var fontFeatures: ({ "tnum": 1, "calt": root.fonts.ui === "DotMatrix Code" ? 1 : 0 })
     readonly property bool dotMatrix: root.fonts.ui === "DotMatrix Mono" || root.fonts.ui === "DotMatrix Code"
-    readonly property int sizeXs: dotMatrix ? 9 : 8
-    readonly property int sizeSm: dotMatrix ? 10 : 9
-    readonly property int sizeMd: dotMatrix ? 12 : 11
-    readonly property int sizeLg: dotMatrix ? 13 : 12
+    readonly property int sizeXs: dotMatrix ? 9 : 8; readonly property int sizeSm: dotMatrix ? 10 : 9
+    readonly property int sizeMd: dotMatrix ? 12 : 11; readonly property int sizeLg: dotMatrix ? 13 : 12
     readonly property int sizeXl: dotMatrix ? 19 : 18
     // settings surfaces read at arm's length, not from the bar: a 10px floor, raised for DotMatrix legibility
     readonly property int sizeRead: dotMatrix ? 11 : 10
+
+    // corner(px): a corner drawn as px at the reference shell radius (8), scaled to the look's own: square looks (radius 0 or
+    // a chamfer) give 0, rounder ones up to 1.5x, never past an island's 14. Circles, pills and tracks keep a plain radius.
+    readonly property var _geo: (ShellState.geometry || {}).global || {}
+    readonly property bool chamfered: Number(_geo.chamferSize) > 0
+    readonly property real cornerScale: chamfered ? 0 : Math.max(0, Math.min(12, Number(_geo.cornerRadius ?? 8) || 0)) / 8
+    function corner(px) { return Math.min(14, Math.round(px * cornerScale)) }
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

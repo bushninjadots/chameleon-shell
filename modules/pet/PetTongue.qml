@@ -87,7 +87,7 @@ Item {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             Rectangle {
                 visible: tg.eat < 1
-                width: 18; height: 18; radius: 5
+                width: 18; height: 18; radius: Theme.corner(5)
                 x: tg.ox + (tg.fromX + (tg.landX - tg.fromX) * tg.t) * (1 - tg.eat) + tg.mouthX * tg.eat - width / 2
                 y: tg.oy + (tg.fromY + (tg.landY - tg.fromY) * tg.t * tg.t) * (1 - tg.eat) + tg.mouthY * tg.eat - height / 2
                 scale: 1 - tg.eat * 0.6

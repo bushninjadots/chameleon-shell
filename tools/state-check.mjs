@@ -115,6 +115,7 @@ eq(H.stripRetiredMedia({}), false);
 
 // IPC hardening boundaries added with the security audit fixes
 const V = runInNewContext(validatorSource() + "\nthis");
+const P = runInNewContext(readFileSync(new URL("../services/state/IpcParse.js", import.meta.url), "utf8").replace(/^\.pragma library\s*/m, "") + "\nthis");
 const themeSource = readFileSync(new URL("../services/Theme.qml", import.meta.url), "utf8");
 const presetBody = /readonly property var motionPresets:\s*\(\{([\s\S]*?)\n\s*\}\)/.exec(themeSource)?.[1];
 assert.ok(presetBody, "Theme.motionPresets must be parseable");
@@ -129,14 +130,14 @@ eq(V.isPresetId("minimal-islands"), true);
 eq(V.isPresetId("hud-max_2"), true);
 for (const bad of ["", "../etc/passwd", "a/b", ".hidden", "__proto__", "a b", "a.json"])
     eq(V.isPresetId(bad), false);
-eq(V.parseHyprOption("general:gaps_in", "4"), { value: 4 });
-eq(V.parseHyprOption("general:gaps_in", "4 4 4 4"), { value: "4 4 4 4" });
-eq(V.parseHyprOption("general:gaps_in", "4; exec rm"), { error: "ERR: invalid Hyprland option value" });
-eq(V.parseHyprOption("misc:vrr", "3"), { error: "ERR: invalid Hyprland option value" });
-eq(V.parseHyprOption("misc:vrr", "1"), { value: 1 });
-eq(V.parseHyprOption("decoration:blur:enabled", "true"), { value: true });
-eq(V.parseHyprOption("decoration:blur:enabled", "yes"), { error: "ERR: invalid Hyprland option value" });
-eq(V.parseHyprOption("general:col:active_border", "rgb(ff0000)"), { error: "ERR: unsupported Hyprland option" });
+eq(P.parseHyprOption("general:gaps_in", "4"), { value: 4 });
+eq(P.parseHyprOption("general:gaps_in", "4 4 4 4"), { value: "4 4 4 4" });
+eq(P.parseHyprOption("general:gaps_in", "4; exec rm"), { error: "ERR: invalid Hyprland option value" });
+eq(P.parseHyprOption("misc:vrr", "3"), { error: "ERR: invalid Hyprland option value" });
+eq(P.parseHyprOption("misc:vrr", "1"), { value: 1 });
+eq(P.parseHyprOption("decoration:blur:enabled", "true"), { value: true });
+eq(P.parseHyprOption("decoration:blur:enabled", "yes"), { error: "ERR: invalid Hyprland option value" });
+eq(P.parseHyprOption("general:col:active_border", "rgb(ff0000)"), { error: "ERR: unsupported Hyprland option" });
 
 // chameleon-mdm: IPC type checks keep boolean / numeric defaults typed; strings, objects and unknown keys pass
 const defs = { reducedMotion: false, bars: { top: { height: 32, shape: "islands" } }, tokens: {} };
@@ -151,10 +152,10 @@ eq(V.checkIpcType(defs, "tokens.textPrimary", "#FFF"), "");   // no default → 
 eq(V.checkIpcType(defs, "reducedMotion", undefined), "");     // unset
 eq(V.lookup(defs, "bars.top.height"), 32);
 assert.equal(V.lookup(defs, "bars.nope.height"), undefined); checks++;
-eq(V.parseDnd("on"), { value: true });
-eq(V.parseDnd("0"), { value: false });
-eq(V.parseDnd("toggle"), { value: "toggle" });
-eq(V.parseDnd("maybe"), { error: 'ERR: dnd expects on|off|toggle, got "maybe"' });
+eq(P.parseDnd("on"), { value: true });
+eq(P.parseDnd("0"), { value: false });
+eq(P.parseDnd("toggle"), { value: "toggle" });
+eq(P.parseDnd("maybe"), { error: 'ERR: dnd expects on|off|toggle, got "maybe"' });
 const bentoSource = readFileSync(new URL("../modules/bento/BentoLogic.js", import.meta.url), "utf8");
 const BL = runInNewContext(bentoSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
 eq(BL.isView(""), true);

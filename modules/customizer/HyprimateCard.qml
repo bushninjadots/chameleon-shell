@@ -20,7 +20,7 @@ CustomizerCard {
     description: qsTr("Native JustinBacher/hyprimate plugin for physical window open/close/move warps and 3D workspace transitions. Pauses automatically under Reduced motion. Requires hyprimate.so in ~/.local/lib/hyprland/plugins/.")
 
     GridLayout {
-        Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+        Layout.fillWidth: true; columns: card.width < 460 ? 1 : 2; rowSpacing: 4; columnSpacing: 8
         TacticalToggle { settingsRow: true; label: qsTr("Hyprimate plugin"); checked: card.hm.enabled === true; onToggled: on => card.setOpt("enabled", on) }
         TacticalToggle { settingsRow: true; label: qsTr("Workspace transitions"); enabled: card.hm.enabled === true; checked: card.hm.workspaceEnabled === true; onToggled: on => card.setOpt("workspaceEnabled", on) }
     }

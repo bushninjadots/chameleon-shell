@@ -20,7 +20,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
     implicitWidth: 500
-    implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 28)))
+    implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 24)))
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-displays"
@@ -42,7 +42,7 @@ PanelWindow {
         property bool disabled: false
         property color accent: Theme.signal
         signal triggered()
-        width: Math.max(44, cbTxt.implicitWidth + 14); height: 24; radius: 5
+        width: Math.max(44, cbTxt.implicitWidth + 14); height: 24; radius: Theme.corner(5)
         opacity: disabled ? 0.4 : 1
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (cma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
         border.width: 1; border.color: active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, cma.containsMouse ? 0.3 : 0.14)
@@ -60,7 +60,7 @@ PanelWindow {
             anchors.fill: parent
             contrastZone: "tr"
             fillMode: "glass"
-            radius: 10
+            radius: Theme.corner(10)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)
             borderMode: DisplayService.revertActive ? "accent" : "hairline"
@@ -74,13 +74,13 @@ PanelWindow {
 
             ColumnLayout {
                 id: rootCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                 spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Rectangle {
-                        width: 24; height: 24; radius: 6
+                        width: 24; height: 24; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "monitor"; width: 12; height: 12; color: Theme.signal }
@@ -105,7 +105,7 @@ PanelWindow {
                         ]
                         delegate: Rectangle {
                             required property var modelData
-                            Layout.fillWidth: true; height: 30; radius: 6
+                            Layout.fillWidth: true; height: 30; radius: Theme.corner(6)
                             opacity: modelData.en ? 1 : 0.38
                             color: pma.containsMouse && modelData.en ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
                             border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
@@ -118,10 +118,10 @@ PanelWindow {
 
                 Rectangle {
                     visible: DisplayService.errorMsg !== ""
-                    Layout.fillWidth: true; height: 28; radius: 6
+                    Layout.fillWidth: true; height: 28; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
                     border.width: 1; border.color: Theme.warning
-                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                 }
 
                 Repeater {
@@ -129,19 +129,19 @@ PanelWindow {
                     delegate: Rectangle {
                         id: monCard
                         required property var modelData
-                        Layout.fillWidth: true; Layout.preferredHeight: monCol.implicitHeight + 16; radius: 8
+                        Layout.fillWidth: true; Layout.preferredHeight: monCol.implicitHeight + 16; radius: Theme.corner(8)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
                         border.width: 1; border.color: modelData.focused ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
                         ColumnLayout {
-                            id: monCol; anchors { fill: parent; margins: 9 } spacing: 7
+                            id: monCol; anchors { fill: parent; margins: 8 } spacing: 6
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle { width: 8; height: 8; radius: 4; color: monCard.modelData.disabled ? Theme.muted : (monCard.modelData.focused ? Theme.signal : Theme.nominal) }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                    Text { textFormat: Text.PlainText; text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                                 }
                                 ChipBtn {
                                     label: monCard.modelData.disabled ? qsTr("OFF") : qsTr("ON")
@@ -154,7 +154,7 @@ PanelWindow {
 
                             Flow {
                                 visible: !monCard.modelData.disabled
-                                Layout.fillWidth: true; spacing: 5
+                                Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: monCard.modelData.modes || []
                                     delegate: ChipBtn {
@@ -169,7 +169,7 @@ PanelWindow {
 
                             RowLayout {
                                 visible: !monCard.modelData.disabled
-                                Layout.fillWidth: true; spacing: 5
+                                Layout.fillWidth: true; spacing: 4
                                 Text { text: qsTr("SCALE"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                                 Repeater {
                                     model: [1.0, 1.25, 1.5, 2.0]
@@ -187,11 +187,11 @@ PanelWindow {
 
                 Rectangle {
                     visible: DisplayService.revertActive
-                    Layout.fillWidth: true; Layout.preferredHeight: revCol.implicitHeight + 14; radius: 7
+                    Layout.fillWidth: true; Layout.preferredHeight: revCol.implicitHeight + 12; radius: Theme.corner(7)
                     color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
                     border.width: 1; border.color: Theme.warning
                     ColumnLayout {
-                        id: revCol; anchors { fill: parent; margins: 7 } spacing: 6
+                        id: revCol; anchors { fill: parent; margins: 6 } spacing: 6
                         HazardBar { Layout.fillWidth: true; height: 5; variant: "warning"; opacity: 0.75 }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8

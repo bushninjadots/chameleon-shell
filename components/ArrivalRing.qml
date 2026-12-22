@@ -13,6 +13,8 @@ ShaderEffect {
     property bool coveredCenter: false
     property bool listening: true
     property bool compact: ringRadius < 20
+    property real press: 0                 // an owner's own press spring, 0..1: the ring draws in with it
+    property bool pressable: true          // false: no press squeeze, so a control under the ring gets its clicks
     property int fixedGlyph: -1
     property bool noResults: false
     readonly property bool live: listening && visible && opacity > 0 && width > 0 && height > 0
@@ -31,7 +33,7 @@ ShaderEffect {
     property real blend: 1
     property real squeeze: 0
     property real burst: 0
-    readonly property vector4d evolution: Qt.vector4d(previous, blend, squeeze, burst)
+    readonly property vector4d evolution: Qt.vector4d(previous, blend, moving ? Math.max(squeeze, Math.min(1, press)) : 0, burst)
     readonly property vector4d echoData: live ? Qt.vector4d(compact ? 0 : ArrivalCore.memory, ArrivalCore.bass,
         ArrivalCore.transfer ? ArrivalCore.transfer.progress : -1, ArrivalCore.intensity) : Qt.vector4d(0, 0, -1, 0)
     readonly property vector4d strands: live ? Qt.vector4d(
@@ -41,6 +43,8 @@ ShaderEffect {
     // least halo opacity behind the ring (shader uniform): 0 draws nothing outside the ink, for frameless desktop widgets
     property real haloFloor: 0.16
 
+    // throw a ring of drops outward once (a press does this by itself)
+    function splash() { if (moving) shock.restart() }
     function settle() {
         morph.stop()
         glyphMode = choice
@@ -60,7 +64,7 @@ ShaderEffect {
         glyphMode = choice
         blend = start
         morph.from = start
-        morph.duration = Theme.animMs(320 * (1 - start))
+        morph.duration = Theme.animMs(640 * (1 - start))
         morph.start()
     }
     Component.onCompleted: settle()
@@ -82,7 +86,7 @@ ShaderEffect {
         height: width
         // Passive grab: scrub, transport, selection and drag handlers retain ownership.
         TapHandler {
-            enabled: ring.moving
+            enabled: ring.moving && ring.pressable
             gesturePolicy: TapHandler.DragThreshold
             onPressedChanged: {
                 if (!ring.moving) return

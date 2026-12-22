@@ -18,7 +18,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 7
+        radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
@@ -46,7 +46,7 @@ Item {
         visible: root.emptyScanVisible
         anchors.fill: parent
         anchors.leftMargin: 8
-        anchors.rightMargin: 5
+        anchors.rightMargin: 4
         spacing: 6
         ConnLabel {
             Layout.fillWidth: true
@@ -87,12 +87,12 @@ Item {
                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
                 width: listCol.width
                 height: 24
-                radius: 5
+                radius: Theme.corner(5)
                 clip: true
                 color: modelData.connected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : "transparent"
                 border.width: modelData.connected ? 1 : 0
                 border.color: Theme.nominal
-                InkPointerReaction { z: 0; radius: 5; selected: pairedRow.modelData.connected; accent: Theme.nominal; showRail: pairedRow.modelData.connected }
+                InkPointerReaction { z: 0; radius: Theme.corner(5); selected: pairedRow.modelData.connected; accent: Theme.nominal; showRail: pairedRow.modelData.connected }
 
                 RowLayout {
                     anchors.fill: parent
@@ -173,10 +173,10 @@ Item {
                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
                 width: listCol.width
                 height: 24
-                radius: 5
+                radius: Theme.corner(5)
                 clip: true
                 color: "transparent"
-                InkPointerReaction { z: 0; radius: 5; accent: Theme.signal }
+                InkPointerReaction { z: 0; radius: Theme.corner(5); accent: Theme.signal }
 
                 RowLayout {
                     anchors.fill: parent

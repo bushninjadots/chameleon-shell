@@ -149,7 +149,7 @@ Item {
             shown: root.visible && !root.isFrameless && (frameHover.hovered || root.editing)
             showAmbientOrb: false
             silkOpacity: 0.14
-            cornerRadius: 8
+            cornerRadius: Theme.corner(8)
         }
 
         PointerInkLayer {

@@ -80,7 +80,7 @@ FocusScope {
         property string text: ""
         property bool on: false
         signal hit()
-        width: Math.max(44, ctext.implicitWidth + 14); height: 20; radius: 4
+        width: Math.max(44, ctext.implicitWidth + 14); height: 20; radius: Theme.corner(4)
         color: on ? Theme.signal : Theme.surface
         border.width: 1; border.color: cma.activeFocus ? Theme.text : on ? Theme.signal : Theme.hairline
         opacity: enabled ? 1 : 0.45
@@ -96,7 +96,7 @@ FocusScope {
         }
     }
 
-    Rectangle { anchors.fill: parent; radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
+    Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
 
     Column {
         id: col

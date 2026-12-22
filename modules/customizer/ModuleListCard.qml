@@ -51,7 +51,7 @@ CustomizerCard {
                     id: uChip
                     required property string modelData
                     text: "+ " + card.tab.modLabel(modelData)
-                    width: Math.max(55, text.length * 7 + 10)
+                    width: Math.max(55, captionWidth + 16)
                     height: implicitHeight
                     hint: "Add " + card.tab.modLabel(modelData).toLowerCase() + " to the right section"
                     onPicked: card.tab.addMod(uChip.modelData, "right")

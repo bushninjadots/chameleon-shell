@@ -58,7 +58,7 @@ Item {
     Flickable {
         id: fl
         visible: qv.host.mpdReady
-        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 14; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 12; bottom: parent.bottom }
         contentHeight: col.height + 80
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -84,7 +84,7 @@ Item {
                     Image { id: npImg; anchors.fill: parent; source: qv.host.artUrl; sourceSize: Qt.size(128, 128); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }
                 ColumnLayout {
-                    anchors { left: npArt.right; leftMargin: 14; right: meter.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    anchors { left: npArt.right; leftMargin: 12; right: meter.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     spacing: 3
                     Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.title : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.signal; font { family: Theme.font; pixelSize: qv.host.tRow; weight: Font.DemiBold } }
                     Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.artist : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: qv.host.tMeta } }
@@ -114,7 +114,7 @@ Item {
 
             ViewHeader {
                 width: col.width
-                topPadding: 18
+                topPadding: 16
                 host: qv.host
                 label: qsTr("Up next")
                 meta: qv.mpd.remaining > 0 ? qsTr("%1 tracks · %2%3").arg(qv.mpd.remaining).arg(IM.fmtLong(qv.upNextTime)).arg(qv.mpd.remaining > qv.mpd.upNext.length ? "+" : "") : ""
@@ -193,7 +193,7 @@ Item {
                 font { family: Theme.font; pixelSize: qv.host.tMeta }
             }
 
-            ViewHeader { visible: qv.mpd.played.length > 0; width: col.width; topPadding: 18; host: qv.host; label: qsTr("Played"); meta: "" }
+            ViewHeader { visible: qv.mpd.played.length > 0; width: col.width; topPadding: 16; host: qv.host; label: qsTr("Played"); meta: "" }
             Repeater {
                 model: qv.mpd.played.slice().reverse()
                 TrackRow {

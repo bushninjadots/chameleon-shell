@@ -163,7 +163,7 @@ Item {
         CornerBrackets { anchors.fill: parent; anchors.margins: -6; bracketSize: 10; strokeWidth: 2; chamfer: 0; color: Theme.signal }
         Rectangle {
             y: -14; x: -4; height: 12; width: Math.min(tag.implicitWidth, 340) + 8; clip: true; color: Theme.signal
-            Text { id: tag; anchors.centerIn: parent; text: "[" + String(Math.max(0, root.selectedIndex)).padStart(2, "0") + " / " + Math.max(0, root.items.length - 1) + " // " + root.nameOf(root.items[root.selectedIndex] || "") + "]"; color: Theme.base; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; elide: Text.ElideRight; width: Math.min(implicitWidth, 340) }
+            Text { id: tag; anchors.centerIn: parent; textFormat: Text.PlainText; text: "[" + String(Math.max(0, root.selectedIndex)).padStart(2, "0") + " / " + Math.max(0, root.items.length - 1) + " // " + root.nameOf(root.items[root.selectedIndex] || "") + "]"; color: Theme.base; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; elide: Text.ElideRight; width: Math.min(implicitWidth, 340) }
         }
     }
     Item {

@@ -47,9 +47,8 @@ CustomizerCard {
             delegate: CustomizerChoice {
                 id: evChip
                 required property string modelData
-                TextMetrics { id: evTm; font.family: Theme.font; font.pixelSize: Theme.sizeSm; text: evChip.modelData.toUpperCase() }
                 Layout.fillWidth: false
-                implicitWidth: Math.max(44, Math.ceil(evTm.advanceWidth) + 14)
+                implicitWidth: Math.max(44, captionWidth + 14)
                 implicitHeight: 24
                 text: evChip.modelData.toUpperCase()
                 active: ActivityService.hasEvent(evChip.modelData)

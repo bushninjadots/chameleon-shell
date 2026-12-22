@@ -5,12 +5,21 @@ import qs.services
 import qs.components
 
 // lifted from ConnectionsDrawer.qml (was inline component SectionHeader)
-RowLayout {
+// The meta text is capped at 55% of the header's width. The header's own size must not depend on that cap: as a bare
+// RowLayout it did, so a parent row that resized it re-ran its layout until Qt gave up ("Detected recursive rearrange").
+Item {
     id: sh
     property string title: ""
     property string meta: ""
+    implicitWidth: titleLabel.implicitWidth + row.spacing + (metaLabel.visible ? row.spacing + Math.min(60, metaLabel.implicitWidth) : 0)
+    implicitHeight: row.implicitHeight
     Layout.fillWidth: true
-    ConnLabel { text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
-    Item { Layout.fillWidth: true }
-    ConnLabel { visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; elide: Text.ElideRight; Layout.maximumWidth: Math.max(60, Math.round(sh.width * 0.55)) }
+    Layout.minimumWidth: implicitWidth
+    RowLayout {
+        id: row
+        anchors.fill: parent
+        ConnLabel { id: titleLabel; text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
+        Item { Layout.fillWidth: true }
+        ConnLabel { id: metaLabel; visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; elide: Text.ElideRight; Layout.maximumWidth: Math.max(60, Math.round(sh.width * 0.55)) }
+    }
 }

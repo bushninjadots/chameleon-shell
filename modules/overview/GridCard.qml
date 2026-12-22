@@ -87,7 +87,7 @@ Item {
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
             width: instr.implicitWidth + 14; height: 18
-            radius: 4
+            radius: Theme.corner(4)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
             border.width: 1; border.color: Theme.hairline
             Text {
@@ -166,7 +166,7 @@ Item {
     }
 
     Text {
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 5 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 4 }
         text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : qsTr("SWITCH")
         color: card.drop || card.current ? Theme.signal : Theme.textSecondary
         font.family: Theme.font
@@ -198,7 +198,7 @@ Item {
         color: "transparent"
         border.width: 1.5
         border.color: Theme.text
-        radius: 2
+        radius: Theme.corner(2)
         z: 40
         Accessible.ignored: true
     }

@@ -22,7 +22,7 @@ ColumnLayout {
     readonly property bool squared: root.vis === "stencil" || root.vis === "brutalist"
         || root.vis === "technical" || root.vis === "wireframe"
 
-    spacing: 5
+    spacing: 4
 
     readonly property var monitor: Hyprland.focusedMonitor
     readonly property int activeId: {
@@ -101,7 +101,7 @@ ColumnLayout {
                     // desktop widget: the tiles share the width, so the last one is never chopped; past 44 px they scroll
                     width: root.widgetVisual ? Math.max(44, Math.floor((root.width - (root.wsList.length - 1) * row.spacing) / Math.max(1, root.wsList.length))) : 72
                     height: 52
-                    radius: root.vis === "halftone" ? 12 : root.squared ? 0 : 3
+                    radius: root.vis === "halftone" ? 12 : root.squared ? 0 : Theme.corner(3)
                     // frameless: no plate or resting border, only the foreground active mark
                     color: root.isFrameless ? "transparent"
                          : tile.active ? Qt.rgba(root.widgetInk.signal.r, root.widgetInk.signal.g, root.widgetInk.signal.b, 0.12)
@@ -120,7 +120,7 @@ ColumnLayout {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 5
+                        anchors.margins: 4
                         spacing: 3
 
                         RowLayout {

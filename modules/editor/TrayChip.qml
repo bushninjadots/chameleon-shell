@@ -10,7 +10,7 @@ Rectangle {
     required property string moduleKey
     signal picked()
     readonly property bool lifted: Ui.drag !== null && Ui.drag.key === moduleKey
-    width: caption.implicitWidth + 22; height: 26; radius: 5
+    width: caption.implicitWidth + 22; height: 26; radius: Theme.corner(5)
     color: ma.pressed ? Theme.surface : ma.containsMouse ? Theme.elevated : Theme.base
     border.width: 1; border.color: activeFocus ? Theme.signal : Theme.hairline
     opacity: lifted ? 0.4 : 1

@@ -10,6 +10,7 @@ Item {
     UsersDemand { service: CaptureService }
 
     component Mono: Text {
+        textFormat: Text.PlainText
         font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold; font.letterSpacing: 0.5; color: Theme.text
     }
@@ -25,6 +26,7 @@ Item {
     ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.hairline }
     Mono { x: 12; y: 8; text: "CAPTURE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Rectangle {
+        radius: Theme.corner(4)
         x: 12; y: 26; width: 64; height: 36
         color: Theme.elevated; border.width: 1; border.color: Theme.hairline
         Text {

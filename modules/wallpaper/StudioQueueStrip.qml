@@ -17,7 +17,7 @@ Flow {
             Rectangle {
                 width: 44
                 height: 38
-                radius: 2
+                radius: Theme.corner(2)
                 color: Theme.base
                 border.width: 1
                 border.color: Theme.decor

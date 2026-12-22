@@ -31,7 +31,7 @@ ColumnLayout {
 
     component Well: Rectangle {
         Layout.fillWidth: true
-        radius: 6
+        radius: Theme.corner(6)
         color: root.wellFill
         border.width: 1
         border.color: root.wellLine
@@ -120,7 +120,7 @@ ColumnLayout {
         ColumnLayout {
             id: days
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }
-            spacing: 5
+            spacing: 4
             Repeater {
                 model: WeatherService.daily
                 RowLayout {

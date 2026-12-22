@@ -26,8 +26,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.namespace: "chameleon-reactor"
-    // a desktop widget that windows cover, until it's pinned open: then it rises above windows (audit V-3)
-    WlrLayershell.layer: content.pinned ? WlrLayer.Top : WlrLayer.Bottom
+    // a desktop widget that windows cover, until its bar comes out: then it stays above windows till it has folded back
+    WlrLayershell.layer: content.raised ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: content.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region {
         item: content.dialHit
@@ -47,5 +47,6 @@ PanelWindow {
         active: win.visible
         screenName: win.screen ? win.screen.name : ""
         screenWidth: win.screen ? win.screen.width : 1920
+        screenHeight: win.screen ? win.screen.height : 1080
     }
 }

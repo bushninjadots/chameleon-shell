@@ -104,7 +104,7 @@ ColumnLayout {
 
     // Per-core ink bars + dual NET line
     RowLayout {
-        Layout.fillWidth: true; spacing: 14
+        Layout.fillWidth: true; spacing: 12
         ColumnLayout {
             visible: SystemStats.cores.length > 0
             Layout.fillWidth: true; spacing: 3
@@ -158,7 +158,7 @@ ColumnLayout {
 
     // Hairline DISK / + Battery › + TOP 3 processes
     ColumnLayout {
-        Layout.fillWidth: true; spacing: 5
+        Layout.fillWidth: true; spacing: 4
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("DISK /"); font.pixelSize: Theme.sizeXs; color: root.diskFull ? Theme.warning : Theme.muted }

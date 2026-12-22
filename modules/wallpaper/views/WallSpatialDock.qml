@@ -28,7 +28,7 @@ Rectangle {
 
     implicitHeight: dockCol.implicitHeight + 16
     height: implicitHeight
-    radius: 8
+    radius: Theme.corner(8)
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor))
     border.width: 1
     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
@@ -75,12 +75,12 @@ Rectangle {
                 Layout.preferredWidth: 84; Layout.preferredHeight: 14; spacing: 2
                 Repeater {
                     model: root.paletteColors.length > 0 ? root.paletteColors : [Theme.surface, Theme.elevated, Theme.hairline, Theme.muted, Theme.signal]
-                    Rectangle { id: sw; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; radius: 2; color: sw.modelData }
+                    Rectangle { id: sw; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(2); color: sw.modelData }
                 }
             }
 
             Rectangle {
-                width: 24; height: 24; radius: 4
+                width: 24; height: 24; radius: Theme.corner(4)
                 color: stMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: root.starred ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                 Text { anchors.centerIn: parent; text: root.starred ? "★" : "☆"; color: root.starred ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd } }
@@ -103,7 +103,7 @@ Rectangle {
                         id: fc
                         required property string modelData
                         readonly property bool on: root.fitMode === modelData
-                        width: 36; height: 24; radius: 4
+                        width: 36; height: 24; radius: Theme.corner(4)
                         color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (fm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                         Text { anchors.centerIn: parent; text: fc.modelData; color: fc.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
@@ -113,7 +113,7 @@ Rectangle {
             }
 
             Rectangle {
-                width: 88; height: 26; radius: 4
+                width: 88; height: 26; radius: Theme.corner(4)
                 opacity: root.hasSelection ? 1 : 0.45
                 color: Theme.signal
                 border.width: 1; border.color: Theme.signal

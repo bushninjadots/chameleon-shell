@@ -22,7 +22,7 @@ PanelWindow {
     anchors { bottom: true; left: win.reactorBottomRight; right: !win.reactorBottomRight }
     margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(win.screenNow); left: 16; right: 16 }
     implicitWidth: 344
-    implicitHeight: Math.max(66, Math.ceil(col.implicitHeight + 22))
+    implicitHeight: Math.max(66, Math.ceil(col.implicitHeight + 24))
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-drive-toast"
@@ -39,7 +39,7 @@ PanelWindow {
         anchors.fill: parent
         contrastZone: win.reactorBottomRight ? "bl" : "br"
         fillMode: "glass"
-        radius: 10
+        radius: Theme.corner(10)
         chamfer: 0
         panelOpacity: inh("opacity", 0.86)
         borderMode: "hairline"
@@ -48,13 +48,13 @@ PanelWindow {
 
         ColumnLayout {
             id: col
-            anchors { fill: parent; margins: 11 }
+            anchors { fill: parent; margins: 12 }
             spacing: 8
 
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Rectangle {
-                    width: 24; height: 24; radius: 6
+                    width: 24; height: 24; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.16)
                     border.width: 1; border.color: Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.5)
                     LineIcon { anchors.centerIn: parent; name: "usb"; width: 12; height: 12; color: Theme.nominal }
@@ -65,7 +65,7 @@ PanelWindow {
                     Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: win.drive ? (win.drive.label + " · " + win.drive.sizeText) : ""; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
                 }
                 Rectangle {
-                    width: 22; height: 22; radius: 5
+                    width: 22; height: 22; radius: Theme.corner(5)
                     color: clMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                     LineIcon { anchors.centerIn: parent; name: "close"; width: 10; height: 10; color: Theme.textSecondary }
                     MouseArea { id: clMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: if (win.host) win.host.dismiss() }
@@ -74,10 +74,10 @@ PanelWindow {
 
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                Text { textFormat: Text.PlainText; text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    width: openLbl.implicitWidth + 16; height: 24; radius: 5
+                    width: openLbl.implicitWidth + 16; height: 24; radius: Theme.corner(5)
                     color: openMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2)
                     border.width: 1; border.color: Theme.signal
                     Text { id: openLbl; anchors.centerIn: parent; text: (win.drive && win.drive.mounted) ? qsTr("OPEN FOLDER") : qsTr("MOUNT & OPEN"); color: openMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
@@ -94,7 +94,7 @@ PanelWindow {
                     }
                 }
                 Rectangle {
-                    width: mLbl.implicitWidth + 14; height: 24; radius: 5
+                    width: mLbl.implicitWidth + 14; height: 24; radius: Theme.corner(5)
                     color: mMa.containsMouse ? Theme.surface : "transparent"
                     border.width: 1; border.color: Theme.hairline
                     Text { id: mLbl; anchors.centerIn: parent; text: qsTr("MANAGE"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }

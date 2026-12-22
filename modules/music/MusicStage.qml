@@ -213,7 +213,7 @@ Item {
         TabRail { id: rail; host: stage; width: parent.width }
         Item {
             id: views
-            anchors { left: parent.left; right: parent.right; top: rail.bottom; topMargin: 22; bottom: parent.bottom }
+            anchors { left: parent.left; right: parent.right; top: rail.bottom; topMargin: 24; bottom: parent.bottom }
             FadeMask { id: viewMask; anchors.fill: parent; fadeBottom: 0.15 }
             Slot { index: 0; LyricsView { id: lyricsView; anchors.fill: parent; host: stage } }
             Slot { id: s1; index: 1; Loader { anchors.fill: parent; active: s1.seen; sourceComponent: QueueView { host: stage } } }

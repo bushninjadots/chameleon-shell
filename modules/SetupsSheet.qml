@@ -51,7 +51,7 @@ Rectangle {
     readonly property color edge: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.94, Theme.glassFloor))
     border.color: edge
-    radius: 8
+    radius: Theme.corner(8)
     Rectangle {   // glass sheen along the top edge
         x: root.radius; y: 1; width: root.width - root.radius * 2; height: 1
         color: Theme.glassSheenTop
@@ -214,7 +214,7 @@ Rectangle {
                 readonly property bool applied: root.profiles && modelData.id === ContextProfile.selection
                 readonly property string title: String(modelData.name || modelData.id)
                 width: list.width; height: 44
-                radius: 4
+                radius: Theme.corner(4)
                 color: "transparent"
                 Rectangle {   // ink bleed from the focus rail, left to right
                     anchors.fill: parent; radius: parent.radius
@@ -270,7 +270,7 @@ Rectangle {
             visible: !root.profiles && root.setups.length > 0 && root.setups.length < 6 && groups.length > 0
             width: parent.width
             height: Math.max(0, (7 - root.setups.length) * 44 - body.spacing)
-            spacing: 5
+            spacing: 4
             SetupsProfileBar {
             visible: root.profiles
             width: parent.width
@@ -322,7 +322,7 @@ Rectangle {
                 visible: !root.profiles
                 Layout.preferredWidth: saveLbl.implicitWidth + 14
                 Layout.preferredHeight: 22
-                radius: 3
+                radius: Theme.corner(3)
                 color: saveMouse.containsMouse ? Theme.elevated : Theme.surface
                 border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : root.edge
                 Accessible.role: Accessible.Button

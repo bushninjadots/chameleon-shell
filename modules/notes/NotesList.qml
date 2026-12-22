@@ -113,7 +113,7 @@ FocusScope {
 
         RowLayout {   // tabs; Ctrl+Tab / Ctrl+Shift+Tab cycle them from anywhere on the stage
             Layout.fillWidth: true
-            spacing: 14
+            spacing: 12
             Repeater {
                 id: tabRep
                 model: root.tabs
@@ -130,13 +130,13 @@ FocusScope {
                     Accessible.onPressAction: root.tab = tabItem.modelData.k
                     Rectangle {
                         anchors.fill: parent
-                        radius: 5
+                        radius: Theme.corner(5)
                         color: tabItem.on ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72) : "transparent"
                     }
                     Row {
                         id: tabRow
                         anchors.centerIn: parent
-                        spacing: 5
+                        spacing: 4
                         LauncherLabel { text: tabItem.modelData.t; color: tabItem.on ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: tabItem.on ? Font.DemiBold : Font.Normal }
                         LauncherLabel {
                             id: countLbl

@@ -9,6 +9,7 @@ import { join } from "node:path"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const layoutJsPath = join(root, "modules/bento/ControlCenterLayout.js")
@@ -430,6 +431,7 @@ ShellRoot {
                 const lines = out.split(/\r?\n/)
                 const unexpected = lines.filter(l =>
                     (/\b(ERROR|WARN|FATAL)\b/.test(l) || /TypeError|ReferenceError|SyntaxError/.test(l))
+                    && !isNoDesktopWarning(l)
                     && !l.includes("quickshell.service.")
                     && !l.includes("This plugin does not support setting window masks")
                     && !l.includes("Hyprland")

@@ -23,7 +23,7 @@ Item {
         property color tint: face.widgetInk.text
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 8
+        radius: Theme.corner(8)
         // frameless: the flap is drawn as its outline and hinge only (no plate behind the digits)
         readonly property bool bare: face.host ? face.host.isFrameless : false
         color: bare ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.86)

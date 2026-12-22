@@ -97,7 +97,7 @@ PanelWindow {
         width: 112; height: 22
         Rectangle {
             anchors.fill: parent
-            radius: 11
+            radius: height / 2
             color: Theme.base
             border.width: 1.5
             border.color: Theme.signal
@@ -114,7 +114,7 @@ PanelWindow {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height + 6
-            width: 72; height: 72; radius: 36
+            width: 72; height: 72; radius: width / 2
             color: "transparent"
             border.width: 1.5
             border.color: Theme.signal
@@ -130,7 +130,7 @@ PanelWindow {
         x: Math.max(8, Math.min((menu.screen ? menu.screen.width : 1920) - width - 8,
                     Math.round(menu.pet.margins.left + menu.anchorX - width / 2)))
         y: Math.max(8, Math.round((menu.screen ? menu.screen.height : 1080) - menu.pet.margins.bottom - menu.pet.floorH - height + 10))
-        radius: 6
+        radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -158,7 +158,7 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
                 Rectangle {
-                    width: 6; height: 6; radius: 3
+                    width: 6; height: 6; radius: width / 2
                     color: StashService.feedMode ? Theme.signal : Theme.nominal
                 }
             }
@@ -180,7 +180,7 @@ PanelWindow {
                     readonly property bool hovered: row.isEnabled && rma.containsMouse
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
-                    radius: 4
+                    radius: Theme.corner(4)
                     opacity: row.isEnabled ? 1.0 : 0.45
                     color: row.hovered ? Theme.elevated
                          : row.isActive ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
@@ -198,7 +198,7 @@ PanelWindow {
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
                             Layout.alignment: Qt.AlignVCenter
-                            radius: 3
+                            radius: Theme.corner(3)
                             color: row.isActive ? Theme.signal
                                  : row.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                                  : Theme.base

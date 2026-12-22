@@ -111,7 +111,7 @@ CustomizerCard {
                         readonly property bool active: card.edges.indexOf(modelData) >= 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 24
-                        radius: 4
+                        radius: Theme.corner(4)
                         color: eBtn.active ? Theme.signal : Theme.elevated
                         border.width: 1
                         border.color: eBtn.activeFocus ? Theme.text : eBtn.active ? Theme.signal : Theme.hairline

@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property string meta: TimeService.pillText
     readonly property color metaColor: Theme.nominal
     signal changed()
-    spacing: 7
+    spacing: 6
 
     onActiveChanged: if (active) resetTab()
     Component.onCompleted: resetTab()

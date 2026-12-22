@@ -33,7 +33,7 @@ Item {
     MouseArea { anchors.fill: parent; z: -1 }
     Rectangle {
         anchors.fill: parent
-        radius: bar.host.faultline ? 0 : 10
+        radius: bar.host.faultline ? 0 : Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.68, Math.min(0.84, Theme.glassFloor * 0.92)))
         border.width: bar.host.faultline ? 0 : 1
         border.color: searchInput.activeFocus || bar.resultsOpen
@@ -83,7 +83,7 @@ Item {
 
     ColumnLayout {
         id: mainCol
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; topMargin: 10 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12; topMargin: 10 }
         spacing: 6
 
         // Inkform micro-header
@@ -157,7 +157,7 @@ Item {
             // Clear button when query non-empty
             Rectangle {
                 visible: host.query.length > 0
-                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 3
+                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: bar.host.faultline ? 0 : Theme.corner(3)
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
                 border.width: bar.host.faultline ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
@@ -180,7 +180,7 @@ Item {
                     required property string modelData
                     readonly property bool on: bar.host.searchTab === modelData
                     Layout.preferredWidth: tabTxt.implicitWidth + 14; Layout.preferredHeight: 24
-                    radius: bar.host.faultline ? 0 : 3
+                    radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on ? bar.accentTint : Theme.hairline
@@ -218,7 +218,7 @@ Item {
                     readonly property bool on: modelData.id === "hud" ? bar.host.hudOpen
                         : modelData.id === "edit" ? bar.host.editMode
                         : modelData.id === "fold" ? bar.host.folded : false
-                    Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: bar.host.faultline ? 0 : 3
+                    Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.hairline
@@ -272,7 +272,7 @@ Item {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(18, 18); asynchronous: true; fillMode: Image.PreserveAspectFit; source: resRow.iconUrl; visible: resRow.iconUrl.length > 0 && status === Image.Ready; smooth: true }
                             Rectangle {
-                                anchors.fill: parent; radius: 2; visible: !rImg.visible
+                                anchors.fill: parent; radius: Theme.corner(2); visible: !rImg.visible
                                 color: Theme.elevated; border.width: 1; border.color: resRow.sel ? bar.accentTint : Theme.hairline
                                 Text { anchors.centerIn: parent; text: resRow.modelData.badge; font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                             }

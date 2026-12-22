@@ -17,7 +17,7 @@ ColumnLayout {
 
     readonly property bool hasOptions: Catalog.optionKeys.indexOf(opts.key) >= 0
     visible: opts.hasOptions
-    spacing: 5
+    spacing: 4
 
     // ── pinned apps: one shared list (ShellState.layout.pinnedApps); legacy per-module ov.apps still read ──
     readonly property var pins: Array.isArray(ShellState.layout.pinnedApps)
@@ -92,6 +92,7 @@ ColumnLayout {
     // ── weather: place (a city, "lat,lon", or empty = the timezone's city) + units, shared by every weather module ──
     Heading { visible: opts.key === "weather"; text: "WEATHER PLACE · EMPTY = YOUR TIMEZONE'S CITY" }
     Rectangle {
+        radius: Theme.corner(4)
         visible: opts.key === "weather"
         Layout.fillWidth: true
         implicitHeight: 22
@@ -118,7 +119,7 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: placeInput.text.length === 0
-                text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
+                textFormat: Text.PlainText; text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
@@ -175,7 +176,7 @@ ColumnLayout {
                 }
                 CustomizerChoice {
                     text: pinRow.label + "  ×"; hint: "Remove " + pinRow.label
-                    implicitWidth: Math.max(60, text.length * 6 + 14); implicitHeight: 24
+                    implicitWidth: Math.min(opts.width - 44, Math.max(60, captionWidth + 14)); implicitHeight: 24
                     onPicked: opts.writePins(opts.pins.filter(x => x !== pinRow.modelData))
                 }
                 CustomizerChoice {
@@ -187,6 +188,7 @@ ColumnLayout {
         }
     }
     Rectangle {
+        radius: Theme.corner(4)
         visible: opts.key === "pinned" && opts.pins.length < Catalog.maxPinnedApps
         Layout.fillWidth: true
         implicitHeight: 22
@@ -234,7 +236,7 @@ ColumnLayout {
                 required property var modelData
                 text: "+ " + modelData.name
                 hint: modelData.comment || modelData.id
-                implicitWidth: Math.max(60, text.length * 6 + 14)
+                implicitWidth: Math.max(60, captionWidth + 14)
                 implicitHeight: 24
                 onPicked: {
                     opts.addPin(modelData.id)

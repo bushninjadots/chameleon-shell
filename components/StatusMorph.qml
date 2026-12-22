@@ -25,6 +25,7 @@ Item {
         id: lbl
         anchors.verticalCenter: parent.verticalCenter
         width: root.width
+        textFormat: Text.PlainText
         text: root._shown
         color: root._shownColor
         font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }

@@ -105,7 +105,7 @@ PanelWindow {
                 spacing: 8
 
                 Rectangle {
-                    width: 24; height: 24; radius: 6; anchors.verticalCenter: parent.verticalCenter
+                    width: 24; height: 24; radius: Theme.corner(6); anchors.verticalCenter: parent.verticalCenter
                     readonly property bool warnMic: win.kind === "MIC" && !win.messageOn
                     color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.16) : (win.muted ? Theme.surface : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16))
                     border.width: 1; border.color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55) : (win.muted ? Theme.hairline : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45))
@@ -127,6 +127,7 @@ PanelWindow {
                 }
                 Text {
                     visible: win.message !== ""
+                    textFormat: Text.PlainText
                     text: win.message
                     anchors.verticalCenter: parent.verticalCenter
                     color: (win.kind === "MIC" && !win.messageOn) ? Theme.warning : (win.messageOn ? Theme.nominal : Theme.textSecondary)

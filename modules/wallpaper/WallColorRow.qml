@@ -17,7 +17,7 @@ Row {
             required property int index
             required property var modelData
             readonly property bool selected: WallpaperService.colorChoice === index - 1
-            width: 30; height: 23; radius: 4
+            width: 30; height: 23; radius: Theme.corner(4)
             color: Theme.elevated
             border.width: selected ? 2 : 1
             border.color: selected ? Theme.signal : Theme.hairline
@@ -29,7 +29,7 @@ Row {
             }
             Rectangle {
                 anchors.fill: parent; anchors.margins: 4
-                visible: swatchButton.index !== 0; radius: 2
+                visible: swatchButton.index !== 0; radius: Theme.corner(2)
                 color: swatchButton.modelData.hue >= 0 ? Qt.hsla(swatchButton.modelData.hue, 0.8, 0.55, 1) : Qt.hsla(0, 0, 0.5, 1)
             }
             PanelAction {

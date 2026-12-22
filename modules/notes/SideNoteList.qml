@@ -88,7 +88,7 @@ FocusScope {
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50)
             border.width: 1
             border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-            radius: 8
+            radius: Theme.corner(8)
 
             LauncherLabel {
                 id: plus

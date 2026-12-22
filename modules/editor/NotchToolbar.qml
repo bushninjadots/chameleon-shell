@@ -103,7 +103,7 @@ PanelWindow {
         anchors.fill: parent
         panelOpacity: Math.max(0.94, inh("opacity", 0.94))
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
-        radius: 10
+        radius: Theme.corner(10)
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: tb.visible
         // arrows nudge the selected notch: along the bar = move (Shift: 1 px), across = depth; Alt + along = width
@@ -121,7 +121,7 @@ PanelWindow {
         PointerInkLayer { anchors.fill: parent; z: 55; active: tb.visible }   // pointer ink wake (layout.pointerInk)
         ColumnLayout {
             id: row
-            x: 12; y: 12; width: parent.width - 24; spacing: 7
+            x: 12; y: 12; width: parent.width - 24; spacing: 6
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {

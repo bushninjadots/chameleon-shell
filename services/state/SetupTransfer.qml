@@ -4,6 +4,7 @@ import Quickshell.Io
 import "./Invariants.js" as Inv
 import "./StateHelpers.js" as H
 import "./StateValidator.js" as V
+import "./IpcParse.js" as Ipc
 
 // SetupTransfer — whole-setup export/import (IPC target chameleon-setup) and restoreDomains(), which StateDoctor uses
 // for snapshots too. Limited to the five settings domains; every domain is checked before any is applied.
@@ -41,7 +42,7 @@ QtObject {
     function importB64(encoded: string): string {
         if (host.safeMode || !host.allDomainsReady || host.pendingWrites) return "ERR: settings not ready or writes pending"
         if (encoded.length > 120000) return "ERR: setup exceeds IPC size limit"
-        const parsed = V.parseB64Arg(encoded)
+        const parsed = Ipc.parseB64Arg(encoded)
         if (parsed.error) return parsed.error
         const bundle = parsed.value
         if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== host.schemaVersion)
