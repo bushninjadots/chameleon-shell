@@ -14,7 +14,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
-import { SKIPPED } from "./check-env.mjs"
+import { isNoDesktopWarning, SKIPPED } from "./check-env.mjs"
 import { sameShader } from "./qsb-same.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -300,7 +300,9 @@ ShellRoot {
     const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|shader|ShaderEffect)|ERROR|WARN scene:|WARN qml:/i.test(l))
     // Without a GPU driver Qt cannot create the renderer these shaders need, so nothing below would be a finding about them.
-    if (/Failed to create RHI \(backend/.test(out) && !out.includes("CHECK_OK pen-wall")) skipPart("live shaders (Faultline, Silk, Koi, ASCII): needs a GPU, Qt could not create an OpenGL context")
+    // Any other warning (a TypeError, a missing property) is still a failure.
+    const noGpuLine = /QRhiGles2: Failed to create|Failed to create RHI \(backend|Failed to create QRhi on the render thread|Failed to create graphics context for/
+    if (/Failed to create RHI \(backend/.test(out) && !out.includes("CHECK_OK pen-wall") && bad.every(l => noGpuLine.test(l) || isNoDesktopWarning(l))) skipPart("live shaders (Faultline, Silk, Koi, ASCII): needs a GPU, Qt could not create an OpenGL context")
     else ok("offscreen: Faultline mounts, compiles, stays static at rest, wakes for lens + ripple and settles; Silk drifts in its colours; Koi swims, takes a paw and food, draws one still frame when not live; ASCII compiles, runs, takes a ripple and holds a still frame; zero warnings", out.includes("CHECK_OK pen-wall") && !out.includes("CHECK_FAIL") && bad.length === 0,
        { status: res.status, bad, tail: out.split("\n").slice(-20) })
     if (process.env.PEN_WALL_VERBOSE) console.log(out.split("\n").filter(l => /WARN|ERROR|CHECK/.test(l)).join("\n"))
