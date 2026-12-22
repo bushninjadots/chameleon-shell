@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -83,7 +84,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 
 // ── layout.reactor schema: dial monolith|hud|vinyl, trigger click|hover+click (StateValidator.checkKey) ──
 {
-    const src = readFileSync(join(root, "services/state/StateValidator.js"), "utf8").replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "")
+    const src = validatorSource().replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "")
     const V = {}
     vm.runInNewContext(src + "\n;V.checkKey = checkKey", { V })
     for (const d of ["monolith", "hud", "vinyl"]) ok(V.checkKey("layout", "dial", d, "reactor.dial") === "", "validator accepts reactor.dial " + d)

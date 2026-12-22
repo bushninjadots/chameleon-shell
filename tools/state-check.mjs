@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { validatorSource } from "./validator-source.mjs"
 
 const source = readFileSync(new URL("../services/state/StateHelpers.js", import.meta.url), "utf8");
 const H = runInNewContext(source.replace(/^\.pragma library\s*/m, "") + "\nthis");
@@ -113,8 +114,7 @@ eq(H.normalizeLayout({ bars: { top: { unused: "nope" } } }), true);   // any sto
 eq(H.stripRetiredMedia({}), false);
 
 // IPC hardening boundaries added with the security audit fixes
-const validatorSource = readFileSync(new URL("../services/state/StateValidator.js", import.meta.url), "utf8");
-const V = runInNewContext(validatorSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
+const V = runInNewContext(validatorSource() + "\nthis");
 const themeSource = readFileSync(new URL("../services/Theme.qml", import.meta.url), "utf8");
 const presetBody = /readonly property var motionPresets:\s*\(\{([\s\S]*?)\n\s*\}\)/.exec(themeSource)?.[1];
 assert.ok(presetBody, "Theme.motionPresets must be parseable");

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let pass = 0
@@ -123,7 +124,7 @@ ok("BarGeometry pill-only extent is 0", BG.extent({ shape: "pill-only" }, "top",
 // 4. StateValidator bounds
 const SV = {}
 vm.runInNewContext(
-    stripQs(readFileSync(join(root, "services/state/StateValidator.js"), "utf8"))
+    stripQs(validatorSource())
     + "\n;Object.assign(SV, { checkKey, checkValue })",
     { SV, Math, String, Number, Array, Object, Boolean }
 )

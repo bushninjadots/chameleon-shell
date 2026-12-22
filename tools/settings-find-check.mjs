@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // settings-find-check — can people find things in SYS.CFG by typing what they want? Loads all seven tabs offscreen, so every
-// card registers in the Ctrl+K index as it does live, then types 57 everyday queries ("lock", "dark mode",
+// card registers in the Ctrl+K index as it does live, then types 58 everyday queries ("lock", "dark mode",
 // "hide bar", "visualizer") and checks the FIRST hit lands in the tab › section that holds that setting.
 // Map: modules/customizer/SettingsNav.js; search: modules/customizer/SettingsIndex.js (synonyms, word matches, section names).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
@@ -31,6 +31,7 @@ const EXPECT = {
         "HOME"
     ],
     "gaps": "WINDOWS › LOOK",
+    "window glow": "WINDOWS › FRAMES",
     "rounded corners": "THEME › SHAPE",
     "corner": "THEME › SHAPE",
     "transparency": "THEME › SHAPE",

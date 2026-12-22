@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
@@ -33,7 +34,7 @@ ok("sectionModules overrides when list present and falls back otherwise",
     && BG.sectionModules({ left: ["a", "b"], right: ["c"] }, prof, "right")[0] === "c")
 
 const SV = {}
-vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/StateValidator.js"), "utf8")) + "\n;Object.assign(SV, { checkValue })",
+vm.runInNewContext(stripQs(validatorSource()) + "\n;Object.assign(SV, { checkValue })",
     { SV, Math, String, Number, Array, Object, Boolean })
 ok("StateValidator accepts screenProfiles overrides",
     !SV.checkValue("layout", "screenProfiles.DP-1", { barShape: "notch", density: "full", height: 34, gapsOut: 8, left: ["clock"] }))

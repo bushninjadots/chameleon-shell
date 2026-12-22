@@ -2,10 +2,11 @@
 import assert from "node:assert/strict"
 import {readFileSync, readdirSync} from "node:fs"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const load = (p, globals={}) => {
     const ctx = vm.createContext(globals)
-    vm.runInContext(read(p).replace(/^\.(pragma|import).*$/gm, ""), ctx)
+    vm.runInContext((/StateValidator/.test(p) ? validatorSource() : read(p)).replace(/^\.(pragma|import).*$/gm, ""), ctx)
     return ctx
 }
 const V = load("services/state/StateValidator.js")

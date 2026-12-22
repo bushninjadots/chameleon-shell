@@ -4,12 +4,13 @@
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
 import { fileURLToPath } from "node:url"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const src = p => readFileSync(root + p, "utf8")
 function lib(path, names) {
     const box = { console }
-    vm.runInNewContext(src(path).replace(/^\.pragma library/m, "").replace(/^\.import .*$/gm, "") + "\n;__out = { " + names.join(", ") + " }", box)
+    vm.runInNewContext((/StateValidator/.test(path) ? validatorSource() : src(path)).replace(/^\.pragma library/m, "").replace(/^\.import .*$/gm, "") + "\n;__out = { " + names.join(", ") + " }", box)
     return box.__out
 }
 let failed = 0, n = 0

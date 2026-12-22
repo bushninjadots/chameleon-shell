@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let pass = 0
@@ -83,7 +84,7 @@ ok("importSkwdConfig maps gridLayout, hexShape, and handCut", parsedSkwd.activeM
 // 2. StateValidator wallView checks
 const SV = {}
 vm.runInNewContext(
-    stripQs(readFileSync(join(root, "services/state/StateValidator.js"), "utf8")) + "\n;Object.assign(SV, { checkValue })",
+    stripQs(validatorSource()) + "\n;Object.assign(SV, { checkValue })",
     { SV, Math, String, Number, Array, Object, Boolean }
 )
 for (const m of W.MODES) ok(`StateValidator accepts wallView=${m}`, !SV.checkValue("layout", "wallView", m))

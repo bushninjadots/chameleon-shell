@@ -21,6 +21,8 @@ PanelWindow {
     readonly property string activeMode: modes.active
     readonly property string unfocusedMode: modes.unfocused
     readonly property bool showUnfocused: modes.showUnfocused
+    readonly property var litEdge: WFR.litEdge(ShellState.geometry)
+    property var urgent: ({})           // bare addresses of windows asking for attention
     readonly property bool linkGeo: fc.linkFrameGeometry !== false
 
     readonly property real pad: ShellState.windowFocusPadding
@@ -46,14 +48,14 @@ PanelWindow {
     // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
     property var wins: []
     // WF-06 / WF-17: where frames must not draw (floating windows above them, window sides past the screen edge)
-    readonly property var holes: WFR.frameHoles(wins, pad, width, height)
+    readonly property var holes: WFR.frameHoles(wins, litEdge.on ? Math.max(pad, 3 * litEdge.glow) : pad, width, height)
     readonly property var byAddr: { const m = {}; for (const w of wins) m[w.addr] = w; return m }
     // Hyprland's open special workspace (scratchpad) on this monitor by name, "" when closed (activespecialv2)
     property string specialName: ""
     readonly property real gapsIn: Number(Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top"))
     readonly property real hyprRounding: Number(Hypr.decorationValue("rounding", 4))
 
-    visible: ShellState.barGeometryReady && (win.activeMode !== "none" || win.showUnfocused) && win.wins.length > 0
+    visible: ShellState.barGeometryReady && win.wantsWindows && win.wins.length > 0
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -84,6 +86,7 @@ PanelWindow {
         function onRawEvent(e) {
             const settle = WFR.settleMs(e.name, (Hypr.cfg || {}).animations)   // WF-07: step aside while Hyprland animates
             if (settle > 0 && win.wantsWindows) { win.settling = true; settleTimer.interval = settle; settleTimer.restart() }
+            if (win.litEdge.on) win.urgent = WFR.urgentAfter(win.urgent, e.name, e.data, Hypr.activeWindow ? Hypr.activeWindow.address : "")
             if (e.name !== "activespecialv2" || !win.mon) return
             const f = String(e.data).split(",")   // "special:x,special:x,MONITOR"; empty names when it closes
             if (f[f.length - 1] !== win.mon.name) return
@@ -93,9 +96,9 @@ PanelWindow {
     }
     property bool settling: false
     Timer { id: settleTimer; onTriggered: win.settling = false }
-    Timer { interval: 500; repeat: true; running: WFR.needsPolling(win.wins) && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
+    Timer { interval: 500; repeat: true; running: win.wantsWindows && WFR.needsPolling(win.wins); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
     // hold a Hypr window-feed ref only while a frame mode is on
-    readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
+    readonly property bool wantsWindows: activeMode !== "none" || showUnfocused || litEdge.on
     property bool _held: false
     function holdFeed(on) {
         if (on && !_held) { Hypr.windowUsers++; _held = true; syncFromHypr(); Hypr.refreshWindows() }   // another screen may already hold the feed
@@ -143,6 +146,18 @@ PanelWindow {
                 width: modelData.w; height: modelData.h
                 color: "white"
             }
+        }
+    }
+
+    MusicBands { id: heard; wanted: win.litEdge.on && win.litEdge.music && win.visible && win.wins.some(w => w.focused || win.litEdge.showUnfocused); output: win.outputName }
+    Repeater {
+        parent: cutout
+        model: ScriptModel { values: win.litEdge.on ? win.wins.map(w => w.addr) : [] }
+        Item {
+            id: litSlot
+            required property string modelData   // window address
+            x: -cutout.x; y: -cutout.y; z: 1
+            WindowLitEdge { overlay: win; w: win.byAddr[litSlot.modelData] || ({ x: 0, y: 0, w: 0, h: 0, addr: "", focused: false }); music: heard }
         }
     }
 

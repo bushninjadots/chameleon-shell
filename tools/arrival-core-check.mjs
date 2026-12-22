@@ -2,9 +2,10 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 import {runInNewContext} from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8")
-const load = path => runInNewContext(read(path).replace(/^\.pragma library/m, "") + "\nthis")
+const load = path => runInNewContext((/StateValidator/.test(path) ? validatorSource() : read(path)).replace(/^\.pragma library/m, "") + "\nthis")
 const logic = load("services/ArrivalLogic.js")
 const validator = load("services/state/StateValidator.js")
 for (const mode of ["ambient", "reactive", "conscious", "hybrid"])

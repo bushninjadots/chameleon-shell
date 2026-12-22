@@ -98,6 +98,7 @@ Item {
     property real _motion: 0                  // 1 while sound plays, then runs down, and the travel round the frame with it
     property real _demoTime: 0
     readonly property bool _playing: root.active && (root.demo || (root.audioReactive && (root.levels || []).some(v => v > 0.008)))
+    readonly property bool playing: _playing
     readonly property real _presenceGoal: root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
     readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0
 

@@ -5,12 +5,13 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
+const lib = (rel, names) => { const o = {}; vm.runInNewContext((/StateValidator/.test(rel) ? validatorSource() : readFileSync(root + rel, "utf8")).replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
 const G = Object.assign(lib("components/Geometry.js", ["keyline", "panelBorder"]), lib("components/BezelFinish.js", ["bezelFinish"]))
-const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles", "litEdge", "urgentAfter", "bareAddress"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
 
@@ -267,6 +268,24 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("telemetry modules deleted", gone)
     ok("no telemetry keys in the bar registry, catalog or default layout", !/cpumeter|memmeter|cpumem|sysstatus/.test(src("modules/DynamicBar.qml") + src("modules/SideRailBar.qml") + src("modules/CornerDock.qml") + src("modules/bar/ModuleCatalog.js") + src("services/state/LayoutState.qml") + src("services/ShellState.qml")))
     ok("dock draws no decorative stripes", !/HazardBar/.test(src("modules/DynamicBar.qml")))
+}
+
+// the lit window edge (geometry.frame.litEdge)
+{
+    const d = W.litEdge(defaults)
+    ok("lit edge: off until chosen, bottom edge, the frame's own colour", !d.on && d.edges.join() === "bottom" && d.color === "window", d)
+    ok("lit edge: missing block still complete", W.litEdge({}).glow === 6 && W.litEdge(undefined).thickness === 2)
+    ok("lit edge: all = four edges, 0 px glow stays 0", (e => e.edges.length === 4 && e.glow === 0)(W.litEdge({ frame: { litEdge: { edge: "all", glow: 0 } } })))
+    const none = {}, asked = W.urgentAfter(none, "urgent", "5b1c")
+    ok("urgent: marked by its event, cleared by focus or closing", asked["5b1c"] === true && !W.urgentAfter(asked, "activewindowv2", "5b1c")["5b1c"] && !W.urgentAfter(asked, "closewindow", "5b1c")["5b1c"])
+    ok("urgent: other events change nothing", W.urgentAfter(asked, "activewindowv2", "77aa") === asked && W.urgentAfter(none, "activewindowv2", "5b1c") === none && W.urgentAfter(asked, "movewindowv2", "5b1c,2,2") === asked)
+    ok("urgent: the focused window needs no reminder", W.urgentAfter(none, "urgent", "5b1c", "0x5b1c") === none && W.urgentAfter(none, "urgent", "5b1c", "0x77aa")["5b1c"] === true)
+    ok("lit edge: changing another setting keeps the lines", /model: ScriptModel \{ values: root\.cfg\.edges \}/.test(src("modules/WindowLitEdge.qml")))
+    ok("urgent: event and client addresses match", W.bareAddress("0x5b1c") === W.bareAddress("5b1c"))
+    const V = lib("services/state/StateValidator.js", ["checkValue"]), bad = (k, v) => V.checkValue("geometry", "frame.litEdge." + k, v) !== ""
+    ok("lit edge: every default is a value the validator takes", Object.entries(defaults.frame.litEdge).every(([k, v]) => !bad(k, v)))
+    ok("lit edge: absurd values refused", bad("glow", 99) && bad("thickness", 0) && bad("inset", "x") && bad("edge", "middle") && bad("color", "red") && bad("enabled", "yes"))
+    ok("lit edge: a warning is striped", /mood: Qt\.vector4d\([^)]*root\.urgent \? 1 : 0/.test(src("components/LitEdge.qml")))
 }
 
 // no HUD: desktop widgets (HudFramesLayer, modules/hud) and MAX-HUD perimeter rails are gone from the shell

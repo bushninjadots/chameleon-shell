@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let pass = 0
@@ -104,7 +105,7 @@ ok("sampleBgGridColor samples wallpaper pixel into lifted rgb()", bgCol.indexOf(
 // 2. StateValidator & static hygiene checks
 const SV = {}
 vm.runInNewContext(
-    stripQs(readFileSync(join(root, "services/state/StateValidator.js"), "utf8"))
+    stripQs(validatorSource())
     + "\n;Object.assign(SV, { checkValue })",
     { SV, Math, String, Number, Array, Object, Boolean }
 )

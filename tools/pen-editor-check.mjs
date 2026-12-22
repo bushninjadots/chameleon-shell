@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -16,7 +17,7 @@ let failed = 0
 {
     const ctx = {}
     vm.createContext(ctx)
-    vm.runInContext(readFileSync(join(root, "services/state/StateValidator.js"), "utf8").replace(/^\.pragma library.*$/m, ""), ctx)
+    vm.runInContext(validatorSource().replace(/^\.pragma library.*$/m, ""), ctx)
     const V = {}
     for (const k of ["checkPath", "checkValue"]) V[k] = ctx[k]
     const ctx2 = { V }

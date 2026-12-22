@@ -31,6 +31,28 @@ function line(geometry) {
     return { role: own || "rim", alpha: !own && m === "hairline" ? 0.6 : 1 }
 }
 
+// geometry.frame.litEdge, complete: a lit line along the focused window's edge ("all" = every edge)
+function litEdge(geometry) {
+    var c = ((geometry && geometry.frame) || {}).litEdge || {}
+    var num = function (v, fallback) { return v !== undefined && isFinite(Number(v)) ? Number(v) : fallback }
+    var edge = c.edge || "bottom"
+    return { on: c.enabled === true, edges: edge === "all" ? ["bottom", "top", "left", "right"] : [edge], glow: num(c.glow, 6),
+             thickness: num(c.thickness, 2), inset: num(c.inset, 16), showUnfocused: c.showUnfocused === true,
+             music: c.music === true, color: c.color || "window" }
+}
+
+// windows that ask for attention: Hyprland's "urgent" event names one, focusing or closing it answers, and the
+// focused one needs no reminder. Same object back when nothing changed. Events name windows without "0x", clients with it.
+function bareAddress(a) { return String(a || "").replace(/^0x/, "") }
+function urgentAfter(urgent, eventName, data, focused) {
+    var a = bareAddress(String(data || "").split(",")[0]), had = urgent[a] === true
+    var next = eventName === "urgent" ? a !== bareAddress(focused) : eventName === "activewindowv2" || eventName === "closewindow" ? false : had
+    if (!a || next === had) return urgent
+    var out = Object.assign({}, urgent)
+    if (next) out[a] = true; else delete out[a]
+    return out
+}
+
 // only true fullscreen (Hyprland 0.57 clients[].fullscreen 2) hides frames; maximized (1) keeps them
 function hidesFrames(clients, wsId) {
     for (var i = 0; i < (clients || []).length; i++) {

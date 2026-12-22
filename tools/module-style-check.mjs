@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const load = rel => runInNewContext(readFileSync(join(root, rel), "utf8").replace(/^\.pragma library\s*/m, "") + "\nthis");
+const load = rel => runInNewContext((/StateValidator/.test(rel) ? validatorSource() : readFileSync(join(root, rel), "utf8")).replace(/^\.pragma library\s*/m, "") + "\nthis");
 const M = load("services/state/ModuleStyle.js");
 const V = load("services/state/StateValidator.js");
 let failed = 0;

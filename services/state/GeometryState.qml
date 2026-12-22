@@ -32,7 +32,17 @@ QtObject {
             frameRadius: 0,
             frameStrokeWidth: 2,
             showFrameTab: false,            // nameplate + class chip (opt-in)
-            frameTabStyle: "clipped"       // clipped | minimal | pill
+            frameTabStyle: "clipped",      // clipped | minimal | pill
+            litEdge: {                      // a lit line along the focused window's edge (modules/WindowLitEdge.qml)
+                enabled: false,
+                edge: "bottom",             // bottom | top | left | right | all
+                color: "window",            // window (like the frame's line) | rim (wallpaper) | signal
+                glow: 6,                    // 0..12 px
+                thickness: 2,               // 1..4 px
+                inset: 16,                  // 0..64 px dark at each end, on top of the window's rounding
+                showUnfocused: false,       // a dim one on the other windows
+                music: false                // the glow moves with what is playing
+            }
         },
         bezel: {
             enabled: false,

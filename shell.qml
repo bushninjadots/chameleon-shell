@@ -25,7 +25,7 @@ ShellRoot {
     Variants { id: bars; model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "top"; edge: "top" } }
     Variants { model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "bottom"; edge: "bottom" } }
     readonly property var frameModes: WFR.modes(ShellState.geometry)
-    LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
+    LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused || WFR.litEdge(ShellState.geometry).on) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
     LazyLoader { active: ((ShellState.geometry.frameMusic || {}).enabled === true) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)

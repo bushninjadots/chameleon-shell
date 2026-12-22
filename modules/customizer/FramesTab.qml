@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// FramesTab — WINDOWS › FRAMES host: the frame mode both cards read, then Window frames and Screen frame.
+// FramesTab — WINDOWS › FRAMES host: the frame mode both cards read, then Window frames, Lit window edge and Screen frame.
 ColumnLayout {
     id: framesTab
     required property var ctx
@@ -19,6 +19,7 @@ ColumnLayout {
     spacing: 16
 
     WindowFramesCard { frameMode: framesTab.frameMode }
+    LitEdgeCard {}
     ScreenFrameCard { ctx: framesTab.ctx; frameMode: framesTab.frameMode }
     FrameMusicCard {}
 }
