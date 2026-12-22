@@ -1,0 +1,162 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import "FrameMusicMath.js" as FM
+
+// FrameMusicSwell — the screen frame moving with music. Twelve eased spectrum sectors push the frame's own edge inward
+// (FrameSwellField draws it: the frame's fill, light, and the frame's line at the moved edge). `presence` is how far the frame
+// has let go of its resting shape: at 0 it is exactly the plain frame, nothing is drawn here and nothing ticks.
+Item {
+    id: root
+
+    property var levels: []
+    property bool active: true
+    property bool audioReactive: true
+    property bool demo: false
+
+    // Edge composition
+    property var edges: ["top", "right", "bottom", "left"]
+    property real depth: 142
+    property real span: 1.0
+    property real position: 0.5
+    property real taper: 0.0
+    // the frame it is: opening, corners, bays (Geometry.cutoutBays, along each edge from the opening's corner), line and fill
+    property var opening: [0, 0, width, height]
+    property bool framed: false               // false: no screen frame, so the whole edge appears and leaves with the sound
+    property real cornerRadius: 24
+    property real cornerChamfer: 0            // > 0: cut corners (wins over the radius)
+    property var topBays: []
+    property var bottomBays: []
+    property var leftBays: []
+    property var rightBays: []
+    property var barTop: null                 // a floating bar { x0, x1, depth, slope } the frame flows round while it plays
+    property var barBottom: null
+    property var holdTop: [0, 0]              // the span under an open panel stays still, so the panel's outline keeps meeting it
+    property var holdBottom: [0, 0]
+    property real holdTopAmount: 0
+    property real holdBottomAmount: 0
+    property color lineColor: Theme.windowLine
+    property real lineWidth: 1
+    property bool lineGlow: false
+    property var keyline: ({ width: 0, alpha: 0 })
+    property color plateTop: "transparent"
+    property color plateBottom: "transparent"
+    property string join: "auto"
+    property real cornerBlend: 0.62
+    property string flow: "clockwise"
+
+    // Look
+    property string material: "silk"
+    property string shape: "flow"
+    property string effect: "clean"
+    property string colorMode: "flow"
+    property string profile: "flat"
+    property real accentStrength: 0.7
+
+    // Material & response tuning
+    property real bodyOpacity: 0.32
+    property real crestStrength: 0.9
+    property real glow: 0.52
+    property real glowSpread: 0.48
+    property real audioRange: 0.78
+    property real thickness: 0.22
+    property real detail: 0.42
+    property real effectStrength: 0.38
+    property real bassDrive: 0.88
+    property real trebleDrive: 0.68
+    property real transientStrength: 0.9
+    property real beatGlow: 0.64
+    property real compression: 0.12
+    property real sensitivity: 1.0
+    property real colorSpeed: 0.35
+    property real motionSpeed: 1.0
+    property real idleMotion: 0.14
+    property string idleMode: "ambient"
+    property real restPresence: 0.58
+    property real attack: 1.05
+    property real release: 0.82
+    property int smoothing: 2
+    property real strength: 0.92
+
+    // what the field draws from, all 0..1 (phase wraps)
+    property var bands: root._zero
+    property var peaks: root._zero           // the same bands, falling back slowly
+    property real energy: 0                   // loudness
+    property real pulse: 0                    // the low end
+    property real onset: 0                    // a sudden rise in loudness
+    property real phase: 0
+    property real presence: 0
+
+    readonly property var _zero: new Array(FM.BANDS).fill(0)
+    property var _eased: root._zero
+    property real _usual: 0                   // loudness over the last second or so, what a sudden rise is measured against
+    property real _motion: 0                  // 1 while sound plays, then runs down, and the travel round the frame with it
+    property real _demoTime: 0
+    readonly property bool _playing: root.active && (root.demo || (root.audioReactive && (root.levels || []).some(v => v > 0.008)))
+    readonly property real _presenceGoal: root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
+    readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0
+
+    // Every frame costs a full-screen repaint. A machine that cannot keep 60 a second gets 30, evenly.
+    property bool _half: false
+    Timer {
+        id: ticker
+        property real last: 0
+        property real late: 0                 // smoothed share of ticks that came more than half a tick late
+        interval: root._half || !root._playing ? 33 : 16
+        running: root.active && root.visible && !Theme.reducedMotion && (root._playing || !root._still)
+        repeat: true
+        onRunningChanged: { last = 0; late = 0; if (!running && Theme.reducedMotion) root.reset() }
+        onTriggered: {
+            const now = Date.now(), dt = last > 0 ? (now - last) / 1000 : interval / 1000
+            last = now
+            if (root._playing && !root._half) {
+                late += ((dt * 1000 > interval * 1.5 ? 1 : 0) - late) * 0.02
+                if (late > 0.6) root._half = true
+            }
+            root.step(Math.min(0.1, dt))
+        }
+    }
+
+    function reset() {
+        bands = _zero; peaks = _zero; _eased = _zero
+        energy = 0; pulse = 0; onset = 0; presence = 0; _usual = 0; _motion = 0; _half = false
+    }
+    onActiveChanged: if (!active) reset()
+
+    // toward a target, and exactly onto it once the rest cannot be seen
+    function glide(value, target, dt, rise, fall) {
+        const next = FM.ease(value, target, dt, rise, fall)
+        return Math.abs(next - target) < 0.002 ? target : next
+    }
+
+    function step(dt) {
+        if (root.demo) root._demoTime += dt
+        const bins = !root._playing ? [] : root.demo ? FM.demoLevels(root._demoTime) : root.levels
+        const heard = FM.smoothLevels(FM.applyProfile(bins.map(v => FM.drive(v, root.sensitivity, root.compression)), root.profile, root.accentStrength), root.smoothing)
+        const now = FM.bands(heard)
+
+        // smoothing also slows the movement; attack and release are speeds
+        const soft = 1 + root.smoothing * 0.2
+        const rise = 0.04 * soft / Math.max(0.2, root.attack), fall = 0.13 * soft / Math.max(0.2, root.release)
+        root._eased = now.map((v, i) => root.glide(root._eased[i], v, dt, rise, fall))
+        root.bands = FM.relief(root._eased, 0.6)
+        root.peaks = root.bands.map((v, i) => Math.max(v, root.glide(root.peaks[i], v, dt, rise, fall * 4)))
+
+        const loud = FM.loudness(now)
+        root.energy = root.glide(root.energy, loud, dt, rise * 2, fall * 2)
+        root._usual = root.glide(root._usual, loud, dt, 0.9, 0.9)
+        root.onset = root.glide(root.onset, Math.min(1, Math.max(0, loud - root._usual - 0.04) * 5), dt, 0.03, 0.2)
+        root.pulse = root.glide(root.pulse, Math.max(now[0], now[1]), dt, 0.05, 0.22)
+
+        root.presence = root.glide(root.presence, root._presenceGoal, dt, 0.28, 0.6)
+        root._motion = root.glide(root._motion, root._playing ? 1 : 0, dt, 0.2, 0.9)
+        // one trip round the frame takes about 15 s in quiet music and about 6 s in loud
+        root.phase = (root.phase + dt * root.motionSpeed * root._motion * (0.065 + root.energy * 0.1)) % 1
+    }
+
+    FrameSwellField {
+        swell: root
+        anchors.fill: parent
+        visible: root.active && root.presence > 0.002 && root.width > 1 && root.height > 1
+    }
+}

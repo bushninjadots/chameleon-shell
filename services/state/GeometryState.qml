@@ -47,6 +47,49 @@ QtObject {
             tabExtendTo: 0,                 // 0 = tabDepth + 22; depth a tab grows to on hover / event
             innerGap: 6,                    // 0..32 px between the inner cutout and tiled windows
             lockAcrossPresets: false        // true: loading a preset keeps this whole bezel block
+        },
+        frameMusic: {
+            enabled: false,                 // screen-edge organic audio swell (modules/FrameMusicLayer.qml)
+            edges: ["top", "right", "bottom", "left"],
+            depth: 142,                     // px inward reach per edge (24..600)
+            span: 1.0,                      // 0..1 fraction of each edge covered
+            position: 0.5,                  // 0..1 anchor along each edge
+            taper: 0.0,                     // 0..0.5 soft fade at unjoined endpoints
+            join: "auto",                   // auto | separate
+            cornerBlend: 0.62,              // 0..1 smooth-min corner joining radius
+            flow: "clockwise",              // clockwise | counterclockwise
+            material: "silk",               // silk | aurora | contour | liquid
+            shape: "flow",                  // flow | ribbon | cells | filament
+            effect: "clean",                // clean | shimmer | echo | prism | bloom | caustic | afterglow
+            effectStrength: 0.38,
+            colorMode: "flow",              // flow | spectrum | pulse | static
+            colorSpeed: 0.35,
+            thickness: 0.22,
+            detail: 0.42,
+            bodyOpacity: 0.32,
+            crestStrength: 0.9,
+            glow: 0.52,
+            glowSpread: 0.48,
+            audioRange: 0.78,
+            bassDrive: 0.88,
+            trebleDrive: 0.68,
+            transientStrength: 0.9,
+            beatGlow: 0.64,
+            compression: 0.12,
+            sensitivity: 1.0,
+            idleMotion: 0.14,
+            idleMode: "ambient",            // ambient (a still glow once the sound has faded) | hidden
+            restPresence: 0.58,
+            motionSpeed: 1.0,
+            attack: 1.05,
+            release: 0.82,
+            smoothing: 2,
+            profile: "flat",                // flat | bass | warm | vocal | treble | smile
+            accentStrength: 0.7,
+            opacity: 0.92,
+            audioReactive: true,
+            respectBars: true,              // start on the screen frame's outline, or on the bars' inner edges without a frame
+            layer: "bottom"                 // bottom | top
         }
     })
 

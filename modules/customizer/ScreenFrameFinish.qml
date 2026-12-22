@@ -9,7 +9,7 @@ ColumnLayout {
     readonly property var cfg: ShellState.bezelCfg
     readonly property var finish: ShellState.bezelFinish
     readonly property bool borderOn: finish.border !== "none"
-    readonly property string colorMode: cfg.borderColorMode || (cfg.borderColor ? (String(cfg.borderColor).startsWith("#") ? "custom" : "theme") : "shell")
+    readonly property string colorMode: cfg.borderColorMode || (cfg.borderColor ? (String(cfg.borderColor).startsWith("#") ? "custom" : "theme") : "window")
     readonly property var themeColors: [
         { v: "hairline", t: qsTr("Hairline") }, { v: "decor", t: qsTr("Accent") },
         { v: "text", t: qsTr("Text") }, { v: "muted", t: qsTr("Muted") }
@@ -66,7 +66,7 @@ ColumnLayout {
     CustomizerSlider {
         label: qsTr("Border width")
         settingFile: "geometry"; settingPath: "bezel.borderWidth"
-        enabled: root.borderOn
+        enabled: root.borderOn && root.colorMode !== "window"
         from: 1; to: 4; step: 1; unit: "px"; displayScale: 1
         value: root.finish.borderWidth
         Layout.fillWidth: true
@@ -78,7 +78,7 @@ ColumnLayout {
             visible: root.borderOn
             implicitWidth: 18
             implicitHeight: 12
-            color: Theme.namedColor(root.finish.borderColor, Theme.hairline)
+            color: Theme.namedColor(root.finish.borderColor, Theme.rimLine)
             border.width: 1
             border.color: Theme.hairline
         }
@@ -87,13 +87,14 @@ ColumnLayout {
         showLabel: true
         label: qsTr("Border colour source")
         enabled: root.borderOn
-        options: [{ v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },
+        options: [{ v: "window", t: qsTr("Match windows") }, { v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },
                   { v: "custom", t: qsTr("Custom color") }]
         current: root.colorMode
         onChose: v => root.setValue("borderColorMode", v)
     }
     CustomizerLabel {
-        text: root.colorMode === "shell" ? qsTr("Follows the shell-wide border color, including Matugen updates when the shell uses a palette color.")
+        text: root.colorMode === "window" ? qsTr("Uses the focused window's border: same colour and same width. Change it in THEME › COLOURS › Borders & outlines.")
+              : root.colorMode === "shell" ? qsTr("Follows the shell-wide border color, including Matugen updates when the shell uses a palette color.")
               : root.colorMode === "theme" ? qsTr("Uses the selected color from the live Matugen palette.")
               : qsTr("Enter a six-digit RGB hex color. It stays fixed when the wallpaper changes.")
         wrapMode: Text.Wrap

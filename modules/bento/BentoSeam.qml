@@ -10,6 +10,11 @@ Item {
     id: seam
     required property var pop
     required property Item slab
+    FrameLinkReporter {
+        bar: seam.pop.bar; part: "bento"
+        value: seam.pop.bar && seam.pop.bar.bezelMerged && seam.pop.visible && seam.pop.openT > 0.01
+            ? { x0: seam.pop.mouthX1, x1: seam.pop.mouthX2, amount: Math.min(1, seam.pop.openT) } : null
+    }
     readonly property Item hostChassis: pop.bar && pop.bar.chassis ? pop.bar.chassis : (pop.host && pop.host.item ? pop.host.item : null)
     readonly property bool islandMode: Boolean(hostChassis && !(pop.bar && pop.bar.chassis))
     readonly property real rise: islandMode ? Math.max(pop.st.s, pop.st.hr, Number(hostChassis.effRadius || hostChassis.effChamfer || 0)) : 0

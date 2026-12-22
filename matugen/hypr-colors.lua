@@ -59,3 +59,6 @@ hl.config({
     },
 })
 <* endif *>
+-- A colour change evals only this file, so apply the shell's own overrides again: it hides Hyprland's focus border while
+-- the shell draws the focus line, and without this every wallpaper change brought back a second line around the window.
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-runtime.lua")

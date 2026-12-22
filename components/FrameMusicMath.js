@@ -1,0 +1,114 @@
+.pragma library
+
+// FrameMusicMath — sound to frame movement, without any state: spectrum bins in, twelve bands (0..1) round the frame out.
+// FrameMusicSwell keeps the state between frames; tools/frame-music-check.mjs tests this file.
+
+var BANDS = 12
+
+// the settings' names in the order the shader numbers them
+var MATERIALS = ["silk", "aurora", "contour", "liquid"]
+var SHAPES = ["flow", "ribbon", "cells", "filament"]
+var EFFECTS = ["clean", "shimmer", "echo", "prism", "bloom", "caustic", "afterglow"]
+var COLOR_MODES = ["flow", "spectrum", "pulse", "static"]
+
+function indexOf(list, value, fallback) {
+    var at = list.indexOf(value)
+    return at < 0 ? fallback || 0 : at
+}
+
+function unit(v) { return Math.max(0, Math.min(1, Number(v) || 0)) }
+
+// EQ profiles: gain at five evenly spaced points from the lowest to the highest bin, straight lines between
+var PROFILES = {
+    bass: [1.9, 1.4, 0.9, 0.65, 0.5],
+    warm: [1.45, 1.3, 1, 0.8, 0.65],
+    vocal: [0.55, 1.05, 1.65, 1.1, 0.55],
+    treble: [0.5, 0.65, 0.9, 1.4, 1.9],
+    smile: [1.6, 1, 0.6, 1, 1.6]
+}
+
+function profileGain(name, at) {
+    var curve = PROFILES[name]
+    if (!curve) return 1
+    var x = unit(at) * (curve.length - 1), i = Math.min(curve.length - 2, Math.floor(x))
+    return curve[i] + (curve[i + 1] - curve[i]) * (x - i)
+}
+
+// strength 0 = untouched, 1 = the whole curve
+function applyProfile(levels, name, strength) {
+    var list = levels || [], amount = unit(strength)
+    if (!PROFILES[name] || amount === 0) return list
+    return list.map(function (v, i) { return unit(unit(v) * Math.pow(profileGain(name, list.length > 1 ? i / (list.length - 1) : 0.5), amount)) })
+}
+
+// each pass blends a bin with its neighbours (1-2-1), so more passes give a softer outline
+function smoothLevels(levels, passes) {
+    var list = levels || []
+    for (var n = Math.max(0, Math.min(8, Math.round(passes || 0))); n > 0 && list.length > 2; n--) {
+        var from = list
+        list = from.map(function (v, i) { return ((from[i - 1] === undefined ? v : from[i - 1]) + 2 * v + (from[i + 1] === undefined ? v : from[i + 1])) / 4 })
+    }
+    return list
+}
+
+// Any number of bins to twelve bands: the power in each slice of the spectrum, on a loudness curve that rises fast and
+// then flattens, so quiet music still moves the frame and loud music does not pin it.
+function bands(levels) {
+    var bins = levels || [], out = []
+    for (var b = 0; b < BANDS; b++) {
+        var first = Math.floor(b * bins.length / BANDS), end = Math.max(first + 1, Math.floor((b + 1) * bins.length / BANDS)), power = 0
+        for (var i = first; i < end; i++) power += Math.pow(unit(bins[i]), 2)
+        var rms = Math.sqrt(power / (end - first))
+        out.push((1 - Math.exp(-2.4 * rms)) / (1 - Math.exp(-2.4)))
+    }
+    return out
+}
+
+// Pushes the bands away from their average, so the outline keeps its shape when everything is equally loud.
+function relief(list, amount) {
+    var mean = loudness(list)
+    return list.map(function (v) { return unit(v + (v - mean) * amount) })
+}
+
+function loudness(list) {
+    return list.length ? list.reduce(function (sum, v) { return sum + v }, 0) / list.length : 0
+}
+
+// Moves a value toward a target. riseTime / fallTime: seconds to cover 63 % of the way, whatever the frame rate.
+function ease(value, target, dt, riseTime, fallTime) {
+    return target + (value - target) * Math.exp(-dt / Math.max(0.001, target > value ? riseTime : fallTime))
+}
+
+// The frame's bays (Geometry.cutoutBays) as the shader reads them, count per edge: [centre, half width at the floor, depth,
+// slope run per px of depth], along the edge from the opening's corner. More bays than slots: the last ones merge into one.
+function bayUniforms(list, count) {
+    var bays = (list || []).filter(function (b) { return b && b.depth > 0 }), out = []
+    if (bays.length > count) {
+        var rest = bays.slice(count - 1), last = Object.assign({}, rest[0])
+        rest.forEach(function (b) { last.x0 = Math.min(last.x0, b.x0); last.x1 = Math.max(last.x1, b.x1); last.depth = Math.max(last.depth, b.depth) })
+        bays = bays.slice(0, count - 1).concat([last])
+    }
+    for (var i = 0; i < count; i++) {
+        var b = bays[i]
+        out.push(b ? [(b.x0 + b.x1) / 2, Math.max(0, (b.x1 - b.x0) / 2 - (b.slope || 0)), b.depth, (b.slope || 0) / b.depth] : [0, 0, 0, 0])
+    }
+    return out
+}
+
+// Input curve: compression lifts quiet bins toward the loud ones (0 = the plain curve, 1 = nearly level).
+function drive(v, sensitivity, compression) {
+    var c = Math.max(0, Math.min(1, Number(compression) || 0))
+    return Math.min(1, Math.pow(Math.max(0, Number(v) || 0), 0.72 * (1 - 0.6 * c)) * sensitivity)
+}
+
+// The preview beat, 32 bins at t seconds: a kick twice a second, an off-beat hat and a tune wandering between them.
+function demoLevels(t) {
+    var beat = (t * 2) % 1, kick = Math.exp(-7 * beat), hat = Math.exp(-14 * ((beat + 0.5) % 1))
+    var tune = 0.45 + 0.22 * Math.sin(t * 0.9) + 0.08 * Math.sin(t * 2.3)
+    var out = []
+    for (var i = 0; i < 32; i++) {
+        var x = i / 31, near = (x - tune) / 0.13
+        out.push(unit(0.08 + 0.85 * kick * Math.exp(-9 * x) + 0.55 * Math.exp(-near * near) + 0.4 * hat * x * x))
+    }
+    return out
+}

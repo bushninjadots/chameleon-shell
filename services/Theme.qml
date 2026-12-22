@@ -5,6 +5,7 @@ import Quickshell.Io
 import "theme/Contrast.js" as Contrast
 import "theme/Oklch.js" as OK
 import "theme/MatugenPalette.js" as MP
+import "../modules/WindowFocusRules.js" as WFR
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
@@ -119,6 +120,7 @@ Singleton {
     // chassis outlines follow the wallpaper (Matugen prism): rim = accent/glow border ink, rimLine = the plain hairline outline
     readonly property color rim: prismPrimary
     readonly property color rimLine: Qt.rgba(prismPrimary.r, prismPrimary.g, prismPrimary.b, 0.45)
+    readonly property color windowLine: { const l = WFR.line(ShellState.geometry), c = namedColor(l.role, rim); return Qt.rgba(c.r, c.g, c.b, c.a * l.alpha) }   // the focused window's line
     property color prismTertiary: _prismTertiary
     property color prismSecondary: _prismSecondary
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
@@ -142,6 +144,8 @@ Singleton {
         if (name === "surface") return surface
         if (name === "elevated") return elevated
         if (name === "hairline") return hairline
+        if (name === "rimLine") return rimLine
+        if (name === "window") return windowLine
         if (typeof name === "string" && name.charAt(0) === "#") return Qt.color(name)
         return fallback
     }
@@ -255,14 +259,15 @@ Singleton {
     readonly property string font: root.fonts.ui || "JetBrains Mono"
     readonly property string fontDisplay: root.fonts.display || root.font     // big clocks / headings in themed skins
     readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
-    readonly property var fontFeatures: ({ "tnum": 1 })
-    readonly property int sizeXs: 8
-    readonly property int sizeSm: 9
-    readonly property int sizeMd: 11
-    readonly property int sizeLg: 12
-    readonly property int sizeXl: 18
-    // settings surfaces read at arm's length, not from the bar: a 10px floor (end-4 stops at 10, Caelestia at 11)
-    readonly property int sizeRead: 10
+    readonly property var fontFeatures: ({ "tnum": 1, "calt": root.fonts.ui === "DotMatrix Code" ? 1 : 0 })
+    readonly property bool dotMatrix: root.fonts.ui === "DotMatrix Mono" || root.fonts.ui === "DotMatrix Code"
+    readonly property int sizeXs: dotMatrix ? 9 : 8
+    readonly property int sizeSm: dotMatrix ? 10 : 9
+    readonly property int sizeMd: dotMatrix ? 12 : 11
+    readonly property int sizeLg: dotMatrix ? 13 : 12
+    readonly property int sizeXl: dotMatrix ? 19 : 18
+    // settings surfaces read at arm's length, not from the bar: a 10px floor, raised for DotMatrix legibility
+    readonly property int sizeRead: dotMatrix ? 11 : 10
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

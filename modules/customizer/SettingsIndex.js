@@ -112,9 +112,13 @@ function search(q) {
         if (!e.item) continue
         var best = entryScore(norm, e)
         if (typed && typed !== norm) best = Math.max(best, entryScore(typed, e))
-        if (best > 0) out.push({ entry: e, score: best })
+        if (best > 0) out.push({ entry: e, score: best, at: i })
     }
-    out.sort(function (a, b) { return b.score - a.score })
+    // ties: the page named after the words typed, the setting's own page before HOME's shortcut, then registration order (the engine's sort is not stable, so equal
+    // scores used to change places whenever a card was added somewhere)
+    var shortcut = function (o) { return Nav.normTab(o.entry.tab) === "home" ? 1 : 0 }
+    var named = function (o) { var g = groupOf(o.entry).toLowerCase(); return norm.split(" ").filter(function (w) { return g.indexOf(w) >= 0 }).length }
+    out.sort(function (a, b) { return b.score - a.score || shortcut(a) - shortcut(b) || named(b) - named(a) || a.at - b.at })
     var seen = Object.create(null), res = []
     for (var j = 0; j < out.length && res.length < 8; j++) {
         var e = out[j].entry

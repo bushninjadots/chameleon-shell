@@ -19,6 +19,18 @@ function modes(geometry) {
     }
 }
 
+// the line around the focused window: { role, alpha } for Theme.namedColor. The overlay draws it; with the overlay off it
+// is Hyprland's own border. The screen frame's "Match windows" reads this too, so the two can't drift apart.
+function line(geometry) {
+    var g = geometry || {}, m = modes(g).active
+    if (m === "none") {
+        var hb = (g.hyprBorder || {}).active || "auto"
+        return { role: hb === "auto" || hb === "none" ? "rim" : hb, alpha: 0.93 }
+    }
+    var own = (g.windowFocus || {}).color || ""
+    return { role: own || "rim", alpha: !own && m === "hairline" ? 0.6 : 1 }
+}
+
 // only true fullscreen (Hyprland 0.57 clients[].fullscreen 2) hides frames; maximized (1) keeps them
 function hidesFrames(clients, wsId) {
     for (var i = 0; i < (clients || []).length; i++) {

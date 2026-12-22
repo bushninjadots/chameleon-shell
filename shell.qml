@@ -27,6 +27,7 @@ ShellRoot {
     readonly property var frameModes: WFR.modes(ShellState.geometry)
     LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
+    LazyLoader { active: ((ShellState.geometry.frameMusic || {}).enabled === true) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
     // quit or reload: unsaved notes are written before the windows (and their editors) go
@@ -165,6 +166,7 @@ ShellRoot {
         function prismPin(side: string): string { const ps = shell.prisms(side); if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach(p => { p.facePinned = !p.facePinned }); return ps[0].facePinned ? "PINNED" : "UNPINNED" }
         function popout(name: string): string { const b = shell.focusedBar(); if (!b || !b.popouts) return "ERR: no bar"; b.popouts.toggleNamed(name, false); return "OK" }
         function petCamo(): string { Ui.petCamoAsked(); return "OK" }
+        function frameMusic(): string { const on = (ShellState.geometry.frameMusic || {}).enabled !== true; return ShellState.set("geometry", "frameMusic.enabled", on) || (on ? "ON" : "OFF") }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
         function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.bentoBar(); if (!b) return "ERR: Bento lives on the classic top bar, which is not active"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }

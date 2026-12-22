@@ -79,6 +79,22 @@ Item {
     clip: true
     opacity: slideMode ? Math.min(1, Math.max(0, (p.reveal - 0.06) * 3.5)) * stageOpacity : stageOpacity
 
+    // the moving screen frame joins the panel's mouth, and flows round a bar that floats off it
+    readonly property var barBox: {
+        const b = p.bar
+        if (!b || !b.visible || b.bezelMerged || b.inset === undefined || b.floatRimY === undefined) return null
+        const box = b.pillMode && b.pillHost && b.pillHost.visible ? b.pillHost : b.chassis || null
+        const gap = b.attach === "flush" ? 0 : 6, far = b.inset + b.floatRimY + b.barH
+        const depth = (box === b.chassis && box ? (p.isBottom ? b.height - box.y : box.y + box.height) : far) + gap
+        return { x0: (box ? box.x : b.stripInset) - gap, x1: (box ? box.x + box.width : b.width - b.stripInset) + gap, depth: depth, slope: gap > 0 ? depth * 0.35 : 0 }
+    }
+    FrameLinkReporter { bar: seam.p.bar; part: "bar"; value: seam.barBox }
+    FrameLinkReporter {
+        bar: seam.p.bar; part: "popout"
+        value: seam.p.bar && seam.p.bar.bezelMerged && seam.p.reveal > 0 && seam.panel.width > 0
+            ? { x0: seam.panel.x - seam.p.flare, x1: seam.panel.x + seam.panel.width + seam.p.flare, amount: seam.p.reveal } : null
+    }
+
     Item {
         x: 0; y: -(seam.y + seam.hostOff.y); width: seam.p.width; height: seam.p.height   // window coordinates
         transform: Scale {

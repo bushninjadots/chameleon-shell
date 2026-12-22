@@ -118,6 +118,7 @@ Singleton {
     property string deckQuery: ""
     // the desk pet's floor (modules/DeskPet.qml, 120px): bottom-right neighbours lift only while he is near that corner
     property bool petNearCorner: true                // DeskPet writes it when he settles (not per frame)
+    property bool frameMusicPreview: false           // the swell's preview beat (FrameMusicCard); never persisted
     property bool petPreview: false                  // transient preview (tools/smoke.sh); never persisted
     readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true && petNearCorner ? 128 : 0
     // right-hand floating panels share one gap: below the bar's reserved strip and from the screen edge
@@ -242,6 +243,19 @@ Singleton {
         const map = Object.assign({}, frameNotches)
         if (next.length) map[barKey] = next; else delete map[barKey]
         frameNotches = map
+    }
+
+    // The screen frame while it moves with music (see FrameMusicLayer): "<output>" → true, and that screen's ScreenBezelLayer
+    // leaves the line to it. frameLinks: "<output>:<barId>" → { part: { x0, x1, amount } | { x0, x1, depth, slope } }, what the
+    // frame joins there: "popout" / "bento" = an open panel's mouth, "bar" = a bar that floats off the frame.
+    property var frameSwell: ({})
+    function setFrameSwell(output, on) { if ((frameSwell[output] === true) !== on) frameSwell = Object.assign({}, frameSwell, { [output]: on }) }
+    property var frameLinks: ({})
+    function setFrameLink(barKey, part, value) {
+        const parts = Object.assign({}, frameLinks[barKey] || {})
+        if (!value && !parts[part]) return
+        if (value) parts[part] = value; else delete parts[part]
+        frameLinks = Object.assign({}, frameLinks, { [barKey]: parts })
     }
 
     onEditModeChanged: {

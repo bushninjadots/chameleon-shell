@@ -17,11 +17,17 @@ var ranges = {
     inset: [0, 64], length: [0.3, 1], holdMs: [1000, 8000],
     affection: [0, 100], todayGain: [0, 21]   // hud.pet.memory (modules/pet/PetVitals.js)   // layout.penBar (modules/PenBar.js), activityPill.holdMs
 }
+// geometry.frameMusic numbers that are not 0..1 (cornerRadius: saved by early builds, unused)
+var frameMusicRanges = {
+    depth: [24, 600], taper: [0, 0.5], colorSpeed: [0, 2], crestStrength: [0, 1.5], bassDrive: [0, 1.5], trebleDrive: [0, 1.5],
+    transientStrength: [0, 1.5], beatGlow: [0, 1.5], sensitivity: [0.2, 2.5], motionSpeed: [0, 3], attack: [0.2, 2.5],
+    release: [0.2, 2.5], smoothing: [0, 8], cornerRadius: [0, 200]
+}
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
     contextProfile: ["off", "auto", "gaming", "focus", "battery", "coding", "music", "presentation"],
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "ink", "glitch"],   // = WallTransition.ALL
-    borderColorMode: ["shell", "theme", "custom"],
+    borderColorMode: ["window", "shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],
     shape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
@@ -107,6 +113,40 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be \"\" (local) or a zoneinfo name like \"Europe/Madrid\", got " + JSON.stringify(value)
     if (key === "borderCustomColor" && !(typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)))
         return "ERR: " + where + " must be a six-digit RGB hex color"
+    if (file === "geometry" && String(where || "").indexOf("frameMusic.") === 0) {
+        var fmEdges = ["top", "right", "bottom", "left"]
+        if (/^frameMusic\.edges\.\d+$/.test(String(where)))
+            return (typeof value === "string" && fmEdges.indexOf(value) >= 0) ? "" : "ERR: " + where + " contains unsupported edge " + JSON.stringify(value)
+        if (key === "edges") {
+            if (!Array.isArray(value)) return "ERR: " + where + " must be a list"
+            for (var fi = 0; fi < value.length; fi++)
+                if (typeof value[fi] !== "string" || fmEdges.indexOf(value[fi]) < 0)
+                    return "ERR: " + where + " contains unsupported edge " + JSON.stringify(value[fi])
+            return ""
+        }
+        var fmEnums = {
+            shape: ["flow", "ribbon", "cells", "filament"],
+            material: ["silk", "aurora", "contour", "liquid"],
+            effect: ["clean", "shimmer", "echo", "prism", "bloom", "caustic", "afterglow"],
+            colorMode: ["flow", "spectrum", "pulse", "static"],
+            join: ["auto", "separate"],
+            layer: ["bottom", "top"],
+            idleMode: ["ambient", "hidden"],
+            flow: ["clockwise", "counterclockwise"],
+            profile: ["flat", "bass", "warm", "vocal", "treble", "smile"]
+        }
+        if (Object.prototype.hasOwnProperty.call(fmEnums, key)) {
+            if (typeof value !== "string" || fmEnums[key].indexOf(value) < 0)
+                return "ERR: " + where + " must be one of " + fmEnums[key].join("|") + ", got " + JSON.stringify(value)
+            return ""
+        }
+        if (["enabled", "audioReactive", "respectBars", "demo"].indexOf(key) >= 0)   // demo: saved by early builds, unused
+            return typeof value === "boolean" ? "" : "ERR: " + where + " must be a boolean"
+        if (typeof value !== "number" || !isFinite(value))
+            return "ERR: " + where + " must be a finite number"
+        var fmRange = Object.prototype.hasOwnProperty.call(frameMusicRanges, key) ? frameMusicRanges[key] : [0, 1]
+        return value < fmRange[0] || value > fmRange[1] ? "ERR: " + where + " out of range " + fmRange[0] + ".." + fmRange[1] + ", got " + value : ""
+    }
     var own = function (o) { return Object.prototype.hasOwnProperty.call(o, key) ? o[key] : undefined }   // "toString" etc. are not settings
     var r = own(ranges)
     if (r) {

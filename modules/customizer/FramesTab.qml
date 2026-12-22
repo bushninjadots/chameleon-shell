@@ -20,4 +20,5 @@ ColumnLayout {
 
     WindowFramesCard { frameMode: framesTab.frameMode }
     ScreenFrameCard { ctx: framesTab.ctx; frameMode: framesTab.frameMode }
+    FrameMusicCard {}
 }

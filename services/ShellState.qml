@@ -77,7 +77,10 @@ Singleton {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
         border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")
-    }, geometry.global || {}) }
+    }, geometry.global || {}, { width: windowLineWidth }) }
+    // the focused window's line: the overlay's stroke, or Hyprland's border when the overlay is off
+    readonly property real windowLineWidth: ((geometry.frame || {}).activeFrameMode || (geometry.windowFocus || {}).mode) === "none"
+        ? Math.max(1, Number((hypr.decoration || {}).border_size) || 1) : windowFocusStroke
     readonly property real bezelHairlineClearance: bezelFinish.border === "none" || bezelFinish.borderWidth === 1
         ? 1 : Math.ceil((bezelFinish.border === "glow" ? 1 : 0.5) + bezelFinish.borderWidth / 2)
     readonly property real windowFocusPadding: Math.max(0, BarGeometry.numberOr((geometry.windowFocus || {}).padding, 6))

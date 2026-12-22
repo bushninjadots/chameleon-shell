@@ -23,8 +23,11 @@ QtObject {
     readonly property var leftBays: Ui.frameNotches[outputName + ":left"] || []
     readonly property var rightBays: Ui.frameNotches[outputName + ":right"] || []
 
-    function cut(grow) {
-        return G.cutoutPath(x0, y0, x1, y1, {
+    function cut(grow) { return G.cutoutPath(x0, y0, x1, y1, options(grow)) }
+    // the bays that outline draws (FrameMusicLayer hugs them)
+    function bays() { return G.cutoutBays(x0, y0, x1, y1, options(0)) }
+    function options(grow) {
+        return {
             radius: corner.radius, chamfer: corner.chamfer, grow: grow,
             shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
@@ -34,6 +37,6 @@ QtObject {
             leftNotches: leftBays,
             rightNotches: rightBays,
             topTabs: topTabs, bottomTabs: bottomTabs
-        })
+        }
     }
 }

@@ -361,11 +361,11 @@ function _cutoutBay(edge, b, ec, r) {
             { x: ec, y: b.x0, r: 0, skipStart: true }]
 }
 
-// Inner window cutout of the unibody bezel with top/bottom/left/right bar bays extruded into the cutout rim.
-function cutoutBase(x0, y0, x1, y1, opts) {
+// The bays the cutout draws, clipped and capped: { corner, top, bot, left, right }, null when the opening is too small.
+function cutoutBays(x0, y0, x1, y1, opts) {
     opts = opts || {}
     const iw = x1 - x0, ih = y1 - y0
-    if (iw <= 20 || ih <= 20) return []
+    if (iw <= 20 || ih <= 20) return null
     const c = bezelCorner({ innerChamfer: opts.chamfer, innerRadius: opts.radius }, iw, ih)
     const bx = opts.barX || 0, bw = opts.barW || 0
     const ry = opts.railY !== undefined ? opts.railY : y0, rh = opts.railH !== undefined ? opts.railH : ih
@@ -385,7 +385,15 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     if (dT + dB > ih - 20) { const f = (ih - 20) / (dT + dB); for (const b of top.concat(bot)) b.depth *= f }
     const dL = leftB.reduce((m, b) => Math.max(m, b.depth), 0), dR = rightB.reduce((m, b) => Math.max(m, b.depth), 0)
     if (dL + dR > iw - 20) { const f = (iw - 20) / (dL + dR); for (const b of leftB.concat(rightB)) b.depth *= f }
-    const sh = Math.max(0, opts.shoulder || 0), br = b => b.radius > 0 ? b.radius : sh, ch = c.chamfer, r = c.radius
+    return { corner: c, top: top, bot: bot, left: leftB, right: rightB }
+}
+
+// Inner window cutout of the unibody bezel with top/bottom/left/right bar bays extruded into the cutout rim.
+function cutoutBase(x0, y0, x1, y1, opts) {
+    const bays = cutoutBays(x0, y0, x1, y1, opts)
+    if (!bays) return []
+    const c = bays.corner, top = bays.top, bot = bays.bot, leftB = bays.left, rightB = bays.right
+    const sh = Math.max(0, (opts && opts.shoulder) || 0), br = b => b.radius > 0 ? b.radius : sh, ch = c.chamfer, r = c.radius
     const pts = ch > 0 ? [{ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 }] : [{ x: x0, y: y0, r: r }]
     for (const b of top) pts.push(..._cutoutBay("top", b, y0, br(b)))
     if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 })

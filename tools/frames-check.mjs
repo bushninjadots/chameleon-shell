@@ -175,6 +175,10 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
         && F({ borderColorMode: "custom", borderCustomColor: "#123456" }, bar, shell).borderColor === "#123456")
     ok("invalid custom color falls back to shell color", F({ borderColorMode: "custom", borderCustomColor: "#12" }, bar, shell).borderColor === "text")
     ok("screen border width remains independent and clamped", F({}, bar, shell).borderWidth === 1 && F({ borderWidth: 20 }, bar, shell).borderWidth === 4)
+    const win = { width: 1 }
+    ok("frame matches the focused window by default, colour and width", F({ borderWidth: 3 }, bar, shell, win).borderColor === "window" && F({ borderWidth: 3 }, bar, shell, win).borderWidth === 1)
+    ok("another colour source keeps its own width", F({ borderColorMode: "shell", borderWidth: 3 }, bar, shell, win).borderWidth === 3)
+    ok("Match shell without a shell colour is the bars' rim line, not grey", F({ borderColorMode: "shell" }, {}, { border: "hairline" }, win).borderColor === "rimLine")
     ok("screen fill color is independent of border color", F({ fillColor: "surface" }, bar, shell).fillColor === "surface")
     const d = F({}, {})
     ok("FR-01 nothing set: opaque solid plate with a hairline rim (old look)", d.fill === "solid" && d.border === "hairline" && d.opacity === 1, d)
