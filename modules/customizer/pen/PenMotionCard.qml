@@ -107,12 +107,12 @@ CustomizerCard {
         Layout.fillWidth: true
         text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
         color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
     }
     CustomizerLabel {
         Layout.fillWidth: true
         text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
         color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
     }
 }
