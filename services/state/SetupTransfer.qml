@@ -4,23 +4,28 @@ import Quickshell.Io
 import "./Invariants.js" as Inv
 import "./StateHelpers.js" as H
 import "./StateValidator.js" as V
+import "./StateRepair.js" as R
 import "./IpcParse.js" as Ipc
 
 // SetupTransfer — whole-setup export/import (IPC target chameleon-setup) and restoreDomains(), which StateDoctor uses
-// for snapshots too. Limited to the five settings domains; every domain is checked before any is applied.
+// for snapshots too. Limited to the five settings domains; every domain is checked before any is applied. Retired values
+// are replaced in both; repair (snapshots, the user's own settings) also resets single unusable values instead of refusing.
 QtObject {
     id: xfer
     required property var host
 
-    function restoreDomains(doc, expectedGeneration) {
+    function restoreDomains(doc, expectedGeneration, repair) {
         if (host.safeMode) return "ERR: recovery startup does not import or restore saved state"
         if (!host.allDomainsReady || host.pendingWrites || host.editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
         const defs = { theme: host.defaultTheme, geometry: host.defaultGeometry, layout: host.defaultLayout, hud: host.defaultHud, hypr: host.defaultHypr }
         const next = {}
         for (const k of Object.keys(defs)) {
             if (!doc || !doc[k]) return "ERR: missing snapshot domain " + k
-            const structural = V.checkDocument(k, doc[k], defs[k]); if (structural) return structural
-            const raw = H.clone(doc[k]); const version = raw.version; delete raw.version
+            if (typeof doc[k] !== "object" || Array.isArray(doc[k])) return "ERR: invalid " + k + " document"
+            const raw = H.clone(doc[k]); R.migrateRetired(k, raw)
+            const dropped = repair ? R.repairDocument(k, raw, defs[k]) : []
+            if (dropped.length) console.warn("chameleon: snapshot values reset in", k + ":", dropped.slice(0, 12).join(", "))
+            const version = raw.version; delete raw.version
             if (version !== undefined && (!Number.isInteger(version) || version < 0 || version > host.schemaVersion)) return "ERR: unsupported snapshot version"
             const err = V.checkDocument(k, raw, defs[k]); if (err) return err
             next[k] = H.merge(defs[k], raw)

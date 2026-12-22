@@ -4,10 +4,28 @@
 // PresetApply — what a preset turns the live domains into. Pure: takes the preset, the current domains and the
 // defaults, returns only the domains the preset touches ({ geometry?, layout?, theme?, hud? }); ShellState assigns
 // and saves them. Preferences that live outside presets are carried over (bezel lock, Hypr border/persist, the dot
-// visualiser, clock/wallpaper/output/pinned-app layout keys, the pinned module); the theme merge (palette lock and
+// visualiser, the LAYOUT_PREFS keys, the music dial, the pinned module); the theme merge (palette lock and
 // restore) is StateHelpers.mergePresetTheme.
 
-var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock"]
+var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
+    // privacy and behaviour, the ink and launcher choices, desktop extras
+    "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "inkBackdrop", "inkGlyph", "pointerInk",
+    "arrivalMode", "arrivalIntensity", "overviewInk", "switcherStyle", "profile", "deskWidgets", "deskHud"]
+
+// The music dial (layout.reactor) is personal, but some looks turn it on or move it. Only the keys a look names change;
+// lookReactor remembers what they were, and the next look puts them back unless you changed them since.
+function reactorFor(next, p, cur) {
+    const mine = H.clone(cur.reactor || {}), last = cur.lookReactor
+    if (last && last.set && last.was)
+        for (const k of Object.keys(last.set)) if (_same(mine[k], last.set[k])) { if (last.was[k] === undefined) delete mine[k]; else mine[k] = H.clone(last.was[k]) }
+    delete next.lookReactor
+    if (p.reactor) {
+        const was = {}
+        for (const k of Object.keys(p.reactor)) if (mine[k] !== undefined) was[k] = H.clone(mine[k])
+        next.lookReactor = { set: H.clone(p.reactor), was: was }
+    }
+    next.reactor = H.merge(H.merge(next.reactor, mine), p.reactor || {})
+}
 
 function geometryFor(p, cur, def) {
     const keep = (cur.bezel || {}).lockAcrossPresets === true ? H.clone(cur.bezel) : null
@@ -28,6 +46,7 @@ function layoutFor(p, cur, def) {
     const next = H.merge(def, p)
     for (const key of LAYOUT_PREFS)
         if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])
+    if (next.reactor || cur.reactor) reactorFor(next, p, cur)
     H.carryPinned(next, pinPlace, pinOverride)
     H.normalizeLayout(next)
     return next

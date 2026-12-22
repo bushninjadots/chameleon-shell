@@ -33,9 +33,14 @@ function mergePresetTheme(defaults, preset, current) {
     // Themed looks (Neon Noir, Overcast Relay) set lockPalette: their palette replaces Matugen until another preset
     // is applied, which restores the source and tokens that were active before.
     const was = current.lockPalette ? (current.restore || {}) : { source: current.source, tokens: current.tokens }
+    // a locked look that brought its own fonts kept yours in restore (a state saved before that has no record: defaults)
+    const kept = (current.restore || {}).fonts
+    const fonts = (current.lockPalette && kept !== null ? kept : current.fonts) ?? defaults.fonts
+    if (!preset.fonts && fonts) theme.fonts = clone(fonts)
     if (preset.lockPalette) {
         theme.source = "static"
         theme.restore = clone(was)
+        theme.restore.fonts = preset.fonts ? clone(fonts) : null   // null: this look left the fonts alone
     } else {
         theme.source = was.source === "static" ? "static" : "matugen"
         delete theme.lockPalette; delete theme.restore
@@ -48,6 +53,9 @@ function mergePresetTheme(defaults, preset, current) {
     theme.reducedMotion = current.reducedMotion ?? defaults.reducedMotion
     theme.windowInk = current.windowInk ?? defaults.windowInk
     theme.windowInkOriginal = current.windowInkOriginal ?? defaults.windowInkOriginal
+    theme.windowInkMove = current.windowInkMove ?? defaults.windowInkMove
+    theme.windowInkWorkspace = current.windowInkWorkspace ?? defaults.windowInkWorkspace
+    if (!preset.lightTokens && current.lightTokens) theme.lightTokens = clone(current.lightTokens)
     theme.fetchAnim = current.fetchAnim ?? defaults.fetchAnim
     theme.glassOptics = ["bevel", "liquid"].includes(current.glassOptics) ? current.glassOptics : defaults.glassOptics
     theme.colorStyle = current.colorStyle ?? defaults.colorStyle

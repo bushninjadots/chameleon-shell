@@ -173,7 +173,7 @@ QtObject {
         weather: { place: "", units: "metric" },   // weather module: place = city or "lat,lon" ("" = the timezone's city); metric | imperial
         wallTransition: "wipe",         // wallpaper switch effect (services/wallpaper/WallTransition.js)
         wallTransitionMs: 700,          // its length
-        moduleOverrides: {},            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
+        moduleOverrides: {},            // { "top.right.net": { fill:"glass", border:"hairline", chamferSize:12, shapeOverride:"parallelogram" } }
         screenProfiles: {}             // { "DP-1": { barShape: "islands" } }
     })
 

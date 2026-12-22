@@ -192,7 +192,6 @@ Singleton {
         target: NotificationService
         enabled: root.active && root._armed
         function onNotificationsChanged() {
-            if (NotificationService.dnd) return
             const list = NotificationService.notifications || []
             if (list.length === 0) return
             const head = list[0]
