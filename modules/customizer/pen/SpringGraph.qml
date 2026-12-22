@@ -47,7 +47,7 @@ Item {
                      : "Spring response over " + graph.seconds + " second: open reaches 90 percent in " + graph.msText(graph.open90Ms)
                        + " ms, close in " + graph.msText(graph.close90Ms) + " ms"
 
-    Rectangle { anchors.fill: parent; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
+    Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

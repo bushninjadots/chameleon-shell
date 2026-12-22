@@ -171,7 +171,7 @@ PopupWindow {
             ColumnLayout {
                 id: col
                 width: flick.width
-                spacing: 7
+                spacing: 6
             }
         }
     }

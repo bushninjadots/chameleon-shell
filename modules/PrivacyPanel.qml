@@ -120,7 +120,7 @@ Scope {
             HudFrame {
                 id: frame
                 width: win.implicitWidth
-                radiusOverride: 10
+                radiusOverride: Theme.corner(10)
                 frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
 
                 ColumnLayout {
@@ -175,7 +175,7 @@ Scope {
                                                                   : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
                                 Layout.fillWidth: true
                                 implicitHeight: 36
-                                radius: 6
+                                radius: Theme.corner(6)
                                 // smoked-glass row: a translucent surface over the HudFrame, hairline edge from the ink so it
                                 // holds on light and dark Matugen schemes alike
                                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, rowMouse.containsMouse ? 0.78 : 0.5)

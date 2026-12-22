@@ -34,7 +34,7 @@ Item {
         signal hit()
         Layout.preferredWidth: lbl.implicitWidth + 14
         Layout.preferredHeight: 20
-        radius: 4
+        radius: Theme.corner(4)
         color: p.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
              : ma.containsMouse ? Theme.elevated : Theme.surface
         border.width: 1

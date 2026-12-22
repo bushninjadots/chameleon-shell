@@ -131,7 +131,7 @@ Item {
                 selected: Boolean(cardHost.slotData && cardHost.slotData.selected)
                 starred: cardHost.isStar
                 shapeKind: cardHost.slotData ? cardHost.slotData.shapeKind : 0
-                cornerRadius: cardHost.slotData ? (cardHost.slotData.radius || 8) : 8
+                cornerRadius: cardHost.slotData ? (cardHost.slotData.radius || Theme.corner(8)) : Theme.corner(8)
                 skewPx: cardHost.slotData ? (cardHost.slotData.skewPx || 0) : 0
                 dimFactor: cardHost.slotData ? (cardHost.slotData.dim || 0) : 0
                 applyPulse: root.applyPulse

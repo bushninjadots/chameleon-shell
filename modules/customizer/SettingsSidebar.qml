@@ -31,7 +31,7 @@ Rectangle {
     }
 
     color: Theme.surface
-    radius: 7
+    radius: Theme.corner(7)
     border.width: 1
     border.color: Theme.hairline
 
@@ -134,7 +134,7 @@ Rectangle {
                         id: catRow
                         width: catGroup.width
                         height: 30
-                        radius: 6
+                        radius: Theme.corner(6)
                         color: catGroup.selected
                              ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                              : (catHov.containsMouse ? Theme.elevated : "transparent")
@@ -152,7 +152,7 @@ Rectangle {
 
                         Rectangle {
                             id: activeBar
-                            anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 5 }
+                            anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 4 }
                             width: 2
                             height: 14
                             radius: 1
@@ -170,7 +170,7 @@ Rectangle {
                         }
 
                         CustomizerLabel {
-                            anchors { left: catIcon.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 9; rightMargin: 8 }
+                            anchors { left: catIcon.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
                             text: catGroup.modelData.t
                             color: catGroup.selected ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.sizeMd
@@ -205,7 +205,7 @@ Rectangle {
                                 readonly property bool subOn: catGroup.activeSub === modelData.v
                                 width: subCol.width
                                 height: 24
-                                radius: 5
+                                radius: Theme.corner(5)
                                 color: subOn ? Theme.base : (subHov.containsMouse ? Theme.elevated : "transparent")
                                 border.width: subOn || subRow.activeFocus ? 1 : 0
                                 border.color: subRow.activeFocus ? Theme.signal : Theme.hairline
@@ -228,7 +228,7 @@ Rectangle {
                                 }
 
                                 CustomizerLabel {
-                                    anchors { left: subDot.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 7; rightMargin: 6 }
+                                    anchors { left: subDot.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
                                     text: subRow.modelData.t
                                     color: subRow.subOn ? Theme.text : Theme.textSecondary
                                     font.pixelSize: Theme.sizeSm
@@ -275,7 +275,7 @@ Rectangle {
                 visible: sidebar.host.changedCount > 0 && ShellState.sessionChanges === 0
                 Layout.fillWidth: true
                 implicitHeight: 22
-                radius: 5
+                radius: Theme.corner(5)
                 color: Theme.base
                 border.width: 1
                 border.color: Theme.hairline

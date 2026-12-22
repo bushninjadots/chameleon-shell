@@ -27,7 +27,7 @@ Row {
             readonly property bool busy: (modelData.n === 2 && CaptureService.reading) || (modelData.n === 3 && CaptureService.listening)
             width: 30 + lbl.implicitWidth; height: 20
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            Rectangle { anchors.fill: parent; color: hit.containsMouse || btn.busy ? Theme.surface : "transparent"
+            Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: hit.containsMouse || btn.busy ? Theme.surface : "transparent"
                         border.width: btn.busy ? 1 : 0; border.color: Theme.signal }
             LineIcon {
                 x: 4; anchors.verticalCenter: parent.verticalCenter

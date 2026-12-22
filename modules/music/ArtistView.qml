@@ -47,14 +47,14 @@ Item {
     Flickable {
         id: fl
         visible: av.found
-        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 18; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 16; bottom: parent.bottom }
         contentHeight: col.height + 80
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Column {
             id: col
             width: fl.width
-            spacing: 14
+            spacing: 12
             RowLayout {
                 width: col.width
                 spacing: 20
@@ -83,7 +83,7 @@ Item {
                     Text { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: av.found ? av.info.tags.join(", ") : ""; color: Theme.textSecondary; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
                     Row {
                         Layout.topMargin: 8
-                        spacing: 22
+                        spacing: 24
                         Repeater {
                             model: [
                                 { n: av.found ? av.info.albums.length : 0, l: qsTr("Releases") },

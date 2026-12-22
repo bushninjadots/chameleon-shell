@@ -102,7 +102,7 @@ PanelWindow {
         y: dst === "top" ? 32 : dst === "bottom" ? (ov.height - 32 - nd) : Math.round(ov.height * tp - nw / 2)
         width: (dst === "left" || dst === "right") ? nd : nw
         height: (dst === "left" || dst === "right") ? nw : nd
-        radius: 4; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+        radius: Theme.corner(4); color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
         border.width: 2; border.color: Theme.signal
     }
 
@@ -176,7 +176,7 @@ PanelWindow {
                     y: Math.round(nCtrl.gp.y - height / 2)
                     width: nCtrl.it && nCtrl.it.vert ? 14 : 62
                     height: nCtrl.it && nCtrl.it.vert ? 54 : 14
-                    radius: 7
+                    radius: Theme.corner(7)
                     color: nCtrl.sel ? Theme.signal : gripMa.containsMouse ? Theme.elevated : Theme.surface
                     border.width: 1; border.color: nCtrl.sel ? Theme.signal : Theme.hairline
                     Accessible.role: Accessible.Button
@@ -233,7 +233,7 @@ PanelWindow {
         readonly property var d: Ui.notchDrag
         x: ov.notchItems.length > 0 ? Math.max(12, Math.min(ov.width - width - 12, ov.width / 2 - width / 2)) : 12
         y: d && d.targetEdge === "bottom" ? ov.height - 96 : 64
-        width: hudLbl.implicitWidth + 16; height: 22; radius: 4
+        width: hudLbl.implicitWidth + 16; height: 22; radius: Theme.corner(4)
         color: Theme.base; border.width: 1; border.color: Theme.signal
         Text {
             id: hudLbl

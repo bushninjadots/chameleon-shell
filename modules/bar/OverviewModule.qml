@@ -68,7 +68,7 @@ Module {
         columns: root.vertical ? 1 : 3
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
-        spacing: 5
+        spacing: 4
         Item {
             id: switcherHost
             implicitWidth: root.pinsMode ? pinsGrid.implicitWidth : cellsGrid.implicitWidth
@@ -186,7 +186,7 @@ Module {
                             anchors.fill: parent
                             anchors.topMargin: root.trimY
                             anchors.bottomMargin: root.trimY
-                            radius: 3
+                            radius: Theme.corner(3)
                             color: Theme.elevated
                             border.width: pinCell.activeFocus ? 1 : 0
                             border.color: Theme.textSecondary

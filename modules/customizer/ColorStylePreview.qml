@@ -38,7 +38,7 @@ Item {
             width: Math.max(0, Math.floor((preview.width - 30) / 2))
             height: preview.height - 24
             x: 10 + index * (width + 10); y: 12
-            radius: 12
+            radius: Theme.corner(12)
             borderMode: index === 0 ? "hairline" : "none"
             borderSize: 1
             strokeColor: Qt.rgba(preview.first.r, preview.first.g, preview.first.b, 0.76)
@@ -71,7 +71,7 @@ Item {
                         Rectangle {
                             required property color modelData
                             width: Math.max(4, Math.min(20, (sample.width - 36) / 4))
-                            height: 12; radius: 3
+                            height: 12; radius: Theme.corner(3)
                             color: modelData
                         }
                     }

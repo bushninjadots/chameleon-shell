@@ -4,9 +4,10 @@ import qs.services
 
 // FirstRunTips — three things a new user needs to know about SYS.CFG; dismissed once and remembered.
 Rectangle {
+    radius: Theme.corner(8)
     id: root
     Layout.fillWidth: true
-    implicitHeight: col.implicitHeight + 14
+    implicitHeight: col.implicitHeight + 16
     visible: !Ui.settingsTipsSeen
     color: Theme.surface
     border.width: 1
@@ -15,7 +16,7 @@ Rectangle {
     ColumnLayout {
         id: col
         anchors.fill: parent
-        anchors.margins: 7
+        anchors.margins: 8
         spacing: 3
 
         RowLayout {

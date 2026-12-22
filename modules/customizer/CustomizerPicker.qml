@@ -73,7 +73,7 @@ ColumnLayout {
             implicitHeight: Math.max(28, seg.implicitHeight + 4)   // more than one row when the options do not fit in one
             enabled: !pk.unavailableReason.length
             opacity: enabled ? 1 : 0.55
-            radius: 6
+            radius: Theme.corner(6)
             color: Theme.base
             border.width: 0
 

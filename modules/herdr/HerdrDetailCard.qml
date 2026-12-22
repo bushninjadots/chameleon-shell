@@ -102,8 +102,8 @@ Item {
                     readonly property bool child: !!modelData.isChild
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
-                    Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } radius: 5; color: lineHover.hovered ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65) : "transparent" }
-                    InkPointerReaction { z: 0; radius: 5; showRail: false }
+                    Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } radius: Theme.corner(5); color: lineHover.hovered ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65) : "transparent" }
+                    InkPointerReaction { z: 0; radius: Theme.corner(5); showRail: false }
                     HerdrMark {
                         id: dot
                         x: line.child ? 24 : 12
@@ -121,7 +121,7 @@ Item {
                         elide: Text.ElideNone
                     }
                     HerdrLabel {
-                        anchors { left: app.right; leftMargin: 7; right: stateText.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        anchors { left: app.right; leftMargin: 6; right: stateText.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         text: line.modelData.title || ""
                         size: "xs"; strong: false; color: Theme.textSecondary
                     }
@@ -157,7 +157,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: card.embedded
             Layout.margins: 10
-            spacing: 7
+            spacing: 6
             HerdrLabel {
                 Layout.fillWidth: true
                 text: qsTr("LATEST FROM ") + String(card.activeAgent ? (card.activeAgent.appName || card.activeAgent.app || "") : "").toUpperCase()
@@ -167,7 +167,7 @@ Item {
                 id: skeleton
                 visible: !card.tailReady
                 Layout.fillWidth: true
-                spacing: 7
+                spacing: 6
                 Repeater {
                     model: [0.92, 0.7, 0.84, 0.46]
                     delegate: Rectangle {
@@ -209,7 +209,7 @@ Item {
                 visible: card.decision.pending
                 Layout.fillWidth: true
                 implicitHeight: decCol.implicitHeight + 12
-                radius: 6
+                radius: Theme.corner(6)
                 color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                 border.width: 1; border.color: Theme.signal
                 ColumnLayout {
@@ -231,7 +231,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 24; radius: 6
+                    Layout.fillWidth: true; Layout.preferredHeight: 24; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
                     border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
@@ -253,7 +253,7 @@ Item {
                 }
                 Rectangle {
                     readonly property bool canSend: replyInput.text.trim().length > 0 && !sender.busy
-                    Layout.preferredWidth: sendLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 5
+                    Layout.preferredWidth: sendLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: Theme.corner(5)
                     color: canSend ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                     border.width: 1; border.color: canSend ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                     HerdrLabel { id: sendLbl; anchors.centerIn: parent; text: sender.busy ? "…" : qsTr("SEND"); size: "xs"; color: parent.canSend ? Theme.base : Theme.muted }
@@ -269,7 +269,7 @@ Item {
             Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.bottomMargin: 10
             spacing: 8
             Rectangle {
-                Layout.preferredWidth: jumpLabel.implicitWidth + 18; Layout.preferredHeight: 20; radius: 5
+                Layout.preferredWidth: jumpLabel.implicitWidth + 18; Layout.preferredHeight: 20; radius: Theme.corner(5)
                 color: jumpHover.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : "transparent"
                 border.width: 1; border.color: Theme.signal
                 HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
@@ -280,7 +280,7 @@ Item {
                 visible: card.activeAgent && card.activeAgent.state === "needs"
                 Layout.preferredWidth: ackLabel.implicitWidth + 14
                 Layout.preferredHeight: 20
-                Rectangle { anchors.fill: parent; radius: 5; color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) }
+                Rectangle { anchors.fill: parent; radius: Theme.corner(5); color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) }
                 HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("ACK"); size: "xs"; color: Theme.textSecondary }
                 HoverHandler { id: ackHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Acknowledge agent"); onActivated: if (card.activeAddr) HerdrService.acknowledge(card.activeAddr) }

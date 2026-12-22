@@ -226,7 +226,7 @@ Item {
                         delegate: Rectangle {
                             required property var modelData
                             Layout.preferredWidth: appTxt.implicitWidth + 10
-                            Layout.preferredHeight: 16; radius: 4
+                            Layout.preferredHeight: 16; radius: Theme.corner(4)
                             color: root.isFrameless ? "transparent" : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
                             Text {
                                 id: appTxt; anchors.centerIn: parent

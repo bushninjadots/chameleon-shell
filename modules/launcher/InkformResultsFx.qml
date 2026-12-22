@@ -40,7 +40,7 @@ Item {
     onPulseKeyChanged: if (liveMotion) { _rippleStart = Date.now(); rim.triggerPress() }
 
     Rectangle {
-        anchors.fill: parent; radius: 10
+        anchors.fill: parent; radius: Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.42, Math.min(0.68, Theme.glassFloor * 0.78)) : 0.9)
         border.width: 1; border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
     }
@@ -58,7 +58,7 @@ Item {
             color: root.accentColor; opacity: 0.85
         }
         Rectangle {
-            anchors.fill: parent; radius: 8; opacity: 0.18
+            anchors.fill: parent; radius: Theme.corner(8); opacity: 0.18
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: root.accentColor }

@@ -149,7 +149,7 @@ Module {
         Grid {
             columns: root.vertical ? 1 : 3
             rowSpacing: 3
-            columnSpacing: 5
+            columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             HerdrReticle { mode: root.mode }
@@ -188,7 +188,7 @@ Module {
         Row {
             id: ears
             readonly property real earW: Math.max(leftEar.implicitWidth, rightEar.implicitWidth)
-            spacing: 7
+            spacing: 6
             Item {
                 width: ears.earW; height: 20
                 Row {

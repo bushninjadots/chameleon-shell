@@ -28,12 +28,12 @@ Flickable {
 
         Rectangle {
             visible: root.page === "batch"
-            Layout.fillWidth: true; implicitHeight: batchCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            Layout.fillWidth: true; implicitHeight: batchCol.implicitHeight + 16
+            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: batchCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
-                spacing: 5
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 4
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
@@ -100,18 +100,18 @@ Flickable {
 
         Rectangle {
             visible: root.page === "upscale"
-            Layout.fillWidth: true; implicitHeight: upCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            Layout.fillWidth: true; implicitHeight: upCol.implicitHeight + 16
+            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: upCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
-                spacing: 5
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 4
                 RowLayout {
                     Layout.fillWidth: true
                     Text { text: qsTr("Upscale selected image"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 7
+                    Layout.fillWidth: true; spacing: 6
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 3
                         Text {
@@ -145,7 +145,7 @@ Flickable {
                     }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 5
+                    Layout.fillWidth: true; spacing: 4
                     StudioBtn {
                         Layout.fillWidth: true; primary: true; accent: Theme.signal
                         text: WallpaperStudioService.busyAction === "upscale" ? ("UPSCALING " + Math.round(WallpaperStudioService.progress * 100) + "%") : ("UPSCALE " + WallpaperStudioService.upscaleScale + "X")
@@ -159,12 +159,12 @@ Flickable {
 
         Rectangle {
             visible: root.page === "folder"
-            Layout.fillWidth: true; implicitHeight: chkCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            Layout.fillWidth: true; implicitHeight: chkCol.implicitHeight + 16
+            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: chkCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
-                spacing: 5
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 4
                 Text { text: qsTr("Export input folder"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 RowLayout {
                     Layout.fillWidth: true
@@ -196,12 +196,12 @@ Flickable {
 
         Rectangle {
             visible: root.page === "compose"
-            Layout.fillWidth: true; implicitHeight: panCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            Layout.fillWidth: true; implicitHeight: panCol.implicitHeight + 16
+            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: panCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
-                spacing: 5
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 4
                 RowLayout {
                     Layout.fillWidth: true
                     Text { text: qsTr("Composition (%1 of 6)").arg(WallpaperStudioService.panelQueue.length); color: Theme.decor; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
@@ -241,7 +241,7 @@ Flickable {
                     color: Theme.base
                     border.width: 1
                     border.color: Theme.hairline
-                    radius: 3
+                    radius: Theme.corner(3)
                     clip: true
                     Image {
                         anchors.fill: parent
@@ -295,17 +295,17 @@ Flickable {
 
         Rectangle {
             visible: root.page === "folder"
-            Layout.fillWidth: true; implicitHeight: netCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            Layout.fillWidth: true; implicitHeight: netCol.implicitHeight + 16
+            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: netCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
-                spacing: 5
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 4
                 Text { text: qsTr("Download images to output"); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 5
+                    Layout.fillWidth: true; spacing: 4
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 3; color: Theme.base
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: Theme.corner(3); color: Theme.base
                         border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
                         TextInput {
                             id: urlIn

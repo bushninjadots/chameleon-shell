@@ -223,7 +223,7 @@ ColumnLayout {
                     }
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    radius: 3
+                    radius: Theme.corner(3)
                     color: Theme.surface
                     border.width: 1
                     border.color: picker.activeFocus ? Theme.signal : Theme.hairline

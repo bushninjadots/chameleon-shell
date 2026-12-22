@@ -47,7 +47,7 @@ RowLayout {
     Rectangle {
         Layout.preferredWidth: 28
         Layout.preferredHeight: 28
-        radius: 6
+        radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1
         border.color: avatarAction.activeFocus ? Theme.signal : Theme.hairline
@@ -146,7 +146,7 @@ RowLayout {
         id: styleChip
         implicitHeight: 22
         implicitWidth: styleRow.implicitWidth + 4
-        radius: 5
+        radius: Theme.corner(5)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         border.width: 1
         border.color: monoAct.activeFocus || gridAct.activeFocus ? Theme.signal : Theme.hairline
@@ -155,7 +155,7 @@ RowLayout {
             anchors.centerIn: parent
             spacing: 2
             Rectangle {
-                implicitWidth: monoLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+                implicitWidth: monoLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
                 readonly property bool act: ControlCenterService.style !== "grid"
                 color: act ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                      : (monoAct.containsMouse ? Theme.elevated : "transparent")
@@ -172,7 +172,7 @@ RowLayout {
                 }
             }
             Rectangle {
-                implicitWidth: gridLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+                implicitWidth: gridLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
                 readonly property bool act: ControlCenterService.style === "grid"
                 color: act ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                      : (gridAct.containsMouse ? Theme.elevated : "transparent")

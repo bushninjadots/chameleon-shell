@@ -30,10 +30,10 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: Theme.corner(6)
         color: row.hovered || row.activeFocus ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent"
     }
-    InkPointerReaction { active: row.hovered || row.activeFocus; selected: row.current; showRail: true; radius: 6 }
+    InkPointerReaction { active: row.hovered || row.activeFocus; selected: row.current; showRail: true; radius: Theme.corner(6) }
     RowLayout {
         anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
         spacing: 12
@@ -54,7 +54,7 @@ Item {
             visible: row.showArt
             Layout.preferredWidth: 44
             Layout.preferredHeight: 44
-            radius: 4
+            radius: Theme.corner(4)
             color: Theme.surface
             clip: true
             LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 14; height: 14; name: "note"; color: Theme.muted }
@@ -68,6 +68,6 @@ Item {
         }
         Text { visible: row.seconds > 0; text: IM.fmt(row.seconds); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } } }
     }
-    FocusRing { shown: row.activeFocus; controlRadius: 6 }
+    FocusRing { shown: row.activeFocus; controlRadius: Theme.corner(6) }
     MouseArea { id: ma; anchors { fill: parent; leftMargin: 36 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.activated() }
 }

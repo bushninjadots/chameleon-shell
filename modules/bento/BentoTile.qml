@@ -26,7 +26,7 @@ Item {
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        radius: 7
+        radius: Theme.corner(7)
         clip: true
         color: tile.on
              ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.84)
@@ -39,7 +39,7 @@ Item {
 
         InkPointerReaction {
             z: 0
-            radius: 7
+            radius: Theme.corner(7)
             selected: tile.on
             accent: tile.on ? Theme.nominal : Theme.signal
             showRail: true
@@ -76,7 +76,7 @@ Item {
         anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
         width: 24
         height: 24
-        radius: 5
+        radius: Theme.corner(5)
         color: tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.22) : Theme.surface
 
         LineIcon {
@@ -93,7 +93,7 @@ Item {
             left: iconWell.right
             right: tile.drill ? detail.left : parent.right
             verticalCenter: parent.verticalCenter
-            leftMargin: 7
+            leftMargin: 6
             rightMargin: tile.drill ? 4 : 7
         }
         spacing: 1
@@ -139,10 +139,10 @@ Item {
     Rectangle {
         id: detail
         visible: tile.drill
-        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 5 }
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 4 }
         width: 22
         height: 28
-        radius: 5
+        radius: Theme.corner(5)
         color: drillHit.containsMouse ? Theme.elevated : "transparent"
         border.width: drillHit.activeFocus ? 1 : 0
         border.color: Theme.signal

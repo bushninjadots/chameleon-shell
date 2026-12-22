@@ -61,7 +61,7 @@ PopupWindow {
         }
         HerdrLabel {
             id: label
-            anchors { left: dot.right; leftMargin: 7; verticalCenter: parent.verticalCenter }
+            anchors { left: dot.right; leftMargin: 6; verticalCenter: parent.verticalCenter }
             width: Math.min(implicitWidth, ann.maxW - 32)
             text: !ann.note ? "" : (ann.st === "fault" ? "[!] " : "") + (ann.note.text || ann.note.shortText || "")
             size: "sm"

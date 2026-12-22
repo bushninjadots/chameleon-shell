@@ -146,7 +146,7 @@ CustomizerCard {
             visible: card.layoutMode === "wings"
             Layout.fillWidth: true
             implicitHeight: 34
-            radius: 6
+            radius: Theme.corner(6)
             color: Theme.base
             border.width: 1
             border.color: Theme.hairline

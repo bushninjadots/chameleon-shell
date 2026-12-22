@@ -32,7 +32,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitWidth: tog.implicitWidth + 14 + (jmpBtn.visible ? jmpBtn.width + 4 : 0)
     implicitHeight: Math.max(32, tog.implicitHeight + 8)
-    radius: 6
+    radius: Theme.corner(6)
     color: Theme.base
     border.width: 1
     border.color: sw.activeFocus || tog.activeFocus ? Theme.signal : Theme.hairline
@@ -66,7 +66,7 @@ Rectangle {
             visible: sw.tab !== ""
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             width: 22
-            radius: 4
+            radius: Theme.corner(4)
             color: jmpMa.containsMouse ? Theme.elevated : "transparent"
             ChameleonTooltip { visible: jmpMa.containsMouse; delay: 400; text: qsTr("Open full settings") }
             CustomizerLabel {

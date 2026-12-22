@@ -47,7 +47,7 @@ RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             implicitHeight: Math.max(68, swatch.height + captions.implicitHeight + 17)
-            radius: 7
+            radius: Theme.corner(7)
             color: active ? Theme.elevated : Theme.base
             border.width: active ? 1.5 : 1
             border.color: active ? Theme.signal : (hov.containsMouse ? Theme.hairline : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.45))
@@ -62,9 +62,9 @@ RowLayout {
             // Mini visual mockup of the glass surface over a backdrop stripe
             Rectangle {
                 id: swatch
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 7 }
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
                 height: 28
-                radius: 5
+                radius: Theme.corner(5)
                 clip: true
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
 
@@ -85,7 +85,7 @@ RowLayout {
                 // Glass inner pane + edge signature
                 Rectangle {
                     anchors { fill: parent; margins: 1 }
-                    radius: 4
+                    radius: Theme.corner(4)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, tile.isLiquid ? 0.28 : (tile.isRefract ? 0.42 : 0.55))
                     border.width: tile.isLiquid ? 2 : 1
                     border.color: tile.isLiquid ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.85)
@@ -103,7 +103,7 @@ RowLayout {
 
             ColumnLayout {
                 id: captions
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 7; rightMargin: 7; bottomMargin: 6 }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 6; rightMargin: 6; bottomMargin: 6 }
                 spacing: 0
                 CustomizerLabel {
                     text: tile.modelData.t

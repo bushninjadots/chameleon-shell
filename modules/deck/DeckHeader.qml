@@ -30,7 +30,7 @@ Column {
         Rectangle {   // one plate slides between the tabs; hidden while a query searches all of them
             readonly property Item on: tabRep.count ? tabRep.itemAt(Math.max(0, DeckService.tabs.indexOf(Ui.deckTab))) : null
             x: tabsRow.x + (on ? on.x : 0); y: tabsRow.y
-            width: on ? on.width : 0; height: 26; radius: 6
+            width: on ? on.width : 0; height: 26; radius: Theme.corner(6)
             opacity: s.deckWin.query === "" && on ? 1 : 0
             color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
             border.width: 1; border.color: Theme.signal
@@ -51,7 +51,7 @@ Column {
                     readonly property bool on: Ui.deckTab === modelData && s.deckWin.query === ""
                     width: tabT.implicitWidth + 20; height: 26
                     Rectangle {
-                        anchors.fill: parent; radius: 6
+                        anchors.fill: parent; radius: Theme.corner(6)
                         visible: tabHit.containsMouse && !tab.on
                         color: Theme.surface
                     }

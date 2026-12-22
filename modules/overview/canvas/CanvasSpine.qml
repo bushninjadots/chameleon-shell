@@ -94,7 +94,7 @@ Item {
             anchors.centerIn: clkCol
             width: Math.max(84, clkCol.implicitWidth + 16)
             height: clkCol.implicitHeight + 8
-            radius: 4
+            radius: Theme.corner(4)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
             border.width: 1; border.color: Theme.hairline
         }
@@ -170,7 +170,7 @@ Item {
 
                     Rectangle {
                         anchors.centerIn: spineNumLbl
-                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: 3
+                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: Theme.corner(3)
                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                         border.width: node.isAct ? 1 : 0; border.color: Theme.signal
                     }

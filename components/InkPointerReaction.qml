@@ -6,7 +6,7 @@ Item {
     id: root
     property bool active: false
     property bool selected: false
-    property real radius: 4
+    property real radius: Theme.corner(4)
     property color accent: Theme.signal
     property bool showRail: true
     readonly property bool lit: active || selected || hh.hovered

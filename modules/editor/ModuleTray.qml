@@ -10,14 +10,14 @@ Column {
     id: tray
     required property var editor         // LiveBarEditor
     readonly property var found: Catalog.searchUnused(ShellState.layout, field.text)
-    spacing: 9
+    spacing: 8
     Component.onCompleted: field.forceActiveFocus()
 
     Item {
         width: parent.width; height: 28
         Rectangle {
             id: box
-            width: 250; height: parent.height; radius: 5
+            width: 250; height: parent.height; radius: Theme.corner(5)
             color: Theme.base
             border.width: 1; border.color: field.activeFocus ? Theme.signal : Theme.hairline
             TextInput {

@@ -51,7 +51,7 @@ PanelWindow {
         signal picked()
         implicitWidth: chipText.implicitWidth + 18
         implicitHeight: 24
-        radius: 7
+        radius: Theme.corner(7)
         color: selected ? Theme.signal : hit.containsMouse ? Theme.elevated : Theme.surface
         border.width: 1
         border.color: hit.activeFocus ? Theme.text : selected ? Theme.signal : Theme.hairline
@@ -77,7 +77,7 @@ PanelWindow {
 
     AdaptiveContainer {
         anchors.fill: parent
-        radius: 10
+        radius: Theme.corner(10)
         fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         panelOpacity: inh("opacity", 0.86)
         borderMode: "hairline"
@@ -120,7 +120,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 36
-                radius: 7
+                radius: Theme.corner(7)
                 color: Theme.surface
                 border.width: 1
                 border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
@@ -151,7 +151,7 @@ PanelWindow {
             }
             Flow {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: 4
                 Repeater {
                     model: [""].concat(KeybindsService.categories)
                     delegate: Chip {
@@ -184,15 +184,15 @@ PanelWindow {
                     required property var modelData
                     width: list.width - 10
                     height: 36
-                    radius: 5
+                    radius: Theme.corner(5)
                     color: ListView.isCurrentItem || hover.hovered ? Theme.surface : "transparent"
                     HoverHandler { id: hover }
                     Accessible.role: Accessible.ListItem
                     Accessible.name: [modelData.combo, modelData.description, modelData.category].join(", ")
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 5
-                        anchors.rightMargin: 5
+                        anchors.leftMargin: 4
+                        anchors.rightMargin: 4
                         spacing: 10
                         Row {
                             Layout.preferredWidth: Math.max(218, implicitWidth)
@@ -204,7 +204,7 @@ PanelWindow {
                                     required property string modelData
                                     width: Math.min(132, Math.max(22, keyLabel.implicitWidth + 12))
                                     height: 22
-                                    radius: 5
+                                    radius: Theme.corner(5)
                                     color: Theme.elevated
                                     border.width: 1
                                     border.color: Theme.hairline

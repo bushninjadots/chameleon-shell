@@ -73,13 +73,13 @@ Item {
                 VisualMark {
                     visible: parent.styled
                     visualCtx: face.vis
-                    anchors { top: parent.top; topMargin: 7; horizontalCenter: parent.horizontalCenter }
+                    anchors { top: parent.top; topMargin: 6; horizontalCenter: parent.horizontalCenter }
                     width: Math.min(10, dial.width / 9); height: width
                     color: face.p1; secondary: face.p2
                 }
                 Rectangle {
                     visible: !parent.styled
-                    anchors { top: parent.top; topMargin: 7; horizontalCenter: parent.horizontalCenter }
+                    anchors { top: parent.top; topMargin: 6; horizontalCenter: parent.horizontalCenter }
                     width: (index % 3 === 0) ? 2.5 : 1.4
                     height: (index % 3 === 0) ? 8 : 5
                     radius: 1
@@ -91,7 +91,7 @@ Item {
         Rectangle {
             visible: dial.width >= 120
             anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: Math.round(dial.height * 0.19) }
-            width: dtTxt.implicitWidth + 12; height: 18; radius: 4
+            width: dtTxt.implicitWidth + 12; height: 18; radius: Theme.corner(4)
             color: face.bare ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             border.width: face.bare ? 0 : 1; border.color: Qt.rgba(face.p1.r, face.p1.g, face.p1.b, 0.45)
             Text { id: dtTxt; anchors.centerIn: parent; text: face.host ? face.host.dateNum : ""; color: face.widgetInk.text; font { family: Theme.fontMono; pixelSize: Math.round(Theme.sizeXs * (face.vis?.typeScale || 1)); weight: Font.Bold; features: Theme.fontFeatures } }

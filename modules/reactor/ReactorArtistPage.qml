@@ -81,7 +81,7 @@ Flickable {
         Accessible.name: al.dashed ? qsTr("%1 isn't in your library: find it on MusicBrainz").arg(al.title) : qsTr("Play album %1").arg(al.title)
         Keys.onReturnPressed: al.go()
         Rectangle {
-            width: 92; height: 92; radius: 3
+            width: 92; height: 92; radius: Theme.corner(3)
             color: Qt.rgba(page.host.accent.r, page.host.accent.g, page.host.accent.b, al.dashed ? 0.06 : 0.2)
             scale: alArea.containsMouse ? 1.04 : 1
             Behavior on scale { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
@@ -108,14 +108,14 @@ Flickable {
             }
             Rectangle {                                  // hover: what a click does
                 anchors.fill: parent
-                radius: 3
+                radius: Theme.corner(3)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
                 visible: alArea.containsMouse || al.activeFocus
                 border.width: 1
                 border.color: Theme.signal
                 Label { anchors.centerIn: parent; text: al.dashed ? qsTr("FIND ↗") : qsTr("▶ PLAY"); color: Theme.text; font.bold: true }
             }
-            Rectangle { anchors.fill: parent; radius: 3; color: "transparent"; border.width: 2; border.color: Theme.signal; visible: al.now }
+            Rectangle { anchors.fill: parent; radius: Theme.corner(3); color: "transparent"; border.width: 2; border.color: Theme.signal; visible: al.now }
         }
         Text {
             y: 96; width: 92
@@ -135,9 +135,9 @@ Flickable {
         width: page.width - 8
         spacing: 12
         RowLayout {
-            spacing: 14
+            spacing: 12
             Rectangle {
-                implicitWidth: 84; implicitHeight: 84; radius: 3
+                implicitWidth: 84; implicitHeight: 84; radius: Theme.corner(3)
                 color: Qt.rgba(page.host.accent.r, page.host.accent.g, page.host.accent.b, 0.2)
                 Image {
                     anchors.fill: parent

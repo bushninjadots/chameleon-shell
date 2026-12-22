@@ -15,7 +15,7 @@ Rectangle {
 
     implicitHeight: primary ? 32 : 24
     implicitWidth: button.iconName !== "" ? 32 : (caption.implicitWidth + 14)
-    radius: primary ? 16 : 6
+    radius: primary ? 16 : Theme.corner(6)
     clip: true
     scale: Theme.reducedMotion ? 1.0 : (hit.pressed ? 0.94 : 1.0)
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }

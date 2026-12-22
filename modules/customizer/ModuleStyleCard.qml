@@ -48,7 +48,7 @@ CustomizerCard {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 52
-        radius: 6
+        radius: Theme.corner(6)
         color: Theme.base
         border.width: 1
         border.color: Theme.hairline

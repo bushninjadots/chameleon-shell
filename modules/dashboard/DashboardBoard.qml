@@ -117,7 +117,7 @@ Item {
             Rectangle {
                 visible: root.dropHint.visible
                 x: root.dropHint.x; y: root.dropHint.y
-                width: root.dropHint.w; height: root.dropHint.h; radius: 2
+                width: root.dropHint.w; height: root.dropHint.h; radius: Theme.corner(2)
                 color: Theme.signal
                 z: 15
             }

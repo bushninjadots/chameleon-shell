@@ -186,7 +186,7 @@ PanelWindow {
                         Item {
                             Layout.fillWidth: true; Layout.fillHeight: true
                             RowLayout {
-                                anchors.fill: parent; spacing: 7
+                                anchors.fill: parent; spacing: 6
                                 CustomizerLabel { text: panel.activeTabTitle; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text }
                                 CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: "/"; color: Theme.muted; font.pixelSize: Theme.sizeMd }
                                 CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: Nav.sectionTitle(panel.host.activeTab, sec); color: Theme.signal; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
@@ -240,11 +240,11 @@ PanelWindow {
                 ColumnLayout {
                     id: content
                     width: flick.width - 8
-                    spacing: 14
+                    spacing: 12
 
                     Rectangle {
                         visible: Ui.settingsSearchError.length > 0 || Object.keys(ShellState.saveErrors).length > 0
-                        Layout.fillWidth: true; implicitHeight: statusRow.implicitHeight + 16; radius: 5
+                        Layout.fillWidth: true; implicitHeight: statusRow.implicitHeight + 16; radius: Theme.corner(5)
                         color: Theme.elevated; border.width: 1; border.color: Theme.warning
                         RowLayout {
                             id: statusRow; anchors.fill: parent; anchors.margins: 8
@@ -272,7 +272,7 @@ PanelWindow {
 
                 Rectangle {
                     id: searchHighlight
-                    z: 80; enabled: false; radius: 4
+                    z: 80; enabled: false; radius: Theme.corner(4)
                     color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                     border.width: 1.5; border.color: Theme.signal
                     opacity: 0; visible: opacity > 0.01

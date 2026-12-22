@@ -90,7 +90,7 @@ Item {
         height: visible ? 28 : 0
 
         Rectangle {
-            width: backLbl.implicitWidth + 18; height: 26; radius: 5
+            width: backLbl.implicitWidth + 18; height: 26; radius: Theme.corner(5)
             color: backMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
             border.width: 1; border.color: backMa.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
             Text {
@@ -189,7 +189,7 @@ Item {
             Rectangle {
                 anchors { top: cardsBox.bottom; topMargin: 10; horizontalCenter: parent.horizontalCenter }
                 width: Math.min(parent.width, infoTxt.implicitWidth + 20)
-                height: 24; radius: 5
+                height: 24; radius: Theme.corner(5)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
                 border.width: 1; border.color: stackItem.sel ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                 Text {

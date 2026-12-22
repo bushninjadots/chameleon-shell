@@ -58,6 +58,7 @@ ColumnLayout {
             onPicked: ed.card.setFacesHome(ed.card.faces, ed.faceIndex)
         }
         Rectangle {
+            radius: Theme.corner(4)
             Layout.fillWidth: true; implicitHeight: 24
             color: Theme.base; border.width: 1; border.color: nameIn.activeFocus ? Theme.signal : Theme.hairline
             TextInput {

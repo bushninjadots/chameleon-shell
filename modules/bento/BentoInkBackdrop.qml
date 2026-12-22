@@ -9,7 +9,7 @@ import qs.components
 Item {
     id: root
     required property bool shown
-    property real cornerRadius: 8
+    property real cornerRadius: Theme.corner(8)
     property bool edgeMarks: true
     property string openEdge: ""   // "top" | "bottom": that edge opens into the bar, so it draws no hairline (it read as a seam)
     property bool showAmbientOrb: true

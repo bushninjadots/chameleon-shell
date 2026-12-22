@@ -88,7 +88,7 @@ Item {
 
     ColumnLayout {
         anchors { fill: parent; topMargin: 2; bottomMargin: 2 }
-        spacing: 7
+        spacing: 6
 
         Item { Layout.fillHeight: true; Layout.maximumHeight: 14 }
 
