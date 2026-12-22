@@ -86,7 +86,7 @@ ColumnLayout {
             }
             CustomizerLabel {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
                 text: ov.title(line.modelData) + "  " + line.modelData.keys.map(k => ov.keyNames[k] || k).join(", ")
                 color: Theme.text
                 font.pixelSize: Theme.sizeRead

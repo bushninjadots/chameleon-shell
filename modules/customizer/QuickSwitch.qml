@@ -30,7 +30,7 @@ Rectangle {
     }
 
     Layout.fillWidth: true
-    implicitWidth: tog.implicitWidth + 16
+    implicitWidth: tog.implicitWidth + 14 + (jmpBtn.visible ? jmpBtn.width + 4 : 0)
     implicitHeight: Math.max(32, tog.implicitHeight + 8)
     radius: 6
     color: Theme.base

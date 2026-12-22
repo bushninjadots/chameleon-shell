@@ -60,7 +60,7 @@ Rectangle {
                 font.pixelSize: Theme.sizeMd
                 font.weight: Font.Bold
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
             Row {
                 spacing: 2

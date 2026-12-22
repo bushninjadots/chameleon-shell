@@ -20,7 +20,7 @@ CustomizerCard {
         property alias text: input.text
         property string placeholder: ""
         signal accepted(string value)
-        Layout.fillWidth: true; implicitHeight: 24
+        Layout.fillWidth: true; implicitHeight: Math.max(24, hint.implicitHeight + 8)   // the hint wraps in a narrow panel
         color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
         TextInput {
             id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
@@ -30,7 +30,7 @@ CustomizerCard {
             Accessible.name: fieldBox.placeholder
             onAccepted: fieldBox.accepted(text.trim())
         }
-        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { id: hint; visible: !input.text; x: 6; width: parent.width - 12; wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     }
 
     CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }

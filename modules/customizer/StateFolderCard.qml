@@ -9,7 +9,7 @@ CustomizerCard {
     title: "State folder"
     badge: Object.keys(ShellState.saveErrors).length ? "WRITE FAILED" : ShellState.pendingWrites ? "SAVING" : "JSON"
     description: "Live state is written here by the shell. Read it, back it up; change values from SYS.CFG or Tokens JSON."
-    CustomizerLabel { Layout.fillWidth: true; text: ShellState.dir; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; elide: Text.ElideMiddle }
+    CustomizerLabel { Layout.fillWidth: true; text: ShellState.dir; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; wrapMode: Text.WrapAnywhere }
     CustomizerLabel {
         visible: Object.keys(ShellState.saveErrors).length > 0
         Layout.fillWidth: true; wrapMode: Text.Wrap

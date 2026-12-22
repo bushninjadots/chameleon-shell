@@ -45,7 +45,8 @@ RowLayout {
             readonly property bool isLiquid: modelData.v === "liquid"
             readonly property bool isRefract: modelData.v === "refract"
             Layout.fillWidth: true
-            implicitHeight: 68
+            Layout.fillHeight: true
+            implicitHeight: Math.max(68, swatch.height + captions.implicitHeight + 17)
             radius: 7
             color: active ? Theme.elevated : Theme.base
             border.width: active ? 1.5 : 1
@@ -101,6 +102,7 @@ RowLayout {
             }
 
             ColumnLayout {
+                id: captions
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 7; rightMargin: 7; bottomMargin: 6 }
                 spacing: 0
                 CustomizerLabel {
@@ -113,7 +115,7 @@ RowLayout {
                     text: tile.modelData.sub
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sizeXs
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
             }
