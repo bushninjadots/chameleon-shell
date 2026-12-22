@@ -204,8 +204,8 @@ Item {
                             color: artistArea.containsMouse || artistLine.activeFocus ? bar.host.accent : Theme.textSecondary
                             font.underline: artistArea.containsMouse
                             activeFocusOnTab: !!MprisService.artist
-                            Accessible.role: Accessible.Link
-                            Accessible.name: qsTr("About %1").arg(MprisService.artist)
+                            Accessible.role: MprisService.artist ? Accessible.Link : Accessible.StaticText
+                            Accessible.name: MprisService.artist ? qsTr("About %1").arg(MprisService.artist) : artistLine.text
                             Keys.onReturnPressed: bar.host.openShelf("artist")
                             MouseArea { id: artistArea; anchors.fill: parent; enabled: !!MprisService.artist; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.host.openShelf("artist") }
                         }

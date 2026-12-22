@@ -73,7 +73,7 @@ ColumnLayout {
             id: moreCol
             anchors.centerIn: parent
             spacing: 0
-            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Show all ") + tabs.arrow; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: ReactorState.textSub; font.bold: true }
+            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Show all %1").arg(tabs.arrow); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: ReactorState.textSub; font.bold: true }
             Key { Layout.alignment: Qt.AlignHCenter; text: more.small }
         }
         MouseArea { id: moreArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.host.openShelf(more.kind) }

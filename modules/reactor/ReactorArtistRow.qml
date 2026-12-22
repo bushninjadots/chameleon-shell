@@ -121,7 +121,7 @@ RowLayout {
         Column {
             id: readCol
             anchors.centerIn: parent
-            Small { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Show more ") + (ar.host.atTop ? "▾" : "▴"); color: Theme.text; font.bold: true }
+            Small { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Show more %1").arg(ar.host.atTop ? "▾" : "▴"); color: Theme.text; font.bold: true }
             Small { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("bio, albums") }
         }
         MouseArea { id: readArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ar.host.openShelf("artist") }

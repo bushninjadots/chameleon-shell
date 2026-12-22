@@ -59,7 +59,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     ok(G.albumKey("Still Water!") === G.albumKey("still-water"), "albumKey")
     const miss = G.missingAlbums([{ title: "Still Water", year: "2024" }, { title: "Driftglass", year: "2022", type: "EP" }, { title: "Old", year: "2010" }], ["still water"], 1)
     ok(miss.length === 1 && miss[0].title === "Driftglass", "missingAlbums")
-    ok(G.releaseTag({ type: "EP", year: "2022" }) === "EP · 2022" && G.releaseTag({ type: "Album" }) === "Album", "releaseTag")
+    ok(G.releaseTag({ type: "EP", year: "2022" }) === "EP · 2022" && G.releaseTag({ type: "Album" }) === "Album" && G.releaseTag({ type: "Single", year: "2020" }) === "Single · 2020" && G.releaseTag({ type: "ep" }) === "EP" && G.releaseTag({}) === "Album", "releaseTag")
     ok(G.count(1, "song", "songs") === "1 song" && G.count(0, "song", "songs") === "0 songs" && G.count(NaN, "song", "songs") === "0 songs", "count")
     ok(G.years({ begin: "1998-04" }) === "since 1998" && G.years({ begin: "1975", type: "Person" }) === "born 1975" && G.years({ begin: "1998", end: "2009" }) === "1998 to 2009" && G.years(null) === "", "years")
     ok(G.nextVis("dots") === "bars" && G.nextVis("wave") === "dots" && G.visIndex("nope") === 0 && G.visIndex("mirror") === 2, "visualiser modes cycle")

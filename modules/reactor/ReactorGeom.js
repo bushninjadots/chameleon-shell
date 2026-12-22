@@ -176,7 +176,8 @@ function missingAlbums(all, owned, n) {
 }
 // what a missing release is: "EP · 2022", "Album · 2019"
 function releaseTag(a) {
-    var ty = String((a || {}).type || "").toLowerCase() === "ep" ? "EP" : "Album"
+    var ty = capital((a || {}).type) || "Album"
+    if (/^ep$/i.test(ty)) ty = "EP"
     var y = String((a || {}).year || "")
     return y.length === 4 ? ty + " · " + y : ty
 }
