@@ -31,6 +31,6 @@ if [[ "$load" == "1" ]]; then
     fi
 fi
 
-if [[ -n "$lua_code" ]]; then
+if [[ -n "$lua_code" ]] && hyprctl plugin list 2>/dev/null | grep -qi "hyprimate"; then
     exec hyprctl eval "$lua_code"
 fi

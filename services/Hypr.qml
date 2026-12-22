@@ -344,7 +344,7 @@ Singleton {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
-        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight)); lines.push(...HmCfg.luaLines(cfg.hyprimate, Theme.reducedMotion))
+        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
