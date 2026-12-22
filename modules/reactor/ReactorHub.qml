@@ -5,7 +5,7 @@ import "ReactorGeom.js" as G
 // ReactorHub — the play / pause hub at the centre of the Monolith and HUD dials (one component for both faces).
 // Resting it shows the elapsed time over the action glyph; hovering shows the time left; while the ring is scrubbed it
 // shows the target time in the progress ink; with no player it reads "--:--". The time shrinks to fit the hub
-// (Theme.sizeMd down to sizeXs) so it never spills out of the circle at small dial sizes.
+// (ReactorState.textSub down to sizeXs) so it never spills out of the circle at small dial sizes.
 Rectangle {
     id: hub
     required property var host
@@ -35,7 +35,7 @@ Rectangle {
         spacing: 1
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: hub.d * 0.88
+            width: hub.d * 0.9
             horizontalAlignment: Text.AlignHCenter
             text: !hub.media ? "--:--"
                 : hub.host.scrubbing ? G.fmt(hub.host.shownPos)
@@ -43,7 +43,8 @@ Rectangle {
                 : G.fmt(hub.host.pos)
             color: hub.host.scrubbing ? hub.host.progInk : hub.media ? Theme.text : Theme.textSecondary
             font.family: Theme.fontMono
-            font.pixelSize: Theme.sizeMd
+            font.pixelSize: ReactorState.textSub
+            font.weight: Font.DemiBold
             font.features: Theme.fontFeatures
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Theme.sizeXs
@@ -51,7 +52,7 @@ Rectangle {
         ReactorGlyph {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: hub.media
-            width: Math.max(6, Math.min(9, hub.d * 0.22)); height: width
+            width: Math.max(7, Math.min(11, hub.d * 0.26)); height: width
             name: MprisService.playing ? "pause" : "play"
             color: hub.hot ? Theme.text : hub.host.ink2
         }

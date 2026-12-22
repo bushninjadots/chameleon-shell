@@ -15,7 +15,8 @@ Rectangle {
     property url art: ""
     property string title: ""
     property string sub: ""
-    property bool current: false
+    property bool current: false             // the playing song
+    property bool selected: false            // the keyboard's row in a list
     property bool queueable: false
     readonly property bool hot: area.containsMouse || nowBtn.hovered || nextBtn.hovered
     signal picked()
@@ -24,17 +25,17 @@ Rectangle {
     Layout.fillWidth: true
     Layout.minimumWidth: 60
     Layout.maximumWidth: 260          // two cards don't stretch across the whole bar (R-3); the row left-aligns them
-    implicitHeight: 40
+    implicitHeight: 46
     radius: Theme.corner(7)
     color: "transparent"
     InkPointerReaction {
         anchors.fill: parent
         active: card.hot
-        selected: card.current
+        selected: card.current || card.selected
         radius: Theme.corner(7)
         accent: card.current ? Theme.signal : card.host.accent
     }
-    border.width: card.activeFocus || card.current ? 1 : 0
+    border.width: card.activeFocus || card.current || card.selected ? 1 : 0
     border.color: Theme.signal
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -47,6 +48,7 @@ Rectangle {
         id: act
         property string glyph: ""
         property string label: ""
+        property string tip: ""
         readonly property bool hovered: actArea.containsMouse
         signal hit()
         implicitWidth: 26
@@ -55,7 +57,8 @@ Rectangle {
         color: act.hovered ? card.host.accent : Qt.rgba(card.host.accent.r, card.host.accent.g, card.host.accent.b, 0.16)
         Accessible.role: Accessible.Button
         Accessible.name: act.label
-        Text { anchors.centerIn: parent; text: act.glyph; color: act.hovered ? Theme.base : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd }
+        Text { anchors.centerIn: parent; text: act.glyph; color: act.hovered ? Theme.base : Theme.text; font.family: Theme.fontMono; font.pixelSize: ReactorState.textSub }
+        ChameleonTooltip { visible: actArea.containsMouse; delay: 400; text: act.tip }
         MouseArea { id: actArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: act.hit() }
     }
 
@@ -73,14 +76,16 @@ Rectangle {
         spacing: 8
         Text {
             visible: card.num !== ""
+            Layout.minimumWidth: 22
+            horizontalAlignment: Text.AlignRight
             text: card.num
             color: Theme.textSecondary
             font.family: Theme.fontMono
-            font.pixelSize: Theme.sizeMd
+            font.pixelSize: ReactorState.textSub
         }
         Rectangle {
-            implicitWidth: 30
-            implicitHeight: 30
+            implicitWidth: 34
+            implicitHeight: 34
             radius: Theme.corner(6)
             border.width: 1
             border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
@@ -99,14 +104,14 @@ Rectangle {
                 text: G.initial(card.title)
                 color: card.host.accent
                 font.family: Theme.fontDisplay
-                font.pixelSize: Theme.sizeLg
+                font.pixelSize: ReactorState.textMain
                 font.weight: Font.DemiBold
             }
             Image {
                 id: cover
                 anchors.fill: parent
                 source: card.art
-                sourceSize: Qt.size(60, 60)
+                sourceSize: Qt.size(68, 68)
                 anchors.margins: 1
                 clip: true
                 layer.enabled: status === Image.Ready
@@ -126,7 +131,7 @@ Rectangle {
                 text: card.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeLg
+                font.pixelSize: ReactorState.textMain
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -136,22 +141,24 @@ Rectangle {
                 text: card.sub
                 color: card.current ? Theme.signal : Theme.textSecondary
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: ReactorState.textSub
                 elide: Text.ElideRight
             }
         }
         Act {
             id: nowBtn
-            visible: card.queueable && (card.hot || card.activeFocus)
+            visible: card.queueable && (card.hot || card.activeFocus || card.selected)
             glyph: "▶"
             label: qsTr("Play %1 now").arg(card.title)
+            tip: qsTr("Play now")
             onHit: card.picked()
         }
         Act {
             id: nextBtn
-            visible: card.queueable && (card.hot || card.activeFocus)
+            visible: card.queueable && (card.hot || card.activeFocus || card.selected)
             glyph: "⤵"
             label: qsTr("Play %1 next").arg(card.title)
+            tip: qsTr("Play after this song")
             onHit: card.queueNext()
         }
     }

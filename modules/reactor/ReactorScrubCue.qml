@@ -5,7 +5,7 @@ import "ReactorGeom.js" as G
 // ReactorScrubCue — what the dial's input disc (ReactorDialHit) is about to do, drawn over every face:
 //   hovering the progress ring: a ghost knob at the pointer with the time it would seek to;
 //   scrubbing: the same knob, solid, following the drag (the hub shows the target time too);
-//   flash(text): a short-lived pill for wheel / key actions (+5s · 1:23, VOL 45%, NEXT), on the side away from the edge.
+//   flash(text): a short-lived pill for wheel / key actions (+5 s · 1:23, Volume 45%, Next song), on the side away from the edge.
 // No input of its own; fades through Theme.animMs, so reduced motion snaps.
 Item {
     id: cue
@@ -30,9 +30,9 @@ Item {
         property alias text: label.text
         property color ink: Theme.text
         property bool shown: false
-        width: label.implicitWidth + 12
-        height: 16
-        radius: 8
+        width: label.implicitWidth + 16
+        height: 22
+        radius: 11
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9)
         border.width: 1
         border.color: Theme.hairline
@@ -44,7 +44,7 @@ Item {
             anchors.centerIn: parent
             color: pill.ink
             font.family: Theme.fontMono
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: ReactorState.textSub
             font.features: Theme.fontFeatures
         }
     }
@@ -64,17 +64,18 @@ Item {
     }
     // its time, just outside the ring along the same ray
     Pill {
-        readonly property real rr: cue.host.rr * 1.16
+        readonly property real rr: cue.host.rr * 1.2
         x: cue.ccx + Math.cos(cue.ang) * rr - width / 2
         y: cue.ccy + Math.sin(cue.ang) * rr - height / 2
         shown: cue.showKnob
         ink: cue.host.scrubbing ? cue.host.progInk : Theme.text
         text: G.fmt(cue.frac * cue.host.len)
     }
-    // action flash: straight up from a bottom corner's dial, straight down from a top one
+    // action flash: straight up from a bottom corner's dial, straight down from a top one, past the rim buttons
+    // while they are out, and never over the screen edge
     Pill {
-        x: cue.ccx - width / 2
-        y: cue.ccy + (cue.host.atTop ? 1 : -1) * cue.host.rr * 1.22 - height / 2
+        x: Math.max(4, Math.min(cue.width - width - 4, cue.ccx - width / 2))
+        y: cue.ccy + (cue.host.atTop ? 1 : -1) * (cue.host.c0 > 0.02 ? cue.host.r0 * 1.5 + 32 : cue.host.rr * 1.22) - height / 2
         shown: cue.flashOn && !cue.showKnob
         text: cue.flashText
     }

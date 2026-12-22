@@ -17,7 +17,9 @@ ColumnLayout {
     property var songs: null                 // { total, offset, items } (mpd.py songs 0 3)
     property var favs: null                  // [ items ] (mpd.py favs)
     readonly property bool mpd: MpdService.isMpd
-    readonly property var names: [qsTr("UP NEXT"), qsTr("PLAYLISTS"), qsTr("SONGS"), qsTr("FAVS"), qsTr("ARTIST")]
+    readonly property var names: [qsTr("Up next"), qsTr("Playlists"), qsTr("Songs"), qsTr("Favourites"), qsTr("Artist")]
+    // as many cards as stay readable beside the "Show all" chip
+    readonly property int cards: Math.max(1, Math.min(3, Math.floor((tabs.width - 112) / 180)))
     readonly property var kinds: ["next", "playlists", "songs", "favs", "artist"]
     readonly property string arrow: tabs.host.atTop ? "▾" : "▴"     // which way the shelf opens
     // the active tab again (or its count) opens the full list in the shelf
@@ -41,6 +43,7 @@ ColumnLayout {
     Connections { target: MpdService; function onLikesRevChanged() { tabs.favsStale = true; tabs.load() } }
     Connections {
         target: tabs.host
+        function onShelfKindChanged() { const i = tabs.kinds.indexOf(tabs.host.shelfKind); if (i >= 0) tabs.tab = i }   // the tab under an open list is its own
         function onBarOpenChanged() { if (tabs.host.barOpen) { tabs.songs = null; tabs.favs = null; tabs.load() } }
     }
 
@@ -48,34 +51,31 @@ ColumnLayout {
         textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontMono
-        font.pixelSize: Theme.sizeMd
-        font.letterSpacing: 0.6
+        font.pixelSize: ReactorState.textSub
     }
     // a chip that opens the whole list: outlined so it reads as a button, tinted on hover
     component More: Rectangle {
         id: more
-        property string big: ""
-        property string small: ""
+        property string small: ""                        // how many the whole list holds
         property string kind: ""
-        implicitWidth: Math.max(56, moreCol.implicitWidth + 16)
-        implicitHeight: 40
+        implicitWidth: moreCol.implicitWidth + 20
+        implicitHeight: 44
         radius: Theme.corner(7)
         color: moreArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.64)
         border.width: 1
         border.color: more.activeFocus ? Theme.signal : moreArea.containsMouse ? tabs.host.accent : Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.45)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Show all: %1 %2").arg(more.big).arg(more.small)
+        Accessible.name: qsTr("Show all: %1").arg(more.small)
         Keys.onReturnPressed: tabs.host.openShelf(more.kind)
         Keys.onSpacePressed: tabs.host.openShelf(more.kind)
         ColumnLayout {
             id: moreCol
             anchors.centerIn: parent
             spacing: 0
-            Text { Layout.alignment: Qt.AlignHCenter; text: more.big + " " + tabs.arrow; color: tabs.host.accent; font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg; font.bold: true }
+            Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Show all %1").arg(tabs.arrow); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: ReactorState.textSub; font.bold: true }
             Key { Layout.alignment: Qt.AlignHCenter; text: more.small }
         }
-        ChameleonTooltip { visible: moreArea.containsMouse; delay: 400; text: qsTr("Show them all") }
         MouseArea { id: moreArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.host.openShelf(more.kind) }
     }
     component Empty: Key { Layout.fillWidth: true; elide: Text.ElideRight }
@@ -94,8 +94,7 @@ ColumnLayout {
                 text: tb.modelData + (tb.on ? " " + (tabs.host.shelfKind === tabs.kinds[tb.index] ? "✕" : tabs.arrow) : "")
                 color: tb.on ? Theme.signal : tbArea.containsMouse ? Theme.text : Theme.textSecondary
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.sizeMd
-                font.letterSpacing: 0.6
+                font.pixelSize: ReactorState.textSub
                 font.bold: tb.on
                 activeFocusOnTab: true
                 Accessible.role: Accessible.PageTab
@@ -127,9 +126,9 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
         Rectangle {                                      // search the library (opens the shelf in search mode)
-            implicitWidth: srch.implicitWidth + 14
-            implicitHeight: 20
-            radius: 10
+            implicitWidth: srch.implicitWidth + 16
+            implicitHeight: 24
+            radius: 12
             color: srchArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
             border.width: 1
             border.color: activeFocus ? Theme.signal : srchArea.containsMouse ? tabs.host.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
@@ -137,90 +136,87 @@ ColumnLayout {
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Search your music library")
             Keys.onReturnPressed: tabs.host.openShelf("search")
-            Key { id: srch; anchors.centerIn: parent; text: qsTr("⌕ SEARCH"); color: srchArea.containsMouse ? tabs.host.accent : Theme.textSecondary }
+            Key { id: srch; anchors.centerIn: parent; text: qsTr("⌕ Search"); color: srchArea.containsMouse ? tabs.host.accent : Theme.textSecondary }
             MouseArea { id: srchArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.host.openShelf("search") }
         }
     }
 
     StackLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: 44
+        Layout.preferredHeight: 46
         currentIndex: tabs.tab
 
         RowLayout {                                      // UP NEXT
             spacing: 10
             readonly property var next: MpdService.upNext
-            Empty { visible: !tabs.mpd || parent.next.length === 0; text: tabs.mpd ? qsTr("Nothing queued after this track") : qsTr("The queue needs MPD") }
+            Empty { visible: !tabs.mpd || parent.next.length === 0; text: tabs.mpd ? qsTr("Nothing queued after this track") : qsTr("This player doesn't share its queue") }
             Repeater {
-                model: tabs.mpd ? parent.next.slice(0, 3) : []
+                model: tabs.mpd ? parent.next.slice(0, tabs.cards) : []
                 ReactorCard {
-                    required property int index
                     required property var modelData
                     host: tabs.host
-                    num: G.pad2(index + 1)
                     art: MpdService.artUrl(modelData.file)
                     title: modelData.title || ""
-                    sub: index < 2 ? G.fmt(modelData.time) : (modelData.artist || "")
+                    sub: modelData.artist || G.fmt(modelData.time)
                     onPicked: MpdService.playId(modelData.id)
                 }
             }
             More {
-                visible: tabs.mpd && parent.next.length > 3
+                visible: tabs.mpd && parent.next.length > tabs.cards
                 kind: "next"
-                big: "+" + (parent.next.length - 3)
-                small: Math.round(parent.next.reduce((s, t) => s + (Number(t.time) || 0), 0) / 60) + qsTr(" MIN")
+                small: G.count(parent.next.length, qsTr("song"), qsTr("songs"))
             }
         }
         RowLayout {                                      // PLAYLISTS
             spacing: 10
             readonly property var lists: MpdService.playlists          // stored + .m3u files in the library
-            Empty { visible: !tabs.mpd || parent.lists.length === 0; text: tabs.mpd ? qsTr("No saved playlists") : qsTr("Playlists need MPD") }
+            Empty { visible: !tabs.mpd || parent.lists.length === 0; text: tabs.mpd ? qsTr("No saved playlists") : qsTr("Playlists show when MPD is playing") }
             Repeater {
-                model: tabs.mpd ? parent.lists.slice(0, 3) : []
+                model: tabs.mpd ? parent.lists.slice(0, tabs.cards) : []
                 ReactorCard {
                     required property var modelData
                     host: tabs.host
                     art: MpdService.artUrl(modelData.first)
                     title: modelData.name
-                    sub: modelData.count + qsTr(" TRACKS") + (modelData.missing ? qsTr(" · %1 GONE").arg(modelData.missing) : "")
+                    sub: G.count(modelData.count, qsTr("song"), qsTr("songs")) + (modelData.missing ? qsTr(" · %1 missing").arg(modelData.missing) : "")
                     onPicked: MpdService.loadPlay(modelData.name)
                 }
             }
-            More { kind: "playlists"; visible: tabs.mpd && parent.lists.length > 3; big: String(parent.lists.length); small: qsTr("LISTS") }
+            More { kind: "playlists"; visible: tabs.mpd && parent.lists.length > tabs.cards; small: G.count(parent.lists.length, qsTr("playlist"), qsTr("playlists")) }
         }
         RowLayout {                                      // SONGS (A–Z)
             spacing: 10
-            Empty { visible: !tabs.mpd || !tabs.songs || tabs.songs.items.length === 0; text: !tabs.mpd ? qsTr("The library needs MPD") : tabs.songs ? qsTr("The library is empty") : qsTr("Loading…") }
+            Empty { visible: !tabs.mpd || !tabs.songs || tabs.songs.items.length === 0; text: !tabs.mpd ? qsTr("Your songs show when MPD is playing") : tabs.songs ? qsTr("The library is empty") : qsTr("Loading…") }
             Repeater {
-                model: tabs.mpd && tabs.songs ? tabs.songs.items : []
+                model: tabs.mpd && tabs.songs ? tabs.songs.items.slice(0, tabs.cards) : []
                 ReactorCard {
                     required property var modelData
                     host: tabs.host
                     art: MpdService.artUrl(modelData.file)
                     title: modelData.title
-                    sub: [modelData.artist, G.fmt(modelData.duration)].filter(s => s).join(" · ")
+                    sub: modelData.artist || G.fmt(modelData.duration)
                     onPicked: MpdService.playFile(modelData.file)
                 }
             }
-            More { kind: "songs"; visible: tabs.mpd && !!tabs.songs && tabs.songs.total > 0; big: tabs.songs ? String(tabs.songs.total) : ""; small: qsTr("A–Z") }
+            More { kind: "songs"; visible: tabs.mpd && !!tabs.songs && tabs.songs.total > 0; small: tabs.songs ? G.count(tabs.songs.total, qsTr("song"), qsTr("songs")) : "" }
         }
         RowLayout {                                      // FAVS
             spacing: 10
-            Empty { visible: !tabs.mpd || !tabs.favs || tabs.favs.length === 0; text: !tabs.mpd ? qsTr("Favourites need MPD") : tabs.favs ? qsTr("No liked songs yet: tap the heart") : qsTr("Loading…") }
+            Empty { visible: !tabs.mpd || !tabs.favs || tabs.favs.length === 0; text: !tabs.mpd ? qsTr("Favourites show when MPD is playing") : tabs.favs ? qsTr("No favourites yet: click the heart by a song") : qsTr("Loading…") }
             Repeater {
-                model: tabs.mpd && tabs.favs ? tabs.favs.slice(0, 3) : []
+                model: tabs.mpd && tabs.favs ? tabs.favs.slice(0, tabs.cards) : []
                 ReactorCard {
                     required property var modelData
                     host: tabs.host
                     readonly property bool now: modelData.file === MpdService.currentFile
                     art: MpdService.artUrl(modelData.file)
                     title: modelData.title
-                    sub: now ? qsTr("♥ PLAYING") : (modelData.artist || "")
+                    sub: now ? qsTr("Playing now") : (modelData.artist || "")
                     current: now
                     onPicked: MpdService.playFile(modelData.file)
                 }
             }
-            More { kind: "favs"; visible: tabs.mpd && !!tabs.favs && tabs.favs.length > 3; big: tabs.favs ? String(tabs.favs.length) : ""; small: qsTr("LIKED") }
+            More { kind: "favs"; visible: tabs.mpd && !!tabs.favs && tabs.favs.length > tabs.cards; small: tabs.favs ? G.count(tabs.favs.length, qsTr("song"), qsTr("songs")) : "" }
         }
         ReactorArtistRow { host: tabs.host; active: tabs.tab === 4 }
     }
