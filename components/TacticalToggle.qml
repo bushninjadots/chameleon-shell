@@ -97,7 +97,7 @@ Rectangle {
                 // a settings row narrower than its label wraps it instead of pushing the switch out of the panel
                 width: root.settingsRow && root.width > 0
                      ? Math.min(root.labelNatural, Math.max(40, root.width - root.besideLabel - root.paddingX * 2)) : root.labelNatural
-                wrapMode: root.settingsRow ? Text.WordWrap : Text.NoWrap
+                wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
                 color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: root.settingsRow ? Math.max(11, Theme.sizeSm) : Theme.sizeSm

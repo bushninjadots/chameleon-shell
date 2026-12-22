@@ -88,7 +88,7 @@ Item {
             width: root.inlineHeader ? Math.floor(header.width * 0.42) - 8
                  : Math.max(0, header.width - readout.width - 4 - (root.showReset ? resetGlyph.width + 4 : 0))
             // a settings row grows to fit its label; the compact form keeps one fixed line
-            wrapMode: root.settingsRow ? Text.WordWrap : Text.NoWrap
+            wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
             elide: root.settingsRow ? Text.ElideNone : Text.ElideRight
             text: root.settingsRow ? root.label : root.label.toUpperCase()
             color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
