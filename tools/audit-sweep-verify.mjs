@@ -5,7 +5,7 @@
 //   3. Bright-wallpaper & 9-preset WCAG 2.1 contrast + composited pixel sampling
 //   4. Multi-monitor, fractional scaling (1.0..1.75x) & V-12 grow-from-tab geometry
 //   5. Live /proc memory/CPU snapshot + FrameAnimation delta timing + hardware fault probes
-//   6. Lock screen R10 UnlockWipe + line ceiling + zero qs.* import check
+//   6. Lock screen ink (Inkseal) + line ceiling + zero qs.* import check
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -478,24 +478,25 @@ ok(Boolean(results.hardware.faultProbe.lastError), "Mocked nmcli/bluetoothctl fa
 
 // ── 6. Lock screen R10 check ──
 const lockLines = readFileSync(join(root, "lock/shell.qml"), "utf8").split(/\r?\n/).length - 1
-const wipeSrc = readFileSync(join(root, "lock/UnlockWipe.qml"), "utf8")
-const lockSrc = readFileSync(join(root, "lock/shell.qml"), "utf8")
+const lockFiles = globSync("lock/*.{qml,js}", { cwd: root })
 ok(lockLines <= 280, `lock/shell.qml within 280-line ceiling (${lockLines}/280)`)
-ok(!/import\s+qs\./.test(lockSrc) && !/import\s+qs\./.test(wipeSrc), "lock/shell.qml & UnlockWipe.qml keep zero qs.* imports")
+ok(lockFiles.length > 1 && lockFiles.every(f => !/import\s+qs\./.test(readFileSync(join(root, f), "utf8"))), "every lock/ file keeps zero qs.* imports", lockFiles)
 
-const wipeRun = await runQuickshell({}, `import QtQuick
+const inkRun = await runQuickshell({}, `import QtQuick
 import Quickshell
 import "lock"
 ShellRoot {
     FloatingWindow {
-        visible: true; width: 400; height: 300
-        UnlockWipe { id: w; anchors.fill: parent; active: false; reducedMotion: false }
+        visible: true; width: 640; height: 400
+        InkSeal { id: ink; timeText: "10:41 PM"; Component.onCompleted: begin(false) }
+        SealRing { anchors.fill: parent; seal: ink; look: ({ cText: "white", cMuted: "gray", cSignal: "white", cNominal: "white", cWarn: "white", cBase: "black" }); place: ({ r: 120, cx: 320, cy: 180, font: 40, thick: 11 }) }
     }
-    Timer { interval: 100; running: true; onTriggered: { w.active = true; doneT.start() } }
-    Timer { id: doneT; interval: 420; onTriggered: { console.log("CHECK_LOCK_WIPE_OK"); Qt.quit() } }
+    Timer { interval: 100; running: true; onTriggered: { ink.passLen = 4; typed.start() } }
+    Timer { id: typed; interval: 120; onTriggered: { console.log("CHECK_LOCK_LEVEL " + (ink.level > 0 && ink.level < 1)); ink.phase = "ok"; doneT.start() } }
+    Timer { id: doneT; interval: 300; onTriggered: { console.log("CHECK_LOCK_FULL " + (ink.level === 1)); Qt.quit() } }
 }
 `)
-ok(wipeRun.out.includes("CHECK_LOCK_WIPE_OK") && !/\b(ERROR|FATAL)\b|TypeError|ReferenceError/.test(wipeRun.out), "lock/UnlockWipe offscreen animation test passes with zero errors", wipeRun.out)
+ok(/CHECK_LOCK_LEVEL true/.test(inkRun.out) && /CHECK_LOCK_FULL true/.test(inkRun.out) && !/\b(ERROR|FATAL)\b|TypeError|ReferenceError/.test(inkRun.out), "lock ink fills while typing and closes on unlock with zero errors", inkRun.out)
 
 // ── 7. chameleon-4ss (2): LazyLoader gating for WindowFocusOverlay / ScreenBezelLayer + shell.qml ceiling ──
 const shellSrc = readFileSync(join(root, "shell.qml"), "utf8")

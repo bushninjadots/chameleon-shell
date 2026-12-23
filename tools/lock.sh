@@ -25,7 +25,10 @@ private_run=0
 if [[ -n "$RUN" && -d "$RUN" && ! -L "$RUN" ]] && [[ "$(stat -c '%u:%a' -- "$RUN" 2>/dev/null)" == "$(id -u):700" ]]; then
     private_run=1
     exec 9>"$RUN/chameleon-lock.guard" || exit 1
-    flock -n 9 || { log "Lock request already in progress"; exit 1; }
+    if ! flock -n 9; then
+        # Unlocked already, with its ink still leaving the screen: wait for that, so this request is not lost.
+        compgen -G "$RUN/chameleon-lock.*/authenticated" >/dev/null && flock -w 3 9 || { log "Lock request already in progress"; exit 1; }
+    fi
     attempt="$(mktemp -d "$RUN/chameleon-lock.XXXXXXXX")" || exit 1
 fi
 if pgrep -u "$(id -u)" -x hyprlock >/dev/null; then
@@ -41,6 +44,8 @@ if (( private_run )) && [[ "$(jq -r '.lock.capture_background // false' "$settin
     done < <(timeout 0.5s hyprctl monitors -j 2>/dev/null | jq -r '.[].name')
     wait
 fi
+# --pour: ink runs over the desktop first (about half a second). Only for a lock someone asked for: sleep and idle lock at once.
+pour=0; [[ "${1:-}" == --pour ]] && pour=1
 if [[ "${1:-}" == --fx && -x "$S/screen-fx.sh" ]]; then
     setsid -f "$S/screen-fx.sh" glitch 380 9>&- >/dev/null 2>&1
 fi
@@ -61,7 +66,7 @@ fi
 
 chameleon_lock() {
     local rc i
-    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
+    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 LOCK_POUR="$pour" quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
     pid=$!
     for ((i=0;i<40;i++)); do
         [[ -f "$attempt/secure" ]] && break
