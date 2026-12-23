@@ -179,6 +179,8 @@ FocusScope {
         else return false
         return true
     }
+    Accessible.role: Accessible.Pane
+    Accessible.name: qsTr("Notes")
     Keys.onPressed: e => { if (page.key(e) || ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Z && book.undo())) e.accepted = true }
 
     NotesTrack {
