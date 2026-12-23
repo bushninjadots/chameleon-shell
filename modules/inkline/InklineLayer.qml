@@ -29,7 +29,7 @@ Item {
             const r = Math.min(b.barH / 2, Math.max(c.effRadius || 0, c.effChamfer || 0)), cut = c.cutout
             const bays = (b.notchList || []).filter(n => n.edge !== "left" && n.edge !== "right").map(n => {
                 const pos = Number(n.pos)
-                return M.notchInfo(n, pos > 1 ? c.x + pos : c.x + (pos || 0.5) * c.width, Number(n.width) || 0)
+                return M.notchInfo(n, pos > 1 ? c.x + pos : c.x + (isFinite(pos) ? pos : 0.5) * c.width, Number(n.width) || 0)
             })
             const half = cut ? cut.w / 2 + (cut.gap || 0) + 12 : 0
             o = o.concat(I.edge(c.x + r, c.x + c.width - r, (b.isBottom ? c.y + c.topDepth : c.y + b.barH) - out, out, bays, cut ? [{ a: c.x + cut.cx - half, b: c.x + cut.cx + half }] : []))

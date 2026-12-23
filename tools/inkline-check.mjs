@@ -40,7 +40,8 @@ const load = (p, names) => {
     const T = { volume: "Volume", muted: "Muted", brightness: "Brightness", charging: "Charging" }
     eq(I.words({ kind: "volume", value: 0.625 }, T), { kind: "volume", head: "Volume", text: "63%", fault: false }, "volume")
     ok(I.words({ kind: "volume", value: 0.6, muted: true }, T).head === "Muted" && I.words({ kind: "" }, T) === null && I.words({ kind: "record" }, T) === null, "muted, and nothing to say")
-    eq(I.words({ kind: "notify", title: "Ana", body: "Come\n <b>now</b>", urgency: "critical" }, T), { kind: "notify", head: "Ana", text: "Come now", fault: true }, "a message becomes one plain line")
+    eq(I.words({ kind: "notify", title: "Ana", body: "Come\n  now", urgency: "critical" }, T), { kind: "notify", head: "Ana", text: "Come now", fault: true }, "a message becomes one plain line")
+    ok(I.words({ kind: "notify", title: "Build <main> failed" }, T).head === "Build <main> failed", "angle brackets are text")
     ok(I.words({ kind: "notify", app: "Signal" }, T).head === "Signal" && I.isLevel("brightness") && !I.isLevel("notify"), "a message with no title")
     ok(I.pictureOf("notifications") === "bell" && I.pictureOf("herdr") === "" && I.pictureOf("toString") === "", "pictures")
     const rooms = read("modules/bar/InklineMount.qml").match(/pages: \[([^\]]+)\]/)[1].replace(/["\s]/g, "").split(",").sort()
@@ -132,6 +133,7 @@ ShellRoot {
         }
     }
     readonly property var ink: mount.item
+    InklineSheet { id: sheet; width: 600; height: 1000 }
     property int at: 0
     Timer {
         interval: 500; running: true; repeat: true
@@ -156,7 +158,11 @@ ShellRoot {
                 if (root.ink.pieces.length !== 5) return root.fail("the bay is not followed: " + root.ink.pieces.length)
                 const d = InklineState.dockFor("TEST-1")
                 if (d.y !== 57 || d.whole) return root.fail("the search covers the bay: " + JSON.stringify(d))
+                bar.notchList = [{ pos: 0, width: 600, depth: 24, slope: 24 }]
+                if (Math.abs(root.ink.lowY - 33) > 0.1) return root.fail("a bay at the left end is drawn in the middle")
                 bar.notchList = []
+                sheet.dock = InklineState.dockFor("TEST-1")
+                if (sheet.sheetX < 0 || sheet.sheetW > sheet.width) return root.fail("the search is wider than a narrow screen: " + sheet.sheetW)
                 ShellState.set("layout", "inkline.search", "own")
                 if (InklineState.dockFor("TEST-1") !== null) return root.fail("full screen search still hangs from the bar")
                 ShellState.set("layout", "inkline.search", "bar")

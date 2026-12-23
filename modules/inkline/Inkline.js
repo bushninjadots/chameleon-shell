@@ -77,7 +77,8 @@ function follow(was, now, dt) {
 }
 
 // ── what is said ── { kind, head, text, fault }: head is the bold first part
-function oneLine(s) { return String(s || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() }
+// NotificationService has already taken the markup out: what still looks like a tag is text
+function oneLine(s) { return String(s || "").replace(/\s+/g, " ").trim() }
 function words(e, t) {
     var p = Math.round(clamp(e.value, 0, 10) * 100), title = oneLine(e.title), body = oneLine(e.body), app = oneLine(e.app)
     switch (e.kind) {

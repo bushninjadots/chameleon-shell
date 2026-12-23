@@ -14,7 +14,7 @@ Item {
     readonly property bool on: sheet.dock !== null
     readonly property bool up: sheet.on && sheet.dock.edge === "bottom"
 
-    readonly property real cardW: Math.min(sheet.on ? 1040 : 1160, Math.max(680, sheet.width - (sheet.on ? 120 : 72)))
+    readonly property real cardW: sheet.on ? Math.min(1040, Math.max(Math.min(680, sheet.width - 56), sheet.width - 120)) : Math.min(1160, Math.max(680, sheet.width - 72))
     readonly property real cardH: Math.min(sheet.on ? 480 : 548, Math.max(428, sheet.height - 92))
     readonly property real cardX: Math.round((well.width - sheet.cardW) / 2)
     readonly property real cardY: !sheet.on ? Math.round((sheet.height - sheet.cardH) / 2) : sheet.up ? well.height - sheet.sheetH + 12 : 14
