@@ -77,9 +77,11 @@ Item {
         readonly property real cols: 2 * body.maxGrains
         readonly property real rad: body.host.r
         readonly property vector2d centre: Qt.vector2d(body.host.cx, body.host.cy)
-        readonly property vector2d mouth: Qt.vector2d(I.mix(1.5, I.FOOT.x / I.GLASS, body.host.cut) * body.host.hand, I.mix(0, I.FOOT.y / I.GLASS, body.host.cut))   // down the neck, to the small dial
+        readonly property vector2d mouth: Qt.vector2d(I.mix(1.5, I.FOOT.y / I.GLASS, body.host.cut) * body.host.hand, I.FOOT.x / I.GLASS * body.host.cut * body.host.vs)   // along the neck, to the small dial
         readonly property vector4d shape: Qt.vector4d(body.ink.wCover, body.ink.wPool, body.ink.wWall, body.ink.wSwirl)
-        readonly property real cut: body.host.cut * body.host.hand
+        readonly property vector2d cut: Qt.vector2d(body.host.cut * body.host.hand, body.host.cut * body.host.vs)
+        readonly property var _at: I.signAt(body.ink.sign, body.host.hand, body.host.vs)
+        readonly property vector2d signAt: Qt.vector2d(_at[0] * body.host.cut, _at[1] * body.host.cut)
         readonly property real glyphK: body.ink.signK
         readonly property real level: body.ink.level
         readonly property real wave: body.ink.wave
@@ -119,13 +121,13 @@ Item {
         readonly property real kick: body.ink.kick
         readonly property real ptrK: body.ink.ptrK
         readonly property vector2d ptr: body.ink.ptr
-        readonly property real cut: body.host.cut * body.host.hand
+        readonly property vector2d cut: Qt.vector2d(body.host.cut * body.host.hand, body.host.cut * body.host.vs)
     }
-    // the small dial at the foot: the same cover, whole
+    // the small dial at the end of the neck: the same cover, whole
     ShaderEffect {
         visible: body.host.cut > 0.9 && settle > 0.001
-        x: body.host.cx + I.FOOT.x * body.host.hand * body.host.rc - rad
-        y: body.host.cy + I.FOOT.y * body.host.rc - rad
+        x: body.host.cx + I.FOOT.y * body.host.hand * body.host.rc - rad
+        y: body.host.cy + I.FOOT.x * body.host.vs * body.host.rc - rad
         width: rad * 2
         height: rad * 2
         blending: true
@@ -139,6 +141,6 @@ Item {
         readonly property real kick: body.ink.kick
         readonly property real ptrK: 0
         readonly property vector2d ptr: Qt.vector2d(9, 9)
-        readonly property real cut: 0
+        readonly property vector2d cut: Qt.vector2d(0, 0)
     }
 }

@@ -5,7 +5,7 @@ import qs.services
 import "Inkwell.js" as I
 
 // InkwellChassis — the body the ink sits in (its outlines: Inkwell.js): the plate behind the neck, the big dial with its
-// neck and foot, the glass of both dials, the marks on the plates and the lists' card growing out of the missing quarter.
+// neck and small dial, the glass of both dials, the marks on the plates and the lists' card growing out of the missing quarter.
 Shape {
     id: body
     required property var host
@@ -18,8 +18,8 @@ Shape {
     readonly property real cut: body.host.cut
     readonly property bool whole: body.cut > 0.98             // the small marks: not while it is a drop
     readonly property real out: body.host.grow > 0.6 ? body.host.wide : 0
-    function px(x) { return body.cx + x * body.host.hand * body.rc }
-    function py(y) { return body.cy + y * body.rc }
+    function px(x, y) { return body.cx + y * body.host.hand * body.rc }      // x across the neck, y along it, as in Inkwell.js
+    function py(x, y) { return body.cy + x * body.host.vs * body.rc }
     // the same border as the bar's own panels
     readonly property var line: Theme.barPopoutStroke({ barId: ShellState.bar("top").enabled === false ? "bottom" : "top" }, null)
     readonly property real lineW: body.line.on ? body.line.width : -1
@@ -33,32 +33,32 @@ Shape {
         strokeWidth: Math.max(1, body.rc * 0.011)
         strokeColor: !body.whole ? "transparent" : lamp.on ? Theme.nominal : body.mark
         fillColor: "transparent"
-        PathAngleArc { centerX: body.px(0.42 + lamp.nth * 0.135); centerY: body.py(0.14); radiusX: lamp.r; radiusY: lamp.r; startAngle: 120; sweepAngle: lamp.on ? 360 : 250 }
+        PathAngleArc { centerX: body.px(0.42 + lamp.nth * 0.135, 0.14); centerY: body.py(0.42 + lamp.nth * 0.135, 0.14); radiusX: lamp.r; radiusY: lamp.r; startAngle: 120; sweepAngle: lamp.on ? 360 : 250 }
     }
 
     ShapePath {
         strokeWidth: body.lineW
         strokeColor: body.line.color
         fillColor: Theme.elevated
-        PathSvg { path: body.cut > 0.02 ? I.backPath(body.cx, body.cy, body.rc, body.cut, body.host.flip) : "" }
+        PathSvg { path: body.cut > 0.02 ? I.backPath(body.cx, body.cy, body.rc, body.cut, body.host.hand, body.host.vs) : "" }
     }
     ShapePath {
         strokeWidth: body.lineW
         strokeColor: body.line.color
         fillColor: Theme.surface
-        PathSvg { path: I.frontPath(body.cx, body.cy, body.rc, body.cut, body.host.flip) }
+        PathSvg { path: I.frontPath(body.cx, body.cy, body.rc, body.cut, body.host.hand, body.host.vs) }
     }
     ShapePath {
         strokeWidth: 0
         strokeColor: "transparent"
         fillColor: Theme.base
-        PathSvg { path: I.glassPath(body.cx, body.cy, body.host.r * 1.02, body.cut, body.host.flip) }
+        PathSvg { path: I.glassPath(body.cx, body.cy, body.host.r * 1.02, body.cut, body.host.hand, body.host.vs) }
     }
     ShapePath {
         strokeWidth: 0
         strokeColor: "transparent"
         fillColor: body.whole ? Theme.base : "transparent"
-        PathAngleArc { centerX: body.px(I.FOOT.x); centerY: body.py(I.FOOT.y); radiusX: body.rc * (I.FOOT.glass + 0.015); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
+        PathAngleArc { centerX: body.px(I.FOOT.x, I.FOOT.y); centerY: body.py(I.FOOT.x, I.FOOT.y); radiusX: body.rc * (I.FOOT.glass + 0.015); radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
     }
     // the volume, in the tube on the neck
     ShapePath {
@@ -68,10 +68,12 @@ Shape {
         strokeColor: body.whole && tube.level > 0.005 ? Theme.prismPrimary : "transparent"
         fillColor: "transparent"
         capStyle: ShapePath.RoundCap
-        startX: body.px(I.TUBE.x); startY: body.py(I.TUBE.bottom - I.TUBE.w / 2)
-        PathLine { x: body.px(I.TUBE.x); y: body.py(I.mix(I.TUBE.bottom - I.TUBE.w / 2, I.TUBE.top + I.TUBE.w / 2, tube.level)) }
+        readonly property real from: body.host.hand > 0 ? I.TUBE.top + I.TUBE.w / 2 : I.TUBE.bottom - I.TUBE.w / 2      // it fills from the left
+        readonly property real to: body.host.hand > 0 ? I.TUBE.bottom - I.TUBE.w / 2 : I.TUBE.top + I.TUBE.w / 2
+        startX: body.px(I.TUBE.x, tube.from); startY: body.py(I.TUBE.x, 0)
+        PathLine { x: body.px(I.TUBE.x, I.mix(tube.from, tube.to, tube.level)); y: body.py(I.TUBE.x, 0) }
     }
-    Marks { PathSvg { path: body.whole ? I.marksPath(body.cx, body.cy, body.rc, body.host.flip) : "" } }
+    Marks { PathSvg { path: body.whole ? I.marksPath(body.cx, body.cy, body.rc, body.host.hand, body.host.vs) : "" } }
     Lamp { nth: 0; on: MprisService.shuffle }
     Lamp { nth: 1; on: MprisService.loopStatus !== MprisLoopState.None }
     Lamp { nth: 2; on: MpdService.isMpd && MpdService.liked }
@@ -80,6 +82,6 @@ Shape {
         strokeWidth: body.out > 0.004 ? body.lineW : -1
         strokeColor: body.line.color
         fillColor: Theme.surface
-        PathSvg { path: body.out > 0.004 ? I.cardPath(body.cx, body.cy, body.rc, body.host.ext, body.out, body.host.flip) : "" }
+        PathSvg { path: body.out > 0.004 ? I.cardPath(body.cx, body.cy, body.rc, body.host.far, body.out, body.host.hand, body.host.vs) : "" }
     }
 }

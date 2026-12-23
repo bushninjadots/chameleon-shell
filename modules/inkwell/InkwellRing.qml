@@ -16,7 +16,7 @@ ShaderEffect {
     readonly property real rad: ring.host.r
     readonly property real track: Math.max(40, Math.min(700, Math.round(ring.host.r * 4.2)))
     readonly property vector2d centre: Qt.vector2d(ring.host.cx, ring.host.cy)
-    readonly property real from: I.mix(-Math.PI / 2, I.ringFrom(ring.host.flip), ring.host.cut)
+    readonly property real from: I.mix(-Math.PI / 2, I.ringFrom(ring.host.hand, ring.host.vs), ring.host.cut)
     readonly property real span: I.mix(Math.PI * 2, I.SPAN, ring.host.cut)
     readonly property real fit: I.mix(1, 0.53, ring.host.cut)         // the rim is thin: the strands lie closer
     property real prog: 0

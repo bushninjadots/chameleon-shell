@@ -9,13 +9,14 @@ Rectangle {
     required property var hit
     readonly property bool ring: tip.hit.ringHot
     readonly property bool song: tip.host.grow < 0.02 && !tip.host.open && tip.host.over && MprisService.hasPlayer
-    readonly property real a: I.ringAngle(tip.hit.hoverFrac, tip.host.flip)
+    readonly property real a: I.ringAngle(tip.hit.hoverFrac, tip.host.hand, tip.host.vs)
     readonly property real reachPx: tip.host.r * 0.78
+    readonly property real body: tip.host.rc * I.below(tip.host.cut)
     readonly property real wantX: tip.ring ? tip.host.cx + Math.cos(tip.a) * tip.reachPx - tip.width / 2
-        : tip.host.spot.middle ? tip.host.cx - tip.width / 2 : tip.host.flip ? tip.host.cx - tip.host.rc - 8 - tip.width : tip.host.cx + tip.host.rc + 8
+        : tip.host.spot.middle ? tip.host.width / 2 - tip.width / 2 : tip.host.flip ? tip.host.cx - tip.body - 8 - tip.width : tip.host.cx + tip.body + 8
     x: Math.max(2, Math.min(tip.host.width - tip.width - 2, tip.wantX))
     y: tip.ring ? tip.host.cy + Math.sin(tip.a) * tip.reachPx - tip.height / 2
-        : tip.host.spot.middle ? (tip.host.spot.top ? tip.host.cy + tip.host.rc * I.below(tip.host.cut) + 6 : tip.host.cy - tip.host.rc - 6 - tip.height) : tip.host.cy - tip.height / 2
+        : tip.host.spot.middle ? (tip.host.spot.top ? tip.host.cy + tip.host.rc + 6 : tip.host.cy - tip.host.rc - 6 - tip.height) : tip.host.cy - tip.height / 2
     width: Math.min(360, words.implicitWidth + 20)
     height: words.implicitHeight + 12
     radius: Theme.corner(8)

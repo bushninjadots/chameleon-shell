@@ -5,7 +5,7 @@ import "Inkwell.js" as I
 
 // InkwellPlayer — the whole player as a plain Item, so InkwellWindow hosts it and tools/inkwell-check.mjs mounts it
 // offscreen. Closed it is small (or a drop, or nothing) in its place; opened the same shape grows, its buttons come up on the neck and
-// the lists slide out of the dial's missing quarter (the outline: Inkwell.js). This file holds the geometry, the frame loop and what the controls do. Frames run only while something moves:
+// the lists grow out of the dial's missing quarter, away from the screen's edge (the outline: Inkwell.js). This file holds the geometry, the frame loop and what the controls do. Frames run only while something moves:
 // a paused, settled player draws nothing, and a closed one that plays turns its ring 20 times a second.
 FocusScope {
     id: root
@@ -41,26 +41,26 @@ FocusScope {
 
     // ── geometry ── everything follows the circle's radius
     readonly property real margin: I.MARGIN
-    readonly property real rcOpen: Math.min(I.openRadius(root.cfg.openSize), (root.screenHeight - 2 * I.MARGIN - 72) / (1 + I.BELOW))
+    readonly property real rcOpen: I.fitRadius(I.openRadius(root.cfg.openSize), root.screenWidth, root.screenHeight)
     readonly property real rcRest: root.closed === "well" ? I.restRadius(root.cfg.size) : I.DROP
-    readonly property real ext: I.reach(root.rcOpen, root.screenWidth)
+    readonly property real far: I.cardFar(root.rcOpen, root.screenWidth)        // the card's far side, from the dial's centre
     readonly property real g: I.smooth(0, 1, root.grow) + Math.max(0, root.grow - 1)
     readonly property real rc: I.mix(root.rcRest, root.rcOpen, root.g)
     readonly property real cut: I.cutAt(root.rc)         // a drop is a plain circle; any larger it has its shape
     readonly property real r: root.rc * I.glassAt(root.cut)
-    readonly property int hand: root.flip ? -1 : 1
+    readonly property int hand: root.flip ? -1 : 1        // the neck points right or left
+    readonly property int vs: root.spot.top ? 1 : -1      // the missing quarter, and the lists, open down or up
     readonly property real cx: {
-        const o = root.spot.middle ? root.width / 2 - root.ext / 2 : root.flip ? root.width - root.margin - root.rcOpen : root.margin + root.rcOpen
-        const c = root.spot.middle ? root.width / 2 : root.flip ? root.width - root.margin - root.rcRest : root.margin + root.rcRest
+        const o = root.spot.middle ? root.width / 2 - (Math.max(root.far, I.BELOW * root.rcOpen) - root.rcOpen) / 2 : root.flip ? root.width - root.margin - root.rcOpen : root.margin + root.rcOpen
+        const c = root.spot.middle ? root.width / 2 - (I.below(I.cutAt(root.rcRest)) - 1) / 2 * root.rcRest : root.flip ? root.width - root.margin - root.rcRest : root.margin + root.rcRest
         return I.mix(c, o, root.g)
     }
-    readonly property real cy: root.spot.top ? root.margin + root.rc : root.height - root.margin - root.rc * I.below(root.cut)
-    readonly property real panelW: root.rcOpen * (1 - I.CARD.x) + root.ext
-    readonly property real panelX: root.flip ? root.cx - root.rcOpen - root.ext : root.cx + root.rcOpen * I.CARD.x
+    readonly property real cy: root.spot.top ? root.margin + root.rc : root.height - root.margin - root.rc
+    readonly property real panelX: root.flip ? root.cx - root.far : root.cx + root.rcOpen * I.CARD.u
     readonly property real step1: 82
     readonly property real step2: 55
-    implicitWidth: Math.ceil(2 * root.rcOpen + root.ext + 2 * root.margin)
-    implicitHeight: Math.ceil((1 + I.BELOW) * root.rcOpen + 2 * root.margin)
+    implicitWidth: Math.ceil(root.rcOpen + Math.max(root.far, I.BELOW * root.rcOpen) + 2 * root.margin)
+    implicitHeight: Math.ceil(root.rcOpen + I.cardDeep(root.rcOpen) + 2 * root.margin)
 
     // ── lists ──
     property string tab: "queue"
@@ -222,7 +222,7 @@ FocusScope {
     // ── hover ── "hover+click": resting on the closed well opens it until the pointer leaves
     property bool peekSpent: false
     // a surface that moves under a still pointer gets no leave event, so where the pointer last was counts too
-    readonly property bool over: hover.hovered && (I.onBody(hover.point.position.x - root.cx, hover.point.position.y - root.cy, root.rc, root.cut, root.flip)
+    readonly property bool over: hover.hovered && (I.onBody(hover.point.position.x - root.cx, hover.point.position.y - root.cy, root.rc, root.cut, root.hand, root.vs)
         || root.wide > 0.5 && hover.point.position.y > panel.y && hover.point.position.y < panel.y + panel.height && hover.point.position.x > panel.x && hover.point.position.x < panel.x + panel.width)
     onOverChanged: { if (!root.over) root.peekSpent = false; peekTimer.restart() }
     HoverHandler { id: hover }
@@ -284,28 +284,27 @@ FocusScope {
     InkwellHit { id: hit; host: root; focus: true; visible: root.shown }
     // where the window takes input: the dial, the neck and the foot (InkwellWindow's mask)
     Item { id: dialBox; x: root.cx - root.rc; y: root.cy - root.rc; width: root.rc * 2; height: width }
-    Item { id: neckBox; x: root.cx + (root.flip ? -I.NECK.right : I.NECK.left) * root.rc; y: root.cy; width: root.cut > 0.5 ? root.rc * (I.NECK.right - I.NECK.left) : 0; height: root.rc * 1.95 }
-    Item { id: footBox; x: root.cx + (I.FOOT.x * root.hand - I.FOOT.r) * root.rc; y: root.cy + root.rc * 1.9; width: root.cut > 0.5 ? root.rc * I.FOOT.r * 2 : 0; height: root.rc * (I.BELOW - 1.9) }
+    component Part: Item {                               // a stretch of the body: u0..u1 along the neck, v0..v1 across it
+        property real u0; property real u1; property real v0; property real v1
+        x: root.cx + (root.flip ? -u1 : u0) * root.rc
+        y: root.cy + (root.vs > 0 ? v0 : -v1) * root.rc
+        width: root.cut > 0.5 ? (u1 - u0) * root.rc : 0
+        height: (v1 - v0) * root.rc
+    }
+    Part { id: neckBox; u0: 0; u1: 1.95; v0: I.NECK.left; v1: I.NECK.right }
+    Part { id: footBox; u0: 1.9; u1: I.BELOW; v0: I.FOOT.x - I.FOOT.r; v1: 0.23 }
     Item {
         id: panel                                        // the lists' card, also what the window's input mask reads
-        readonly property real inner: root.rcOpen * (I.CARD.inner - I.CARD.x)      // how far its lower part stands back from the neck
         x: root.panelX
-        y: root.cy + root.rcOpen * I.CARD.y
-        width: root.panelW
-        height: root.rcOpen * I.CARD.h
+        y: root.vs > 0 ? root.cy + root.rcOpen * I.CARD.inner : root.cy - I.cardDeep(root.rcOpen)
+        width: root.far - root.rcOpen * I.CARD.u
+        height: I.CARD.tall
         opacity: I.smooth(0.7, 0.98, root.wide)
         visible: root.wide > 0.6
         enabled: root.open
         MouseArea { anchors.fill: parent; onPressed: root.takeFocus() }          // a click beside a row is not a click on the dial
-        InkwellTabs { id: tabs; host: root; x: root.flip ? 14 : 2; y: 4; width: panel.width - 16; height: 46 }
-        InkwellWheel {
-            id: wheel
-            host: root
-            x: root.flip ? 6 : panel.inner + 4
-            y: 52
-            width: panel.width - panel.inner - 10
-            height: panel.height - 58
-        }
+        InkwellTabs { id: tabs; host: root; x: 8; y: 4; width: panel.width - 16; height: 46 }
+        InkwellWheel { id: wheel; host: root; x: 12; y: 52; width: panel.width - 24; height: panel.height - 58 }
     }
     InkwellControls { host: root; anchors.fill: parent; opacity: I.smooth(0.7, 0.98, root.grow); visible: root.grow > 0.7; enabled: root.open }
     InkwellTip { host: root; hit: hit }

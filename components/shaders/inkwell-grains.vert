@@ -20,7 +20,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 centre;       // its centre, item px
     vec2 mouth;        // where ink leaves and enters on a song change, in radii from the centre
     vec4 shape;        // how much of each shape: cover, pool, wall, swirl
-    float cut;         // the missing quarter: its size 0..1, its side by the sign
+    vec2 cut;          // the missing quarter: its size 0..1, its corner by the signs
+    vec2 signAt;       // where a sign stands, clear of that quarter
     float glyphK;      // how much the sign / the time / the number holds
     float level;       // the pool: 0 empty, 1 full
     float wave;        // the pool's surface, 0 still
@@ -124,8 +125,7 @@ void main() {
         }
     }
 
-    // a sign stands in the upper left of the glass, clear of the missing quarter
-    vec2 signAt = vec2(-0.12 * sign(cut), -0.43) * abs(cut); float signBy = mix(1.0, 0.72, abs(cut));
+    float signBy = mix(1.0, 0.72, abs(cut.x));          // and how large it is there
 
     // ── the sign: grains under it hold still in its colour, the ink around it keeps clear ──
     if (glyphK > 0.003) {
@@ -147,11 +147,11 @@ void main() {
     }
 
     // ── the missing quarter: nothing lies in it but the hub, which a dark line sets apart while the cover shows
-    if (abs(cut) > 0.001) {
+    if (abs(cut.x) > 0.001) {
         float rr = length(pos), hub = smoothstep(0.315, 0.29, rr);
-        float open = smoothstep(-0.008, 0.008, -min(pos.x * sign(cut), pos.y));
+        float open = smoothstep(-0.008, 0.008, -min(pos.x * sign(cut.x), pos.y * sign(cut.y)));
         float line = 1.0 - smoothstep(0.29, 0.315, rr) * smoothstep(0.345, 0.32, rr) * k.x * (1.0 - glyphK);
-        alpha *= mix(1.0, max(open * line, hub * k.x), abs(cut));
+        alpha *= mix(1.0, max(open * line, hub * k.x), abs(cut.x));
     }
 
     // ── leaving: the sleep timer lets it fall, a song change pours it out by the mouth ──
@@ -164,7 +164,7 @@ void main() {
         float p = clamp(pour * 1.75 - 0.75 * (0.75 * far + 0.25 * s2), 0.0, 1.0);
         float e = p * p * (3.0 - 2.0 * p);
         vec2 to = mouth + vec2(s1 - 0.5, s3 - 0.5) * 0.1;
-        pos = mix(pos, to, e) + side * perp(to - pos) * e * (1.0 - e) * (0.55 + 0.5 * s2);
+        pos = mix(pos, to, e) + side * perp(to - pos) * e * (1.0 - e) * (0.55 + 0.5 * s2) * mix(1.0, 0.3, abs(cut.x));      // it keeps to the neck
         alpha *= 1.0 - smoothstep(0.72, 1.0, p);
     }
 
