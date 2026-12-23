@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 
 // InkwellCard — PANELS › MUSIC: Inkwell, the music player (modules/inkwell). Turning it off here only removes the closed
-// circle from the desktop: its shortcut still opens it.
+// player from the desktop: its shortcut still opens it.
 CustomizerCard {
     id: card
     required property var ctx
@@ -15,7 +15,7 @@ CustomizerCard {
 
     title: qsTr("Inkwell music player")
     badge: card.on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("A circle of ink that draws the cover of what is playing. Click it to open it, right-click to play or pause, scroll to change the volume, middle-click for favourites. Open, drag its ring to move through the song and pick another from the wheel.")
+    description: qsTr("A dial of ink that draws the cover of what is playing. Click it to open it, right-click to play or pause, scroll to change the volume, middle-click for favourites. Open, drag its ring to move through the song and pick another from the wheel.")
 
     TacticalToggle {
         settingsRow: true
@@ -45,7 +45,7 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "inkwell.closed"
         enabled: card.on
         opacity: enabled ? 1 : 0.5
-        options: [ { v: "well", t: qsTr("SMALL COVER"), hint: qsTr("A small circle with the cover") },
+        options: [ { v: "well", t: qsTr("SMALL COVER"), hint: qsTr("The whole player, small, with the cover") },
                    { v: "drop", t: qsTr("INK DROP"), hint: qsTr("A small drop of ink; point at it for the song’s name") },
                    { v: "hidden", t: qsTr("NOTHING"), hint: qsTr("Nothing on the desktop until its shortcut opens it") } ]
         current: card.inkwell.closed || "well"

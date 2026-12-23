@@ -3,25 +3,28 @@ import qs.services
 import "Inkwell.js" as I
 import "../PenWheel.js" as PenWheel
 
-// InkwellHit — the well's input.
+// InkwellHit — the input of the whole body: the big dial, the neck and the small dial (the buttons on them lie above it).
 //   closed: click opens it. Right click plays or pauses.
 //   open:   click plays or pauses; drag up or down for the volume; drag the ring to move through the song (let go to
-//           play from there, right click or Esc puts it back).
+//           play from there, right click or Esc puts it back). The neck and the small dial take no left click of their own.
 //   both:   scroll for the volume, Shift and scroll to skip, middle click for favourite, mouse back / forward to skip.
 Item {
     id: hit
     required property var host
     readonly property real radius: hit.host.rc
-    x: hit.host.cx - hit.radius
+    readonly property real reachPx: hit.radius * I.below(hit.host.cut)
+    readonly property real ox: hit.host.hand > 0 ? hit.radius : hit.reachPx        // the dial's centre, in here
+    x: hit.host.cx - hit.ox
     y: hit.host.cy - hit.radius
-    width: hit.radius * 2
+    width: hit.radius + hit.reachPx
     height: hit.radius * 2
 
-    function at(mx, my) { return Qt.vector2d((mx - hit.radius) / hit.host.r, (my - hit.radius) / hit.host.r) }
-    function inRing(p) { const d = Math.hypot(p.x, p.y); return d > 1.05 && d < 1.47 }
+    function at(mx, my) { return Qt.vector2d((mx - hit.ox) / hit.host.r, (my - hit.radius) / hit.host.r) }
+    function inRing(p) { const d = Math.hypot(p.x, p.y); return d > 1.02 && d < 1.24 && !I.inCut(p.x, p.y, hit.host.hand, hit.host.vs) }
+    function onGlass(p) { return Math.hypot(p.x, p.y) < 1.24 && (!I.inCut(p.x, p.y, hit.host.hand, hit.host.vs) || Math.hypot(p.x, p.y) < I.HUB) }
     readonly property bool grabbing: area.mode !== ""
     readonly property bool ringHot: area.containsMouse && hit.host.open && hit.host.media.seekable && area.mode === "" && hit.inRing(hit.at(area.mouseX, area.mouseY))
-    readonly property real hoverFrac: I.ringFraction(area.mouseX - hit.radius, area.mouseY - hit.radius)
+    readonly property real hoverFrac: I.ringFraction(area.mouseX - hit.ox, area.mouseY - hit.radius, hit.host.hand, hit.host.vs)
     function cancel() {
         const was = area.mode
         area.mode = ""
@@ -50,7 +53,7 @@ Item {
         property real downVol: 0
         onPressed: mouse => {
             const p = hit.at(mouse.x, mouse.y)
-            if (Math.hypot(p.x, p.y) > 1.5) { mouse.accepted = false; return }
+            if (!I.onBody(mouse.x - hit.ox, mouse.y - hit.radius, hit.radius, hit.host.cut, hit.host.hand, hit.host.vs)) { mouse.accepted = false; return }
             if (area.mode !== "") { if (mouse.button !== Qt.LeftButton) hit.cancel(); return }
             switch (mouse.button) {
             case Qt.MiddleButton: hit.host.toggleLike(); return
@@ -62,22 +65,22 @@ Item {
             hit.host.takeFocus()
             if (hit.inRing(p)) {
                 if (!hit.host.media.seekable) { hit.host.cantSeek(); return }
-                hit.host.media.scrubFrac = I.ringFraction(p.x, p.y)
+                hit.host.media.scrubFrac = I.ringFraction(p.x, p.y, hit.host.hand, hit.host.vs)
                 hit.host.media.scrubbing = true
                 area.mode = "seek"
                 hit.host.showScrub()
-            } else { area.mode = "press"; area.downY = mouse.y; area.downVol = AudioService.muted ? 0 : AudioService.volume }
+            } else if (hit.onGlass(p)) { area.mode = "press"; area.downY = mouse.y; area.downVol = AudioService.muted ? 0 : AudioService.volume }
         }
         onPositionChanged: mouse => {
             const p = hit.at(mouse.x, mouse.y)
             if (area.mode === "seek") {
-                hit.host.media.scrubFrac = I.scrubStep(hit.host.media.scrubFrac, I.ringFraction(p.x, p.y))
+                hit.host.media.scrubFrac = I.scrubStep(hit.host.media.scrubFrac, I.ringFraction(p.x, p.y, hit.host.hand, hit.host.vs))
                 hit.host.showScrub()
             } else if (area.mode !== "") {
                 const dy = area.downY - mouse.y
                 if (area.mode === "press" && Math.abs(dy) > 9) area.mode = "volume"
                 if (area.mode === "volume") hit.host.setVolume(area.downVol + (dy - (dy < 0 ? -9 : 9)) / (hit.host.r * 1.7), true)
-            } else hit.host.stir(p)
+            } else hit.host.stir(hit.onGlass(p) ? p : null)
         }
         onReleased: mouse => {
             if (mouse.button !== Qt.LeftButton) return
@@ -108,7 +111,8 @@ Item {
         function onHasPlayerChanged() { hit.cancel() }
     }
     Rectangle {
-        anchors.fill: parent
+        x: hit.ox - hit.radius
+        width: hit.radius * 2; height: width
         radius: width / 2
         color: "transparent"
         border.width: 2

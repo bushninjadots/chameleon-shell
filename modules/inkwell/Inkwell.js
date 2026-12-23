@@ -18,38 +18,114 @@ function place(value) {
 var closedKinds = ["well", "drop", "hidden"]
 function closedKind(value) { return closedKinds.indexOf(String(value || "")) >= 0 ? String(value) : "well" }
 
-// ── size ── every length follows the open body's radius
+// ── size ── every length follows the big dial's radius
 var MARGIN = 14                                   // from the screen's edge
 var DROP = 15                                     // the closed drop's radius
-function openRadius(size) { return clamp(Number(size) || 480, 360, 520) / 2 }
-function restRadius(size) { return clamp(Number(size) || 150, 90, 260) / 2 }
-function halfHeight(Rc) { return Math.round(Rc * 0.865) }
-// how far the lists reach past the circle, on a screen this wide
-function reach(Rc, screenW) { return Math.max(260, Math.min(480, (Number(screenW) || 1920) - 2 * Rc - 2 * MARGIN)) }
+var FIT = 0.87                                    // the dial's rim is thin: at this share of the set size the cover fills 2/3 of it
+function openRadius(size) { return clamp(Number(size) || 480, 360, 520) / 2 * FIT }
+function restRadius(size) { return clamp(Number(size) || 150, 90, 260) / 2 * FIT }
 
-// the body: a circle, and the lists' panel growing out of one side with a fillet where they meet. e 0..1 is how far the
-// panel is out; flip puts it on the left. An SVG path.
-function bodyPath(cx, cy, Rc, ext, h, e, flip) {
-    var s = flip ? -1 : 1, sweep = flip ? 0 : 1, n = function (v) { return v.toFixed(2) }
-    var circle = "M " + n(cx - Rc) + " " + n(cy) + " A " + n(Rc) + " " + n(Rc) + " 0 1 1 " + n(cx + Rc) + " " + n(cy) + " A " + n(Rc) + " " + n(Rc) + " 0 1 1 " + n(cx - Rc) + " " + n(cy) + " Z"
-    if (!(e > 0.004) || Rc < 40) return circle
-    var f = Math.min(24, Rc * 0.12), r = 10, hh = h * (0.3 + 0.7 * smooth(0, 0.8, e)), X = Rc + ext * e
-    var dx = Math.sqrt(Math.max(1, (Rc + f) * (Rc + f) - (hh + f) * (hh + f))), k = Rc / (Rc + f)
-    if (X - r <= dx) return circle
-    var P = function (x, y) { return n(cx + s * x) + " " + n(cy + y) }
-    var A = function (rad, large, sw, x, y) { return " A " + n(rad) + " " + n(rad) + " 0 " + large + " " + (sw ? sweep : 1 - sweep) + " " + P(x, y) }
-    return "M " + P(dx, -hh) + " L " + P(X - r, -hh) + A(r, 0, true, X, -hh + r) + " L " + P(X, hh - r) + A(r, 0, true, X - r, hh)
-        + " L " + P(dx, hh) + A(f, 0, false, dx * k, (hh + f) * k) + A(Rc, 1, true, dx * k, -(hh + f) * k) + A(f, 0, false, dx, -hh) + " Z"
+// ── shape ── a big dial with one quarter cut out, a neck beside it and a small second dial at the far end. Lengths are
+// shares of the big dial's radius, from its centre: y runs along the neck, x across it, the missing quarter at x > 0, y > 0.
+// On the screen the neck points to `hand` (1 right, -1 left) and the quarter opens to `vs` (1 down, -1 up). A drop is only
+// a circle: `cut` 0..1 is how much of the shape is there.
+var RIM = 0.94                                    // the dial's rim between its raised plates
+var GLASS = 0.78                                  // the cover
+var BELOW = 2.77                                  // the far end
+var FOOT = { x: -0.22, y: 2.32, glass: 0.31, r: 0.447 }
+var NECK = { left: -0.84, right: 0.43, rowA: -0.63, rowB: 0.205, last: 1.71, step: 0.2 }   // the two rows of buttons, from the small dial back
+var TUBE = { x: -0.22, top: 1.12, bottom: 1.74, w: 0.12 }
+var CARD = { u: 0.28, v: 0.2, inner: 0.52, tall: 380, wide: 580, chamfer: 26 }              // the lists, plugged into the missing quarter
+function cutAt(Rc) { return smooth(20, 38, Rc) }
+function below(k) { return mix(1, BELOW, k) }
+function glassAt(k) { return mix(1 / 1.5, GLASS, k) }
+// how far the lists' card reaches from the dial's centre along the neck (wide enough for all their names in one row), and across it
+function cardFar(Rc, screenW) { return Math.min((Number(screenW) || 1920) - 2 * MARGIN - Rc, Math.max(BELOW * Rc, CARD.u * Rc + CARD.wide)) }
+function cardDeep(Rc) { return CARD.inner * Rc + CARD.tall }
+// the largest dial that leaves room for it all on a screen of this size
+function fitRadius(Rc, w, h) { return Math.min(Rc, (w - 2 * MARGIN) / (1 + BELOW), (h - 2 * MARGIN - 72 - CARD.tall) / (1 + CARD.inner)) }
+
+// an SVG path from steps: ["M"|"L", x, y], ["A", radius, sweep, x, y, large], ["P", radius, degrees] a line to a point of
+// the dial, ["R", radius, degrees, large, back] along the dial to it. k draws in what stands out past the dial.
+function trace(steps, cx, cy, Rc, k, hand, vs) {
+    var back = hand * vs > 0, n = function (v) { return v.toFixed(2) }
+    var P = function (x, y) { return n(cx + hand * (y > 1 ? 1 + (y - 1) * k : y) * Rc) + " " + n(cy + vs * x * Rc) }
+    var A = function (r, sw, x, y, large) { return "A " + n(r * Rc) + " " + n(r * Rc) + " 0 " + (large ? 1 : 0) + " " + (back ? 1 - sw : sw) + " " + P(x, y) }
+    var on = function (r, deg) { var a = deg * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)] }
+    return steps.map(function (q) {
+        var p = q[0] === "P" || q[0] === "R" ? on(q[1], q[2]) : null
+        if (q[0] === "P") return "L " + P(p[0], p[1])
+        if (q[0] === "R") return A(q[1], q[4] ? 0 : 1, p[0], p[1], q[3])
+        if (q[0] === "A") return A(q[1], q[2], q[3], q[4], q[5])
+        return q[0] + " " + P(q[1], q[2])
+    }).join(" ") + " Z"
 }
+function circle(cx, cy, r) { return trace([["M", 0, -1], ["A", 1, 1, 0, 1], ["A", 1, 1, 0, -1]], cx, cy, r, 1, 1, 1) }
+// the plate behind the neck
+function backPath(cx, cy, Rc, k, hand, vs) {
+    return trace([["M", -0.76, 0.3], ["L", -0.84, 0.44], ["L", -0.84, 1.42], ["L", -0.78, 1.5], ["L", -0.78, 1.84], ["L", -0.6, 2.02], ["L", 0.35, 2.02],
+        ["L", 0.35, 1.92], ["L", 0.43, 1.84], ["L", 0.43, 0.8], ["L", 0.2, 0.5]], cx, cy, Rc, k, hand, vs)
+}
+// the big dial with its two raised plates, the inner neck and the foot, square at one corner
+function frontPath(cx, cy, Rc, k, hand, vs) {
+    if (k < 0.02) return circle(cx, cy, Rc)
+    var f = FOOT, a = 215 * Math.PI / 180
+    return trace([["M", 0.95, -0.2], ["L", 0.95, 0.5], ["L", -0.02, 1.47], ["L", -0.02, 1.7], ["L", 0.23, 1.95], ["L", 0.23, 2.7], ["L", 0.16, BELOW], ["L", f.x, BELOW],
+        ["A", f.r, 1, f.x + f.r * Math.cos(a), f.y + f.r * Math.sin(a), 0], ["L", -0.42, 1.86], ["L", -0.42, 1.24], ["L", -0.66, 1], ["P", RIM, 135],
+        ["R", RIM, 184], ["P", 1, 188], ["R", 1, 230], ["P", RIM, 234], ["R", RIM, 266], ["P", 1, 270], ["R", 1, 308], ["P", RIM, 313], ["R", RIM, 346]], cx, cy, Rc, k, hand, vs)
+}
+// thin lines on the plates: the tube, the line from the hub down to it, ticks by the glass and round the foot
+function marksPath(cx, cy, Rc, hand, vs) {
+    var t = TUBE, w = t.w / 2, o = trace([["M", t.x - w, t.top + w], ["A", w, 1, t.x + w, t.top + w], ["L", t.x + w, t.bottom - w], ["A", w, 1, t.x - w, t.bottom - w]], cx, cy, Rc, 1, hand, vs)
+    var p = function (x, y) { return (cx + hand * y * Rc).toFixed(2) + " " + (cy + vs * x * Rc).toFixed(2) }
+    var line = function (pts) { o += " M " + pts.map(function (q) { return p(q[0], q[1]) }).join(" L ") }
+    line([[0.13, 0.27], [0.13, 0.78], [t.x, 1.06], [t.x, t.top]])
+    line([[t.x, t.bottom], [t.x, FOOT.y - FOOT.glass - 0.02]])
+    for (var i = 0; i < 9; i++) line([[0.03, 0.34 + i * 0.05], [i % 4 ? 0.055 : 0.08, 0.34 + i * 0.05]])
+    for (var d = 150; d <= 330; d += 12) { var a = d * Math.PI / 180, r1 = 0.36, r2 = d % 36 === 6 ? 0.4 : 0.38; line([[FOOT.x + r1 * Math.cos(a), FOOT.y + r1 * Math.sin(a)], [FOOT.x + r2 * Math.cos(a), FOOT.y + r2 * Math.sin(a)]]) }
+    return o
+}
+// the glass: three quarters of a circle round a whole hub (r: the cover's radius; HUB is in shares of it, as in the shaders)
+var HUB = 0.335
+function glassPath(cx, cy, r, k, hand, vs) {
+    if (k < 0.5) return circle(cx, cy, r)
+    return trace([["M", HUB, 0], ["L", 1, 0], ["A", 1, 0, 0, 1, 1], ["L", 0, HUB], ["A", HUB, 0, HUB, 0]], cx, cy, r, 1, hand, vs)
+}
+// the lists' card, e 0..1 out: a plug in the missing quarter, then the card clear of the neck
+function cardPath(cx, cy, Rc, far, e, hand, vs) {
+    var n = function (v) { return v.toFixed(2) }, r = 10, c = CARD.chamfer, a = CARD.v * Rc, b = CARD.inner * Rc, u = CARD.u * Rc, p = u + 0.34 * Rc
+    var U = mix(p + b - a + c + r, far, smooth(0, 0.8, e)), V = mix(b + c + r, cardDeep(Rc), e)
+    var P = function (x, y) { return n(cx + hand * x) + " " + n(cy + vs * y) }
+    return "M " + P(u, a) + " L " + P(p, a) + " L " + P(p + b - a, b) + " L " + P(U - r, b) + " L " + P(U, b + r) + " L " + P(U, V - c) + " L " + P(U - c, V)
+        + " L " + P(u + r, V) + " A " + r + " " + r + " 0 0 " + (hand * vs > 0 ? 1 : 0) + " " + P(u, V - r) + " Z"
+}
+// is a point (px from the dial's centre) on the body?
+function onBody(dx, dy, Rc, k, hand, vs) {
+    if (Math.hypot(dx, dy) < Rc + 4) return true
+    var x = vs * dy / Rc, y = hand * dx / Rc
+    if (k < 0.5 || y < 0) return false
+    if (y < 1.95) return x > NECK.left && x < NECK.right || x > 0 && x < 0.95 && x + y < 1.45
+    return Math.hypot(x - FOOT.x, y - FOOT.y) < FOOT.r + 0.02 || x > FOOT.x && x < 0.23 && y < BELOW
+}
+// where the ink writes: text in the half of the glass that is whole; with the quarter open at the top, symbols to the side of it
+function signAt(name, hand, vs) { return vs > 0 ? [-0.12 * hand, -0.43] : signs[name] ? [-0.43 * hand, -0.06] : [-0.08 * hand, 0.3] }
 
 // ── the wheel ── rows follow the circle: how far row d is from the middle, and how big and clear it is
 function rowY(d, step1, step2) { var a = Math.abs(d); return (d < 0 ? -1 : 1) * (Math.min(a, 1) * step1 + Math.max(a - 1, 0) * step2) }
 function rowIn(y, Rc) { return Math.sqrt(Math.max(0, Rc * Rc - y * y)) - Rc }        // ≤ 0: how much nearer the circle's side is there
 function rowScale(d) { var c = clamp(1 - Math.abs(d), 0, 1); return mix(0.72, 1, c * c * (3 - 2 * c)) }
 
-// ── ring ──
-function ringFraction(dx, dy) { var a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += Math.PI * 2; return a / (Math.PI * 2) }
-// a drag past 12 o'clock holds at the end it came from instead of wrapping round
+// ── ring ── it runs clockwise round the three quarters that are there, from one side of the gap to the other
+var SPAN = Math.PI * 1.5
+function ringFrom(hand, vs) { return (hand > 0 ? vs > 0 ? 1 : 0 : vs > 0 ? 2 : 3) * Math.PI / 2 }
+function ringAngle(f, hand, vs) { return ringFrom(hand, vs) + f * SPAN }
+function inCut(dx, dy, hand, vs) { return hand * dx > 0 && vs * dy > 0 }
+// in the missing quarter: the end that is nearer
+function ringFraction(dx, dy, hand, vs) {
+    var a = (Math.atan2(dy, dx) - ringFrom(hand, vs)) % (Math.PI * 2); if (a < -1e-9) a += Math.PI * 2
+    return a <= SPAN + 1e-9 ? clamp(a / SPAN, 0, 1) : a < SPAN + Math.PI / 4 ? 1 : 0
+}
+// a drag across the gap holds at the end it came from instead of wrapping round
 function scrubStep(prev, next) {
     var p = clamp(Number(prev) || 0, 0, 1), n = clamp(Number(next) || 0, 0, 1)
     return n - p > 0.5 ? 0 : p - n > 0.5 ? 1 : n

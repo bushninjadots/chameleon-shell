@@ -12,10 +12,12 @@ Item {
     property bool solid: false
     property string mark: ""
     property bool big: false
+    property real size: 38
+    property bool round: false
     signal picked()
     readonly property color ink: b.on ? Theme.nominal : area.containsMouse || b.activeFocus ? Theme.text : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.78)
-    implicitWidth: b.mark ? row.implicitWidth + 16 : 38
-    implicitHeight: 38
+    implicitWidth: b.mark ? row.implicitWidth + 16 : b.size
+    implicitHeight: b.size
     opacity: b.enabled ? 1 : 0.35
     activeFocusOnTab: b.enabled && b.visible
     Accessible.role: Accessible.Button
@@ -25,7 +27,7 @@ Item {
     Keys.onReturnPressed: b.picked()
     Rectangle {
         anchors.fill: parent
-        radius: Theme.corner(8)
+        radius: b.round ? height / 2 : Theme.corner(8)
         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, area.pressed ? 0.16 : area.containsMouse ? 0.09 : 0)
         border.width: b.activeFocus ? 2 : 0
         border.color: Theme.signal
@@ -35,7 +37,7 @@ Item {
         anchors.centerIn: parent
         spacing: 4
         LineIcon {
-            width: b.big ? 22 : 18
+            width: b.round ? Math.round(b.size * 0.42) : b.big ? 22 : 18
             height: width
             anchors.verticalCenter: parent.verticalCenter
             name: b.icon
