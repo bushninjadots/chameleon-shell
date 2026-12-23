@@ -6,7 +6,7 @@ import qs.components
 import "content"
 import "../../services/widgets/WidgetLayoutMath.js" as WM
 
-// VisualizerWidget — Host & Matugen-adaptive router for the 10 desktop audio visualiser styles.
+// VisualizerWidget — Host & Matugen-adaptive router for the 12 desktop audio visualiser styles.
 Item {
     id: root
     property QtObject widgetInk: Theme
@@ -20,7 +20,7 @@ Item {
 
     readonly property var validStyles: [
         "radial", "horizon", "strands", "waves", "bars",
-        "mirror", "led", "spikes", "dots", "scope", "liquid"
+        "mirror", "led", "spikes", "dots", "scope", "liquid", "helix"
     ]
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "horizon")
@@ -92,7 +92,7 @@ Item {
         return hi > a ? sum / (hi - a) : 0
     }
 
-    readonly property bool isHeroFace: style === "radial" || style === "horizon" || style === "liquid"
+    readonly property bool isHeroFace: style === "radial" || style === "horizon" || style === "liquid" || style === "helix"
     // SYS.CFG › DESKTOP › WIDGETS and the editor's SHAPE panel (components/vis/visShape.mjs); the hero faces draw their own
     // (while the editor's Shape panel drags a slider it previews through the frame's visual draft)
     readonly property var shapeSrc: widgetVisual && widgetVisual.draft ? widgetVisual.effective : widgetData
@@ -104,6 +104,7 @@ Item {
         anchors.fill: parent
         active: root.visible && root.isHeroFace
         source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml")
+              : root.style === "helix" ? Qt.resolvedUrl("vis/VisHelixFace.qml")
               : root.style === "liquid" ? Qt.resolvedUrl("vis/VisLiquidFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
         onLoaded: if (item) item.host = root
     }

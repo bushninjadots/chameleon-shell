@@ -346,5 +346,5 @@ Singleton {
         if (motionStyle === "zoom") return 1.1 - 0.1 * Math.min(1, p)
         return 1
     }
-    readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
+    readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]; readonly property var helixInks: ["#4fc0b4", "#3d8fd0", "#8a6fc4", "#c4506e", "#74b489", "#ffc39a", "#ff5238"]   // Inkhelix: round the helix, the near side, the thread
 }

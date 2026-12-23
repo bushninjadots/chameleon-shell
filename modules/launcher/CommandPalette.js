@@ -127,6 +127,7 @@ function shellActions() {
         { id: "act-vis-bars", name: "Visualiser: Spectrum Bars", sub: "Crisp segmented audio spectrum bars", keywords: "visualiser visualizer widget style bars eq", action: "visStyle", arg: "bars" },
         { id: "act-vis-scope", name: "Visualiser: Oscilloscope", sub: "Live waveform oscilloscope line in Matugen ink", keywords: "visualiser visualizer widget style scope waveform", action: "visStyle", arg: "scope" },
         { id: "act-vis-liquid", name: "Visualiser: Liquid Waveform", sub: "One smooth pooled spectrum surface", keywords: "visualiser visualizer widget style liquid waveform pool", action: "visStyle", arg: "liquid" },
+        { id: "act-vis-helix", name: "Visualiser: Ink Helix", sub: "A DNA helix drawn in ink that moves with the music", keywords: "visualiser visualizer widget style helix dna ink inkform inkhelix", action: "visStyle", arg: "helix" },
         { id: "act-wvis-original", name: "Widgets Visual: Original", sub: "Every widget on this display back to its original look", keywords: "widget visual original reset look desktop", action: "widgetVisual", arg: "original" },
         { id: "act-wvis-stencil", name: "Widgets Visual: Stencil", sub: "Bold cut numerals and split ticks on this display", keywords: "widget visual stencil desktop look", action: "widgetVisual", arg: "stencil" },
         { id: "act-wvis-halftone", name: "Widgets Visual: Halftone", sub: "Dot-built numerals; dot size encodes values", keywords: "widget visual halftone dots desktop look", action: "widgetVisual", arg: "halftone" },

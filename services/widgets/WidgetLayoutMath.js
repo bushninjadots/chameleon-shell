@@ -10,7 +10,7 @@ var SYS_ACT_STYLES = ["heatmap", "coding", "rhythm", "contours", "radial", "land
 var GIT_STYLES = ["focus", "radar"]
 var WEATHER_STYLES = ["forecast", "compact", "illustration", "atmosphere", "orbit"]
 var CLOCK_STYLES = ["orb", "editorial", "analog", "split", "dotmatrix", "vertical", "liquid"]
-var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope", "liquid"]
+var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope", "liquid", "helix"]
 var TELEMETRY_STYLES = ["arc", "gauges", "helix", "rings"]
 var NOTES_STYLES = ["list", "floating", "handwritten", "terminal"]
 var MEDIA_STYLES = ["orb", "vinyl", "tape", "spectrum", "liquid"]
@@ -29,7 +29,7 @@ var CATALOG = {
     sysactivity: { label: "Activity", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
     gitinfo:     { label: "Git Info", w: 336, h: 208, minW: 256, minH: 144, maxW: 540, maxH: 360, card: "" },
     weather:     { label: "Weather",  w: 368, h: 176, minW: 224, minH: 112, maxW: 540, maxH: 280, card: "" },
-    visualizer: { label: "Visualiser", w: 352, h: 160, minW: 192, minH: 112, maxW: 10000, maxH: 380, card: "" }
+    visualizer: { label: "Visualiser", w: 352, h: 160, minW: 192, minH: 112, maxW: 10000, maxH: 2160, card: "" }
 }
 
 var PRESETS = ["minimal", "creator", "cockpit", "coding"]
@@ -51,6 +51,7 @@ function suggestedSizeForVis(style) {
     var s = String(style || "horizon")
     if (s === "radial") return { w: 256, h: 256 }
     if (s === "horizon") return { w: 416, h: 176 }
+    if (s === "helix") return { w: 416, h: 208 }
     return { w: 352, h: 160 }
 }
 
