@@ -71,9 +71,9 @@
     },
     "barStyle": "classic",
     "skin": "none",
-    "reactor": {
+    "inkwell": {
       "enabled": true,
-      "corner": "bottom-left",
+      "place": "bottom-left",
       "size": 150
     },
     "wallProcedural": ""

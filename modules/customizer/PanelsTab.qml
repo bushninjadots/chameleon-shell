@@ -34,7 +34,6 @@ ColumnLayout {
 
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "music"; chips: chips
-        PenShellCard { ctx: panelsTab.ctx }
-        PenReactorBarCard { ctx: panelsTab.ctx }
+        InkwellCard { ctx: panelsTab.ctx }
     }
 }

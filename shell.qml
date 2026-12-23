@@ -28,7 +28,7 @@ ShellRoot {
     readonly property var frameModes: WFR.modes(ShellState.geometry)
     LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
-    PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
+    PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, Inkwell, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
     // quit or reload: unsaved notes are written before the windows (and their editors) go
     Component.onDestruction: NotesService.flushNow()
@@ -92,7 +92,8 @@ ShellRoot {
         function record(mode: string): void { CaptureService.recordToggle(mode === "region" ? "region" : "screen") }
         function lens(): void { LensService.openLens() }
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
-        function reactor(): void { pen.toggleReactor() }   // Alt+M: pin the Corner Reactor dial on the focused screen
+        function inkwell(): void { pen.toggleInkwell() }   // Alt+M: open or close Inkwell, the music player, on the focused screen
+        function reactor(): void { pen.toggleInkwell() }   // the music dial's name: keybinds made for it open Inkwell
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
         function launcher(): void { if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false; else { Ui.launcherMode = "apps"; Ui.launcherOpen = true } }
         function clipboard(): void { if (Ui.launcherOpen && Ui.launcherMode === "clip") Ui.launcherOpen = false; else { Ui.launcherMode = "clip"; Ui.launcherOpen = true } }

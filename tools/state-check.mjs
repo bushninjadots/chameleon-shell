@@ -195,12 +195,12 @@ for (const k of ["constructor", "__proto__", "prototype"]) {
 }
 eq(V.checkValue("layout", "barStyle", "toString").startsWith("ERR"), true);
 // IPC writes keep container shapes (lists stay lists, objects stay objects)
-const ipcDefs = { bars: { top: { notches: [], left: ["clock"] } }, reactor: { enabled: false } };
+const ipcDefs = { bars: { top: { notches: [], left: ["clock"] } }, inkwell: { enabled: false } };
 eq(V.checkIpcType(ipcDefs, "bars.top.notches", "oops").startsWith("ERR"), true);
 eq(V.checkIpcType(ipcDefs, "bars.top.notches", [{ pos: 0.5 }]), "");
-eq(V.checkIpcType(ipcDefs, "reactor", [1]).startsWith("ERR"), true);
-eq(V.checkIpcType(ipcDefs, "reactor", "on").startsWith("ERR"), true);
-eq(V.checkIpcType(ipcDefs, "reactor", { enabled: true }), "");
+eq(V.checkIpcType(ipcDefs, "inkwell", [1]).startsWith("ERR"), true);
+eq(V.checkIpcType(ipcDefs, "inkwell", "on").startsWith("ERR"), true);
+eq(V.checkIpcType(ipcDefs, "inkwell", { enabled: true }), "");
 eq(V.checkIpcType(ipcDefs, "bars.top", null), "");
 // expander / notch toggles moved into StateHelpers keep their behaviour
 const TL = { bars: { top: { left: ["clock"], right: ["volume", "net"], notches: [{ modules: ["volume"] }], notchMotion: { modules: ["volume"] } } }, moduleOverrides: {} };

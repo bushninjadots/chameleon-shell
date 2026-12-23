@@ -62,9 +62,9 @@
     },
     "barStyle": "faultline",
     "skin": "faultline",
-    "reactor": {
+    "inkwell": {
       "enabled": true,
-      "corner": "bottom-right",
+      "place": "bottom-right",
       "size": 154
     },
     "wallProcedural": "faultline",

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
-import qs.modules.reactor
+import qs.modules.inkwell
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
 
@@ -79,9 +79,9 @@ Item {
                                       + ", Wi-Fi " + (root.online ? (NetworkService.ssid || "on") : "off")
     readonly property int unread: DaybreakState.unread
     readonly property string bellName: root.unread > 0 ? "Notifications, " + root.unread + " unread" : "Notifications"
-    readonly property bool reactorOn: ((ShellState.layout || {}).reactor || {}).enabled === true
+    readonly property bool inkwellOn: InkwellState.enabled
     readonly property bool hubActive: Ui.settingsOpen     // the system chip opens SYS.CFG
-    readonly property bool musicActive: !root.reactorOn && Ui.musicOpen
+    readonly property bool musicActive: root.inkwellOn ? InkwellState.openOn(root.screen ? root.screen.name : "") : Ui.musicOpen
 
     // ── actions (sandbox: every bar action closes the rail first) ──
     function toggleLauncher() {
@@ -92,10 +92,10 @@ Item {
     function toggleOverview() { DaybreakState.closeInbox(); root.peekWs = -1; Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
     function toggleWallpaper() { DaybreakState.closeInbox(); Ui.wallpaperOpen = !Ui.wallpaperOpen }
     function toggleHub() { DaybreakState.closeInbox(); Ui.settingsOpen = !Ui.settingsOpen }
-    // the Corner Reactor's dial when it is on; otherwise the Inkform Music player
+    // Inkwell when it is on; otherwise the Inkform Music window
     function toggleMusic() {
         DaybreakState.closeInbox()
-        if (root.reactorOn) ReactorState.toggle(root.screen ? root.screen.name : "")
+        if (root.inkwellOn) InkwellState.toggle(root.screen ? root.screen.name : "")
         else Ui.musicOpen = !Ui.musicOpen
     }
     function toggleInbox() { DaybreakState.toggleInbox() }

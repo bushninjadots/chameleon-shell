@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import qs.modules.customizer.pen
 import "../bar/BarGeometry.js" as BarGeometry
 import "../bar/ModuleCatalog.js" as Catalog
 import "SettingsNav.js" as Nav
@@ -154,6 +155,7 @@ ColumnLayout {
         BarSurfaceCard { ctx: barTab.ctx }
         TopBarCard { visible: barTab.classicBar; tab: barTab }
         BottomBarCard { visible: barTab.classicBar; tab: barTab }
+        PenShellCard { ctx: barTab.ctx }
         BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
         ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
         MonitorProfilePicker { visible: barTab.classicBar }

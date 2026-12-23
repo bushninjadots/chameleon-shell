@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.modules.customizer
-import qs.modules.reactor
+import qs.modules.inkwell
 
 // PenEventsCard — the sandbox's Events tab, firing real events instead of simulated ones: notifications through
 // tools/pen-test-event.sh (argument array), volume through AudioService, workspaces through Hypr, the launcher,
@@ -33,14 +33,14 @@ CustomizerCard {
         case "control": Quickshell.execDetached([card.tool, "bento", Quickshell.shellDir]); break
         case "dnd": NotificationService.setDnd(!NotificationService.dnd); break
         case "night": NightLightService.setEnabled(!NightLightService.enabled); break
-        case "reactorPin": ReactorState.toggle(Hyprland.focusedMonitor?.name || ""); break
+        case "inkwell": InkwellState.toggle(Hyprland.focusedMonitor?.name || ""); break
         }
     }
     function isOn(id) {
         if (id === "dnd") return NotificationService.dnd
         if (id === "mute") return AudioService.muted
         if (id === "night") return NightLightService.enabled
-        if (id === "reactorPin") return ReactorState.pinned && (!ReactorState.screenName || ReactorState.screenName === (card.ctx.screenNow?.name || ""))
+        if (id === "inkwell") return InkwellState.openOn(card.ctx.screenNow?.name || "")
         return false
     }
 
@@ -70,7 +70,7 @@ CustomizerCard {
                      { v: "control", t: "CONTROL CENTRE", h: "Toggle the Control Centre on the focused bar" },
                      { v: "dnd", t: "FOCUS MODE", h: "Toggle do-not-disturb" },
                      { v: "night", t: "NIGHT LIGHT", h: "Toggle the warm night-light filter" },
-                     { v: "reactorPin", t: "PIN REACTOR", h: "Unwind the corner reactor dial on this screen" },
+                     { v: "inkwell", t: "MUSIC PLAYER", h: "Open Inkwell on this screen" },
                      { v: "burst", t: "BURST ×4", h: "Send four notifications in a row" } ]
             CustomizerChoice {
                 required property var modelData

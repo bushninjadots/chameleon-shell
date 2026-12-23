@@ -5,7 +5,7 @@ Usage: python3 -I tools/mpd.py <verb> [args...]   → one JSON line on stdout; e
 Read:   status | queue [start] [count] | playlists | playlist <name> (first 300 + total) | artist <name> | album <album> <artist> | liked <file>
         | songs [offset] [limit] [query] (A-Z page of the library) | favs (liked songs) | arts <file>... (cover paths cached under ~/.cache/chameleon/mpd-art)
         | idle (blocks until something changes)
-Write:  playid <id> | playfile <file> | addnext <file> | replace <start> <file...> | move <id> <target-id> <version> <current-id> | loadplay <playlist> | addto <playlist> <file> | like <file> <on|off>
+Write:  playid <id> | playfile <file> | addnext <file> | replace <start> <file...> | movenext <id> | remove <id> | move <id> <target-id> <version> <current-id> | loadplay <playlist> | addto <playlist> <file> | like <file> <on|off>
 Host/port come from MPD_HOST / MPD_PORT (default 127.0.0.1:6600). Every argument is quoted for the protocol, never
 passed to a shell.
 """
@@ -403,6 +403,15 @@ def run(argv):
         return replace_queue(m, a[1:301], int(a[0]))
     if verb == "playid":
         m.cmd("playid", int(a[0])); return {"ok": True}
+    if verb == "movenext":
+        # a song already in the queue plays after the current one
+        st = status(m)
+        if st["song"] >= 0 and int(a[0]) != st["songid"]:
+            m.cmd("moveid", int(a[0]), "+0")
+        return {"ok": True}
+    if verb == "remove":
+        # take one song off the queue; the one playing goes on
+        m.cmd("deleteid", int(a[0])); return {"ok": True}
     if verb == "move":
         source, target, version, current = map(int, a)
         destination = dict(m.cmd("playlistid", target)).get("Pos")

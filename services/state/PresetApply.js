@@ -4,7 +4,7 @@
 // PresetApply — what a preset turns the live domains into. Pure: takes the preset, the current domains and the
 // defaults, returns only the domains the preset touches ({ geometry?, layout?, theme?, hud? }); ShellState assigns
 // and saves them. Preferences that live outside presets are carried over (bezel lock, Hypr border/persist, the dot
-// visualiser, the LAYOUT_PREFS keys, the music dial, the pinned module); the theme merge (palette lock and
+// visualiser, the LAYOUT_PREFS keys, the music player, the pinned module); the theme merge (palette lock and
 // restore) is StateHelpers.mergePresetTheme.
 
 var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
@@ -12,19 +12,19 @@ var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTrans
     "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "inkBackdrop", "inkGlyph", "pointerInk",
     "arrivalMode", "arrivalIntensity", "overviewInk", "switcherStyle", "profile", "deskWidgets", "deskHud"]
 
-// The music dial (layout.reactor) is personal, but some looks turn it on or move it. Only the keys a look names change;
-// lookReactor remembers what they were, and the next look puts them back unless you changed them since.
-function reactorFor(next, p, cur) {
-    const mine = H.clone(cur.reactor || {}), last = cur.lookReactor
+// The music player (layout.inkwell) is personal, but some looks turn it on or move it. Only the keys a look names change;
+// lookInkwell remembers what they were, and the next look puts them back unless you changed them since.
+function inkwellFor(next, p, cur) {
+    const mine = H.clone(cur.inkwell || {}), last = cur.lookInkwell
     if (last && last.set && last.was)
         for (const k of Object.keys(last.set)) if (_same(mine[k], last.set[k])) { if (last.was[k] === undefined) delete mine[k]; else mine[k] = H.clone(last.was[k]) }
-    delete next.lookReactor
-    if (p.reactor) {
+    delete next.lookInkwell
+    if (p.inkwell) {
         const was = {}
-        for (const k of Object.keys(p.reactor)) if (mine[k] !== undefined) was[k] = H.clone(mine[k])
-        next.lookReactor = { set: H.clone(p.reactor), was: was }
+        for (const k of Object.keys(p.inkwell)) if (mine[k] !== undefined) was[k] = H.clone(mine[k])
+        next.lookInkwell = { set: H.clone(p.inkwell), was: was }
     }
-    next.reactor = H.merge(H.merge(next.reactor, mine), p.reactor || {})
+    next.inkwell = H.merge(H.merge(next.inkwell, mine), p.inkwell || {})
 }
 
 function geometryFor(p, cur, def) {
@@ -39,6 +39,8 @@ function geometryFor(p, cur, def) {
 }
 
 function layoutFor(p, cur, def) {
+    if (p.reactor) { p = H.clone(p); H.migrateDial(p) }              // a look saved while the music dial existed
+    if (cur.reactor || cur.lookReactor) { cur = H.clone(cur); H.migrateDial(cur) }
     const pinPlace = H.findPinned(cur)
     const pinOverride = pinPlace && pinPlace.section
         ? H.clone(((cur.moduleOverrides || {})[pinPlace.barId + "." + pinPlace.section + ".pinned"]) || null)
@@ -46,7 +48,7 @@ function layoutFor(p, cur, def) {
     const next = H.merge(def, p)
     for (const key of LAYOUT_PREFS)
         if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])
-    if (next.reactor || cur.reactor) reactorFor(next, p, cur)
+    if (next.inkwell || cur.inkwell) inkwellFor(next, p, cur)
     H.carryPinned(next, pinPlace, pinOverride)
     H.normalizeLayout(next)
     return next

@@ -18,8 +18,8 @@ PanelWindow {
     }
     visible: host !== null && host.toastVisible && drive !== null
     screen: screenNow
-    readonly property bool reactorBottomRight: Boolean(ShellState.layout.reactor && ShellState.layout.reactor.enabled === true && (ShellState.layout.reactor.corner || "bottom-left") === "bottom-right")
-    anchors { bottom: true; left: win.reactorBottomRight; right: !win.reactorBottomRight }
+    readonly property bool playerBottomRight: (ShellState.layout.inkwell || {}).enabled === true && ShellState.layout.inkwell.place === "bottom-right" && ShellState.layout.inkwell.closed !== "hidden"
+    anchors { bottom: true; left: win.playerBottomRight; right: !win.playerBottomRight }
     margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(win.screenNow); left: 16; right: 16 }
     implicitWidth: 344
     implicitHeight: Math.max(66, Math.ceil(col.implicitHeight + 24))
@@ -37,7 +37,7 @@ PanelWindow {
 
     AdaptiveContainer {
         anchors.fill: parent
-        contrastZone: win.reactorBottomRight ? "bl" : "br"
+        contrastZone: win.playerBottomRight ? "bl" : "br"
         fillMode: "glass"
         radius: Theme.corner(10)
         chamfer: 0
