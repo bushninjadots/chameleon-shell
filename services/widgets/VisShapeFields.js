@@ -8,7 +8,9 @@ var FIELDS = {
     visCount: { from: 0, to: 128, step: 4, def: 0 },            // 0 = AUTO (the style's own count)
     visWeight: { from: 0, to: 1, step: 0.01, def: 1 / 3 },      // thin 0 · regular 1/3 · bold 2/3 · heavy 1
     visLean: { from: -60, to: 60, step: 1, def: 0 },            // degrees, + tips right
-    visBend: { from: -180, to: 180, step: 5, def: 0 }           // degrees, + arch ∩, - bowl ∪
+    visBend: { from: -180, to: 180, step: 5, def: 0 },          // degrees, + arch ∩, - bowl ∪
+    helixReact: { from: 0.3, to: 1.6, step: 0.05, def: 1 },     // HELIX: how hard the sound moves it
+    helixTurn: { from: 0, to: 2.5, step: 0.05, def: 1 }         // HELIX: how fast it turns; 0 = only by hand
 }
 var KEYS = ["visCount", "visWeight", "visLean", "visBend"]
 // which rows a layout uses (a missing style is the widget's default, HORIZON); caps: whether the style shows them unset
@@ -20,8 +22,10 @@ var SUPPORT = {
     waves: LINES, strands: LINES, scope: LINES,
     horizon: ALL,                                                                              // lean shears, bend arcs the horizon
     radial: { visCount: true, visWeight: true, visLean: true, visBend: false, visCaps: true },  // lean swirls the spokes
-    liquid: { visCount: false, visWeight: false, visLean: false, visBend: false, visCaps: false }
+    liquid: { visCount: false, visWeight: false, visLean: false, visBend: false, visCaps: false },
+    helix: { visCount: false, visWeight: false, visLean: false, visBend: false, visCaps: false, helixReact: true, helixTurn: true }
 }
+var HELIX = ["helixAngle", "helixInks", "helixReact", "helixTurn"]    // the helix's own options, saved the same way
 var CAPS_ON = ["led", "horizon"]
 var WEIGHT_NAMES = { thin: 0, regular: 1 / 3, bold: 2 / 3, heavy: 1 }
 
@@ -44,15 +48,15 @@ function read(key, saved) {
 function store(key, v) {
     var f = field(key), n = Math.max(f.from, Math.min(f.to, Number(v) || 0))
     if (key === "visCount") n = Math.round(n)
-    else if (key === "visWeight") n = Math.round(n * 100) / 100
+    else if (key === "visWeight" || HELIX.indexOf(key) >= 0) n = Math.round(n * 100) / 100
     else n = Math.round(n)
-    return Math.abs(n - f.def) < (key === "visWeight" ? 0.005 : 0.5) || (key === "visCount" && n < 4) ? null : n
+    return Math.abs(n - f.def) < (key === "visWeight" || HELIX.indexOf(key) >= 0 ? 0.005 : 0.5) || (key === "visCount" && n < 4) ? null : n
 }
 function isSet(key, saved) { return store(key, read(key, saved)) !== null }
 function text(key, v) {
     var n = Number(v) || 0
     if (key === "visCount") return n < 4 ? "AUTO" : String(Math.round(n))
-    if (key === "visWeight") return Math.round(n * 100) + "%"
+    if (key === "visWeight" || HELIX.indexOf(key) >= 0) return Math.round(n * 100) + "%"
     if (key === "visLean") return Math.round(n) === 0 ? "0°" : (n < 0 ? "◂ " : "") + Math.abs(Math.round(n)) + "°" + (n > 0 ? " ▸" : "")
     return Math.round(n) === 0 ? "FLAT" : (n > 0 ? "∩ " : "∪ ") + Math.abs(Math.round(n)) + "°"
 }

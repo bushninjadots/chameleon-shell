@@ -20,6 +20,7 @@ CustomizerCard {
     // the visualiser widgets' shape on this display (visCount / visCaps / visWeight / visLean / visBend), as a string
     readonly property var visWidgets: widgets.filter(w => w && w.type === "visualizer")
     readonly property bool visHero: visWidgets.length > 0 && visWidgets.every(w => !VF.supportsAny(w.style))
+    readonly property bool visHelix: visWidgets.some(w => w.style === "helix")
     function visShared(field, fallback) {
         const values = visWidgets.map(w => w[field] === undefined || w[field] === null ? fallback : String(w[field]))
         return values.length && values.every(v => v === values[0]) ? values[0] : "mixed"
@@ -78,7 +79,7 @@ CustomizerCard {
             { v: "bars", t: "BARS" }, { v: "mirror", t: "MIRROR" },
             { v: "led", t: "LED" }, { v: "spikes", t: "SPIKES" },
             { v: "dots", t: "DOTS" }, { v: "scope", t: "SCOPE" },
-            { v: "liquid", t: "LIQUID" }
+            { v: "liquid", t: "LIQUID" }, { v: "helix", t: "HELIX" }
         ]
         current: desktopCard.shared("style", "horizon", "visualizer")
         onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
@@ -86,8 +87,29 @@ CustomizerCard {
     CustomizerLabel {
         visible: desktopCard.visHero
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-        text: qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
+        text: desktopCard.visHelix ? qsTr("HELIX has no bars to shape. Its own options are here; pick another visualiser style to use the greyed-out ones.")
+            : qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
     }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.visHelix
+        label: qsTr("Helix angle") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [ { v: "auto", t: "AUTO" }, { v: "up", t: "UPRIGHT" }, { v: "tilt", t: "TILTED" }, { v: "across", t: "ACROSS" } ]
+        current: desktopCard.visShared("helixAngle", "auto")
+        onChose: v => desktopCard.setVis("helixAngle", v === "auto" ? "" : v, false)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.visHelix
+        label: qsTr("Helix colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [ { v: "four", t: "FOUR INKS" }, { v: "theme", t: "THEME" } ]
+        current: desktopCard.visShared("helixInks", "four")
+        onChose: v => desktopCard.setVis("helixInks", v === "four" ? "" : v, false)
+    }
+    VisShapeSlider { key: "helixReact"; label: qsTr("Helix reaction"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
+    VisShapeSlider { key: "helixTurn"; label: qsTr("Helix turning speed"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
     VisShapeSlider { key: "visCount"; label: qsTr("Visualiser bars"); visWidgets: desktopCard.visWidgets }
     VisShapeSlider { key: "visWeight"; label: qsTr("Visualiser thickness"); visWidgets: desktopCard.visWidgets }
     VisShapeSlider { key: "visLean"; label: qsTr("Visualiser lean"); visWidgets: desktopCard.visWidgets }

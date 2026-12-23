@@ -149,9 +149,9 @@ Singleton {
     }
     function setFocusedVisFullWidth(on) { return setVisFullWidth(focusedOutput, on, focusedBounds) }
     // the visualiser widgets' shape on the focused display: visCount / visCaps / visWeight / visLean / visBend
-    // (components/vis/visShape.mjs reads and clamps them); undefined clears one back to the style's own
+    // and the helix's own (components/vis/visShape.mjs and VisShapeFields.js read and clamp them); undefined clears one back to the style's own
     function setFocusedVisShape(key, value) {
-        if (["visCount", "visCaps", "visWeight", "visLean", "visBend"].indexOf(key) < 0) return false
+        if (["visCount", "visCaps", "visWeight", "visLean", "visBend", "helixAngle", "helixInks", "helixReact", "helixTurn"].indexOf(key) < 0) return false
         const list = savedWidgets(focusedOutput)
         if (!list.some(it => it && it.type === "visualizer")) return false
         _write(focusedOutput, list.map(it => {

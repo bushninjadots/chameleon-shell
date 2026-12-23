@@ -17,8 +17,9 @@ FocusScope {
     readonly property string style: String(wd.style || "horizon")
     readonly property string styleName: style === "radial" ? "HALO" : style.toUpperCase()   // SYS.CFG's names
     readonly property bool usable: VF.supportsAny(style)                  // LIQUID: one shader surface, no options
+    readonly property bool helix: style === "helix"                       // its own four options instead
     readonly property bool partial: usable && !VF.KEYS.concat(["visCaps"]).every(k => VF.supports(style, k))
-    readonly property bool anySet: VF.KEYS.some(k => VF.isSet(k, wd[k])) || VF.capsValue(wd.visCaps) !== ""
+    readonly property bool anySet: VF.KEYS.some(k => VF.isSet(k, wd[k])) || VF.capsValue(wd.visCaps) !== "" || VF.HELIX.some(k => wd[k] !== undefined && wd[k] !== null)
 
     visible: open
     width: 300
@@ -45,7 +46,7 @@ FocusScope {
     function dropDraft(key) {
         if (!ctx || !ctx.draft) return
         const d = Object.assign({}, ctx.draft)
-        if (key) delete d[key]; else VF.KEYS.forEach(k => delete d[k])
+        if (key) delete d[key]; else VF.KEYS.concat(VF.HELIX).forEach(k => delete d[k])
         ctx.draft = Object.keys(d).length ? d : null
     }
     function put(patch) {
@@ -57,7 +58,7 @@ FocusScope {
         p[key] = VF.store(key, v)
         put(p)
     }
-    function resetAll() { put({ visCount: null, visWeight: null, visLean: null, visBend: null, visCaps: null }) }
+    function resetAll() { put({ visCount: null, visWeight: null, visLean: null, visBend: null, visCaps: null, helixAngle: null, helixInks: null, helixReact: null, helixTurn: null }) }
 
     component Row2: Item { implicitHeight: 22; width: col.width }
     component ShapeSlider: ParametricSlider {
@@ -96,6 +97,29 @@ FocusScope {
         }
     }
 
+    component Choice: Row2 {
+        id: choice
+        required property string key
+        required property string label
+        required property var options      // the first is the default, saved as nothing
+        Text { anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.textSecondary
+               font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+        Row {
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            spacing: 4
+            Repeater {
+                model: choice.options
+                Chip {
+                    required property var modelData
+                    required property int index
+                    text: modelData.t
+                    on: String(panel.wd[choice.key] || choice.options[0].v) === modelData.v
+                    onHit: { const p = {}; p[choice.key] = index ? modelData.v : null; panel.put(p) }
+                }
+            }
+        }
+    }
+
     Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
 
     Column {
@@ -107,13 +131,22 @@ FocusScope {
                    color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
         }
         Text {
-            visible: !panel.usable
+            visible: !panel.usable && !panel.helix
             width: col.width; wrapMode: Text.Wrap
             text: qsTr("LIQUID is one poured surface with no bars to shape. Pick another layout with the layout chip to use these.")
             color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
         }
         Column {
             width: col.width; spacing: 6
+            visible: panel.helix
+            Choice { key: "helixAngle"; label: qsTr("Angle"); options: [ { v: "auto", t: qsTr("AUTO") }, { v: "up", t: qsTr("UP") }, { v: "tilt", t: qsTr("TILT") }, { v: "across", t: qsTr("ACROSS") } ] }
+            Choice { key: "helixInks"; label: qsTr("Colours"); options: [ { v: "four", t: qsTr("FOUR INKS") }, { v: "theme", t: qsTr("THEME") } ] }
+            ShapeSlider { key: "helixReact"; label: qsTr("Reaction") }
+            ShapeSlider { key: "helixTurn"; label: qsTr("Turning speed") }
+        }
+        Column {
+            width: col.width; spacing: 6
+            visible: !panel.helix
             enabled: panel.usable
             opacity: enabled ? 1 : 0.45
             ShapeSlider { key: "visCount"; label: qsTr("Bars") }
