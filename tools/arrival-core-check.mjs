@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict"
-import {readFileSync} from "node:fs"
+import {readdirSync, readFileSync} from "node:fs"
 import {runInNewContext} from "node:vm"
 import { validatorSource } from "./validator-source.mjs"
 
@@ -38,7 +38,9 @@ for (const [changes, shape] of [
 }
 for (const file of ["inkfx/InkOrb", "launcher/InkformCanvas", "overview/canvas/CanvasSearchInk", "bento/BentoOrbHero", "bento/BentoInkBackdrop"])
     assert.match(read("modules/" + file + ".qml"), /ArrivalRing \{/)
-assert.doesNotMatch(read("lock/LockOrb.qml"), /^import qs\./m)
-assert.deepEqual(readFileSync(new URL("../lock/inkform-ring.frag.qsb", import.meta.url)),
-    readFileSync(new URL("../components/shaders/inkform-ring.frag.qsb", import.meta.url)))
+for (const file of readdirSync(new URL("../lock/", import.meta.url)).filter(f => f.endsWith(".qml")))
+    assert.doesNotMatch(read("lock/" + file), /^import qs\./m, file)
+for (const name of ["inkseal-clock.vert", "inkseal-ring.vert", "inkseal-cover.frag", "inkwell-dot.frag"])
+    assert.deepEqual(readFileSync(new URL(`../lock/${name}.qsb`, import.meta.url)),
+        readFileSync(new URL(`../components/shaders/${name}.qsb`, import.meta.url)), name)
 console.log("PASS Arrival modes, intensity, agent sectors, event priority, shared surfaces and standalone lock")

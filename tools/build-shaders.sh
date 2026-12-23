@@ -57,13 +57,15 @@ for src in "$ascii"/*.frag; do
     echo "built modules/wallpaper/ascii/$name.qsb"
   fi
 done
-lock_ring="$here/lock/inkform-ring.frag.qsb"
-if (( check )); then
-  if ! same "$tmp/inkform-ring.frag.qsb" "$lock_ring"; then
-    echo "[!] stale: lock/inkform-ring.frag.qsb (run tools/build-shaders.sh)" >&2
-    stale=1
+# The standalone lock shares nothing with the shell at run time, so it has its own copies.
+for name in inkseal-clock.vert inkseal-ring.vert inkseal-cover.frag inkwell-dot.frag; do
+  if (( check )); then
+    if ! same "$tmp/$name.qsb" "$here/lock/$name.qsb"; then
+      echo "[!] stale: lock/$name.qsb (run tools/build-shaders.sh)" >&2
+      stale=1
+    fi
+  else
+    cp "$tmp/$name.qsb" "$here/lock/$name.qsb"
   fi
-else
-  cp "$tmp/inkform-ring.frag.qsb" "$lock_ring"
-fi
+done
 exit $(( stale ? 2 : 0 ))

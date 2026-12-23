@@ -32,7 +32,9 @@ function num(v, d, lo, hi) {
 
 function blurLayerLua() {
     return 'pcall(hl.layer_rule, { name = "chameleon-blur", match = { namespace = "'
-        + BLUR_NAMESPACE_REGEX + '" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })'
+        + BLUR_NAMESPACE_REGEX + '" }, blur = true, blur_popups = true, ignore_alpha = 0.05 }) '
+        // the lock's ink takes over from the lock surface mid-frame: a fade of Hyprland's own would show the desktop first
+        + 'pcall(hl.layer_rule, { name = "chameleon-lock-pour", match = { namespace = "^(chameleon-lock-pour)$" }, no_anim = true })'
 }
 
 function luaLines(hg, isLight, loadInLua) {

@@ -15,6 +15,7 @@ Item {
     property string clockFormat: "hh:mm AP"
     FileView {
         path: Quickshell.shellDir + "/../state/layout.json"
+        blockLoading: true
         printErrors: false
         onLoaded: {
             try {
@@ -78,7 +79,7 @@ Item {
             if (auth.cancelled) { auth.settleCancel(); return }
             if (auth.terminalHandled) return
             auth.terminalHandled = true
-            fail("pam error: " + PamError.toString(err))
+            fail("The password check failed: " + PamError.toString(err))
         }
     }
     // preview: LOCK_PREVIEW_PROMPT="Verification code:" stages one follow-up prompt before the fake unlock

@@ -16,7 +16,7 @@ Singleton {
 
     // the power menu and the bar's power page: "lock" | "suspend" | "logout" | "reboot" | "shutdown"
     function leave(id) {
-        if (id === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"])
+        if (id === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh", "--pour"])
         else if (id === "suspend") Quickshell.execDetached(["systemctl", "suspend"])
         else if (id === "logout") Hyprland.dispatch(Hypr.lua ? "hl.dsp.exit()" : "exit")
         else if (id === "reboot") Quickshell.execDetached(["systemctl", "reboot"])
