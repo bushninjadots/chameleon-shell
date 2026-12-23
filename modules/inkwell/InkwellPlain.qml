@@ -44,7 +44,7 @@ Item {
     Art {
         visible: plain.cut
         width: plain.host.rc * I.FOOT.glass * 1.36; height: width
-        x: plain.host.rc * I.FOOT.y * plain.host.hand - width / 2
+        x: plain.host.rc * I.footAt(plain.host.slim) * plain.host.hand - width / 2
         y: plain.host.rc * I.FOOT.x * plain.host.vs - height / 2
     }
     InkwellSign {

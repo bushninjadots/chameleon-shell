@@ -22,28 +22,34 @@ function closedKind(value) { return closedKinds.indexOf(String(value || "")) >= 
 var MARGIN = 14                                   // from the screen's edge
 var DROP = 15                                     // the closed drop's radius
 var FIT = 0.87                                    // the dial's rim is thin: at this share of the set size the cover fills 2/3 of it
-function openRadius(size) { return clamp(Number(size) || 480, 360, 520) / 2 * FIT }
+var SLIM = 0.62                                   // open, a smaller dial: the length is in the neck
+function openRadius(size) { return clamp(Number(size) || 480, 360, 520) / 2 * SLIM }
 function restRadius(size) { return clamp(Number(size) || 150, 90, 260) / 2 * FIT }
 
 // ── shape ── a big dial with one quarter cut out, a neck beside it and a small second dial at the far end. Lengths are
 // shares of the big dial's radius, from its centre: y runs along the neck, x across it, the missing quarter at x > 0, y > 0.
 // On the screen the neck points to `hand` (1 right, -1 left) and the quarter opens to `vs` (1 down, -1 up). A drop is only
-// a circle: `cut` 0..1 is how much of the shape is there.
+// a circle: `cut` 0..1 is how much of the shape is there. Opened (`t` 0..1) the neck draws out long and thin; the dials keep their shape.
 var RIM = 0.94                                    // the dial's rim between its raised plates
 var GLASS = 0.78                                  // the cover
 var BELOW = 2.77                                  // the far end
 var FOOT = { x: -0.22, y: 2.32, glass: 0.31, r: 0.447 }
-var NECK = { left: -0.84, right: 0.43, rowA: -0.63, rowB: 0.205, last: 1.71, step: 0.2 }   // the two rows of buttons, from the small dial back
-var TUBE = { x: -0.22, top: 1.12, bottom: 1.74, w: 0.12 }
-var CARD = { u: 0.28, v: 0.2, inner: 0.52, tall: 380, wide: 580, chamfer: 26 }              // the lists, plugged into the missing quarter
+var NECK = { mid: -0.22, left: -0.84, right: 0.43, long: 2.6, back: 0.4, front: 0.86 }        // how much longer it gets, and what is left of its plates' width
+var TUBE = { x: -0.22, top: 1.12, bottom: 1.74, w: 0.12, openTop: 2.8, openBottom: 3.72, openW: 0.085 }
+var KEYS = { step: 0.225, first: 1.42, mute: 2.62, last: 4.2 }                                // the buttons on the open neck, in one line with the tube
+var CARD = { u: 0.28, v: 0.3, tall: 214, wide: 580, chamfer: 30 }                            // the lists, a slim strip beside the neck
 function cutAt(Rc) { return smooth(20, 38, Rc) }
-function below(k) { return mix(1, BELOW, k) }
+function below(k, t) { return mix(1, BELOW + NECK.long * (t || 0), k) }
+function along(y, t) { return y + NECK.long * (t || 0) * clamp((y - 1.5) / 0.2, 0, 1) }       // only the straight stretch gets longer
+function thin(x, share, t) { return NECK.mid + (x - NECK.mid) * mix(1, share, t || 0) }
+function footAt(t) { return along(FOOT.y, t) }
+function tubeAt(t) { return { top: mix(TUBE.top, TUBE.openTop, t || 0), bottom: mix(TUBE.bottom, TUBE.openBottom, t || 0), w: mix(TUBE.w, TUBE.openW, t || 0) } }
 function glassAt(k) { return mix(1 / 1.5, GLASS, k) }
 // how far the lists' card reaches from the dial's centre along the neck (wide enough for all their names in one row), and across it
-function cardFar(Rc, screenW) { return Math.min((Number(screenW) || 1920) - 2 * MARGIN - Rc, Math.max(BELOW * Rc, CARD.u * Rc + CARD.wide)) }
-function cardDeep(Rc) { return CARD.inner * Rc + CARD.tall }
+function cardFar(Rc, screenW) { return Math.min((Number(screenW) || 1920) - 2 * MARGIN - Rc, Math.max(below(1, 1) * Rc, CARD.u * Rc + CARD.wide)) }
+function cardDeep(Rc) { return CARD.v * Rc + CARD.tall }
 // the largest dial that leaves room for it all on a screen of this size
-function fitRadius(Rc, w, h) { return Math.min(Rc, (w - 2 * MARGIN) / (1 + BELOW), (h - 2 * MARGIN - 72 - CARD.tall) / (1 + CARD.inner)) }
+function fitRadius(Rc, w, h) { return Math.min(Rc, (w - 2 * MARGIN) / (1 + below(1, 1)), (h - 2 * MARGIN - 72 - CARD.tall) / (1 + CARD.v)) }
 
 // an SVG path from steps: ["M"|"L", x, y], ["A", radius, sweep, x, y, large], ["P", radius, degrees] a line to a point of
 // the dial, ["R", radius, degrees, large, back] along the dial to it. k draws in what stands out past the dial.
@@ -62,27 +68,26 @@ function trace(steps, cx, cy, Rc, k, hand, vs) {
 }
 function circle(cx, cy, r) { return trace([["M", 0, -1], ["A", 1, 1, 0, 1], ["A", 1, 1, 0, -1]], cx, cy, r, 1, 1, 1) }
 // the plate behind the neck
-function backPath(cx, cy, Rc, k, hand, vs) {
-    return trace([["M", -0.76, 0.3], ["L", -0.84, 0.44], ["L", -0.84, 1.42], ["L", -0.78, 1.5], ["L", -0.78, 1.84], ["L", -0.6, 2.02], ["L", 0.35, 2.02],
-        ["L", 0.35, 1.92], ["L", 0.43, 1.84], ["L", 0.43, 0.8], ["L", 0.2, 0.5]], cx, cy, Rc, k, hand, vs)
+function backPath(cx, cy, Rc, k, hand, vs, t) {
+    return trace([[-0.76, 0.3], [-0.84, 0.44], [-0.84, 1.42], [-0.78, 1.5], [-0.78, 1.84], [-0.6, 2.02], [0.35, 2.02], [0.35, 1.92], [0.43, 1.84], [0.43, 0.8], [0.2, 0.5]]
+        .map(function (p, i) { return [i ? "L" : "M", thin(p[0], NECK.back, t), along(p[1], t)] }), cx, cy, Rc, k, hand, vs)
 }
 // the big dial with its two raised plates, the inner neck and the foot, square at one corner
-function frontPath(cx, cy, Rc, k, hand, vs) {
+function frontPath(cx, cy, Rc, k, hand, vs, t) {
     if (k < 0.02) return circle(cx, cy, Rc)
-    var f = FOOT, a = 215 * Math.PI / 180
-    return trace([["M", 0.95, -0.2], ["L", 0.95, 0.5], ["L", -0.02, 1.47], ["L", -0.02, 1.7], ["L", 0.23, 1.95], ["L", 0.23, 2.7], ["L", 0.16, BELOW], ["L", f.x, BELOW],
-        ["A", f.r, 1, f.x + f.r * Math.cos(a), f.y + f.r * Math.sin(a), 0], ["L", -0.42, 1.86], ["L", -0.42, 1.24], ["L", -0.66, 1], ["P", RIM, 135],
+    var f = FOOT, a = 215 * Math.PI / 180, end = along(BELOW, t), up = thin(-0.02, NECK.front, t), low = thin(-0.42, NECK.front, t)
+    return trace([["M", 0.95, -0.2], ["L", 0.95, 0.5], ["L", up, 1.47], ["L", up, along(1.7, t)], ["L", 0.23, along(1.95, t)], ["L", 0.23, along(2.7, t)], ["L", 0.16, end], ["L", f.x, end],
+        ["A", f.r, 1, f.x + f.r * Math.cos(a), footAt(t) + f.r * Math.sin(a), 0], ["L", low, along(1.86, t)], ["L", low, 1.24], ["L", -0.66, 1], ["P", RIM, 135],
         ["R", RIM, 184], ["P", 1, 188], ["R", 1, 230], ["P", RIM, 234], ["R", RIM, 266], ["P", 1, 270], ["R", 1, 308], ["P", RIM, 313], ["R", RIM, 346]], cx, cy, Rc, k, hand, vs)
 }
 // thin lines on the plates: the tube, the line from the hub down to it, ticks by the glass and round the foot
-function marksPath(cx, cy, Rc, hand, vs) {
-    var t = TUBE, w = t.w / 2, o = trace([["M", t.x - w, t.top + w], ["A", w, 1, t.x + w, t.top + w], ["L", t.x + w, t.bottom - w], ["A", w, 1, t.x - w, t.bottom - w]], cx, cy, Rc, 1, hand, vs)
+function marksPath(cx, cy, Rc, hand, vs, open) {
+    var t = tubeAt(open), x = TUBE.x, w = t.w / 2, fy = footAt(open), o = trace([["M", x - w, t.top + w], ["A", w, 1, x + w, t.top + w], ["L", x + w, t.bottom - w], ["A", w, 1, x - w, t.bottom - w]], cx, cy, Rc, 1, hand, vs)
     var p = function (x, y) { return (cx + hand * y * Rc).toFixed(2) + " " + (cy + vs * x * Rc).toFixed(2) }
     var line = function (pts) { o += " M " + pts.map(function (q) { return p(q[0], q[1]) }).join(" L ") }
-    line([[0.13, 0.27], [0.13, 0.78], [t.x, 1.06], [t.x, t.top]])
-    line([[t.x, t.bottom], [t.x, FOOT.y - FOOT.glass - 0.02]])
+    if (!(open > 0.3)) { line([[0.13, 0.27], [0.13, 0.78], [x, 1.06], [x, t.top]]); line([[x, t.bottom], [x, fy - FOOT.glass - 0.02]]) }      // open, the buttons are there
     for (var i = 0; i < 9; i++) line([[0.03, 0.34 + i * 0.05], [i % 4 ? 0.055 : 0.08, 0.34 + i * 0.05]])
-    for (var d = 150; d <= 330; d += 12) { var a = d * Math.PI / 180, r1 = 0.36, r2 = d % 36 === 6 ? 0.4 : 0.38; line([[FOOT.x + r1 * Math.cos(a), FOOT.y + r1 * Math.sin(a)], [FOOT.x + r2 * Math.cos(a), FOOT.y + r2 * Math.sin(a)]]) }
+    for (var d = 150; d <= 330; d += 12) { var a = d * Math.PI / 180, r1 = 0.36, r2 = d % 36 === 6 ? 0.4 : 0.38; line([[FOOT.x + r1 * Math.cos(a), fy + r1 * Math.sin(a)], [FOOT.x + r2 * Math.cos(a), fy + r2 * Math.sin(a)]]) }
     return o
 }
 // the glass: three quarters of a circle round a whole hub (r: the cover's radius; HUB is in shares of it, as in the shaders)
@@ -91,21 +96,21 @@ function glassPath(cx, cy, r, k, hand, vs) {
     if (k < 0.5) return circle(cx, cy, r)
     return trace([["M", HUB, 0], ["L", 1, 0], ["A", 1, 0, 0, 1, 1], ["L", 0, HUB], ["A", HUB, 0, HUB, 0]], cx, cy, r, 1, hand, vs)
 }
-// the lists' card, e 0..1 out: a plug in the missing quarter, then the card clear of the neck
+// the lists' card, e 0..1 out: a slim strip that starts by the hub and draws out along the neck, one long corner cut off
 function cardPath(cx, cy, Rc, far, e, hand, vs) {
-    var n = function (v) { return v.toFixed(2) }, r = 10, c = CARD.chamfer, a = CARD.v * Rc, b = CARD.inner * Rc, u = CARD.u * Rc, p = u + 0.34 * Rc
-    var U = mix(p + b - a + c + r, far, smooth(0, 0.8, e)), V = mix(b + c + r, cardDeep(Rc), e)
+    var n = function (v) { return v.toFixed(2) }, r = 10, c = CARD.chamfer, a = CARD.v * Rc, u = CARD.u * Rc
+    var U = mix(u + 3 * c, far, smooth(0, 0.8, e)), V = mix(a + 2 * c, cardDeep(Rc), e), sw = hand * vs > 0 ? 1 : 0
     var P = function (x, y) { return n(cx + hand * x) + " " + n(cy + vs * y) }
-    return "M " + P(u, a) + " L " + P(p, a) + " L " + P(p + b - a, b) + " L " + P(U - r, b) + " L " + P(U, b + r) + " L " + P(U, V - c) + " L " + P(U - c, V)
-        + " L " + P(u + r, V) + " A " + r + " " + r + " 0 0 " + (hand * vs > 0 ? 1 : 0) + " " + P(u, V - r) + " Z"
+    return "M " + P(u, a + c / 2) + " L " + P(u + c / 2, a) + " L " + P(U - r, a) + " A " + r + " " + r + " 0 0 " + sw + " " + P(U, a + r) + " L " + P(U, V - c) + " L " + P(U - 1.6 * c, V)
+        + " L " + P(u + r, V) + " A " + r + " " + r + " 0 0 " + sw + " " + P(u, V - r) + " Z"
 }
 // is a point (px from the dial's centre) on the body?
-function onBody(dx, dy, Rc, k, hand, vs) {
+function onBody(dx, dy, Rc, k, hand, vs, t) {
     if (Math.hypot(dx, dy) < Rc + 4) return true
     var x = vs * dy / Rc, y = hand * dx / Rc
     if (k < 0.5 || y < 0) return false
-    if (y < 1.95) return x > NECK.left && x < NECK.right || x > 0 && x < 0.95 && x + y < 1.45
-    return Math.hypot(x - FOOT.x, y - FOOT.y) < FOOT.r + 0.02 || x > FOOT.x && x < 0.23 && y < BELOW
+    if (y < along(1.95, t)) return x > thin(NECK.left, NECK.back, t) && x < thin(NECK.right, NECK.back, t) || x > 0 && x < 0.95 && x + y < 1.45 || Math.hypot(x - FOOT.x, y - footAt(t)) < FOOT.r
+    return Math.hypot(x - FOOT.x, y - footAt(t)) < FOOT.r + 0.02 || x > FOOT.x && x < 0.23 && y < along(BELOW, t)
 }
 // where the ink writes: text in the half of the glass that is whole; with the quarter open at the top, symbols to the side of it
 function signAt(name, hand, vs) { return vs > 0 ? [-0.12 * hand, -0.43] : signs[name] ? [-0.43 * hand, -0.06] : [-0.08 * hand, 0.3] }

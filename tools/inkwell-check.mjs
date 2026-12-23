@@ -25,22 +25,27 @@ const load = (p, names) => {
 
 // ── pure helpers ──
 {
-    const I = load("modules/inkwell/Inkwell.js", "place, places, closedKind, openRadius, restRadius, cardFar, cardDeep, fitRadius, signAt, frontPath, backPath, glassPath, cardPath, marksPath, onBody, cutAt, below, ringAngle, inCut, rowY, rowIn, rowScale, ringFraction, scrubStep, slice16, bass, energy, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps, signs")
+    const I = load("modules/inkwell/Inkwell.js", "place, places, closedKind, openRadius, restRadius, cardFar, cardDeep, fitRadius, signAt, frontPath, backPath, glassPath, cardPath, marksPath, onBody, cutAt, below, along, tubeAt, KEYS, ringAngle, inCut, rowY, rowIn, rowScale, ringFraction, scrubStep, slice16, bass, energy, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps, signs")
     for (const n of I.places) ok(I.place(n).name === n, "place " + n)
     ok(I.place("bottom-right").right && !I.place("bottom-right").top && !I.place("bottom-right").middle, "bottom right")
     ok(I.place("top").top && I.place("top").middle && !I.place("top").left && !I.place("top").right, "the middle of the top edge")
     ok(I.place(undefined).name === "bottom-left" && I.place("nope").name === "bottom-left", "an unknown place falls back")
     ok(I.closedKind("drop") === "drop" && I.closedKind("x") === "well", "closed kinds")
-    ok(near(I.openRadius(undefined), 208.8) && near(I.openRadius(9999), 226.2) && near(I.openRadius(1), 156.6) && near(I.restRadius(undefined), 65.25) && near(I.restRadius(20), 39.15), "sizes keep their limits")
-    ok(near(I.cardFar(208.8, 1920), 638.464) && near(I.cardFar(226.2, 1920), 643.336) && near(I.cardFar(208.8, 800), 563.2), "the lists fit the screen")
-    ok(near(I.fitRadius(208.8, 1920, 1080), 208.8) && I.fitRadius(208.8, 1366, 768) < 208.8 && 1.52 * I.fitRadius(226.2, 1366, 768) + 380 + 28 <= 768 && 3.77 * I.fitRadius(226.2, 700, 1080) + 28 <= 700.01, "a small screen gets a smaller dial")
-    ok(I.cutAt(15) === 0 && I.cutAt(39.15) === 1 && I.below(0) === 1 && near(I.below(1), 2.77), "a drop is a circle, the smallest player has the whole shape")
+    ok(near(I.openRadius(undefined), 148.8) && near(I.openRadius(9999), 161.2) && near(I.openRadius(1), 111.6) && near(I.restRadius(undefined), 65.25) && near(I.restRadius(20), 39.15), "sizes keep their limits")
+    ok(near(I.cardFar(148.8, 1920), 5.37 * 148.8) && near(I.cardFar(111.6, 1920), 611.248) && near(I.cardFar(148.8, 800), 623.2), "the lists fit the screen")
+    ok(near(I.fitRadius(148.8, 1920, 1080), 148.8) && 1.3 * I.fitRadius(161.2, 1366, 460) + 214 + 28 <= 460 && 6.37 * I.fitRadius(161.2, 700, 1080) + 28 <= 700.01, "a small screen gets a smaller dial")
+    ok(I.cutAt(15) === 0 && I.cutAt(39.15) === 1 && I.below(0) === 1 && near(I.below(1), 2.77) && near(I.below(1, 1), 5.37), "a drop is a circle, the smallest player has the whole shape")
     const ways = [[1, 1], [1, -1], [-1, 1], [-1, -1]], all = f => ways.map(([h, v]) => I[f](1000, 300, 100, 1, h, v))
     ok((I.frontPath(500, 300, 15, 0, 1, 1).match(/A /g) || []).length === 2 && (I.glassPath(500, 300, 100, 0, 1, 1).match(/A /g) || []).length === 2, "a drop's outline")
-    const svg = [...all("frontPath"), ...all("backPath"), ...all("glassPath"), ...ways.map(([h, v]) => I.marksPath(1000, 300, 100, h, v)), ...[0.01, 0.4, 1].flatMap(e => ways.map(([h, v]) => I.cardPath(1000, 300, 100, 600, e, h, v)))]
+    const long = f => ways.map(([h, v]) => I[f](1000, 300, 100, 1, h, v, 1))
+    const svg = [...all("frontPath"), ...all("backPath"), ...long("frontPath"), ...long("backPath"), ...ways.map(([h, v]) => I.marksPath(1000, 300, 100, h, v, 1)), ...all("glassPath"), ...ways.map(([h, v]) => I.marksPath(1000, 300, 100, h, v)), ...[0.01, 0.4, 1].flatMap(e => ways.map(([h, v]) => I.cardPath(1000, 300, 100, 600, e, h, v)))]
     ok(svg.every(d => /^M /.test(d) && !/NaN|undefined|Infinity/.test(d)), "outlines are whole paths")
     ok(all("frontPath").map(d => d.includes("1277.00 ") ? 1 : d.includes("723.00 ") ? -1 : 0).join() === "1,1,-1,-1", "the body lies on its side, the small dial away from the screen's edge")
-    ok(ways.every(([h, v]) => { const d = I.cardPath(1000, 300, 100, 600, 1, h, v); return d.includes((1000 + h * 600).toFixed(2)) && d.includes((300 + v * 432).toFixed(2)) }), "the card reaches both its sides")
+    ok(long("frontPath").map(d => d.includes("1537.00 ") ? 1 : d.includes("463.00 ") ? -1 : 0).join() === "1,1,-1,-1", "open, the neck draws out")
+    ok(ways.every(([h, v]) => [[0, 0], [300, -22], [300, -40], [492, -22], [530, 10]].every(([x, y]) => I.onBody(h * x, v * y, 100, 1, h, v, 1)) && [[300, -60], [300, 20], [545, -22]].every(([x, y]) => !I.onBody(h * x, v * y, 100, 1, h, v, 1))), "and takes the pointer only where it is drawn")
+    { const K = I.KEYS, T = I.tubeAt(1), half = K.step / 2                       // four choices, the time left, sound, its tube, back and next, the small dial
+      ok(K.step * 111.6 >= 24 && K.first + 3 * K.step + half + 0.3 <= K.mute - half + 1e-9 && K.mute + half < T.top && T.bottom < K.last - K.step - half && K.last + half < I.along(1.86, 1), "the buttons fit the open neck in one line") }
+    ok(ways.every(([h, v]) => { const d = I.cardPath(1000, 300, 100, 600, 1, h, v); return d.includes((1000 + h * 600).toFixed(2)) && d.includes((300 + v * 244).toFixed(2)) }), "the card reaches both its sides")
     ok(ways.every(([h, v]) => [[0, 0], [60, 60], [150, -60], [170, 30], [270, -22], [235, -60], [268, 20]].every(([x, y]) => I.onBody(h * x, v * y, 100, 1, h, v))), "the body takes the pointer")
     ok(ways.every(([h, v]) => [[120, 95], [150, -95], [260, 40], [270, -66], [290, 0], [-110, 0]].every(([x, y]) => !I.onBody(h * x, v * y, 100, 1, h, v))) && !I.onBody(60, 0, 15, 0, 1, 1), "beside the body the desktop does")
     ok(ways.every(([h, v]) => ["2:13", "#play", "64%"].every(n => { const [x, y] = I.signAt(n, h, v); return !I.inCut(x, y, h, v) && Math.hypot(x, y) < 0.5 })), "signs stand clear of the missing quarter")
@@ -168,13 +173,13 @@ ShellRoot {
                 if (!iw.shown || Math.abs(iw.rc - 65.25) > 0.01 || iw.open || iw.raised) return root.fail("closed: shown " + iw.shown + " radius " + iw.rc)
                 if (MprisService.users < 1) return root.fail("mpris not held")
                 if (MpdService.users !== 0 || LyricsService.users !== 0 || AudioService.spectrumUsers !== 0) return root.fail("holds services while closed")
-                if (iw.implicitWidth !== 876 || iw.implicitHeight !== 726) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
+                if (iw.implicitWidth !== 976 || iw.implicitHeight !== 436) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
                 const m = root.inkCase(); if (m) return root.fail(m)
                 root.grab("closed")
                 iw.nudge(5); iw.skip(1); iw.toggleLike(); iw.cycleRepeat(); iw.toggleShuffle()    // no player: nothing to do, never a throw
                 InkwellState.toggle("TEST-1")
             } else if (s === 2) {
-                if (!iw.open || Math.abs(iw.rc - 208.8) > 0.01 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
+                if (!iw.open || Math.abs(iw.rc - 148.8) > 0.01 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
                 if (MpdService.users < 1) return root.fail("mpd not held while open")
                 if (iw.list.items.length !== 0 || iw.list.emptyText !== "Nothing is playing. Start something in any music app.") return root.fail("nothing plays, and the wheel does not say so")
                 if (!(iw.hit.x >= 0 && iw.hit.y >= 0 && iw.hit.x + iw.hit.width <= iw.width)) return root.fail("the well leaves the window")
@@ -186,7 +191,7 @@ ShellRoot {
                 ShellState.set("layout", "inkwell.place", "top-right")
                 if (!iw.flip || !(iw.cx > x) || iw.panelX < 0 || iw.cy > iw.height / 2 + 1 || iw.panelHit.x + iw.panelHit.width > iw.cx || iw.panelHit.y < iw.cy) return root.fail("top right not followed")
                 ShellState.set("layout", "inkwell.openSize", 400)
-                if (Math.abs(iw.rc - 174) > 0.01) return root.fail("open size not followed: " + iw.rc)
+                if (Math.abs(iw.rc - 124) > 0.01) return root.fail("open size not followed: " + iw.rc)
             } else if (s === 4) {
                 root.grab("open-right")
                 InkwellState.toggle("OTHER")                    // asked for on another screen: this one closes

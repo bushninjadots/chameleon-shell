@@ -12,7 +12,7 @@ Item {
     id: hit
     required property var host
     readonly property real radius: hit.host.rc
-    readonly property real reachPx: hit.radius * I.below(hit.host.cut)
+    readonly property real reachPx: hit.radius * I.below(hit.host.cut, hit.host.slim)
     readonly property real ox: hit.host.hand > 0 ? hit.radius : hit.reachPx        // the dial's centre, in here
     x: hit.host.cx - hit.ox
     y: hit.host.cy - hit.radius
@@ -53,7 +53,7 @@ Item {
         property real downVol: 0
         onPressed: mouse => {
             const p = hit.at(mouse.x, mouse.y)
-            if (!I.onBody(mouse.x - hit.ox, mouse.y - hit.radius, hit.radius, hit.host.cut, hit.host.hand, hit.host.vs)) { mouse.accepted = false; return }
+            if (!I.onBody(mouse.x - hit.ox, mouse.y - hit.radius, hit.radius, hit.host.cut, hit.host.hand, hit.host.vs, hit.host.slim)) { mouse.accepted = false; return }
             if (area.mode !== "") { if (mouse.button !== Qt.LeftButton) hit.cancel(); return }
             switch (mouse.button) {
             case Qt.MiddleButton: hit.host.toggleLike(); return
