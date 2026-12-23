@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     float kick;
     float ptrK;
     vec2 ptr;
+    float cut;         // the missing quarter: its size 0..1, its side by the sign
 };
 layout(binding = 1) uniform sampler2D cover;
 
@@ -22,6 +23,11 @@ float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
     vec2 p = qt_TexCoord0 * 2.0 - 1.0;
     float r = length(p), edge = clamp((0.985 - r) * rad + 0.5, 0.0, 1.0);
+    if (abs(cut) > 0.001) {                    // the hub stays whole, with a dark line round it (the same in inkwell-grains.vert)
+        float open = clamp(-min(p.x * sign(cut), p.y) * rad + 0.5, 0.0, 1.0);
+        float ring = clamp((r - 0.335) * rad + 0.5, 0.0, 1.0), hub = clamp((0.30 - r) * rad + 0.5, 0.0, 1.0);
+        edge *= mix(1.0, max(open * ring, hub), abs(cut));
+    }
     if (edge <= 0.0) discard;
     float d = (r - front) / 0.15, lift = kick * exp(-d * d);
     vec3 c = texture(cover, p * (1.0 - lift * (1.02 - r) * 1.1) * 0.5 + 0.5).rgb;

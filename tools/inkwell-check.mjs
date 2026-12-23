@@ -25,20 +25,28 @@ const load = (p, names) => {
 
 // ── pure helpers ──
 {
-    const I = load("modules/inkwell/Inkwell.js", "place, places, closedKind, openRadius, restRadius, halfHeight, reach, bodyPath, rowY, rowIn, rowScale, ringFraction, scrubStep, slice16, bass, energy, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps, signs")
+    const I = load("modules/inkwell/Inkwell.js", "place, places, closedKind, openRadius, restRadius, reach, frontPath, backPath, glassPath, cardPath, marksPath, onBody, cutAt, below, ringAngle, inCut, rowY, rowIn, rowScale, ringFraction, scrubStep, slice16, bass, energy, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps, signs")
     for (const n of I.places) ok(I.place(n).name === n, "place " + n)
     ok(I.place("bottom-right").right && !I.place("bottom-right").top && !I.place("bottom-right").middle, "bottom right")
     ok(I.place("top").top && I.place("top").middle && !I.place("top").left && !I.place("top").right, "the middle of the top edge")
     ok(I.place(undefined).name === "bottom-left" && I.place("nope").name === "bottom-left", "an unknown place falls back")
     ok(I.closedKind("drop") === "drop" && I.closedKind("x") === "well", "closed kinds")
-    ok(I.openRadius(undefined) === 240 && I.openRadius(9999) === 260 && I.openRadius(1) === 180 && I.restRadius(undefined) === 75 && I.restRadius(20) === 45, "sizes keep their limits")
-    ok(I.reach(240, 1920) === 480 && I.reach(240, 900) === 392 && I.reach(260, 500) === 260, "the lists fit the screen")
-    const shut = I.bodyPath(200, 200, 100, 400, 80, 0, false), out = I.bodyPath(200, 200, 100, 400, 80, 1, false), left = I.bodyPath(700, 200, 100, 400, 80, 1, true)
-    ok((shut.match(/A /g) || []).length === 2 && (out.match(/A /g) || []).length === 5, "body: a circle, then a circle with a panel")
-    ok(!/NaN/.test(shut + out + left) && out.includes("700.00") && left.includes("200.00"), "body: the panel reaches out on either side")
+    ok(near(I.openRadius(undefined), 208.8) && near(I.openRadius(9999), 226.2) && near(I.openRadius(1), 156.6) && near(I.restRadius(undefined), 65.25) && near(I.restRadius(20), 39.15), "sizes keep their limits")
+    ok(I.reach(240, 1920) === 400 && I.reach(240, 900) === 392 && I.reach(260, 500) === 260, "the lists fit the screen")
+    ok(I.cutAt(15) === 0 && I.cutAt(39.15) === 1 && I.below(0) === 1 && near(I.below(1), 2.77), "a drop is a circle, the smallest player has the whole shape")
+    const all = f => [false, true].map(flip => I[f](500, 300, 100, 1, flip))
+    ok((I.frontPath(500, 300, 15, 0, false).match(/A /g) || []).length === 2 && (I.glassPath(500, 300, 100, 0, false).match(/A /g) || []).length === 2, "a drop's outline")
+    const svg = [...all("frontPath"), ...all("backPath"), ...all("glassPath"), ...[false, true].map(f => I.marksPath(500, 300, 100, f)), ...[0.01, 0.4, 1].flatMap(e => [I.cardPath(500, 300, 100, 400, e, false), I.cardPath(500, 300, 100, 400, e, true)])]
+    ok(svg.every(d => /^M /.test(d) && !/NaN|undefined|Infinity/.test(d)), "outlines are whole paths")
+    ok(I.frontPath(500, 300, 100, 1, false).includes("577.00") && I.cardPath(500, 300, 100, 400, 1, false).includes("1000.00") && I.cardPath(500, 300, 100, 400, 1, true).includes("L 0.00"), "the foot reaches its lowest point, the card its side")
+    ok([[0, 0], [60, 60], [-60, 150], [30, 170], [-22, 270], [-60, 235], [20, 268]].every(([x, y]) => I.onBody(x, y, 100, 1, false) && I.onBody(-x, y, 100, 1, true)), "the body takes the pointer")
+    ok([[95, 120], [-95, 150], [40, 260], [-66, 270], [0, 290], [0, -110]].every(([x, y]) => !I.onBody(x, y, 100, 1, false) && !I.onBody(-x, y, 100, 1, true)) && !I.onBody(0, 60, 15, 0, false), "beside the body the desktop does")
     ok(I.rowY(0, 82, 55) === 0 && I.rowY(1, 82, 55) === 82 && I.rowY(-3, 82, 55) === -192, "rowY")
     ok(I.rowIn(0, 240) === 0 && I.rowIn(100, 240) < 0 && I.rowScale(0) === 1 && near(I.rowScale(2), 0.72), "rows follow the circle")
-    ok(near(I.ringFraction(0, -1), 0) && near(I.ringFraction(1, 0), 0.25) && near(I.ringFraction(0, 1), 0.5) && near(I.ringFraction(-1, 0), 0.75), "ringFraction")
+    ok(near(I.ringFraction(0, 1, false), 0) && near(I.ringFraction(-1, 0, false), 1 / 3) && near(I.ringFraction(0, -1, false), 2 / 3) && near(I.ringFraction(1, 0, false), 1), "ringFraction: from 6 o'clock to 3")
+    ok(near(I.ringFraction(-1, 0, true), 0) && near(I.ringFraction(0, -1, true), 1 / 3) && near(I.ringFraction(0, 1, true), 1), "ringFraction, mirrored: from 9 o'clock to 6")
+    ok(I.ringFraction(0.9, 0.3, false) === 1 && I.ringFraction(0.3, 0.9, false) === 0 && I.inCut(1, 1, false) && !I.inCut(1, 1, true) && I.inCut(-1, 1, true), "in the gap: the nearer end")
+    ok([0, 0.2, 0.7, 1].every(f => [false, true].every(m => near(I.ringFraction(Math.cos(I.ringAngle(f, m)), Math.sin(I.ringAngle(f, m)), m), f))), "ringAngle is ringFraction's other way")
     ok(I.scrubStep(0.4, 0.45) === 0.45 && I.scrubStep(0.95, 0.03) === 1 && I.scrubStep(0.04, 0.97) === 0 && I.scrubStep(NaN, 0.2) === 0.2, "a drag holds at the ends")
     ok(I.slice16([1, 2], 0).length === 16 && I.slice16([1, 2], 0)[1] === 1 && near(I.bass([0.3, 0.6, 0.9]), 0.6) && I.energy([]) === 0, "spectrum")
     ok(I.fmt(0) === "0:00" && I.fmt(65.9) === "1:05" && I.fmt(3725) === "1:02:05" && I.fmt(NaN) === "0:00", "fmt")
@@ -88,7 +96,7 @@ let noQmlformat = false
         ok(r.status === 0, f + " parse: " + (r.stderr || "").slice(0, 300))
     }
     const w = read("modules/inkwell/InkwellWindow.qml"), p = read("modules/inkwell/InkwellPlayer.qml")
-    ok(/item: player\.shown \? player\.hit : null/.test(w) && /player\.panelHit\.visible \? player\.panelHit : null/.test(w), "input only where something is drawn")
+    ok(/item: player\.shown \? player\.dialHit : null/.test(w) && /player\.neckHit : null/.test(w) && /player\.footHit : null/.test(w) && /player\.panelHit\.visible \? player\.panelHit : null/.test(w), "input only where something is drawn")
     ok(/player\.raised \? WlrLayer\.Top : WlrLayer\.Bottom/.test(w) && /exclusiveZone: 0/.test(w), "closed it lies under the windows")
     ok(/function inkwell\(\)/.test(read("shell.qml")) && /function reactor\(\): void \{ pen\.toggleInkwell\(\) \}/.test(read("shell.qml")), "its shortcut, and the dial's old one, open it")
     ok(/running: root\.animate && root\.shown && \(!root\.sprung \|\| root\.lively \|\| root\.opening && MprisService\.playing\)/.test(p), "frames run only while something moves")
@@ -154,16 +162,16 @@ ShellRoot {
                 if (iw.shown || InkwellState.wanted) return root.fail("off, but it shows")
                 ShellState.set("layout", "inkwell.enabled", true)
             } else if (s === 1) {
-                if (!iw.shown || iw.rc !== 75 || iw.open || iw.raised) return root.fail("closed: shown " + iw.shown + " radius " + iw.rc)
+                if (!iw.shown || Math.abs(iw.rc - 65.25) > 0.01 || iw.open || iw.raised) return root.fail("closed: shown " + iw.shown + " radius " + iw.rc)
                 if (MprisService.users < 1) return root.fail("mpris not held")
                 if (MpdService.users !== 0 || LyricsService.users !== 0 || AudioService.spectrumUsers !== 0) return root.fail("holds services while closed")
-                if (iw.implicitWidth !== 988 || iw.implicitHeight !== 508) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
+                if (iw.implicitWidth !== 846 || iw.implicitHeight !== 816) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
                 const m = root.inkCase(); if (m) return root.fail(m)
                 root.grab("closed")
                 iw.nudge(5); iw.skip(1); iw.toggleLike(); iw.cycleRepeat(); iw.toggleShuffle()    // no player: nothing to do, never a throw
                 InkwellState.toggle("TEST-1")
             } else if (s === 2) {
-                if (!iw.open || iw.rc !== 240 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
+                if (!iw.open || Math.abs(iw.rc - 208.8) > 0.01 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
                 if (MpdService.users < 1) return root.fail("mpd not held while open")
                 if (iw.list.items.length !== 0 || iw.list.emptyText !== "Nothing is playing. Start something in any music app.") return root.fail("nothing plays, and the wheel does not say so")
                 if (!(iw.hit.x >= 0 && iw.hit.y >= 0 && iw.hit.x + iw.hit.width <= iw.width)) return root.fail("the well leaves the window")
@@ -173,9 +181,9 @@ ShellRoot {
                 if (LyricsService.users !== 1) return root.fail("lyrics not held on their list: " + LyricsService.users)
                 const x = iw.cx
                 ShellState.set("layout", "inkwell.place", "top-right")
-                if (!iw.flip || !(iw.cx > x) || iw.panelX < 0 || iw.cy > iw.height / 2 + 1) return root.fail("top right not followed")
+                if (!iw.flip || !(iw.cx > x) || iw.panelX < 0 || iw.cy > iw.height / 2 + 1 || iw.panelHit.x + iw.panelHit.width > iw.cx) return root.fail("top right not followed")
                 ShellState.set("layout", "inkwell.openSize", 400)
-                if (iw.rc !== 200) return root.fail("open size not followed: " + iw.rc)
+                if (Math.abs(iw.rc - 174) > 0.01) return root.fail("open size not followed: " + iw.rc)
             } else if (s === 4) {
                 root.grab("open-right")
                 InkwellState.toggle("OTHER")                    // asked for on another screen: this one closes

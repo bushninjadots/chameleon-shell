@@ -1,25 +1,23 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import "Inkwell.js" as I
 
-// InkwellPlain — the well without a graphics card (Qt's software renderer draws no shaders): the cover in the circle, the
-// sign on a plain floor, and the time as an arc.
+// InkwellPlain — the dials without a graphics card (Qt's software renderer draws no shaders): the cover on the three
+// quarters of the glass and in the foot, the sign on a plain floor, and the time as an arc.
 Item {
     id: plain
     required property var host
     readonly property real r: plain.host.r
+    readonly property bool cut: plain.host.cut > 0.5
     readonly property bool cover: plain.host.ink.form === "cover" && !plain.host.ink.signOn
-    x: plain.host.cx - plain.r * 1.3
-    y: plain.host.cy - plain.r * 1.3
-    width: plain.r * 2.6
-    height: plain.r * 2.6
+    readonly property real side: plain.r * 1.36
+    x: plain.host.cx
+    y: plain.host.cy
     Accessible.ignored: true
-    Item {
-        anchors.centerIn: parent
-        width: plain.r * 1.36
-        height: width
-        visible: plain.cover
-        InkwellNoCover { anchors.fill: parent; visible: !plain.host.ink.hasCover }
+    component Art: Item {
+        id: art
+        InkwellNoCover { anchors.fill: parent; visible: !plain.host.ink.hasCover; note: MprisService.hasPlayer }
         Image {
             anchors.fill: parent
             visible: plain.host.ink.hasCover
@@ -29,17 +27,46 @@ Item {
             asynchronous: true
         }
     }
-    InkwellSign { anchors.centerIn: parent; width: plain.r * 1.8; height: width; visible: !plain.cover; name: plain.host.ink.signOn ? plain.host.ink.sign : "" }
+    Repeater {                                            // the upper half, then what is left of the lower one
+        model: 2
+        Item {
+            id: half
+            required property int index
+            visible: plain.cover
+            clip: true
+            x: -plain.side / 2 + (half.index && plain.cut && plain.host.flip ? plain.side / 2 : 0)
+            y: half.index ? 0 : -plain.side / 2
+            width: half.index && plain.cut ? plain.side / 2 : plain.side
+            height: plain.side / 2
+            Art { x: -plain.side / 2 - half.x; y: -plain.side / 2 - half.y; width: plain.side; height: plain.side }
+        }
+    }
+    Art {
+        visible: plain.cut
+        width: plain.host.rc * I.FOOT.glass * 1.36; height: width
+        x: plain.host.rc * I.FOOT.x * plain.host.hand - width / 2
+        y: plain.host.rc * I.FOOT.y - height / 2
+    }
+    InkwellSign {
+        width: plain.r * (plain.cut ? 1.44 : 1.8); height: width
+        x: (plain.cut ? -0.12 * plain.host.hand * plain.r : 0) - width / 2
+        y: (plain.cut ? -0.43 * plain.r : 0) - height / 2
+        visible: !plain.cover
+        name: plain.host.ink.signOn ? plain.host.ink.sign : ""
+    }
     Shape {
-        anchors.fill: parent
+        id: arc
         preferredRendererType: Shape.CurveRenderer
+        readonly property real rr: plain.r * (plain.cut ? 1.1 : 1.2)
+        readonly property real from: plain.cut ? I.ringFrom(plain.host.flip) * 180 / Math.PI : -90
+        readonly property real span: plain.cut ? 270 : 360
         ShapePath {
             strokeWidth: 2; strokeColor: Theme.hairline; fillColor: "transparent"
-            PathAngleArc { centerX: plain.width / 2; centerY: plain.height / 2; radiusX: plain.r * 1.2; radiusY: plain.r * 1.2; startAngle: 0; sweepAngle: 360 }
+            PathAngleArc { radiusX: arc.rr; radiusY: arc.rr; startAngle: arc.from; sweepAngle: arc.span }
         }
         ShapePath {
             strokeWidth: 5; strokeColor: Theme.prismPrimary; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-            PathAngleArc { centerX: plain.width / 2; centerY: plain.height / 2; radiusX: plain.r * 1.2; radiusY: plain.r * 1.2; startAngle: -90; sweepAngle: Math.max(0.1, plain.host.media.prog * 360) }
+            PathAngleArc { radiusX: arc.rr; radiusY: arc.rr; startAngle: arc.from; sweepAngle: Math.max(0.1, plain.host.media.prog * arc.span) }
         }
     }
 }
