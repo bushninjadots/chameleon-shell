@@ -724,13 +724,4 @@ check("invalid-iso-dates-and-capture-word-tokens", () => {
     assert.equal(r.text, "renew 2026")
 })
 
-check("notes-stage-no-hud-muted", () => {
-    for (const rel of ["modules/notes/NotesStage.qml", "modules/notes/NotesList.qml", "modules/notes/NotesDayRibbon.qml", "modules/notes/NotesEditor.qml"]) {
-        const src = readFileSync(root + rel, "utf8")
-        assert.ok(!/\bTheme\.hudMuted\b/.test(src), rel + " must not use Theme.hudMuted (blacks out under hudContrast: dark)")
-    }
-    const stageSrc = readFileSync(root + "modules/notes/NotesStage.qml", "utf8")
-    assert.ok(/Math\.max\(0\.54,\s*Theme\.hudScrimAlpha/.test(stageSrc), "NotesStage backdrop must keep >= 0.54 dark floor under blur")
-})
-
 console.log("notes-check: " + passed + " passed")

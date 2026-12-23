@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// notes-side-ink-check — the Notes Side's ink grains (Inkform motion plan, Task 1): modules/notes/SideInkLogic.js (spawn
+// notes-side-ink-check — the Bento slab's ink grains: modules/notes/SideInkLogic.js (spawn
 // counts, the cap, fading to dead, determinism with a seed, the close stream reaching the edge, painting) and an isolated
-// offscreen Quickshell for SideInk + NotesSideFrame: the layer idles at rest (no FrameAnimation, no Canvas), an open
+// offscreen Quickshell for SideInk: the layer idles at rest (no FrameAnimation, no Canvas), an open
 // sprays grains that all die, a close streams them back, reduced motion spawns nothing, and the one-time pad seed.
 // Run: node tools/notes-side-ink-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
@@ -141,14 +141,13 @@ check("paint-one-rect-per-grain-from-the-ramp", () => {
     assert.equal(calls.length, 25)
 })
 
-// ── offscreen: SideInk inside NotesSideFrame ──
+// ── offscreen: SideInk by itself (the Bento slab hosts it) ──
 const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0)
 if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
-const frameSrc = read("modules/notes/NotesSideFrame.qml"), inkSrc = read("modules/notes/SideInk.qml")
-for (const [f, src, max] of [["NotesSideFrame.qml", frameSrc, 350], ["SideInk.qml", inkSrc, 350], ["SideInkLogic.js", read("modules/notes/SideInkLogic.js"), 480]])
+const inkSrc = read("modules/notes/SideInk.qml")
+for (const [f, src, max] of [["SideInk.qml", inkSrc, 350], ["SideInkLogic.js", read("modules/notes/SideInkLogic.js"), 480]])
     assert.ok(src.split("\n").length <= max, f + " over " + max + " lines")
 assert.match(inkSrc, /FrameAnimation \{\s*id: clock\s*running: ink\.running && ink\.live/, "the frame clock runs only while grains live")
-assert.match(frameSrc, /inkLive: !Theme\.reducedMotion && \(shown \|\| closeAnim\.running \|\| _fading\)/, "ink gated on shown (or the withdraw) and reduced motion")
 const dir = mkdtempSync(join(tmpdir(), "cham-notes-ink-"))
 try {
     const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run"), shellDir = join(dir, "shell"), stateDir = join(dir, "state")
@@ -168,28 +167,19 @@ ShellRoot {
     property int mark: 0
     property bool ovOpen: false
     property int maxCount: 0
-    property int closedCount: 0
-    property int countAtClose: -1
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
     function idle(g) { return g.count === 0 && !g.running && !g.clock.running && !g.canvas.visible }
     FloatingWindow {
         implicitWidth: 1920; implicitHeight: 1080; visible: true
-        NotesSideFrame {
-            id: f
-            anchors.fill: parent
-            screenRect: ({ x: 8, y: 0, w: 1904, h: 1072, top: 48 })
-            targetRectOverride: ({ x: 100, y: 100, w: 800, h: 600 })
-            open: root.ovOpen
-            onClosed: { root.closedCount++; root.countAtClose = f.grains._count }
-        }
+        SideInk { id: f; anchors.fill: parent; live: root.ovOpen && !Theme.reducedMotion }
     }
     Timer {
         interval: 20; repeat: true; running: true
         onTriggered: {
             if (++root.ticks > 600) return root.fail("timed out in phase " + root.phase)
-            const g = f.grains
+            const g = f
             root.maxCount = Math.max(root.maxCount, g.count)
             if (g.count > 300) return root.fail("over the cap: " + g.count)
             switch (root.phase) {
@@ -200,12 +190,8 @@ ShellRoot {
                 g.burst({ x: 0, y: 0, w: 10, h: 10 }, 20)
                 if (g.count !== 0) return root.fail("spawned while not shown")
                 root.ovOpen = true
-                root.next()
-                break
-            case 1:   // the open sprays grains into the panel
-                if (f.unfoldT < 1) return
-                if (root.maxCount < 60) return root.fail("open sprayed too few grains: " + root.maxCount)
-                root.next()
+                g.line(48, 24, 300, 1)
+                root.phase = 2; root.mark = root.ticks
                 break
             case 2:   // open, at rest: every grain dead within ~0.6 s, then nothing runs
                 if (!root.idle(g)) { if (root.at(50)) root.fail("still running at rest: " + g.count); return }
@@ -229,61 +215,9 @@ ShellRoot {
                 break
             case 3:
                 if (!root.idle(g)) { if (root.at(50)) root.fail("API grains did not die: " + g.count); return }
-                root.maxCount = 0
-                root.ovOpen = false
-                root.next()
-                break
-            case 4:   // the close streams grains back into the line, then the layer idles
-                if (root.closedCount < 1) return
-                if (root.maxCount < 30) return root.fail("close streamed too few grains: " + root.maxCount)
-                if (!root.idle(g)) { if (root.at(40)) root.fail("still running after the close: " + g.count); return }
-                root.ovOpen = true
-                root.next()
-                break
-            case 5: {   // closing mid-open keeps the grains in flight (they stream and fade), and closed() waits for them
-                if (f.crawlT < 0.3 || g.count < 10) { if (root.at(40)) root.fail("mid-open spray never came: " + g.count); return }
-                const before = g.count
-                root.ovOpen = false
-                if (g.count < before) return root.fail("closing mid-open cleared the grains: " + before + " -> " + g.count)
-                root.next()
-                break
-            }
-            case 6:
-                if (root.at(1) && root.ticks - root.mark === 1 && g.count === 0) return root.fail("the grains were dropped right after the close")
-                if (root.closedCount < 2) { if (root.at(60)) root.fail("the mid-open close never finished"); return }
-                if (root.countAtClose !== 0) return root.fail("closed() while grains were alive: " + root.countAtClose)
-                if (!root.idle(g)) { if (root.at(40)) root.fail("not idle after the mid-open close"); return }
-                // rapid toggling mid-effect: no stuck grains
-                root.ovOpen = true
-                root.next()
-                break
-            case 7:
-                if (!root.at(4)) return
-                root.ovOpen = false
-                root.next()
-                break
-            case 8:
-                if (!root.at(3)) return
-                root.ovOpen = true
-                root.next()
-                break
-            case 9:
-                if (f.unfoldT < 1 || !root.idle(g)) { if (root.at(80)) root.fail("toggling left grains: " + g.count + " " + f.unfoldT); return }
                 ShellState.set("theme", "reducedMotion", true)
-                root.ovOpen = false
-                root.next()
-                break
-            case 10:   // reduced motion: no grains on close or open, none from the API
-                if (g.count !== 0 || g.live) return root.fail("grains with reduced motion: " + g.count)
-                if (root.closedCount < 3) return
-                root.maxCount = 0
-                root.ovOpen = true
-                root.next()
-                break
-            case 11:
                 g.burst({ x: 0, y: 0, w: 10, h: 10 }, 20)
-                if (root.maxCount !== 0 || g.count !== 0) return root.fail("grains with reduced motion: " + root.maxCount)
-                if (f.unfoldT < 1) return
+                if (g.count !== 0) return root.fail("grains with reduced motion: " + g.count)
                 console.log("CHECK_PASS")
                 Qt.quit()
             }
@@ -298,10 +232,10 @@ ShellRoot {
     const r = spawnSync(qsBin, ["--no-color", "-p", shellDir], { env, encoding: "utf8", timeout: 30000, killSignal: "SIGKILL" })
     const out = (r.stdout || "") + (r.stderr || "")
     if (process.env.DBG) console.log(out)
-    const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|(SideInk|NotesSide).*(Error|error|WARN)/.test(l))
+    const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|SideInk.*(Error|error|WARN)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
     passed++
-    console.log("PASS offscreen: idle while closed and at rest (no frame clock, no canvas), the open sprays and the close streams then idle, a close mid-open keeps its grains and closed() waits for them, the API (caret / burst / line / fromText) returns at once and its grains die, rapid toggling leaves none, reduced motion spawns none, never over the cap")
+    console.log("PASS offscreen: idle while off and at rest (no frame clock, no canvas), the API densities stay under the cap, no grains with reduced motion")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

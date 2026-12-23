@@ -203,7 +203,7 @@ RowLayout {
                 }
                 PanelAction {
                     id: expandHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    label: qsTr("Open full Inkform Notes")
+                    label: qsTr("Open the notes")
                     onActivated: { root.panel.requestClose(); Ui.notesOpen = true }
                 }
             }

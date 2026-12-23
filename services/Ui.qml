@@ -134,19 +134,6 @@ Singleton {
     property bool notificationsOpen: false
     property bool timelineOpen: false
     property string timelineQuery: ""
-    property var noteEditorDrafts: ({})  // NotesEditor: id -> { id, title, body } of refused saves parked across closes
-    function parkEditorDraft(id, title, body) {
-        if (!id) return
-        const next = Object.assign({}, noteEditorDrafts)
-        next[id] = { id: id, title: title, body: body }
-        noteEditorDrafts = next
-    }
-    function clearEditorDraft(id) {
-        if (!id || !noteEditorDrafts[id]) return
-        const next = Object.assign({}, noteEditorDrafts)
-        delete next[id]
-        noteEditorDrafts = next
-    }
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
     property bool workspaceOverviewOpen: false
@@ -175,24 +162,22 @@ Singleton {
     }
     function unpinSnip(id) { pinnedSnips = (pinnedSnips || []).filter(s => s && s.id !== id) }
     function clearSnips() { pinnedSnips = [] }
-    // Inkform Notes: the stage (Task 4) and the quick capture beside the focused window
+    // the notes: one page (modules/notes/NotesPage) that opens beside the focused window (notesSideOpen, Super+T) or wide in the
+    // middle (notesOpen), and turns from one into the other; and the quick note, one slim line (noteCaptureOpen, Super+Shift+T)
     property bool notesOpen: false
     property bool noteCaptureOpen: false
-    property bool noteCaptureAlive: false    // NotesCapture is mapped (open, or still folding into its edge line)
+    property bool noteCaptureAlive: false    // the quick note is mapped (open, or its ink still on its way)
     property bool noteCaptureWarm: false     // NotesHost's idle timer ran: the capture window is built (unmapped) and kept for the first open
     property int noteCaptureBuilds: 0        // how many capture windows were built this session (a check: opening must not build another)
     property var noteCaptureAnchor: null     // the NotesModule that opened the capture (its screen and second-click toggle); null = the focused screen
-    property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
+    property string noteDraft: ""            // the text of the page's line when it closed without Enter, or handed over by the quick note
     property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
     property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
-    // the Notes Side (Super+T): scratchpad + to-dos beside the focused window; the full view opens from it (Ctrl+E)
     property bool notesSideOpen: false
-    property bool notesSideAlive: false      // NotesSideWindow exists (open, or still withdrawing into the edge): NotesHost keeps it
-    property string noteOpenId: ""           // the full view opens this item in its editor on its next open, then clears it
-    property string noteSideTodoDraft: ""    // the side panel's to-do field text at a close; the next open restores it
-    property string noteSideNoteDraft: ""    // the same for its "+ New note" field
-    property var noteSideEditorDraft: null   // the side note editor: { id, title, body } of a save the store refused at close; the next open restores it (its note gone: the text goes to the new-note field)
-    property real notesSideGrabClosedAt: 0   // NotesSideWindow focus-grab close time: the module's right click closes, not reopens
+    property bool notesAlive: false          // the page's window exists (open, or its last ink still moving): NotesHost keeps it
+    property string noteOpenId: ""           // the page opens this item, then clears it
+    property var noteSideEditorDraft: null   // the open note's { id, title, body } when the store refused its save at a close; the next open restores it (its note gone: the text goes to the line)
+    property real notesSideGrabClosedAt: 0   // NotesWindow focus-grab close time: the module's right click closes, not reopens
     function toggleNotesSide() {
         if (!notesSideOpen && Date.now() - notesSideGrabClosedAt < 400) return
         notesSideOpen = !notesSideOpen
