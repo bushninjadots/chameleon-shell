@@ -18,7 +18,7 @@ Module {
         id: well
         mod: root
         active: StashService.opened && StashService.anchorModule === root
-        hovered: hit.containsMouse
+        hovered: hit.containsMouse || drop.containsDrag
         focused: root.activeFocus
 
         RowLayout {
@@ -39,6 +39,19 @@ Module {
 
     Component.onCompleted: StashService.registerModule(root)
     Component.onDestruction: StashService.unregisterModule(root)
+
+    // a drop on the button is saved; resting there with something opens the drawer
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        enabled: !Ui.editMode
+        onEntered: event => { event.accepted = StashService.accepts(event) }
+        onDropped: event => {
+            const p = root.mapToItem(root.bar.contentItem, event.x, event.y)
+            StashService.drop(event, false, { screen: root.bar.screen.name, x: root.bar.screenOriginX + p.x, y: root.bar.screenOriginY + p.y })
+        }
+        Timer { interval: 450; running: drop.containsDrag; onTriggered: if (!StashService.opened) StashService.show(root) }
+    }
 
     MouseArea {
         id: hit

@@ -34,6 +34,9 @@ case "${1:-state}" in
     sep
     hyprctl clients -j 2>/dev/null || exit 3
     ;;
+  cursor)
+    hyprctl cursorpos 2>/dev/null || exit 3
+    ;;
   *)
     exit 2
     ;;

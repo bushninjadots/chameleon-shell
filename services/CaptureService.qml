@@ -27,9 +27,12 @@ Singleton {
     property bool reading: false             // Lens in progress
     property var rows: []                    // launcher result rows: [{ kind: "QR"|"OCR"|"SONG"|"WEB"|"INFO"|"WARN", text }]
     property string lastShot: ""
+    property string lastWhere: ""            // where lastShot was taken: "x,y wxh" in the layout, or "screen NAME"
+    property bool onScreen: false            // CaptureToast shows a preview (it must not be in the next picture)
 
     signal saved(string kind, string path)   // kind: shot | rec
     signal failed(string message)
+    signal shooting()                        // a screenshot is about to be taken: previews and moving ink clear the screen
     signal song(string title, string artist)
 
     property int _lastUsers: 0
@@ -57,8 +60,11 @@ Singleton {
     // delayMs lets a caller's own window unmap first (the launcher), so it is not in the picture
     function shot(mode, delayMs) {
         if (shotProc.running) return
-        shotProc.command = [toolDir + "/screenshot.sh", mode || "region"]
-        if (delayMs > 0) { shotDelay.interval = delayMs; shotDelay.restart() } else shotProc.running = true
+        const wait = Math.max(delayMs || 0, root.onScreen || InkFlight.flights.length ? 80 : 0)   // two frames to unmap
+        root.shooting()
+        InkFlight.clear()
+        shotProc.command = [toolDir + "/screenshot.sh", mode || "region", "where"]
+        if (wait > 0) { shotDelay.interval = wait; shotDelay.restart() } else shotProc.running = true
     }
     Timer { id: shotDelay; onTriggered: shotProc.running = true }
     Process {
@@ -71,7 +77,8 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: shotProc.err = text.trim() }
         onExited: code => {
             // exit 1 = selection cancelled: stay quiet
-            if (code === 0 && shotProc.out) { root.lastShot = shotProc.out; root.saved("shot", shotProc.out) }
+            const lines = shotProc.out.split("\n")
+            if (code === 0 && lines[0]) { root.lastWhere = lines[1] || ""; root.lastShot = lines[0]; root.saved("shot", lines[0]) }
             else if (code !== 1) root.failed(shotProc.err || "CAPTURE FAILED")
             shotProc.out = ""; shotProc.err = ""
         }

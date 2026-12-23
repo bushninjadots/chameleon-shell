@@ -11,6 +11,8 @@ import qs.modules.island
 import qs.modules.bento
 import "StashPlacement.js" as Placement
 
+// StashDrawer — the Stash's panel under its bar button: a grid of pictures, the selected one's actions, and Undo. A drop is taken
+// anywhere on it. modules/stash/StashInk moves the pictures; rectFor() tells it where a tile is on the screen.
 PanelWindow {
     id: root
     readonly property var trigger: StashService.anchorModule
@@ -65,13 +67,42 @@ PanelWindow {
     // No focus grab here, unlike the other floating panels: picking a file, reading a note or starting a drag all press
     // outside the drawer, and a grab would close the drop target first. Esc, × or the bar button close it.
 
-    Component.onCompleted: Qt.callLater(() => content.forceActiveFocus())
+    readonly property string screenName: root.screen?.name ?? ""
+    property string picked: ""                              // the selected entry's id
+    readonly property var chosen: StashService.items.find(item => item.id === root.picked) ?? null
+    property bool phoneShown: false
+    property var note: null                                 // the note being read
+    function rectFor(id) {
+        const p = grid.mapToItem(null, 0, 0)
+        return Placement.tileRect(StashService.items.findIndex(item => item.id === id), root.placement.x + p.x, root.placement.y + p.y, grid.width, grid.height, grid.contentY)
+    }
+    function origin(x, y) { return { screen: root.screenName, x: root.placement.x + x, y: root.placement.y + y } }
+    function openItem(item) { if (item.kind === "text") root.note = item; else StashService.openItem(item) }
+    function send(item) { if (PhoneSendService.target) PhoneSendService.sendItem(item); else { root.phoneShown = true; phoneField.forceActiveFocus() } }
+
+    Component.onCompleted: { StashService.drawer = root; Qt.callLater(() => content.forceActiveFocus()) }
+    Component.onDestruction: if (StashService.drawer === root) StashService.drawer = null
+    Connections {
+        target: StashService
+        function onArrived() { grid.contentY = 0 }
+    }
 
     FileDialog {
         id: files
         title: qsTr("Add files to the stash")
         fileMode: FileDialog.OpenFiles
         onAccepted: StashService.addUrls(selectedFiles, false)
+    }
+    LazyLoader {
+        active: root.note !== null
+        StashNote { text: root.note ? root.note.value : ""; onClosing: Qt.callLater(() => { root.note = null }) }
+    }
+
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        onEntered: event => { event.accepted = StashService.accepts(event) }
+        onDropped: event => StashService.drop(event, false, root.origin(event.x, event.y))
     }
 
     ColumnLayout {
@@ -80,73 +111,58 @@ PanelWindow {
         anchors.margins: 10
         spacing: 8
         focus: true
-        Keys.onEscapePressed: StashService.opened = false
+        Keys.onEscapePressed: StashService.close()
 
         PanelHeader {
             Layout.fillWidth: true
-            eyebrow: "STASH // BOX"
-            title: qsTr("Stash")
-            onCloseRequested: StashService.opened = false
+            eyebrow: "STASH // " + StashService.items.length
+            title: drop.containsDrag ? qsTr("Release to save") : qsTr("Stash")
+            onCloseRequested: StashService.close()
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            IslandButton { text: qsTr("Add files"); onActivated: files.open() }
+            IslandButton {
+                id: paste
+                text: qsTr("Paste")
+                onActivated: {
+                    const p = paste.mapToItem(null, paste.width / 2, paste.height / 2)
+                    StashService.run("paste", "", false, root.origin(p.x, p.y))
+                }
+            }
+            IslandButton { text: qsTr("Phone"); selected: root.phoneShown; onActivated: root.phoneShown = !root.phoneShown }
+            IslandButton { text: qsTr("Feed Cham"); onActivated: StashService.feedCham() }
         }
 
         RowLayout {
+            visible: root.phoneShown
             Layout.fillWidth: true
             spacing: 6
-            BentoLabel {
-                text: qsTr("PHONE")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
-            }
             IslandField {
                 id: phoneField
                 Layout.fillWidth: true
-                placeholder: qsTr("LocalSend name or IP")
+                placeholder: qsTr("Phone's LocalSend name or IP")
                 text: PhoneSendService.target
                 onAccepted: PhoneSendService.setTarget(text)
             }
-            IslandButton {
-                text: qsTr("Set")
-                onActivated: PhoneSendService.setTarget(phoneField.text)
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 55
-            radius: Theme.corner(6)
-            color: Theme.surface
-            border.width: 1
-            border.color: drop.containsDrag ? Theme.signal : Theme.hairline
-
-            BentoLabel {
-                anchors.centerIn: parent
-                text: drop.containsDrag ? qsTr("Release to save") : qsTr("Drop files, links, or text here")
-            }
-
-            DropArea {
-                id: drop
-                anchors.fill: parent
-                onEntered: event => { event.accepted = StashService.accepts(event) }
-                onDropped: event => StashService.drop(event, false)
-            }
+            IslandButton { text: qsTr("Set"); onActivated: PhoneSendService.setTarget(phoneField.text) }
         }
 
         RowLayout {
-            IslandButton { text: qsTr("Add files"); enabled: !StashService.busy; onActivated: files.open() }
-            IslandButton { text: qsTr("Paste"); enabled: !StashService.busy; onActivated: StashService.run("paste") }
-            IslandButton { text: qsTr("Feed Cham"); enabled: !StashService.busy; onActivated: StashService.feedCham() }
-            Item { Layout.fillWidth: true }
-        }
-
-        BentoLabel {
-            visible: text.length > 0
-            text: StashService.busy ? qsTr("Saving…") : StashService.status
-            color: StashService.status ? Theme.warning : Theme.textSecondary
-            wrapMode: Text.Wrap
-            elide: Text.ElideNone
+            visible: StashService.status.length > 0
             Layout.fillWidth: true
+            spacing: 8
+            HazardBar { variant: "warning"; Layout.preferredWidth: 20; Layout.preferredHeight: 12; Layout.alignment: Qt.AlignTop }
+            BentoLabel {
+                text: "[!] " + StashService.status
+                color: Theme.warning
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
+                Layout.fillWidth: true
+            }
         }
-
         BentoLabel {
             visible: PhoneSendService.status.length > 0
             text: PhoneSendService.status
@@ -156,23 +172,92 @@ PanelWindow {
             Layout.fillWidth: true
         }
 
-        ListView {
+        Rectangle {
+            visible: !StashService.items.length
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(count * 36, 280)
+            implicitHeight: Placement.TILE.cell
+            radius: Theme.corner(8)
+            color: "transparent"
+            border.width: 1
+            border.color: drop.containsDrag ? Theme.signal : Theme.hairline
+            BentoLabel {
+                anchors.centerIn: parent
+                text: StashService.saving ? qsTr("Saving…") : qsTr("Drop files, links or text here")
+                color: Theme.textSecondary
+            }
+        }
+        GridView {
+            id: grid
+            visible: count > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(Math.ceil(StashService.items.length / Placement.TILE.across), Placement.TILE.rows) * Placement.TILE.cell
             clip: true
-            spacing: 4
-            model: StashService.items
-            delegate: StashItem { width: ListView.view.width; height: 32 }
+            interactive: false                              // a press on a tile starts a drag; the wheel scrolls
+            activeFocusOnTab: true
+            cellWidth: Math.floor(width / Placement.TILE.across)
+            cellHeight: Placement.TILE.cell
+            keyNavigationEnabled: true
+            model: ScriptModel { objectProp: "id"; values: StashService.items }
+            delegate: StashTile {
+                width: grid.cellWidth; height: grid.cellHeight
+                selected: modelData.id === root.picked
+                ringed: grid.activeFocus && GridView.isCurrentItem
+                onPicked: { grid.currentIndex = index; root.picked = modelData.id }
+                onOpened: root.openItem(modelData)
+            }
+            move: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
+            displaced: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Stashed items")
+            onCurrentIndexChanged: if (grid.activeFocus && grid.currentItem) root.picked = grid.currentItem.modelData.id
+            Keys.onReturnPressed: if (root.chosen) root.openItem(root.chosen)
+            Keys.onDeletePressed: if (root.chosen) StashService.remove(root.chosen)
+            WheelHandler {
+                onWheel: event => { grid.contentY = Math.max(0, Math.min(grid.contentHeight - grid.height, grid.contentY - event.angleDelta.y / 120 * grid.cellHeight)) }
+            }
+            Rectangle {     // how far down it is scrolled
+                visible: grid.contentHeight > grid.height + 1
+                anchors.right: parent.right
+                width: 2; radius: 1
+                height: grid.height * grid.height / Math.max(1, grid.contentHeight)
+                y: grid.height * grid.contentY / Math.max(1, grid.contentHeight)
+                color: Theme.textSecondary
+            }
         }
 
-        BentoLabel {
-            visible: !StashService.items.length && !StashService.busy
-            text: qsTr("Nothing stashed yet")
-            color: Theme.textSecondary
+        Flow {
+            visible: root.chosen !== null
+            Layout.fillWidth: true
+            spacing: 6
+            IslandButton { text: root.chosen?.kind === "text" ? qsTr("Read") : qsTr("Open"); onActivated: root.openItem(root.chosen) }
+            IslandButton { text: qsTr("Copy"); onActivated: StashService.copy(root.chosen) }
+            IslandButton { text: qsTr("Send to phone"); onActivated: root.send(root.chosen) }
+            IslandButton { text: qsTr("Remove"); label: qsTr("Remove %1").arg(root.chosen?.name ?? ""); onActivated: StashService.remove(root.chosen) }
+        }
+        RowLayout {
+            visible: StashService.lastRemoved !== null
+            Layout.fillWidth: true
+            spacing: 8
+            BentoLabel {
+                Layout.fillWidth: true
+                text: qsTr("Removed %1").arg(StashService.lastRemoved?.name ?? "")
+                color: Theme.textSecondary
+                elide: Text.ElideMiddle
+            }
+            IslandButton { text: qsTr("Undo"); onActivated: StashService.undo() }
         }
         KeyHints {
             Layout.fillWidth: true
-            hints: [{ k: "Tab", t: qsTr("focus") }, { k: "Esc", t: qsTr("close") }]
+            hints: [{ k: "Tab", t: qsTr("focus") }, { k: "Del", t: qsTr("remove") }, { k: "Esc", t: qsTr("close") }]
         }
+    }
+    Rectangle {
+        visible: drop.containsDrag
+        anchors.fill: parent
+        anchors.margins: 1
+        color: "transparent"
+        radius: Theme.corner(10)
+        border.width: 2
+        border.color: Theme.signal
     }
 }

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import "../stash/StashPlacement.js" as Placement
 import qs.components
 
 // PinnedSnipHost — Up to 4 floating, draggable, zoomable, opacity-adjustable pinned screenshot snips.
@@ -22,12 +23,19 @@ Scope {
                 const m = Hyprland.focusedMonitor
                 return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
             }
-            screen: screenNow
+            readonly property var at: modelData.at || null            // pinned from a preview: where, and how big, it was taken
+            property bool landed: !at                                 // its ink is still on the way
+            Timer {     // under the ink's layer first
+                interval: 50; running: !snipWin.landed
+                onTriggered: InkFlight.fly({ screen: snipWin.at.screen, from: snipWin.at.from, to: snipWin.at.rect, ms: 560, face: Placement.fileFace(snipWin.modelData.path),
+                                             radTo: Theme.corner(8), done: () => { snipWin.landed = true } })
+            }
+            screen: at ? (Quickshell.screens.find(s => s.name === at.screen) || screenNow) : screenNow
             visible: true
             anchors { top: true; left: true }
-            margins.left: 48 + (snipIdx % 4) * 32
-            margins.top: ShellState.topBarReservedHeight + 28 + (snipIdx % 4) * 32
-            exclusiveZone: 0
+            exclusionMode: at ? ExclusionMode.Ignore : ExclusionMode.Normal
+            margins.left: at ? Math.max(0, at.rect.x - (implicitWidth - at.rect.width) / 2) : 48 + (snipIdx % 4) * 32
+            margins.top: at ? Math.max(0, at.rect.y - (implicitHeight - at.rect.height) / 2) : ShellState.topBarReservedHeight + 28 + (snipIdx % 4) * 32
             color: "transparent"
             WlrLayershell.namespace: "chameleon-snip"
             WlrLayershell.layer: WlrLayer.Top
@@ -35,14 +43,14 @@ Scope {
 
             property real zoomFactor: 1.0
             property real snipOpacity: 1.0
-            readonly property real baseW: img.implicitWidth > 0 ? Math.min(520, Math.max(180, img.implicitWidth)) : 320
-            readonly property real baseH: (img.implicitWidth > 0 && img.implicitHeight > 0) ? (baseW * img.implicitHeight / img.implicitWidth) : 200
+            readonly property real baseW: at ? at.rect.width : img.implicitWidth > 0 ? Math.min(520, Math.max(180, img.implicitWidth)) : 320
+            readonly property real baseH: at ? at.rect.height : (img.implicitWidth > 0 && img.implicitHeight > 0) ? (baseW * img.implicitHeight / img.implicitWidth) : 200
             implicitWidth: Math.max(160, Math.min(screen.width - 48, Math.round(baseW * zoomFactor)))
             implicitHeight: Math.max(110, Math.min(screen.height - 64, Math.round(baseH * zoomFactor)))
 
             Item {
                 anchors.fill: parent
-                opacity: snipWin.snipOpacity
+                opacity: snipWin.landed ? snipWin.snipOpacity : 0
                 HoverHandler { id: cardHov }
 
                 Rectangle {

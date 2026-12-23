@@ -51,7 +51,7 @@ Singleton {
     function ensureLayerRules() {
         if (ShellState.safeMode) return
         rules.command = lua ? ["hyprctl", "eval", GlassCfg.blurLayerLua()]
-            : ["hyprctl", "--batch", "keyword layerrule blur, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha 0.05, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule blurpopups, ^(chameleon-bar)$ ; keyword layerrule noanim, ^(chameleon-lock-pour)$"]
+            : ["hyprctl", "--batch", "keyword layerrule blur, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha 0.05, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule blurpopups, ^(chameleon-bar)$ ; keyword layerrule noanim, ^(chameleon-(lock-pour|ink-flight))$"]
         rules.running = true
     }
     Process { id: rules }
