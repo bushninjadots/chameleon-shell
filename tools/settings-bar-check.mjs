@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // settings-bar-check — offscreen smoke for SYS.CFG navigation (map: modules/customizer/SettingsNav.js,
 // docs/superpowers/plans/2026-12-20-settings-ia.md). HOME · THEME · BAR · DESKTOP · WINDOWS · PANELS · SYSTEM; BAR opens on
-// LAYOUT (6 chips; a themed style trims to LAYOUT + CLOCK); every section shows at least one card; old deep links resolve.
+// LAYOUT (7 chips; a themed style trims to LAYOUT + CLOCK); every section shows at least one card; old deep links resolve.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -117,7 +117,7 @@ ShellRoot {
             onTriggered: {
                 const bc = chips(tab), sc = chips(style)
                 if (!bc || !sc) return root.fail("section chips missing")
-                if (bc.options.length !== 6 || bc.current !== "layout") return root.fail("bar chips " + bc.options.length + " " + bc.current)
+                if (bc.options.length !== 7 || bc.current !== "layout") return root.fail("bar chips " + bc.options.length + " " + bc.current)
                 const app = section(tab, "layout"), mods = section(tab, "modules")
                 if (!app.visible || mods.visible) return root.fail("only LAYOUT should show first")
                 const surf = app.children[0]
@@ -173,7 +173,7 @@ ShellRoot {
                 surf.put("t", "penBar.height", 60)
                 if (ShellState.layout.penBar.height !== 60) return root.fail("penBar.height not written")
                 surf.setStyle("classic")
-                if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 6) return root.fail("classic not restored")
+                if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 7) return root.fail("classic not restored")
                 if (sc.options.length !== 3 || sc.current !== "colours") return root.fail("theme chips " + sc.options.length + " " + sc.current)
                 const shapeSec = section(style, "shape")
                 if (kids(shapeSec.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")

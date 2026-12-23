@@ -42,6 +42,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Rectangle {
+            visible: root.panel.inkCover !== true
             radius: Theme.corner(8)
             color: Theme.base
             border.width: 1

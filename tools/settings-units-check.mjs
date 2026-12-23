@@ -21,7 +21,7 @@ const TYPES = ["CustomizerPicker", "CustomizerFlowPicker", "CustomizerSlider", "
 const CONTAINERS = new Set([
     "notches", "pinnedApps", "prism", "faces", "wings", "events", "corners",
     "screenProfiles", "workspaceLayouts", "moduleOverrides", "tokens", "restore",
-    "hud", "glass", "penBar", "inkwell", "bezel", "frame", "windowFocus", "global"
+    "hud", "glass", "penBar", "inkwell", "inkline", "bezel", "frame", "windowFocus", "global"
 ])
 
 function walk(dir) {

@@ -10,7 +10,7 @@ Item {
     property bool dotPlaying: false
     readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[bar.barId] || ({})
     readonly property bool watchPlayback: Boolean(bar.visible && bar.activeBar && !Ui.editMode
-                                         && !AudioService.muted && dotSettings.dotEnabled !== false
+                                         && !AudioService.muted && dotSettings.dotEnabled !== false && !bar.ink?.sounds
                                          && (dotSettings.dotIntensity ?? 0.65) > 0)
     readonly property bool dotListening: watchPlayback && AudioService.playbackStreamRunning
     readonly property bool dotEnabled: dotListening && dotPlaying

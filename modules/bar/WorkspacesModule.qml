@@ -24,6 +24,14 @@ Module {
         return out.concat(extra.sort((a, b) => a - b))
     }
     readonly property int count: root.ids.length
+    // Inkline: ink jumps from the old workspace to the new one
+    property int _was: root.activeId
+    onActiveIdChanged: Qt.callLater(root.hopInk)
+    function hopInk() {
+        const a = rep.itemAt(root.ids.indexOf(root._was)), b = rep.itemAt(root.ids.indexOf(root.activeId))
+        root._was = root.activeId
+        if (root.bar?.ink && !root.sectors) root.bar.ink.hop(a, b)
+    }
     // occupied = has windows (an empty workspace shown on another monitor still exists, but is not occupied)
     readonly property var busy: {
         const m = ({})

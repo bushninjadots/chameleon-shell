@@ -2,6 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 import qs.modules.bar
+import qs.modules.island
 
 // NotificationsModule — bell LineIcon + unread badge inside BarWell. Right-click toggles DND.
 Module {
@@ -20,7 +21,12 @@ Module {
     Keys.onSpacePressed: root.toggleDrawer()
     Keys.onReturnPressed: root.toggleDrawer()
 
+    // with Inkline on, the bell opens the bar's own messages page; the drawer stays for its shortcut
+    readonly property bool paged: Boolean(root.bar && root.bar.popouts && root.bar.ink && root.bar.ink.on)
+    IslandPopupHost { id: host; module: root; pageKey: root.paged ? "notifications" : ""; popup: "" }
+
     function toggleDrawer() {
+        if (root.paged) { host.toggle(); return }
         if (root.bar) root.bar.bentoView = ""
         // a click on the bell while the drawer is open first clears the drawer's focus grab (closing it):
         // that same click must not open it again
@@ -31,7 +37,7 @@ Module {
     BarWell {
         id: well
         mod: root
-        active: Ui.notificationsOpen
+        active: Ui.notificationsOpen || root.paged && host.open
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus

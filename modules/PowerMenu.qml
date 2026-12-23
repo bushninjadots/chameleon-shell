@@ -53,13 +53,7 @@ Scope {
     function executeAction(id) {
         cancelConfirm()
         Ui.powerOpen = false
-        if (id === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"])
-        else if (id === "suspend") Quickshell.execDetached(["systemctl", "suspend"])
-        else if (id === "logout") {
-            if (Hypr.lua) Hyprland.dispatch("hl.dsp.exit()")
-            else Hyprland.dispatch("exit")
-        } else if (id === "reboot") Quickshell.execDetached(["systemctl", "reboot"])
-        else if (id === "shutdown") Quickshell.execDetached(["systemctl", "poweroff"])
+        SessionService.leave(id)
     }
 
     function keyActivate() {

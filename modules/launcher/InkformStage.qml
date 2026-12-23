@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import qs.modules.inkline
 // InkformStage — Arrival living-ink launcher UI with transparent blurred backing, Matugen prism palette,
 // full Spotlight (= / # / :) + Little Zen ([W] / Alt+Enter) + Lens + Clipboard parity.
 Item {
@@ -12,6 +13,7 @@ Item {
     property alias searchField: searchInput
     property alias resultList: listView
     signal dismissRequested()
+    property var dock: null                    // Inkline: hang from this bar edge (InklineState.dockFor) instead of filling the screen
     readonly property var res: (imprinting ? imprintSelection?.rows : launcher.results) || []
     readonly property int curIdx: Math.max(0, Math.min(Math.max(0, res.length - 1), (imprinting ? imprintSelection?.index : launcher.currentIndex) || 0))
     readonly property var activeItem: res.length > 0 ? res[curIdx] : null
@@ -52,17 +54,16 @@ Item {
     Rectangle {
         anchors.fill: parent
         opacity: 1 - stage.imprintT
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
+        color: stage.dock ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
         TapHandler { onTapped: stage.dismissRequested() }
     }
-    InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
+    InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
+    InklineSheet { id: sheet; anchors.fill: parent; dock: stage.dock; t: stage.openT; fade: 1 - stage.imprintT }
     Item {
-        id: card
-        width: Math.min(1160, Math.max(680, parent.width - 72))
-        height: Math.min(548, Math.max(428, parent.height - 92))
-        anchors.centerIn: parent
-        opacity: stage.openT * (1 - 0.75 * stage.imprintT)
-        scale: Theme.reducedMotion ? 1.0 : (0.975 + 0.025 * stage.openT)
+        id: card; parent: sheet.well
+        x: sheet.cardX; y: sheet.cardY; width: sheet.cardW; height: sheet.cardH
+        opacity: (stage.dock ? Math.max(0, stage.openT * 2 - 1) : stage.openT) * (1 - 0.75 * stage.imprintT)
+        scale: Theme.reducedMotion || stage.dock ? 1.0 : (0.975 + 0.025 * stage.openT)
         MouseArea { anchors.fill: parent; z: -1 }
         RowLayout {
             id: topHdr

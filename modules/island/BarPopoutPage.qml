@@ -27,8 +27,11 @@ Item {
     readonly property real bodyH: body ? Math.max(0, body.implicitHeight) : 0
     readonly property real flickH: Math.max(0, Math.min(maxBodyH, maxPanelH - topChrome - 12, bodyH))
 
-    implicitWidth: panelW
-    implicitHeight: flickH + topChrome + 12
+    // Inkline draws a picture beside the body (modules/inkline); 0 while it is off
+    readonly property real inkW: popouts.bar && popouts.bar.ink ? popouts.bar.ink.room(name) : 0
+
+    implicitWidth: panelW + inkW
+    implicitHeight: Math.max(flickH + topChrome + 12, inkW > 0 ? inkW + 10 + notchPad : 0)
     width: implicitWidth
     height: implicitHeight
     anchors.top: popouts.isBottom ? undefined : parent.top
@@ -61,8 +64,8 @@ Item {
     RowLayout {
         id: header
         visible: page.titleText.length > 0
-        x: 12; y: 10 + page.notchPad
-        width: parent.width - 24
+        x: 12 + page.inkW; y: 10 + page.notchPad
+        width: parent.width - 24 - page.inkW
         height: visible ? 18 : 0
         BentoLabel { text: page.titleText; font.pixelSize: Theme.sizeMd }
         Item { Layout.fillWidth: true }
@@ -70,16 +73,23 @@ Item {
     }
     Rectangle {
         visible: header.visible
-        x: 12; y: header.y + header.height + 5
-        width: parent.width - 24; height: 1
+        x: 12 + page.inkW; y: header.y + header.height + 5
+        width: parent.width - 24 - page.inkW; height: 1
         color: Theme.hairline
+    }
+
+    Loader {
+        active: page.inkW > 0
+        x: 12; y: 12 + page.notchPad; width: page.inkW - 14; height: width
+        Component.onCompleted: if (active) setSource("../inkline/InklinePictureArea.qml", { popouts: page.popouts, page: page.name })
+        onActiveChanged: if (active) setSource("../inkline/InklinePictureArea.qml", { popouts: page.popouts, page: page.name })
     }
 
     Flickable {
         id: flick
-        x: 12
+        x: 12 + page.inkW
         y: header.visible ? header.y + header.height + 12 : (10 + page.notchPad)
-        width: parent.width - 24
+        width: parent.width - 24 - page.inkW
         height: page.flickH
         contentHeight: page.bodyH
         interactive: contentHeight > height
