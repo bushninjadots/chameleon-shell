@@ -260,7 +260,7 @@ PanelWindow {
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoHostLoader.panel
     BarBentoHost { id: bentoHostLoader; bar: win }          // loader + open/toggle hand-off (modules/bar)
-    readonly property alias popouts: barPopouts
+    readonly property alias popouts: barPopouts; readonly property alias ink: inkMount
     readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
         if (win.pillMode && dynPill.visible) {
@@ -461,7 +461,7 @@ PanelWindow {
     }
     BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
-    BarWheel { bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
+    BarWheel { bar: win } InklineMount { id: inkMount; bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
     PointerInkLayer { x: 0; y: win.isBottom ? win.height - win.barSurfaceH : 0; width: win.width; height: win.barSurfaceH; z: 55; barMode: true; active: win.visible && !win.isRuler && !Ui.editMode }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
@@ -580,7 +580,7 @@ PanelWindow {
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
             visible: (pinned || win.revealFrac > 0.01) && !win.isCutout
-            opacity: pinned ? 1.0 : win.revealFrac
+            opacity: (pinned ? 1.0 : win.revealFrac) * inkMount.dim
         }
         BarSection {
             barWin: win; parent: singleBody

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.modules.inkline
 
 // InkformLauncherWindow — Wayland overlay LayerShell host for InkformStage.
 PanelWindow {
@@ -37,7 +38,9 @@ PanelWindow {
     mask: Ui.launcherOpen ? null : passThrough
     Region { id: passThrough }
     anchors { top: true; bottom: true; left: true; right: true }
+    readonly property var dock: InklineState.dockFor(win.screen ? win.screen.name : "")
     exclusiveZone: 0
+    exclusionMode: win.dock ? ExclusionMode.Ignore : ExclusionMode.Normal   // docked, it measures from the screen's edge like the bar
     color: "transparent"
     WlrLayershell.namespace: "chameleon-launcher"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -55,6 +58,7 @@ PanelWindow {
         id: stage
         anchors.fill: parent
         launcher: win.launcher
+        dock: win.dock
         imprinting: win.imprinting
         onDismissRequested: Ui.launcherOpen = false
     }

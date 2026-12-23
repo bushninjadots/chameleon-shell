@@ -81,6 +81,17 @@ Item {
         onTapped: strip.barWin.revealPinned = !strip.barWin.revealPinned
     }
 
+    // the edge that faces the desktop, island by island: { x0, x1, y } in the bar's px (Inkline)
+    function edgeSpans() {
+        const out = [], b = strip.barWin.isBottom
+        const add = (x, y, w, h, r) => { if (w > 2 * r + 2) out.push({ x0: strip.x + x + r, x1: strip.x + x + w - r, y: strip.y + y + (b ? 0 : h) }) }
+        if (strip.prismOn) { const p = prismLoader.item; if (p) add(prismLoader.x, prismLoader.y, p.width, p.height, Math.min(p.height / 2, 12)); return out }
+        for (let i = 0; i < clRep.count; i++) {
+            const c = clRep.itemAt(i)
+            if (c && c.visible) add(clusterRow.x + c.x, c.y, c.width, c.height, strip.barWin.shape === "frameless" ? 0 : Math.min(c.height / 2, Math.max(c.effRadius || 0, c.effChamfer || 0)))
+        }
+        return out
+    }
     readonly property Item focusTag: focusTagLoader.item     // DynamicBar adds it to the input mask while Focus is on
     Loader {   // Focus: "FOCUS 12 MIN" just left of the centre island while the sides are folded away; click ends Focus
         id: focusTagLoader
@@ -232,6 +243,7 @@ Item {
                        : cl.modPad
                     y: cl.isNotch ? (cl.win.isBottom ? Math.round(cl.height - cl.win.barH) : Math.round(Math.min(cl.liveNotchExtra, cl.win.rawInset) / 2)) : 0
                     height: cl.win.barH
+                    opacity: strip.name === "center" && cl.win.ink ? cl.win.ink.dim : 1   // Inkline's news takes the middle
                     targetWidth: (!cl.isSplit && strip.clusters.length === 1 && strip.name === "right") ? cl.width - cl.modPad * 2 : 0
                 }
 

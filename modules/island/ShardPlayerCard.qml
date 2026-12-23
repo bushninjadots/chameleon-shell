@@ -29,6 +29,7 @@ ColumnLayout {
 
         Item {
             id: art
+            visible: root.panel.inkCover !== true
             clip: true
             readonly property bool hasArt: cover.status === Image.Ready
             readonly property real c: width * 16 / 60

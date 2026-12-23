@@ -9,7 +9,7 @@ Item {
     required property var host
     anchors.fill: parent
 
-    readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage })
+    readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage, notifications: notificationsPage, power: powerPage })
     function pageFor(name) { return _pages[name] || null }   // built once: trackPointer calls this on every pointer move
 
     // build the pages this bar can open one at a time while nothing moves, so the first opening does not wait for one
@@ -31,12 +31,17 @@ Item {
     BarPopoutPage { id: activityPage; name: "activity"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: activityComp }
     BarPopoutPage { id: weatherPage; name: "weather"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: weatherComp }
 
+    BarPopoutPage { id: notificationsPage; name: "notifications"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: notificationsComp }
+    BarPopoutPage { id: powerPage; name: "power"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: powerComp }
+
+    Component { id: notificationsComp; NotificationsBody { popouts: pages.host; active: notificationsPage.here; cockpit: pages.host.cockpit } }
+    Component { id: powerComp; PowerBody { popouts: pages.host; active: powerPage.here; cockpit: pages.host.cockpit } }
     Component { id: timeComp; TimeBody { popouts: pages.host; active: timePage.here; cockpit: pages.host.cockpit } }
     Component { id: volumeComp; VolumeBody { popouts: pages.host; active: volumePage.here; cockpit: pages.host.cockpit } }
     Component { id: netComp; NetBody { popouts: pages.host; active: netPage.here; cockpit: pages.host.cockpit } }
     Component {
         id: playerComp
-        PlayerBody { popouts: pages.host; active: playerPage.here; cockpit: pages.host.cockpit; moduleKey: pages.host.currentItem ? pages.host.currentItem.moduleKey : "" }
+        PlayerBody { popouts: pages.host; active: playerPage.here; cockpit: pages.host.cockpit; moduleKey: pages.host.currentItem ? pages.host.currentItem.moduleKey : ""; inkCover: playerPage.inkW > 0 }
     }
     Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
     Component { id: batteryComp; BatteryBody { popouts: pages.host; active: batteryPage.here; cockpit: pages.host.cockpit } }

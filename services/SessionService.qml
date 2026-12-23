@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 // SessionService — snapshots and restores Hyprland workspace sessions via tools/session-manager.py.
 // Demand-driven only: runs only when invoked from SetupsPanel, CommandPalette, or IPC.
@@ -12,6 +13,15 @@ Singleton {
     property bool busy: listProc.running || actProc.running
     property string status: ""
     property bool statusFault: false
+
+    // the power menu and the bar's power page: "lock" | "suspend" | "logout" | "reboot" | "shutdown"
+    function leave(id) {
+        if (id === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"])
+        else if (id === "suspend") Quickshell.execDetached(["systemctl", "suspend"])
+        else if (id === "logout") Hyprland.dispatch(Hypr.lua ? "hl.dsp.exit()" : "exit")
+        else if (id === "reboot") Quickshell.execDetached(["systemctl", "reboot"])
+        else if (id === "shutdown") Quickshell.execDetached(["systemctl", "poweroff"])
+    }
 
     function refresh() {
         if (!listProc.running) listProc.running = true

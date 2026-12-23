@@ -57,6 +57,9 @@ var inkwell = {
     size: [90, 260], openSize: [360, 520], trigger: ["click", "hover+click"], cover: ["sharp", "ink", "theme"]
 }
 
+// layout.inkline, the ink line along the bar
+var inkline = { enabled: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }
+
 function checkPath(file, path) {
     if (files.indexOf(file) < 0) return "ERR: unknown state file '" + file + "' (expected " + files.join("|") + ")"
     if (typeof path !== "string" || path.length === 0) return "ERR: empty path"
@@ -100,8 +103,9 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
-    if (file === "layout" && String(where).indexOf("inkwell.") === 0) {
-        var iw = Object.prototype.hasOwnProperty.call(inkwell, where.slice(8)) ? inkwell[where.slice(8)] : null
+    if (file === "layout" && /^ink(well|line)\./.test(String(where))) {
+        var own2 = where.charAt(3) === "w" ? inkwell : inkline
+        var iw = Object.prototype.hasOwnProperty.call(own2, where.slice(8)) ? own2[where.slice(8)] : null
         if (iw === "boolean" ? typeof value !== "boolean" : iw && typeof iw[0] === "number" ? !(typeof value === "number" && value >= iw[0] && value <= iw[1]) : iw && iw.indexOf(value) < 0)
             return "ERR: " + where + " must be " + (iw === "boolean" ? "a boolean" : typeof iw[0] === "number" ? "a number, " + iw.join(" to ") : "one of " + iw.join("|")) + ", got " + JSON.stringify(value)
     }
@@ -155,7 +159,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "inkwell" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
+            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

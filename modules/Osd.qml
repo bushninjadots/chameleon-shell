@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.inkwell
+import qs.modules.inkline
 
 // Osd — volume / brightness / FOCUS Inkform floating pill (VOL/LUM segmented meter + LineIcon + smooth slide/fade).
 PanelWindow {
@@ -37,7 +38,7 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-osd"
     WlrLayershell.layer: WlrLayer.Overlay
 
-    function show(kind, value, muted) { win.message = ""; win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.interval = 1300; hideTimer.restart() }
+    function show(kind, value, muted) { if (InklineState.takeLevel(kind, value, muted)) return; win.message = ""; win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.interval = 1300; hideTimer.restart() }
     function say(kind, on, text) { win.kind = kind; win.messageOn = on; win.message = text; win.muted = false; hideTimer.interval = 2200; hideTimer.restart() }
     function iconName() {
         if (win.kind === "LUM") return "sun"

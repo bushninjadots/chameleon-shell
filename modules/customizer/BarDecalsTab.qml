@@ -162,6 +162,11 @@ ColumnLayout {
     }
 
     SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "ink"; chips: chips
+        InklineCard { visible: barTab.classicBar; ctx: barTab.ctx }
+    }
+
+    SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
     }

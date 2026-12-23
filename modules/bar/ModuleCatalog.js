@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -64,7 +64,8 @@ var registry = {
     overview: "bar/OverviewModule.qml", privacy: "bar/PrivacyModule.qml",
     notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml", context: "bar/ContextModule.qml",
     weather: "bar/WeatherModule.qml", kblayout: "bar/KbLayoutModule.qml", drives: "bar/DrivesModule.qml",
-    tasks: "bar/TasksModule.qml", displays: "bar/DisplayModule.qml", colorpick: "bar/ColorPickModule.qml"
+    tasks: "bar/TasksModule.qml", displays: "bar/DisplayModule.qml", colorpick: "bar/ColorPickModule.qml",
+    power: "bar/PowerModule.qml"
 }
 
 // Default launchers shown by the pinned module until the person edits the list in the customizer.

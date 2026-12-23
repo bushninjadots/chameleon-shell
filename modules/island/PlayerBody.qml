@@ -13,6 +13,7 @@ ColumnLayout {
     property bool cockpit: false
     property string moduleKey: ""
     property real panelW: 400
+    property bool inkCover: false           // Inkline draws the cover beside the body
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}
     readonly property bool showVis: root.ov.vis === true
     // module override playerStyle: "classic" (MediaCard) | "shard" (pen.dev sandbox island card, ShardPlayerCard)
