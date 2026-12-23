@@ -42,6 +42,7 @@ ColumnLayout {
     SettingsSection {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "backdrops"; chips: chips
         InkBackdropCard {}
+        SleeperCard {}
         ArrivalCard {}
         OverviewInkCard {}
     }

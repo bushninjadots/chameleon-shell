@@ -26,6 +26,7 @@ ShellRoot {
     // state lives next to lock/ (shell root/state), wherever the shell is installed
     property string matugenPath: ""
     FileView {
+        id: themeIn
         path: Quickshell.shellDir + "/../state/theme.json"
         blockLoading: true                 // reduced motion has to be known before anything moves
         printErrors: false
@@ -48,6 +49,15 @@ ShellRoot {
         onFileChanged: reload()
         onLoaded: { try { const j = JSON.parse(text()); root.autoLight = j.light === true; root.unread = Math.max(0, Math.floor(Number(j.unread) || 0)) } catch (e) {} }
     }
+    property bool sleeper: true            // hud.sleeper.lock: the figure behind the time (SleeperFigure.qml)
+    FileView {
+        id: hudIn
+        path: Quickshell.shellDir + "/../state/hud.json"
+        blockLoading: true; printErrors: false
+        onLoaded: { try { root.sleeper = (JSON.parse(text()).sleeper || {}).lock !== false } catch (e) {} }
+    }
+    readonly property string sleeperFile: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon/sleeper-figure.png"
+    FileView { id: sleeperIn; path: root.sleeperFile + ".ok"; blockLoading: true; printErrors: false; property bool here: false; onLoaded: here = true }
     property string wallpaper: ""
     FileView {
         path: Quickshell.env("HOME") + "/.local/state/chameleon/wallpaper"
@@ -110,7 +120,9 @@ ShellRoot {
         reducedMotion: root.reducedMotion; phase: root.phase; busy: root.busy; passLen: root.pass.length
         timeText: Qt.formatDateTime(clock.date, pamAuth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
         finger: root.busy && Seal.wantsFinger(root.pamInfo)
+        sleeper: root.sleeper && sleeperIn.here
         onQChanged: if (q >= 1 && root.gone) Qt.quit()
+        onBreathChanged: { if (breath !== "in") root.forget(); if (breath === "" && root.gone) Qt.quit() }
     }
     // coming: only when asked for (tools/lock.sh --pour). Everything else, sleep above all, locks at once
     readonly property bool pourIn: !preview && Quickshell.env("LOCK_POUR") === "1" && !ink.still
@@ -118,7 +130,10 @@ ShellRoot {
     property bool over: pourIn             // the window over the desktop is up
     property bool gone: false              // the lock has let go
     Timer { running: !root.armed; interval: Seal.COVER; onTriggered: root.armed = true }
-    Component.onCompleted: ink.begin(pourIn)
+    // with the Sleeper the lock closes at once, over a picture of the desktop that he then draws in (tools/lock.sh took it)
+    readonly property bool inhale: attemptDir !== "" && Quickshell.env("LOCK_BREATH") === "1"
+    Component.onCompleted: { themeIn.waitForJob(); hudIn.waitForJob(); sleeperIn.waitForJob(); ink.begin(pourIn, inhale); if (ink.breath !== "in") forget() }
+    function forget() { if (inhale) Quickshell.execDetached(["rm", "-f", "--"].concat(Quickshell.screens.map(s => attemptDir + "/breath-" + s.name + ".ppm"))) }
 
     function unlock() {
         if (phase === "ok") return
@@ -144,7 +159,7 @@ ShellRoot {
         if (ink.still || !over) { Qt.quit(); return }
         ink.hold = false; ink.drain(); leave.start()
     }
-    Timer { id: leave; interval: 2000; onTriggered: Qt.quit() }     // the ink stopped moving for some reason: never stay over the desktop
+    Timer { id: leave; interval: ink.sleeper ? 4000 : 2000; onTriggered: Qt.quit() }     // the ink stopped moving for some reason: never stay over the desktop
     Process {
         id: authMarker
         command: ["touch", root.attemptDir + "/authenticated"]

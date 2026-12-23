@@ -1,0 +1,139 @@
+// SleeperFigure — a drift of ash that gathers into a pale horned figure when it is disturbed, comes apart under the pointer
+// and gathers again. Used by the desktop (modules/sleeper/SleeperLayer.qml) and the lock (SealFace.qml); the motion is Sleeper.js.
+// The figure is not in the repo: tools/sleeper-install.sh puts its grains in ~/.local/share/chameleon.
+// No qs.* imports: the lock runs as its own Quickshell config.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "Sleeper.js" as S
+
+Item {
+    id: root
+    property bool still: false           // reduced motion: he is simply there
+    property bool running: true
+    property real size: height * 0.43    // his height
+    property real centreX: width / 2
+    property real centreY: height - size * 0.44
+    property real bed: 46                // how high the ash lies
+    property real goal: 0                // how far he gathers on his own, 0..1
+    property string mode: ""             // "in" | "out": the lock breathes the desktop in, or out again
+    property real q: 0                   // how far that breath is, 0..1
+    property bool locked: false
+    readonly property bool ready: picture.status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
+    readonly property bool moving: _moving && ready
+    readonly property point mouth: { const m = S.mouth(pose); return Qt.point(m.x, m.y) }
+    property var pose: S.hold(_s, size, centreX, centreY, "", 0, locked, still)
+    property var _s: S.make(Math.random() * 20)
+    property bool led: false             // someone else steps `_s` (the lock's InkSeal, for every screen at once) and counts `beat`
+    property int beat: 0
+    signal asked()                       // …and wants to know when he is disturbed
+    property bool _moving: false
+    property var _last: null
+
+    function disturb(secs) { if (!still) { S.disturb(_s, secs); wake() } }
+    function startle() { if (!still) { S.startle(_s); wake() } }
+    // is this point on him, or near enough to notice?
+    function near(x, y) { return _s.form > 0.15 && Math.hypot((x - centreX) / (size * 0.80), (y - centreY) / (size * 0.5)) < 1.25 }
+    function touch(x, y) {
+        const l = _last
+        _last = Qt.point(x, y)
+        if (!l || still || _s.form <= 0.05) return
+        S.touch(_s, l.x, l.y, x, y, size * 0.13)
+        wake()
+    }
+    function away() { _last = null }
+    function wake() { if (led) asked(); else if (still) tick(0); else _moving = true }
+    function tick(dt) {
+        _s.box = { x: centreX - size, y: centreY - size * 0.56, w: size * 2, h: size * 1.12 }
+        if (!led) _moving = S.step(_s, dt, goal, false, still)
+        pose = S.hold(_s, size, centreX, centreY, mode, q, locked, still)
+        if (_s.torn > 0 || _torn) field.requestPaint()
+        _torn = _s.torn > 0
+    }
+    property bool _torn: false
+    onBeatChanged: tick(0)
+    onGoalChanged: wake()
+    onModeChanged: tick(0)
+    onStillChanged: wake()
+    onSizeChanged: tick(0)
+    onCentreXChanged: tick(0)
+    onCentreYChanged: tick(0)
+    Component.onCompleted: wake()
+    FrameAnimation { running: root._moving && root.running && root.ready && root.visible; onTriggered: root.tick(Math.min(0.05, frameTime)) }
+
+    // the installer writes a line beside the picture, so a missing one is no error and a new one shows up at once
+    readonly property string file: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon/sleeper-figure.png"
+    property bool installed: false
+    FileView {
+        path: root.file + ".ok"
+        blockLoading: true; printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.installed = true
+        onLoadFailed: root.installed = false
+    }
+    Image {
+        id: picture
+        visible: false; asynchronous: !root.locked; smooth: false; mipmap: false
+        source: root.installed ? "file://" + root.file : ""
+    }
+    // how far the grains around each spot are loosened, as a small picture: red holds the coarse part, green the fine one
+    Canvas {
+        id: field
+        width: S.COLS; height: S.ROWS
+        renderTarget: Canvas.Image; renderStrategy: Canvas.Immediate
+        onPaint: {                       // cell by cell: putImageData draws nothing here
+            const c = getContext("2d"), f = root._s.field
+            c.fillStyle = "black"; c.fillRect(0, 0, width, height)
+            for (let i = 0; i < S.COLS * S.ROWS; i++) {
+                const v = Math.min(0.9999, f[i * 2 + 1]) * 255, n = Math.floor(v)
+                if (v < 0.5) continue
+                c.fillStyle = Qt.rgba(n / 255, Math.floor((v - n) * 255) / 255, 0, 1)
+                c.fillRect(i % S.COLS, Math.floor(i / S.COLS), 1, 1)
+            }
+        }
+        onAvailableChanged: requestPaint()
+    }
+    ShaderEffectSource { id: fieldTex; width: 1; height: 1; visible: false; sourceItem: field; hideSource: true; smooth: true; textureSize: Qt.size(S.COLS, S.ROWS) }
+
+    Repeater {
+        model: root.ready ? Math.ceil(picture.implicitWidth * picture.implicitHeight / 2 / S.BLOCK) : 0
+        ShaderEffect {
+            required property int index
+            anchors.fill: parent
+            blending: true
+            mesh: GridMesh { resolution: Qt.size(2 * S.BLOCK - 1, 1) }
+            vertexShader: Qt.resolvedUrl("sleeper.vert.qsb")
+            fragmentShader: Qt.resolvedUrl("inkwell-dot.frag.qsb")
+            readonly property var figure: picture
+            readonly property var field: fieldTex
+            readonly property vector4d at: Qt.vector4d(root.pose.x, root.pose.y, root.pose.k * S.ASPECT, root.pose.k)
+            readonly property vector4d grid: Qt.vector4d(root.centreX - root.size, root.centreY - root.size * 0.56, root.size * 2, root.size * 1.12)
+            readonly property vector2d res: Qt.vector2d(width, height)
+            readonly property vector2d texels: Qt.vector2d(picture.implicitWidth, picture.implicitHeight)
+            readonly property real block: index
+            readonly property real bed: root.bed
+            readonly property real time: root._s.time + 0 * root.pose.k      // read again with every new pose
+            readonly property real light: root.pose.light
+            readonly property real form: root.pose.form
+            readonly property real grain: Math.max(1 / Screen.devicePixelRatio, root.pose.k * 0.0018)
+            readonly property real shed: root.pose.shed
+            readonly property real yaw: root.pose.yaw
+            readonly property real pitch: root.pose.pitch
+            readonly property real jaw: root.pose.jaw
+            readonly property real curl: root.pose.curl
+        }
+    }
+    ShaderEffect {
+        id: eyes
+        anchors.fill: parent
+        visible: root.ready && lit > 0.01
+        fragmentShader: Qt.resolvedUrl("sleeper-eyes.frag.qsb")
+        readonly property var a: S.eye(root.pose, false)
+        readonly property var b: S.eye(root.pose, true)
+        readonly property vector2d res: Qt.vector2d(width, height)
+        readonly property vector2d eyeL: Qt.vector2d(a.x, a.y)
+        readonly property vector2d eyeR: Qt.vector2d(b.x, b.y)
+        readonly property real lit: root.pose.lid * (1 - Math.min(1, 1.5 * S.loose(root._s, (a.x + b.x) / 2, (a.y + b.y) / 2)))
+        readonly property real rad: Math.max(1.1, root.pose.k * 0.005)
+    }
+}

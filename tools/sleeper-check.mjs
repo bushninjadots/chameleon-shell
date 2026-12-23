@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// sleeper-check — cases for lock/Sleeper.js (how the figure of ash gathers, comes apart, heals, and falls asleep again).
+// Run: node tools/sleeper-check.mjs   (exit 1 on any failure)
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const read = p => readFileSync(fileURLToPath(new URL("../" + p, import.meta.url)), "utf8")
+const S = {}
+vm.runInNewContext(read("lock/Sleeper.js").replace(/^\.pragma library\s*$/m, "") +
+    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, COLS, ROWS, INHALE, EXHALE })", { S, Math })
+
+let fails = 0
+const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
+const run = (s, ms, goal = 0, still = false) => { let moving = true; for (let t = 0; t < ms; t += 16) moving = S.step(s, 0.016, goal, false, still); return moving }
+const up = () => { const s = S.make(3); s.box = { x: 0, y: 0, w: 960, h: 540 }; S.disturb(s, 60); run(s, 3000); return s }
+const pose = s => S.hold(s, 480, 480, 270, "", 0, false, false)
+
+let s = S.make(1)
+check("undisturbed: nothing moves, nothing is drawn", run(s, 5000) === false && s.form === 0, s.form)
+S.disturb(s); run(s, 1500)
+check("disturbed: he gathers", s.form === 1, s.form)
+check("left alone: he sinks back and drawing stops", run(s, 8000) === false && s.form === 0, s.form)
+
+s = up()
+const at = pose(s)
+for (let x = 100; x < 860; x += 20) { S.touch(s, x, 270, x + 20, 270, 62); S.step(s, 0.016, 0) }
+run(s, 300)
+const path = S.loose(s, 480, 270), aside = S.loose(s, 480, 520)
+check("one pass loosens the grains along the way", path > 0.1, path)
+check("and leaves the rest of him alone", aside < 0.02, aside)
+check("he stays in his spot", Math.abs(pose(s).x - at.x) < 1e-9 && Math.abs(pose(s).y - at.y) < 480 * 0.03, [at.x, pose(s).x])
+for (let i = 0; i < 1400; i++) { const a = i * 0.13, r = 0.05 + 0.9 * ((i * 0.37) % 1); S.touch(s, 480 + Math.cos(a) * 400 * r, 270 + Math.sin(a) * 230 * r, 480 + Math.cos(a + 0.13) * 400 * r, 270 + Math.sin(a + 0.13) * 230 * r, 62); S.step(s, 0.016, 0) }
+const spots = [[480, 270], [300, 200], [660, 200], [480, 400]].map(p => S.loose(s, ...p))
+check("keep moving and all of him comes apart", Math.min(...spots) > 0.6, spots)
+run(s, 14000)
+check("stop and he is whole again", s.torn === 0 && s.field.every(v => v === 0), s.torn)
+S.touch(s, 100, 100, 100.2, 100, 62)
+check("a pointer that rests does nothing", s.torn === 0, s.torn)
+S.touch(s, -9000, 0, 9000, 0, 62)
+check("nor one that jumps in from elsewhere", s.torn === 0, s.torn)
+S.touch(s, -300, -300, 1300, 900, 62)
+check("the field stays inside its grid", s.field.length === S.COLS * S.ROWS * 2 && s.field.every(Number.isFinite) && S.loose(s, -5, 9999) === 0, s.field.length)
+
+s = S.make(2); S.startle(s); run(s, 700)
+check("wrong password: he lunges", s.form === 1 && S.hold(s, 480, 0, 0, "", 0, true, false).k > 520, s.form)
+check("and goes again on his own", run(s, 6000) === false && s.form === 0, s.form)
+check("a breath begins and ends without him", S.breathGoal("in", 0.1) === 1 && S.breathGoal("in", 1) === 0 && S.breathGoal("out", 1) === 0)
+check("reduced motion: he stands there, still", run(S.make(4), 100, 0, true) === false)
+
+// the picture he is made from is not ours to publish
+const ignored = read(".gitignore")
+check("the figure's file is kept out of the repository", /sleeper-figure\.png/.test(ignored), ignored.slice(0, 200))
+
+console.log(fails ? "\n" + fails + " failed" : "\nall passed")
+process.exit(fails ? 1 : 0)

@@ -13,7 +13,7 @@ Item {
     property bool typing: false          // this face takes the keyboard
     property bool pouring: false         // this face is drawn over the desktop
     signal drawn()
-    Connections { target: face.pouring ? face.Window.window : null; function onFrameSwapped() { face.drawn() } }
+    Connections { target: face.pouring ? face.Window.window : null; function onFrameSwapped() { if (!face.seal.sleeper || figure.ready || !face.seal.gpu) face.drawn() } }
     // no graphics card: the plain clock and a ring that fills
     GraphicsInfo.onApiChanged: face.gpuCheck()
     Component.onCompleted: face.gpuCheck()
@@ -21,7 +21,7 @@ Item {
     readonly property var place: S.layout(width, height, seal.shownText)
     readonly property real big: Math.max(1, Math.min(2, height / 760))      // words grow with the screen, like the clock
     readonly property bool bad: look.phase === "bad"
-    readonly property real quiet: (1 - seal.rest) * seal.face
+    readonly property real quiet: (1 - seal.rest) * seal.face * told
     readonly property point drift: Qt.point(seal.shift.x * width * 0.05 * seal.rest, seal.shift.y * height * 0.03 * seal.rest)
     readonly property string snapshot: !look.preview && look.attemptDir && screenRef ? "file://" + look.attemptDir + "/snap-" + screenRef.name + ".jpg" : ""
 
@@ -43,7 +43,7 @@ Item {
         }
         Image { id: snap; anchors.fill: parent; source: face.snapshot; fillMode: Image.PreserveAspectCrop; cache: false; opacity: 0.1 }
     }
-    ShaderEffectSource { id: backTex; width: 1; height: 1; visible: false; sourceItem: cover.visible ? back : null; hideSource: cover.visible }
+    ShaderEffectSource { id: backTex; width: 1; height: 1; visible: false; sourceItem: cover.visible || breath.out ? back : null; hideSource: cover.visible || breath.out }
     ShaderEffect {
         id: cover
         visible: face.pouring && face.seal.gpu && face.seal.kind > 0
@@ -55,6 +55,36 @@ Item {
         readonly property real ph: face.seal.ph
         readonly property real kind: face.seal.kind
     }
+
+    // ── the Sleeper: the frozen desktop goes into him, the background comes out of him again ──
+    Image {
+        id: frozen
+        visible: false; cache: false
+        source: face.seal.breath === "in" && !face.pouring && face.screenRef ? "file://" + face.look.attemptDir + "/breath-" + face.screenRef.name + ".ppm" : ""
+    }
+    SleeperBreath {
+        id: breath
+        anchors.fill: parent
+        readonly property bool out: face.seal.breath === "out" && face.pouring && face.seal.gpu
+        mode: out ? "out" : face.seal.breath === "in" && frozen.status === Image.Ready && face.seal.gpu ? "in" : ""
+        picture: out ? backTex : frozen
+        q: face.seal.bq
+        mouth: figure.mouth
+    }
+    SleeperFigure {
+        id: figure
+        anchors.fill: parent
+        visible: face.seal.sleeper && !face.seal.still
+        locked: true; led: true
+        _s: face.seal.sleep; beat: face.seal.beat
+        onAsked: face.seal.wake()
+        mode: face.seal.breath; q: face.seal.bq
+        size: Math.min(height * 0.58, width * 0.576)
+        centreY: face.place.cy + face.place.r * 0.45 + size * 0.047
+        bed: 16
+    }
+    // the time comes when the desktop is gone, and goes before the desktop comes back
+    readonly property real told: seal.veiled ? 0 : seal.breath === "out" ? Math.max(0, 1 - seal.bq * 8) : 1
 
     // ── the time and the ring ──
     component Digits: Row {              // the hour, and a smaller AM or PM when the format has one
@@ -85,7 +115,7 @@ Item {
     Item {
         id: inks
         x: face.drift.x; y: face.drift.y; width: parent.width; height: parent.height
-        opacity: 1 - 0.52 * face.seal.rest
+        opacity: (1 - 0.52 * face.seal.rest) * face.told
         Digits {
             id: real
             x: face.clockArea.x + (face.clockArea.width - width) / 2; y: face.clockArea.y + (face.clockArea.height - height) / 2
@@ -112,7 +142,7 @@ Item {
                                            sharpness: show < 1 ? 0 : face.seal.sharp }
         }
     }
-    SealRing { anchors.fill: parent; seal: face.seal; look: face.look; place: face.place }
+    SealRing { anchors.fill: parent; opacity: face.told; seal: face.seal; look: face.look; place: face.place }
 
     // ── words ──
     component Words: Text {
@@ -144,6 +174,12 @@ Item {
             Stripes { visible: face.bad }
             Words {
                 id: say
+                z: -1                    // the dark patch stays under the stripes beside it
+                Rectangle {              // he comes close when the password is wrong: the words need something dark behind them
+                    visible: face.bad && figure.visible && figure.ready
+                    z: -1; anchors.centerIn: parent; width: parent.width + 88; height: parent.height + 18; radius: height / 2
+                    color: face.look.cBase; opacity: 0.9
+                }
                 width: Math.min(implicitWidth, 520 * face.big); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: face.sizeBody
                 color: face.bad ? face.look.cWarn : face.look.cText
@@ -184,7 +220,7 @@ Item {
     }
 
     // ── input ──
-    HoverHandler { id: stir; onPointChanged: if (hovered) face.seal.poke() }
+    HoverHandler { id: stir; onPointChanged: if (hovered) { face.seal.poke(); if (figure.visible) figure.touch(point.position.x, point.position.y) } else figure.away() }
     TextInput {
         id: input
         anchors.fill: parent
