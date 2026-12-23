@@ -29,14 +29,14 @@ Singleton {
     property bool lingering: false
     readonly property bool wanted: root.enabled || root.pinned || root.lingering
     onPinnedChanged: if (root.pinned) root.lingering = true; else linger.restart()
-    Timer { id: linger; interval: 1500; onTriggered: root.lingering = root.pinned }
+    Timer { id: linger; interval: 2800; onTriggered: root.lingering = root.pinned }
 
-    // while Inkwell writes a volume in its ink, the volume pop-up stays away (Osd)
+    // while Inkwell shows the volume itself, the volume pop-up stays away (Osd)
     readonly property bool showsVolume: volumeShown.running
     function volumeInInk() { volumeShown.restart() }
     Timer { id: volumeShown; interval: 1200 }
 
-    // ── sleep timer ── minutes, or -1: the end of this song. The last seconds drain the ink (InkwellInk)
+    // ── sleep timer ── minutes, or -1: the end of this song. The last seconds fade the cover (InkwellDial)
     property int sleepMode: 0
     property double sleepAt: 0
     property real sleepLeft: 0                    // seconds; 0 while off

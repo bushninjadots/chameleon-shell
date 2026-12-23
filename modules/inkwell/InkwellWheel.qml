@@ -1,97 +1,105 @@
 import QtQuick
 import qs.services
 import "Inkwell.js" as I
-import "../PenWheel.js" as PenWheel
 
-// InkwellWheel — the songs (or playlists, albums, lines) on a wheel that turns round the well: the middle row large, its
-// neighbours along the circle's curve. Nine rows are reused whatever the list's length. Scroll or drag turns it, a click
-// on a row brings it to the middle, a click on the middle row plays it. Left alone, it goes back to the song that plays.
+// InkwellWheel — the songs (or playlists, albums, lines) beside the large cover, along its curve. It scrolls plainly: it
+// follows the wheel or the finger, and comes to rest on a whole row. A click on a row plays it. Seven rows are reused
+// whatever the list's length. Left alone, it goes back to the song that plays.
 Item {
     id: wheel
     required property var host
     readonly property var list: wheel.host.list
     readonly property bool lines: wheel.list.tab === "lyrics"
     property real pos: 0
-    property real _v: 0
-    property int target: 0
-    property real enter: 1                        // rows come in one after another when a list is new
+    property real target: 0                       // where it is going; between two rows only while it is being turned
     property double touched: 0
     readonly property int count: wheel.list.items.length
-    readonly property bool busy: Math.abs(wheel.pos - wheel.target) > 0.001 || Math.abs(wheel._v) > 0.001 || wheel.enter < 1 || drag.moving
-    readonly property var current: wheel.list.items[Math.max(0, Math.min(wheel.count - 1, wheel.target))] || null
+    readonly property int mid: I.clamp(Math.round(wheel.target), 0, Math.max(0, wheel.count - 1))
+    readonly property bool busy: wheel.pos !== wheel.target
+    readonly property var current: wheel.list.items[wheel.mid] || null
     clip: true
 
-    function turn(n) {
-        if (!wheel.count) return
-        wheel.target = I.clamp(wheel.target + n, 0, wheel.count - 1)
-        wheel.touched = Date.now()
-        if (wheel.target > wheel.count - 12) wheel.list.more(false)
+    function to(v) {
+        wheel.target = I.clamp(v, 0, Math.max(0, wheel.count - 1))
         if (!wheel.host.animate) wheel.pos = wheel.target
     }
-    function jump(i) { wheel.target = I.clamp(i, 0, Math.max(0, wheel.count - 1)); wheel.pos = wheel.target; wheel._v = 0 }
+    function turn(n) {                            // by whole rows
+        if (!wheel.count) return
+        wheel.to(Math.round(wheel.target) + n)
+        wheel.touched = Date.now()
+        if (wheel.target > wheel.count - 12) wheel.list.more(false)
+    }
+    function slide(d) {                           // freely
+        if (!wheel.count) return
+        wheel.to(wheel.target + d)
+        wheel.touched = Date.now()
+        settle.restart()
+        if (wheel.target > wheel.count - 12) wheel.list.more(false)
+    }
+    function scroll(w) { wheel.slide(-(w.angleDelta.y || w.angleDelta.x) / 110) }
+    Timer { id: settle; interval: 140; onTriggered: if (!drag.moving) wheel.turn(0) }
+    function jump(i) { settle.stop(); wheel.target = I.clamp(i, 0, Math.max(0, wheel.count - 1)); wheel.pos = wheel.target }
     // the list changed under the wheel (a song moved, went, or MPD sent another stretch of the queue): the same row stays in the middle
     property var _seen: []
     function keepPlace() {
-        const was = wheel._seen[wheel.target], now = wheel.list.items
+        const was = wheel._seen[wheel.mid], now = wheel.list.items
         const i = was ? now.findIndex(x => x.key === was.key) : -1
-        if (i >= 0) { wheel.pos += i - wheel.target; wheel.target = i }
-        else wheel.pos = I.clamp(wheel.pos, 0, Math.max(0, now.length - 1))
+        if (i >= 0) { const d = i - wheel.mid; wheel.target += d; wheel.pos += d }
+        const end = Math.max(0, now.length - 1)
+        wheel.target = Math.min(wheel.target, end); wheel.pos = I.clamp(wheel.pos, 0, end)
     }
     function follow() {                           // the row that plays, or the line being sung
         if (!wheel.count || drag.moving) return
-        const i = wheel.lines ? (LyricsService.synced.length ? Math.max(0, LyricsService.index) : wheel.target) : wheel.list.home
+        const i = wheel.lines ? (LyricsService.synced.length ? Math.max(0, LyricsService.index) : wheel.mid) : wheel.list.home
         const idle = Date.now() - wheel.touched
-        if (i !== wheel.target && idle > (wheel.lines ? 4000 : 8000) && (wheel.lines || wheel.list.tab === "queue")) { wheel.target = i; if (!wheel.host.animate) wheel.pos = i }
+        if (i !== wheel.target && idle > (wheel.lines ? 4000 : 8000) && (wheel.lines || wheel.list.tab === "queue")) wheel.to(i)
     }
     function step(dt) {
-        if (wheel.enter < 1) wheel.enter = Math.min(1, wheel.enter + dt / 0.42)
-        if (drag.moving) return
-        const w = 14, x = wheel.pos - wheel.target, B = wheel._v + w * x, e = Math.exp(-w * dt)
-        wheel.pos = wheel.target + (x + B * dt) * e
-        wheel._v = (B - w * (x + B * dt)) * e
-        if (Math.abs(wheel.pos - wheel.target) < 0.001 && Math.abs(wheel._v) < 0.01) { wheel.pos = wheel.target; wheel._v = 0 }
+        if (!wheel.busy) return
+        wheel.pos += (wheel.target - wheel.pos) * (1 - Math.exp(-dt * 10))
+        if (Math.abs(wheel.pos - wheel.target) < 0.002) wheel.pos = wheel.target
     }
     Connections {
         target: wheel.list
         function onRebuilt(fresh) {
-            if (fresh) { wheel.touched = 0; wheel.jump(wheel.lines ? Math.max(0, LyricsService.index) : wheel.list.home); wheel.enter = wheel.host.animate ? 0 : 1 }
-            else { wheel.keepPlace(); if (wheel.target > wheel.count - 1) wheel.target = Math.max(0, wheel.count - 1); if (!wheel.host.animate) wheel.pos = wheel.target; wheel.follow() }
+            if (fresh) { wheel.touched = 0; wheel.jump(wheel.lines ? Math.max(0, LyricsService.index) : wheel.list.home) }
+            else { wheel.keepPlace(); if (!wheel.host.animate) wheel.pos = wheel.target; wheel.follow() }
             wheel._seen = wheel.list.items
         }
         function onHomeChanged() { wheel.follow() }
     }
-    Timer { interval: 500; repeat: true; running: wheel.host.open && wheel.count > 1; onTriggered: wheel.follow() }
+    Timer { interval: 500; repeat: true; running: wheel.host.listed && wheel.count > 1; onTriggered: wheel.follow() }
 
     MouseArea {
         id: drag
         anchors.fill: parent
+        hoverEnabled: true
         property real y0: 0
         property real p0: 0
         property bool moving: false
-        property real acc: 0
-        cursorShape: drag.moving ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        function rowAt(y) {                      // which row is under this height
-            const d = y - wheel.height / 2, a = Math.abs(d), s1 = wheel.host.step1, s2 = wheel.host.step2
-            return Math.round(wheel.pos) + (a < s1 * 0.55 ? 0 : (d < 0 ? -1 : 1) * (1 + Math.max(0, Math.round((a - s1) / s2))))
-        }
-        onPressed: mouse => { drag.y0 = mouse.y; drag.p0 = wheel.pos; wheel.host.takeFocus() }
+        readonly property int over: drag.containsMouse && !drag.moving && !wheel.busy ? wheel.mid + I.rowAt(drag.mouseY - wheel.height / 2) : -1
+        cursorShape: drag.moving ? Qt.ClosedHandCursor : drag.over >= 0 && drag.over < wheel.count ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onPressed: mouse => { drag.y0 = mouse.y; drag.p0 = wheel.target; wheel.host.takeFocus() }
         onPositionChanged: mouse => {
+            if (!drag.pressed) return
             const dy = mouse.y - drag.y0
             if (!drag.moving && Math.abs(dy) > 7) drag.moving = true
-            if (drag.moving) { wheel.pos = I.clamp(drag.p0 - dy / wheel.host.step2, -0.3, wheel.count - 0.7); wheel.target = I.clamp(Math.round(wheel.pos), 0, Math.max(0, wheel.count - 1)); wheel.touched = Date.now() }
+            if (drag.moving) { wheel.to(drag.p0 - dy / I.STEP2); wheel.touched = Date.now() }
         }
         onReleased: mouse => {
             if (drag.moving) { drag.moving = false; wheel.turn(0); return }
-            const i = drag.rowAt(mouse.y)
+            const i = wheel.mid + I.rowAt(mouse.y - wheel.height / 2)
             if (i < 0 || i >= wheel.count) return
-            if (i === wheel.target || wheel.lines) { wheel.turn(i - wheel.target); wheel.list.act(wheel.list.items[i]); if (wheel.lines) wheel.touched = 0 }
-            else wheel.turn(i - wheel.target)
+            wheel.turn(i - wheel.mid)
+            wheel.list.act(wheel.list.items[i])
+            if (wheel.lines) wheel.touched = 0
         }
         onCanceled: { drag.moving = false; wheel.turn(0) }
-        onWheel: w => { const r = PenWheel.take(drag.acc, w); drag.acc = r.acc; if (r.steps) wheel.turn(-r.steps) }
+        onWheel: w => wheel.scroll(w)
     }
+    readonly property int hovered: drag.over
     Repeater {
-        model: 9
+        model: 7
         InkwellRow {
             required property int index
             host: wheel.host
@@ -101,12 +109,14 @@ Item {
     }
     Column {
         anchors.verticalCenter: parent.verticalCenter
-        x: wheel.host.flip ? 24 : 66
-        width: parent.width - 90
+        readonly property real room: wheel.host.lay.rw + 14 + wheel.host.lay.R + 30
+        x: wheel.host.flip ? 24 : room
+        width: parent.width - room - 24
         spacing: 12
         visible: wheel.count === 0
+        readonly property bool lost: InkwellState.lostName !== "" && !MprisService.hasPlayer && wheel.list.tab === "queue"
         Text {
-            visible: InkwellState.lostName !== "" && !MprisService.hasPlayer && wheel.list.tab === "queue"
+            visible: parent.lost
             width: parent.width
             wrapMode: Text.WordWrap
             text: qsTr("[!] %1 closed while it was playing.").arg(InkwellState.lostName)
@@ -125,6 +135,6 @@ Item {
             font.pixelSize: InkwellState.textMain
             lineHeight: 1.3
         }
-        InkwellChip { visible: InkwellState.lostName !== "" && InkwellState.canReopen && !MprisService.hasPlayer && wheel.list.tab === "queue"; text: qsTr("Open it again"); onPicked: InkwellState.reopen() }
+        InkwellChip { visible: parent.lost && InkwellState.canReopen; text: qsTr("Open it again"); onPicked: InkwellState.reopen() }
     }
 }

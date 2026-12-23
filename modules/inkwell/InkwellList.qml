@@ -2,9 +2,9 @@ import QtQuick
 import qs.services
 import "Inkwell.js" as I
 
-// InkwellList — what is on the wheel: up next, playlists, every song (paged as you turn), favourites, the artist and the
+// InkwellList — what is in the list: up next, playlists, every song (paged as you turn), favourites, the artist and the
 // albums, the lyrics, or what a search finds. Each item is { key, kind, title, sub, art, long, … }; act() does what its row asks.
-// Without MPD only the song that plays (and its artist and lyrics) can be listed, and the wheel says so.
+// Without MPD only the song that plays (and its artist and lyrics) can be listed, and the list says so.
 QtObject {
     id: list
     required property var host
