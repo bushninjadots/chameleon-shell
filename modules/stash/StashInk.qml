@@ -44,14 +44,15 @@ Scope {
         })
         if (origin.left) origin.left(flew)
     }
-    function pour(out) {
+    function top() { return StashService.items.slice(0, root.most).map(v => v.id) }
+    // `ids` as they were when they were held: the list may have changed since
+    function pour(ids, out) {
         const drawer = StashService.drawer, from = drawer ? root.button(drawer.screenName) : null
-        const items = StashService.items.slice(0, root.most)
-        items.forEach((item, i) => {
-            const at = drawer ? drawer.rectFor(item.id) : null
-            if (!from || !at) { StashService.landed(item.id); return }
+        ids.forEach((id, i) => {
+            const item = StashService.items.find(v => v.id === id), at = drawer ? drawer.rectFor(id) : null
+            if (!from || !item || !at) { StashService.landed(id); return }
             InkFlight.fly({ screen: drawer.screenName, from: out ? from : at, to: out ? at : from, face: item, ms: 430, wait: i * (out ? 35 : 20),
-                            startA: out ? 0 : 1, endA: out ? 1 : 0, radFrom: Theme.corner(6), radTo: Theme.corner(6), done: () => StashService.landed(item.id) })
+                            startA: out ? 0 : 1, endA: out ? 1 : 0, radFrom: Theme.corner(6), radTo: Theme.corner(6), done: () => StashService.landed(id) })
         })
     }
 
@@ -63,10 +64,11 @@ Scope {
         }
         function onOpenedChanged() {
             if (!StashService.opened || !InkFlight.able) return
-            StashService.hold(StashService.items.slice(0, root.most).map(v => v.id))
-            root.later(() => root.pour(true))
+            const ids = root.top()
+            StashService.hold(ids)
+            root.later(() => root.pour(ids, true))
         }
-        function onClosing() { InkFlight.clear(); if (InkFlight.able) root.pour(false) }
+        function onClosing() { InkFlight.clear(); if (InkFlight.able) root.pour(root.top(), false) }
         function onRemoving(item) {
             const at = root.tile(item.id)
             if (at) InkFlight.fly({ screen: StashService.drawer.screenName, from: at, face: item, fall: true, ms: 620, radFrom: Theme.corner(6) })
