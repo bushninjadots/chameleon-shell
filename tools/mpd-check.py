@@ -159,10 +159,11 @@ check("idle disables the normal request timeout and subscribes to database chang
 
 class FixtureQueue:
     sent = []
+    song = "2"
 
     def cmd(self, verb, *args):
         if verb == "status":
-            return [("state", "play"), ("song", "2"), ("songid", "7")]
+            return [("state", "play"), ("song", FixtureQueue.song), ("songid", "7")] if FixtureQueue.song else [("state", "stop")]
         if verb == "currentsong":
             return []
         FixtureQueue.sent.append((verb,) + args)
@@ -171,8 +172,10 @@ class FixtureQueue:
 
 mpd.Mpd = FixtureQueue
 mpd.run(["movenext", "9"]); mpd.run(["movenext", "7"]); mpd.run(["remove", "9"])
-check("movenext puts a queued song after the current one, never the current one itself; remove takes one song off",
-      FixtureQueue.sent == [("moveid", 9, "+0"), ("deleteid", 9)], FixtureQueue.sent)
+FixtureQueue.song = ""
+mpd.run(["movenext", "9"])
+check("movenext puts a queued song after the current one (first when there is none), never the current one itself; remove takes one song off",
+      FixtureQueue.sent == [("moveid", 9, "+0"), ("deleteid", 9), ("moveid", 9, 0)], FixtureQueue.sent)
 
 print("%d failed" % failed if failed else "all cases pass")
 sys.exit(1 if failed else 0)

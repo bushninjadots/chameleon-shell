@@ -10,6 +10,7 @@ QtObject {
     required property var host
     readonly property string tab: list.host.finding ? "find" : list.host.tab
     readonly property bool on: list.host.opening
+    readonly property bool hasMpd: MpdService.isMpd
     property var items: []
     property int total: 0
     property bool loading: false
@@ -138,7 +139,7 @@ QtObject {
         const t = list.tab
         if (t === "lyrics") return !MprisService.hasPlayer ? qsTr("Nothing is playing.") : MprisService.live ? qsTr("Live radio has no lyrics.") : LyricsService.loading ? qsTr("Looking for the lyrics…") : !MprisService.online ? qsTr("Online lyrics are turned off in Privacy.") : LyricsService.none ? qsTr("No lyrics for this song.") : qsTr("Looking for the lyrics…")
         if (t === "artist") return MprisService.hasPlayer ? qsTr("This song doesn’t say who made it.") : qsTr("Nothing is playing.")
-        if (!list.mpd) return t === "queue" ? qsTr("Nothing is playing. Start something in any music app.") : qsTr("Your own music shows here while MPD plays it.")
+        if (!list.hasMpd) return t === "queue" ? qsTr("Nothing is playing. Start something in any music app.") : qsTr("Your own music shows here while MPD plays it.")
         if (list.loading) return qsTr("Loading…")
         return t === "find" ? (list.host.query.trim() ? qsTr("Nothing called that. Try an artist or an album.") : qsTr("Type a song, an artist or an album."))
             : t === "favs" ? qsTr("No favourites yet. Press the heart while a song plays.") : t === "lists" ? qsTr("No saved playlists yet.") : t === "queue" ? qsTr("The queue is empty. Pick a playlist or a song.") : qsTr("No songs found in your library.")

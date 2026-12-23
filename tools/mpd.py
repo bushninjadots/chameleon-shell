@@ -406,7 +406,9 @@ def run(argv):
     if verb == "movenext":
         # a song already in the queue plays after the current one
         st = status(m)
-        if st["song"] >= 0 and int(a[0]) != st["songid"]:
+        if st["song"] < 0:
+            m.cmd("moveid", int(a[0]), 0)           # nothing is current: first in line
+        elif int(a[0]) != st["songid"]:
             m.cmd("moveid", int(a[0]), "+0")
         return {"ok": True}
     if verb == "remove":

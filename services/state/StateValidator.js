@@ -100,7 +100,7 @@ function checkKey(file, key, value, where) {
         }
     }
     if (file === "layout" && String(where).indexOf("inkwell.") === 0) {
-        var iw = inkwell[where.slice(8)]
+        var iw = Object.prototype.hasOwnProperty.call(inkwell, where.slice(8)) ? inkwell[where.slice(8)] : null
         if (iw === "boolean" ? typeof value !== "boolean" : iw && typeof iw[0] === "number" ? !(typeof value === "number" && value >= iw[0] && value <= iw[1]) : iw && iw.indexOf(value) < 0)
             return "ERR: " + where + " must be " + (iw === "boolean" ? "a boolean" : typeof iw[0] === "number" ? "a number, " + iw.join(" to ") : "one of " + iw.join("|")) + ", got " + JSON.stringify(value)
     }

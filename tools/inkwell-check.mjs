@@ -63,6 +63,7 @@ const load = (p, names) => {
         ok(V.checkKey("layout", k, good[k], "inkwell." + k) === "", "accepts inkwell." + k + " " + good[k])
         ok(V.checkKey("layout", k, bad[k], "inkwell." + k).startsWith("ERR"), "rejects inkwell." + k + " " + bad[k])
     }
+    for (const k of ["toString", "hasOwnProperty"]) ok(V.checkKey("layout", k, 3, "inkwell." + k) === "", "an inherited name is just an unknown key: " + k)
     ok(/inkwell: \{ enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" \}/.test(read("services/state/LayoutState.qml")), "defaults")
     const dflt = { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" }
     const move = r => { const l = { dnd: true, inkwell: { ...dflt }, ...r }; const changed = H.normalizeLayout(l); return { l, changed } }
@@ -164,7 +165,7 @@ ShellRoot {
             } else if (s === 2) {
                 if (!iw.open || iw.rc !== 240 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
                 if (MpdService.users < 1) return root.fail("mpd not held while open")
-                if (iw.list.items.length !== 0 || iw.list.emptyText === "") return root.fail("nothing plays, and the wheel does not say so")
+                if (iw.list.items.length !== 0 || iw.list.emptyText !== "Nothing is playing. Start something in any music app.") return root.fail("nothing plays, and the wheel does not say so")
                 if (!(iw.hit.x >= 0 && iw.hit.y >= 0 && iw.hit.x + iw.hit.width <= iw.width)) return root.fail("the well leaves the window")
                 root.grab("open")
                 iw.setTab("lyrics")
