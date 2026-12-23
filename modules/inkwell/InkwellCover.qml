@@ -34,7 +34,7 @@ Item {
         anchors.fill: parent
         visible: !disc.plain && disc.there
         blending: true
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-cover.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-disc.frag.qsb")
         Accessible.ignored: true
         readonly property var cover: disc.art ? disc.art.texture : img
         readonly property real _w: disc.art ? 1 : Math.max(1, img.implicitWidth)

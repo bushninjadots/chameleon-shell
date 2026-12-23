@@ -6,8 +6,8 @@ import "../PenWheel.js" as PenWheel
 // InkwellHit — the input of a dial, the small one and the large one alike.
 //   click: play or pause (the small one shows its line first). Right click plays or pauses, middle click is favourite,
 //   mouse back and forward skip. Scroll for the volume, Shift and scroll to skip.
-//   drag the ring to move through the song (let go to play from there, right click or Esc puts it back); drag up or down
-//   on the large cover for the volume.
+//   drag the ring, or turn the cover like a record, to move through the song (let go to play from there, right click or
+//   Esc puts it back). The pointer stirs the cover's ink (InkwellStir).
 Item {
     id: hit
     required property var host
@@ -23,6 +23,7 @@ Item {
         const was = area.mode
         area.mode = ""
         hit.host.media.scrubbing = false
+        hit.host.platter.drop(false)
         if (was) hit.host.say("", "", 0, false)
         return was !== ""
     }
@@ -41,10 +42,12 @@ Item {
         anchors.margins: -4
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
-        cursorShape: area.mode === "seek" ? Qt.ClosedHandCursor : area.mode === "volume" ? Qt.SizeVerCursor : hit.ringHot ? Qt.OpenHandCursor : Qt.PointingHandCursor
-        property string mode: ""                 // "" | press | ring | seek | volume
+        cursorShape: area.mode === "seek" || area.mode === "turn" ? Qt.ClosedHandCursor : hit.ringHot ? Qt.OpenHandCursor : Qt.PointingHandCursor
+        property string mode: ""                 // "" | press | ring | seek | turn
         property point down
-        property real downVol: 0
+        property point last                      // where the pointer was, from the middle
+        property bool near: false                // `last` is a moment old
+        onExited: { area.near = false; hit.host.stir.leave() }
         function frac(m) { return I.ringFraction(m.x - 4 - hit.r, m.y - 4 - hit.r) }
         function seek(m, start) {
             const f = area.frac(m)
@@ -64,29 +67,32 @@ Item {
             }
             if (hit.large) hit.host.takeFocus()
             area.down = Qt.point(mouse.x, mouse.y)
-            area.downVol = AudioService.muted ? 0 : AudioService.volume
             if (!hit.onRing(mouse.x - 4, mouse.y - 4)) area.mode = "press"
             else if (!hit.large) area.mode = hit.host.media.seekable ? "ring" : "press"     // small: only a drag seeks, a click still plays
             else if (hit.host.media.seekable) area.seek(mouse, true)
             else hit.host.cantSeek()
         }
         onPositionChanged: mouse => {
-            const dy = area.down.y - mouse.y
-            if (area.mode === "seek") area.seek(mouse, false)
-            else if (area.mode === "ring" && Math.hypot(mouse.x - area.down.x, dy) > 6) area.seek(mouse, true)
-            else if (area.mode === "press" && hit.large && Math.abs(dy) > 9) area.mode = "volume"
-            if (area.mode === "volume") hit.host.setVolume(area.downVol + (dy - (dy < 0 ? -9 : 9)) / (hit.r * 1.7), true)
+            const far = Math.hypot(mouse.x - area.down.x, mouse.y - area.down.y), at = Qt.point(mouse.x - 4 - hit.r, mouse.y - 4 - hit.r)
+            const deg = area.near && Math.hypot(at.x, at.y) > hit.r * 0.12 ? I.swept(area.last.x, area.last.y, at.x, at.y) : 0       // the very middle turns nothing
+            area.last = at; area.near = true
+            const cover = hit.host.coverRadius(hit.large)
+            hit.host.stir.touch(at.x / cover, at.y / cover)
+            if (area.mode === "turn") hit.host.platter.turnBy(deg)
+            else if (area.mode === "seek") area.seek(mouse, false)
+            else if (area.mode === "ring" && far > 6) area.seek(mouse, true)
+            else if (area.mode === "press" && far > 6 && MprisService.hasPlayer) { area.mode = "turn"; hit.host.platter.grab() }
         }
         onReleased: mouse => {
             if (mouse.button !== Qt.LeftButton) return
             const m = area.mode
             area.mode = ""
-            if (m === "seek") {
-                hit.host.media.seekTo(hit.host.media.scrubFrac * hit.host.media.len)
+            if (m === "seek" || m === "turn") {
+                hit.host.platter.drop(true)
+                if (hit.host.media.scrubbing) hit.host.media.seekTo(hit.host.media.scrubFrac * hit.host.media.len)
                 hit.host.media.scrubbing = false
                 hit.host.unsay(260)
-            } else if (m === "volume") hit.host.unsay(600)
-            else if (m !== "") hit.large ? hit.host.togglePlay() : hit.host.tapped()
+            } else if (m !== "") hit.large ? hit.host.togglePlay() : hit.host.tapped()
         }
         onCanceled: hit.cancel()
         property real acc: 0

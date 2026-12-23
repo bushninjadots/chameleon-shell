@@ -1,5 +1,5 @@
 #version 440
-// inkwell-cover.frag — a picture in the music player (modules/inkwell). dots 0: a round cover. dots > 0: that many grains
+// inkwell-disc.frag — a picture in the music player (modules/inkwell). dots 0: a round cover. dots > 0: that many grains
 // across, square (InkwellArt lays them down once, for the "always ink" and "theme ink" covers).
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

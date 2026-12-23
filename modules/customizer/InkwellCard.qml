@@ -15,7 +15,7 @@ CustomizerCard {
 
     title: qsTr("Inkwell music player")
     badge: card.on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("A small round cover of what is playing. Point at it for the song and its buttons; the three dots hold the volume, the lists and the rest. Right-click plays or pauses, scrolling changes the volume, a middle click is for favourites, and dragging its ring moves through the song.")
+    description: qsTr("A small round cover of what is playing. Point at it for the song and its buttons; the three dots hold the volume, the lists and the rest. Right-click plays or pauses, scrolling changes the volume, a middle click is for favourites, and dragging its ring, or turning the cover like a record, moves through the song. The pointer stirs the cover’s ink.")
 
     TacticalToggle {
         settingsRow: true

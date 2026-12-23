@@ -25,7 +25,7 @@ const load = (p, names) => {
 
 // ── pure helpers ──
 {
-    const I = load("modules/inkwell/Inkwell.js", "MARGIN, LINE, place, places, closedKind, restRadius, openScale, layout, rowY, rowX, rowClear, rowBig, rowAt, ringFraction, scrubStep, turns, reach, slice16, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps")
+    const I = load("modules/inkwell/Inkwell.js", "MARGIN, LINE, place, places, closedKind, restRadius, openScale, layout, rowY, rowX, rowClear, rowBig, rowAt, ringFraction, scrubStep, SPIN, TURN, swept, spinNext, turnedTo, upright, noMarks, turnedBack, stirred, turns, reach, slice16, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps")
     for (const n of I.places) ok(I.place(n).name === n, "place " + n)
     ok(I.place("bottom-right").right && !I.place("bottom-right").top && !I.place("bottom-right").middle, "bottom right")
     ok(I.place("top").top && I.place("top").middle && !I.place("top").left && !I.place("top").right, "the middle of the top edge")
@@ -47,6 +47,22 @@ const load = (p, names) => {
     ok(Object.values(I.turns).every(t => t.du > 0 && t.win[0] < t.win[1] && t.win[2] < t.win[3] && t.win[3] === 1), "the turns begin and end")
     ok(I.reach(0, 0, 30, 40) === 50 && I.reach(15, 20, 30, 40) === 25, "reach")
     ok(I.scrubStep(0.4, 0.45) === 0.45 && I.scrubStep(0.95, 0.03) === 1 && I.scrubStep(0.04, 0.97) === 0 && I.scrubStep(NaN, 0.2) === 0.2, "a drag holds at the ends")
+    ok(near(I.swept(0, -1, 1, 0), 90) && near(I.swept(1, 0, 0, -1), -90) && near(I.swept(-1, 0.01, -1, -0.01), 2 * Math.atan(0.01) * 180 / Math.PI), "a hand going clockwise turns the record clockwise, across the left side too")
+    let v = 0, secs = 0
+    while (v !== I.SPIN && secs < 10) { v = I.spinNext(v, I.SPIN, 1 / 30); secs += 1 / 30 }
+    ok(v === I.SPIN && secs < 3, "the record comes up to speed")
+    while (v !== 0 && secs < 20) { v = I.spinNext(v, 0, 1 / 30); secs += 1 / 30 }
+    ok(v === 0 && secs < 6, "and stops, so its frames end")
+    ok(I.turnedTo(60, 360, 200) === 60 + I.TURN && I.turnedTo(60, -180, 200) === 60 - I.TURN / 2 && I.turnedTo(5, -720, 200) === 0 && I.turnedTo(190, 720, 200) === 200, "a turn by hand stays inside the song")
+    ok(I.upright(350) === -10 && I.upright(-350) === 10 && I.upright(180) === 180, "it comes upright the short way")
+    let ms = I.noMarks()
+    for (let i = 0; i <= 30; i++) ms = I.stirred(ms, [-0.9 + i * 0.06, 0], 1 / 60)
+    ok(ms.length === 6 && near(ms[0][0], 0.9) && ms[0][2] > 0.4 && ms.filter(m => m[2] > 0).length >= 4 && ms.every(m => m[2] <= 1) && near(ms[0][3], 0), "a stroke leaves a trail of marks, the newest under the pointer: " + JSON.stringify(ms))
+    secs = 0
+    while (ms.some(m => m[2] > 0) && secs < 10) { ms = I.stirred(ms, null, 1 / 60); secs += 1 / 60 }
+    ok(secs > 0.5 && secs < 2.5, "and the cover heals, so its frames end: " + secs)
+    const back = I.turnedBack(0, 1, 90)
+    ok(near(back[0], 1) && near(back[1], 0), "a place on the turned record")
     ok(I.slice16([1, 2], 0).length === 16 && I.slice16([1, 2], 0)[1] === 1, "spectrum")
     ok(I.fmt(0) === "0:00" && I.fmt(65.9) === "1:05" && I.fmt(3725) === "1:02:05" && I.fmt(NaN) === "0:00", "fmt")
     ok(I.count(1, "song", "songs") === "1 song" && I.count(NaN, "song", "songs") === "0 songs" && I.capital("spotify") === "Spotify", "count and capital")
@@ -100,7 +116,7 @@ let noQmlformat = false
     ok(/function inkwell\(\)/.test(read("shell.qml")) && /function reactor\(\): void \{ pen\.toggleInkwell\(\) \}/.test(read("shell.qml")), "its shortcut, and the dial's old one, open it")
     ok(/running: root\.animate && root\.shown && root\.lively/.test(p), "frames run only while something moves")
     ok(!/spectrum/i.test(p + read("modules/inkwell/InkwellMedia.qml")), "it needs no spectrum")
-    for (const f of ["inkwell-turn.vert", "inkwell-turn.frag", "inkwell-cover.frag", "inkwell-dot.frag"]) ok(existsSync(join(root, "components/shaders", f + ".qsb")), f + ".qsb is missing")
+    for (const f of ["inkwell-turn.vert", "inkwell-turn.frag", "inkwell-disc.frag", "inkwell-dot.frag", "inkwell-stir.vert", "inkwell-stir.frag"]) ok(existsSync(join(root, "components/shaders", f + ".qsb")), f + ".qsb is missing")
     if (!failed) console.log("PASS inkwell wiring")
 }
 
@@ -127,6 +143,7 @@ ShellRoot {
     QtObject {
         id: stage
         property bool listed: false
+        property QtObject platter: QtObject { property real angle: 0 }
         property QtObject spare: QtObject { property bool ready: false; property var texture: null }
         property QtObject art: QtObject { property var texture: null }
         readonly property var lay: iw.lay

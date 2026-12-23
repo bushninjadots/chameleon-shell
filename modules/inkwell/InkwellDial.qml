@@ -23,8 +23,19 @@ Item {
         anchors.centerIn: parent
         width: dial.inner * 2; height: width
         art: dial.host.art
+        rotation: dial.host.platter.angle
         opacity: 1 - 0.85 * InkwellState.drain       // the sleep timer's last seconds
-        visible: !dial.host.turn.song                // the grains show it then
+        visible: !dial.host.turn.song && !stirred.visible                // the grains show it then
+    }
+    InkwellGrains {
+        id: stirred
+        anchors.centerIn: parent
+        width: dial.inner * 2; height: width
+        art: dial.host.art
+        stir: dial.host.stir
+        rotation: dial.host.platter.angle
+        opacity: 1 - 0.85 * InkwellState.drain
+        visible: dial.host.stir.busy && !dial.host.turn.song
     }
     Rectangle {
         anchors.centerIn: parent

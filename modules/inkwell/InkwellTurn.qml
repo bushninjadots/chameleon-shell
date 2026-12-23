@@ -43,6 +43,7 @@ Item {
     width: turn.song ? turn.cr * 2 : turn.host.width
     height: turn.song ? turn.cr * 2 : turn.host.height
     visible: turn.busy
+    rotation: turn.song ? I.upright(turn.host.platter.angle) * (1 - I.smooth(0, 0.24, turn.q)) : 0      // the record comes upright before the eye opens
     readonly property vector2d origin: turn.song ? Qt.vector2d(turn.cr, turn.cr)
         : turn.kind === "open" ? Qt.vector2d(turn.lay.x, turn.lay.y) : Qt.vector2d(turn.lay.ox, turn.lay.oy)
     readonly property real far: Math.max(1, turn.song ? turn.cr * 1.05 : I.reach(turn.origin.x, turn.origin.y, turn.width, turn.height))

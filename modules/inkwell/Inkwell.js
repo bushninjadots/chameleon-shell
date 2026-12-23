@@ -66,6 +66,30 @@ function scrubStep(prev, next) {
     return n - p > 0.5 ? 0 : p - n > 0.5 ? 1 : n
 }
 
+// ── the record ── (InkwellPlatter) the cover turns while a song plays, and by hand
+var SPIN = 60                                     // degrees a second: a turn in six seconds
+var TURN = 30                                     // seconds of the song in one turn by hand
+var FLING = 900                                   // as fast as a push makes it, degrees a second
+// how far the hand went round the middle, from one point to the next, in degrees (clockwise: more than 0)
+function swept(ax, ay, bx, by) { return Math.atan2(ax * by - ay * bx, ax * bx + ay * by) * 180 / Math.PI }
+// its speed a moment later: it takes up speed, runs out and settles after a push alike
+function spinNext(speed, goal, dt) { var n = goal + (speed - goal) * Math.exp(-2.2 * dt); return Math.abs(n - goal) < 0.6 ? goal : n }
+// where a turn by hand leads: seconds into the song, never past its ends
+function turnedTo(from, deg, len) { return clamp(from + deg / 360 * TURN, 0, Math.max(0, len)) }
+// ── the pointer in the ink ── (InkwellStir) six marks [x, y, strength, direction] on the record, in radii from its middle
+function noMarks() { var o = []; for (var i = 0; i < 6; i++) o.push([0, 0, 0, 0]); return o }
+function turnedBack(x, y, deg) { var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c + y * s, y * c - x * s] }
+// a moment later: they all fade. The first goes along with a pointer at `to`, and leaves a mark behind it every so often.
+function stirred(marks, to, dt) {
+    var fade = Math.exp(-1.9 * dt), o = marks.map(function (m) { var k = m[2] * fade; return [m[0], m[1], k < 0.03 ? 0 : k, m[3]] })
+    if (!to) return o
+    var n = o[0], here = n[2] > 0, d = here ? Math.hypot(to[0] - n[0], to[1] - n[1]) : 0
+    if (d > 0.004 && (o[1][2] <= 0 || Math.hypot(n[0] - o[1][0], n[1] - o[1][1]) > 0.26)) { o.pop(); o.splice(1, 0, n) }
+    o[0] = [to[0], to[1], n[2] + (1 - n[2]) * (1 - Math.exp(-12 * dt)), d > 0.004 ? Math.atan2(to[1] - n[1], to[0] - n[0]) : n[3]]
+    return o
+}
+function upright(deg) { var d = ((deg % 360) + 360) % 360; return d > 180 ? d - 360 : d }
+
 // ── the turn ── (InkwellTurn) one picture goes grain by grain into a point, and the next one comes out of it.
 // du: seconds; win: when the first begins and has gone, when the second begins and has come; amp, spin: how far the grains stray
 var turns = {

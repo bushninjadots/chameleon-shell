@@ -25,6 +25,10 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     check("lively means something is on its way, never that a song plays", /readonly property bool lively: root\.hov !== root\.hovTo \|\| root\.fade < 1 \|\| turn\.busy \|\| lists\.wheel\.busy \|\| root\.late\n/.test(s))
     check("the ink exists only during a turn", /visible: turn\.busy/.test(t) && /model: turn\.busy \? turn\.blocks : 0/.test(t) && /if \(to >= 1\) turn\.finish\(\)/.test(t))
     check("a song that plays moves the ring once a second", /id: second\n\s*interval: 1000; repeat: true\n\s*running: root\.active && root\.shown && MprisService\.playing\n/.test(s))
+    const d = read("modules/inkwell/InkwellPlatter.qml")
+    check("the cover turns only while it plays, or a push runs out, and no window hides it", /goal: MprisService\.playing && !platter\.host\.buried \? I\.SPIN : 0\n/.test(d) && /moving: !platter\.held && !platter\.host\.turn\.song && \(platter\.goal > 0 \|\| platter\.speed !== 0\)\n/.test(d) && /running: platter\.host\.animate && platter\.host\.shown && platter\.moving\n/.test(d))
+    const g = read("modules/inkwell/InkwellStir.qml")
+    check("the cover's ink moves only until it has healed, never for a pointer that rests on a still cover", /running: stir\.host\.animate && stir\.host\.shown && stir\.busy\n/.test(g) && /feed = stir\.over && \(stir\._moved \|\| stir\.host\.platter\.moving\)\n/.test(g) && /stir\.busy = feed \|\| stir\.marks\.some\(m => m\[2\] > 0\)\n/.test(g))
     check("InkwellPlayer stays within 350 lines", s.split("\n").length - (s.endsWith("\n") ? 1 : 0) <= 350)
 }
 

@@ -40,7 +40,7 @@ Item {
         id: inked
         anchors.fill: parent
         visible: art.grains
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-cover.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-disc.frag.qsb")
         readonly property var cover: raw
         readonly property color inkA: Theme.prismPrimary
         readonly property color floorCol: Theme.base

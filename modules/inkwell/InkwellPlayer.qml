@@ -6,10 +6,11 @@ import "Inkwell.js" as I
 // offscreen. At rest a small round cover with a thin ring; pointed at, one slim line slides out of it (InkwellLine); its
 // lists open into a large cover beside the songs (InkwellLists). Ink moves only when the lists open or close and between
 // two songs (InkwellTurn). This file holds the state, the frame loop and what the controls do. Frames run only while
-// something moves; a song that plays moves the ring once a second.
+// something moves; a song that plays moves the ring once a second, and turns the cover (InkwellPlatter).
 FocusScope {
     id: root
     property bool active: true
+    property bool buried: false                 // a window lies over the closed player
     property string screenName: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
@@ -188,6 +189,10 @@ FocusScope {
     // ── parts ──
     InkwellMedia { id: media; host: root }
     InkwellList { id: list; host: root }
+    InkwellPlatter { id: platter; host: root }
+    InkwellStir { id: stir; host: root }
+    readonly property alias platter: platter
+    readonly property alias stir: stir
     readonly property alias media: media
     readonly property alias list: list
     readonly property alias turn: turn

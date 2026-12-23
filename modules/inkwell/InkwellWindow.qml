@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.services
 
 // InkwellWindow — Inkwell, the music player, on one screen. The window always has room for the open player (resizing a layer
@@ -35,6 +36,7 @@ PanelWindow {
         id: player
         anchors.fill: parent
         active: win.visible
+        buried: !player.raised && (Hyprland.monitorFor(win.screen)?.activeWorkspace?.toplevels?.values ?? []).some(t => t.lastIpcObject?.floating !== true)      // tiled windows fill the screen
         screenName: win.screen ? win.screen.name : ""
         screenWidth: win.screen ? win.screen.width : 1920
         screenHeight: win.screen ? win.screen.height : 1080
