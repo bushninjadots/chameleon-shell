@@ -124,5 +124,9 @@ Item {
             seal._s.resting = true; seal._rev++; seal.wake()
         }
     }
-    FrameAnimation { running: seal._moving && !seal.hold; onTriggered: seal.tick(Math.min(0.05, frameTime)) }
+    property real _due: 0                // with the Sleeper: 60 pictures a second at most (Sleeper.js FRAME)
+    FrameAnimation {
+        running: seal._moving && !seal.hold
+        onTriggered: { seal._due += Math.min(0.05, frameTime); if (!seal.sleeper || seal._due >= Z.FRAME * 0.6) { const dt = seal._due; seal._due = 0; seal.tick(dt) } }
+    }
 }

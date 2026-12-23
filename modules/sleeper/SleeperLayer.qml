@@ -7,13 +7,13 @@ import "../inkwell"
 import "../notes"
 import "../inkwell/Inkwell.js" as I
 
-// SleeperLayer — the Sleeper on the desktop, behind every window: ash along the bottom edge that gathers into a pale horned figure
-// when the pointer stirs it. Where the pointer passes through him his grains drift off; left alone he sinks back to ash and
+// SleeperLayer — the Sleeper on the desktop, behind every window: ash that rises from the bottom edge and gathers into a pale horned figure
+// when the pointer comes there. Where the pointer passes through him his grains drift off; left alone he sinks back and
 // nothing is drawn. The figure is lock/SleeperFigure.qml, shared with the lock screen.
 PanelWindow {
     id: win
     readonly property real floor: ShellState.bottomBarReservedHeight
-    readonly property real strip: 64                       // the ash that notices the pointer
+    readonly property real strip: 64                       // the bottom edge that notices the pointer (nothing is drawn there)
     readonly property var widgets: WidgetLayoutService.widgetsFor(screen ? screen.name : "")
     NotesInsets { id: ins; screen: win.screen }   // the free area between bars and bezel, plus 8 px
     // the music player's small cover lies in front of him, and keeps its pointer: x, y, r
@@ -62,7 +62,7 @@ PanelWindow {
         still: Theme.reducedMotion
         hole: win.cover
         layer.enabled: !moving            // lying still he is one picture: whatever else makes this window draw doesn't draw every grain
-        size: Math.min((win.screen ? win.screen.height : 1080) * 0.43, width * 0.53)
+        size: Math.min((win.screen ? win.screen.height : 1080) * 0.22, width * 0.27)
         centreX: width > height * 1.2 ? width * 0.68 : width / 2
     }
     HoverHandler {

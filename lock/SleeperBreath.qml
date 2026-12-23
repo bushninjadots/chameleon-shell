@@ -10,7 +10,7 @@ Item {
     property real q: 0
     property point mouth: Qt.point(width / 2, height / 2)
     readonly property real dir: mode === "out" ? 2 : 1
-    readonly property int blocks: Math.max(1, Math.min(17, Math.ceil(width * height * 1.6 / S.BLOCK)))
+    readonly property int blocks: Math.max(1, Math.min(6, Math.ceil(width * height * 1.6 / S.BLOCK)))
     visible: mode !== "" && picture !== null
 
     ShaderEffect {
@@ -38,7 +38,7 @@ Item {
             readonly property real block: index
             readonly property real q: root.q
             readonly property real dir: root.dir
-            readonly property real grain: Math.max(1.1, Math.min(4, Math.sqrt(width * height / (root.blocks * S.BLOCK)) * 1.15))
+            readonly property real grain: Math.max(1.1, Math.min(6, Math.sqrt(width * height / (root.blocks * S.BLOCK)) * 1.15))
             readonly property real time: root.q * 4
         }
     }

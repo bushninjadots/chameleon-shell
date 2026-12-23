@@ -89,9 +89,9 @@ FocusScope {
     }
     onWantArtChanged: root.syncArt()
     Connections { target: root.spare; function onReadyChanged() { if (root.spare.ready) root.syncArt() } }
-    component Art: InkwellArt { note: MprisService.hasPlayer; mode: root.cfg.cover === "ink" || root.cfg.cover === "theme" ? root.cfg.cover : "sharp" }
-    Art { id: artA }
-    Art { id: artB }
+    readonly property string artMode: root.cfg.cover === "ink" || root.cfg.cover === "theme" ? root.cfg.cover : "sharp"
+    InkwellArt { id: artA; note: MprisService.hasPlayer; mode: root.artMode }
+    InkwellArt { id: artB; note: MprisService.hasPlayer; mode: root.artMode }
     readonly property string songKey: MprisService.title + "\n" + MprisService.artist + "\n" + MprisService.album
     property bool _had: false                   // a song was there before: only then one gives way to the next
     function named() { return (MprisService.activePlayer?.trackTitle || "") !== "" }

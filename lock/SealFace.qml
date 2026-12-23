@@ -79,7 +79,7 @@ Item {
         _s: face.seal.sleep; beat: face.seal.beat
         onAsked: face.seal.wake()
         mode: face.seal.breath; q: face.seal.bq
-        size: Math.min(height * 0.58, width * 0.576)
+        size: Math.min(height * 0.32, width * 0.32)
         centreY: face.place.cy + face.place.r * 0.45 + size * 0.047
         bed: 16
     }

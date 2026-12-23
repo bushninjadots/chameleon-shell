@@ -49,34 +49,16 @@ Item {
     readonly property int grains: 16000                      // in one draw (a mesh has at most 65535 corners)
     readonly property int blocks: Math.max(1, Math.min(12, Math.ceil(turn.width * turn.height * 1.6 / turn.grains)))
 
+    readonly property alias restTexture: restTex
+    readonly property alias openTexture: openTex
     ShaderEffectSource { id: restTex; width: 1; height: 1; visible: false; sourceItem: turn.view ? turn.restView : null; hideSource: turn.view }
     ShaderEffectSource { id: openTex; width: 1; height: 1; visible: false; sourceItem: turn.view ? turn.openView : null; hideSource: turn.view }
 
-    component Ink: ShaderEffect {
-        anchors.fill: parent
-        blending: true
-        Accessible.ignored: true
-        property vector2d offset
-        property real block: 0
-        property real grain: 1
-        readonly property var was: turn.song ? turn.host.art.texture : turn.kind === "open" ? restTex : openTex
-        readonly property var next: turn.song ? turn.host.spare.texture : turn.kind === "open" ? openTex : restTex
-        readonly property vector4d win: Qt.vector4d(turn.t.win[0], turn.t.win[1], turn.t.win[2], turn.t.win[3])
-        readonly property vector2d res: Qt.vector2d(turn.width, turn.height)
-        readonly property vector2d origin: turn.origin
-        readonly property real far: turn.far
-        readonly property real q: turn.q
-        readonly property real amp: turn.song ? turn.cr * 0.2 : turn.t.amp
-        readonly property real spin: turn.t.spin
-        readonly property real time: turn.time
-        readonly property real disc: turn.song ? 1 : 0
-        readonly property real eye: I.smooth(0.24, 0.40, turn.q) * (1 - I.smooth(0.58, 0.70, turn.q))
-        readonly property real lit: Theme.base.hslLightness > 0.5 ? 0 : 1
-    }
-    Ink { fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-turn.frag.qsb") }
+    InkwellTurnInk { host: turn; fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-turn.frag.qsb") }
     Repeater {
         model: turn.busy ? turn.blocks : 0
-        Ink {
+        InkwellTurnInk {
+            host: turn
             required property int index
             mesh: GridMesh { resolution: Qt.size(2 * turn.grains - 1, 1) }
             vertexShader: Qt.resolvedUrl("../../components/shaders/inkwell-turn.vert.qsb")

@@ -8,7 +8,7 @@ import vm from "node:vm"
 const read = p => readFileSync(fileURLToPath(new URL("../" + p, import.meta.url)), "utf8")
 const S = {}
 vm.runInNewContext(read("lock/Sleeper.js").replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, COLS, ROWS, INHALE, EXHALE })", { S, Math })
+    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, draws, shown, DARK, COLS, ROWS, INHALE, EXHALE })", { S, Math })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
@@ -47,6 +47,15 @@ check("wrong password: he lunges", s.form === 1 && S.hold(s, 480, 0, 0, "", 0, t
 check("and goes again on his own", run(s, 6000) === false && s.form === 0, s.form)
 check("a breath begins and ends without him", S.breathGoal("in", 0.1) === 1 && S.breathGoal("in", 1) === 0 && S.breathGoal("out", 1) === 0)
 check("reduced motion: he stands there, still", run(S.make(4), 100, 0, true) === false)
+
+check("at rest there is no ash on the screen", S.shown({ form: 0 }) === 0 && S.shown({ form: 1 }) === 1, S.shown({ form: 0 }))
+s = S.make(5); S.disturb(s); run(s, 600)
+check("he is there within 0.6 s", s.form === 1, s.form)
+const small = S.draws(238, 29), whole = S.draws(2000, 29)
+check("a small figure is drawn with few grains, dark and light", small.length <= 6 && small.some(i => i < S.DARK) && small.some(i => i >= S.DARK), small)
+check("the lock's too", S.draws(346, 29).length <= 8, S.draws(346, 29))
+check("a huge one uses the whole file, each part once", whole.length === 29 && new Set(whole).size === 29 && Math.max(...whole) === 28, whole)
+check("a short file is not read past its end", S.draws(238, 3).every(i => i < 3) && S.draws(2000, 3).length === 3, S.draws(2000, 3))
 
 // the picture he is made from is not ours to publish
 const ignored = read(".gitignore")

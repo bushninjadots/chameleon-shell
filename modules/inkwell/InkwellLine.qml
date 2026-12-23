@@ -33,15 +33,6 @@ Item {
         border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }      // nothing behind it takes a click
-    component Words: Text {
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        width: parent.width
-        color: Theme.text
-        font.family: Theme.font
-        font.pixelSize: InkwellState.textMain
-    }
-
     Item {
         id: inside
         width: line.host.lay.lw - (line.mirrored ? 28 : 18)
@@ -55,8 +46,8 @@ Item {
             visible: line.mode === "now"
             Column {
                 anchors { left: parent.left; right: keys.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                Words { text: MprisService.hasPlayer ? MprisService.title : InkwellState.lostName !== "" ? qsTr("[!] %1 closed").arg(InkwellState.lostName) : qsTr("Nothing is playing"); color: !MprisService.hasPlayer && InkwellState.lostName !== "" ? Theme.warning : Theme.text }
-                Words { visible: text !== ""; text: MprisService.hasPlayer ? MprisService.artist : qsTr("Click the cover for the lists"); color: Theme.textSecondary; font.pixelSize: InkwellState.textSub }
+                InkwellWords { text: MprisService.hasPlayer ? MprisService.title : InkwellState.lostName !== "" ? qsTr("[!] %1 closed").arg(InkwellState.lostName) : qsTr("Nothing is playing"); color: !MprisService.hasPlayer && InkwellState.lostName !== "" ? Theme.warning : Theme.text }
+                InkwellWords { visible: text !== ""; text: MprisService.hasPlayer ? MprisService.artist : qsTr("Click the cover for the lists"); color: Theme.textSecondary; font.pixelSize: InkwellState.textSub }
             }
             Row {
                 id: keys
@@ -77,18 +68,19 @@ Item {
                 readonly property int shown: 4 + (MpdService.isMpd ? 2 : 0) + (MprisService.canLoop ? 1 : 0) + (MprisService.canShuffle ? 1 : 0) - 1
                 readonly property real cell: Math.min(64, (parent.width - 32) / Math.max(1, tools.shown))
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                component Tool: InkwellButton { size: 40; width: tools.cell }
-                Tool { icon: AudioService.muted ? "volMute" : "vol"; label: qsTr("Volume"); onPicked: line.host.setMode("vol") }
-                Tool { icon: "heart"; visible: MpdService.isMpd; enabled: MpdService.currentFile !== ""; on: MpdService.liked; solid: MpdService.liked; label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites"); onPicked: line.host.toggleLike() }
-                Tool {
+                InkwellButton { size: 40; width: tools.cell; icon: AudioService.muted ? "volMute" : "vol"; label: qsTr("Volume"); onPicked: line.host.setMode("vol") }
+                InkwellButton { size: 40; width: tools.cell; icon: "heart"; visible: MpdService.isMpd; enabled: MpdService.currentFile !== ""; on: MpdService.liked; solid: MpdService.liked; label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites"); onPicked: line.host.toggleLike() }
+                InkwellButton {
+                    size: 40; width: tools.cell
                     icon: line.loop === MprisLoopState.Track ? "repeatOne" : "repeat"
                     visible: MprisService.canLoop
                     on: line.loop !== MprisLoopState.None
                     label: line.loop === MprisLoopState.Track ? qsTr("Repeating this song") : line.loop === MprisLoopState.Playlist ? qsTr("Repeating the list") : qsTr("Repeat is off")
                     onPicked: line.host.cycleRepeat()
                 }
-                Tool { icon: "shuffle"; visible: MprisService.canShuffle; on: MprisService.shuffle; label: MprisService.shuffle ? qsTr("Shuffle is on") : qsTr("Shuffle is off"); onPicked: line.host.toggleShuffle() }
-                Tool {
+                InkwellButton { size: 40; width: tools.cell; icon: "shuffle"; visible: MprisService.canShuffle; on: MprisService.shuffle; label: MprisService.shuffle ? qsTr("Shuffle is on") : qsTr("Shuffle is off"); onPicked: line.host.toggleShuffle() }
+                InkwellButton {
+                    size: 40; width: tools.cell
                     icon: "moon"
                     enabled: MprisService.hasPlayer || InkwellState.sleeping
                     on: InkwellState.sleeping
@@ -96,8 +88,8 @@ Item {
                     label: InkwellState.sleeping ? qsTr("Pauses in %1. Click for the next choice").arg(InkwellState.sleepMode === -1 ? I.fmt(InkwellState.sleepLeft) : line.sleepText) : qsTr("Sleep timer: 15 minutes, 30, an hour, or the end of this song")
                     onPicked: line.host.cycleSleep()
                 }
-                Tool { icon: "list"; label: qsTr("Lists"); onPicked: line.host.openLists(false) }
-                Tool { icon: "lens"; visible: MpdService.isMpd; label: qsTr("Find a song"); onPicked: line.host.openLists(true) }
+                InkwellButton { size: 40; width: tools.cell; icon: "list"; label: qsTr("Lists"); onPicked: line.host.openLists(false) }
+                InkwellButton { size: 40; width: tools.cell; icon: "lens"; visible: MpdService.isMpd; label: qsTr("Find a song"); onPicked: line.host.openLists(true) }
             }
         }
         Item {
@@ -106,7 +98,7 @@ Item {
             InkwellButton { id: backVol; x: -8; anchors.verticalCenter: parent.verticalCenter; size: 36; icon: "chevron"; turn: 90; label: qsTr("Back"); onPicked: line.host.setMode("more") }
             InkwellButton { id: mute; anchors { left: backVol.right; verticalCenter: parent.verticalCenter } size: 40; icon: AudioService.muted ? "volMute" : "vol"; label: AudioService.muted ? qsTr("Sound is off. Turn it on") : qsTr("Mute"); onPicked: line.host.toggleMute() }
             InkwellSlider { id: slider; anchors { left: mute.right; right: percent.left; verticalCenter: parent.verticalCenter; leftMargin: 6 } value: AudioService.muted ? 0 : AudioService.volume; onMoved: v => line.host.setVolume(v, true) }
-            Words { id: percent; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 46; horizontalAlignment: Text.AlignRight; text: Math.round(slider.value * 100) + "%"; color: Theme.textSecondary; font.features: Theme.fontFeatures }
+            InkwellWords { id: percent; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 46; horizontalAlignment: Text.AlignRight; text: Math.round(slider.value * 100) + "%"; color: Theme.textSecondary; font.features: Theme.fontFeatures }
         }
     }
 }

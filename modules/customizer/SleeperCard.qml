@@ -15,7 +15,7 @@ CustomizerCard {
     property bool installed: false
     title: qsTr("Ash figure")
     badge: !card.installed ? qsTr("NOT INSTALLED") : card.onDesk || card.onLock ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("Ash along the bottom of the desktop. Stir it with the pointer and it gathers into a figure that comes apart where you touch it.")
+    description: qsTr("Move the pointer along the bottom of the desktop and ash gathers into a figure that comes apart where you touch it. Left alone, he is gone.")
 
     FileView {
         path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon/sleeper-figure.png.ok"

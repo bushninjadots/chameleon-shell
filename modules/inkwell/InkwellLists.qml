@@ -61,9 +61,8 @@ Item {
     // ── the row above ──
     readonly property real near: lists.lay.rw + 4
     readonly property real far: lists.lay.hand * (lists.lay.hand > 0 ? lists.lay.box.x + lists.lay.box.w - lists.lay.ox : lists.lay.box.x - lists.lay.ox) - 34
-    component Key: InkwellButton { property real d; x: lists.out(d) - width / 2; y: lists.lay.box.y + 30 - height / 2 }
-    Key { d: lists.near + (lists.lay.hand > 0 ? 0 : 140); icon: "chevron"; turn: 90; visible: !lists.host.finding; label: qsTr("Before: %1").arg(lists.kinds[(lists.at + 5) % 6].t); onPicked: lists.go(-1) }
-    Key { d: lists.near + (lists.lay.hand > 0 ? 140 : 0); icon: "chevron"; turn: -90; visible: !lists.host.finding; label: qsTr("Next: %1").arg(lists.kinds[(lists.at + 1) % 6].t); onPicked: lists.go(1) }
+    InkwellListKey { host: lists; d: lists.near + (lists.lay.hand > 0 ? 0 : 140); icon: "chevron"; turn: 90; visible: !lists.host.finding; label: qsTr("Before: %1").arg(lists.kinds[(lists.at + 5) % 6].t); onPicked: lists.go(-1) }
+    InkwellListKey { host: lists; d: lists.near + (lists.lay.hand > 0 ? 140 : 0); icon: "chevron"; turn: -90; visible: !lists.host.finding; label: qsTr("Next: %1").arg(lists.kinds[(lists.at + 1) % 6].t); onPicked: lists.go(1) }
     Text {
         visible: !lists.host.finding
         x: lists.out(lists.near + 70) - width / 2
@@ -76,8 +75,8 @@ Item {
         Accessible.role: Accessible.Heading
         Accessible.name: text
     }
-    Key { d: lists.far - 40; icon: "lens"; floor: true; visible: MpdService.isMpd || lists.host.finding; label: lists.host.finding ? qsTr("Close search") : qsTr("Find a song"); onPicked: lists.host.find(!lists.host.finding) }
-    Key { d: lists.far; icon: "close"; floor: true; label: qsTr("Close the lists"); onPicked: lists.host.fold() }
+    InkwellListKey { host: lists; d: lists.far - 40; icon: "lens"; floor: true; visible: MpdService.isMpd || lists.host.finding; label: lists.host.finding ? qsTr("Close search") : qsTr("Find a song"); onPicked: lists.host.find(!lists.host.finding) }
+    InkwellListKey { host: lists; d: lists.far; icon: "close"; floor: true; label: qsTr("Close the lists"); onPicked: lists.host.fold() }
     Item {
         visible: lists.host.finding
         readonly property real a: lists.out(lists.near - 14)
