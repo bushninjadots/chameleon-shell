@@ -150,7 +150,7 @@ Scope {
             } else if (act === "bentoStyle") ControlCenterService.setStyle(arg)
             else if (act === "music") Ui.musicOpen = true
             else if (act === "wallStudio") Ui.wallStudioOpen = true
-            else if (act === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"])
+            else if (act === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh", "--pour"])
             else if (act === "dnd") NotificationService.setDnd(!NotificationService.dnd)
             else if (act === "timeline") { Ui.timelineQuery = ""; Ui.timelineOpen = true }
             else if (act === "notesSide") Ui.toggleNotesSide()

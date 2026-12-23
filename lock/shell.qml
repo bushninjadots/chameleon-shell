@@ -1,10 +1,10 @@
 // Standalone lock. tools/lock.sh falls back to hyprlock if setup fails.
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
+import "Seal.js" as Seal
 ShellRoot {
     id: root
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || ""
@@ -27,6 +27,7 @@ ShellRoot {
     property string matugenPath: ""
     FileView {
         path: Quickshell.shellDir + "/../state/theme.json"
+        blockLoading: true                 // reduced motion has to be known before anything moves
         printErrors: false
         onLoaded: {
             try {
@@ -39,10 +40,19 @@ ShellRoot {
             } catch (e) {}
         }
     }
+    // what the shell tells the lock (services/LockModeSync.qml): light or dark, and how many notifications wait. Never their text
+    property int unread: 0
     FileView {
         path: Quickshell.shellDir + "/../state/lock-mode.json"
+        printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { const j = JSON.parse(text()); root.autoLight = j.light === true; root.unread = Math.max(0, Math.floor(Number(j.unread) || 0)) } catch (e) {} }
+    }
+    property string wallpaper: ""
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/chameleon/wallpaper"
         printErrors: false
-        onLoaded: { try { root.autoLight = JSON.parse(text()).light === true } catch (e) {} }
+        onLoaded: { const w = text().trim(); root.wallpaper = /^\/[^\n\r]+\.(png|jpe?g|webp|bmp)$/i.test(w) ? "file://" + w.split("/").map(encodeURIComponent).join("/") : "" }
     }
     // matugen mode: same token names as Theme.pick() (top level or under .colors)
     FileView {
@@ -72,7 +82,7 @@ ShellRoot {
     readonly property color cNominal: sh(tok.accentNominal, true)
     readonly property color cWarn: sh(tok.accentWarning)   // contrast only, hue never shifted (semantic rule)
     readonly property string font: "JetBrains Mono"
-    readonly property int sizeXs: 8; readonly property int sizeSm: 9; readonly property int sizeMd: 11; readonly property int sizeDisplay: 40   // type scale, mirrors Theme (no qs.* here)
+    readonly property int sizeNote: 14; readonly property int sizeBody: 16; readonly property int sizeTitle: 20   // read from further away than a bar
     // ── auth ──
     property string pass: ""
     property bool busy: false
@@ -82,183 +92,110 @@ ShellRoot {
     // chameleon-7m7 follow-up prompt state; the PAM conversation itself is lock/LockAuth.qml
     property string pamPrompt: ""; property bool pamEcho: false; property string pamInfo: ""
     property int pamAnswers: 0; property bool previewAsked: false
-    LockAuth { id: auth; lock: root }
+    LockAuth { id: pamAuth; lock: root }
+    property bool caps: false
+    readonly property string message: phase === "bad" ? "[!] " + (failMsg || "Wrong password") + ". Attempt " + attempts + "."
+        : phase === "ok" ? "Unlocked" : pamPrompt !== "" ? pamPrompt : busy ? (pamInfo || "Checking")
+        : (pass === "" ? "Type your password" : "") + (caps ? (pass === "" ? ". " : "") + "Caps Lock is on" : "")
+    function cancel() {
+        if (pamPrompt !== "") { pamAuth.cancelPrompt(); return }
+        pass = ""; if (preview) Qt.quit()
+    }
+
+    // ── the ink, and the window that pours it over the desktop ──
+    // Leaving: the ring closes and the ink holds still, a window with the same picture opens under the lock, the lock lets
+    // go, and that window's ink drains off the live desktop. `patience` ends the wait for it whatever the window does.
+    InkSeal {
+        id: ink
+        reducedMotion: root.reducedMotion; phase: root.phase; busy: root.busy; passLen: root.pass.length
+        timeText: Qt.formatDateTime(clock.date, pamAuth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
+        finger: root.busy && Seal.wantsFinger(root.pamInfo)
+        onQChanged: if (q >= 1 && root.gone) Qt.quit()
+    }
+    // coming: only when asked for (tools/lock.sh --pour). Everything else, sleep above all, locks at once
+    readonly property bool pourIn: !preview && Quickshell.env("LOCK_POUR") === "1" && !ink.still
+    property bool armed: !pourIn
+    property bool over: pourIn             // the window over the desktop is up
+    property bool gone: false              // the lock has let go
+    Timer { running: !root.armed; interval: Seal.COVER; onTriggered: root.armed = true }
+    Component.onCompleted: ink.begin(pourIn)
+
     function unlock() {
         if (phase === "ok") return
         phase = "ok"; pass = ""; pamPrompt = ""; pamInfo = ""
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/sound.sh", "unlock"])
-        outro.start()
+        green.start(); patience.start()
     }
-    SequentialAnimation {
-        id: outro
-        PauseAnimation { duration: root.reducedMotion ? 80 : 480 }
-        ScriptAction { script: {
-            if (root.preview) { Qt.quit(); return }
-            if (!lock.secure) { root.phase = "bad"; root.failMsg = "Session lock is not secure"; return }
-            if (!root.attemptDir) { lock.locked = false; Qt.quit(); return }
-            authMarker.running = true
-        } }
+    function refuse(why) { green.stop(); patience.stop(); over = false; ink.hold = false; phase = "bad"; failMsg = why }
+    readonly property bool overReady: !over || windows.instances.every(w => w.drawn)
+    Timer { id: green; interval: ink.still ? 80 : 240; onTriggered: { if (!ink.still) { ink.hold = true; root.over = true } root.release(false) } }
+    Timer { id: patience; interval: 700; onTriggered: root.release(true) }
+    onOverReadyChanged: if (overReady && phase === "ok" && !green.running) release(false)
+    function release(now) {
+        if (phase !== "ok" || gone || authMarker.running || (!overReady && !now)) return
+        patience.stop()
+        if (preview) { letGo(); return }
+        if (!lock.secure) { refuse("Session lock is not secure"); return }
+        if (!attemptDir) { letGo(); return }
+        authMarker.running = true
     }
+    function letGo() {
+        gone = true; lock.locked = false
+        if (ink.still || !over) { Qt.quit(); return }
+        ink.hold = false; ink.drain(); leave.start()
+    }
+    Timer { id: leave; interval: 2000; onTriggered: Qt.quit() }     // the ink stopped moving for some reason: never stay over the desktop
     Process {
         id: authMarker
         command: ["touch", root.attemptDir + "/authenticated"]
         onExited: (code, status) => {
-            if (code === 0 && status === 0 && lock.secure && root.phase === "ok") { lock.locked = false; Qt.quit() }
-            else { root.phase = "bad"; root.failMsg = "Could not confirm unlock; retry authentication" }
+            if (code === 0 && status === 0 && lock.secure && root.phase === "ok") root.letGo()
+            else root.refuse("Could not confirm the unlock")
         }
     }
     // ── data ──
     // ticks once a minute unless the chosen clock format shows seconds (less redrawing while locked)
-    SystemClock { id: clock; precision: /s/.test(auth.clockFormat) ? SystemClock.Seconds : SystemClock.Minutes }
+    SystemClock { id: clock; precision: /s/.test(pamAuth.clockFormat) ? SystemClock.Seconds : SystemClock.Minutes }
     readonly property var batt: UPower.displayDevice
-    readonly property string battText: !batt || !batt.isPresent ? "AC" :
-        Math.round((batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) * 100) + "%" +
-        (batt.state === UPowerDeviceState.Charging ? " [CHG]" : "")
+    readonly property string battText: !batt || !batt.isPresent ? "" :
+        "Battery " + Math.round((batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) * 100) + "%" +
+        (batt.state === UPowerDeviceState.Charging ? ", charging" : "")
+    readonly property string dateText: Qt.locale("en_GB").toString(clock.date, "dddd d MMMM")
     // ── the lock ──
     WlSessionLock {
         id: lock
-        locked: !root.preview
-        onSecureChanged: if (secure && root.attemptDir) Quickshell.execDetached(["touch", root.attemptDir + "/secure"])
+        locked: !root.preview && root.armed
+        onSecureChanged: if (secure) {
+            if (root.attemptDir) Quickshell.execDetached(["touch", root.attemptDir + "/secure"])
+            ink.covered(); root.over = false
+        }
         WlSessionLockSurface {
             id: surf
             color: root.cBase
-            Face { anchors.fill: parent; screenRef: surf.screen }
+            SealFace { anchors.fill: parent; look: root; seal: ink; auth: pamAuth; screenRef: surf.screen; typing: true }
         }
     }
     Variants {
-        model: root.preview ? Quickshell.screens : []
+        id: windows
+        model: Quickshell.screens
         PanelWindow {
-            id: pv
+            id: win
             required property var modelData
+            property bool drawn: false               // a frame of it is with the compositor
+            onVisibleChanged: drawn = false
+            readonly property bool takesKeys: root.phase !== "ok"
             screen: modelData
+            visible: root.preview || root.over
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "chameleon-lock-preview"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: root.cBase
-            Face { anchors.fill: parent; screenRef: pv.modelData }
+            WlrLayershell.namespace: "chameleon-lock-pour"       // Hyprland draws it without its own fade (HyprGlassConfig.js)
+            WlrLayershell.keyboardFocus: takesKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: takesKeys ? null : nothing
+            Region { id: nothing }
+            color: "transparent"
+            SealFace { anchors.fill: parent; look: root; seal: ink; auth: pamAuth; screenRef: win.modelData; typing: win.takesKeys; pouring: true; onDrawn: win.drawn = win.visible }
         }
     }
     Timer { running: root.preview; interval: root.previewSecs * 1000; onTriggered: Qt.quit() }
-    component Mono: Text {
-        textFormat: Text.PlainText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
-        font.letterSpacing: 0.8; color: root.cText
-    }
-    component Face: Item {
-        id: face
-        property var screenRef: null
-        // frozen desktop, dimmed
-        Image {
-            anchors.fill: parent
-            source: !root.preview && root.attemptDir && face.screenRef ? "file://" + root.attemptDir + "/snap-" + face.screenRef.name + ".jpg" : ""   // preview: no snapshot exists
-            fillMode: Image.PreserveAspectCrop
-            cache: false
-            opacity: 0.22
-        }
-        Rectangle { anchors.fill: parent; color: root.cBase; opacity: 0.55 }
-        // quiet monochrome corner metadata
-        Mono { x: 28; y: 20; text: "SYS.LOCK // SESSION SECURED"; color: root.cTextSecondary }
-        Mono { anchors.right: parent.right; anchors.rightMargin: 28; y: 20; text: "BAT " + root.battText; color: root.cTextSecondary }
-        Mono { x: 28; anchors.bottom: parent.bottom; anchors.bottomMargin: 20; color: root.cMuted
-               text: (face.screenRef ? face.screenRef.name : "") + " // " + face.width + "×" + face.height }
-        // Arrival Monolith: the orb, the passphrase capsule, the unlock pill, the status line
-        Column {
-            id: panelCol
-            anchors.centerIn: parent
-            width: 300
-            spacing: 12
-            opacity: root.phase === "ok" ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 0 : 120 } }
-            LockOrb {
-                anchors.horizontalCenter: parent.horizontalCenter
-                cBase: root.cBase; cSurface: root.cSurface; cText: root.cText; cTextSecondary: root.cTextSecondary
-                cSignal: root.cSignal; cNominal: root.cNominal; cWarn: root.cWarn; cLine: root.cLine; font: root.font
-                phase: root.phase; reducedMotion: root.reducedMotion; busy: root.busy; passLen: root.pass.length
-                timeText: Qt.formatDateTime(clock.date, auth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
-                dateText: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase()
-                authLabel: "AUTH // " + root.user.toUpperCase()
-            }
-            // passphrase capsule: smoked glass, the border carries focus / failure
-            Rectangle {
-                id: field
-                width: parent.width; height: 28; radius: 8
-                color: Qt.rgba(root.cSurface.r, root.cSurface.g, root.cSurface.b, 0.88)
-                border.width: 1
-                border.color: root.phase === "bad" ? root.cWarn : input.activeFocus ? root.cSignal : root.cLine
-                Row {
-                    x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                    Repeater {
-                        model: root.pamPrompt !== "" && root.pamEcho ? 0 : Math.min(root.pass.length, 28)
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: root.cText }
-                    }
-                    Mono { visible: root.pamPrompt !== "" && root.pamEcho; text: root.pass; color: root.cText }
-                }
-                Mono {
-                    visible: root.pass.length === 0
-                    x: 12; anchors.verticalCenter: parent.verticalCenter
-                    text: root.pamPrompt !== "" ? root.pamPrompt.toUpperCase() : root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
-                }
-                Rectangle {   // blinking caret
-                    visible: !root.busy && root.phase !== "ok"
-                    x: 12 + Math.min(root.pass.length, 28) * 9; width: 2; height: 12; anchors.verticalCenter: parent.verticalCenter
-                    color: root.cSignal
-                    // a plain on/off blink: two redraws a second, not a 60 fps fade of the whole lock surface
-                    Timer { running: parent.visible && !root.reducedMotion; repeat: true; interval: 530; onTriggered: parent.opacity = parent.opacity > 0 ? 0 : 1 }
-                }
-                TextInput {
-                    id: input
-                    anchors.fill: parent
-                    opacity: 0
-                    focus: true
-                    echoMode: TextInput.Password
-                    text: root.pass
-                    onTextChanged: { root.pass = text; if (root.phase === "bad" && text.length) root.phase = "idle" }
-                    Keys.onReturnPressed: auth.submit()
-                    Keys.onEnterPressed: auth.submit()
-                    Keys.onEscapePressed: {
-                        if (root.pamPrompt !== "") { auth.cancelPrompt(); return }
-                        root.pass = ""; if (root.preview) Qt.quit()
-                    }
-                    Component.onCompleted: forceActiveFocus()
-                }
-            }
-            // primary action: the only task on this screen
-            Rectangle {
-                width: parent.width; height: 30; radius: 15
-                color: root.phase === "bad" ? root.cWarn : root.cSignal
-                Text {
-                    anchors.centerIn: parent
-                    text: root.phase === "ok" ? "UNLOCKED" : root.busy ? "VERIFYING…" : "UNLOCK"
-                    color: root.cBase
-                    font.family: root.font
-                    font.pixelSize: root.sizeMd
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.4
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !root.busy && root.phase !== "ok"
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: auth.submit()
-                }
-            }
-            // status line: amber + stripes + [!] only on failure
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 8
-                Repeater {
-                    model: root.phase === "bad" ? 5 : 0
-                    Rectangle { width: 4; height: 8; color: root.cWarn; rotation: 30 }
-                }
-                Mono {
-                    text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
-                        : root.phase === "ok" ? "ACCESS GRANTED" : root.pamPrompt !== "" ? "⏎ ANSWER  ·  ESC CANCELS"
-                        : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "ENTER TO UNLOCK"
-                    color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
-                }
-            }
-        }
-        UnlockWipe { anchors.fill: parent; z: 10; active: root.phase === "ok"; reducedMotion: root.reducedMotion; baseColor: root.cBase; lineColor: root.cLine; accentColor: root.cSignal }
-    }
 }
