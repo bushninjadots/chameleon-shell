@@ -15,18 +15,6 @@ Item {
     x: plain.host.cx
     y: plain.host.cy
     Accessible.ignored: true
-    component Art: Item {
-        id: art
-        InkwellNoCover { anchors.fill: parent; visible: !plain.host.ink.hasCover; note: MprisService.hasPlayer }
-        Image {
-            anchors.fill: parent
-            visible: plain.host.ink.hasCover
-            source: plain.host.ink.shownArt
-            sourceSize: Qt.size(512, 512)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-    }
     Repeater {                                            // the whole half, then what is left of the other
         model: 2
         Item {
@@ -38,10 +26,11 @@ Item {
             y: (half.index === 0) === (plain.host.vs > 0) ? -plain.side / 2 : 0
             width: half.index && plain.cut ? plain.side / 2 : plain.side
             height: plain.side / 2
-            Art { x: -plain.side / 2 - half.x; y: -plain.side / 2 - half.y; width: plain.side; height: plain.side }
+            InkwellArt { ink: plain.host.ink; x: -plain.side / 2 - half.x; y: -plain.side / 2 - half.y; width: plain.side; height: plain.side }
         }
     }
-    Art {
+    InkwellArt {
+        ink: plain.host.ink
         visible: plain.cut
         width: plain.host.rc * I.FOOT.glass * 1.36; height: width
         x: plain.host.rc * I.footAt(plain.host.slim) * plain.host.hand - width / 2

@@ -27,17 +27,6 @@ Item {
     readonly property var line: Theme.barPopoutStroke({ barId: ShellState.bar("top").enabled === false ? "bottom" : "top" }, null)
     readonly property real lineW: body.line.on ? body.line.width : -1
     readonly property color mark: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.34)
-    component Marks: ShapePath { strokeWidth: 1; strokeColor: body.mark; fillColor: "transparent" }
-    component Lamp: ShapePath {                               // a choice that holds: a short arc while off, a whole ring while on
-        id: lamp
-        property int nth: 0
-        property bool on: false
-        readonly property real r: body.whole ? body.rc * 0.045 : 0
-        strokeWidth: Math.max(1, body.rc * 0.011)
-        strokeColor: !body.whole ? "transparent" : lamp.on ? Theme.nominal : body.mark
-        fillColor: "transparent"
-        PathAngleArc { centerX: body.px(0.42 + lamp.nth * 0.135, 0.14); centerY: body.py(0.42 + lamp.nth * 0.135, 0.14); radiusX: lamp.r; radiusY: lamp.r; startAngle: 120; sweepAngle: lamp.on ? 360 : 250 }
-    }
 
     Shape {
         anchors.fill: parent
@@ -93,10 +82,13 @@ Item {
             startX: body.px(I.TUBE.x, tube.from); startY: body.py(I.TUBE.x, 0)
             PathLine { x: body.px(I.TUBE.x, I.mix(tube.from, tube.to, tube.level)); y: body.py(I.TUBE.x, 0) }
         }
-        Marks { PathSvg { path: body.whole ? I.marksPath(body.cx, body.cy, body.rc, body.host.hand, body.host.vs, body.slim) : "" } }
-        Lamp { nth: 0; on: MprisService.shuffle }
-        Lamp { nth: 1; on: MprisService.loopStatus !== MprisLoopState.None }
-        Lamp { nth: 2; on: MpdService.isMpd && MpdService.liked }
-        Lamp { nth: 3; on: InkwellState.sleeping }
+        ShapePath {
+            strokeWidth: 1; strokeColor: body.mark; fillColor: "transparent"
+            PathSvg { path: body.whole ? I.marksPath(body.cx, body.cy, body.rc, body.host.hand, body.host.vs, body.slim) : "" }
+        }
+        InkwellLamp { host: body; nth: 0; on: MprisService.shuffle }
+        InkwellLamp { host: body; nth: 1; on: MprisService.loopStatus !== MprisLoopState.None }
+        InkwellLamp { host: body; nth: 2; on: MpdService.isMpd && MpdService.liked }
+        InkwellLamp { host: body; nth: 3; on: InkwellState.sleeping }
     }
 }

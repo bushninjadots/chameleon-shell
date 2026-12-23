@@ -16,23 +16,17 @@ Item {
         : InkwellState.sleepLeft >= 60 ? qsTr("%1 min").arg(Math.ceil(InkwellState.sleepLeft / 60)) : qsTr("%1 s").arg(Math.ceil(InkwellState.sleepLeft))
     function px(y) { return pad.host.cx + y * pad.host.hand * pad.rc }
     function py(x) { return pad.host.cy + x * pad.host.vs * pad.rc }
-    // a place on the neck, in shares of the dial's radius
-    component Key: InkwellButton {
-        property real at: 0
-        size: pad.size
-        x: pad.px(at) - width / 2
-        y: pad.py(I.NECK.mid) - height / 2
-    }
     // a player that can't repeat or has no favourites leaves no gap in its row
     readonly property int hearts: MpdService.isMpd ? 1 : 0
     readonly property int loops: pad.hearts + (MprisService.canLoop ? 1 : 0)
     readonly property int shuffles: pad.loops + (MprisService.canShuffle ? 1 : 0)
 
-    Key { at: I.KEYS.last - (pad.host.flip ? 0 : I.KEYS.step); icon: "prev"; solid: true; label: qsTr("Previous song"); enabled: MprisService.canPrevious; onPicked: pad.host.skip(-1) }
-    Key { at: I.KEYS.last - (pad.host.flip ? I.KEYS.step : 0); icon: "next"; solid: true; label: qsTr("Next song"); enabled: MprisService.canNext; onPicked: pad.host.skip(1) }
-    Key { at: I.KEYS.mute; icon: AudioService.muted ? "volMute" : "vol"; label: AudioService.muted ? qsTr("Sound is off. Turn it on") : qsTr("Mute"); onPicked: pad.host.toggleMute() }
-    Key { at: I.KEYS.first; icon: "heart"; visible: MpdService.isMpd; enabled: MpdService.currentFile !== ""; on: MpdService.liked; solid: MpdService.liked; label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites"); onPicked: pad.host.toggleLike() }
-    Key {
+    InkwellKey { host: pad; at: I.KEYS.last - (pad.host.flip ? 0 : I.KEYS.step); icon: "prev"; solid: true; label: qsTr("Previous song"); enabled: MprisService.canPrevious; onPicked: pad.host.skip(-1) }
+    InkwellKey { host: pad; at: I.KEYS.last - (pad.host.flip ? I.KEYS.step : 0); icon: "next"; solid: true; label: qsTr("Next song"); enabled: MprisService.canNext; onPicked: pad.host.skip(1) }
+    InkwellKey { host: pad; at: I.KEYS.mute; icon: AudioService.muted ? "volMute" : "vol"; label: AudioService.muted ? qsTr("Sound is off. Turn it on") : qsTr("Mute"); onPicked: pad.host.toggleMute() }
+    InkwellKey { host: pad; at: I.KEYS.first; icon: "heart"; visible: MpdService.isMpd; enabled: MpdService.currentFile !== ""; on: MpdService.liked; solid: MpdService.liked; label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites"); onPicked: pad.host.toggleLike() }
+    InkwellKey {
+        host: pad
         at: I.KEYS.first + pad.hearts * I.KEYS.step
         visible: MprisService.canLoop
         icon: pad.loop === MprisLoopState.Track ? "repeatOne" : "repeat"
@@ -40,9 +34,10 @@ Item {
         label: pad.loop === MprisLoopState.Track ? qsTr("Repeating this song") : pad.loop === MprisLoopState.Playlist ? qsTr("Repeating the list") : qsTr("Repeat is off")
         onPicked: pad.host.cycleRepeat()
     }
-    Key { at: I.KEYS.first + pad.loops * I.KEYS.step; icon: "shuffle"; visible: MprisService.canShuffle; on: MprisService.shuffle; label: MprisService.shuffle ? qsTr("Shuffle is on") : qsTr("Shuffle is off"); onPicked: pad.host.toggleShuffle() }
-    Key {
+    InkwellKey { host: pad; at: I.KEYS.first + pad.loops * I.KEYS.step; icon: "shuffle"; visible: MprisService.canShuffle; on: MprisService.shuffle; label: MprisService.shuffle ? qsTr("Shuffle is on") : qsTr("Shuffle is off"); onPicked: pad.host.toggleShuffle() }
+    InkwellKey {
         id: moon
+        host: pad
         at: I.KEYS.first + pad.shuffles * I.KEYS.step
         icon: "moon"
         enabled: MprisService.hasPlayer || InkwellState.sleeping

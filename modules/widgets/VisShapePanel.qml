@@ -76,49 +76,6 @@ FocusScope {
         onDraggingChanged: if (!sl.dragging) panel.commit(sl.key, sl.value)
         onResetRequested: panel.commit(sl.key, sl.f.def)
     }
-    component Chip: Rectangle {
-        id: chip
-        property string text: ""
-        property bool on: false
-        signal hit()
-        width: Math.max(44, ctext.implicitWidth + 14); height: 20; radius: Theme.corner(4)
-        color: on ? Theme.signal : Theme.surface
-        border.width: 1; border.color: cma.activeFocus ? Theme.text : on ? Theme.signal : Theme.hairline
-        opacity: enabled ? 1 : 0.45
-        Text { id: ctext; anchors.centerIn: parent; text: chip.text; color: chip.on ? Theme.base : Theme.textSecondary
-               font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: chip.on ? Font.Bold : Font.Normal }
-        MouseArea {
-            id: cma
-            anchors.fill: parent; cursorShape: Qt.PointingHandCursor; activeFocusOnTab: chip.enabled
-            Accessible.role: Accessible.Button; Accessible.name: chip.text; Accessible.checked: chip.on
-            Accessible.onPressAction: chip.hit()
-            Keys.onSpacePressed: chip.hit(); Keys.onReturnPressed: chip.hit()
-            onClicked: chip.hit()
-        }
-    }
-
-    component Choice: Row2 {
-        id: choice
-        required property string key
-        required property string label
-        required property var options      // the first is the default, saved as nothing
-        Text { anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.textSecondary
-               font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
-        Row {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            spacing: 4
-            Repeater {
-                model: choice.options
-                Chip {
-                    required property var modelData
-                    required property int index
-                    text: modelData.t
-                    on: String(panel.wd[choice.key] || choice.options[0].v) === modelData.v
-                    onHit: { const p = {}; p[choice.key] = index ? modelData.v : null; panel.put(p) }
-                }
-            }
-        }
-    }
 
     Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
 
@@ -133,14 +90,14 @@ FocusScope {
         Text {
             visible: !panel.usable && !panel.helix
             width: col.width; wrapMode: Text.Wrap
-            text: qsTr("LIQUID is one poured surface with no bars to shape. Pick another layout with the layout chip to use these.")
+            text: qsTr("LIQUID is one poured surface with no bars to panel. Pick another layout with the layout chip to use these.")
             color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
         }
         Column {
             width: col.width; spacing: 6
             visible: panel.helix
-            Choice { key: "helixAngle"; label: qsTr("Angle"); options: [ { v: "auto", t: qsTr("AUTO") }, { v: "up", t: qsTr("UP") }, { v: "tilt", t: qsTr("TILT") }, { v: "across", t: qsTr("ACROSS") } ] }
-            Choice { key: "helixInks"; label: qsTr("Colours"); options: [ { v: "four", t: qsTr("FOUR INKS") }, { v: "theme", t: qsTr("THEME") } ] }
+            VisShapeChoice { host: panel; key: "helixAngle"; label: qsTr("Angle"); options: [ { v: "auto", t: qsTr("AUTO") }, { v: "up", t: qsTr("UP") }, { v: "tilt", t: qsTr("TILT") }, { v: "across", t: qsTr("ACROSS") } ] }
+            VisShapeChoice { host: panel; key: "helixInks"; label: qsTr("Colours"); options: [ { v: "four", t: qsTr("FOUR INKS") }, { v: "theme", t: qsTr("THEME") } ] }
             ShapeSlider { key: "helixReact"; label: qsTr("Reaction") }
             ShapeSlider { key: "helixTurn"; label: qsTr("Turning speed") }
         }
@@ -163,7 +120,7 @@ FocusScope {
                     spacing: 4
                     Repeater {
                         model: [ { v: "", t: qsTr("STYLE") }, { v: "on", t: qsTr("ON") }, { v: "off", t: qsTr("OFF") } ]
-                        Chip {
+                        VisShapeChip {
                             required property var modelData
                             text: modelData.t
                             on: VF.capsValue(panel.wd.visCaps) === modelData.v
@@ -180,8 +137,8 @@ FocusScope {
             }
         }
         Row2 {
-            Chip { anchors.left: parent.left; text: qsTr("RESET ALL"); enabled: panel.anySet; onHit: panel.resetAll() }
-            Chip { anchors.right: parent.right; text: qsTr("DONE"); on: true; onHit: panel.close() }
+            VisShapeChip { anchors.left: parent.left; text: qsTr("RESET ALL"); enabled: panel.anySet; onHit: panel.resetAll() }
+            VisShapeChip { anchors.right: parent.right; text: qsTr("DONE"); on: true; onHit: panel.close() }
         }
     }
 }

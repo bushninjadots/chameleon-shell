@@ -283,17 +283,10 @@ FocusScope {
         Loader { active: root.plain; sourceComponent: InkwellPlain { host: root } }
     }
     InkwellHit { id: hit; host: root; focus: true; visible: root.shown }
-    // where the window takes input: the dial, the neck and the foot (InkwellWindow's mask)
+    // where the window takes input: the dial, the neck and the foot (the mask in InkwellWindow)
     Item { id: dialBox; x: root.cx - root.rc; y: root.cy - root.rc; width: root.rc * 2; height: width }
-    component Part: Item {                               // a stretch of the body: u0..u1 along the neck, v0..v1 across it
-        property real u0; property real u1; property real v0; property real v1
-        x: root.cx + (root.flip ? -u1 : u0) * root.rc
-        y: root.cy + (root.vs > 0 ? v0 : -v1) * root.rc
-        width: root.cut > 0.5 ? (u1 - u0) * root.rc : 0
-        height: (v1 - v0) * root.rc
-    }
-    Part { id: neckBox; u0: 0; u1: I.along(1.95, root.slim); v0: I.thin(I.NECK.left, I.NECK.back, root.slim); v1: I.thin(I.NECK.right, I.NECK.back, root.slim) }
-    Part { id: footBox; u0: I.footAt(root.slim) - I.FOOT.r; u1: I.along(I.BELOW, root.slim); v0: I.FOOT.x - I.FOOT.r; v1: 0.23 }
+    InkwellPart { id: neckBox; host: root; u0: 0; u1: I.along(1.95, root.slim); v0: I.thin(I.NECK.left, I.NECK.back, root.slim); v1: I.thin(I.NECK.right, I.NECK.back, root.slim) }
+    InkwellPart { id: footBox; host: root; u0: I.footAt(root.slim) - I.FOOT.r; u1: I.along(I.BELOW, root.slim); v0: I.FOOT.x - I.FOOT.r; v1: 0.23 }
     Item {
         id: panel                                        // the lists' card, also what the window's input mask reads
         x: root.panelX
