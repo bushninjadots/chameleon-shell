@@ -26,6 +26,9 @@ layout(std140, binding = 0) uniform buf {
     float race;        // repeat came on: one crest round the ring, 0..1 (-1 none)
     float share;       // share of the grains in use (a small well needs fewer)
     float scale;       // grain size
+    float from;        // where the ring starts, and how far round it goes, radians
+    float span;
+    float fit;         // how close to the cover it lies
     mat4 specA;        // bins 0..15
     mat4 specB;        // bins 16..31
     vec4 inkA;
@@ -56,7 +59,7 @@ void main() {
         if (q >= track || live > 0.5) return;
         float f = q / track;
         if (f < prog && idle < 0.5) return;
-        ang = f * TAU; r = 1.2 + specAt(f) * sway * calm * 0.05;
+        ang = f * span; r = 1.2 + specAt(f) * sway * calm * 0.05;
         c = textCol.rgb; alpha = 0.42; size = 1.15 * scale;
     } else {                                             // the strands
         float i = q - 900.0, z = h(i, 1.0), lane = mod(i, 5.0) - 2.0;
@@ -64,7 +67,7 @@ void main() {
         float j = (h(i, 2.0) + h(i, 3.0) + h(i, 4.0) - 1.5) * 0.02, tone = h(i, 5.0);
         float u = fract(h(i, 6.0) + flow * (0.012 + tone * 0.03));
         float f = live > 0.5 ? fract(u + time * 0.02) : u * prog;
-        ang = f * TAU;
+        ang = f * span;
         float env = live > 0.5 ? 0.8 + 0.3 * sin(ang * 2.0) : min(1.0, 0.18 + u * 3.2) * (0.72 + 0.38 * sin(ang * 2.3 + 1.0 + time * 0.25));
         float v = specAt(f) * sway * calm, d = (1.0 - u) * prog * TAU * 1.2;
         float head = live > 0.5 ? 0.0 : exp(-d * d * 420.0);
@@ -83,7 +86,8 @@ void main() {
         size = (0.95 + fract(i * 0.53) * 0.95 + head * 0.7) * scale;
         ang += head * (fract(i * 0.71) - 0.5) * 0.09;
     }
-    ang -= TAU * 0.25;
+    ang += from;
+    r = 1.0 + (r - 1.0) * fit;
     float rd = size * 0.62;
     vColor = vec4(c, alpha * qt_Opacity);
     vDot = vec3(corner * (rd + 1.0), rd);
