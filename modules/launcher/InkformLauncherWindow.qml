@@ -39,6 +39,10 @@ PanelWindow {
     Region { id: passThrough }
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property var dock: InklineState.dockFor(win.screen ? win.screen.name : "")
+    readonly property string docked: Ui.launcherOpen && win.dock && win.screen ? win.screen.name : ""
+    onDockedChanged: InklineState.searchOn = win.docked
+    Component.onCompleted: InklineState.searchOn = win.docked
+    Component.onDestruction: InklineState.searchOn = ""
     exclusiveZone: 0
     exclusionMode: win.dock ? ExclusionMode.Ignore : ExclusionMode.Normal   // docked, it measures from the screen's edge like the bar
     color: "transparent"

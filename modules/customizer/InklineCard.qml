@@ -84,7 +84,13 @@ CustomizerCard {
             onToggled: on => card.put("Ink news", "news", on)
         }
         CustomizerLabel {
-            visible: card.ink.news !== false
+            visible: card.ink.news !== false && ActivityService.enabled
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in Notch & pill to let the ink write it.")
+            color: Theme.warning; font.pixelSize: Theme.sizeRead
+        }
+        CustomizerLabel {
+            visible: card.ink.news !== false && !ActivityService.enabled
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: qsTr("Messages, songs, volume and brightness appear there instead of in their own windows. Urgent messages still pop up too. A bar with a prism, pill or cut-out in its middle keeps the usual windows.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead

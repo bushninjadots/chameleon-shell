@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "Inkline.js" as I
@@ -13,7 +14,12 @@ Item {
     required property var bar
     anchors.fill: parent
     readonly property int outward: host.bar.isBottom ? -1 : 1
-    readonly property bool awake: host.bar.visible && !Ui.editMode
+    // a full-screen window hides the bar: the news goes back to its own windows, which show over it. A maximised one
+    // leaves the bar in sight, so the line stays
+    readonly property var desk: host.bar.screen ? Hyprland.monitorFor(host.bar.screen)?.activeWorkspace ?? null : null
+    readonly property bool filled: host.desk?.hasFullscreen === true
+    readonly property bool covered: host.filled && host.desk.toplevels.values.some(t => t.wayland?.fullscreen === true)
+    readonly property bool awake: host.bar.visible && !Ui.editMode && !host.covered
 
     // ── where the line runs ──
     readonly property var box: host.bar.chassis
@@ -48,9 +54,16 @@ Item {
     readonly property bool primary: host.bar.barId === "top" || ShellState.bar("top").enabled === false
     // the search hangs from the lowest part of the edge, so a bay in the middle stays in sight
     readonly property real lowY: host.pieces.reduce((y, p) => host.outward > 0 ? Math.max(y, p[1], p[3]) : Math.min(y, p[1], p[3]), host.edgeY)
+    readonly property real searchW: I.searchWidth(host.bar.width)
+    readonly property bool joins: host.box !== null && I.covers(host.pieces, host.edgeY, (host.bar.width - host.searchW) / 2, (host.bar.width + host.searchW) / 2, host.bar.barH / 3)
+    readonly property var stroke: host.stage && host.stage.line && host.stage.line.on ? host.stage.line : null
     readonly property var dock: host.awake && host.primary && host.pieces.length
-        ? { bar: host.bar.barId, edge: host.bar.edge, y: host.bar.screenOriginY + host.lowY, x0: host.x0, x1: host.x1, mid: host.bar.width / 2, whole: host.box !== null && Math.abs(host.lowY - host.edgeY) < 1, r: host.box ? Math.min(18, Math.max(host.box.effRadius || 0, host.box.effChamfer || 0)) : 12 } : null
-    onDockChanged: if (host.primary) InklineState.setDock(host.output, host.dock)
+        ? { bar: host.bar.barId, edge: host.bar.edge, y: host.bar.screenOriginY + (host.joins ? host.edgeY : host.lowY), x0: host.x0, x1: host.x1, mid: host.bar.width / 2, whole: host.joins,
+            line: host.stroke ? String(host.stroke.color) : "", lineW: host.stroke ? host.stroke.width : 0, r: host.box ? Math.min(18, Math.max(host.box.effRadius || 0, host.box.effChamfer || 0)) : 12 } : null
+    // a bay that grows or folds while the search is open must not make the search jump
+    readonly property bool searched: InklineState.searchOn !== "" && InklineState.searchOn === host.output
+    onDockChanged: if (host.primary && (!host.searched || !host.dock)) InklineState.setDock(host.output, host.dock)
+    onSearchedChanged: if (host.primary && !host.searched) InklineState.setDock(host.output, host.dock)
     Component.onDestruction: { if (host.primary) InklineState.setDock(host.output, null); hold.spec(false); hold.writer(false) }
 
     // ── what it shows ── a level for a moment, else the song, the day, or simply lit
@@ -84,13 +97,25 @@ Item {
         Behavior on fault { NumberAnimation { duration: Theme.animMs(300) } }
         amp: hold.hears && !host.faulty && host.level < 0 ? 1 : 0
         Behavior on amp { NumberAnimation { duration: Theme.animMs(350) } }
-        // on a bar with no body the panels start above the line
-        skip: host.bar.shape === "frameless" && host.stage && host.stage.reveal > 0.02 ? Qt.vector4d(host.stage.panelItem.x, host.stage.panelItem.x + host.stage.panelItem.width, 1, 0) : Qt.vector4d(0, 0, 0, 0)
+        skip: host.opening
         ptrX: hover.hovered ? hover.point.position.x : 0
         ptrK: host.near && !Theme.reducedMotion ? 1 : 0
         Behavior on ptrK { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
     }
-    HoverHandler { id: hover; enabled: host.awake }
+    // where a panel hangs from the bar the line opens with it, as the bar's own border does: from, to, how far
+    readonly property vector4d opening: {
+        const b = host.bar.bentoPanel || null, s = host.stage, k = v => Math.min(1, v / 0.12)
+        if (host.searched && host.joins) return Qt.vector4d((host.bar.width - host.searchW) / 2 - 16, (host.bar.width + host.searchW) / 2 + 16, 1, 0)
+        if (b && b.morph && b.openT > 0) {
+            const g = M.grownSpan(b.openT < 1 ? b.notchJoin : null, b.dx1, b.dx1 + b.panelW, b.st.s, M.growth(b.openT))
+            return Qt.vector4d(g.x0 - b.st.s, g.x1 + b.st.s, k(b.openT), 0)
+        }
+        if (!s || !(s.reveal > 0) || s.detached && host.bar.shape !== "frameless") return Qt.vector4d(0, 0, 0, 0)
+        const g = s.growItem, f = s.detached ? null : g.flares
+        return Qt.vector4d(g.x - (f?.left || 0), g.x + g.width + (f?.right || 0), k(s.reveal), 0)
+    }
+    // on the window's own item: over the bar it would keep the pointer from every module and the day ribbon beneath
+    HoverHandler { id: hover; parent: host.bar.contentItem || host.parent; enabled: host.awake }
     readonly property bool near: hover.hovered && Math.abs(hover.point.position.y - I.yAt(host.pieces, hover.point.position.x, host.edgeY)) < host.bar.barH + 6
 
     // a swell that runs along the line from one place to another
@@ -183,7 +208,7 @@ Item {
         const a = l && l.visible && l.width > 1 ? o + l.x + l.width : host.x0, b = r && r.visible && r.width > 1 ? o + r.x : host.x1
         return Math.min(620, 2 * Math.min(host.wordsX - a, b - host.wordsX) - 40)
     }
-    readonly property bool canWrite: host.awake && InklineState.news && host.primary && host.pieces.length > 0 && host.wordsRoom >= 150
+    readonly property bool canWrite: host.awake && !host.filled && InklineState.news && host.primary && host.pieces.length > 0 && host.wordsRoom >= 150
         && !host.bar.prismCenter && !host.bar.isCutout && !host.bar.pillMode && !ActivityService.enabled
     onCanWriteChanged: { hold.writer(host.canWrite); if (!host.canWrite) words.hush() }
     Component.onCompleted: { hold.writer(host.canWrite); if (host.primary) InklineState.setDock(host.output, host.dock) }
@@ -195,7 +220,9 @@ Item {
         anchors.fill: parent
         bar: host.bar
         cx: host.wordsX
-        lineY: I.yAt(host.pieces, host.wordsX, host.edgeY)
+        // words wider than the bay under them rise from the straight edge: beside the bay its floor is out over the desktop
+        readonly property real floorY: I.yAt(host.pieces, host.wordsX, host.edgeY)
+        lineY: I.yAt(host.pieces, host.wordsX - words.wide * 0.75, host.edgeY) === words.floorY ? words.floorY : host.edgeY
         cy: host.box ? host.edgeY - host.outward * (host.bar.barH / 2 - 1) + (host.midSec && host.bar.notchDepth > 0 ? host.midSec.y : 0) : host.edgeY - host.outward * (host.bar.barH / 2 - 1)
         room: Math.max(60, host.wordsRoom)
         outward: host.outward

@@ -25,6 +25,8 @@ Singleton {
     }
     function dockFor(output) { return root.search ? root.docks[output] || null : null }
 
+    property string searchOn: ""                 // the screen whose bar the open search hangs from
+
     // how many bars can write words now; they take over messages and levels
     property int writers: 0
     signal levelled(string kind, real value, bool muted)

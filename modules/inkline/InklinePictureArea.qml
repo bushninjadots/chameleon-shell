@@ -13,7 +13,7 @@ Item {
     function setTo(y) {
         // the vessel's floor and rim in InklineArt
         const v = Math.max(0, Math.min(1, (187 - y / area.height * 200) / 174))
-        if (AudioService.muted && v > 0) AudioService.toggleMute()
+        if (v > 0) AudioService.unmute()
         AudioService.setVolume(v)
     }
     Accessible.role: area.sound ? Accessible.Slider : area.song ? Accessible.Button : Accessible.Graphic
@@ -21,7 +21,7 @@ Item {
     Accessible.onIncreaseAction: if (area.sound) area.nudge(0.02)
     Accessible.onDecreaseAction: if (area.sound) area.nudge(-0.02)
     Accessible.onPressAction: if (area.song && MprisService.canToggle) MprisService.togglePlay()
-    function nudge(d) { AudioService.setVolume(Math.max(0, Math.min(1, AudioService.volume + d))) }
+    function nudge(d) { if (d > 0) AudioService.unmute(); AudioService.setVolume(Math.max(0, Math.min(1, AudioService.volume + d))) }
     MouseArea {
         id: mouse
         anchors.fill: parent

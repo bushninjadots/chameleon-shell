@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.services
 import "InklineArt.js" as Art
 
@@ -16,13 +17,8 @@ Item {
     readonly property var timer: TimeService.timers.find(t => t.endsAt > 0 && t.pausedLeft === null) || null
     // in sixtieths, so an hour of sand is not an hour of redrawing
     readonly property real sand: pic.timer ? Math.round(60 * TimeService.timerLeft(pic.timer) / Math.max(1, pic.timer.durationMs)) / 60 : -1
-    property date now: new Date()
-    Timer {
-        running: pic.active && pic.kind === "time"
-        interval: 60000 - Date.now() % 60000 + 50
-        repeat: true; triggeredOnStart: true
-        onTriggered: pic.now = ChronoService.zoned(new Date())
-    }
+    SystemClock { id: clock; enabled: pic.active && pic.kind === "time"; precision: SystemClock.Minutes }
+    readonly property date now: ChronoService.zoned(clock.date)
     readonly property var network: (NetworkService.networks || []).find(n => n.active) || null
     readonly property var state: {
         switch (pic.kind) {

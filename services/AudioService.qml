@@ -31,6 +31,9 @@ Singleton {
         sink.audio.volume = clamped
     }
 
+    // asks for sound, however often it is called: a drag must not flip it back before the new state has come in
+    function unmute() { if (muted) sink.audio.muted = false }
+
     function toggleMute() {
         if (!sink || !sink.audio) return
         sink.audio.muted = !sink.audio.muted

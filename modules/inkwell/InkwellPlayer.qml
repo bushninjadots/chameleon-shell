@@ -104,7 +104,7 @@ FocusScope {
     function setVolume(v, hold) {
         const to = I.clamp(v, 0, 1)
         InkwellState.volumeInInk()
-        if (AudioService.muted) AudioService.toggleMute()
+        AudioService.unmute()
         AudioService.setVolume(to)
         ink.show(Math.round(to * 100) + "%", "pool", hold ? 0 : 950, Theme.text, to)
     }

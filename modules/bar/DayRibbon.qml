@@ -25,6 +25,7 @@ Item {
     }
     readonly property real nowX: rib.bar.dayFrac * rib.winW - rib.sx
     readonly property var cut: rib.chassis.cut || null
+    readonly property bool inked: rib.bar.ink?.on === true      // Inkline runs along this edge: two lines there would fight
     readonly property real lumaScale: 1 - 0.34 * Theme.bgLuma
 
     readonly property var markers: {
@@ -68,6 +69,7 @@ Item {
     onHoverActiveChanged: cv.requestPaint()
     onHoverXChanged: if (hoverActive) cv.requestPaint()
     onLumaScaleChanged: cv.requestPaint()
+    onInkedChanged: cv.requestPaint()
 
     HoverHandler { id: hover; enabled: rib.visible && !Ui.editMode && !rib.bar.isRuler }
 
@@ -158,7 +160,7 @@ Item {
                 for (let k = 2; k < r.pts.length; k += 2) ctx.lineTo(r.pts[k], r.pts[k + 1]);
                 ctx.stroke();
             };
-            for (const r of M.contourRuns(cTab, width, visible)) {
+            if (!rib.inked) for (const r of M.contourRuns(cTab, width, visible)) {
                 ctx.strokeStyle = Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.145 * luma * r.m);
                 strokeRun(r);
             }
@@ -191,7 +193,7 @@ Item {
 
             // 4. Contour-hugging 2px elapsed prism rail
             ctx.lineWidth = 2;
-            for (const r of M.contourRuns(cTab, clNow, visible)) {
+            if (!rib.inked) for (const r of M.contourRuns(cTab, clNow, visible)) {
                 const a = 1 - Math.pow(1 - 0.88 * luma * r.m, 2);
                 const rail = ctx.createLinearGradient(-rib.sx, 0, rib.winW - rib.sx, 0);
                 rail.addColorStop(0, rib._prismAt(0, a));

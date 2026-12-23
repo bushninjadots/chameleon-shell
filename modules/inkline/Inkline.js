@@ -76,6 +76,16 @@ function follow(was, now, dt) {
     return o
 }
 
+// ── the search ── its panel on a screen this wide, shoulders not counted
+function searchWidth(w) { return Math.min(1040, Math.max(Math.min(680, w - 56), w - 120)) + 40 }
+// a shallow bay that lies wholly under the search's panel: the panel covers it and joins the straight edge
+function covers(list, y, x0, x1, deep) {
+    return list.every(function (p) {
+        var d = Math.max(Math.abs(p[1] - y), Math.abs(p[3] - y))
+        return d < 1 || d <= deep && p[0] >= x0 && p[2] <= x1
+    })
+}
+
 // ── what is said ── { kind, head, text, fault }: head is the bold first part
 // NotificationService has already taken the markup out: what still looks like a tag is text
 function oneLine(s) { return String(s || "").replace(/\s+/g, " ").trim() }

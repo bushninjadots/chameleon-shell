@@ -24,7 +24,7 @@ const load = (p, names) => {
 
 // ── pure helpers ──
 {
-    const I = load("modules/inkline/Inkline.js", "edge, fit, total, yAt, pack, follow, words, isLevel, pictureOf, pictures, MAX_PIECES")
+    const I = load("modules/inkline/Inkline.js", "edge, fit, total, yAt, pack, follow, words, isLevel, pictureOf, pictures, MAX_PIECES, searchWidth, covers")
     eq(I.edge(10, 110, 40, 1), [[10, 40, 110, 40]], "a plain edge is one piece")
     const bay = I.edge(0, 1000, 40, 1, [{ cx: 500, w: 200, slope: 20, depth: 16 }])
     eq(bay, [[0, 40, 400, 40], [400, 40, 420, 56], [420, 56, 580, 56], [580, 56, 600, 40], [600, 40, 1000, 40]], "a bay is followed down and up")
@@ -48,6 +48,10 @@ const load = (p, names) => {
     eq(rooms, Object.keys(I.pictures).sort(), "a page keeps room exactly when it has a picture")
     const art = read("modules/inkline/InklineArt.js")
     for (const k of Object.values(I.pictures)) ok(k === "player" || art.includes(`"${k}"`) || new RegExp("\\b" + k + "\\b").test(art), "drawn: " + k)
+    const shallow = I.edge(0, 1920, 33, 1, [{ cx: 960, w: 192, slope: 8, depth: 8 }])
+    ok(I.covers(shallow, 33, 420, 1500, 11), "the search joins a bar whose shallow bay it covers")
+    ok(!I.covers(shallow, 33, 960, 1500, 11) && !I.covers(bay, 40, 0, 1000, 11), "not when the bay sticks out of it or is deep")
+    ok(I.searchWidth(1920) === 1080 && I.searchWidth(600) < 600, "the search's width")
     if (!failed) console.log("PASS inkline helpers")
 }
 
@@ -78,6 +82,11 @@ let noQmlformat = false
     ok(!/FrameAnimation/.test(files.map(read).join("\n")), "nothing in it runs every frame")
     ok(/visible: barTab\.classicBar/.test(read("modules/customizer/BarDecalsTab.qml")) && /v: "ink", t: "INK LINE"/.test(read("modules/customizer/SettingsNav.js")), "its settings page")
     ok(/dock: win\.dock/.test(read("modules/launcher/InkformLauncherWindow.qml")), "the Inkform search takes its place from the bar")
+    const layer = read("modules/inkline/InklineLayer.qml")
+    ok((layer.match(/HoverHandler \{/g) || []).length === 1 && /HoverHandler \{ id: hover; parent: host\.bar\.contentItem/.test(layer), "its hover handler lies over the bar: nothing under it would feel the pointer")
+    ok(/canWrite: host\.awake && !host\.filled/.test(layer), "behind a full-screen window it keeps the news to itself")
+    for (const f of ["modules/inkline/InklinePictureArea.qml", "modules/inkwell/InkwellPlayer.qml"]) ok(!/muted[^\n]*\) AudioService\.toggleMute\(\)/.test(read(f)), f + ": a drag can flip the sound off again")
+    ok(/if \(!rib\.inked\) for[\s\S]*if \(!rib\.inked\) for/.test(read("modules/bar/DayRibbon.qml")), "the day ribbon's rail lies under the ink")
     ok(/id: filling[\s\S]*onFinished:/.test(read("modules/island/PowerBody.qml")) && /onPressed: root\.hold/.test(read("modules/island/PowerBody.qml")), "leaving needs a hold")
     for (const s of ["inkline-line.vert", "inkline-pour.vert", "inkline-hop.vert"]) ok(existsSync(join(root, "components/shaders", s + ".qsb")), s + ".qsb is missing")
     if (!failed) console.log("PASS inkline wiring")
@@ -160,6 +169,15 @@ ShellRoot {
                 if (d.y !== 57 || d.whole) return root.fail("the search covers the bay: " + JSON.stringify(d))
                 bar.notchList = [{ pos: 0, width: 600, depth: 24, slope: 24 }]
                 if (Math.abs(root.ink.lowY - 33) > 0.1) return root.fail("a bay at the left end is drawn in the middle")
+                bar.notchList = [{ pos: 0.5, width: 190, depth: 8, slope: 8 }]
+                const sh = InklineState.dockFor("TEST-1")
+                if (sh.y !== 33 || !sh.whole) return root.fail("the search does not join over a shallow bay: " + JSON.stringify(sh))
+                InklineState.searchOn = "TEST-1"
+                if (root.ink.opening.z !== 1) return root.fail("the line crosses the open search")
+                bar.notchList = [{ pos: 0.5, width: 260, depth: 24, slope: 24 }]
+                if (InklineState.dockFor("TEST-1").y !== 33) return root.fail("the open search jumps when the bay grows")
+                InklineState.searchOn = ""
+                if (InklineState.dockFor("TEST-1").y !== 57 || root.ink.opening.z !== 0) return root.fail("the dock stays behind after the search")
                 bar.notchList = []
                 sheet.dock = InklineState.dockFor("TEST-1")
                 if (sheet.sheetX < 0 || sheet.sheetW > sheet.width) return root.fail("the search is wider than a narrow screen: " + sheet.sheetW)
