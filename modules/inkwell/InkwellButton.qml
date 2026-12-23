@@ -2,21 +2,21 @@ import QtQuick
 import qs.services
 import qs.components
 
-// InkwellButton — one of Inkwell's icon buttons. `on` is a choice that holds (shuffle, repeat, a favourite), `mark` a
-// short note beside the icon ("1", "12 min").
+// InkwellButton — one of Inkwell's icon buttons. `on` is a choice that holds (shuffle, repeat, a favourite), `under` a
+// short note below the icon ("12 min"), `turn` how far the icon is turned.
 Item {
     id: b
     property string icon: ""
     property string label: ""
     property bool on: false
     property bool solid: false
-    property string mark: ""
-    property bool big: false
+    property string under: ""
+    property real turn: 0
+    property bool floor: false                   // a dark disc behind it, where nothing dark lies
     property real size: 38
-    property bool round: false
     signal picked()
     readonly property color ink: b.on ? Theme.nominal : area.containsMouse || b.activeFocus ? Theme.text : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.78)
-    implicitWidth: b.mark ? row.implicitWidth + 16 : b.size
+    implicitWidth: b.size
     implicitHeight: b.size
     opacity: b.enabled ? 1 : 0.35
     activeFocusOnTab: b.enabled && b.visible
@@ -26,33 +26,31 @@ Item {
     Keys.onSpacePressed: b.picked()
     Keys.onReturnPressed: b.picked()
     Rectangle {
-        anchors.fill: parent
-        radius: b.round ? height / 2 : Theme.corner(8)
+        anchors.centerIn: parent
+        width: Math.min(parent.width, b.size) - 4; height: width
+        radius: width / 2
         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, area.pressed ? 0.16 : area.containsMouse ? 0.09 : 0)
         border.width: b.activeFocus ? 2 : 0
         border.color: Theme.signal
     }
-    Row {
-        id: row
+    Rectangle { z: -1; visible: b.floor; anchors.centerIn: parent; width: b.size - 4; height: width; radius: width / 2; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72) }
+    LineIcon {
         anchors.centerIn: parent
-        spacing: 4
-        LineIcon {
-            width: b.round ? Math.round(b.size * 0.42) : b.big ? 22 : 18
-            height: width
-            anchors.verticalCenter: parent.verticalCenter
-            name: b.icon
-            color: b.ink
-            fill: b.solid ? b.ink : "transparent"
-        }
-        Text {
-            visible: b.mark !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: b.mark
-            color: b.ink
-            font.family: Theme.font
-            font.pixelSize: InkwellState.textSub
-        }
+        width: b.icon === "lens" ? 15 : 17; height: width
+        name: b.icon
+        color: b.ink
+        fill: b.solid ? b.ink : "transparent"
+        rotation: b.turn
+    }
+    Text {
+        visible: b.under !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height / 2 + 10
+        textFormat: Text.PlainText
+        text: b.under
+        color: b.ink
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeSm
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.picked() }
     ChameleonTooltip { visible: area.containsMouse && b.label !== ""; text: b.label }

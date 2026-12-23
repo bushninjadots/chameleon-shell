@@ -2,8 +2,8 @@
 // inkwell-check — Inkwell, the music player (modules/inkwell/): Inkwell.js cases, the layout.inkwell schema, the move from
 // the old music dial's settings, then an offscreen smoke test that mounts InkwellPlayer in a FloatingWindow (PanelWindow
 // has no backend offscreen, so InkwellWindow is only parse-checked), opens and closes it, follows its settings and
-// checks the services it holds. Offscreen has no GPU: this runs the plain drawing (InkwellPlain); the ink's motion is
-// stepped by hand on a second InkwellInk.
+// checks the services it holds. Offscreen has no GPU, so nothing animates there;
+// the ink's timing is stepped by hand on a second InkwellTurn.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync, readdirSync, existsSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -25,38 +25,29 @@ const load = (p, names) => {
 
 // ── pure helpers ──
 {
-    const I = load("modules/inkwell/Inkwell.js", "place, places, closedKind, openRadius, restRadius, cardFar, cardDeep, fitRadius, signAt, frontPath, backPath, glassPath, cardPath, marksPath, onBody, cutAt, below, along, tubeAt, KEYS, ringAngle, inCut, rowY, rowIn, rowScale, ringFraction, scrubStep, slice16, bass, energy, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps, signs")
+    const I = load("modules/inkwell/Inkwell.js", "MARGIN, LINE, place, places, closedKind, restRadius, openScale, layout, rowY, rowX, rowClear, rowBig, rowAt, ringFraction, scrubStep, turns, reach, slice16, fmt, count, capital, albumKey, missingAlbums, releaseTag, firstSentence, lineAt, nextSleep, sleepSteps")
     for (const n of I.places) ok(I.place(n).name === n, "place " + n)
     ok(I.place("bottom-right").right && !I.place("bottom-right").top && !I.place("bottom-right").middle, "bottom right")
     ok(I.place("top").top && I.place("top").middle && !I.place("top").left && !I.place("top").right, "the middle of the top edge")
     ok(I.place(undefined).name === "bottom-left" && I.place("nope").name === "bottom-left", "an unknown place falls back")
     ok(I.closedKind("drop") === "drop" && I.closedKind("x") === "well", "closed kinds")
-    ok(near(I.openRadius(undefined), 148.8) && near(I.openRadius(9999), 161.2) && near(I.openRadius(1), 111.6) && near(I.restRadius(undefined), 65.25) && near(I.restRadius(20), 39.15), "sizes keep their limits")
-    ok(near(I.cardFar(148.8, 1920), 5.37 * 148.8) && near(I.cardFar(111.6, 1920), 611.248) && near(I.cardFar(148.8, 800), 623.2), "the lists fit the screen")
-    ok(near(I.fitRadius(148.8, 1920, 1080), 148.8) && 1.3 * I.fitRadius(161.2, 1366, 460) + 214 + 28 <= 460 && 6.37 * I.fitRadius(161.2, 700, 1080) + 28 <= 700.01, "a small screen gets a smaller dial")
-    ok(I.cutAt(15) === 0 && I.cutAt(39.15) === 1 && I.below(0) === 1 && near(I.below(1), 2.77) && near(I.below(1, 1), 5.37), "a drop is a circle, the smallest player has the whole shape")
-    const ways = [[1, 1], [1, -1], [-1, 1], [-1, -1]], all = f => ways.map(([h, v]) => I[f](1000, 300, 100, 1, h, v))
-    ok((I.frontPath(500, 300, 15, 0, 1, 1).match(/A /g) || []).length === 2 && (I.glassPath(500, 300, 100, 0, 1, 1).match(/A /g) || []).length === 2, "a drop's outline")
-    const long = f => ways.map(([h, v]) => I[f](1000, 300, 100, 1, h, v, 1))
-    const svg = [...all("frontPath"), ...all("backPath"), ...long("frontPath"), ...long("backPath"), ...ways.map(([h, v]) => I.marksPath(1000, 300, 100, h, v, 1)), ...all("glassPath"), ...ways.map(([h, v]) => I.marksPath(1000, 300, 100, h, v)), ...[0.01, 0.4, 1].flatMap(e => ways.map(([h, v]) => I.cardPath(1000, 300, 100, 600, e, h, v)))]
-    ok(svg.every(d => /^M /.test(d) && !/NaN|undefined|Infinity/.test(d)), "outlines are whole paths")
-    ok(all("frontPath").map(d => d.includes("1277.00 ") ? 1 : d.includes("723.00 ") ? -1 : 0).join() === "1,1,-1,-1", "the body lies on its side, the small dial away from the screen's edge")
-    ok(long("frontPath").map(d => d.includes("1537.00 ") ? 1 : d.includes("463.00 ") ? -1 : 0).join() === "1,1,-1,-1", "open, the neck draws out")
-    ok(ways.every(([h, v]) => [[0, 0], [300, -22], [300, -40], [492, -22], [530, 10]].every(([x, y]) => I.onBody(h * x, v * y, 100, 1, h, v, 1)) && [[300, -60], [300, 20], [545, -22]].every(([x, y]) => !I.onBody(h * x, v * y, 100, 1, h, v, 1))), "and takes the pointer only where it is drawn")
-    { const K = I.KEYS, T = I.tubeAt(1), half = K.step / 2                       // four choices, the time left, sound, its tube, back and next, the small dial
-      ok(K.step * 111.6 >= 24 && K.first + 3 * K.step + half + 0.3 <= K.mute - half + 1e-9 && K.mute + half < T.top && T.bottom < K.last - K.step - half && K.last + half < I.along(1.86, 1), "the buttons fit the open neck in one line") }
-    ok(ways.every(([h, v]) => { const d = I.cardPath(1000, 300, 100, 600, 1, h, v); return d.includes((1000 + h * 600).toFixed(2)) && d.includes((300 + v * 244).toFixed(2)) }), "the card reaches both its sides")
-    ok(ways.every(([h, v]) => [[0, 0], [60, 60], [150, -60], [170, 30], [270, -22], [235, -60], [268, 20]].every(([x, y]) => I.onBody(h * x, v * y, 100, 1, h, v))), "the body takes the pointer")
-    ok(ways.every(([h, v]) => [[120, 95], [150, -95], [260, 40], [270, -66], [290, 0], [-110, 0]].every(([x, y]) => !I.onBody(h * x, v * y, 100, 1, h, v))) && !I.onBody(60, 0, 15, 0, 1, 1), "beside the body the desktop does")
-    ok(ways.every(([h, v]) => ["2:13", "#play", "64%"].every(n => { const [x, y] = I.signAt(n, h, v); return !I.inCut(x, y, h, v) && Math.hypot(x, y) < 0.5 })), "signs stand clear of the missing quarter")
-    ok(I.rowY(0, 82, 55) === 0 && I.rowY(1, 82, 55) === 82 && I.rowY(-3, 82, 55) === -192, "rowY")
-    ok(I.rowIn(0, 240) === 0 && I.rowIn(100, 240) < 0 && I.rowScale(0) === 1 && near(I.rowScale(2), 0.72), "rows follow the circle")
-    ok(near(I.ringFraction(1, 0, 1, -1), 0) && near(I.ringFraction(0, 1, 1, -1), 1 / 3) && near(I.ringFraction(-1, 0, 1, -1), 2 / 3) && near(I.ringFraction(0, -1, 1, -1), 1), "ringFraction: at the bottom left it runs from 3 o'clock to 12")
-    ok(near(I.ringFraction(0, 1, 1, 1), 0) && near(I.ringFraction(1, 0, 1, 1), 1) && near(I.ringFraction(-1, 0, -1, 1), 0) && near(I.ringFraction(0, 1, -1, 1), 1) && near(I.ringFraction(0, -1, -1, -1), 0) && near(I.ringFraction(-1, 0, -1, -1), 1), "ringFraction: the gap in the other corners")
-    ok(I.ringFraction(0.3, -0.9, 1, -1) === 1 && I.ringFraction(0.9, -0.3, 1, -1) === 0 && I.inCut(1, -1, 1, -1) && !I.inCut(1, 1, 1, -1), "in the gap: the nearer end")
-    ok([0, 0.2, 0.7, 1].every(f => ways.every(([h, v]) => near(I.ringFraction(Math.cos(I.ringAngle(f, h, v)), Math.sin(I.ringAngle(f, h, v)), h, v), f))), "ringAngle is ringFraction's other way")
+    ok(near(I.restRadius(undefined), 50) && near(I.restRadius(9999), 260 / 3) && near(I.restRadius(1), 30) && I.openScale(undefined) === 1 && near(I.openScale(9999), 520 / 480) && near(I.openScale(1), 0.75), "sizes keep their limits")
+    for (const n of I.places) for (const [sw, sh] of [[1920, 1080], [1366, 768], [700, 1080]]) for (const size of [90, 150, 260]) for (const open of [360, 480, 520]) {
+        const s = I.place(n), r = I.restRadius(size), l = I.layout(s, r, I.openScale(open), sw, sh), tag = [n, sw, sh, size, open].join(" "), b = l.box
+        ok(Object.values(l).every(v => typeof v === "object" || Number.isFinite(v)), "layout has a number everywhere: " + tag)
+        ok(l.w <= sw && l.h <= sh && l.x - r >= 0 && l.x + r <= l.w && l.y - r >= 0 && l.y + r <= l.h, "the small cover fits: " + tag)
+        ok(l.x + l.hand * (r + l.lw) >= 0 && l.x + l.hand * (r + l.lw) <= l.w && l.lw >= 160, "the slim line fits: " + tag)
+        ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= l.w && b.y + b.h <= l.h && l.ox - l.R >= b.x && l.ox + l.R <= b.x + b.w && l.oy - l.R >= b.y && l.oy + l.R <= b.y + b.h, "the lists fit: " + tag)
+        ok(s.middle ? near(l.x, l.w / 2) : near(s.right ? l.w - l.x : l.x, I.MARGIN + r), "the small cover lies in its corner: " + tag)
+        ok((l.hand < 0) === s.right, "line and lists open away from the screen's edge: " + tag)
+    }
+    ok(I.rowY(0) === 0 && I.rowY(1) === 62 && I.rowY(-3) === -158 && [-4, -2, -1, 0, 1, 2, 4].every(d => I.rowAt(I.rowY(d)) === d), "rowY and rowAt")
+    ok(I.rowX(0, 138) === 138 && I.rowX(100, 138) < 138 && I.rowX(9999, 138) === 0 && I.rowClear(0) === 1 && I.rowClear(4) === 0 && I.rowBig(0) === 1 && I.rowBig(1) === 0, "rows follow the circle and fade out")
+    ok(near(I.ringFraction(0, -1), 0) && near(I.ringFraction(1, 0), 0.25) && near(I.ringFraction(0, 1), 0.5) && near(I.ringFraction(-1, 0), 0.75), "ringFraction runs clockwise from the top")
+    ok(Object.values(I.turns).every(t => t.du > 0 && t.win[0] < t.win[1] && t.win[2] < t.win[3] && t.win[3] === 1), "the turns begin and end")
+    ok(I.reach(0, 0, 30, 40) === 50 && I.reach(15, 20, 30, 40) === 25, "reach")
     ok(I.scrubStep(0.4, 0.45) === 0.45 && I.scrubStep(0.95, 0.03) === 1 && I.scrubStep(0.04, 0.97) === 0 && I.scrubStep(NaN, 0.2) === 0.2, "a drag holds at the ends")
-    ok(I.slice16([1, 2], 0).length === 16 && I.slice16([1, 2], 0)[1] === 1 && near(I.bass([0.3, 0.6, 0.9]), 0.6) && I.energy([]) === 0, "spectrum")
+    ok(I.slice16([1, 2], 0).length === 16 && I.slice16([1, 2], 0)[1] === 1, "spectrum")
     ok(I.fmt(0) === "0:00" && I.fmt(65.9) === "1:05" && I.fmt(3725) === "1:02:05" && I.fmt(NaN) === "0:00", "fmt")
     ok(I.count(1, "song", "songs") === "1 song" && I.count(NaN, "song", "songs") === "0 songs" && I.capital("spotify") === "Spotify", "count and capital")
     const miss = I.missingAlbums([{ title: "Still Water", year: "2024" }, { title: "Old", year: "2010" }, { title: "Driftglass", year: "2022" }], ["still-water!"], 1)
@@ -65,8 +56,8 @@ const load = (p, names) => {
     ok(I.firstSentence("A band from a town by the sea. They split.") === "A band from a town by the sea." && I.firstSentence("Short") === "Short", "firstSentence")
     ok(I.lineAt([{ t: 2 }, { t: 6 }], 0) === -1 && I.lineAt([{ t: 2 }, { t: 6 }], 7) === 1 && I.lineAt([], 3) === -1, "lineAt")
     ok([0, 15, 30, 60, -1].every((v, i, a) => I.nextSleep(v) === a[(i + 1) % 5]), "the sleep timer's steps go round")
-    const used = new Set([...read("modules/inkwell/InkwellPlayer.qml").concat(read("modules/inkwell/InkwellInk.qml")).matchAll(/"(#[a-z]+)"/g)].map(m => m[1]))
-    for (const s of used) ok(I.signs[s] && I.signs[s].d, "a sign is drawn for " + s)
+    const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): (?:\["|"|\[)/gm)].map(m => m[1]))
+    for (const f of readdirSync(join(root, "modules/inkwell")).filter(f => f.endsWith(".qml"))) for (const [, n] of read("modules/inkwell/" + f).matchAll(/\bicon: "(\w+)"/g)) ok(icons.has(n), f + ": there is no icon " + n)
     if (!failed) console.log("PASS inkwell helpers")
 }
 
@@ -104,11 +95,12 @@ let noQmlformat = false
         ok(r.status === 0, f + " parse: " + (r.stderr || "").slice(0, 300))
     }
     const w = read("modules/inkwell/InkwellWindow.qml"), p = read("modules/inkwell/InkwellPlayer.qml")
-    ok(/item: player\.shown \? player\.dialHit : null/.test(w) && /player\.neckHit : null/.test(w) && /player\.footHit : null/.test(w) && /player\.panelHit\.visible \? player\.panelHit : null/.test(w), "input only where something is drawn")
+    ok(/item: player\.shown && !player\.open && player\.closed !== "hidden" \? player\.dialHit : null/.test(w) && /item: player\.want && !player\.open \? player\.lineHit : null/.test(w) && /item: player\.open \? player\.listHit : null/.test(w), "input only where something is drawn")
     ok(/player\.raised \? WlrLayer\.Top : WlrLayer\.Bottom/.test(w) && /exclusiveZone: 0/.test(w), "closed it lies under the windows")
     ok(/function inkwell\(\)/.test(read("shell.qml")) && /function reactor\(\): void \{ pen\.toggleInkwell\(\) \}/.test(read("shell.qml")), "its shortcut, and the dial's old one, open it")
-    ok(/running: root\.animate && root\.shown && \(!root\.sprung \|\| root\.lively \|\| root\.opening && MprisService\.playing\)/.test(p), "frames run only while something moves")
-    for (const s of ["inkwell-grains.vert", "inkwell-ring.vert", "inkwell-cover.frag", "inkwell-dot.frag"]) ok(existsSync(join(root, "components/shaders", s + ".qsb")), s + ".qsb is missing")
+    ok(/running: root\.animate && root\.shown && root\.lively/.test(p), "frames run only while something moves")
+    ok(!/spectrum/i.test(p + read("modules/inkwell/InkwellMedia.qml")), "it needs no spectrum")
+    for (const f of ["inkwell-turn.vert", "inkwell-turn.frag", "inkwell-cover.frag", "inkwell-dot.frag"]) ok(existsSync(join(root, "components/shaders", f + ".qsb")), f + ".qsb is missing")
     if (!failed) console.log("PASS inkwell wiring")
 }
 
@@ -131,32 +123,36 @@ ShellRoot {
         color: "transparent"
         InkwellPlayer { id: iw; anchors.fill: parent; screenName: "TEST-1" }
     }
-    QtObject { id: stage; property bool animate: true }
-    InkwellInk { id: ink; host: stage }
-    function run(sec) { for (let i = 0; i < sec * 60; i++) ink.step(1 / 60) }
-    // the ink itself, moved by hand
+    // what InkwellTurn asks of its player
+    QtObject {
+        id: stage
+        property bool listed: false
+        property QtObject spare: QtObject { property bool ready: false; property var texture: null }
+        property QtObject art: QtObject { property var texture: null }
+        readonly property var lay: iw.lay
+        readonly property real width: 700
+        readonly property real height: 400
+        function coverRadius(large) { return large ? 100 : 40 }
+    }
+    Item { id: viewA }
+    Item { id: viewB }
+    property var ends: []
+    InkwellTurn { id: ink; host: stage; restView: viewA; openView: viewB; onEnded: k => root.ends.push(k) }
+    function run(sec) { for (let i = 0; i < sec * 60; i++) ink.step(1 / 60, false) }
+    // the ink's timing, moved by hand
     function inkCase() {
-        ink.rest = "cover"; root.run(4)
-        if (ink.settle !== 1 || ink.busy) return "a cover that lies still does not settle: " + ink.settle + " busy " + ink.busy
-        ink.rest = "paused"; root.run(0.1)
-        if (!(ink.wPool > 0.02 && ink.wPool < 0.98)) return "pausing jumps: " + ink.wPool
-        ink.rest = "cover"; root.run(4)
-        if (ink.wCover !== 1 || ink.wPool !== 0 || ink.settle !== 1) return "turned round half-way it does not come back"
-        ink.rest = "paused"; root.run(5)
-        if (ink.wPool !== 1 || ink.signK !== 1 || ink.sign !== "#play" || ink.busy) return "paused does not come to rest: pool " + ink.wPool + " sign " + ink.sign + " busy " + ink.busy
-        ink.rest = "cover"; root.run(4)
-        ink.show("1:23", "wall", 0); root.run(1)
-        if (ink.wWall < 0.99 || ink.settle !== 0) return "a sign does not clear the well"
-        ink.release(0); root.run(4)
-        ink.nextArt = "file:///nowhere/a.png"; ink.pourTo(1); root.run(0.3)
-        if (!(ink.pour > 0.3)) return "a new song does not pour"
-        root.run(4)
-        if (ink.pour !== 0 || String(ink.shownArt) !== "file:///nowhere/a.png" || ink.busy) return "the new cover did not come in"
-        stage.animate = false
-        ink.rest = "paused"
-        if (ink.wPool !== 1 || ink.wCover !== 0) return "reduced motion: pausing does not land at once"
-        ink.rest = "cover"
-        if (ink.wCover !== 1 || ink.settle !== 1 || ink.signK !== 0) return "reduced motion: playing does not land at once"
+        ink.begin("open"); root.run(1)
+        if (!ink.view || !(ink.q > 0.6 && ink.q < 0.72)) return "opening keeps no time: " + ink.q
+        root.run(1)
+        if (ink.busy || ink.visible || root.ends.join() !== "open") return "opening does not end: " + root.ends
+        ink.begin("close"); root.run(0.2); for (let i = 0; i < 30; i++) ink.step(1 / 60, true)
+        if (ink.busy) return "turned round half-way it does not hurry"
+        ink.begin("song"); root.run(1.6)
+        if (!ink.early || !ink.busy) return "the eye does not wait for the next cover: " + ink.q
+        root.run(3)
+        if (ink.busy) return "a cover that never comes holds it for ever"
+        stage.spare.ready = true; ink.begin("song"); root.run(2.3)
+        if (ink.busy || root.ends.join() !== "open,close,song,song") return "a new song does not end: " + root.ends
         return ""
     }
     property int at: 0
@@ -170,39 +166,40 @@ ShellRoot {
                 if (iw.shown || InkwellState.wanted) return root.fail("off, but it shows")
                 ShellState.set("layout", "inkwell.enabled", true)
             } else if (s === 1) {
-                if (!iw.shown || Math.abs(iw.rc - 65.25) > 0.01 || iw.open || iw.raised) return root.fail("closed: shown " + iw.shown + " radius " + iw.rc)
+                if (!iw.shown || Math.abs(iw.r - 50) > 0.01 || iw.open || iw.listed || iw.raised) return root.fail("closed: shown " + iw.shown + " radius " + iw.r)
                 if (MprisService.users < 1) return root.fail("mpris not held")
                 if (MpdService.users !== 0 || LyricsService.users !== 0 || AudioService.spectrumUsers !== 0) return root.fail("holds services while closed")
-                if (iw.implicitWidth !== 976 || iw.implicitHeight !== 436) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
+                if (iw.implicitWidth !== 762 || iw.implicitHeight !== 480) return root.fail("window size " + iw.implicitWidth + "x" + iw.implicitHeight)
                 const m = root.inkCase(); if (m) return root.fail(m)
                 root.grab("closed")
                 iw.nudge(5); iw.skip(1); iw.toggleLike(); iw.cycleRepeat(); iw.toggleShuffle()    // no player: nothing to do, never a throw
+                iw.show()
+                if (!iw.want || iw.hov !== 1 || !iw.raised || iw.lineHit.width < 392) return root.fail("the slim line does not come out")
                 InkwellState.toggle("TEST-1")
             } else if (s === 2) {
-                if (!iw.open || Math.abs(iw.rc - 148.8) > 0.01 || iw.wide !== 1 || !iw.raised || !iw.panelHit.visible) return root.fail("did not open: radius " + iw.rc + " lists " + iw.wide)
+                if (!iw.open || !iw.listed || !iw.raised || iw.want || iw.hov !== 0 || Math.abs(iw.lay.R - 104) > 0.01) return root.fail("did not open: radius " + iw.lay.R + " lists " + iw.listed)
                 if (MpdService.users < 1) return root.fail("mpd not held while open")
                 if (iw.list.items.length !== 0 || iw.list.emptyText !== "Nothing is playing. Start something in any music app.") return root.fail("nothing plays, and the wheel does not say so")
-                if (!(iw.hit.x >= 0 && iw.hit.y >= 0 && iw.hit.x + iw.hit.width <= iw.width)) return root.fail("the well leaves the window")
                 root.grab("open")
                 iw.setTab("lyrics")
             } else if (s === 3) {
                 if (LyricsService.users !== 1) return root.fail("lyrics not held on their list: " + LyricsService.users)
-                const x = iw.cx
+                const x = iw.lay.ox
                 ShellState.set("layout", "inkwell.place", "top-right")
-                if (!iw.flip || !(iw.cx > x) || iw.panelX < 0 || iw.cy > iw.height / 2 + 1 || iw.panelHit.x + iw.panelHit.width > iw.cx || iw.panelHit.y < iw.cy) return root.fail("top right not followed")
-                ShellState.set("layout", "inkwell.openSize", 400)
-                if (Math.abs(iw.rc - 124) > 0.01) return root.fail("open size not followed: " + iw.rc)
+                if (!iw.flip || iw.hand !== -1 || !(iw.lay.ox > x) || iw.lay.y > iw.height / 2 || iw.listHit.x + iw.listHit.width > iw.width) return root.fail("top right not followed")
+                ShellState.set("layout", "inkwell.openSize", 360)
+                if (Math.abs(iw.lay.R - 78) > 0.01) return root.fail("open size not followed: " + iw.lay.R)
             } else if (s === 4) {
                 root.grab("open-right")
                 InkwellState.toggle("OTHER")                    // asked for on another screen: this one closes
-                if (iw.open || iw.panelHit.visible) return root.fail("another screen's opening leaves this one open")
+                if (iw.open || iw.listed) return root.fail("another screen's opening leaves this one open")
             } else if (s === 5) {
                 if (MpdService.users !== 0 || LyricsService.users !== 0) return root.fail("services still held: " + MpdService.users + " / " + LyricsService.users)
                 InkwellState.close()
                 ShellState.set("layout", "inkwell.closed", "hidden")
                 if (iw.shown) return root.fail("closed to nothing still shows")
                 ShellState.set("layout", "inkwell.closed", "drop")
-                if (!iw.shown || iw.rc !== 15) return root.fail("drop: " + iw.rc)
+                if (!iw.shown || iw.r !== 15) return root.fail("drop: " + iw.r)
                 if (ShellState.set("layout", "inkwell.place", "nowhere") === "") return root.fail("a wrong place was accepted")
                 ShellState.set("layout", "inkwell.enabled", false)
                 InkwellState.toggle("TEST-1")
@@ -213,7 +210,7 @@ ShellRoot {
                 InkwellState.setSleep(-1)
                 if (InkwellState.sleeping) return root.fail("the end of a song, with no song")
                 InkwellState.close()
-            } else if (s === 10) {
+            } else if (s === 13) {
                 if (iw.shown || InkwellState.wanted) return root.fail("off and closed, but the window stays")
                 console.log("CHECK_OK inkwell")
                 Qt.quit()

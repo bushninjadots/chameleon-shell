@@ -18,13 +18,13 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
 
 // 2. Inkwell: the frame loop follows what moves and what plays, not mere hover presence
 {
-    const s = read("modules/inkwell/InkwellPlayer.qml"), k = read("modules/inkwell/InkwellInk.qml")
+    const s = read("modules/inkwell/InkwellPlayer.qml"), t = read("modules/inkwell/InkwellTurn.qml")
     const run = (s.match(/FrameAnimation \{[\s\S]*?running: ([^\n]*)/) || [])[1] || ""
     check("Inkwell frames are gated on motion, not on the pointer", /root\.animate/.test(run) && /root\.lively/.test(run) && !/hover|over\b/.test(run))
     check("Inkwell draws nothing without animation", /readonly property bool animate: root\.active && root\.visible && !Theme\.reducedMotion && !root\.plain/.test(s))
-    check("the ink says when it lies still", /ink\.busy = moving/.test(k))
-    check("a resting pointer lets the ink close again", /id: stirred; interval: \d+; onTriggered: ink\.ptrIn = false/.test(s))
-    check("closed, only the ring moves, 20 times a second", /id: coast[\s\S]{0,200}interval: 50; repeat: true\s*\n\s*running: root\.animate && root\.shown && !frames\.running && MprisService\.playing/.test(s))
+    check("lively means something is on its way, never that a song plays", /readonly property bool lively: root\.hov !== root\.hovTo \|\| root\.fade < 1 \|\| turn\.busy \|\| lists\.wheel\.busy \|\| root\.late\n/.test(s))
+    check("the ink exists only during a turn", /visible: turn\.busy/.test(t) && /model: turn\.busy \? turn\.blocks : 0/.test(t) && /if \(to >= 1\) turn\.finish\(\)/.test(t))
+    check("a song that plays moves the ring once a second", /id: second\n\s*interval: 1000; repeat: true\n\s*running: root\.active && root\.shown && MprisService\.playing\n/.test(s))
     check("InkwellPlayer stays within 350 lines", s.split("\n").length - (s.endsWith("\n") ? 1 : 0) <= 350)
 }
 

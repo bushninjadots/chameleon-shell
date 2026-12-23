@@ -15,6 +15,7 @@ Item {
     property real centreX: width / 2
     property real centreY: height - size * 0.44
     property real bed: 46                // how high the ash he rises from lies (seen only on his way up or down)
+    property vector4d hole               // x, y, r: a round thing in front of him, kept clear of grains
     property real goal: 0                // how far he gathers on his own, 0..1
     property string mode: ""             // "in" | "out": the lock breathes the desktop in, or out again
     property real q: 0                   // how far that breath is, 0..1
@@ -111,6 +112,7 @@ Item {
             readonly property var field: fieldTex
             readonly property vector4d at: Qt.vector4d(root.pose.x, root.pose.y, root.pose.k * S.ASPECT, root.pose.k)
             readonly property vector4d grid: Qt.vector4d(root.centreX - root.size, root.centreY - root.size * 0.56, root.size * 2, root.size * 1.12)
+            readonly property vector4d hole: root.hole
             readonly property vector2d res: Qt.vector2d(width, height)
             readonly property vector2d texels: Qt.vector2d(picture.implicitWidth, picture.implicitHeight)
             readonly property real block: modelData

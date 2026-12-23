@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     vec4 at;           // centre x, y, width, height of the figure, item px
     vec4 grid;         // the box `field` covers: x, y, w, h
+    vec4 hole;         // x, y, r: a round thing that lies in front of him (the music player); no grain is drawn on it
     vec2 res;          // the item
     vec2 texels;       // the figure file, px
     float qt_Opacity;
@@ -97,6 +98,8 @@ void main() {
     c += vec3(0.10, 0.105, 0.11) * ts * b * (1.0 - dk) * (0.4 + 1.2 * r3) + vec3(0.52, 0.55, 0.57) * b * step(0.975, r3) * 0.6;
     float a = mix(0.80, mix(0.90, 0.34, dk), e) * (1.0 - sh * di * 0.85);
     if (teeth) a *= mix(1.0, smoothstep(0.0, 0.012, 0.236 + jaw * 0.100 - (g.y - 0.5)), e);     // seen only where the jaw has dropped away
+
+    if (distance(p, hole.xy) < hole.z) return;
 
     float size = grain * (0.8 + 0.45 * fract(r * 31.0)) * mix(1.0, mix(1.0, 3.4, e), dk);
     vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) - 0.5;

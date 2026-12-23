@@ -4,7 +4,7 @@ import qs.components
 
 // InkwellMedia — the media clock and the services Inkwell keeps awake. The clock runs on between the player's
 // once-a-second reports; a drag on the ring previews scrubFrac and sends one seek when let go. Held: MPRIS while it is
-// on screen, MPD and lyrics while it is open, the spectrum while it is open and something plays. MPD is also held for an
+// on screen, MPD while its line or its lists show, lyrics while they are the list. MPD is also held for an
 // MPD song whose player sends no cover, because the cover then comes from the library.
 Item {
     id: media
@@ -33,7 +33,7 @@ Item {
         if (Date.now() - media._seekAt < 1500 && Math.abs(MprisService.position - media.pos) > 2) return
         media._basePos = MprisService.position
         media._baseAt = Date.now()
-        if (!media.host.ticking) media.pos = media._basePos
+        if (!media.host.ticking) media.advance()
     }
     function advance() {                     // one frame
         const p = MprisService.playing ? media._basePos + (Date.now() - media._baseAt) / 1000 : media._basePos
@@ -54,15 +54,6 @@ Item {
 
     UsersDemand { service: MprisService; active: media.host.active }
     UsersDemand { service: LyricsService; active: media.host.opening && media.host.tab === "lyrics" }
-    UsersDemand { service: MpdService; active: media.host.opening || media.coverHeld }
-    readonly property bool specWant: media.host.opening && MprisService.playing
-    property bool _specHeld: false
-    function holdSpec(on) {
-        if (on === media._specHeld) return
-        media._specHeld = on
-        AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (on ? 1 : -1))
-    }
-    onSpecWantChanged: media.holdSpec(media.specWant)
-    Component.onCompleted: { media.holdSpec(media.specWant); media.resync() }
-    Component.onDestruction: media.holdSpec(false)
+    UsersDemand { service: MpdService; active: media.host.opening || media.host.want || media.coverHeld }
+    Component.onCompleted: media.resync()
 }

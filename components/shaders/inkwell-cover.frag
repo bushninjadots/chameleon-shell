@@ -1,39 +1,38 @@
 #version 440
-// inkwell-cover.frag — the real, sharp cover that Inkwell's grains settle into (modules/inkwell/InkwellBody.qml). It
-// comes up between the grains, cell by cell, and lets go again when the ink has to move. The beat still runs through it,
-// and it opens round the pointer so the grains under it can be stirred.
+// inkwell-cover.frag — a picture in the music player (modules/inkwell). dots 0: a round cover. dots > 0: that many grains
+// across, square (InkwellArt lays them down once, for the "always ink" and "theme ink" covers).
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
+    vec4 inkA;         // the theme's ink, and the floor and the light it runs between
+    vec4 floorCol;
+    vec4 textCol;
+    vec2 crop;         // the part of the picture that is shown: 1 on its short side
     float qt_Opacity;
-    float rad;         // px
-    float settle;      // 0 ink, 1 the sharp cover
-    float cell;        // px of one dissolving cell
-    float front;
-    float kick;
-    float ptrK;
-    vec2 ptr;
-    vec2 cut;          // the missing quarter: its size 0..1, its corner by the signs
+    float side;        // px
+    float dots;
+    float themed;
 };
 layout(binding = 1) uniform sampler2D cover;
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 look(vec2 u) { return texture(cover, (u - 0.5) * crop + 0.5).rgb; }
 
 void main() {
-    vec2 p = qt_TexCoord0 * 2.0 - 1.0;
-    float r = length(p), edge = clamp((0.985 - r) * rad + 0.5, 0.0, 1.0);
-    if (abs(cut.x) > 0.001) {                    // the hub stays whole, with a dark line round it (the same in inkwell-grains.vert)
-        float open = clamp(-min(p.x * sign(cut.x), p.y * sign(cut.y)) * rad + 0.5, 0.0, 1.0);
-        float ring = clamp((r - 0.335) * rad + 0.5, 0.0, 1.0), hub = clamp((0.30 - r) * rad + 0.5, 0.0, 1.0);
-        edge *= mix(1.0, max(open * ring, hub), abs(cut.x));
+    if (dots < 0.5) {
+        float a = clamp((0.5 - length(qt_TexCoord0 - 0.5)) * side + 0.5, 0.0, 1.0) * qt_Opacity;
+        fragColor = vec4(look(qt_TexCoord0) * a, a);
+        return;
     }
-    if (edge <= 0.0) discard;
-    float d = (r - front) / 0.15, lift = kick * exp(-d * d);
-    vec3 c = texture(cover, p * (1.0 - lift * (1.02 - r) * 1.1) * 0.5 + 0.5).rgb;
-    float n = h(floor(qt_TexCoord0 * 2.0 * rad / cell)), hold = settle * 1.3 - 0.3 * n;
-    vec2 q = p - ptr;
-    hold -= ptrK * smoothstep(0.40, 0.16, length(q) + (n - 0.5) * 0.12) * 1.4;
-    float a = clamp(hold, 0.0, 1.0) * edge * qt_Opacity;
-    fragColor = vec4(min(c + lift * 0.8, 1.0) * a, a);
+    vec3 c = floorCol.rgb;
+    vec2 g = qt_TexCoord0 * dots, cell = floor(g);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 q = cell + vec2(i, j), at = q + 0.5 + (vec2(h(q), h(q + 7.3)) - 0.5) * 0.7;
+        vec3 s = look(clamp(at / dots, 0.0, 1.0));
+        float l = dot(s, vec3(0.299, 0.587, 0.114));
+        s = mix(s, l < 0.5 ? mix(floorCol.rgb, inkA.rgb, l * 2.0) : mix(inkA.rgb, textCol.rgb, l * 2.0 - 1.0), themed);
+        c = mix(c, s, clamp((mix(0.48, 0.72, l) - length(g - at)) * side / dots + 0.5, 0.0, 1.0));
+    }
+    fragColor = vec4(c, 1.0) * qt_Opacity;
 }

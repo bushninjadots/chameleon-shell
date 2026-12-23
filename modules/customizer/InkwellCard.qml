@@ -15,7 +15,7 @@ CustomizerCard {
 
     title: qsTr("Inkwell music player")
     badge: card.on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("A dial of ink that draws the cover of what is playing. Click it to open it, right-click to play or pause, scroll to change the volume, middle-click for favourites. Open, drag its ring to move through the song and pick another from the wheel.")
+    description: qsTr("A small round cover of what is playing. Point at it for the song and its buttons; the three dots hold the volume, the lists and the rest. Right-click plays or pauses, scrolling changes the volume, a middle click is for favourites, and dragging its ring moves through the song.")
 
     TacticalToggle {
         settingsRow: true
@@ -45,28 +45,18 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "inkwell.closed"
         enabled: card.on
         opacity: enabled ? 1 : 0.5
-        options: [ { v: "well", t: qsTr("SMALL COVER"), hint: qsTr("The whole player, small, with the cover") },
-                   { v: "drop", t: qsTr("INK DROP"), hint: qsTr("A small drop of ink; point at it for the song’s name") },
+        options: [ { v: "well", t: qsTr("SMALL COVER"), hint: qsTr("The round cover with its ring") },
+                   { v: "drop", t: qsTr("INK DROP"), hint: qsTr("A very small cover that grows when you point at it") },
                    { v: "hidden", t: qsTr("NOTHING"), hint: qsTr("Nothing on the desktop until its shortcut opens it") } ]
         current: card.inkwell.closed || "well"
         onChose: v => card.put("Inkwell closed", "closed", v)
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Inkwell opens on")
-        settingFile: "layout"; settingPath: "inkwell.trigger"
-        enabled: card.on && card.inkwell.closed !== "hidden"
-        opacity: enabled ? 1 : 0.5
-        options: [ { v: "click", t: qsTr("CLICK") }, { v: "hover+click", t: qsTr("HOVER OR CLICK") } ]
-        current: card.inkwell.trigger || "click"
-        onChose: v => card.put("Inkwell opens on", "trigger", v)
-    }
-    CustomizerPicker {
-        showLabel: true
         label: qsTr("Album cover")
         settingFile: "layout"; settingPath: "inkwell.cover"
-        options: [ { v: "sharp", t: qsTr("SHARP"), hint: qsTr("Ink while something moves, then it settles into the real cover") },
-                   { v: "ink", t: qsTr("ALWAYS INK"), hint: qsTr("The cover stays drawn in ink; small lettering looks soft") },
+        options: [ { v: "sharp", t: qsTr("SHARP"), hint: qsTr("The real cover") },
+                   { v: "ink", t: qsTr("ALWAYS INK"), hint: qsTr("The cover drawn in grains of ink; small lettering looks soft") },
                    { v: "theme", t: qsTr("THEME INK"), hint: qsTr("Ink in your theme's colours") } ]
         current: card.inkwell.cover || "sharp"
         onChose: v => card.put("Album cover", "cover", v)
@@ -77,7 +67,7 @@ CustomizerCard {
         enabled: card.on && (card.inkwell.closed || "well") === "well"
         opacity: enabled ? 1 : 0.5
         label: qsTr("Closed size")
-        from: 90; to: 260; step: 2; unit: "px"; displayScale: 1
+        from: 90; to: 260; step: 3; unit: "px"; displayScale: 2 / 3        // shown as the cover's width
         value: Number(card.inkwell.size) || 150
         onMoved: v => card.put("Inkwell closed size", "size", Math.round(v))
     }
@@ -85,7 +75,7 @@ CustomizerCard {
         Layout.fillWidth: true
         settingFile: "layout"; settingPath: "inkwell.openSize"
         label: qsTr("Open size")
-        from: 360; to: 520; step: 4; unit: "px"; displayScale: 1
+        from: 360; to: 520; step: 6; unit: "px"; displayScale: 4 / 3       // shown as the lists' width
         value: Number(card.inkwell.openSize) || 480
         onMoved: v => card.put("Inkwell open size", "openSize", Math.round(v))
     }
