@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.inkwell
 
 // Osd — volume / brightness / FOCUS Inkform floating pill (VOL/LUM segmented meter + LineIcon + smooth slide/fade).
 PanelWindow {
@@ -17,7 +18,7 @@ PanelWindow {
     property real lum: -1
     property string message: ""
     property bool messageOn: false
-    readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume
+    readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume || InkwellState.showsVolume
     property real openT: hideTimer.running ? 1 : 0
     Behavior on openT { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
 

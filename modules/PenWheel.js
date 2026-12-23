@@ -1,5 +1,5 @@
 .pragma library
-// PenWheel — notch accounting for the pen surfaces' wheel handlers (HubSlider, ReactorDialHit, RelayBanks, RelaySlider,
+// PenWheel — notch accounting for the pen surfaces' wheel handlers (HubSlider, InkwellHit, RelayBanks, RelaySlider,
 // RelayRailBanks). A mouse notch is 120 units of angleDelta; touchpads and hi-res wheels send many small deltas, and
 // pixel-only events carry 0. Without this, one swipe fires a step per event and a 0 delta read as "down".
 //   const r = PenWheel.take(area.acc, wheel); area.acc = r.acc; if (r.steps) …   (steps > 0 = wheel up / away)

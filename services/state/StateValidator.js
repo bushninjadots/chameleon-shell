@@ -51,6 +51,12 @@ var enums = {
     wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "silk", "koi", "ascii", "daybreak"]
 }
 
+// layout.inkwell, the music player (not in enums: the bars and notches use some of these names for other things)
+var inkwell = {
+    enabled: "boolean", place: ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"], closed: ["well", "drop", "hidden"],
+    size: [90, 260], openSize: [360, 520], trigger: ["click", "hover+click"], cover: ["sharp", "ink", "theme"]
+}
+
 function checkPath(file, path) {
     if (files.indexOf(file) < 0) return "ERR: unknown state file '" + file + "' (expected " + files.join("|") + ")"
     if (typeof path !== "string" || path.length === 0) return "ERR: empty path"
@@ -94,10 +100,11 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
-    if (file === "layout" && where === "reactor.dial" && ["monolith", "hud", "vinyl"].indexOf(value) < 0)
-        return "ERR: " + where + " must be one of monolith|hud|vinyl, got " + JSON.stringify(value)
-    if (file === "layout" && where === "reactor.trigger" && ["click", "hover+click"].indexOf(value) < 0)   // not in enums: bar/notch triggers differ
-        return "ERR: " + where + " must be one of click|hover+click, got " + JSON.stringify(value)
+    if (file === "layout" && String(where).indexOf("inkwell.") === 0) {
+        var iw = Object.prototype.hasOwnProperty.call(inkwell, where.slice(8)) ? inkwell[where.slice(8)] : null
+        if (iw === "boolean" ? typeof value !== "boolean" : iw && typeof iw[0] === "number" ? !(typeof value === "number" && value >= iw[0] && value <= iw[1]) : iw && iw.indexOf(value) < 0)
+            return "ERR: " + where + " must be " + (iw === "boolean" ? "a boolean" : typeof iw[0] === "number" ? "a number, " + iw.join(" to ") : "one of " + iw.join("|")) + ", got " + JSON.stringify(value)
+    }
     if (file === "layout" && where === "weather.units" && ["metric", "imperial"].indexOf(value) < 0)
         return "ERR: " + where + " must be metric|imperial, got " + JSON.stringify(value)
     if (file === "layout" && where === "weather.place" && !(typeof value === "string" && value.length <= 64 && !/[\x00-\x1f]/.test(value)))
@@ -148,7 +155,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
+            where === "deskWidgets" || where === "inkwell" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pen-mounts-check — the pen.dev inspector (modules/customizer/pen) only works if every surface it switches on is
 // hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle relay/faultline,
-// reactor.enabled), each hosted window takes Variants' modelData, and the reactor IPC exists. Smoke part: mounts
+// Inkwell while it is wanted), each hosted window takes Variants' modelData, and the inkwell IPC exists. Smoke part: mounts
 // DotMatrixText (the Relay dot-matrix clock) offscreen and fails on any QML warning / TypeError / ReferenceError / "is not a type".
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -19,7 +19,7 @@ ok(/\bPenSurfaces \{/.test(readFileSync(join(root, "shell.qml"), "utf8")), "shel
 const hosts = [
     ["ProceduralWallpaper", /ShellState\.layout\.wallProcedural/, "modules/wallpaper/ProceduralWallpaper.qml"],
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
-    ["CornerReactor", /reactor \|\| \{\}\)\.enabled === true/, "modules/reactor/CornerReactor.qml"],
+    ["InkwellWindow", /active: InkwellState\.wanted/, "modules/inkwell/InkwellWindow.qml"],
     ["DaybreakBar", /active: ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
 ]
 ok(!shell.includes("DaybreakInbox"), "PenSurfaces still hosts the removed Daybreak inbox")
@@ -32,7 +32,7 @@ for (const [type, gate, file] of hosts) {
     ok(gate.test(shell), "shell.qml has no gate for " + type)
     ok(/required property var modelData/.test(readFileSync(join(root, file), "utf8")), file + " does not take modelData")
 }
-ok(/function reactor\(\)/.test(shellQml), "shell.qml has no reactor IPC")
+ok(/function inkwell\(\)/.test(shellQml), "shell.qml has no inkwell IPC")
 console.log(failed ? "FAIL pen-mounts static" : "PASS pen-mounts static")
 
 const dir = mkdtempSync(join(tmpdir(), "pen-mounts-smoke-"))

@@ -69,6 +69,7 @@ ShellRoot {
                 id: col
                 width: 400
                 PenShellCard { id: shellCard; ctx: ctx }
+                InkwellCard { id: inkCard; ctx: ctx }
                 PenWallCard { id: wallCard; ctx: ctx; open: true }
                 PenMotionCard { id: motionCard; ctx: ctx }
                 PenEventsCard { id: eventsCard; ctx: ctx; open: true }
@@ -85,8 +86,8 @@ ShellRoot {
                 if (!neon.tokens || !neon.tokens.accentSignal) return root.fail("neon-noir palette not read")
                 shellCard.put("t", "barStyle", "relay")
                 if (ShellState.layout.barStyle !== "relay") return root.fail("barStyle not written")
-                shellCard.put("t", "reactor.corner", "top-right")
-                if (ShellState.layout.reactor.corner !== "top-right") return root.fail("reactor corner not written")
+                inkCard.put("t", "place", "top-right")
+                if (ShellState.layout.inkwell.place !== "top-right") return root.fail("inkwell place not written")
                 wallCard.put("t", "wallProceduralParams.seed", 42)
                 if (wallCard.param("seed") !== 42 || wallCard.param("saturation") !== 0.86) return root.fail("wall params " + JSON.stringify(wallCard.params))
                 tokens.open = true

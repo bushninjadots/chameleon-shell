@@ -71,8 +71,8 @@ Scope {
         objectName: "captureWin"
         visible: root.toastVisible
         screen: root.screenNow
-        readonly property bool reactorBottomRight: Boolean(ShellState.layout.reactor && ShellState.layout.reactor.enabled === true && (ShellState.layout.reactor.corner || "bottom-left") === "bottom-right")
-        anchors { bottom: true; left: win.reactorBottomRight; right: !win.reactorBottomRight }
+        readonly property bool playerBottomRight: (ShellState.layout.inkwell || {}).enabled === true && ShellState.layout.inkwell.place === "bottom-right" && ShellState.layout.inkwell.closed !== "hidden"
+        anchors { bottom: true; left: win.playerBottomRight; right: !win.playerBottomRight }
         margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); left: 16; right: 16 }   // clears the desk pet
         implicitWidth: 368
         implicitHeight: Math.max(64, Math.round(col.implicitHeight + 24))
@@ -91,7 +91,7 @@ Scope {
         AdaptiveContainer {
             id: card
             anchors.fill: parent
-            contrastZone: win.reactorBottomRight ? "bl" : "br"
+            contrastZone: win.playerBottomRight ? "bl" : "br"
             fillMode: "glass"
             radius: Theme.corner(10)
             chamfer: 0

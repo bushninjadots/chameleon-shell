@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.modules.relay
-import qs.modules.reactor
+import qs.modules.inkwell
 import qs.modules.wallpaper
 import qs.modules.overview
 import qs.modules.daybreak
@@ -13,7 +13,7 @@ import "wallpaper/ProceduralCatalog.js" as Catalog
 // while the SYS.CFG > LOOK key that asks for it is set (modules/customizer/pen), so a plain classic setup builds none.
 Scope {
     id: root
-    function toggleReactor() { ReactorState.toggle(Hyprland.focusedMonitor?.name || "") }   // `reactor` IPC
+    function toggleInkwell() { InkwellState.toggle(Hyprland.focusedMonitor?.name || "") }   // `inkwell` IPC (and `reactor`, its old name)
     // an image picked in the wallpaper switcher replaces a look's procedural background (otherwise it would never show)
     property string _lastWall: ""
     Connections {
@@ -56,8 +56,8 @@ Scope {
         Variants { model: Quickshell.screens; DaybreakBar {} }
     }
     LazyLoader {
-        active: (ShellState.layout.reactor || {}).enabled === true
-        Variants { model: Quickshell.screens; CornerReactor {} }
+        active: InkwellState.wanted          // on in the settings, or opened by its shortcut
+        Variants { model: Quickshell.screens; InkwellWindow {} }
     }
     FaultlineBorders {}         // the Faultline look is borderless shell-wide; borders come back when it is off
     WorkspaceOverview {}        // Super+W / `workspaces` (the index switcher was removed with the pen trim)

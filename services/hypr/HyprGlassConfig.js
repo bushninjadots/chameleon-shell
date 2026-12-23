@@ -1,6 +1,6 @@
 .pragma library
 
-var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox|reactor|widgets)$"
+var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox|inkwell|widgets)$"
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
 
@@ -14,7 +14,7 @@ var LAYER_NAMESPACES = [
     ["chameleon-osd", "subtle"],
     ["chameleon-notifications", "subtle"],
     ["chameleon-control-hub", "clear"],
-    ["chameleon-reactor", "subtle"],
+    ["chameleon-inkwell", "subtle"],
     ["chameleon-widgets", "subtle"],
     ["chameleon-wallpaper", "subtle"],
     ["chameleon-notes", "clear"],

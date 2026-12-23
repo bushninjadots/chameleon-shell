@@ -126,7 +126,7 @@ ShellRoot {
                 Ui.settingsAdvanced = false
                 const where = { "bar/notch": "Activity pill", "bar/hide": "Auto-hide", "bar/visualiser": "Audio visualiser", "bar/layout": "Bar density & widgets",
                                 "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Arrival Core",
-                                "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Music dial & skin",
+                                "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Inkwell music player",
                                 "system/privacy": "Activity privacy", "system/history": "Edit history", "system/advanced": "State folder" }
                 const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }
                 for (const [tid, host] of Object.entries(hosts)) {
