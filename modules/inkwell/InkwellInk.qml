@@ -36,6 +36,8 @@ QtObject {
     property color signColor: Theme.text
     property bool signOn: false
     onSignChanged: ink.signRev++
+    // a sign that stays up (paused) follows the theme from dark to light
+    property Connections themeWatch: Connections { target: Theme; function onTextChanged() { if (ink.held === "" && ink.signOn) ink.signColor = ink.rest === "fault" ? Theme.warning : Theme.text } }
     // asked for afresh where a change has just come in: a binding may not have caught up inside a change handler
     function formNow() { return ink.held || ({ cover: "cover", paused: "pool", empty: "pool", fault: "pool", loading: "swirl" })[ink.rest] || "cover" }
     readonly property string form: ink.formNow()

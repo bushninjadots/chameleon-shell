@@ -26,8 +26,10 @@ PanelWindow {
     WlrLayershell.layer: player.raised ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: player.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region {
-        item: player.shown ? player.hit : null
+        item: player.shown ? player.dialHit : null
         shape: RegionShape.Ellipse
+        Region { item: player.shown ? player.neckHit : null; intersection: Intersection.Combine }
+        Region { item: player.shown ? player.footHit : null; intersection: Intersection.Combine }
         Region { item: player.panelHit.visible ? player.panelHit : null; intersection: Intersection.Combine }
     }
     InkwellPlayer {
