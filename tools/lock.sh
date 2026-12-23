@@ -27,7 +27,7 @@ if [[ -n "$RUN" && -d "$RUN" && ! -L "$RUN" ]] && [[ "$(stat -c '%u:%a' -- "$RUN
     exec 9>"$RUN/chameleon-lock.guard" || exit 1
     if ! flock -n 9; then
         # Unlocked already, with its ink still leaving the screen: wait for that, so this request is not lost.
-        compgen -G "$RUN/chameleon-lock.*/authenticated" >/dev/null && flock -w 3 9 || { log "Lock request already in progress"; exit 1; }
+        compgen -G "$RUN/chameleon-lock.*/authenticated" >/dev/null && flock -w 5 9 || { log "Lock request already in progress"; exit 1; }
     fi
     attempt="$(mktemp -d "$RUN/chameleon-lock.XXXXXXXX")" || exit 1
 fi
@@ -57,6 +57,19 @@ if [[ -f "$wall" && "$wall" != *$'\n'* && "$wall" != *$'\r'* ]]; then
 else
     printf '$wallpaper = \n' > "$HOME/.cache/hyprlock/wallpaper.conf"
 fi
+# With the Sleeper (hud.sleeper.lock) such a lock closes at once instead, over a picture of the desktop that he draws in. It lies in
+# the private attempt folder; the lock deletes it once the desktop is drawn in, and cleanup() does so in any case.
+breath=0
+figure="${XDG_DATA_HOME:-$HOME/.local/share}/chameleon/sleeper-figure.png.ok"
+if (( pour && private_run )) && [[ -f "$figure" ]] && [[ "$(jq -r '.sleeper.lock != false' "$ROOT/state/hud.json" 2>/dev/null || echo true)" != false ]] \
+    && [[ "$(jq -r '.reducedMotion // false' "$ROOT/state/theme.json" 2>/dev/null)" != true ]]; then
+    while IFS= read -r o; do
+        [[ "$o" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+        timeout -k 0.1s 0.6s grim -o "$o" -t ppm "$attempt/breath-$o.ppm" 9>&- 2>/dev/null &
+    done < <(timeout 0.5s hyprctl monitors -j 2>/dev/null | jq -r '.[].name')
+    wait
+    if compgen -G "$attempt/breath-*.ppm" >/dev/null; then breath=1; pour=0; fi
+fi
 [[ -x "$S/sound.sh" ]] && setsid -f "$S/sound.sh" lock 9>&- 2>/dev/null
 if [[ "$(jq -r '.clipboard.clear_on_lock // false' "$settings" 2>/dev/null)" == true ]]; then
     timeout 1s cliphist wipe 2>/dev/null || true
@@ -66,7 +79,7 @@ fi
 
 chameleon_lock() {
     local rc i
-    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 LOCK_POUR="$pour" quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
+    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 LOCK_POUR="$pour" LOCK_BREATH="$breath" quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
     pid=$!
     for ((i=0;i<40;i++)); do
         [[ -f "$attempt/secure" ]] && break

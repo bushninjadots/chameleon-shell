@@ -8,7 +8,7 @@ var POUR = 720, COVER = 480, SWAP = 520, FORM = 880, DROP = 175
 function make(seed) {
     return { now: 0, seed: seed || 1, len: 0, level: 0, amounts: [], events: [], lean: 0, leanV: 0, landed: -1e9,
              mode: "idle", check: 0, spin: 0, ok: 0, bad: 0, rest: 0, resting: false, burstAt: -1e9, burstLevel: 0,
-             formAt: -1e9, swapAt: -1e9, sharp: 1, face: 1, pour: "", pourAt: 0, phase: 1 }
+             formAt: -1e9, swapAt: -1e9, sharp: 1, face: 1, pour: "", pourAt: 0, phase: 1, veiled: false }
 }
 function rnd(s) { s.seed = (s.seed * 1103515245 + 12345) % 2147483648; return s.seed / 2147483648 }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v }
@@ -52,7 +52,7 @@ function ease(v, to, rate, dt) { var n = v + (to - v) * (1 - Math.exp(-dt * rate
 // dt in seconds. still: no motion at all (reduced motion, no graphics card). Returns true while anything moves.
 function step(s, dt, still) {
     s.now += dt * 1000
-    var bad = s.mode === "bad", face = s.mode !== "ok" && !(s.pour === "cover" && s.now - s.pourAt < COVER * 0.75) ? 1 : 0
+    var bad = s.mode === "bad", face = s.mode !== "ok" && !(s.pour === "cover" && s.now - s.pourAt < COVER * 0.75) && !s.veiled ? 1 : 0
     if (still) {
         s.events = []; s.lean = s.leanV = 0; s.burstAt = s.formAt = s.swapAt = s.landed = -1e9
         s.bad = bad ? 1 : 0; s.ok = s.mode === "ok" ? 1 : 0; s.check = 0; s.rest = s.resting ? 1 : 0; s.sharp = 1; s.face = 1; s.pour = ""

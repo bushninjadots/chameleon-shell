@@ -33,3 +33,6 @@ skills-lock.json
 
 # audit screenshots stay local (archived outside the repo); REPORT.md, inventory.md and logs are tracked
 audit/shots/
+
+# the Sleeper is drawn from somebody else's picture: tools/sleeper-install.sh puts it in ~/.local/share, never commit it
+sleeper-figure.png*
