@@ -134,7 +134,7 @@ Item {
                     required property int index
                     readonly property real side: index * 2 - 1
                     x: -4; y: Math.cos(rung.a) * side * face.fit.rad - 4
-                    width: 8; height: 8; radius: 4
+                    width: 8; height: 8; radius: width / 2
                     color: face.inks[index ? 5 : 3]
                     opacity: 0.55 + 0.45 * Math.sin(rung.a) * side
                 }
