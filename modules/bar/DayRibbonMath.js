@@ -128,6 +128,78 @@ function sampleContour(ctx, width, height, fromTop, inset, step) {
     return { step: st, width: w, ys: ys }
 }
 
+// The same table straight from the outline's text ("M L Q C Z", absolute, as Geometry.path writes it), without asking a
+// canvas about every pixel: the bar's shape changes on every frame while a panel opens out of a notch. null: a command
+// it does not know (sampleContour does those).
+function contourFromPath(path, width, height, fromTop, inset, step) {
+    var st = Math.max(1, Number(step) || 2)
+    var w = Math.max(1, Math.ceil(width)), h = Math.max(1, Math.ceil(height))
+    var ins = Math.max(0, Number(inset) || 0), minSpan = Math.max(2, ins * 1.2)
+    var n = Math.ceil((w - 0.5) / st), near = new Array(n), next = new Array(n)      // the two crossings nearest the bar's free edge
+    var sign = fromTop ? 1 : -1
+    for (var q = 0; q < n; q++) { near[q] = Infinity; next[q] = Infinity }
+    var t = String(path || "").trim().split(/[\s,]+/), i = 0
+    var cx = 0, cy = 0, mx = 0, my = 0
+    function edge(x0, y0, x1, y1) {
+        if (x0 === x1) return
+        var a = Math.min(x0, x1), b = Math.max(x0, x1)
+        for (var k = Math.max(0, Math.ceil((a - 0.5) / st)); k < n; k++) {
+            var x = 0.5 + k * st
+            if (x < a) continue
+            if (x >= b) break                          // half-open, so a shared corner counts once
+            var y = sign * (y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+            if (y < near[k]) { next[k] = near[k]; near[k] = y } else if (y < next[k]) next[k] = y
+        }
+    }
+    function to(x, y) { edge(cx, cy, x, y); cx = x; cy = y }
+    while (i < t.length) {
+        var op = t[i++]
+        if (op === "M") { cx = mx = +t[i++]; cy = my = +t[i++] }
+        else if (op === "L") to(+t[i++], +t[i++])
+        else if (op === "Q" || op === "C") {
+            var x0 = cx, y0 = cy, c = op === "C"
+            var ax = +t[i++], ay = +t[i++], bx = c ? +t[i++] : 0, by = c ? +t[i++] : 0, ex = +t[i++], ey = +t[i++]
+            for (var s = 1; s <= 8; s++) {
+                var u = s / 8, v = 1 - u
+                if (c) to(v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * ex, v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * ey)
+                else to(v * v * x0 + 2 * v * u * ax + u * u * ex, v * v * y0 + 2 * v * u * ay + u * u * ey)
+            }
+        }
+        else if (op === "Z") to(mx, my)
+        else return null
+    }
+    var ys = []
+    for (var j = 0; j < n; j++) {
+        if (next[j] === Infinity) { ys.push(NaN); continue }
+        var a0 = sign * near[j], b0 = sign * next[j]
+        var first = Math.max(0, Math.ceil(Math.min(a0, b0))), last = Math.min(h - 1, Math.floor(Math.max(a0, b0)))
+        if (last - first + 1 < minSpan) ys.push(NaN)
+        else ys.push(fromTop ? Math.min(first + ins, (first + last) * 0.5) : Math.max(last - ins, (first + last) * 0.5))
+    }
+    return { step: st, width: w, ys: ys }
+}
+
+// The contour as runs of points to stroke in one go, up to x = end: { m, pts: [x, y, …] }; m = visibility(xa, xb), equal
+// all along a run (the fades at the tips and at an open mouth come out as short runs). Gaps and steps over 5 px break it.
+function contourRuns(table, end, visibility) {
+    var out = [], run = null
+    if (!table || !table.ys) return out
+    var ys = table.ys, st = table.step
+    for (var i = 0; i < ys.length - 1; i++) {
+        var x0 = i * st + 0.5, x1 = x0 + st, y0 = ys[i], y1 = ys[i + 1]
+        if (x0 >= end) break
+        if (!isFinite(y0) || !isFinite(y1) || Math.abs(y1 - y0) > 5) { run = null; continue }
+        if (x1 > end) { y1 = y0 + (y1 - y0) * (end - x0) / st; x1 = end }
+        var m = visibility(x0, x1)
+        if (m <= 0.02) { run = null; continue }
+        if (!run || run.m !== m) { run = { m: m, pts: [x0, y0] }; out.push(run) }
+        var p = run.pts, e = p.length
+        if (e >= 4 && y1 === y0 && p[e - 3] === y0) p[e - 2] = x1      // still level: lengthen the last line
+        else p.push(x1, y1)
+    }
+    return out
+}
+
 function contourY(table, x, fallback) {
     if (!table || !table.ys || table.ys.length === 0) return fallback
     var ys = table.ys

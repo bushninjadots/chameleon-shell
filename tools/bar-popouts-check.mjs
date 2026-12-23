@@ -347,12 +347,14 @@ ShellRoot {
     const stSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutStage.qml"), "utf8")
     const ipSrc = readFileSync(join(worktreeRoot, "modules/island/IslandPopup.qml"), "utf8")
     const smSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutSeam.qml"), "utf8")
+    const olSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutOutline.qml"), "utf8")
+    const gcSrc = readFileSync(join(worktreeRoot, "modules/island/PopoutGrowClip.qml"), "utf8")
     ok("stage mounts the seam (BarPopoutSeam) over the bar",
-        stSrc.includes("BarPopoutSeam { id: seam; popouts: root; panel: panel"))
+        stSrc.includes("BarPopoutSeam { id: seam; popouts: root; panel: grow"))
     ok("seam repaints the panel outline in a clipped band (no rectangular ears) for continuous hosts and floating islands",
-        smSrc.includes("visible: p.reveal > 0 && panel.width > 0 && (p.hostCoversPanel || (islandMode && !p.isBottom") && /clip: true[\s\S]*seam\.p\.outlineSvg\.fill[\s\S]*seam\.p\.outlineSvg\.stroke/.test(smSrc))
+        smSrc.includes("visible: p.reveal > 0 && panel.width > 0 && (p.hostCoversPanel || (islandMode && !p.isBottom") && /clip: true[\s\S]*seam\.panel\.svg\.fill[\s\S]*seam\.panel\.svg\.stroke/.test(smSrc))
     ok("seam lifts the bar's double-bevel inner line out of the mouth and runs the panel's inner line up to it",
-        smSrc.includes("seam.p.barBevel") && smSrc.includes("innerInset: seam.p.barBevel") && stSrc.includes("innerInset: root.barBevel"))
+        smSrc.includes("seam.p.barBevel") && smSrc.includes("innerInset: seam.p.barBevel") && olSrc.includes("innerInset: popouts.barBevel"))
     ok("seam follows the stage pop / zoom Scale", /M\.revealScale\(seam\.p\.reveal/.test(smSrc))
     // a module over a notch bay that holds modules (a dock) opens on click, never on hover
     const dockBay = [{ edge: "bottom", pos: 0.5, width: 300, depth: 32, modules: ["pinned"] }], bareBay = [{ edge: "bottom", pos: 0.5, width: 300, depth: 12 }]
@@ -365,9 +367,9 @@ ShellRoot {
     const bwSrc = readFileSync(join(worktreeRoot, "modules/bar/BarWheel.qml"), "utf8")
     ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pages\.pageFor\(raw\.name\)/.test(stSrc) && /warm\.prepared = true/.test(stSrc))
     ok("bar wheel leaves module spots and the space past the bar strip alone", /anySlotAt\(p\.x, p\.y\)/.test(bwSrc) && /inStrip/.test(bwSrc) && /wheelLevels"\) !== false/.test(bwSrc))
-    ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /Translate \{ y: root\.slideReveal \? \(root\.isBottom \? 1 : -1\) \* \(1 - root\.reveal\)/.test(stSrc) && !stSrc.includes("unrolled"))
+    ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /PopoutGrowClip \{[\s\S]{0,160}slide: grow\.hidden/.test(stSrc) && /y: clipBox\.slide - clipBox\.y/.test(gcSrc) && !stSrc.includes("unrolled"))
     ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",
-        stSrc.includes("FocusScope {\n                id: panel") && stSrc.includes('sequences: ["Tab"]') && stSrc.includes('sequences: ["Backtab", "Shift+Tab"]') && stSrc.includes("keyboardOpened ? focusables()[0]"))
+        /FocusScope \{\s*id: panel\b/.test(stSrc) && stSrc.includes('sequences: ["Tab"]') && stSrc.includes('sequences: ["Backtab", "Shift+Tab"]') && stSrc.includes("keyboardOpened ? focusables()[0]"))
     ok("stage and IslandPopup share one popup fill (Theme.barPopoutFill)",
         [stSrc, ipSrc].every(s => s.includes("Theme.barPopoutFill(bar, ")))
     ok("SideRailBar does not mount BarPopoutStage (keeps standalone IslandPopup)", !srSrc.includes("BarPopoutStage") && !srSrc.includes("popoutStageH"))

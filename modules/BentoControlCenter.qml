@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
+import qs.modules.island
 import "bento/BentoLogic.js" as BentoLogic
 import "bento/ControlCenterLayout.js" as LayoutMath
 import "herdr/HerdrGeom.js" as Geom
@@ -65,7 +66,11 @@ PopupWindow {
         return Math.round(Math.max(left, Math.min(pop.bar.width - pop.baseMargin - pop.panelW, a)))
     }
     readonly property real x0: pop.dx1 - pop.margin; readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
-    readonly property var outline: pop.morph ? Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad - pop.strokeHalf, d: slab.height + pop.strokeHalf, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
+    readonly property var outline: pop.morph ? pop.outlineAt(grow.x, grow.width, grow.height, grow.s, grow.br) : null
+    function outlineAt(x, w, h, s, br) {   // the line runs inside the box (PopoutGrow.half), sharp like the bar's own
+        const i = pop.strokeHalf
+        return Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: x + i, dx2: x + w - i, T: pop.topPad - i, d: h, s: s > 0 ? s + i : 0, sh: pop.st.sh, hr: pop.st.hr, br: br, bst: pop.st.bst })
+    }
     readonly property var fillSpec: Theme.barPopoutFill(pop.bar, pop.host ? pop.hostT : 36, pop.bar.bentoOpener || pop.host)
     // measured: this popup surface composites with alpha ≈ sqrt(a) (0.80 → 0.905, 0.95 → 0.975) while the bar's layer
     // surface blends as written, so the slab read darker than the bar it grows out of. Its own fill is drawn at a² so
@@ -137,7 +142,7 @@ PopupWindow {
         rect.y: pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.implicitHeight + pop.topPad : pop.hostT - pop.topPad)
               : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.implicitHeight) / 2))
               : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.implicitHeight : 0))
-              : pop.opensUp ? -pop.implicitHeight + 2
+              : pop.opensUp ? (pop.host ? Math.round(pop.host.T) - pop.implicitHeight : -pop.implicitHeight + 2)      // the bar window also holds the islands' room above the bar
               : pop.isCorner ? pop.bar.height - 2
               : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2)
     }
@@ -214,6 +219,7 @@ PopupWindow {
         if (pop.view === "home") pop.returnFocus = null
     }
     Component.onCompleted: {
+        if (pop.parked) return                          // built ahead of time: BentoPark.wake() opens it
         park.hold(true)
         NetworkService.refreshStatus()
         pop._lastView = pop.view
@@ -251,61 +257,37 @@ PopupWindow {
 
     // the popup window sits above the bar: from the bar edge down only, so the fused outline never covers a module
     // (BentoSeam repaints the join on the bar's chassis, under the modules)
-    // island motion (BarPopoutStage): with "slide" the slab is pushed out from behind the bar edge, corners whole, and
-    // pulled back in on close; fade / pop / zoom presets add their opacity and scale exactly as the islands do
+    // island motion (BentoGrow, as BarPopoutStage): with "slide" the outline grows out of the bar edge and the slab slides in
+    // behind it; fade / pop / zoom presets add their opacity and scale exactly as the islands do
+    BentoGrow { id: grow; pop: pop; slab: slab }
     Item {
         id: unroll
         visible: !pop.parked
-        readonly property bool sliding: pop.morph && Theme.motionStyle === "slide" && pop.openT < 1
-        y: sliding ? pop.topPad : 0
-        width: pop.implicitWidth; height: pop.implicitHeight - y
-        clip: sliding
+        width: pop.implicitWidth; height: pop.implicitHeight
         Item {
-            y: -unroll.y - (unroll.sliding ? (1 - pop.openT) * (slab.height + pop.line.bleed + pop.st.s + 2) : 0)
-            width: pop.implicitWidth; height: pop.implicitHeight
-            Item {
-                id: finishClip
-                y: pop.morph && !pop.opensUp && pop.bar && (pop.bar.chassis || (pop.host && pop.host.item)) ? pop.topPad + 1 : 0
-                width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
-                PopoutOutline {                                     // the fused island + slab outline (morph; shared popout finish)
-                    visible: pop.morph
-                    y: -finishClip.y; width: pop.implicitWidth; height: pop.implicitHeight
-                    opacity: pop.revealAlpha
-                    line: pop.line; fillSpec: pop.windowFillSpec; swell: pop.swell
-                    fillPath: pop.outline ? pop.outline.fill : ""
-                    strokePath: pop.outline ? pop.outline.stroke : ""
-                    innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
-                    innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + slab.height
-                    innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
-                    gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + slab.height
-                    transform: [
-                        Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
-                        Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
-                    ]
-                }
-                DotVisualizer {
-                    readonly property var dotCfg: pop.bar && pop.bar.dotSettings ? pop.bar.dotSettings : ({})
-                    readonly property bool activeDots: Boolean(pop.morph && pop.bar && pop.bar.dotEnabled && dotCfg.dotFlip !== true)
-                    visible: activeDots
-                    y: -finishClip.y; width: pop.implicitWidth; height: pop.implicitHeight
-                    opacity: pop.revealAlpha
-                    outline: activeDots && pop.outline ? pop.outline.fill : ""
-                    fromTop: pop.opensUp
-                    pointerX: pop.dotPointer.x; pointerY: pop.dotPointer.y
-                    pointerInside: bentoHover.hovered
-                    intensity: dotCfg.dotIntensity ?? 0.65
-                    levels: AudioService.spectrum
-                    edgeInset: Math.max(2, 1 + (pop.line.on ? pop.line.width : 0))   // the drawn line (frame finish when fused)
-                    maxLift: Math.min(18, Math.max(5, (pop.bar.barH || 30) * 0.6))
-                    sideFade: 0; sandbox: true
-                    cascadeStartY: pop.topPad
-                    cascadeH: pop.morph && !pop.opensUp ? Math.min(110, Math.max(56, slab.height * 0.24)) : 0
-                    transform: [
-                        Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
-                        Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
-                    ]
-                }
+            id: finishClip
+            y: pop.morph && !pop.opensUp && pop.bar && (pop.bar.chassis || (pop.host && pop.host.item)) ? pop.topPad + 1 : 0
+            width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
+            PopoutOutline {                                     // the fused island + slab outline (morph; shared popout finish)
+                visible: pop.morph
+                y: -finishClip.y; width: pop.implicitWidth; height: pop.implicitHeight
+                opacity: pop.revealAlpha
+                line: pop.line; fillSpec: pop.windowFillSpec; swell: pop.swell
+                fillPath: pop.outline ? pop.outline.fill : ""
+                strokePath: pop.outline ? pop.outline.stroke : ""
+                innerX1: pop.morph ? grow.x : NaN; innerX2: grow.x + grow.width
+                innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + grow.height
+                innerCorner: pop.st.bst === "square" ? 0 : grow.br; innerChamfer: pop.st.bst !== "round"
+                gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + grow.height
+                transform: [
+                    Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
+                    Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
+                ]
             }
+        }
+        PopoutGrowClip {
+            box: grow; moving: grow.moving; slide: grow.slide
+            BentoDots { pop: pop; pointerInside: bentoHover.hovered; clipTop: finishClip.y }
             BentoSlab {
                 id: slab
                 panel: pop
@@ -322,29 +304,29 @@ PopupWindow {
                     Scale { origin.x: Math.max(0, pop.growAnchorX - slab.x); origin.y: pop.opensUp ? slab.height : 0; xScale: pop.morph ? pop.growXScale : 1; yScale: pop.morph ? pop.growYScale : 1 }
                 ]
             }
+        }
 
-            Item {
-                id: rimClip
-                y: finishClip.y
-                width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
-                PrismRim {
-                    readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
-                    visible: rimOn
-                    active: rimOn
-                    y: -rimClip.y; width: pop.implicitWidth; height: pop.implicitHeight
-                    opacity: pop.revealAlpha
-                    path: pop.outline ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.panelW, slab.height + pop.strokeHalf)
-                    rimWidth: Math.max(1.25, pop.line.width)
-                    windowOrigin: pop.prismOrigin; glint: pop.glintValue; phase: pop.openT < 1 || pop.slideT < 1 ? 1 : 0
-                    transform: [
-                        Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
-                        Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
-                    ]
-                }
+        Item {
+            id: rimClip
+            y: finishClip.y
+            width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
+            PrismRim {
+                readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
+                visible: rimOn
+                active: rimOn
+                y: -rimClip.y; width: pop.implicitWidth; height: pop.implicitHeight
+                opacity: pop.revealAlpha
+                path: pop.outline ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(grow.x, pop.topPad - pop.strokeHalf, grow.width, grow.height + pop.strokeHalf)
+                rimWidth: Math.max(1.25, pop.line.width)
+                windowOrigin: pop.prismOrigin; glint: pop.glintValue; phase: pop.openT < 1 || pop.slideT < 1 ? 1 : 0
+                transform: [
+                    Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
+                    Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
+                ]
             }
         }
     }
     BentoMouthGap { host: pop }                        // bars without island metrics (side rails, corner docks)
 
-    BentoSeam { id: seam; pop: pop; slab: slab }
+    BentoSeam { id: seam; pop: pop; slab: slab; grow: grow }
 }

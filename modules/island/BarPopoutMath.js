@@ -289,6 +289,24 @@ function notchJoinFor(bar, m1, m2) {
     return j
 }
 
+// How far a notch has widened for a panel that is p open (0..1). slide: the panel's own width follows it, leading its
+// height, so it opens out before it drops. Other styles draw the finished panel, scaled or faded: wide enough for that.
+function growth(p, style) {
+    const v = Math.max(0, Math.min(1, Number(p) || 0))
+    return style && style !== "slide" ? Math.min(1, v * 8) * Math.min(1, revealScale(v, style, false)) : 1 - (1 - v) * (1 - v)
+}
+
+// The sides a sliding panel is drawn at while it opens. On a notch it starts as wide as the notch's floor and widens
+// with it (g = growth(p) drives both, NotchMotionHost and this), so its shoulders sit on the floor at every step; off a
+// notch it has its full width from the start. fl: the room its shoulders take on each side.
+function grownSpan(j, x0, x1, fl, g) {
+    if (!j || g >= 1) return { x0: x0, x1: x1 }
+    const room = j.reachRun + 4 + Math.max(0, Number(fl) || 0)
+    let s0 = Math.max(x0, j.x0 + room), s1 = Math.min(x1, j.x1 - room)
+    if (s1 - s0 < 24) { const mid = Math.max(x0 + 12, Math.min(x1 - 12, j.cx)); s0 = mid - 12; s1 = mid + 12 }
+    return { x0: Math.round(s0 + (x0 - s0) * g), x1: Math.round(s1 + (x1 - s1) * g) }
+}
+
 // the span (bar frame) notch j must widen to so its mouth sits on the flat floor, kept inside [lo, hi]; null: it already does
 function notchReach(j, lo, hi, pad) {
     if (!j) return null

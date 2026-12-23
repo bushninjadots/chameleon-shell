@@ -24,6 +24,7 @@ Item {
     readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
+    readonly property alias outlineSvg: grow.svg
     readonly property real maxBodyH: Math.max(160, (bar && bar.screen ? bar.screen.height : 900) * 0.62 - 60)
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
     // the bar's double-bevel inner line inset (AdaptiveContainer.bevelInset); 0 when the bar draws no inner line
@@ -82,7 +83,8 @@ Item {
     readonly property bool hostCoversPanel: !detached && (continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2))
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
-    readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
+    readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : sideFlares(panel.x, panel.width, maxR)
+    function sideFlares(x, w, r) { return M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0) }
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left)
     readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
@@ -90,7 +92,6 @@ Item {
         if (!(reveal > 0.01 && panel.width > 0 && bw > 0)) return false
         return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
     }
-    readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, edgeLine, effOverlap, flares.left, flares.right, corner, isBottom, flares, chamfered)
     function registerTrigger(name, item, host) {
         if (!name || !item) return
         const next = triggers.filter(t => t.item !== item)
@@ -292,7 +293,7 @@ Item {
             width: root.width; height: root.height
             opacity: root.detached && root.slideReveal ? root.reveal : M.revealOpacity(root.reveal, Theme.motionStyle, Theme.reducedMotion)
             transform: [
-                Translate { y: root.slideReveal ? (root.isBottom ? 1 : -1) * (1 - root.reveal) * (root.detached ? 4 : panel.height + root.flare + root.effOverlap + 2) : 0 },
+                Translate { y: root.slideReveal && root.detached ? (root.isBottom ? 1 : -1) * (1 - root.reveal) * 4 : 0 },
                 Scale {
                     origin.x: panel.x + panel.width / 2
                     origin.y: root.edgeLine
@@ -300,51 +301,47 @@ Item {
                     yScale: xScale
                 }
             ]
-            PopoutOutline {   // shared popout finish (fill, glow, double-bevel, line)
-                anchors.fill: parent
-                line: root.line; fillSpec: root.panelSpec; solidFill: root.panelSpec.start; swell: root.swell
-                fillPath: root.outlineSvg.fill
-                strokePath: root.outlineSvg.stroke
-                innerX1: panel.x; innerX2: panel.x + panel.width; innerStepL: root.flares.leftShoulder ? root.flares.leftShoulder.hx - root.flares.leftShoulder.s : NaN; innerStepR: root.flares.rightShoulder ? root.flares.rightShoulder.hx + root.flares.rightShoulder.s : NaN
-                innerNear: root.edgeLine; innerFar: root.isBottom ? panel.y : panel.y + panel.height
-                innerCorner: root.corner; innerChamfer: root.chamfered; innerInset: root.barBevel
-                gradTop: root.edgeLine; gradBottom: root.isBottom ? panel.y : (panel.y + panel.height)
-            }
-            BarPopoutChrome { popouts: root; panel: panel; showRim: false }
+            BarPopoutOutline { popouts: root; grow: grow }
+            BarPopoutChrome { popouts: root; panel: grow; showDots: false; showInk: false }
+            PopoutGrowClip {
+                box: grow; moving: grow.clipping; slide: grow.hidden
+                BarPopoutChrome { popouts: root; panel: panel; showRim: false }
 
-            FocusScope {
-                id: panel
-                focus: root.open && root.pinned
-                Accessible.role: Accessible.Pane
-                Accessible.name: root.page ? root.page.titleText : ""
-                width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
-                height: root.page ? root.page.implicitHeight : 0
-                x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
-                y: root.isBottom ? root.barEdge - height : root.barEdge
-                clip: true
-                Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }
-                // Qt moves Tab focus before Keys handlers see it, so trap with shortcuts (they run first)
-                Shortcut { enabled: root.open && root.pinned && panel.activeFocus; sequences: ["Tab"]; onActivated: root.focusStep(true) }
-                Shortcut { enabled: root.open && root.pinned && panel.activeFocus; sequences: ["Backtab", "Shift+Tab"]; onActivated: root.focusStep(false) }
-                HoverHandler {
-                    id: panelHover
-                    enabled: root.open && root.reveal > 0
-                    blocking: false
-                    onHoveredChanged: if (hovered) { root.pending = null; root.stay() }
-                                      else Qt.callLater(() => { if (root.open) root.trackPointer(root.lastPointer !== null, root.lastPointer) })
-                }
-                PointHandler {
-                    acceptedButtons: Qt.AllButtons
-                    onActiveChanged: if (active && root.open) { root.pinned = true; panel.forceActiveFocus(Qt.MouseFocusReason) }
-                }
-                // Size snaps when a page swaps: animating width/height re-lays out the whole body and the
-                // outline/seam geometry every frame. The reveal transform above carries the motion instead.
+                FocusScope {
+                    id: panel
+                    focus: root.open && root.pinned
+                    Accessible.role: Accessible.Pane
+                    Accessible.name: root.page ? root.page.titleText : ""
+                    width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
+                    height: root.page ? root.page.implicitHeight : 0
+                    x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
+                    y: root.isBottom ? root.barEdge - height : root.barEdge
+                    clip: true
+                    Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }
+                    // Qt moves Tab focus before Keys handlers see it, so trap with shortcuts (they run first)
+                    Shortcut { enabled: root.open && root.pinned && panel.activeFocus; sequences: ["Tab"]; onActivated: root.focusStep(true) }
+                    Shortcut { enabled: root.open && root.pinned && panel.activeFocus; sequences: ["Backtab", "Shift+Tab"]; onActivated: root.focusStep(false) }
+                    HoverHandler {
+                        id: panelHover
+                        enabled: root.open && root.reveal > 0
+                        blocking: false
+                        onHoveredChanged: if (hovered) { root.pending = null; root.stay() }
+                                          else Qt.callLater(() => { if (root.open) root.trackPointer(root.lastPointer !== null, root.lastPointer) })
+                    }
+                    PointHandler {
+                        acceptedButtons: Qt.AllButtons
+                        onActiveChanged: if (active && root.open) { root.pinned = true; panel.forceActiveFocus(Qt.MouseFocusReason) }
+                    }
+                    // Size snaps when a page swaps: animating width/height re-lays out the whole body and the
+                    // outline/seam geometry every frame. The reveal transform above carries the motion instead.
 
-                BarPopoutPages { id: pages; host: root }
+                    BarPopoutPages { id: pages; host: root }
+                }
+                BarPopoutChrome { popouts: root; panel: panel; showDots: false; showRim: false }
             }
-            BarPopoutChrome { popouts: root; panel: panel; showDots: false }
         }
     }
+    PopoutGrow { id: grow; stage: root; panel: panel }
     Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
-    BarPopoutSeam { id: seam; popouts: root; panel: panel; stageOpacity: stage.opacity }
+    BarPopoutSeam { id: seam; popouts: root; panel: grow; stageOpacity: stage.opacity }
 }

@@ -51,5 +51,12 @@ if (!/anchors\.fill: parent\s*\n\s*anchors\.margins: -1/.test(pill) || !pill.inc
     fails++; console.log("FAIL BentoPillChip compact hit area must reach 24x24 without changing the 22 px visual")
 }
 
+// built once, ahead of the first open, and kept: rebuilding on every open froze the bar for a sixth of a second or more
+const bentoHost = readFileSync(root + "modules/bar/BarBentoHost.qml", "utf8")
+if (!/Timer\s*\{[^}]*host\.wanted[^}]*host\.build\(false\)/.test(bentoHost)) { fails++; console.log("FAIL BarBentoHost must build Bento ahead of the first open") }
+if ((bentoHost.match(/bentoLoader\.source = ""/g) || []).length !== 1 || !/fresh && hadKeys\) bentoLoader\.source = ""/.test(bentoHost)) {
+    fails++; console.log("FAIL BarBentoHost may drop the built panel only for a fresh keyboard open")
+}
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

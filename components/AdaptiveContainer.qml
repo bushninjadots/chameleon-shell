@@ -119,6 +119,9 @@ Item {
         skewAngle: effSkew, corners: corners, notches: notches, cutout: cutout,
         edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped"
     })
+    readonly property string edgePath: pathFor(edged || selected ? borderSize / 2 : 0)      // shared by every ChassisShape piece, built once per change
+    readonly property string sheenPath: hasSheen ? pathFor(edged ? borderSize + 0.5 : 0) : ""
+    readonly property string bevelPath: borderMode === "double-bevel" ? pathFor(bevelInset) : ""
     function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
 
     // the drawn surface, with an optional opening cut out of it for a popout's mouth (top-edge bars). cut (container
@@ -136,14 +139,16 @@ Item {
         }
         return out
     }
+    readonly property var noRegion: ({ x: 0, y: 0, w: 0, h: 0 })
     readonly property var fillRegions: cutRegions(cut ? [{ y: cut.fillTop, x1: cut.x1, x2: cut.x2 }] : [])
     readonly property var lineRegions: cutRegions(cut ? [{ y: cut.lineTop, x1: cut.ix1, x2: cut.ix2 }, { y: cut.edgeTop, x1: cut.x1, x2: cut.x2 }] : [])
     property alias fillGrad: grad
     property alias sheenGrad: sheen
     Repeater {
-        model: root.fillRegions
+        model: root.fillRegions.length      // a count: an opening that moves updates the pieces, it does not rebuild them
         Item {
-            required property var modelData
+            required property int index
+            readonly property var modelData: root.fillRegions[index] || root.noRegion
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; clip: root.cut !== null
             ChassisShape { box: root; part: "fill"; x: -parent.x; y: -parent.y; width: root.width; height: root.height }
         }
@@ -162,9 +167,10 @@ Item {
         }
     }
     Repeater {
-        model: root.lineRegions
+        model: root.lineRegions.length
         Item {
-            required property var modelData
+            required property int index
+            readonly property var modelData: root.lineRegions[index] || root.noRegion
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; clip: root.cut !== null
             ChassisShape { box: root; part: "line"; x: -parent.x; y: -parent.y; width: root.width; height: root.height }
         }
@@ -223,12 +229,11 @@ Item {
 
     Repeater {
         model: root.prismRim && root.edged && root.width > 0 && root.bodyHeight > 0
-            ? (root.cut !== null ? root.lineRegions : [{ whole: true }]) : []
+            ? (root.cut !== null ? root.lineRegions.length : 1) : 0
         Item {
-            required property var modelData
-            z: 2
-            x: modelData.whole ? 0 : modelData.x; y: modelData.whole ? 0 : modelData.y
-            width: modelData.whole ? root.width : modelData.w; height: modelData.whole ? root.height : modelData.h
+            required property int index
+            readonly property var modelData: root.cut === null ? ({ x: 0, y: 0, w: root.width, h: root.height }) : root.lineRegions[index] || root.noRegion
+            z: 2; x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
             clip: root.cut !== null
             PrismRim {
                 id: rim

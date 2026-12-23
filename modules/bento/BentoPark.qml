@@ -1,8 +1,8 @@
 import QtQuick
 import qs.services
 
-// BentoPark — the Control Center stays built for a short while after it closes (the bar's bentoPark timer), so a
-// reopen skips the first-frame build. Parked = hidden: content items go invisible (cards drop their own service
+// BentoPark — the Control Center is built ahead of time and stays built after it closes (BarBentoHost), so opening
+// skips the first-frame build. Parked = hidden: content items go invisible (cards drop their own service
 // holds), the panel's service users are released, the spring rests at 0. Unparking re-holds and opens again.
 QtObject {
     id: park

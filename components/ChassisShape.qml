@@ -13,7 +13,7 @@ Shape {
     readonly property bool fills: part === "fill"
     readonly property var b: box
     // one outline for the five paths that share the borderSize/2 inset; previously each PathSvg rebuilt it
-    readonly property string innerPath: root.b.pathFor(root.b.edged || root.b.selected ? root.b.borderSize / 2 : 0)
+    readonly property string innerPath: root.b.edgePath
     preferredRendererType: box.cutout ? Shape.GeometryRenderer : Shape.CurveRenderer
     // glow halo (under the main line)
     ShapePath {
@@ -60,7 +60,7 @@ Shape {
         strokeColor: "transparent"
         fillColor: "transparent"
         fillGradient: root.fills && root.b.hasSheen ? root.b.sheenGrad : null
-        PathSvg { path: root.fills && root.b.hasSheen ? root.b.pathFor(root.b.edged ? root.b.borderSize + 0.5 : 0) : "" }
+        PathSvg { path: root.fills && root.b.hasSheen ? root.b.sheenPath : "" }
     }
     LiquidReflection {
         id: reflection
@@ -77,7 +77,7 @@ Shape {
         fillColor: "transparent"
         strokeColor: root.lines && root.b.borderMode === "double-bevel" && root.b.borderSize > 0 ? Qt.rgba(root.b.lineColor.r, root.b.lineColor.g, root.b.lineColor.b, 0.72) : "transparent"
         strokeWidth: 1
-        PathSvg { path: root.lines && root.b.borderMode === "double-bevel" ? root.b.pathFor(root.b.bevelInset) : "" }
+        PathSvg { path: root.lines && root.b.borderMode === "double-bevel" ? root.b.bevelPath : "" }
     }
     // double-bevel: 45° corner bridge ticks linking outer & inner bevels
     ShapePath {

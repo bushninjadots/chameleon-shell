@@ -98,8 +98,8 @@ Item {
                          x0: Math.min(o ? o.x0 : Infinity, r.x0 - hb.x), x1: Math.max(o ? o.x1 : -Infinity, r.x1 - hb.x) }
         }
         const pn = b.bentoPanel, st = b.popouts
-        if (pn && pn.notchJoin && (b.bentoView !== "" || pn.closing)) add(pn.notchJoin, pn.openT)
-        if (st && st.notchJoin) add(st.notchJoin, st.reveal)
+        if (pn && pn.notchJoin && (b.bentoView !== "" || pn.closing)) add(pn.notchJoin, PM.growth(pn.openT, Theme.motionStyle))
+        if (st && st.notchJoin) add(st.notchJoin, PM.growth(st.reveal, Theme.motionStyle))
         return out
     }
     function tickFor(i) {

@@ -10,7 +10,7 @@ const src = readFileSync(root + "modules/bar/DayRibbonMath.js", "utf8")
     .replace(/^\.import .*$/gm, "")
 const M = {}
 vm.runInNewContext(
-    src + "\n;Object.assign(M, { clamp, pad2, dayKey, dayBounds, formatFrac, collectMarkers, hourTicks, sampleContour, contourY, mouthMask, nearestMarker })",
+    src + "\n;Object.assign(M, { clamp, pad2, dayKey, dayBounds, formatFrac, collectMarkers, hourTicks, sampleContour, contourFromPath, contourRuns, contourY, mouthMask, nearestMarker })",
     { M, Math, Date, Number, String, Array, Boolean }
 )
 
@@ -89,6 +89,23 @@ ok("mouthMask inside === 0", M.mouthMask(250, cut, 10) === 0 && M.mouthMask(200,
 ok("mouthMask midpoint ramp === 0.5", Math.abs(M.mouthMask(195, cut, 10) - 0.5) < 0.001, M.mouthMask(195, cut, 10))
 ok("nearestMarker hits within 9px", M.nearestMarker(markers, 1904, 0, 0.75 * 1904 + 4, 9)?.label === "Dentist")
 ok("nearestMarker misses outside radius", M.nearestMarker(markers, 1904, 0, 100, 9) === null)
+
+// the contour worked out from the path matches the one sampled point by point
+{
+    const W = 200, H = 40, path = "M 0 10 L 60 10 L 80 26 L 120 26 L 140 10 L 200 10 L 200 0 L 0 0 Z"
+    const floor = x => x <= 60 || x >= 140 ? 10 : x < 80 ? 10 + (x - 60) * 0.8 : x <= 120 ? 26 : 26 - (x - 120) * 0.8
+    const ctx = { isPointInPath: (x, y) => y >= 0 && y <= floor(x) }
+    for (const top of [false, true]) {
+        const a = M.sampleContour(ctx, W, H, top, 1.5, 2), b = M.contourFromPath(path, W, H, top, 1.5, 2)
+        const worst = b && a.ys.length === b.ys.length ? Math.max(...a.ys.map((y, i) => isNaN(y) && isNaN(b.ys[i]) ? 0 : isNaN(y) || isNaN(b.ys[i]) ? 99 : Math.abs(y - b.ys[i]))) : 99
+        ok("contourFromPath matches the sampled contour, fromTop " + top + " (" + worst + ")", worst <= 1)
+    }
+    ok("contourFromPath gives up on a path it cannot read", M.contourFromPath("M 0 0 A 5 5 0 0 1 9 9", W, H, false, 1.5, 2) === null)
+    const flat = { step: 2, width: 20, ys: [5, 5, 5, 5, NaN, 5, 5, 5] }
+    const runs = M.contourRuns(flat, 100, () => 1)
+    ok("contourRuns: one line per level stretch, broken at gaps", runs.length === 2 && runs[0].pts.length === 4 && runs[1].pts.length === 4)
+    ok("contourRuns: nothing where hidden", M.contourRuns(flat, 100, () => 0).length === 0)
+}
 
 if (fails > 0) process.exit(1)
 console.log("day-ribbon-check: all cases pass")

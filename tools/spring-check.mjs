@@ -7,7 +7,7 @@ import vm from "node:vm"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const S = vm.runInNewContext(readFileSync(root + "components/Spring.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;({ step, preset, travel })", { Math, Number })
+    + "\n;({ step, preset, travel, frameStep })", { Math, Number })
 let fails = 0, pass = 0
 const ok = (n, c, got) => { if (c) pass++; else { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 
@@ -58,6 +58,11 @@ ok("speed 2 takes about twice as long", Math.abs(slow.t / fast.t - 2) < 0.05, [s
 const inst = S.travel(0.3, 2, 1, 1 / 60, "slide", 0)
 ok("speed 0 lands at once", inst.done && inst.p === 1 && inst.v === 0, inst)
 ok("bad input is safe", !isNaN(S.travel(NaN, undefined, 1, 1 / 60, "slide", 1).p))
+
+// a slow first frame (the panel being drawn for the first time) must not jump the opening forward
+ok("frameStep: the first frames count as 1/60 s at most", [0, 1, 2, 3].every(t => S.frameStep(0.2, t) === 1 / 60))
+ok("frameStep: later stalls count as 1/30 s at most", S.frameStep(0.2, 4) === 1 / 30)
+ok("frameStep: a normal frame is kept as it is", S.frameStep(1 / 120, 0) === 1 / 120 && S.frameStep(-1, 9) === 0)
 
 // driver
 const q = readFileSync(root + "components/SpringTravel.qml", "utf8")

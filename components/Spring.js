@@ -40,6 +40,9 @@ function preset(style) {
     return { open: open, close: CLOSE }
 }
 
+// The time a frame may move a surface by: the first few count as at most one 60 Hz frame, later ones as at most two.
+function frameStep(dt, tick) { return Math.min(Math.max(0, num(dt, 0)), tick < 4 ? 1 / 60 : 1 / 30) }
+
 // One frame of a reveal from p (0 closed, 1 open) at velocity v (per second) towards to. speed is Theme's motion speed
 // factor (2 = twice as slow); 0 or less lands at once. Returns { p, v, done }; done lands exactly on 0 or 1.
 function travel(p, v, to, dt, style, speed) {

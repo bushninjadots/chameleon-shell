@@ -17,7 +17,7 @@ FocusScope {
 
     readonly property alias centerSection: centerSec
     readonly property alias chassis: pillBox
-    readonly property bool popoutOpen: Boolean(bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
+    readonly property bool popoutOpen: Boolean(root.active && bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
     readonly property bool onFocusedScreen: !bar || !bar.screen || !Hyprland.focusedMonitor || bar.screen.name === Hyprland.focusedMonitor.name
     readonly property string rawMode: AL.resolveState({
         expanded: root.expanded,

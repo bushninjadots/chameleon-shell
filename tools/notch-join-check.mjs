@@ -12,7 +12,7 @@ import { runInNewContext } from "node:vm";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const load = (p, names) => runInNewContext(readFileSync(join(root, p), "utf8").replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "")
     + "\n;({ " + names.join(", ") + " })", { Math, Number, isFinite, Infinity, Object, Array, CC: {} });
-const M = load("modules/island/BarPopoutMath.js", ["notchJoin", "notchJoinFor", "notchReach", "notchRun"]);
+const M = load("modules/island/BarPopoutMath.js", ["notchJoin", "notchJoinFor", "notchReach", "notchRun", "growth", "grownSpan"]);
 const NF = load("modules/bar/NotchFit.js", ["bay", "effectiveBay"]);
 const G = load("components/Geometry.js", ["concaveRun"]);
 let failed = 0, cases = 0;
@@ -100,6 +100,24 @@ ok(M.notchJoinFor(Object.assign({}, bar, { shape: "full" }), 536, 1384) === null
 const cc = { edge: "bottom", pos: 0.5, width: 515, depth: 24, slope: 10, radius: 30, curve: "concave" }
 const jc = M.notchJoin([cc], BX, BW, 536, 1384)
 ok(jc && jc.reachRun === 30 && M.notchReach(jc, LO, HI).x0 <= 536 - 30, "concave: the curve's run, not the slope, sets the reach", jc)
+
+// opening: the notch and the panel grow together, never back, and end on the finished panel
+for (const style of ["slide", "pop", "zoom", "fade"]) {
+    let last = -1, good = M.growth(0, style) === 0 && Math.abs(M.growth(1, style) - 1) < 1e-9
+    for (let i = 0; i <= 50; i++) { const v = M.growth(i / 50, style); if (v < last - 0.011 || v < 0 || v > 1) good = false; last = v }
+    ok(good, "growth " + style + ": 0 to 1", [M.growth(0, style), M.growth(1, style)])
+}
+{
+    let prev = null, good = true
+    for (let i = 0; i <= 20; i++) {
+        const s = M.grownSpan(jb, 536, 1384, 12, i / 20)
+        if (s.x1 - s.x0 < 24 || s.x0 < 536 || s.x1 > 1384 || (prev && (s.x0 > prev.x0 || s.x1 < prev.x1))) good = false
+        prev = s
+    }
+    ok(good && prev.x0 === 536 && prev.x1 === 1384, "a growing panel only widens, inside its finished width", prev)
+    const none = M.grownSpan(null, 100, 400, 12, 0.2)
+    ok(none.x0 === 100 && none.x1 === 400, "no notch: full width from the start", none)
+}
 
 console.log(failed ? "notch-join-check: " + failed + " FAILED" : "notch-join-check: all passed (" + cases + " cases)")
 process.exit(failed ? 1 : 0)

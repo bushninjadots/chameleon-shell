@@ -82,8 +82,11 @@ Item {
             if (!rib.outline || width <= 2 || height <= 2) return
 
             if (rib._dirtyContour) {
-                Field.trace(ctx, rib.outline, 0, 0)
-                rib._contour = M.sampleContour(ctx, width, height, rib.fromTop, 1.5, 2)
+                rib._contour = M.contourFromPath(rib.outline, width, height, rib.fromTop, 1.5, 2)
+                if (!rib._contour) {
+                    Field.trace(ctx, rib.outline, 0, 0)
+                    rib._contour = M.sampleContour(ctx, width, height, rib.fromTop, 1.5, 2)
+                }
                 rib._dirtyContour = false
             }
 
@@ -148,21 +151,16 @@ Item {
                 const d = Math.min((xa + xb) * 0.5 - rib.borderInset, (width - rib.borderInset) - (xa + xb) * 0.5);
                 return d <= 0 ? 0 : (d >= edgeFade ? 1 : d / edgeFade);
             };
-            const step = cTab ? cTab.step : 2;
-            const ys = cTab ? cTab.ys : [];
-            for (let i = 0; i < ys.length - 1; i++) {
-                const y0 = ys[i], y1 = ys[i + 1];
-                if (!isFinite(y0) || !isFinite(y1) || Math.abs(y1 - y0) > 5)
-                    continue;
-                const x0 = i * step + 0.5, x1 = (i + 1) * step + 0.5;
-                const m = M.mouthMask((x0 + x1) * 0.5, cut, 10) * tipAlpha(x0, x1);
-                if (m <= 0.02)
-                    continue;
-                ctx.strokeStyle = Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10 * luma * m);
+            const visible = (xa, xb) => M.mouthMask((xa + xb) * 0.5, cut, 10) * tipAlpha(xa, xb);
+            const strokeRun = r => {
                 ctx.beginPath();
-                ctx.moveTo(x0, y0);
-                ctx.lineTo(x1, y1);
+                ctx.moveTo(r.pts[0], r.pts[1]);
+                for (let k = 2; k < r.pts.length; k += 2) ctx.lineTo(r.pts[k], r.pts[k + 1]);
                 ctx.stroke();
+            };
+            for (const r of M.contourRuns(cTab, width, visible)) {
+                ctx.strokeStyle = Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.145 * luma * r.m);
+                strokeRun(r);
             }
 
             // 3. Active timer horizon arcs along contour
@@ -193,24 +191,14 @@ Item {
 
             // 4. Contour-hugging 2px elapsed prism rail
             ctx.lineWidth = 2;
-            for (let i = 0; i < ys.length - 1; i++) {
-                const x0 = i * step + 0.5, x1 = (i + 1) * step + 0.5;
-                if (x0 >= clNow)
-                    break;
-                const y0 = ys[i], y1 = ys[i + 1];
-                if (!isFinite(y0) || !isFinite(y1) || Math.abs(y1 - y0) > 5)
-                    continue;
-                const segX1 = Math.min(x1, clNow);
-                const segY1 = x1 > x0 ? y0 + (y1 - y0) * ((segX1 - x0) / (x1 - x0)) : y1;
-                const mx = (x0 + segX1) * 0.5;
-                const m = M.mouthMask(mx, cut, 10) * tipAlpha(x0, segX1);
-                if (m <= 0.02)
-                    continue;
-                ctx.strokeStyle = rib._prismAt((mx + rib.sx) / rib.winW, 0.88 * luma * m);
-                ctx.beginPath();
-                ctx.moveTo(x0, y0);
-                ctx.lineTo(segX1, segY1);
-                ctx.stroke();
+            for (const r of M.contourRuns(cTab, clNow, visible)) {
+                const a = 1 - Math.pow(1 - 0.88 * luma * r.m, 2);
+                const rail = ctx.createLinearGradient(-rib.sx, 0, rib.winW - rib.sx, 0);
+                rail.addColorStop(0, rib._prismAt(0, a));
+                rail.addColorStop(0.55, rib._prismAt(0.55, a));
+                rail.addColorStop(1, rib._prismAt(1, a));
+                ctx.strokeStyle = rail;
+                strokeRun(r);
             }
 
             // 5. Contour-hugging tiered hour ticks

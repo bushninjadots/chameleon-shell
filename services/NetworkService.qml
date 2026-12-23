@@ -257,7 +257,10 @@ Singleton {
     }
 
     // nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY → root.networks (parser: services/net/NetParse.js)
-    function _parseWifiList(raw) { root.networks = NP.wifiList(raw, root._savedWifi) }
+    // a list that lands while a panel opens waits for it to settle: filling the rows takes several frames
+    property var _heldWifi: null
+    function _parseWifiList(raw) { if (Ui.moving > 0) root._heldWifi = raw; else { root._heldWifi = null; root.networks = NP.wifiList(raw, root._savedWifi) } }
+    Connections { target: Ui; function onMovingChanged() { if (Ui.moving === 0 && root._heldWifi !== null) root._parseWifiList(root._heldWifi) } }
 
     Process {
         id: savedConnsProc

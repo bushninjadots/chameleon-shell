@@ -37,6 +37,8 @@ Singleton {
     readonly property bool notchOwnsNotifications: notchTickerNotifUsers > 0
     // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
     property string islandPopup: ""
+    // bar surfaces opening or closing right now (components/SpringTravel): work that can wait is done once this is 0
+    property int moving: 0
     // bar keyboard mode (chameleon-4ss): the bar that holds the keyboard, "" = none: the output name for the top bar,
     // "<output>/bottom|left|right" otherwise (modules/bar/BarKeys.js; F6 / Shift+F6 rotate, chameleon-89x).
     // Entered by `chameleon barKeys` (IPC / keybind); Escape, a click elsewhere or opening a popup leaves it.

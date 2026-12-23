@@ -67,7 +67,7 @@ const curved = FM.bayUniforms([{ x0: 0, x1: 100, depth: 20, slope: 10, curve: "c
 ok("S-curved shoulders are marked for the shader", curved[3] === -0.5 && curved[1] === 40, curved)
 ok("a shoulder rounds at most half its slope", FM.filletOf([{ depth: 30, slope: 40, radius: 99 }]) === 25 && FM.filletOf([]) === 0)
 for (const f of ["modules/island/BarPopoutStage.qml", "modules/BentoControlCenter.qml", "modules/HerdrDrawer.qml", "modules/island/IslandPopup.qml"])
-    ok(f + " swells with the frame", /Ui\.panelSwell\(/.test(src(f)) && /PopoutOutline \{[\s\S]{0,400}swell: /.test(src(f)))
+    ok(f + " swells with the frame", /Ui\.panelSwell\(/.test(src(f)) && /PopoutOutline \{[\s\S]{0,400}swell: /.test(f.endsWith("BarPopoutStage.qml") ? src("modules/island/BarPopoutOutline.qml") : src(f)))
 ok("a panel at rest is drawn without the extra layer", /layer\.enabled: swelling/.test(src("components/PopoutOutline.qml")) && /presence > 0\.002/.test(src("components/PopoutOutline.qml")))
 
 const layer = src("modules/FrameMusicLayer.qml")

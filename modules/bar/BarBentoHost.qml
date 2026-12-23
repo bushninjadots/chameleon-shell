@@ -4,8 +4,9 @@ import qs.services
 import "../bento/BentoLogic.js" as BentoLogic
 
 // BarBentoHost — DynamicBar's Bento Control Center loader: open / toggle / close-animation hand-off and the
-// one-beat delayed load after the bar's keyboard grab lets go. The view state (bentoView, bentoKeyboardOpened)
-// stays on the bar so modules, IPC and QA read it there.
+// one-beat delayed load after the bar's keyboard grab lets go. The panel is built once, hidden, soon after the bar
+// starts and then kept (BentoPark: parked = hidden and idle), so opening it never waits for a build. The view state
+// (bentoView, bentoKeyboardOpened) stays on the bar so modules, IPC and QA read it there.
 Item {
     id: host
     required property var bar
@@ -29,7 +30,11 @@ Item {
         if (next === "" && panel && !Theme.reducedMotion) panel.requestClose()
         else bar.bentoView = next
     }
-    function load() { if (bar.bentoView && !bentoLoader.item) bentoLoader.setSource("../BentoControlCenter.qml", { bar: host.bar, keyboardOpened: host.bar.bentoKeyboardOpened }) }
+    readonly property bool wanted: ["left", "center", "right"].some(k => (bar.cfg[k] || []).indexOf("bento") >= 0)
+    property bool shut: true                       // the last view was "": this open is a fresh one
+    function build(keys) { bentoLoader.setSource("../BentoControlCenter.qml", { bar: host.bar, keyboardOpened: keys }) }
+    Timer { interval: 4000; running: host.wanted && host.bar.visible && !Ui.editMode && !bentoLoader.item; onTriggered: host.build(false) }
+    function load() { if (bar.bentoView && !bentoLoader.item) host.build(host.bar.bentoKeyboardOpened) }
 
     // Wait one short beat after releasing the bar keyboard grab so Hyprland doesn't clear Bento's new focus grab
     Timer { id: popupSwap; interval: 80; onTriggered: host.load() }
@@ -38,11 +43,14 @@ Item {
         target: host.bar
         function onBentoViewChanged() {
             const b = host.bar, hadKeys = b.keyMode
-            if (b.bentoView && !bentoLoader.item) b.bentoKeyboardOpened = hadKeys
+            const fresh = host.shut
+            host.shut = b.bentoView === ""
+            if (b.bentoView && fresh && hadKeys) bentoLoader.source = ""      // the keyboard needs a new focus grab: rebuild
+            if (b.bentoView && (fresh || !bentoLoader.item)) b.bentoKeyboardOpened = hadKeys
             if (b.bentoView) { Ui.islandPopup = ""; Ui.barKeys = ""; b.popouts.close() }   // one popup per bar; the popup takes the keys
             // load a turn later: tearing down bar keyboard grab in this same tick can clear Bento's new grab on Hyprland
             if (b.bentoView && !bentoLoader.item) { if (hadKeys) popupSwap.restart(); else Qt.callLater(host.load) }
-            else if (!b.bentoView) { popupSwap.stop(); bentoLoader.source = "" }
+            else if (!b.bentoView) popupSwap.stop()
         }
     }
 }

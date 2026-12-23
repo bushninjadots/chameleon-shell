@@ -12,6 +12,10 @@ Item {
     readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage })
     function pageFor(name) { return _pages[name] || null }   // built once: trackPointer calls this on every pointer move
 
+    // build the pages this bar can open one at a time while nothing moves, so the first opening does not wait for one
+    readonly property string coldName: { const t = host.triggers.find(e => { const p = pageFor(e.name); return p && !p.prepared }); return t ? t.name : "" }
+    Timer { interval: 1500; repeat: true; running: pages.coldName !== "" && pages.host.reveal <= 0 && !Ui.editMode; onTriggered: pages.pageFor(pages.coldName).prepared = true }
+
     Loader {
         active: (ShellState.layout.activityPill || {}).enabled === true
         source: active ? Qt.resolvedUrl("ActivityStageBridge.qml") : ""

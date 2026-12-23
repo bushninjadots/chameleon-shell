@@ -11,6 +11,13 @@
 //   opts.notches: [{ edge:"bottom"|"top", pos:0..1 (center) or px (>1), width, depth, slope, radius }]
 //   opts.inset: half the stroke width, so strokes are not clipped.
 
+// two openings (AdaptiveContainer.cut) that draw the same
+function sameCut(a, b) {
+    if (a === b) return true
+    if (!a || !b) return false
+    for (const k of ["x1", "x2", "fillTop", "edgeTop", "ix1", "ix2", "lineTop"]) if (a[k] !== b[k]) return false
+    return true
+}
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
 function cornerSpec(opts, name) {

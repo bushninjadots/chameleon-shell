@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stepWidth })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stepWidth, sameCut })", { G, Math, Object, Number })
 const ticksSrc = readFileSync(fileURLToPath(new URL("../components/RulerTicks.js", import.meta.url)), "utf8")
 vm.runInNewContext(ticksSrc.replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(G, { stripTicks })", { G, Math, Object, Number })
 
@@ -196,6 +196,14 @@ check("19 round tabs overlapping by 4px", W, Object.assign({ chamfer: 17, topTab
     eq(B.centerX(1000, 100, 480, 800, 8), 488, "center clears a crowded left group")
     fails += errs.length ? 1 : 0
     console.log((errs.length ? "FAIL " : "ok   ") + "17 frame modes: legacy migration, island attach, resting depth" + (errs.length ? "\n       " + errs.join("\n       ") : ""))
+}
+
+// sameCut: an unchanged cut must not be written again (each write redraws the whole bar)
+{
+    const c = { x1: 1, x2: 2, fillTop: 3, edgeTop: 4, ix1: 5, ix2: 6, lineTop: 7 }
+    const good = G.sameCut(c, Object.assign({}, c)) && G.sameCut(null, null) && !G.sameCut(c, null)
+        && Object.keys(c).every(k => !G.sameCut(c, Object.assign({}, c, { [k]: 99 })))
+    if (!good) { fails++; console.log("FAIL sameCut") } else console.log("ok   sameCut: equal, missing and each changed field")
 }
 
 // helpers produce well-formed paths

@@ -14,7 +14,7 @@ Item {
     property bool showInk: !showDots      // the seam's pass sets false: the stage's foreground pass owns the one ink layer
 
     readonly property var bar: popouts.bar
-    readonly property var fl: popouts.flares
+    readonly property var fl: panel.flares || popouts.flares
     readonly property real padL: fl && fl.left > 0 ? fl.left : 0
     readonly property real padR: fl && fl.right > 0 ? fl.right : 0
     readonly property real room: 2 + (popouts.swell ? Math.ceil(Ui.swellRoom) : 0)      // the rim swells with the screen frame
