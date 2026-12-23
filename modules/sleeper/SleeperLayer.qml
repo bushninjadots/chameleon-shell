@@ -4,13 +4,13 @@ import Quickshell.Wayland
 import qs.services
 import "../../lock"
 
-// SleeperLayer — the Sleeper on the desktop, behind every window: ash along the bottom edge that gathers into a pale horned figure
-// when the pointer stirs it. Where the pointer passes through him his grains drift off; left alone he sinks back to ash and
+// SleeperLayer — the Sleeper on the desktop, behind every window: ash that rises from the bottom edge and gathers into a pale horned figure
+// when the pointer comes there. Where the pointer passes through him his grains drift off; left alone he sinks back and
 // nothing is drawn. The figure is lock/SleeperFigure.qml, shared with the lock screen.
 PanelWindow {
     id: win
     readonly property real floor: ShellState.bottomBarReservedHeight
-    readonly property real strip: 64                       // the ash that notices the pointer
+    readonly property real strip: 64                       // the bottom edge that notices the pointer (nothing is drawn there)
     readonly property var widgets: WidgetLayoutService.widgetsFor(screen ? screen.name : "")
     anchors { bottom: true; left: true; right: true }
     implicitHeight: Math.round((screen ? screen.height : 1080) * 0.78)
@@ -44,7 +44,7 @@ PanelWindow {
         id: figure
         width: parent.width; height: parent.height - win.floor
         still: Theme.reducedMotion
-        size: Math.min((win.screen ? win.screen.height : 1080) * 0.43, width * 0.53)
+        size: Math.min((win.screen ? win.screen.height : 1080) * 0.22, width * 0.27)
         centreX: width > height * 1.2 ? width * 0.68 : width / 2
     }
     HoverHandler {

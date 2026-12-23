@@ -14,7 +14,7 @@ Item {
     property real size: height * 0.43    // his height
     property real centreX: width / 2
     property real centreY: height - size * 0.44
-    property real bed: 46                // how high the ash lies
+    property real bed: 46                // how high the ash he rises from lies (seen only on his way up or down)
     property real goal: 0                // how far he gathers on his own, 0..1
     property string mode: ""             // "in" | "out": the lock breathes the desktop in, or out again
     property real q: 0                   // how far that breath is, 0..1
@@ -51,6 +51,7 @@ Item {
         _torn = _s.torn > 0
     }
     property bool _torn: false
+    property real _due: 0                // time since the last picture of him
     onBeatChanged: tick(0)
     onGoalChanged: wake()
     onModeChanged: tick(0)
@@ -59,7 +60,7 @@ Item {
     onCentreXChanged: tick(0)
     onCentreYChanged: tick(0)
     Component.onCompleted: wake()
-    FrameAnimation { running: root._moving && root.running && root.ready && root.visible; onTriggered: root.tick(Math.min(0.05, frameTime)) }
+    FrameAnimation { running: root._moving && root.running && root.ready && root.visible; onTriggered: { root._due += Math.min(0.05, frameTime); if (root._due >= S.FRAME * 0.6) { const dt = root._due; root._due = 0; root.tick(dt) } } }
 
     // the installer writes a line beside the picture, so a missing one is no error and a new one shows up at once
     readonly property string file: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon/sleeper-figure.png"
@@ -96,10 +97,12 @@ Item {
     ShaderEffectSource { id: fieldTex; width: 1; height: 1; visible: false; sourceItem: field; hideSource: true; smooth: true; textureSize: Qt.size(S.COLS, S.ROWS) }
 
     Repeater {
-        model: root.ready ? Math.ceil(picture.implicitWidth * picture.implicitHeight / 2 / S.BLOCK) : 0
+        model: root.ready ? S.draws(root.size, Math.ceil(picture.implicitWidth * picture.implicitHeight / 2 / S.BLOCK)) : []
         ShaderEffect {
-            required property int index
+            required property int modelData
             anchors.fill: parent
+            visible: opacity > 0
+            opacity: S.shown(root.pose)
             blending: true
             mesh: GridMesh { resolution: Qt.size(2 * S.BLOCK - 1, 1) }
             vertexShader: Qt.resolvedUrl("sleeper.vert.qsb")
@@ -110,12 +113,12 @@ Item {
             readonly property vector4d grid: Qt.vector4d(root.centreX - root.size, root.centreY - root.size * 0.56, root.size * 2, root.size * 1.12)
             readonly property vector2d res: Qt.vector2d(width, height)
             readonly property vector2d texels: Qt.vector2d(picture.implicitWidth, picture.implicitHeight)
-            readonly property real block: index
+            readonly property real block: modelData
             readonly property real bed: root.bed
             readonly property real time: root._s.time + 0 * root.pose.k      // read again with every new pose
             readonly property real light: root.pose.light
             readonly property real form: root.pose.form
-            readonly property real grain: Math.max(1 / Screen.devicePixelRatio, root.pose.k * 0.0018)
+            readonly property real grain: Math.max(1 / Screen.devicePixelRatio, root.pose.k * 0.0018) * 1.3      // fewer grains (S.draws), a little larger
             readonly property real shed: root.pose.shed
             readonly property real yaw: root.pose.yaw
             readonly property real pitch: root.pose.pitch
