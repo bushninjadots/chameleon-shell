@@ -11,7 +11,7 @@ Rectangle {
     readonly property bool song: tip.host.grow < 0.02 && !tip.host.open && tip.host.over && MprisService.hasPlayer
     readonly property real a: I.ringAngle(tip.hit.hoverFrac, tip.host.hand, tip.host.vs)
     readonly property real reachPx: tip.host.r * 0.78
-    readonly property real body: tip.host.rc * I.below(tip.host.cut)
+    readonly property real body: tip.host.rc * I.below(tip.host.cut, tip.host.slim)
     readonly property real wantX: tip.ring ? tip.host.cx + Math.cos(tip.a) * tip.reachPx - tip.width / 2
         : tip.host.spot.middle ? tip.host.width / 2 - tip.width / 2 : tip.host.flip ? tip.host.cx - tip.body - 8 - tip.width : tip.host.cx + tip.body + 8
     x: Math.max(2, Math.min(tip.host.width - tip.width - 2, tip.wantX))

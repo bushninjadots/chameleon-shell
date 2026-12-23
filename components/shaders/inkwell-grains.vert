@@ -165,6 +165,8 @@ void main() {
         float e = p * p * (3.0 - 2.0 * p);
         vec2 to = mouth + vec2(s1 - 0.5, s3 - 0.5) * 0.1;
         pos = mix(pos, to, e) + side * perp(to - pos) * e * (1.0 - e) * (0.55 + 0.5 * s2) * mix(1.0, 0.3, abs(cut.x));      // it keeps to the neck
+        float slim = clamp((abs(mouth.x) - 3.0) / 3.0, 0.0, 1.0), past = smoothstep(0.55, 1.35, pos.x * sign(cut.x));
+        pos.y = mouth.y + (pos.y - mouth.y) * mix(1.0, 0.24, slim * past);      // and draws together where the neck is thin
         alpha *= 1.0 - smoothstep(0.72, 1.0, p);
     }
 

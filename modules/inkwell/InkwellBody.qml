@@ -77,7 +77,7 @@ Item {
         readonly property real cols: 2 * body.maxGrains
         readonly property real rad: body.host.r
         readonly property vector2d centre: Qt.vector2d(body.host.cx, body.host.cy)
-        readonly property vector2d mouth: Qt.vector2d(I.mix(1.5, I.FOOT.y / I.GLASS, body.host.cut) * body.host.hand, I.FOOT.x / I.GLASS * body.host.cut * body.host.vs)   // along the neck, to the small dial
+        readonly property vector2d mouth: Qt.vector2d(I.mix(1.5, I.footAt(body.host.slim) / I.GLASS, body.host.cut) * body.host.hand, I.FOOT.x / I.GLASS * body.host.cut * body.host.vs)   // along the neck, to the small dial
         readonly property vector4d shape: Qt.vector4d(body.ink.wCover, body.ink.wPool, body.ink.wWall, body.ink.wSwirl)
         readonly property vector2d cut: Qt.vector2d(body.host.cut * body.host.hand, body.host.cut * body.host.vs)
         readonly property var _at: I.signAt(body.ink.sign, body.host.hand, body.host.vs)
@@ -126,7 +126,7 @@ Item {
     // the small dial at the end of the neck: the same cover, whole
     ShaderEffect {
         visible: body.host.cut > 0.9 && settle > 0.001
-        x: body.host.cx + I.FOOT.y * body.host.hand * body.host.rc - rad
+        x: body.host.cx + I.footAt(body.host.slim) * body.host.hand * body.host.rc - rad
         y: body.host.cy + I.FOOT.x * body.host.vs * body.host.rc - rad
         width: rad * 2
         height: rad * 2
