@@ -166,11 +166,11 @@ Singleton {
     property int altTabStepDir: 1
     property bool colorPickerOpen: false
     property var pinnedSnips: []
-    function pinSnip(path) {
+    function pinSnip(path, at) {     // at: { screen, rect, from }: flows from `from` to `rect` on that screen
         const clean = String(path || "").trim()
         if (!clean) return
         const next = (pinnedSnips || []).filter(s => s && s.path !== clean)
-        next.push({ id: "snip-" + Date.now() + "-" + Math.floor(Math.random() * 1000), path: clean })
+        next.push({ id: "snip-" + Date.now() + "-" + Math.floor(Math.random() * 1000), path: clean, at: at || null })
         pinnedSnips = next.length > 4 ? next.slice(next.length - 4) : next
     }
     function unpinSnip(id) { pinnedSnips = (pinnedSnips || []).filter(s => s && s.id !== id) }

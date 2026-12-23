@@ -67,6 +67,8 @@ def add(items, saved=None):
                 url = urlsplit(value)
                 if url.scheme == "file" and url.netloc in ("", "localhost"):
                     source = Path(unquote(url.path))
+                    if source.is_dir():
+                        raise ValueError(f"{source.name or value} is a folder. The Stash takes files, links and text.")
                     if not source.is_file():
                         raise ValueError(f"{source.name or value} is not a regular file")
                     receipt = save("file", source.name, source=source)
@@ -91,22 +93,24 @@ def add(items, saved=None):
     return count, errors
 
 
-def paste():
+def paste(saved=None):
     def read(*args):
         return subprocess.check_output(["wl-paste", "--no-newline", *args], timeout=10)
     formats = read("--list-types").decode().splitlines()
     if "text/uri-list" in formats:
         return add([{"kind": "url", "value": line} for line in
                     read("--type", "text/uri-list").decode().splitlines()
-                    if line and not line.startswith("#")])
+                    if line and not line.startswith("#")], saved)
     for mime, extension in IMAGES.items():
         if mime in formats:
-            save("file", "Clipboard image" + extension, image=read("--type", mime))
+            receipt = save("file", "Clipboard image" + extension, image=read("--type", mime))
+            if saved is not None:
+                saved.append(receipt)
             return 1, []
     value = read("--type", "text").decode()
     url = urlsplit(value.strip()) if not any(c.isspace() for c in value.strip()) else None
     return add([{"kind": "url" if url and url.scheme in ("https", "http", "mailto") else "text",
-                 "value": value.strip() if url and url.scheme in ("https", "http", "mailto") else value}])
+                 "value": value.strip() if url and url.scheme in ("https", "http", "mailto") else value}], saved)
 
 
 def main():
@@ -117,7 +121,7 @@ def main():
         if action == "add":
             count, errors = add(json.load(sys.stdin), saved)
         elif action == "paste":
-            count, errors = paste()
+            count, errors = paste(saved)
         elif action == "remove":
             key = sys.argv[2]
             if len(key) != 32 or any(c not in "0123456789abcdef" for c in key):

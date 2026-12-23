@@ -11,6 +11,7 @@ import qs.modules.overview
 import qs.modules.deck
 import qs.modules.lens
 import qs.modules.stash
+import qs.modules.inkfx
 import qs.modules.notes
 import qs.modules.widgets
 import "services/state/StateValidator.js" as V
@@ -60,6 +61,8 @@ ShellRoot {
     SetupsPanel {}
     CaptureToast { id: captureToast }
     LensOverlay {}
+    InkFlightHost {}            // pictures crossing the screen as ink: screenshots, the Stash, pins
+    StashInk {}
     Osd { id: osdWin }
     DropInk { id: dropInkFx }   // Inkform on the dropdown terminal (dropdown.sh)
     WindowInk {}                // and on app windows (theme.windowInk)

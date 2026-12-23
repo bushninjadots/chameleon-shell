@@ -22,6 +22,10 @@ try {
     const shots = [1,2].map(() => run("screenshot", ["region"]).stdout.trim())
     assert.notEqual(...shots)
     for (const f of shots) assert.equal(statSync(f).mode & 0o777, 0o600)
+    assert.deepEqual(shots.map(f => f.split("\n").length), [1, 1])       // only the path, unless asked where it was taken
+    const placed = run("screenshot", ["region", "where"]).stdout.trim().split("\n")
+    assert.equal(placed[1], "0,0 1x1")
+    rmSync(placed[0])
     const before = files()
     assert(before.includes("copied"))
     const args = ["search", shots[0], "0", "0", "1", "1"]
