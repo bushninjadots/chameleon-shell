@@ -119,7 +119,7 @@ Singleton {
             root.arts = ready; root._artMisses = missed
         })
     }
-    // public: the Reactor ARTIST row asks for covers of the owned albums
+    // public: Inkwell asks for the covers of what is on its wheel
     function fetchArts(files) { _fetchArts(files || []) }
     function artUrl(file) { const p = arts[file]; return p ? "file://" + p : "" }
 
@@ -127,7 +127,7 @@ Singleton {
     function playlist(name, cb) { call(["playlist", name], cb) }
     function artist(name, cb) { call(["artist", name], cb) }
     function album(album, artist, cb) { call(["album", album, artist || ""], r => { root._fetchArts(r.slice(0, 1).map(t => t.file)); cb(r) }) }
-    // Reactor SONGS/FAVS: { total, offset, items:[{file,title,artist,album,duration}] } / [{…}] for favs
+    // Inkwell's Songs and Favourites: { total, offset, items:[{file,title,artist,album,duration}] } / [{…}] for favs
     function songs(offset, limit, query, cb) { call(["songs", offset === undefined ? 0 : offset, limit === undefined ? 50 : limit, query || ""], cb) }
     function favs(cb) { call(["favs"], cb) }
 
@@ -138,6 +138,8 @@ Singleton {
         if (inQueue) playId(inQueue.id); else if (file) call(["playfile", file], null, true)
     }
     function queueNext(file) { if (file) call(["addnext", file], null, true) }
+    function moveNext(id) { if (id >= 0) call(["movenext", id], null, true) }
+    function remove(id) { if (id >= 0) call(["remove", id], null, true) }
     function move(from, target, version, current) {
         if (from !== target && from >= 0 && target >= 0 && version >= 0)
             call(["move", from, target, version, current], null, true)

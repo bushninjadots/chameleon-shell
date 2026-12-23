@@ -2,7 +2,7 @@
 // pen-daybreak-check — the Faultline bar and its event rail (modules/daybreak; the Daybreak variant was removed in the
 // pen trim): an offscreen smoke test that mounts DaybreakBarContent on every edge and thickness (the three islands stay
 // inside the bar, the tools island hugs the outer edge); the bell opens the shared notification drawer (the Daybreak rail was removed 2026-12-08);
-// unread / mark read / filter / clear over a fed history; music opens the Hub or pins the corner dial; the peek holds
+// unread / mark read / filter / clear over a fed history; music opens the Hub or opens Inkwell; the peek holds
 // and releases the Hypr window list. PEN_DAYBREAK_SHOT=/path.png saves a screenshot of the stage with the rails open.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -23,7 +23,7 @@ try {
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import Quickshell
 import qs.services
-import qs.modules.reactor
+import qs.modules.inkwell
 import qs.modules.daybreak
 import "modules/PenBar.js" as PenBar
 
@@ -82,10 +82,10 @@ ShellRoot {
         return ""
     }
     function checkMusic() {
-        ShellState.set("layout", "reactor.enabled", false)
+        ShellState.set("layout", "inkwell.enabled", false)
         Ui.musicOpen = false
         fault.toggleMusic()
-        if (!Ui.musicOpen) return "music with reactor off should open Inkform Music"
+        if (!Ui.musicOpen) return "music with Inkwell off should open Inkform Music"
         if (!fault.musicActive) return "music button not lit while Music is open"
         fault.toggleMusic()
         if (Ui.musicOpen) return "music again should close Music"
@@ -94,12 +94,13 @@ ShellRoot {
         if (!Ui.settingsOpen || !fault.hubActive) return "system button should open SYS.CFG"
         fault.toggleHub()
         if (Ui.settingsOpen) return "system button again should close SYS.CFG"
-        ShellState.set("layout", "reactor.enabled", true)
-        if (!fault.reactorOn) return "reactorOn did not follow layout.reactor.enabled"
+        ShellState.set("layout", "inkwell.enabled", true)
+        if (!fault.inkwellOn) return "inkwellOn did not follow layout.inkwell.enabled"
         fault.toggleMusic()
-        if (!ReactorState.pinned || Ui.musicOpen) return "music with reactor on should pin the dial, not open Music"
-        ReactorState.unpin()
-        ShellState.set("layout", "reactor.enabled", false)
+        if (!InkwellState.pinned || Ui.musicOpen) return "music with Inkwell on should open Inkwell, not Music"
+        if (!fault.musicActive) return "music button not lit while Inkwell is open"
+        InkwellState.close()
+        ShellState.set("layout", "inkwell.enabled", false)
         return ""
     }
     Component.onCompleted: root.buildSweep()

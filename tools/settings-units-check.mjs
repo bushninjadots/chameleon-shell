@@ -15,13 +15,13 @@ import { join, relative } from "node:path"
 const root = new URL("..", import.meta.url).pathname
 // every surface that edits ShellState: SYS.CFG (and its pen cards) plus the live bar editor
 const UI_DIRS = [join(root, "modules/customizer"), join(root, "modules/editor"),
-                 join(root, "modules/reactor"), join(root, "modules/bento")]
+                 join(root, "modules/inkwell"), join(root, "modules/bento")]
 const TYPES = ["CustomizerPicker", "CustomizerFlowPicker", "CustomizerSlider", "TacticalToggle", "QuickSwitch", "EditorRow"]
 // paths that are objects/lists in the state slices: a ↺ aimed at one of these wipes siblings
 const CONTAINERS = new Set([
     "notches", "pinnedApps", "prism", "faces", "wings", "events", "corners",
     "screenProfiles", "workspaceLayouts", "moduleOverrides", "tokens", "restore",
-    "hud", "glass", "penBar", "reactor", "bezel", "frame", "windowFocus", "global"
+    "hud", "glass", "penBar", "inkwell", "bezel", "frame", "windowFocus", "global"
 ])
 
 function walk(dir) {

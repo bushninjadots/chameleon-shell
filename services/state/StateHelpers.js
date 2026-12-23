@@ -161,11 +161,40 @@ function carryPinned(next, place, override) {
     return next
 }
 
+// The corner music dial (layout.reactor) gave way to Inkwell (layout.inkwell). A saved dial becomes an Inkwell in the same
+// place, as big, opened the same way, and on if the dial was on; lookReactor (what a look changed) moves along with it.
+// The dial's own choices (its face, its bar's blocks and length) have no counterpart and go. Also turns a write to the old keys into the new ones.
+function _dialToInkwell(d) {
+    const out = {}
+    if (!d || typeof d !== "object" || Array.isArray(d)) return out
+    if (typeof d.enabled === "boolean") out.enabled = d.enabled
+    if (typeof d.corner === "string") {
+        const c = d.corner.toLowerCase(), right = c.indexOf("right") >= 0 || c === "tr" || c === "br", top = c.indexOf("top") >= 0 || c === "tl" || c === "tr"
+        out.place = (top ? "top" : "bottom") + (right ? "-right" : "-left")
+    }
+    if (typeof d.size === "number" && isFinite(d.size)) out.size = Math.max(90, Math.min(260, Math.round(d.size)))
+    if (d.trigger === "click" || d.trigger === "hover+click") out.trigger = d.trigger
+    return out
+}
+function migrateDial(layout) {
+    if (!layout || typeof layout !== "object" || !("reactor" in layout || "lookReactor" in layout)) return false
+    if ("reactor" in layout) {
+        const now = _dialToInkwell(layout.reactor)
+        if (Object.keys(now).length) layout.inkwell = merge(layout.inkwell || {}, now)
+        delete layout.reactor
+    }
+    const last = layout.lookReactor
+    if (last && last.set && last.was && !layout.lookInkwell) layout.lookInkwell = { set: _dialToInkwell(last.set), was: _dialToInkwell(last.was) }
+    delete layout.lookReactor
+    return true
+}
+
 function normalizeLayout(layout) {
+    const dial = migrateDial(layout)
     const media = stripRetiredMedia(layout)
     const unused = normalizeUnused(layout)
     const retired = stripRetiredLayoutKeys(layout)
-    return media || unused || retired
+    return dial || media || unused || retired
 }
 
 // cornerArc was retired with CornerArcWidget (rectilinear-only refactor); dotVisualizer.<bar>.dotMode stopped being read

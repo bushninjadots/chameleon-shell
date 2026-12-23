@@ -60,31 +60,31 @@ assert.deepEqual(fix(H.clone(defs.layout)).dropped, [], "defaults need no repair
 const personal = { mediaOnline: false, translationMyMemory: true, dnd: true, contextAutoPower: true, launcherStyle: "classic", launcherSilk: "off",
     inkBackdrop: "off", inkGlyph: "spiral", pointerInk: "off", arrivalMode: "ambient", arrivalIntensity: 0.2, overviewInk: "off", switcherStyle: "index",
     profile: { name: "me" }, deskWidgets: { enabled: true, x: 1, y: 2 }, deskHud: true }
-const dial = { enabled: true, corner: "top-right", size: 180, dial: "vinyl", trigger: "click", sections: ["meta"] }
-const mine = H.merge(defs.layout, Object.assign({ reactor: dial }, personal))
+const player = { enabled: true, place: "top-right", size: 180, closed: "drop", trigger: "click", cover: "ink" }
+const mine = H.merge(defs.layout, Object.assign({ inkwell: player }, personal))
 const presets = Object.fromEntries(readdirSync(new URL("../presets/", import.meta.url)).filter(f => f.endsWith(".json")).map(f => [f.slice(0, -5), JSON.parse(read("presets/" + f))]))
 const go = (name, cur) => plain(PA.apply(presets[name], cur, { layout: defs.layout, theme: defs.theme, geometry: {}, hud: {}, hypr: {} }))
 const start = { layout: mine, theme: H.merge(defs.theme, { fonts: { ui: "Mine" }, windowInkMove: false, windowInkWorkspace: false }), geometry: {}, hud: {}, hypr: {} }
 for (const name of Object.keys(presets)) {
     const out = go(name, start)
     for (const k of Object.keys(personal)) assert.deepEqual(out.layout[k], plain(mine[k]), `${name} keeps ${k}`)
-    if (!presets[name].layout.reactor) assert.deepEqual(out.layout.reactor, plain(mine.reactor), `${name} leaves the dial alone`)
+    if (!presets[name].layout.inkwell) assert.deepEqual(out.layout.inkwell, plain(mine.inkwell), `${name} leaves the music player alone`)
     if (!presets[name].theme.fonts) assert.equal(out.theme.fonts.ui, "Mine", `${name} keeps the fonts`)
     assert.equal(out.theme.windowInkMove || out.theme.windowInkWorkspace, false, `${name} keeps the window ink switches`)
     for (const k of ["layout", "theme"]) assert.equal(V.checkDocument(k, out[k], defs[k]), "", `${name} ${k} is valid`)
 }
-// a look's dial and fonts leave with the look, through any chain of looks
+// a look's music player and fonts leave with the look, through any chain of looks
 const step = (cur, name) => Object.assign({}, cur, go(name, cur))
-const off = Object.assign({}, start, { layout: H.merge(mine, { reactor: { enabled: false } }) })
+const off = Object.assign({}, start, { layout: H.merge(mine, { inkwell: { enabled: false } }) })
 let s = step(off, "faultline")
-assert.deepEqual([s.layout.reactor.enabled, s.layout.reactor.corner, s.layout.reactor.dial, s.theme.fonts.ui], [true, "bottom-right", "vinyl", "Inter"])
+assert.deepEqual([s.layout.inkwell.enabled, s.layout.inkwell.place, s.layout.inkwell.closed, s.theme.fonts.ui], [true, "bottom-right", "drop", "Inter"])
 s = step(s, "neon-noir")
-assert.deepEqual([s.layout.reactor.corner, s.layout.reactor.size, s.theme.fonts.ui], ["bottom-left", 150, "Mine"])
+assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.size, s.theme.fonts.ui], ["bottom-left", 150, "Mine"])
 s = step(step(s, "neon-noir"), "minimal-islands")
-assert.deepEqual(s.layout.reactor, plain(off.layout.reactor)); assert.equal(s.layout.lookReactor, undefined); assert.equal(s.theme.fonts.ui, "Mine")
-s = step(off, "neon-noir"); s.layout.reactor.corner = "top-left"
+assert.deepEqual(s.layout.inkwell, plain(off.layout.inkwell)); assert.equal(s.layout.lookInkwell, undefined); assert.equal(s.theme.fonts.ui, "Mine")
+s = step(off, "neon-noir"); s.layout.inkwell.place = "top-left"
 s = step(s, "minimal-islands")
-assert.deepEqual([s.layout.reactor.corner, s.layout.reactor.enabled], ["top-left", false], "a corner you moved yourself stays")
+assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.enabled], ["top-left", false], "a place you moved it to yourself stays")
 
 // ── Do Not Disturb lets critical alerts through ──
 const ns = read("services/NotificationService.qml")

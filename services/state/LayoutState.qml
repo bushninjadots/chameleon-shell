@@ -165,7 +165,7 @@ QtObject {
         deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)
         appDock: { enabled: false, autoHide: true, iconSize: 38, magnification: true, showRunning: true },   // auto-hide bottom floating app dock
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
-        reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "monolith", trigger: "click", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
+        inkwell: { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" },   // Inkwell, the music player. place: a corner, top or bottom; closed: well | drop | hidden; size / openSize: its circle (px); cover: sharp | ink | theme
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
