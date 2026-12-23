@@ -1,6 +1,6 @@
 .pragma library
 
-// SideInkLogic — the Notes Side's ink grains (SideInk draws them on one Canvas): pure spawn / step / paint, deterministic
+// SideInkLogic — the Bento slab's ink grains (SideInk draws them on one Canvas): pure spawn / step / paint, deterministic
 // with a seed. Grains are Inkform's (InkformField.paintBursts): 1.6-3 px squares of Theme.text through an alpha ramp (alpha 0.7-1).
 // A grain is { x, y, vx, vy, age, life, size, a0 } in px, px/s and seconds; a homing grain (spawnStream, spawnFlight)
 // also carries ox, oy, tx, ty (and io: ease in-out) and moves from (ox, oy) to (tx, ty) over its life instead of drifting.

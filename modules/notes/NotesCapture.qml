@@ -1,207 +1,175 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import qs.services
-import qs.components
-import qs.modules.bento
+import "../inkwell"
 import "../../services/notes/NotesLogic.js" as N
+import "../../services/notes/NotesPhrase.js" as P
 
-// NotesCapture — the quick capture (Super+Shift+T, the bar's notes module): a compact one-line box in the Notes Side's
-// frame, at the top edge of the window that was focused when it opened, on that window's free side (NotesSideFrame with
-// compactH: the same tracking, ink line crawl and unfold; no window or one that is lost: the screen's top-right corner).
-// Header "CAPTURE → app · title". Enter saves a line (Tab first: a to-do) tagged with that window; the typed glyphs fly
-// into the ink line, NotesService's answer holds ~600 ms and the box folds back into the line (folded()). A refused
-// save keeps the text and shows the "[!]" fault. Shift+Enter hands the text to the stage. Esc closes.
-// Closed any other way with text still in the field (Esc, a click outside, another panel): the text waits in
-// Ui.noteCaptureDraft and comes back on the next open. NotesCaptureWindow hosts it (offscreen checks load it bare).
+// NotesCapture — the quick note (Super+Shift+T, the bar's pen): a round mark and one slim line beside the top of the window that
+// was focused (NotesTrack; without one, the screen's top right corner). Ready to type in at once. A day or a time at the end of
+// the line is understood as written ("ring the dentist friday 14:30", NotesPhrase), and the mark shows it. Enter keeps the line,
+// tagged with that window: the words turn to ink and run into the pen on the bar (NotesFly), the line says "Kept" and goes.
+// Tab or the mark: a to-do. Up brings back what was written last. Shift+Enter takes the words to the notes. Esc closes; words not
+// kept wait in Ui.noteCaptureDraft. A refused line stays, with the reason.
 FocusScope {
     id: win
-    required property var screenRect                   // the free area on the screen (NotesCaptureWindow's insets)
-    property real originX: 0
-    property real originY: 0
-    property int monitorId: -1
-    property alias frame: frame
-    property alias text: field.text
+    required property var screenRect
+    property alias track: track
+    property alias pen: pen
+    property alias fly: fly
     property alias field: field
-    property bool todo: false                          // Tab armed: Enter stores a to-do
-    property string message: ""                        // NotesService.capture's answer
+    property alias text: field.text
+    property alias panel: panel
+    readonly property bool ready: track.ready
+    property bool todo: false
+    property string message: ""
     property bool fault: false
     property bool saved: false
-    property bool handedOff: false                     // Shift+Enter gave the text to the stage
-    property int _len: 0
-    property double parseNow: Date.now()
-    readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "note", parseNow)
-    readonly property var src: N.cleanSrc(frame.targetWin)
-    signal folded()                                    // the box has folded back into the line: its window may go
+    property bool handedOff: false               // the words went to the notes
+    property bool waiting: false                 // Enter came before the window beside it was known
+    property var last: []                        // what was written, newest first
+    property int back: -1
+    property double now: Date.now()
+    property int holdMs: 720                     // how long "Kept" can be read
+    readonly property var parsed: P.read(field.text, win.todo, win.now)
+    readonly property bool blank: field.text.trim() === ""
+    readonly property real wordsIn: Math.max(0, win.e * 2.5 - 1.5)
+    readonly property bool shown: Ui.noteCaptureOpen && track.ready
+    property real e: win.shown ? 1 : 0
+    Behavior on e { NumberAnimation { duration: Theme.animMs(win.shown ? 200 : 150); easing.type: Easing.OutCubic } }
+    signal folded()                              // closed, the line is gone and its ink has landed
+
+    readonly property var rect: N.capturePlacement(track.winRect, win.screenRect, { w: Math.min(win.screenRect.w, 480), h: 64, gap: 14 })
 
     function close() { Ui.noteCaptureOpen = false }
-    function begin() {   // a fresh open (or a reopen while it folds): nothing saved, the parked draft back
-        parseNow = Date.now()
+    function begin() {
         closeTimer.stop()
-        saved = false; handedOff = false; fault = false; todo = false; message = ""
+        win.now = Date.now()
+        win.saved = false; win.handedOff = false; win.fault = false; win.todo = false; win.waiting = false; win.message = ""; win.back = -1
         field.text = Ui.noteCaptureDraft
         Ui.noteCaptureDraft = ""
         field.cursorPosition = field.length
-        Qt.callLater(() => field.forceActiveFocus())
+        field.forceActiveFocus()
     }
     function submit() {
-        if (saved || !frame.ready || field.text.trim() === "") return   // not ready: the window's first snapshot has not come, so no tag yet; the text stays
-        const r = NotesService.capture(field.text, todo ? "todo" : "note", src)
-        message = r.message
-        fault = !r.ok
-        if (!r.ok) return                       // keep the text: the user can fix it or retry
-        saved = true
-        sendOff()
+        if (win.saved || win.blank) return
+        if (!track.ready) { win.waiting = true; return }        // kept a moment later, with its window's name
+        win.waiting = false
+        const p = P.read(field.text, win.todo, Date.now()), r = NotesService.capture(field.text, win.todo ? "jot-todo" : "jot", track.tag)
+        win.fault = !r.ok
+        win.message = !r.ok ? P.plain(r.message) : p.day ? qsTr("Kept for %1").arg(P.when(p.day, p.clock, p.repeat, win.now)) : qsTr("Kept")
+        if (!r.ok) return
+        win.saved = true
+        win.last = [field.text.trim()].concat(win.last.filter(t => t !== field.text.trim())).slice(0, 20)
+        const o = field.mapToItem(win, field.positionToRectangle(0).x, 0)
+        fly.pour({ text: field.text, font: field.font, color: field.color, x: Math.max(o.x, field.mapToItem(win, 0, 0).x), y: o.y, w: Math.min(field.width, field.contentWidth), h: field.height },
+                 pen.at(win.rect.x + win.rect.w / 2), null)
         closeTimer.start()
     }
-    function sendOff() {   // the typed glyphs fly into the ink line
-        const g = frame.grains
-        if (!g.live) return
-        const p = field.mapToItem(g, field.positionToRectangle(0).x, 0), w = Math.min(field.width, field.contentWidth)   // from where the first glyph is drawn (a long line scrolls left)
-        g.flight({ x: p.x, y: p.y, w: w, h: field.height }, field.text, field.font, frame.edgeX + 1 - g.x - (p.x + w / 2), 0)
-    }
-    function toStage() {
-        if (saved) return
-        handedOff = true
-        Ui.noteDraft = Ui.noteDraft.trim() !== "" ? Ui.noteDraft + " " + field.text : field.text   // never over a stage draft
+    function toNotes() {
+        if (win.saved) return
+        win.handedOff = true
+        if (!win.blank) Ui.noteDraft = (Ui.noteDraft.trim() + " " + field.text).trim()        // never over a line that waits there
         Ui.noteCaptureOpen = false
-        Ui.notesOpen = true
+        Ui.notesSideOpen = true
     }
-    function park() { if (!saved && !handedOff && field.text.trim() !== "") Ui.noteCaptureDraft = field.text }
-
-    Timer {   // a reading hold for the confirmation, not motion: stays 600 ms under reduced motion too
-        id: closeTimer
-        interval: 600
-        onTriggered: win.close()
+    function recall(d) {
+        const i = win.back + d
+        if (i < -1 || i >= win.last.length) return
+        const t = i < 0 ? "" : win.last[i]
+        field.text = t
+        field.cursorPosition = field.length
+        win.back = i
     }
-    Connections {
-        target: Ui
-        function onNoteCaptureOpenChanged() { if (Ui.noteCaptureOpen) win.begin(); else win.park() }
-    }
-    Component.onCompleted: if (Ui.noteCaptureOpen) begin()
-    Timer { interval: 60000; repeat: true; running: Ui.noteCaptureOpen; onTriggered: win.parseNow = Date.now() }
+    function park() { if (!win.saved && !win.handedOff && !win.blank) Ui.noteCaptureDraft = field.text }
+    function settle() { if (!Ui.noteCaptureOpen && win.e === 0 && !fly.busy) win.folded() }
 
-    NotesSideFrame {
-        id: frame
-        anchors.fill: parent
-        focus: true
-        open: Ui.noteCaptureOpen
-        compactH: box.implicitHeight + frame.chromeH
-        headerText: win.src ? qsTr("CAPTURE → %1").arg(N.srcLabel(win.src)) : qsTr("CAPTURE")
-        screenRect: win.screenRect
-        originX: win.originX
-        originY: win.originY
-        monitorId: win.monitorId
-        onDismissRequested: win.close()
-        onClosed: win.folded()
+    onEChanged: if (win.e === 0) win.settle()
+    onReadyChanged: if (win.ready && win.waiting) win.submit()
+    Timer { id: closeTimer; interval: win.holdMs; onTriggered: win.close() }       // time to read, not motion
+    Connections { target: Ui; function onNoteCaptureOpenChanged() { if (Ui.noteCaptureOpen) win.begin(); else { win.park(); win.settle() } } }
+    Component.onCompleted: if (Ui.noteCaptureOpen) win.begin()
+    Timer { interval: 60000; repeat: true; running: Ui.noteCaptureOpen; onTriggered: win.now = Date.now() }
 
-        Connections {   // the field sits in a panel that is hidden while the ink crawls: take the keys the moment it shows
-            target: frame
-            function onUnfoldTChanged() { if (frame.unfoldT > 0 && frame.open && !win.saved && !field.activeFocus) field.forceActiveFocus() }
+    NotesTrack { id: track; screenRect: win.screenRect; open: Ui.noteCaptureOpen; lingering: win.e > 0 }
+    NotesPen { id: pen }
+
+    Item {
+        id: panel
+        x: win.rect.x; y: win.rect.y
+        width: win.rect.w; height: win.rect.h
+        opacity: Math.min(1, win.e * 1.6)
+        transform: Translate { x: (1 - win.e) * -14 }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: field.forceActiveFocus() }
+        Rectangle {                              // the slim line, sliding out from under the mark
+            readonly property color ground: Theme.isLight ? Theme.base : Qt.darker(Theme.base, 1.4)
+            x: 5; y: 5
+            width: 54 + (panel.width - 59) * win.e; height: 54
+            radius: height / 2
+            color: Qt.rgba(ground.r, ground.g, ground.b, 0.94)
+            border.width: 1.5
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
         }
-
-        ColumnLayout {
-            id: box
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            spacing: 8
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 42
-                radius: Theme.corner(8)
-                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.48)
-                border.width: 1
-                border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    spacing: 8
-                    Rectangle {   // NOTE / TO-DO pill toggled with Tab
-                        readonly property bool asTodo: win.todo || win.parsed.kind === "todo"
-                        Layout.preferredWidth: modeTxt.implicitWidth + 12
-                        Layout.preferredHeight: 20
-                        radius: Theme.corner(5)
-                        color: asTodo ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                        border.width: 1; border.color: asTodo ? Theme.prismPrimary : Theme.hairline
-                        Text { id: modeTxt; anchors.centerIn: parent; text: parent.asTodo ? qsTr("[ ] TO-DO") : qsTr("NOTE"); color: parent.asTodo ? Theme.text : Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold }
-                    }
-                    Item {
-                        Layout.fillWidth: true; Layout.fillHeight: true
-                        TextInput {
-                            id: field
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            focus: true
-                            activeFocusOnTab: false
-                            readOnly: win.saved
-                            clip: true
-                            cursorVisible: false
-                            color: Theme.text
-                            selectionColor: Theme.signal
-                            selectedTextColor: Theme.base
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: Theme.sizeXl
-                            opacity: win.saved && !Theme.reducedMotion ? 0 : 1   // the glyphs left as ink; the answer below stays
-                            Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
-                            Accessible.role: Accessible.EditableText
-                            Accessible.name: qsTr("Quick note")
-                            onTextChanged: {
-                                win.parseNow = Date.now()
-                                if (text.trim() === "") win.todo = false
-                                if (win.fault) { win.fault = false; win.message = "" }
-                                if (text.length > win._len && activeFocus && !win.saved && frame.grains.live) {   // a few grains per key
-                                    const r = cursorRectangle, p = mapToItem(frame.grains, r.x, r.y)
-                                    frame.grains.caret(p.x, p.y, r.height)
-                                }
-                                win._len = text.length
-                            }
-                            Keys.onPressed: event => {
-                                const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                                if (enter && (event.modifiers & Qt.ShiftModifier)) win.toStage()
-                                else if (enter) win.submit()
-                                else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                    if (text.trim() !== "" && !win.saved) {
-                                        win.todo = !win.todo
-                                        if (frame.grains.live) { const p = field.mapToItem(frame.grains, 0, 0); frame.grains.burst({ x: p.x, y: p.y, w: 48, h: field.height }, 20) }
-                                    }
-                                }
-                                else if (event.key === Qt.Key_Escape) win.close()
-                                else return
-                                event.accepted = true
-                            }
-                            Text {
-                                visible: !field.text && !win.saved
-                                text: qsTr("jot a line…")
-                                color: Theme.muted
-                                font: field.font
-                            }
-                        }
-                        Rectangle {
-                            width: 2; height: Math.round(Theme.sizeXl * 1.15)
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: Math.min(parent.width - 2, Math.max(0, field.cursorRectangle.x))
-                            color: Theme.signal
-                            visible: field.activeFocus && !win.saved && field.selectedText.length === 0
-                        }
-                    }
-                }
+        NotesMark {
+            id: mark
+            todo: win.todo || (!win.blank && win.parsed.kind === "todo")
+            date: !win.blank && win.parsed.day ? P.dateOf(win.parsed.day).getDate() : 0
+            clock: win.blank ? "" : win.parsed.clock ?? ""
+            onPicked: { win.todo = !win.todo; field.forceActiveFocus() }
+        }
+        TextInput {
+            id: field
+            anchors { left: mark.right; leftMargin: 12; right: keys.left; rightMargin: 8 }
+            y: 9
+            height: 26
+            verticalAlignment: TextInput.AlignVCenter
+            focus: true
+            clip: true
+            selectByMouse: true
+            readOnly: win.saved
+            opacity: win.saved && fly.busy ? 0 : win.wordsIn        // the words themselves are the ink
+            color: Theme.text
+            selectionColor: Theme.signal
+            selectedTextColor: Theme.base
+            font { family: Theme.font; pixelSize: Math.round(Theme.sizeLg * 1.4); weight: Font.Light }
+            cursorDelegate: Rectangle { width: 1.5; color: Theme.signal; visible: field.activeFocus && !win.saved }
+            Accessible.role: Accessible.EditableText
+            Accessible.name: qsTr("Quick note")
+            onTextChanged: { win.now = Date.now(); win.back = -1; if (win.fault) { win.fault = false; win.message = "" } }
+            Keys.onPressed: ev => {
+                const enter = ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter
+                if (enter && (ev.modifiers & Qt.ShiftModifier)) win.toNotes()
+                else if (enter) win.submit()
+                else if (ev.key === Qt.Key_Tab || ev.key === Qt.Key_Backtab) { if (!win.saved) win.todo = !win.todo }
+                else if (ev.key === Qt.Key_Up) win.recall(1)
+                else if (ev.key === Qt.Key_Down) win.recall(-1)
+                else if (ev.key === Qt.Key_Escape) win.close()
+                else return
+                ev.accepted = true
             }
-
-            BentoLabel {   // live: what Enter will do (or why it can't), then the saved answer
-                Layout.fillWidth: true
-                text: win.saved || win.fault ? win.message
-                    : win.parsed.hint.indexOf("[!]") === 0 ? win.parsed.hint   // the latest typing wins over an old saveError
-                    : NotesService.saveError ? "[!] " + NotesService.saveError
-                    : win.parsed.hint || qsTr("ENTER SAVES · @FRI 14:30 DATES IT")
-                color: text.indexOf("[!]") === 0 ? Theme.warning : win.saved ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
-                elide: Text.ElideRight
-            }
-
-            KeyHints {
-                Layout.fillWidth: true
-                hints: [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "⇧⏎", t: qsTr("notes") }, { k: "Esc", t: qsTr("close") }]
-            }
+            NotesText { visible: field.text === ""; anchors.verticalCenter: parent.verticalCenter; font: field.font; color: Theme.textSecondary; text: qsTr("Write it down"); Accessible.ignored: true }
+        }
+        NotesText {
+            id: status
+            role: "sub"
+            anchors { left: field.left; right: field.right }
+            y: 35
+            opacity: win.wordsIn
+            text: win.saved || win.fault ? win.message
+                : win.blank ? (NotesService.saveError ? P.plain("[!] " + NotesService.saveError) : win.todo ? qsTr("To-do. Tab makes it a note again") : qsTr("Enter keeps it, Tab makes it a to-do"))
+                : win.parsed.error ? P.plain(win.parsed.hint)
+                : (win.parsed.kind === "todo" ? qsTr("To-do") : qsTr("Note"))
+                    + (win.parsed.day ? ", " + P.when(win.parsed.day, win.parsed.clock, win.parsed.repeat, win.now) : track.tag ? qsTr(", with %1").arg(N.srcLabel(track.tag)) : "")
+            color: text.indexOf("[!]") === 0 ? Theme.warning : win.saved || win.parsed.day ? Theme.text : Theme.textSecondary
+        }
+        Row {
+            id: keys
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            enabled: !win.saved
+            opacity: win.wordsIn
+            InkwellButton { activeFocusOnTab: false; icon: "chevron"; turn: -90; label: qsTr("To the notes"); onPicked: win.toNotes() }
+            InkwellButton { activeFocusOnTab: false; icon: "close"; label: qsTr("Close"); onPicked: win.close() }
         }
     }
+    NotesFly { id: fly; anchors.fill: parent; onBusyChanged: if (!fly.busy) win.settle() }
 }

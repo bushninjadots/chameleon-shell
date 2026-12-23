@@ -5,19 +5,19 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 
-// NotesCaptureWindow — the quick capture's layer: full-screen on the anchor's (else the focused) screen, but input only
-// on the box (mask), so the rest of the screen stays live (NotesSideWindow's pattern). NotesCapture places the box beside
+// NotesCaptureWindow — the quick note's layer: full-screen on the anchor's (else the focused) screen, but input only
+// on the line (mask), so the rest of the screen stays live. NotesCapture places the line beside
 // the focused window and does the work. Exclusive keyboard and a focus grab that closes it on an outside click (not in
 // the first 250 ms: the opening click). NotesHost builds it once, idle, a few seconds after the shell starts (Ui.noteCaptureWarm)
 // and keeps it: while closed the window is unmapped (visible: mapped) and nothing in it runs, so the first Super+Shift+T
-// only maps and unfolds it. mapped is true from an open until the fold after the close has finished; keyboard, grab and
+// only maps it. mapped is true from an open until its ink has landed after the close; keyboard, grab and
 // mask drop the moment it closes.
 PanelWindow {
     id: win
     property int keyFocus: WlrKeyboardFocus.Exclusive   // QA copies pass WlrKeyboardFocus.None
     property alias capture: capture
     property double openedAt: Date.now()
-    property bool mapped: false                          // open, or still folding back into its edge line
+    property bool mapped: false                          // open, or its ink still on its way
     readonly property var mon: screen ? Hyprland.monitorFor(screen) : null
     NotesInsets { id: insets; screen: win.screen }
 
@@ -29,7 +29,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    mask: Region { item: Ui.noteCaptureOpen && capture.frame.ready ? capture.frame.panel : null }
+    mask: Region { item: Ui.noteCaptureOpen && capture.ready ? capture.panel : null }
     WlrLayershell.namespace: "chameleon-notes-capture"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: Ui.noteCaptureOpen ? win.keyFocus : WlrKeyboardFocus.None
@@ -61,9 +61,10 @@ PanelWindow {
         anchors.fill: parent
         screenRect: ({ x: insets.left, y: 0, w: Math.max(0, win.width - insets.left - insets.right),
                        h: Math.max(0, win.height - insets.bottom), top: insets.top })
-        originX: win.mon?.x ?? 0
-        originY: win.mon?.y ?? 0
-        monitorId: win.mon?.id ?? -1
+        track.originX: win.mon?.x ?? 0
+        track.originY: win.mon?.y ?? 0
+        pen.screen: win.screen
+        track.monitorId: win.mon?.id ?? -1
         onFolded: Qt.callLater(() => { if (!Ui.noteCaptureOpen) { win.mapped = false; Ui.noteCaptureAlive = false } })
     }
 }

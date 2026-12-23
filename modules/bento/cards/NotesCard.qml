@@ -76,7 +76,7 @@ ColumnLayout {
         BentoPillChip {
             iconName: "region"
             compact: true
-            label: qsTr("Open full Inkform Notes")
+            label: qsTr("Open the notes")
             onActivated: { root.panel.requestClose(); Ui.notesOpen = true }
         }
     }

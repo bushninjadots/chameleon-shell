@@ -6,7 +6,7 @@ import qs.components
 import "content"
 
 // NotesWidget — desktop open-notes widget in four layouts (list · floating · handwritten · terminal) and any Visual.
-// One-click completion, pin marks and opening the Notes Side stay intact; no idle timers, no backing plate.
+// One-click completion, pin marks and opening the notes stay intact; no idle timers, no backing plate.
 ColumnLayout {
     id: root
     property QtObject widgetInk: Theme
@@ -83,7 +83,7 @@ ColumnLayout {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Open Notes Side")
+                Accessible.name: qsTr("Open the notes")
                 onInvoked: Ui.notesSideOpen = true
             }
         }

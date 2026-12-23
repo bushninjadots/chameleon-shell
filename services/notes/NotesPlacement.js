@@ -1,7 +1,7 @@
 .pragma library
 
 // NotesPlacement — pure placement, ribbon and to-do row helpers for the notes surfaces: the day ribbon, the midnight
-// tick, the editor's leave rule, where Notes Side and quick capture sit beside a window, the scratchpad seed and the
+// tick, the editor's leave rule, where the notes and the quick note sit beside a window, the scratchpad seed and the
 // side to-do rows. NotesLogic.js forwards to these (callers keep using N.*). Checked by tools/notes-check.mjs.
 
 function num(v) { var n = Number(v); return isFinite(n) ? n : 0 }

@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "notes"
 import "notes/NotesLogic.js" as N
 import "notes/NotesRepeat.js" as R
+import "notes/NotesPhrase.js" as Ph
 
 // NotesService — the notes store (~/.local/state/chameleon/notes.json; CHAMELEON_STATE_DIR overrides the folder for QA
 // copies): scratch lines, to-dos and notes, capped at 500 (NotesLogic.withCap: never drops a to-do or note). Plain dated
@@ -101,9 +102,9 @@ Singleton {
         return true
     }
 
-    // "text @fri 14:30" etc. (NotesLogic.parseCapture) -> { ok, message }; mode "line" | "todo" | "note"
+    // "text @fri 14:30" etc. (NotesLogic.parseCapture) -> { ok, message }; mode "line" | "todo" | "note"; "jot" | "jot-todo": plain words (NotesPhrase.read)
     function capture(text, mode, src) {
-        const p = N.parseCapture(text, mode, Date.now())
+        const p = String(mode).indexOf("jot") === 0 ? Ph.read(text, mode === "jot-todo", Date.now()) : N.parseCapture(text, mode, Date.now())
         if (!p.ok) return { ok: false, message: p.hint }
         const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "") + (p.repeat ? " · " + R.repeatLabel(p.repeat) : "")) : ""
         if (p.kind === "scratch" && p.day) {

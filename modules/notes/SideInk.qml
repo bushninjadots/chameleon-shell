@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import "SideInkLogic.js" as L
 
-// SideInk — the Notes Side's ink grains: one Canvas over the panel, Inkform's look (1-2 px squares of Theme.text through
+// SideInk — the Bento slab's ink grains (once the notes panel's): one Canvas over the panel, Inkform's look (1-2 px squares of Theme.text through
 // an alpha ramp, InkformField.paintBursts). Effects call line / burst / fromText / caret / stream in this item's
 // coordinates; each returns at once and the grains fade by themselves (SideInkLogic: ≤ 300 alive, ≤ 0.5 s each
 // at any speed preset, so no grain sits over the panel's text longer than that).
