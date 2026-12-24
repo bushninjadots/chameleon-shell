@@ -7,8 +7,8 @@ import qs.components
 // FrameMusicCard — WINDOWS › FRAMES: readable, wrapping controls & presets for the screen-edge audio swell.
 CustomizerCard {
     id: card
-    title: qsTr("Frame music swell")
-    badge: on ? qsTr("ACTIVE") : qsTr("OFF")
+    title: qsTr("Frame moves with music")
+    badge: on ? qsTr("ON") : qsTr("OFF")
     description: qsTr("The screen frame itself moves with your music: its fill, its line and the bar that is part of it, as one piece. With the frame off, a separate edge appears while music plays.")
     open: card.on
 
@@ -43,7 +43,7 @@ CustomizerCard {
     TacticalToggle {
         Layout.fillWidth: true
         settingsRow: true
-        label: qsTr("FRAME MUSIC SWELL")
+        label: qsTr("Frame moves with music")
         checked: card.on
         settingFile: "geometry"
         settingPath: "frameMusic.enabled"
@@ -58,9 +58,7 @@ CustomizerCard {
         TacticalToggle {
             Layout.fillWidth: true
             settingsRow: true
-            label: qsTr("CONNECT TO BAR & FRAME")
-            labelOn: qsTr("ON")
-            labelOff: qsTr("EDGE")
+            label: qsTr("Join the bar and the screen frame")
             checked: card.cfg.respectBars !== false
             settingFile: "geometry"
             settingPath: "frameMusic.respectBars"
@@ -69,9 +67,7 @@ CustomizerCard {
         TacticalToggle {
             Layout.fillWidth: true
             settingsRow: true
-            label: qsTr("PREVIEW BEAT")
-            labelOn: qsTr("DEMO")
-            labelOff: qsTr("LIVE")
+            label: qsTr("Preview without music")
             checked: Ui.frameMusicPreview          // lasts until this page closes; never saved
             onToggled: next => Ui.frameMusicPreview = next
             Component.onDestruction: Ui.frameMusicPreview = false
@@ -79,7 +75,7 @@ CustomizerCard {
         TacticalToggle {
             Layout.fillWidth: true
             settingsRow: true
-            label: qsTr("AUDIO REACTIVE")
+            label: qsTr("React to the sound")
             checked: card.cfg.audioReactive !== false
             settingFile: "geometry"
             settingPath: "frameMusic.audioReactive"
@@ -88,7 +84,7 @@ CustomizerCard {
 
         CustomizerFlowPicker {
             Layout.fillWidth: true
-            label: qsTr("Presets")
+            label: qsTr("Ready styles")
             showLabel: true
             options: card.presets
             current: null
@@ -98,7 +94,7 @@ CustomizerCard {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: qsTr("ACTIVE EDGES") }
+            CustomizerLabel { text: qsTr("On these edges"); color: Theme.text; font.pixelSize: Theme.sizeRead }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -122,6 +118,7 @@ CustomizerCard {
                         Accessible.onPressAction: card.toggleEdge(eBtn.modelData)
                         Keys.onSpacePressed: card.toggleEdge(eBtn.modelData)
                         Keys.onReturnPressed: card.toggleEdge(eBtn.modelData)
+                        Keys.onEnterPressed: card.toggleEdge(eBtn.modelData)
                         Text {
                             anchors.centerIn: parent
                             text: eBtn.name.toUpperCase()
@@ -178,7 +175,7 @@ CustomizerCard {
 
         CustomizerFlowPicker {
             Layout.fillWidth: true
-            label: qsTr("Color mode")
+            label: qsTr("Colours")
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.colorMode"
@@ -189,18 +186,18 @@ CustomizerCard {
 
         CustomizerPicker {
             Layout.fillWidth: true
-            label: qsTr("Edge joins")
+            label: qsTr("Corners between edges")
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.join"
-            options: [{ v: "auto", t: qsTr("JOINED") }, { v: "separate", t: qsTr("SEPARATE RAILS") }]
+            options: [{ v: "auto", t: qsTr("JOINED") }, { v: "separate", t: qsTr("SEPARATE") }]
             current: String(card.cfg.join || "auto")
             onChose: v => card.setKey("join", v)
         }
 
         CustomizerPicker {
             Layout.fillWidth: true
-            label: qsTr("Layer")
+            label: qsTr("Drawn")
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.layer"
@@ -226,14 +223,14 @@ CustomizerCard {
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.flow"
-            options: [{ v: "clockwise", t: qsTr("CLOCKWISE") }, { v: "counterclockwise", t: qsTr("COUNTER-CW") }]
+            options: [{ v: "clockwise", t: qsTr("CLOCKWISE") }, { v: "counterclockwise", t: qsTr("COUNTERCLOCKWISE") }]
             current: String(card.cfg.flow || "clockwise")
             onChose: v => card.setKey("flow", v)
         }
 
         CustomizerFlowPicker {
             Layout.fillWidth: true
-            label: qsTr("EQ profile")
+            label: qsTr("Listens most to")
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.profile"
@@ -245,10 +242,10 @@ CustomizerCard {
             onChose: v => card.setKey("profile", v)
         }
 
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Depth"); settingFile: "geometry"; settingPath: "frameMusic.depth"; from: 24; to: 420; step: 2; displayScale: 1; unit: "px"; value: Number(card.cfg.depth ?? 142); onMoved: v => card.setKey("depth", Math.round(v)) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Span"); settingFile: "geometry"; settingPath: "frameMusic.span"; from: 0.1; to: 1.0; step: 0.02; value: Number(card.cfg.span ?? 1.0); onMoved: v => card.setKey("span", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Taper"); settingFile: "geometry"; settingPath: "frameMusic.taper"; from: 0; to: 0.5; step: 0.02; value: Number(card.cfg.taper ?? 0.0); onMoved: v => card.setKey("taper", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Join blend"); settingFile: "geometry"; settingPath: "frameMusic.cornerBlend"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.cornerBlend ?? 0.62); onMoved: v => card.setKey("cornerBlend", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("How far it reaches in"); settingFile: "geometry"; settingPath: "frameMusic.depth"; from: 24; to: 420; step: 2; displayScale: 1; unit: "px"; value: Number(card.cfg.depth ?? 142); onMoved: v => card.setKey("depth", Math.round(v)) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Length along the edge"); settingFile: "geometry"; settingPath: "frameMusic.span"; from: 0.1; to: 1.0; step: 0.02; value: Number(card.cfg.span ?? 1.0); onMoved: v => card.setKey("span", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Fade at the ends"); settingFile: "geometry"; settingPath: "frameMusic.taper"; from: 0; to: 0.5; step: 0.02; value: Number(card.cfg.taper ?? 0.0); onMoved: v => card.setKey("taper", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Corner softness"); settingFile: "geometry"; settingPath: "frameMusic.cornerBlend"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.cornerBlend ?? 0.62); onMoved: v => card.setKey("cornerBlend", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Thickness"); settingFile: "geometry"; settingPath: "frameMusic.thickness"; from: 0.05; to: 0.7; step: 0.01; value: Number(card.cfg.thickness ?? 0.22); onMoved: v => card.setKey("thickness", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Detail"); settingFile: "geometry"; settingPath: "frameMusic.detail"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.detail ?? 0.42); onMoved: v => card.setKey("detail", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Light inside"); settingFile: "geometry"; settingPath: "frameMusic.bodyOpacity"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.bodyOpacity ?? 0.32); onMoved: v => card.setKey("bodyOpacity", v) }
@@ -258,8 +255,8 @@ CustomizerCard {
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Effect strength"); settingFile: "geometry"; settingPath: "frameMusic.effectStrength"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.effectStrength ?? 0.38); onMoved: v => card.setKey("effectStrength", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Swell strength"); settingFile: "geometry"; settingPath: "frameMusic.opacity"; from: 0.1; to: 1; step: 0.02; value: Number(card.cfg.opacity ?? 0.92); onMoved: v => card.setKey("opacity", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Sensitivity"); settingFile: "geometry"; settingPath: "frameMusic.sensitivity"; from: 0.2; to: 2.0; step: 0.05; value: Number(card.cfg.sensitivity ?? 1.0); onMoved: v => card.setKey("sensitivity", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Bass drive"); settingFile: "geometry"; settingPath: "frameMusic.bassDrive"; from: 0; to: 1.5; step: 0.02; value: Number(card.cfg.bassDrive ?? 0.88); onMoved: v => card.setKey("bassDrive", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Treble drive"); settingFile: "geometry"; settingPath: "frameMusic.trebleDrive"; from: 0; to: 1.5; step: 0.02; value: Number(card.cfg.trebleDrive ?? 0.68); onMoved: v => card.setKey("trebleDrive", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Bass strength"); settingFile: "geometry"; settingPath: "frameMusic.bassDrive"; from: 0; to: 1.5; step: 0.02; value: Number(card.cfg.bassDrive ?? 0.88); onMoved: v => card.setKey("bassDrive", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Treble strength"); settingFile: "geometry"; settingPath: "frameMusic.trebleDrive"; from: 0; to: 1.5; step: 0.02; value: Number(card.cfg.trebleDrive ?? 0.68); onMoved: v => card.setKey("trebleDrive", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Beat glow"); settingFile: "geometry"; settingPath: "frameMusic.beatGlow"; from: 0; to: 1.5; step: 0.02; value: Number(card.cfg.beatGlow ?? 0.64); onMoved: v => card.setKey("beatGlow", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Motion speed"); settingFile: "geometry"; settingPath: "frameMusic.motionSpeed"; from: 0; to: 2.5; step: 0.05; value: Number(card.cfg.motionSpeed ?? 1.0); onMoved: v => card.setKey("motionSpeed", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Resting waviness"); settingFile: "geometry"; settingPath: "frameMusic.idleMotion"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.idleMotion ?? 0.14); onMoved: v => card.setKey("idleMotion", v) }

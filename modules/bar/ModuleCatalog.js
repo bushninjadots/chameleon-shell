@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -14,7 +14,7 @@ var cornerIds = ["tl", "tr", "bl", "br"]
 var barIds = ["top", "bottom", "left", "right"]
 var newNotch = { pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }
 var moduleChamferMax = 8 // AdaptiveContainer's island chassis clamps the cut to 8 px.
-var moduleEdges = [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
+var moduleEdges = [ { v: "inherit", t: "AS THE BAR" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
 var expanderDirections = [ { v: "left", t: "← LEFT" }, { v: "right", t: "RIGHT →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
 
 function choices(values) {
@@ -23,7 +23,7 @@ function choices(values) {
     })))
 }
 
-var borderTitles = { hairline: "HAIR", "double-bevel": "BEVEL", stepped: "STEP" }
+var borderTitles = { hairline: "HAIRLINE", "double-bevel": "BEVEL" }
 // colour names in plain words (prism = the wallpaper colour; signal = the accent; nominal = the OK green)
 var colorTitles = { prism: "WALLPAPER", signal: "ACCENT", nominal: "OK", hairline: "GREY", muted: "DIM", secondary: "SOFT", text: "TEXT", warning: "WARN" }
 function colorChoices(values) { return choices(values).map(o => ({ v: o.v, t: colorTitles[o.v] || o.t })) }
@@ -35,7 +35,7 @@ var styleOptions = {
     accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
     borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
     textColor: colorChoices(["text", "secondary", "muted", "signal", "nominal"]),
-    density: choices(["icon", "compact", "full"]),
+    density: [{ v: "", t: "AUTO" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" }],
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
 }
 

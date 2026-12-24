@@ -8,7 +8,7 @@ import qs.services
 CustomizerCard {
     id: card
     title: "Clock"
-    description: "Format uses Qt tokens: hh/HH hours (12/24h), mm minutes, ss seconds, AP am/pm. Timezone is a zoneinfo name; empty = local time."
+    description: "Pick a format, or write your own: hh or HH for the hour (12 or 24 h), mm minutes, ss seconds, AP for am/pm."
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property string tz: ShellState.layout.clockTimezone || ""
     badge: fmt.toUpperCase() + (tz ? " · " + tz.toUpperCase() : " · LOCAL")
@@ -34,27 +34,27 @@ CustomizerCard {
         CustomizerLabel { id: hint; visible: !input.text; x: 6; width: parent.width - 12; wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     }
 
-    CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Clock format")
-        options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H + SEC" }, { v: "ddd hh:mm AP", t: "DAY 12H" } ]
+        options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H WITH SECONDS" }, { v: "ddd hh:mm AP", t: "DAY AND 12H" } ]
         current: card.fmt
         onChose: v => card.apply("clockFormat", v)
     }
-    Field { placeholder: "custom format, Enter to apply (now: " + card.fmt + ")"; onAccepted: v => { card.apply("clockFormat", v); if (!card.error) text = "" } }
+    Field { placeholder: "Your own format, Enter to apply (now: " + card.fmt + ")"; onAccepted: v => { card.apply("clockFormat", v); if (!card.error) text = "" } }
 
-    CustomizerLabel { text: "TIMEZONE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Timezone")
         options: [ { v: "", t: "LOCAL" }, { v: "UTC", t: "UTC" } ]
         current: card.tz
         onChose: v => card.apply("clockTimezone", v === "" ? undefined : v)
     }
-    Field { placeholder: "zone, e.g. Europe/Madrid, Enter to apply (now: " + (card.tz || "local") + ")"; onAccepted: v => { card.apply("clockTimezone", v === "" ? undefined : v); if (!card.error) text = "" } }
+    Field { placeholder: "Another zone, such as Europe/Madrid, Enter to apply (now: " + (card.tz || "local") + ")"; onAccepted: v => { card.apply("clockTimezone", v === "" ? undefined : v); if (!card.error) text = "" } }
 
     CustomizerLabel {
         visible: card.error !== "" || !ChronoService.tzValid
         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeRead; color: Theme.warning
-        text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] UNKNOWN ZONE " + card.tz + " · SHOWING LOCAL TIME"
+        text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] There is no timezone called " + card.tz + ", so the clock shows local time."
     }
 }

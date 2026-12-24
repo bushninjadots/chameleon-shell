@@ -17,11 +17,13 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Corners"
-        description: "Radius rounds corners. Chamfer cuts them diagonally. Their angle changes the cut direction."
-        badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "FILLET" : c > 0 ? "CHAMFER " + c : r >= 99 ? "PILL" : "R" + r }
+        searchWords: "radius chamfer fillet"
+        description: "Round the corners, cut them off diagonally, or both."
+        badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "ROUNDED CUT" : c > 0 ? "CUT " + c : r >= 99 ? "PILL" : r + " PX" }
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Corner preset")
-            options: [ { v: "square", t: "SQUARE" }, { v: "soft", t: "SOFT 8" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMFER" }, { v: "fillet", t: "FILLET" } ]
+            options: [ { v: "square", t: "SQUARE" }, { v: "soft", t: "SOFT" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CUT" }, { v: "fillet", t: "ROUNDED CUT" } ]
             current: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0
                        return c > 0 && r > 0 ? "fillet" : c > 0 ? "chamfer" : r >= 99 ? "pill" : r > 0 ? "soft" : "square" }
             onChose: v => {
@@ -33,21 +35,21 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Shell corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Corner rounding"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
             // Geometry.js clamps a chamfer to 45% of the smaller dimension at draw time and AdaptiveContainer
             // caps island bars at 8, so 24 is a safe UI ceiling that still covers the 10/12 preset and quick-look cuts.
-            CustomizerSlider { Layout.fillWidth: true; label: "Shell chamfer cut"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Corner cut"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
         }
         Rectangle { visible: (tab.ctx.g("chamferSize") || 0) > 0 && Ui.settingsAdvanced; Layout.fillWidth: true; height: 1; color: Theme.hairline }
-        CustomizerSlider { visible: (tab.ctx.g("chamferSize") || 0) > 0 && Ui.settingsAdvanced; Layout.fillWidth: true; label: "Corner angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
+        CustomizerSlider { visible: (tab.ctx.g("chamferSize") || 0) > 0 && Ui.settingsAdvanced; Layout.fillWidth: true; label: "Cut angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
     }
 
     CustomizerCard {
         title: "Shell borders"
         advanced: true
-        description: "Set shell-wide outline defaults. For a single bar, use BAR. For the desktop bezel, use WINDOWS › FRAMES."
+        description: "Set shell-wide outline defaults. For a single bar, use BAR. For the frame around the screen, use WINDOWS › FRAMES."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
-        CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, seven values: three structural forms and four finishes
         GridLayout {
             Layout.fillWidth: true

@@ -8,12 +8,13 @@ import qs.components
 CustomizerCard {
     required property string frameMode   // FramesTab.frameMode
     title: "Window frames"
-    description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar."
+    searchWords: "nameplate link geometry chamfer stroke padding"
+    description: "A line the shell draws around your windows, on top of the border Hyprland draws."
     badge: frameMode.toUpperCase()
-    CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
-        label: qsTr("Frame mode")
-        options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" }, { v: "glow", t: "GLOW" } ]
+        showLabel: true
+        label: qsTr("Focused window")
+        options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEPPED" }, { v: "glow", t: "GLOW" } ]
         current: frameMode
         onChose: v => {
             ShellState.set("geometry", "frame.activeFrameMode", v)
@@ -25,34 +26,34 @@ CustomizerCard {
             ShellState.set("geometry", "windowFocus.mode", "hairline")
         }
     }
-    CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
-        label: qsTr("Unfocused frame mode")
+        showLabel: true
+        label: qsTr("Other windows")
         options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" } ]
         current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
         onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
     }
     CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     TacticalToggle { settingsRow: true;
-        label: "Link frame geometry"
+        label: "Same corners as the shell"
         checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false
         onToggled: on => ShellState.set("geometry", "frame.linkFrameGeometry", on)
     }
     RowLayout {
         visible: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry === false
         Layout.fillWidth: true; spacing: 8
-        CustomizerSlider { Layout.fillWidth: true; label: "Frame chamfer"; to: 24; step: 1; unit: "px"; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Frame corner cut"; to: 24; step: 1; unit: "px"; displayScale: 1
                            value: ((ShellState.geometry || {}).frame || {}).frameChamfer !== undefined ? Number(ShellState.geometry.frame.frameChamfer) : 8
                            onMoved: v => ShellState.set("geometry", "frame.frameChamfer", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Frame radius"; to: 24; step: 1; unit: "px"; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Frame corner rounding"; to: 24; step: 1; unit: "px"; displayScale: 1
                            value: ((ShellState.geometry || {}).frame || {}).frameRadius !== undefined ? Number(ShellState.geometry.frame.frameRadius) : 0
                            onMoved: v => ShellState.set("geometry", "frame.frameRadius", v) }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 8
-        CustomizerSlider { Layout.fillWidth: true; label: "Padding"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
+        CustomizerSlider { Layout.fillWidth: true; label: "Frame distance"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
                            onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Stroke"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
+        CustomizerSlider { Layout.fillWidth: true; label: "Frame thickness"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
                            onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) }
                            // both keys carry the stroke: thickness is the live one, frameStrokeWidth the linked default
                            resetAction: () => {
@@ -62,11 +63,11 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 8
-        TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab === true; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
+        TacticalToggle { settingsRow: true; label: "Window name on the frame"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab === true; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Nameplate style")
+        label: qsTr("Name style")
         visible: ((ShellState.geometry || {}).frame || {}).showFrameTab === true   // opt-in, like WindowFocusRules
         options: [ { v: "clipped", t: "CLIPPED" }, { v: "minimal", t: "MINIMAL" }, { v: "pill", t: "PILL" } ]
         current: ((ShellState.geometry || {}).frame || {}).frameTabStyle || "clipped"

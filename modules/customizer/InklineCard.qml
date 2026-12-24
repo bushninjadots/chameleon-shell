@@ -32,6 +32,7 @@ CustomizerCard {
         checked: card.on
         onToggled: on => card.put(on ? "Ink line on" : "Ink line off", "enabled", on)
     }
+    InkOffNote {}
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -59,7 +60,7 @@ CustomizerCard {
         CustomizerLabel {
             visible: (card.ink.search || "bar") === "bar" && ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("This needs the Inkform launcher (Panels › Launcher). The Classic one keeps its own window.")
+            text: qsTr("This needs the Inkform launcher (PANELS › LAUNCHER). The Classic one keeps its own window.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         TacticalToggle {
@@ -86,7 +87,7 @@ CustomizerCard {
         CustomizerLabel {
             visible: card.ink.news !== false && ActivityService.enabled
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in Notch & pill to let the ink write it.")
+            text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in BAR › NOTCH & PILL to let the ink write it.")
             color: Theme.warning; font.pixelSize: Theme.sizeRead
         }
         CustomizerLabel {

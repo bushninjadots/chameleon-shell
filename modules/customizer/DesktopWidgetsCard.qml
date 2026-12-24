@@ -32,27 +32,12 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
-    description: "Matugen-adaptive clocks and live cards pinned to your desktop."
-    TacticalToggle {
-        settingsRow: true
-        settingFile: "hud"
-        settingPath: "codingWidgetsAuto"
-        label: qsTr("Coding profile widgets")
-        checked: ShellState.hud ? ShellState.hud.codingWidgetsAuto !== false : true
-        onToggled: on => ShellState.set("hud", "codingWidgetsAuto", on)
-    }
-    TacticalToggle {
-        settingsRow: true
-        settingFile: "layout"
-        settingPath: "contextAutoPower"
-        label: qsTr("Auto power profile")
-        checked: (ShellState.layout || {}).contextAutoPower === true
-        onToggled: on => ShellState.set("layout", "contextAutoPower", on)
-    }
+    searchWords: "matugen tone edit widgets clock layout"
+    description: "Clocks, a visualiser and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true
         // units-check: allow transient edit-mode toggle
-        label: qsTr("Edit desktop widgets")
+        label: qsTr("Move and resize widgets")
         checked: WidgetLayoutService.editMode
         onToggled: on => WidgetLayoutService.editMode = on
     }
@@ -141,7 +126,7 @@ CustomizerCard {
         // units-check: allow per-monitor desktop widget array helper
         // Apply visual to this display: patches the visual of every widget on the focused output; layouts, sizes,
         // fill, tone and data stay; an empty display stays empty
-        label: qsTr("Widget visual (this display)") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: qsTr("Widget drawing style") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: WV.VISUALS.map(v => ({ v: v, t: v.toUpperCase() }))
         current: desktopCard.shared("visual", "original")
         onChose: v => WidgetLayoutService.applyVisualToOutput(WidgetLayoutService.focusedOutput, "visual", v)
@@ -151,7 +136,7 @@ CustomizerCard {
         // units-check: allow per-monitor desktop widget array helper
         label: qsTr("Widget surface") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [
-            { v: "tinted", t: "MATUGEN" }, { v: "glass", t: "GLASS" },
+            { v: "tinted", t: "WALLPAPER TINT" }, { v: "glass", t: "GLASS" },
             { v: "solid", t: "SOLID" }, { v: "frameless", t: "NONE" }
         ]
         current: desktopCard.shared("fill", "tinted")
@@ -160,18 +145,18 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Matugen tone") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [ { v: "prism", t: "MATUGEN" }, { v: "signal", t: "SIGNAL" }, { v: "mono", t: "MONO" } ]
+        label: qsTr("Widget colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [ { v: "prism", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
         current: desktopCard.shared("tone", "prism")
         onChose: v => WidgetLayoutService.setFocusedTone(v)
     }
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Layout preset")
+        label: qsTr("Ready layouts (these replace your widgets)")
         options: [
             { v: "minimal", t: "MINIMAL" }, { v: "creator", t: "CREATOR" },
-            { v: "cockpit", t: "COCKPIT" }, { v: "coding", t: "CODING" }, { v: "clear", t: "CLEAR" }
+            { v: "cockpit", t: "COCKPIT" }, { v: "coding", t: "CODING" }, { v: "clear", t: "REMOVE ALL" }
         ]
         current: ""
         onChose: v => v === "clear" ? WidgetLayoutService.clearFocused() : WidgetLayoutService.applyFocusedPreset(v)

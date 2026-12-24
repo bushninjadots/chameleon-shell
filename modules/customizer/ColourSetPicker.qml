@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
-// ColourSetPicker — THEME › COLOURS: the colour set. WALLPAPER turns wallpaper colours (Matugen) on;
+// ColourSetPicker — THEME › COLOURS: the colour set. WALLPAPER turns wallpaper colours (Matugen) on, FIXED turns them off;
 // NEON and RELAY are the fixed palettes kept from the Neon Noir and Overcast Relay looks (presets/colours/*.json, the
 // only place their hex values live). A set locks the palette the same way a themed preset does
 // (StateHelpers.mergePresetTheme): WALLPAPER (or applying a preset without a palette) restores what was there before.
@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property var theme: ShellState.theme || ({})
     // the active set: a locked palette whose accents match one of the files
     readonly property string current: {
-        if (!picker.theme.lockPalette) return "wallpaper"
+        if (!picker.theme.lockPalette) return picker.theme.source === "matugen" ? "wallpaper" : "fixed"
         const t = picker.theme.tokens || {}
         for (const id of picker.setIds) {
             const s = picker.sets[id]
@@ -34,15 +34,15 @@ ColumnLayout {
         for (const k of ["source", "tokens", "lockPalette", "restore"]) delete t[k]
         return t
     }
-    // WALLPAPER means wallpaper colours: the host turns Matugen on after the lock is lifted (ThemeTab.useSource)
-    signal wallpaperChosen()
+    // the host switches Matugen on or off after the lock is lifted (ThemeTab.useSource)
+    signal sourceChosen(string source)
     function choose(v) {
-        if (v === "wallpaper") {
-            if (picker.current !== "wallpaper") ShellState.applyPresetData({ theme: picker.keepTheme() })
-            picker.wallpaperChosen()
+        if (v === picker.current) return
+        if (v === "wallpaper" || v === "fixed") {
+            if (picker.theme.lockPalette) ShellState.applyPresetData({ theme: picker.keepTheme() })
+            picker.sourceChosen(v === "wallpaper" ? "matugen" : "static")
             return
         }
-        if (v === picker.current) return
         const s = picker.sets[v]
         if (!s || !s.tokens) return
         const t = picker.keepTheme()
@@ -56,6 +56,7 @@ ColumnLayout {
         delegate: Item {
             id: loader
             required property string modelData
+            visible: false                  // only a file reader: no gap in the layout
             FileView {
                 path: Quickshell.shellDir + "/presets/colours/" + loader.modelData + ".json"
                 printErrors: false
@@ -70,9 +71,13 @@ ColumnLayout {
         }
     }
 
-    CustomizerLabel { text: qsTr("Colour source"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
-        options: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "neon", t: "NEON" }, { v: "relay", t: "RELAY" } ]
+        showLabel: true
+        label: qsTr("Colours from")
+        // source, palette lock and its restore tokens are one unit: the reset goes through choose() too
+        changed: picker.current !== "wallpaper"
+        resetAction: () => picker.choose("wallpaper")
+        options: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "fixed", t: "FIXED", hint: qsTr("Your own fixed colours; the wallpaper changes nothing") }, { v: "neon", t: "NEON" }, { v: "relay", t: "RELAY" } ]
         current: picker.current
         onChose: v => picker.choose(v)
     }
@@ -80,8 +85,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-        text: picker.current === "wallpaper" ? (ShellState.theme.source === "matugen" ? qsTr("Colours come from your wallpaper and change with it.")
-                                                                                       : qsTr("Wallpaper colours are off: these fixed colours stay put."))
+        text: picker.current === "wallpaper" ? qsTr("Colours come from your wallpaper and change with it.")
+            : picker.current === "fixed" ? qsTr("Wallpaper colours are off: these colours stay as they are.")
             : picker.current === "look" ? qsTr("This look brings its own colours. Pick a source to replace them.")
             : (picker.sets[picker.current] || {}).description || ""
     }

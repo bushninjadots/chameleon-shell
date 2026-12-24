@@ -14,19 +14,19 @@ CustomizerCard {
     title: qsTr("Activity pill")
     open: card.live
     badge: card.isPillShape ? qsTr("ALWAYS ON") : ActivityService.enabled ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("Transform the center pill temporarily for music, alerts, volume, timers, recording, transfers, or waiting agents.")
+    description: qsTr("The pill in the middle of the bar changes for a moment to show music, alerts, volume, timers and more.")
 
     TacticalToggle {
         settingsRow: true
         visible: !card.isPillShape
-        label: qsTr("Dynamic activity pill")
+        label: qsTr("Activity pill")
         checked: ActivityService.enabled
         onToggled: v => ShellState.set("layout", "activityPill.enabled", v)
     }
     TacticalToggle {
         settingsRow: true
         visible: card.live
-        label: qsTr("Magnetic lean")
+        label: qsTr("Leans towards the pointer")
         checked: ActivityService.magneticLean
         onToggled: v => ShellState.set("layout", "activityPill.magneticLean", v)
     }
@@ -37,7 +37,7 @@ CustomizerCard {
         checked: (ShellState.layout.activityPill || {}).lyrics === true
         onToggled: v => ShellState.set("layout", "activityPill.lyrics", v)
     }
-    CustomizerLabel { visible: card.live; text: qsTr("ACTIVITY EVENTS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { visible: card.live; text: qsTr("Show it for"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Flow {
         visible: card.live
         spacing: 4
@@ -64,7 +64,7 @@ CustomizerCard {
     }
     CustomizerSlider {
         visible: card.live
-        label: qsTr("Pill hold time")
+        label: qsTr("Stays for")
         from: 1000; to: 8000; step: 500
         displayScale: 1; unit: " ms"
         value: ActivityService.holdMs

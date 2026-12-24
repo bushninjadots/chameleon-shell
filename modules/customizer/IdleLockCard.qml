@@ -11,7 +11,8 @@ CustomizerCard {
     id: idleCard
     title: qsTr("Screen & lock")
     badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
-    description: qsTr("Idle time before the screen dims, locks, turns off and the laptop suspends. Screen lock timeout, sleep, screensaver. Applies at once.")
+    searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend"
+    description: qsTr("What happens when you leave the computer alone, and after how long.")
 
     function fmt(s) {
         if (s <= 0) return qsTr("NEVER")
@@ -20,10 +21,10 @@ CustomizerCard {
         return qsTr("%1 MIN").arg(Math.round(s / 6) / 10)
     }
     readonly property var rows: [
-        { key: "dim", label: qsTr("DIM SCREEN"), hint: qsTr("Lower the brightness as a warning"), presets: [0, 60, 120, 180, 270, 300, 600, 900] },
-        { key: "lock", label: qsTr("LOCK SCREEN"), hint: qsTr("Lock the session"), presets: [0, 60, 120, 180, 300, 600, 900, 1800] },
-        { key: "screen_off", label: qsTr("SCREEN OFF"), hint: qsTr("Turn the display off"), presets: [0, 120, 300, 600, 900, 1200, 1800, 3600] },
-        { key: "suspend", label: qsTr("SUSPEND"), hint: qsTr("Put the laptop to sleep"), presets: [0, 300, 600, 900, 1200, 1800, 3600] }
+        { key: "dim", label: qsTr("Dim the screen"), hint: qsTr("Lower the brightness as a warning"), presets: [0, 60, 120, 180, 270, 300, 600, 900] },
+        { key: "lock", label: qsTr("Lock the screen"), hint: qsTr("Lock the session"), presets: [0, 60, 120, 180, 300, 600, 900, 1800] },
+        { key: "screen_off", label: qsTr("Turn the screen off"), hint: qsTr("Turn the display off"), presets: [0, 120, 300, 600, 900, 1200, 1800, 3600] },
+        { key: "suspend", label: qsTr("Suspend"), hint: qsTr("Put the laptop to sleep"), presets: [0, 300, 600, 900, 1200, 1800, 3600] }
     ]
     function valueOf(key) {
         return key === "dim" ? IdleService.dim : key === "lock" ? IdleService.lock : key === "screen_off" ? IdleService.screenOff : IdleService.suspend
@@ -61,7 +62,7 @@ CustomizerCard {
     TacticalToggle {
         visible: IdleService.suspend > 0
         settingsRow: true
-        label: qsTr("Suspend when plugged in (off: only the screen turns off)")
+        label: qsTr("Also suspend while plugged in")
         checked: IdleService.suspendOnAc
         enabled: !ShellState.safeMode
         onToggled: on => IdleService.set("suspend_on_ac", on)
@@ -77,7 +78,7 @@ CustomizerCard {
     CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: IdleService.error; visible: text.length > 0; color: Theme.warning; font.pixelSize: Theme.sizeRead }
     TacticalToggle {
         settingsRow: true
-        label: qsTr("Keep awake (no dim, lock, screen off or suspend until you turn it off)")
+        label: qsTr("Keep awake until I turn this off")
         checked: CaffeineService.enabled
         onToggled: on => CaffeineService.setEnabled(on)
     }

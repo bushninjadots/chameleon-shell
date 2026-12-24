@@ -69,7 +69,7 @@ ColumnLayout {
             font.family: Theme.font; font.pixelSize: Theme.sizeRead
             activeFocusOnTab: true; clip: true
             Accessible.role: Accessible.EditableText
-            Accessible.name: qsTr("Expander custom label")
+            Accessible.name: qsTr("Folding group button text")
             onTextEdited: edited = true
             onEditingFinished: if (edited) {
                 edited = false
@@ -113,7 +113,7 @@ ColumnLayout {
                          onPicked: ShellState.resetModule(tab.mk, "maxWidth") }
         }
     }
-    EditorLabel { text: "MODULES INSIDE EXPANDER (" + tab.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    EditorLabel { text: "MODULES INSIDE THE GROUP (" + tab.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Flow {
         Layout.fillWidth: true; spacing: 3
         Repeater {

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 
@@ -15,13 +16,16 @@ CustomizerCard {
     })
     function setOpt(key, val) { Hypr.setHyprOption("hyprimate." + key, val) }
 
-    title: qsTr("Window Animations (Hyprimate)")
-    badge: card.hm.enabled ? qsTr("HYPRIMATE · ") + String(card.hm.windowStyle || "liquid").toUpperCase() : qsTr("OFF")
-    description: qsTr("Native JustinBacher/hyprimate plugin for physical window open/close/move warps and 3D workspace transitions. Pauses automatically under Reduced motion. Requires hyprimate.so in ~/.local/lib/hyprland/plugins/.")
+    title: qsTr("Window animations")
+    badge: card.hm.enabled ? String(card.hm.windowStyle || "liquid").toUpperCase() : qsTr("OFF")
+    searchWords: "hyprimate wobble cube open close speed"
+    description: qsTr("Windows bend, pour or burn when they open, close or move, and workspaces can change in 3D. Drawn by the hyprimate plugin inside Hyprland. Reduced motion pauses it.")
+
+    PluginNote { plugin: "hyprimate"; paths: [Quickshell.env("HOME") + "/.local/lib/hyprland/plugins/hyprimate.so", (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/evil-disco/hyprimate/hyprimate.so"] }
 
     GridLayout {
         Layout.fillWidth: true; columns: card.width < 460 ? 1 : 2; rowSpacing: 4; columnSpacing: 8
-        TacticalToggle { settingsRow: true; label: qsTr("Hyprimate plugin"); checked: card.hm.enabled === true; onToggled: on => card.setOpt("enabled", on) }
+        TacticalToggle { settingsRow: true; label: qsTr("Hyprimate animations"); checked: card.hm.enabled === true; onToggled: on => card.setOpt("enabled", on) }
         TacticalToggle { settingsRow: true; label: qsTr("Workspace transitions"); enabled: card.hm.enabled === true; checked: card.hm.workspaceEnabled === true; onToggled: on => card.setOpt("workspaceEnabled", on) }
     }
 
@@ -30,6 +34,7 @@ CustomizerCard {
         Layout.fillWidth: true; spacing: 8
 
         CustomizerFlowPicker {
+            showLabel: true
             label: qsTr("Window style")
             options: [
                 { v: "liquid", t: "LIQUID" },
@@ -38,8 +43,8 @@ CustomizerCard {
                 { v: "swarm", t: "SWARM" },
                 { v: "bubble", t: "BUBBLE" },
                 { v: "smoke", t: "SMOKE" },
-                { v: "burn", t: "BURN · WIP" },
-                { v: "construction", t: "BUILD · EXP" }
+                { v: "burn", t: "BURN (UNFINISHED)" },
+                { v: "construction", t: "BUILD (TRIAL)" }
             ]
             current: card.hm.windowStyle || "liquid"
             onChose: v => card.setOpt("windowStyle", v)
@@ -47,30 +52,31 @@ CustomizerCard {
 
         GridLayout {
             Layout.fillWidth: true; columns: 3; rowSpacing: 4; columnSpacing: 8
-            TacticalToggle { settingsRow: true; label: qsTr("Open"); checked: card.hm.windowOpen !== false; onToggled: on => card.setOpt("windowOpen", on) }
-            TacticalToggle { settingsRow: true; label: qsTr("Close"); checked: card.hm.windowClose !== false; onToggled: on => card.setOpt("windowClose", on) }
-            TacticalToggle { settingsRow: true; label: qsTr("Move"); checked: card.hm.windowMove !== false; onToggled: on => card.setOpt("windowMove", on) }
+            TacticalToggle { settingsRow: true; label: qsTr("On open"); checked: card.hm.windowOpen !== false; onToggled: on => card.setOpt("windowOpen", on) }
+            TacticalToggle { settingsRow: true; label: qsTr("On close"); checked: card.hm.windowClose !== false; onToggled: on => card.setOpt("windowClose", on) }
+            TacticalToggle { settingsRow: true; label: qsTr("On move"); checked: card.hm.windowMove !== false; onToggled: on => card.setOpt("windowMove", on) }
         }
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Open speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Open time"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
                                value: Math.round(Number(card.hm.openDuration ?? 450)); onMoved: v => card.setOpt("openDuration", Math.round(v)) }
-            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Close speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Close time"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
                                value: Math.round(Number(card.hm.closeDuration ?? 400)); onMoved: v => card.setOpt("closeDuration", Math.round(v)) }
         }
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Move speed"); from: 100; to: 1500; step: 25; unit: "ms"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Move time"); from: 100; to: 1500; step: 25; unit: "ms"; displayScale: 1
                                value: Math.round(Number(card.hm.moveDuration ?? 300)); onMoved: v => card.setOpt("moveDuration", Math.round(v)) }
-            CustomizerSlider { Layout.fillWidth: true; enabled: card.hm.workspaceEnabled === true; label: qsTr("Workspace speed"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; enabled: card.hm.workspaceEnabled === true; label: qsTr("Workspace time"); from: 100; to: 2000; step: 25; unit: "ms"; displayScale: 1
                                value: Math.round(Number(card.hm.workspaceDuration ?? 500)); onMoved: v => card.setOpt("workspaceDuration", Math.round(v)) }
         }
 
         CustomizerFlowPicker {
             visible: card.hm.windowStyle === "swarm"
-            label: qsTr("Swarm sprite")
+            showLabel: true
+            label: qsTr("Swarm animal")
             options: [
                 { v: "spider", t: "SPIDER" },
                 { v: "bird", t: "BIRD" },
@@ -82,18 +88,19 @@ CustomizerCard {
 
         CustomizerSlider {
             visible: card.hm.windowStyle === "swarm"
-            Layout.fillWidth: true; label: qsTr("Swarm speed"); from: 300; to: 4000; step: 50; displayScale: 1
+            Layout.fillWidth: true; label: qsTr("Swarm speed"); from: 300; to: 4000; step: 50; unit: ""; displayScale: 1
             value: Math.round(Number(card.hm.swarmSpeed ?? 1400)); onMoved: v => card.setOpt("swarmSpeed", Math.round(v))
         }
 
         CustomizerFlowPicker {
             enabled: card.hm.workspaceEnabled === true
+            showLabel: true
             label: qsTr("Workspace style")
             options: [
                 { v: "rotation", t: "ROTATION" },
                 { v: "cube", t: "CUBE" },
-                { v: "planet_hop", t: "PLANET HOP · WIP" },
-                { v: "lava", t: "LAVA · WIP" }
+                { v: "planet_hop", t: "PLANET HOP (UNFINISHED)" },
+                { v: "lava", t: "LAVA (UNFINISHED)" }
             ]
             current: card.hm.workspaceStyle || "rotation"
             onChose: v => card.setOpt("workspaceStyle", v)
@@ -101,7 +108,8 @@ CustomizerCard {
 
         CustomizerFlowPicker {
             visible: card.hm.workspaceEnabled === true && card.hm.workspaceStyle === "cube"
-            label: qsTr("Cube variant")
+            showLabel: true
+            label: qsTr("Cube style")
             options: [
                 { v: "solid", t: "SOLID" },
                 { v: "inside_out", t: "INSIDE OUT" }
@@ -112,7 +120,8 @@ CustomizerCard {
 
         CustomizerFlowPicker {
             visible: card.hm.workspaceEnabled === true && card.hm.workspaceStyle === "lava"
-            label: qsTr("Lava variant")
+            showLabel: true
+            label: qsTr("Lava style")
             options: [
                 { v: "crust_plates", t: "CRUST PLATES" },
                 { v: "cooling_flow", t: "COOLING FLOW" },

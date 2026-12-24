@@ -15,9 +15,9 @@ ColumnLayout {
     spacing: 8
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property var modes: [
-        { v: "fused", t: "FUSED", hint: "The bezel itself forms the bar." },
-        { v: "tabs", t: "TABS", hint: "Attached islands hang from the inner rim." },
-        { v: "floating", t: "FLOATING", hint: "The bar has its own background and edge placement." }
+        { v: "fused", t: "FUSED", hint: "The bar is part of the frame." },
+        { v: "tabs", t: "TABS", hint: "Each group of modules hangs from the frame as a tab." },
+        { v: "floating", t: "FLOATING", hint: "The bar keeps its own background inside the frame." }
     ]
     readonly property var floatingOnly: modes.filter(mode => mode.v === "floating")
     readonly property var topIslands: islands("top")
@@ -34,7 +34,7 @@ ColumnLayout {
         return id === "top" ? ShellState.bar(id).shape === "frameless" : ShellState.bar(id).mode === "frameless"
     }
 
-    CustomizerLabel { text: "Bar attachment"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: "How each bar joins the frame"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Repeater {
         model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }]
         delegate: ColumnLayout {
@@ -62,9 +62,9 @@ ColumnLayout {
                     if (card.isFrameless(barRow.modelData.id)) return qsTr("Frameless bars always float: choose another shape in BAR › LAYOUT to reuse them.")
                     if (bar.ruler) {
                         const mode = ShellState.frameModeOf(barRow.modelData.id)
-                        if (mode === "fused") return "Ruler uses the bezel as its chassis"
-                        if (mode === "tabs") return "Ruler has no tabs. Choose Fused to join it to the bezel."
-                        return "Ruler uses its own chassis"
+                        if (mode === "fused") return "The ruler is part of the frame"
+                        if (mode === "tabs") return "The ruler has no tabs. Choose FUSED to join it to the frame."
+                        return "The ruler has its own background"
                     }
                     const tabs = items.filter(island => island.effective === "tab")
                     if (!tabs.length) return bar.single ? "One-piece bar" : "No attached tabs"
@@ -75,9 +75,9 @@ ColumnLayout {
             }
         }
     }
-    CustomizerLabel { visible: card.anyTabs; text: "Tab shoulder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
-        label: qsTr("Tab shoulder")
+        showLabel: true
+        label: qsTr("Tab corners")
         visible: card.anyTabs
         options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         current: card.bz.tabShoulder || "chamfer"
@@ -92,7 +92,7 @@ ColumnLayout {
     CustomizerLabel {
         visible: card.anyTabs
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: Number(card.bz.tabDepth) > 0 ? "Requested depth: " + card.bz.tabDepth + " px. Tabs also fit the full bar height." : "0 makes each tab as deep as its bar."
-        color: Theme.muted; font.pixelSize: Theme.sizeRead
+        text: Number(card.bz.tabDepth) > 0 ? "Tabs are never shorter than the bar needs." : "At 0 each tab is as deep as its bar."
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
     }
 }

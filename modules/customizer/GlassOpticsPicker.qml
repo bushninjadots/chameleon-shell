@@ -56,6 +56,8 @@ RowLayout {
             Accessible.role: Accessible.RadioButton
             Accessible.name: modelData.t + " " + modelData.sub
             Accessible.checked: active
+            Accessible.onPressAction: picker.chose(modelData.v)
+            Keys.onEnterPressed: picker.chose(modelData.v)
             Keys.onReturnPressed: picker.chose(modelData.v)
             Keys.onSpacePressed: picker.chose(modelData.v)
 

@@ -54,7 +54,7 @@ function shellActions() {
         { id: "act-timeline", name: "Open Unified Timeline", sub: "Notifications, clipboard, captures, notes & Herdr", keywords: "timeline history activity", action: "timeline", arg: "" },
         { id: "act-notes-side", name: "Toggle Notes", sub: "To-dos, notes, days and scratch beside the focused window", keywords: "notes scratchpad todo side", action: "notesSide", arg: "" },
         { id: "act-notes", name: "Open Notes, Wide", sub: "The list and a note side by side", keywords: "notes stage calendar", action: "notes", arg: "" },
-        { id: "act-cfg", name: "Open SYS.CFG Settings", sub: "Live shell customizer & presets", keywords: "settings config theme bar", action: "settings", arg: "" },
+        { id: "act-cfg", name: "Open settings", sub: "Looks, bar, wallpaper, windows and panels", keywords: "sys.cfg customizer presets settings config theme bar", action: "settings", arg: "" },
         { id: "act-edit", name: "Toggle Bar Edit Mode", sub: "Drag, reorder & customize bar modules", keywords: "edit bar layout modules", action: "editBar", arg: "" },
         { id: "act-rec", name: "Toggle Screen Recording", sub: "Start or stop screen capture", keywords: "record video screen capture", action: "record", arg: "" },
         { id: "act-wall", name: "Open Wallpaper Switcher", sub: "Browse wallpapers & Matugen schemes", keywords: "wallpaper background theme", action: "wallpaper", arg: "" },

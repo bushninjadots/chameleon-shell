@@ -44,8 +44,8 @@ ColumnLayout {
 
     readonly property var allModKeys: Catalog.keys()
     function modLabel(k) {
-        if (k === "expander") return "EXPANDER"
-        if (ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
+        if (k === "expander") return "FOLDING GROUP"
+        if (ShellState.isExpanderKey(k)) return "FOLDING GROUP #" + k.split("_")[1]
         return Catalog.label(k)
     }
     function motionBar() { return ShellState.bar(motionBarId) }

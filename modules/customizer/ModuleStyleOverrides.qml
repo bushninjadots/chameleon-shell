@@ -17,7 +17,7 @@ ColumnLayout {
         .concat(found.modules.map(m => ({ tier: "module", mk: m.mk, keys: m.keys })))
     property bool showAll: false
     readonly property var keyNames: ({ fill: qsTr("fill"), border: qsTr("border"), borderSize: qsTr("thickness"),
-                                       borderColor: qsTr("colour"), cornerRadius: qsTr("radius"), chamferSize: qsTr("chamfer") })
+                                       borderColor: qsTr("colour"), cornerRadius: qsTr("rounding"), chamferSize: qsTr("corner cut") })
 
     function title(r) {
         if (r.tier === "bar") return qsTr("%1 BAR").arg(r.barId.toUpperCase())
@@ -46,9 +46,9 @@ ColumnLayout {
         CustomizerLabel {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: ov.found.count === 0 ? qsTr("No overrides here: every module follows the shared style.")
-                : ov.found.count === 1 ? qsTr("1 override still wins over the shared style here.")
-                : qsTr("%1 overrides still win over the shared style here.").arg(ov.found.count)
+            text: ov.found.count === 0 ? qsTr("Every module here follows this style.")
+                : ov.found.count === 1 ? qsTr("One thing here keeps its own style.")
+                : qsTr("%1 things here keep their own style.").arg(ov.found.count)
             color: Theme.textSecondary
             font.pixelSize: Theme.sizeRead
         }
@@ -57,7 +57,7 @@ ColumnLayout {
             Layout.fillWidth: false
             implicitWidth: captionWidth + 20
             text: qsTr("CLEAR ALL")
-            hint: qsTr("Remove every override in %1, so it all follows the shared style").arg(ov.scopeName)
+            hint: qsTr("Remove every own style in %1, so all of it looks the same").arg(ov.scopeName)
             onPicked: ov.clearAll()
         }
     }
@@ -79,7 +79,7 @@ ColumnLayout {
                 CustomizerLabel {
                     id: badge
                     anchors.centerIn: parent
-                    text: line.modelData.tier === "module" ? qsTr("OVERRIDDEN") : line.modelData.tier === "bar" ? qsTr("BAR TIER") : qsTr("SECTION TIER")
+                    text: line.modelData.tier === "module" ? qsTr("OWN STYLE") : line.modelData.tier === "bar" ? qsTr("WHOLE BAR") : qsTr("SECTION")
                     color: Theme.textSecondary
                     font.pixelSize: Theme.sizeXs
                 }
@@ -95,8 +95,8 @@ ColumnLayout {
                 Layout.fillWidth: false
                 implicitWidth: captionWidth + 16
                 implicitHeight: 26
-                text: qsTr("RESET TO SHARED")
-                hint: qsTr("Drop this override so it follows the shared style")
+                text: qsTr("FOLLOW THE OTHERS")
+                hint: qsTr("Remove its own style, so it looks like the rest")
                 Accessible.name: qsTr("Reset %1 to shared style").arg(ov.title(line.modelData))
                 onPicked: ov.resetRow(line.modelData)
             }

@@ -26,7 +26,8 @@ ColumnLayout {
     // a picker whose choice writes several keys as one unit (BAR › LAYOUT › Bar style writes barStyle + skin + bars.top.enabled)
     // supplies resetAction: resetting the single adopted path would leave the other keys behind and tear the state
     property var resetAction: null
-    readonly property bool showReset: settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
+    property bool changed: settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)   // a unit of several keys may bind its own
+    readonly property bool showReset: changed
     function resetNow() { if (pk.resetAction) pk.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     // a declared settingPath is the reset target; only an undeclared picker adopts the key its write touched last
     property bool _pathDeclared: false
@@ -82,7 +83,10 @@ ColumnLayout {
                 anchors.margins: 2
                 rowSpacing: 2; columnSpacing: 2
                 columns: fit.columns
+                // a row built inside an async Loader counts its chips before they exist: measure again as each one arrives
+                property int built: 0
                 readonly property var fit: {
+                    seg.built
                     const need = []
                     for (let i = 0; i < segRep.count; i++) { const c = segRep.itemAt(i); if (c) need.push(c.captionWidth + c.captionPad) }
                     return ChipFit.fit(need, seg.width, 2)
@@ -91,6 +95,7 @@ ColumnLayout {
                 Repeater {
                     id: segRep
                     model: pk.options
+                    onItemAdded: seg.built++
                     CustomizerChoice {
                         required property var modelData
                         segmented: true

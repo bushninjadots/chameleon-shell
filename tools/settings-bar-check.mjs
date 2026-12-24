@@ -107,6 +107,10 @@ ShellRoot {
                 HomeTab { id: home; ctx: ctx }
                 WindowsTab { id: wins; ctx: ctx }
                 SystemTab { id: sys; ctx: ctx }
+                Loader {                                 // BAR > MODULES opens a module's settings this way
+                    id: late; Layout.fillWidth: true; asynchronous: true
+                    sourceComponent: CustomizerPicker { width: late.width; options: ["A", "B", "C", "D", "E"].map(t => ({ v: t, t: t })) }
+                }
             }
         }
         Timer {
@@ -117,6 +121,7 @@ ShellRoot {
             onTriggered: {
                 const bc = chips(tab), sc = chips(style)
                 if (!bc || !sc) return root.fail("section chips missing")
+                if (!late.item || late.item.implicitHeight > 40) return root.fail("a picker built in an async Loader stacks its options: " + (late.item ? late.item.implicitHeight : "none"))
                 if (bc.options.length !== 7 || bc.current !== "layout") return root.fail("bar chips " + bc.options.length + " " + bc.current)
                 const app = section(tab, "layout"), mods = section(tab, "modules")
                 if (!app.visible || mods.visible) return root.fail("only LAYOUT should show first")
@@ -125,7 +130,7 @@ ShellRoot {
                 // every section of every tab holds at least one card that shows, and the cards sit where the map says
                 Ui.settingsAdvanced = false
                 const where = { "bar/notch": "Activity pill", "bar/hide": "Auto-hide", "bar/visualiser": "Audio visualiser", "bar/layout": "Bar density & widgets",
-                                "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Arrival Core",
+                                "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Ink ring",
                                 "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Inkwell music player",
                                 "system/privacy": "Activity privacy", "system/history": "Edit history", "system/advanced": "State folder" }
                 const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }

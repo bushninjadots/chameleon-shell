@@ -24,6 +24,7 @@ CustomizerCard {
         onLoaded: card.installed = true
         onLoadFailed: card.installed = false
     }
+    InkOffNote {}
     CustomizerLabel {
         visible: !card.installed
         Layout.fillWidth: true; wrapMode: Text.Wrap

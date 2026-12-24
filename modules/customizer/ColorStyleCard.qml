@@ -7,10 +7,10 @@ import "../../services/theme/Oklch.js" as OK
 CustomizerCard {
     id: card
     title: qsTr("Colour finish")
-    description: qsTr("Preview the current wallpaper with and without a border. Apply keeps your border, geometry and opacity settings.")
+    description: qsTr("How strongly the wallpaper's colours show. Pick one to preview it, then press APPLY. Your borders, corners and opacity stay.")
     property string draft: ""
     readonly property string styleName: draft || Theme.colorStyle
-    // glass optics has one control, THEME › SHAPE › Glass; the preview shows whatever is set there
+    // glass optics has one control, THEME › SHAPE › Shell glass; the preview shows whatever is set there
     readonly property string optics: ShellState.theme.glassOptics || "refract"
     readonly property bool dirty: styleName !== Theme.colorStyle
     function applyDraft() {
@@ -30,9 +30,9 @@ CustomizerCard {
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
-        text: qsTr("The preview uses your glass optics (%1), set in THEME › SHAPE › Glass.").arg(card.optics.toUpperCase())
-              + " " + (card.optics === "liquid" ? qsTr("Liquid Glass refracts live screen content (rim-only) on glass and tinted shell surfaces. Solid and frameless surfaces keep their fill.")
-                                                : qsTr("Prism glass controls the rim there too."))
+        text: qsTr("The preview uses your glass optics (%1), set in THEME › SHAPE › Shell glass.").arg(card.optics.toUpperCase())
+              + " " + (card.optics === "liquid" ? qsTr("LIQUID bends what is on screen at the rim of glass and tinted panels. Solid and frameless ones keep their fill.")
+                                                : qsTr("The coloured rim is switched there too."))
     }
     RowLayout {
         Layout.fillWidth: true

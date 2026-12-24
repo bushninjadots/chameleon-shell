@@ -67,7 +67,7 @@ CustomizerCard {
                      { v: "overview", t: "WORKSPACE OVERVIEW", h: "Toggle the workspace overview" },
                      { v: "walls", t: "WALLPAPER SWITCHER", h: "Toggle the wallpaper picker" },
                      { v: "launcher", t: "OPEN LAUNCHER", h: "Open the app launcher" },
-                     { v: "control", t: "CONTROL CENTRE", h: "Toggle the Control Centre on the focused bar" },
+                     { v: "control", t: "CONTROL CENTER", h: "Toggle the control center on the focused bar" },
                      { v: "dnd", t: "FOCUS MODE", h: "Toggle do-not-disturb" },
                      { v: "night", t: "NIGHT LIGHT", h: "Toggle the warm night-light filter" },
                      { v: "inkwell", t: "MUSIC PLAYER", h: "Open Inkwell on this screen" },

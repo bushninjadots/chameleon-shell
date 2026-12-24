@@ -7,26 +7,27 @@ import qs.components
 // DwindleMasterCard — WINDOWS › LAYOUT: Dwindle split and Master share.
 CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
-    title: "Dwindle and master"
+    title: "Dwindle and master layouts"
     advanced: true
-    description: "Preserve Split keeps Dwindle’s split direction. The master share and position apply to Master workspaces."
-    badge: "MFACT " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
+    searchWords: "mfact orientation preserve split"
+    description: "DWINDLE halves the space for each new window. MASTER keeps one big window beside the rest."
+    badge: "MASTER " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
     open: false
 
     RowLayout {
         Layout.fillWidth: true; spacing: 8
-        TacticalToggle { settingsRow: true; label: "Preserve split"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
-        CustomizerChoice { text: "ROTATE SPLIT"; hint: "Toggle the current Dwindle split between horizontal and vertical"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
+        TacticalToggle { settingsRow: true; label: "Dwindle keeps its split direction"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
+        CustomizerChoice { text: "TURN SPLIT"; hint: "Turn the split around the focused window: side by side, or one above the other"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
     }
     CustomizerSlider {
-        Layout.fillWidth: true; label: "Master mfact"; from: 0.30; to: 0.70; step: 0.01
+        Layout.fillWidth: true; label: "Master window size"; from: 0.30; to: 0.70; step: 0.01
         value: tab.ma.mfact !== undefined ? Number(tab.ma.mfact) : 0.55
         onMoved: v => Hypr.setHyprOption("master.mfact", Math.round(v * 100) / 100)
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Orientation")
-        options: [ { v: "left", t: "LEFT" }, { v: "right", t: "RIGHT" }, { v: "top", t: "TOP" }, { v: "bottom", t: "BOT" }, { v: "center", t: "CENTER" } ]
+        label: qsTr("Master window position")
+        options: [ { v: "left", t: "LEFT" }, { v: "right", t: "RIGHT" }, { v: "top", t: "TOP" }, { v: "bottom", t: "BOTTOM" }, { v: "center", t: "CENTER" } ]
         current: tab.ma.orientation || "left"
         onChose: v => Hypr.setHyprOption("master.orientation", v)
     }

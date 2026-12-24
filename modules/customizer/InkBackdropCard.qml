@@ -6,11 +6,14 @@ import qs.services
 // InkBackdropCard — DESKTOP › BACKDROPS: flowy ink backdrop, pointer particles and the living glyph.
 CustomizerCard {
     // Backdrop and resting glyph are independent of Arrival reactions.
-    title: "Flowy ink backdrop"
+    title: "Ink backdrop"
     badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
-    description: "GPU living-ink shader behind Control Center, Notes, Search, Setups, and Overview."
+    searchWords: "flowy pointer particles living glyph shader"
+    description: "Moving ink behind the control center, notes, search and the workspace overview."
+    InkOffNote {}
     CustomizerFlowPicker {
-        label: qsTr("Flowy ink backdrop")
+        showLabel: true
+        label: qsTr("Ink backdrop")
         settingFile: "layout"
         settingPath: "inkBackdrop"
         options: [
@@ -18,29 +21,29 @@ CustomizerCard {
             { v: "sea",      t: "SEA",      hint: "Perspective dot ocean under horizon stars" },
             { v: "threads",  t: "THREADS",  hint: "Combed dotted wind streams" },
             { v: "aurora",   t: "AURORA",   hint: "Curtains of northern light filaments" },
-            { v: "contours", t: "CONTOURS", hint: "Breathing topographic liquid-ink isolines" },
-            { v: "vortex",   t: "CURRENTS", hint: "Domain-warped calligraphy eddies & motes" },
-            { v: "off",      t: "OFF",      hint: "Clean smoked glass with zero backdrop motion" }
+            { v: "contours", t: "CONTOURS", hint: "Slow map-like lines" },
+            { v: "vortex",   t: "CURRENTS", hint: "Slow swirls and drifting specks" },
+            { v: "off",      t: "OFF",      hint: "Plain dark glass, nothing moves" }
         ]
         current: (ShellState.layout || {}).inkBackdrop || "ribbons"
         onChose: v => ShellState.set("layout", "inkBackdrop", v)
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Pointer particles")
+        label: qsTr("Ink trail behind the pointer")
         settingFile: "layout"
         settingPath: "pointerInk"
         options: [
             { v: "off", t: "OFF", hint: "No trailing pointer dust" },
-            { v: "subtle", t: "SUBTLE", hint: "Delicate whisper trail on hover & sweeps" },
-            { v: "lively", t: "LIVELY", hint: "Richer calligraphy wake & stronger shader parting" }
+            { v: "subtle", t: "SUBTLE", hint: "A faint trail behind the pointer" },
+            { v: "lively", t: "LIVELY", hint: "A stronger trail, and the ink parts around the pointer" }
         ]
         current: (ShellState.layout || {}).pointerInk || "subtle"
         onChose: v => ShellState.set("layout", "pointerInk", v)
     }
     CustomizerFlowPicker {
         showLabel: true
-        label: qsTr("Living glyph shape")
+        label: qsTr("Shape of the ink ring")
         settingFile: "layout"
         settingPath: "inkGlyph"
         options: [

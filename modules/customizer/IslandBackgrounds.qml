@@ -60,7 +60,7 @@ ColumnLayout {
     CustomizerLabel {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: root.individual ? qsTr("POPOUT BACKGROUND · %1").arg(Catalog.label(root.key)) : qsTr("DEFAULT POPOUT BACKGROUND")
+        text: root.individual ? qsTr("Popout background · %1").arg(Catalog.label(root.key)) : qsTr("Default popout background")
     }
     CustomizerFlowPicker {
         label: root.individual ? qsTr("Popout background") : qsTr("Default popout background")
@@ -77,6 +77,6 @@ ColumnLayout {
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         text: root.individual ? qsTr("Default follows BAR › LAYOUT › Top bar › Default popout background.")
-            : qsTr("Applies to panels opened by modules. Override a module under BAR › MODULES › ✎ → Popout background.")
+            : qsTr("Applies to panels opened by modules. For one module, use BAR › MODULES › ✎ › Popout background.")
     }
 }

@@ -273,7 +273,7 @@ RowLayout {
     BentoPillChip {
         iconName: "gear"
         compact: true
-        label: qsTr("SYS.CFG Settings")
+        label: qsTr("Settings")
         onActivated: { hdr.panel.requestClose(); Ui.settingsOpen = true }
     }
 

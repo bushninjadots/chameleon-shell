@@ -16,12 +16,12 @@ CustomizerCard {
     // classic bar only: a themed bar style has no notch bays
     visible: (ShellState.layout.barStyle || "classic") === "classic" && tab.topMetrics.shape === "notch"
     title: "Notches"
-    description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
-    badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " BAYS" : ""
+    description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "With the screen frame in TABS mode there are no notches. Choose FUSED or FLOATING in WINDOWS › FRAMES." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
+    badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " NOTCHES" : ""
     RowLayout {
         visible: tab.drawsBays
         Layout.fillWidth: true
-        CustomizerLabel { text: "COUNT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+        CustomizerLabel { text: "How many"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
         CustomizerChoice { text: "−"; hint: "Remove the last notch"; enabled: (tab.ctx.bar().notches || []).length > 0; Layout.fillWidth: false; implicitWidth: 26
                            onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
         CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }

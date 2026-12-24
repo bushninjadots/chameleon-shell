@@ -35,8 +35,8 @@ ColumnLayout {
 
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Style scope")
-        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (shell defaults live in THEME › SHAPE)") },
+        label: qsTr("Style applies to")
+        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (the shell-wide style lives in THEME › SHAPE)") },
                    { v: "section", t: qsTr("SECTION"), hint: qsTr("One section of one bar") },
                    { v: "selected", t: qsTr("PICK"), hint: qsTr("Modules you pick below") } ]
         current: sc.kind

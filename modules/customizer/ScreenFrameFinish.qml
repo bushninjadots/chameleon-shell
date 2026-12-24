@@ -19,10 +19,10 @@ ColumnLayout {
     Layout.fillWidth: true
 
     CustomizerLabel { text: qsTr("Frame fill"); color: Theme.text; font.pixelSize: Theme.sizeMd }
-    CustomizerLabel { text: qsTr("Fill style"); color: Theme.textSecondary }
     // one picker for the one key: two half-pickers used to share geometry.bezel.fill, so the sibling row always
     // looked unset and the panel could never show which of the five modes was active
     CustomizerFlowPicker {
+        showLabel: true
         label: qsTr("Fill style")
         options: [{ v: "", t: qsTr("Auto") }, { v: "solid", t: qsTr("Solid") }, { v: "glass", t: qsTr("Glass") },
                   { v: "tinted", t: qsTr("Tinted") }, { v: "gradient", t: qsTr("Gradient") }, { v: "none", t: qsTr("Clear") }]
@@ -35,11 +35,11 @@ ColumnLayout {
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
-    CustomizerLabel { text: qsTr("Fill color"); color: Theme.textSecondary }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Fill colour")
-        options: [{ v: "", t: qsTr("Theme base") }, { v: "surface", t: qsTr("Surface") },
-                  { v: "elevated", t: qsTr("Elevated") }]
+        options: [{ v: "", t: qsTr("Background") }, { v: "surface", t: qsTr("Panel") },
+                  { v: "elevated", t: qsTr("Card") }]
         current: root.cfg.fillColor || ""
         onChose: v => root.setValue("fillColor", v)
     }
@@ -54,8 +54,8 @@ ColumnLayout {
     }
 
     CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeMd }
-    CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Border style")
         options: [{ v: "", t: qsTr("Auto") }, { v: "hairline", t: qsTr("Solid line") },
                   { v: "double-bevel", t: qsTr("Bevel") }, { v: "accent", t: qsTr("Accent") },
@@ -73,7 +73,7 @@ ColumnLayout {
         onMoved: v => root.setValue("borderWidth", v)
     }
     RowLayout {
-        CustomizerLabel { text: qsTr("Border color"); color: Theme.textSecondary }
+        CustomizerLabel { text: qsTr("Border colour now"); color: Theme.textSecondary }
         Rectangle {
             visible: root.borderOn
             implicitWidth: 18
@@ -85,22 +85,23 @@ ColumnLayout {
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Border colour source")
+        label: qsTr("Border colour from")
         enabled: root.borderOn
-        options: [{ v: "window", t: qsTr("Match windows") }, { v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },
-                  { v: "custom", t: qsTr("Custom color") }]
+        options: [{ v: "window", t: qsTr("Match windows") }, { v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme colour") },
+                  { v: "custom", t: qsTr("My own") }]
         current: root.colorMode
         onChose: v => root.setValue("borderColorMode", v)
     }
     CustomizerLabel {
         text: root.colorMode === "window" ? qsTr("Uses the focused window's border: same colour and same width. Change it in THEME › COLOURS › Borders & outlines.")
-              : root.colorMode === "shell" ? qsTr("Follows the shell-wide border color, including Matugen updates when the shell uses a palette color.")
-              : root.colorMode === "theme" ? qsTr("Uses the selected color from the live Matugen palette.")
-              : qsTr("Enter a six-digit RGB hex color. It stays fixed when the wallpaper changes.")
+              : root.colorMode === "shell" ? qsTr("Uses the border colour of the bars and panels.")
+              : root.colorMode === "theme" ? qsTr("Uses the colour you pick below. It changes with the wallpaper.")
+              : qsTr("Type a six-digit hex colour. It stays the same when the wallpaper changes.")
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Border colour")
         visible: root.colorMode === "theme"
         enabled: root.borderOn
@@ -114,14 +115,14 @@ ColumnLayout {
         IslandField {
             id: rgb
             text: root.cfg.borderCustomColor || (/^#[0-9a-f]{6}$/i.test(root.cfg.borderColor) ? root.cfg.borderColor : "")
-            placeholder: qsTr("Border color hex")
+            placeholder: qsTr("Hex colour, six digits")
             maximumLength: 7
             validator: RegularExpressionValidator { regularExpression: /^#[0-9a-fA-F]{6}$/ }
             Layout.fillWidth: true
             onAccepted: if (acceptable) root.setValue("borderCustomColor", text)
         }
         CustomizerChoice {
-            text: qsTr("Apply color")
+            text: qsTr("Apply colour")
             enabled: rgb.acceptable
             onPicked: root.setValue("borderCustomColor", rgb.text)
         }

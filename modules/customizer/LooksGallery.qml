@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.services
 import qs.modules.customizer.pen
 
-// LooksGallery — HOME's one preset gallery: all 7 presets, grouped Everyday / Themed. It replaces the old
+// LooksGallery — HOME's one preset gallery: every preset, grouped Everyday / Themed. It replaces the old
 // Presets card (HOME) and the Looks card (STYLE). Picking one previews it through the 10 s auto-revert (ctx.previewPreset).
 // Themed looks keep the rich row: their palette and display face, read from presets/<id>.json.
 CustomizerCard {
@@ -19,7 +19,7 @@ CustomizerCard {
         { v: "rounded-islands", t: "ROUNDED", h: "Solid rounded islands" },
         { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
         { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" },
-        { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar (29 unique modules)" },
+        { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar" },
         { v: "cutout-prism", t: "CUTOUT PRISM", h: "Beveled cutout bar with centre rolling prism" } ]
     readonly property var themed: [
         { v: "faultline", t: "Faultline", d: "Split corner controls, full-height event rail, windows pressed into a dot-field fault line" },
@@ -46,7 +46,7 @@ CustomizerCard {
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
     Repeater {
-        model: [ { g: "EVERYDAY", list: card.everyday } ]
+        model: [ { g: "Everyday", list: card.everyday } ]
         ColumnLayout {
             id: grp
             required property var modelData
@@ -70,7 +70,7 @@ CustomizerCard {
             }
         }
     }
-    CustomizerLabel { text: "THEMED"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: "Themed"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Repeater {
         model: card.themed
         PenLookRow {

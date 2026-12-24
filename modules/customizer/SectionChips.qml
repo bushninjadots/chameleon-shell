@@ -32,7 +32,9 @@ Item {
         anchors.fill: parent
         rowSpacing: 2; columnSpacing: 2
         columns: fit.columns
+        property int built: 0                 // see CustomizerPicker
         readonly property var fit: {
+            row.built
             const need = []
             for (let i = 0; i < rep.count; i++) { const c = rep.itemAt(i); if (c) need.push(c.captionWidth) }
             return ChipFit.fit(need, row.width, 2)
@@ -40,6 +42,7 @@ Item {
         Repeater {
             id: rep
             model: strip.options
+            onItemAdded: row.built++
             Item {
                 id: chip
                 required property var modelData

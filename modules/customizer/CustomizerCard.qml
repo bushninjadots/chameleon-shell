@@ -9,6 +9,7 @@ Rectangle {
     property string title: ""
     property string badge: ""
     property string description: ""
+    property string searchWords: ""       // other words people type for this card (Ctrl+K); never shown
     property bool collapsible: true
     property bool open: true
     // advanced cards hide until "ADVANCED" is on (search turns it on when it lands on one)
@@ -176,7 +177,7 @@ Rectangle {
         }
         const section = SettingsIndex.sectionOf(card)
         Ui.registerSettingsEntry({ tab: tab, section: section, card: card.title, label: card.title, kind: "card",
-                            keywords: card.title + " " + card.description, item: card, cardItem: card })
+                            keywords: card.title + " " + card.description + " " + card.searchWords, item: card, cardItem: card })
         // toggles carry their own label; register them so "reduced motion" lands on the switch itself
         function walk(item) {
             for (let i = 0; i < item.children.length; i++) {

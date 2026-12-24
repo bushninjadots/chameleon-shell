@@ -10,8 +10,8 @@ CustomizerCard {
     id: root
     title: qsTr("Monitors")
     advanced: true
-    badge: selectedOutput ? selectedOutput : qsTr("GLOBAL")
-    description: qsTr("Customize bar visibility, shape, density, height, and gaps independently for each connected display.")
+    badge: selectedOutput ? selectedOutput : qsTr("ALL MONITORS")
+    description: qsTr("Pick a monitor to give its bar its own shape, module text, height and gap. Everything else follows the settings for all monitors.")
 
     property string selectedOutput: ""
     readonly property var screens: Quickshell.screens || []
@@ -31,7 +31,7 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 4
         CustomizerChoice {
-            text: qsTr("ALL (GLOBAL)")
+            text: qsTr("ALL MONITORS")
             width: Math.max(44, captionWidth + 16)     // a Flow gives no width
             active: root.selectedOutput === ""
             onPicked: root.selectedOutput = ""
@@ -66,8 +66,8 @@ CustomizerCard {
             showLabel: true
             label: qsTr("Monitor bar shape")
             options: [
-                { v: "", t: "INHERIT" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" },
-                { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL-ONLY" }
+                { v: "", t: "SAME AS ALL" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" },
+                { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL ONLY" }
             ]
             current: root.prof.barShape || ""
             onChose: v => root.setProf("barShape", v || undefined)
@@ -75,8 +75,8 @@ CustomizerCard {
 
         CustomizerPicker {
             showLabel: true
-            label: qsTr("Monitor density")
-            options: [ { v: "", t: "INHERIT" }, { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
+            label: qsTr("Monitor module text")
+            options: [ { v: "", t: "SAME AS ALL" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" } ]
             current: root.prof.density || ""
             onChose: v => root.setProf("density", v || undefined)
         }
@@ -87,22 +87,21 @@ CustomizerCard {
             CustomizerSlider {
                 Layout.fillWidth: true; label: qsTr("Height")
                 from: 22; to: 46; step: 1; unit: "px"; displayScale: 1
-                value: root.prof.height !== undefined ? Number(root.prof.height) : 30
+                value: root.prof.height !== undefined ? Number(root.prof.height) : Number(ShellState.bar("top").height ?? 30)
                 onMoved: v => root.setProf("height", Math.round(v))
             }
             CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Outer gap")
+                Layout.fillWidth: true; label: qsTr("Gap around the bar")
                 from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                value: root.prof.gapsOut !== undefined ? Number(root.prof.gapsOut) : 6
+                value: root.prof.gapsOut !== undefined ? Number(root.prof.gapsOut) : Number(ShellState.bar("top").gapsOut ?? 6)
                 onMoved: v => root.setProf("gapsOut", Math.round(v))
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
             CustomizerChoice {
-                text: qsTr("RESET MONITOR")
+                text: qsTr("↺ RESET MONITOR")
                 active: false
                 onPicked: ShellState.set("layout", "screenProfiles." + root.selectedOutput, undefined)
             }

@@ -29,11 +29,11 @@ CustomizerCard {
     title: "Bar style"
     badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "CLASSIC"
     description: card.themedBar
-        ? "A themed bar replaces the classic bar. Its modules are fixed by the style; edge, thickness, inset and length are yours. Pick CLASSIC to return."
-        : "The classic bar is fully configurable below: shape, modules, auto-hide. Pick a themed bar to swap it out."
+        ? "This bar comes with its own modules. You can change its edge, thickness, distance and length. Pick CLASSIC to go back to your own bar."
+        : "CLASSIC is the bar you set up yourself below. RELAY and FAULTLINE are finished bars that take its place."
 
-    CustomizerLabel { text: "BAR STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Bar style")
         settingFile: "layout"; settingPath: "barStyle"
         options: [ { v: "classic", t: "CLASSIC" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
@@ -43,8 +43,8 @@ CustomizerCard {
         // classic style with a themed skin and a hidden top bar
         resetAction: () => card.setStyle("classic")
     }
-    CustomizerLabel { visible: card.themedBar; text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Bar edge")
         visible: card.themedBar
         settingFile: "layout"; settingPath: "penBar.edge"
@@ -65,7 +65,7 @@ CustomizerCard {
         Layout.fillWidth: true
         visible: card.themedBar
         settingFile: "layout"; settingPath: "penBar.inset"
-        label: "Inset from the edge"
+        label: "Distance from the edge"
         from: 0; to: 64; step: 1; unit: "px"; displayScale: 1
         value: card.barGeo.inset
         onMoved: v => card.put("Bar inset", "penBar.inset", Math.round(v))

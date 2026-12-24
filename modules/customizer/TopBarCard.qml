@@ -11,10 +11,11 @@ CustomizerCard {
     Layout.fillWidth: true
     visible: topCard.tab.classicBar
     title: "Top bar"
-    description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
-    badge: topCard.tab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
-    CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    searchWords: "reserve edge exclusive zone split gap"
+    description: "FRAMELESS puts modules directly on the wallpaper. ISLANDS makes separate groups, PILL one rounded bar."
+    badge: topCard.tab.topMetrics.shape.toUpperCase() + (ShellState.bezelWidth > 0 ? " · " + ShellState.frameModeOf("top").toUpperCase() + " IN FRAME" : "")
     CustomizerFlowPicker {
+        showLabel: true
         label: qsTr("Bar shape")
         options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL ONLY" } ]
         current: topCard.tab.topMetrics.shape
@@ -27,19 +28,19 @@ CustomizerCard {
         resetAction: () => topCard.tab.ctx.setBar("shape", "islands")
     }
     BarAppearance { barId: "top"; single: topCard.tab.topMetrics.single || topCard.tab.topMetrics.shape === "pill-only"; frameless: topCard.tab.topMetrics.shape === "frameless" }
-    CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
-        label: qsTr("Bar edge placement")
+        showLabel: true
+        label: ShellState.barInFrame("top") ? qsTr("Edge placement: held by the screen frame") : qsTr("Edge placement")
         enabled: !ShellState.barInFrame("top")
-        options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+        options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "ON THE EDGE" }, { v: "center-flush", t: "CENTRE NOTCH" } ]
         current: topCard.tab.topMetrics.attach
         onChose: v => topCard.tab.ctx.setBar("attach", v)
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 8
         CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: topCard.tab.topMetrics.height; onMoved: v => topCard.tab.ctx.setBar("height", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: topCard.tab.ctx.bar().gapsOut !== undefined ? topCard.tab.ctx.bar().gapsOut : 6; onMoved: v => topCard.tab.ctx.setBar("gapsOut", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: topCard.tab.ctx.bar().islandGap !== undefined ? topCard.tab.ctx.bar().islandGap : 8; onMoved: v => topCard.tab.ctx.setBar("islandGap", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Gap around the bar"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: topCard.tab.ctx.bar().gapsOut !== undefined ? topCard.tab.ctx.bar().gapsOut : 6; onMoved: v => topCard.tab.ctx.setBar("gapsOut", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Gap between islands"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: topCard.tab.ctx.bar().islandGap !== undefined ? topCard.tab.ctx.bar().islandGap : 8; onMoved: v => topCard.tab.ctx.setBar("islandGap", v) }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 10
@@ -52,8 +53,8 @@ CustomizerCard {
             }
         }
         TacticalToggle { settingsRow: true;
-            label: "Reserve edge"; enabled: !ShellState.barInFrame("top"); checked: topCard.tab.ctx.bar().exclusiveZone !== false
-            onToggled: on => on ? topCard.tab.ctx.setBar("exclusiveZone", true) : topCard.tab.ctx.risky("Exclusive zone disabled", () => topCard.tab.ctx.setBar("exclusiveZone", false))
+            label: "Keep windows off the bar"; enabled: !ShellState.barInFrame("top"); checked: topCard.tab.ctx.bar().exclusiveZone !== false
+            onToggled: on => on ? topCard.tab.ctx.setBar("exclusiveZone", true) : topCard.tab.ctx.risky("Windows may cover the bar", () => topCard.tab.ctx.setBar("exclusiveZone", false))
         }
     }
 }
