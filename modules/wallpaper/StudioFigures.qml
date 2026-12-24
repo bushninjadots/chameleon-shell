@@ -7,8 +7,10 @@ import qs.services
 
 // StudioFigures — the Studio's Ash figure page: drop a picture on the window (or select one) and it becomes the figure the
 // ash gathers into on the desktop and the lock screen (lock/SleeperFigure.qml). tools/sleeper-figure.py makes it; one at a time.
-Rectangle {
+StudioPage {
     id: root
+    title: qsTr("Ash figure")
+    about: qsTr("Turns a picture into the figure the ash gathers into on the desktop and the lock screen.")
     property var figures: []
     property string worn: ""
     property string error: ""
@@ -18,8 +20,6 @@ Rectangle {
     readonly property bool making: tool.running && tool.command[1] === "make"
     readonly property bool hasSleeper: root.figures.some(f => f.id === "original")
     readonly property var own: root.figures.find(f => f.id === root.worn && f.own) ?? null
-    implicitHeight: col.implicitHeight + 16
-    radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
     Component.onCompleted: if (visible) root.run(["list"])
     onVisibleChanged: if (visible) root.run(["list"])
     onWornChanged: root.firstEye = null
@@ -50,85 +50,79 @@ Rectangle {
         color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
     }
 
-    ColumnLayout {
-        id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-        spacing: 6
-        Text { text: qsTr("Ash figure"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 92
-            radius: Theme.corner(4); color: root.over ? Theme.elevated : Theme.base
-            border.width: root.over ? 2 : 1; border.color: root.over ? Theme.signal : Theme.textSecondary
-            ColumnLayout {
-                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }
-                spacing: 4
-                Line { horizontalAlignment: Text.AlignHCenter; text: root.making ? qsTr("Making it…") : qsTr("Drop a picture here"); color: Theme.text; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-                Line { horizontalAlignment: Text.AlignHCenter; text: qsTr("Best is one clear subject on a plain or see-through background") }
+    Rectangle {
+        Layout.fillWidth: true; implicitHeight: 92
+        radius: Theme.corner(4); color: root.over ? Theme.elevated : Theme.base
+        border.width: root.over ? 2 : 1; border.color: root.over ? Theme.signal : Theme.textSecondary
+        ColumnLayout {
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }
+            spacing: 4
+            Line { horizontalAlignment: Text.AlignHCenter; text: root.making ? qsTr("Making it…") : qsTr("Drop a picture here"); color: Theme.text; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
+            Line { horizontalAlignment: Text.AlignHCenter; text: qsTr("Best is one clear subject on a plain or see-through background") }
+        }
+    }
+    StudioBtn {
+        Layout.fillWidth: true
+        text: qsTr("Use the selected picture")
+        enabledBtn: !tool.running && WallpaperStudioService.selectedPath !== ""
+        onClicked: root.run(["make", WallpaperStudioService.selectedPath])
+    }
+    Line {
+        visible: text.length > 0
+        text: root.error ? "[!] " + root.error : root.note
+        color: root.error ? Theme.warning : Theme.text
+    }
+    // ── the chosen figure, when it is one of yours: its eyes, and removing it ──
+    Line {
+        visible: root.own !== null
+        text: root.firstEye ? qsTr("Now click the other eye.") : root.own && root.own.eyes.length ? qsTr("The eyes glow. Click two new places to move them.") : qsTr("Click its two eyes to make them glow.")
+    }
+    Rectangle {
+        id: face
+        visible: root.own !== null
+        Layout.fillWidth: true; Layout.preferredHeight: width * 0.6
+        radius: Theme.corner(3); color: Theme.isLight ? Theme.text : Theme.base
+        border.width: 1; border.color: Theme.hairline
+        Accessible.role: Accessible.Graphic
+        Accessible.name: qsTr("The figure. Click its two eyes to make them glow.")
+        Image { anchors.fill: parent; anchors.margins: 1; source: root.own ? WallpaperStudioService.imageUrl(root.own.thumb) : ""; asynchronous: true; sourceSize: Qt.size(500, 300) }
+        Repeater {
+            model: root.firstEye ? [root.firstEye] : root.own ? root.own.eyes : []
+            Rectangle {
+                required property var modelData
+                x: modelData[0] * face.width - 5; y: modelData[1] * face.height - 5; width: 10; height: 10; radius: width / 2
+                color: Theme.prismTertiary; border.width: 2; border.color: Theme.base
             }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.CrossCursor
+            onClicked: event => {
+                const e = [event.x / width, event.y / height]
+                if (!root.firstEye) { root.firstEye = e; return }
+                const all = [root.firstEye[0], root.firstEye[1], e[0], e[1]].map(v => Math.max(0, Math.min(1, v)).toFixed(4))
+                root.run(["eyes", root.worn].concat(all)); root.firstEye = null
+            }
+        }
+    }
+    RowLayout {
+        visible: root.own !== null
+        Layout.fillWidth: true
+        spacing: 4
+        StudioBtn {
+            Layout.fillWidth: true
+            text: qsTr("No eyes")
+            enabledBtn: root.firstEye !== null || root.own !== null && root.own.eyes.length > 0
+            onClicked: { root.firstEye = null; root.run(["eyes", root.worn]) }
         }
         StudioBtn {
             Layout.fillWidth: true
-            text: qsTr("Use the selected picture")
-            enabledBtn: !tool.running && WallpaperStudioService.selectedPath !== ""
-            onClicked: root.run(["make", WallpaperStudioService.selectedPath])
+            text: root.hasSleeper ? qsTr("Back to the Sleeper") : qsTr("Remove")
+            enabledBtn: !tool.running
+            Accessible.description: qsTr("Removes this figure, not your picture")
+            onClicked: root.run(["remove", root.worn])
         }
-        Line {
-            visible: text.length > 0
-            text: root.error ? "[!] " + root.error : root.note
-            color: root.error ? Theme.warning : Theme.text
-        }
-        // ── the chosen figure, when it is one of yours: its eyes, and removing it ──
-        Line {
-            visible: root.own !== null
-            text: root.firstEye ? qsTr("Now click the other eye.") : root.own && root.own.eyes.length ? qsTr("The eyes glow. Click two new places to move them.") : qsTr("Click its two eyes to make them glow.")
-        }
-        Rectangle {
-            id: face
-            visible: root.own !== null
-            Layout.fillWidth: true; Layout.preferredHeight: width * 0.6
-            radius: Theme.corner(3); color: Theme.isLight ? Theme.text : Theme.base
-            border.width: 1; border.color: Theme.hairline
-            Accessible.role: Accessible.Graphic
-            Accessible.name: qsTr("The figure. Click its two eyes to make them glow.")
-            Image { anchors.fill: parent; anchors.margins: 1; source: root.own ? WallpaperStudioService.imageUrl(root.own.thumb) : ""; asynchronous: true; sourceSize: Qt.size(500, 300) }
-            Repeater {
-                model: root.firstEye ? [root.firstEye] : root.own ? root.own.eyes : []
-                Rectangle {
-                    required property var modelData
-                    x: modelData[0] * face.width - 5; y: modelData[1] * face.height - 5; width: 10; height: 10; radius: width / 2
-                    color: Theme.prismTertiary; border.width: 2; border.color: Theme.base
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.CrossCursor
-                onClicked: event => {
-                    const e = [event.x / width, event.y / height]
-                    if (!root.firstEye) { root.firstEye = e; return }
-                    const all = [root.firstEye[0], root.firstEye[1], e[0], e[1]].map(v => Math.max(0, Math.min(1, v)).toFixed(4))
-                    root.run(["eyes", root.worn].concat(all)); root.firstEye = null
-                }
-            }
-        }
-        RowLayout {
-            visible: root.own !== null
-            Layout.fillWidth: true
-            spacing: 4
-            StudioBtn {
-                Layout.fillWidth: true
-                text: qsTr("No eyes")
-                enabledBtn: root.firstEye !== null || root.own !== null && root.own.eyes.length > 0
-                onClicked: { root.firstEye = null; root.run(["eyes", root.worn]) }
-            }
-            StudioBtn {
-                Layout.fillWidth: true
-                text: root.hasSleeper ? qsTr("Back to the Sleeper") : qsTr("Remove")
-                enabledBtn: !tool.running
-                Accessible.description: qsTr("Removes this figure, not your picture")
-                onClicked: root.run(["remove", root.worn])
-            }
-        }
-
-        Line { text: qsTr("It stays on this computer. Switch the ash on or off in Settings, Desktop, Backdrops."); font.pixelSize: Theme.sizeXs }
     }
+
+    Line { text: qsTr("It stays on this computer. Switch the ash on or off in Settings, Desktop, Backdrops."); font.pixelSize: Theme.sizeXs }
 }

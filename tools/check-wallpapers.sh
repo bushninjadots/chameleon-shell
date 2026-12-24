@@ -74,17 +74,23 @@ HAVE_MAGICK=0; command -v magick >/dev/null 2>&1 && HAVE_MAGICK=1
 HAVE_ESRGAN=0; command -v realesrgan-ncnn-vulkan >/dev/null 2>&1 && HAVE_ESRGAN=1
 
 image_dims() {
-  local f="$1" out=""
+  local f="$1" out="" turned=""
   if [[ $HAVE_VIPS -eq 1 ]]; then
     out="$(vipsheader "$f" 2>/dev/null)" || out=""
     if [[ "$out" =~ ([0-9]+)x([0-9]+)[[:space:]] ]]; then
-      echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"; return 0
+      local w="${BASH_REMATCH[1]}" h="${BASH_REMATCH[2]}"
+      # a photo stored on its side (EXIF orientation 5 to 8) counts as it is shown
+      [[ "${f,,}" =~ \.jpe?g$ ]] && turned="$(vipsheader -f orientation "$f" 2>/dev/null)"
+      if [[ "$turned" =~ ^[5-8]$ ]]; then echo "$h $w"; else echo "$w $h"; fi
+      return 0
     fi
   fi
   if [[ $HAVE_MAGICK -eq 1 ]]; then
-    out="$(magick identify -ping -format '%w %h' -- "$f[0]" 2>/dev/null)" || out=""
-    if [[ "$out" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
-      echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"; return 0
+    out="$(magick identify -ping -format '%w %h %[orientation]' -- "$f[0]" 2>/dev/null)" || out=""
+    if [[ "$out" =~ ^([0-9]+)\ ([0-9]+)\ ?(.*)$ ]]; then
+      if [[ "${BASH_REMATCH[3]}" =~ ^(Left|Right) ]]; then echo "${BASH_REMATCH[2]} ${BASH_REMATCH[1]}"
+      else echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"; fi
+      return 0
     fi
   fi
   return 1

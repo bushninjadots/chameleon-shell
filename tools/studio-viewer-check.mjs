@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
 const load = (file, names) => { const out = {}; vm.runInNewContext(readFileSync(new URL(file, import.meta.url), "utf8").replace(/^\.pragma library\s*/m, "") + `\n;Object.assign(out, { ${names} })`, { out, Math, Number, String, Infinity }); return out }
-const V = load("../modules/wallpaper/StudioViewer.js", "fitScale, clampScale, clampPan, panForZoom, wheelFactor, sizeText, pluginFor")
+const V = load("../modules/wallpaper/StudioViewer.js", "fitScale, clampScale, clampPan, panForZoom, wheelFactor, sizeText, pluginFor, moveCrop, shapeCrop, pullCrop, details")
 const S = load("../services/wallpaper/StudioJob.js", "naturalCompare, finish")
 const tool = name => fileURLToPath(new URL(name, import.meta.url))
 let fails = 0
@@ -32,6 +32,22 @@ check("sizes read as people write them", V.sizeText(900) === "1 KB" && V.sizeTex
 check("a missing format names its package", V.pluginFor("a.HEIC") === "kimageformats" && V.pluginFor("a.webp") === "qt6-imageformats" && V.pluginFor("a.jpg") === "")
 check("names sort as people count", ["wall 10", "Wall 2", "a", "wall 1"].sort(S.naturalCompare).join() === "a,wall 1,Wall 2,wall 10")
 check("a failed job says why", S.finish("upscale", "/o.png", ["t"], 1, false, "no GPU").statusLine === "no GPU" && S.finish("upscale", "/o.png", ["t"], 0, false, "chatter").statusLine === "")
+
+const close = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-6)
+const inside = a => a[0] > -1e-9 && a[1] > -1e-9 && a[0] + a[2] < 1 + 1e-9 && a[1] + a[3] < 1 + 1e-9
+check("a crop stops at the edges when moved", close(V.moveCrop([0.1, 0.1, 0.5, 0.5], 9, -9), [0.5, 0, 0.5, 0.5]))
+check("a corner pulls freely, the opposite one stays", close(V.pullCrop([0.1, 0.1, 0.8, 0.8], 0, 0, 0.3, 0.4, 0), [0.3, 0.4, 0.6, 0.5]))
+check("a corner pulled past the other keeps a sliver", V.pullCrop([0.1, 0.1, 0.8, 0.8], 1, 1, -5, -5, 0)[2] > 0)
+for (const ratio of [0.2, 1, 3]) for (const [r, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const s = V.shapeCrop([0.6, 0.1, 0.4, 0.8], ratio), p = V.pullCrop(s, r, b, r ? 5 : -5, 0.5, ratio)
+    check(`a shape of ${ratio} holds and stays inside, corner ${r}${b}`, inside(s) && inside(p) && near(s[2] / s[3], ratio) && near(p[2] / p[3], ratio), [s, p])
+}
+{
+    const rows = V.details("/a/b.jpg", { size: 2048 }, 6000, 4000, { make: "Canon", camera: "Canon R5", exposure: "1/250", aperture: "28/10", iso: "100", focal: "50/1", taken: "2024:05:06 07:08:09" })
+    const of = l => rows.find(r => r.label === l)?.value
+    check("details read as people write them", of("Camera") === "Canon R5" && of("Exposure") === "1/250 s  ·  f/2.8  ·  ISO 100  ·  50 mm" && of("Taken") === "2024-05-06 07:08:09" && of("Size").includes("24.0 megapixels") && !of("Lens"), rows)
+    check("a picture without them has no empty rows", V.details("/b.png", null, 0, 0, {}).map(r => r.label).join() === "Name,Folder")
+}
 
 const dir = mkdtempSync(join(tmpdir(), "chameleon-viewer-"))
 try {
@@ -74,6 +90,24 @@ try {
     const trash = (file, rc) => spawnSync(tool("trash-image.sh"), [file], { env: { ...env, PATH: bin + ":" + process.env.PATH, LOG: log, RC: rc }, encoding: "utf8" })
     check("trash goes through the desktop's trash", trash(at("flat.jpg"), "0").status === 0 && readFileSync(log, "utf8").startsWith("trash -- "))
     check("a refused trash says so and deletes nothing", trash(at("flat.jpg"), "1").stderr.includes("Could not move") && existsSync(at("flat.jpg")))
+
+    // turning, mirroring, cropping: real pictures, so only where ImageMagick is installed
+    if (spawnSync("magick", ["-version"]).status === 0) {
+        const run = (...a) => spawnSync("magick", a, { env, encoding: "utf8" }), edit = (...a) => spawnSync(tool("image-edit.sh"), a, { env, encoding: "utf8" })
+        const src = join(dir, "four.png"), px = (f, x, y) => run(f, "-format", `%[hex:p{${x},${y}}]`, "info:").stdout.slice(0, 6), size = f => run(f, "-format", "%wx%h", "info:").stdout
+        // red | green over blue | white
+        run("-size", "40x20", "xc:#ff0000", "-fill", "#00ff00", "-draw", "rectangle 20,0 39,9", "-fill", "#0000ff", "-draw", "rectangle 0,10 19,19", "-fill", "#ffffff", "-draw", "rectangle 20,10 39,19", src)
+        const before = readFileSync(src), to = n => join(dir, "edits", n)
+        check("a quarter turn to the right", edit(src, to("t.png"), "--turn", "90").status === 0 && size(to("t.png")) === "20x40" && px(to("t.png"), 2, 2) === "0000FF" && px(to("t.png"), 17, 2) === "FF0000")
+        check("turned first, then mirrored", edit(src, to("tf.png"), "--turn", "90", "--flip").status === 0 && px(to("tf.png"), 2, 2) === "FF0000" && px(to("tf.png"), 17, 2) === "0000FF")
+        check("the crop is cut from the turned picture", edit(src, to("c.png"), "--turn", "90", "--crop", "0.5,0,0.5,0.5").status === 0 && size(to("c.png")) === "10x20" && px(to("c.png"), 5, 5) === "FF0000", size(to("c.png")))
+        const kept = readFileSync(to("c.png")), again = edit(src, to("c.png"), "--flip")
+        check("a file that is there is never replaced", again.status !== 0 && again.stderr.includes("already") && readFileSync(to("c.png")).equals(kept))
+        check("the original is untouched", readFileSync(src).equals(before))
+        check("a crop of nothing is refused", edit(src, to("n.png"), "--crop", "1,1,0,0").status !== 0 && !existsSync(to("n.png")))
+        const said = spawnSync(tool("image-details.sh"), [src], { env, encoding: "utf8" }).stdout
+        check("details name the format and leave out what is not there", /^format\tPNG/m.test(said) && !/^camera/m.test(said), said)
+    } else console.log("note: no ImageMagick here, so turning, mirroring and cropping were not tried")
 } finally { rmSync(dir, { recursive: true, force: true }) }
 console.log(fails ? fails + " failed" : "studio viewer checks passed")
 process.exit(fails ? 1 : 0)

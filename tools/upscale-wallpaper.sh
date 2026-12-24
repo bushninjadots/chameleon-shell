@@ -48,4 +48,4 @@ fi
 realesrgan-ncnn-vulkan -i "$IN" -o "$OUT" -n "$MODEL" -s "$SCALE" &
 JOB=$!
 wait "$JOB" || { drop_out; exit 1; }
-echo "Upscaled ($MODEL ${SCALE}x) -> $OUT"
+echo "Done: a ${SCALE}× larger copy, ${OUT##*/}"

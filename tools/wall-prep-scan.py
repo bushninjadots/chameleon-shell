@@ -194,13 +194,19 @@ def _thumb_names():
 _THUMBS = None
 
 
-def thumb_for(path):
+def thumb_for(path, mtime=0):
     global _THUMBS
     if _THUMBS is None:
         _THUMBS = _thumb_names()
     digest = hashlib.md5(path.encode("utf-8", "surrogateescape")).hexdigest()
     name = digest + ".jpg"
-    return ("file://" + os.path.join(THUMB_DIR, name)) if name in _THUMBS else ""
+    if name not in _THUMBS:
+        return ""
+    thumb = os.path.join(THUMB_DIR, name)
+    try:
+        return "file://" + thumb if os.stat(thumb).st_mtime >= mtime else ""   # older than its picture: out of date
+    except OSError:
+        return ""
 
 
 def cached_dims(path, st, cache, updates):
@@ -243,7 +249,7 @@ def inspect_path(path, min_w, min_h, cache=None, updates=None, st=None):
         "status": status,
         "portrait": h > w and w > 0,
         "can4x": w > 0 and h > 0 and (w * 4 >= min_w and h * 4 >= min_h),
-        "thumb": thumb_for(path),
+        "thumb": thumb_for(path, st.st_mtime if st else 0),
         "size": st.st_size if st else 0,
         "mtime": int(st.st_mtime * 1000) if st else 0,
         "animated": is_animated(path, os.path.splitext(name)[1].lower()),
@@ -312,7 +318,7 @@ def main():
     dirs.sort(key=str.casefold)
     if stream and entries:
         print(json.dumps({"dir": target, "listing": True, "dirs": dirs, "files": [
-            {"path": p, "name": n, "w": 0, "h": 0, "pending": True, "thumb": thumb_for(p),
+            {"path": p, "name": n, "w": 0, "h": 0, "pending": True, "thumb": thumb_for(p, st.st_mtime),
              "size": st.st_size, "mtime": int(st.st_mtime * 1000), "animated": n.lower().endswith(".gif")}
             for n, p, st in entries
         ]}), flush=True)

@@ -35,3 +35,45 @@ function pluginFor(name) {
     if (["avif", "heic", "heif", "jxl"].includes(ext)) return "kimageformats"
     return ext === "svg" || ext === "svgz" ? "qt6-svg" : ""
 }
+
+// ── crop: areas are [x, y, width, height] in fractions of the picture; ratio is width / height in those fractions, 0 = free ──
+const MIN_CROP = 0.02
+function moveCrop(area, dx, dy) {
+    return [Math.max(0, Math.min(1 - area[2], area[0] + dx)), Math.max(0, Math.min(1 - area[3], area[1] + dy)), area[2], area[3]]
+}
+// the largest area of that shape inside the old one's middle, grown to what fits the picture
+function shapeCrop(area, ratio) {
+    const cx = area[0] + area[2] / 2, cy = area[1] + area[3] / 2
+    let w = Math.max(area[2], area[3] * ratio), h = w / ratio
+    const shrink = Math.min(1, 1 / w, 1 / h)
+    w *= shrink; h *= shrink
+    return moveCrop([cx - w / 2, cy - h / 2, w, h], 0, 0)
+}
+// pull one corner (right, bottom: 0 or 1) to x, y; the opposite corner stays
+function pullCrop(area, right, bottom, x, y, ratio) {
+    const ax = right ? area[0] : area[0] + area[2], ay = bottom ? area[1] : area[1] + area[3]
+    const roomW = right ? 1 - ax : ax, roomH = bottom ? 1 - ay : ay
+    let w = Math.max(MIN_CROP, Math.min(roomW, right ? x - ax : ax - x)), h = Math.max(MIN_CROP, Math.min(roomH, bottom ? y - ay : ay - y))
+    if (ratio > 0) {
+        w = Math.min(Math.max(w, h * ratio), roomW, roomH * ratio)
+        h = w / ratio
+    }
+    return [right ? ax : ax - w, bottom ? ay : ay - h, w, h]
+}
+
+function fraction(text) { const p = String(text).split("/").map(Number); return p.length === 2 ? p[0] / p[1] : p[0] }
+// rows for the details panel; what a picture does not say is left out
+function details(path, entry, w, h, camera) {
+    const c = camera || {}, rows = [], add = (label, value) => { if (value) rows.push({ label: label, value: value }) }
+    add("Name", path.split("/").pop())
+    add("Folder", path.slice(0, path.lastIndexOf("/")) || "/")
+    add("Size", w > 0 ? Math.round(w) + " × " + Math.round(h) + (w * h >= 1e6 ? "  ·  " + (w * h / 1e6).toFixed(1) + " megapixels" : "") + (entry && entry.size ? "  ·  " + sizeText(entry.size) : "") : "")
+    add("Format", c.format)
+    const model = c.camera || "", make = c.make || ""
+    add("Camera", make && !model.toLowerCase().startsWith(make.toLowerCase().split(" ")[0]) ? make + " " + model : model)
+    add("Lens", c.lens)
+    const t = fraction(c.exposure), f = fraction(c.aperture), mm = fraction(c.focal)
+    add("Exposure", [t > 0 ? (t < 1 ? "1/" + Math.round(1 / t) : t.toFixed(1)) + " s" : "", f > 0 ? "f/" + f.toFixed(1) : "", c.iso ? "ISO " + c.iso : "", mm > 0 ? Math.round(mm) + " mm" : ""].filter(x => x).join("  ·  "))
+    add("Taken", (c.taken || "").replace(/^(\d{4}):(\d\d):(\d\d)/, "$1-$2-$3"))
+    return rows
+}

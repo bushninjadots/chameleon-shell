@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.bento
@@ -30,6 +31,7 @@ FloatingWindow {
 
     Connections {
         target: WallpaperStudioService
+        function onRefreshing() { const y = grid.contentY; Qt.callLater(() => grid.contentY = Math.max(0, Math.min(y, grid.contentHeight - grid.height))) }
         function onOutputRevChanged() { win.showOutput = true }
         function onFolderChanged() { win.showOutput = false }
         function onLastOutputChanged() { if (!WallpaperStudioService.lastOutput) win.showOutput = false }
@@ -46,6 +48,12 @@ FloatingWindow {
         WallpaperStudioService.viewingOnly = false
     }
 
+    IdleInhibitor { window: win; enabled: win.visible && viewer.playing }     // the screen stays on during a slideshow
+
+    // coming back to the window: a picture changed elsewhere is read again
+    readonly property bool focused: panel.Window.active
+    onFocusedChanged: if (focused && visible) WallpaperStudioService.scan(true)
+
     AdaptiveContainer {
         id: panel
         anchors.fill: parent
@@ -56,6 +64,7 @@ FloatingWindow {
         Keys.onEscapePressed: {
             if (studioActions.inputFocused) grid.forceActiveFocus()
             else if (studioActions.reviewing) studioActions.reviewing = false
+            else if (Ui.wallStudioPage) Ui.wallStudioPage = ""
             else win.closeStudio()
         }
 
@@ -108,6 +117,14 @@ FloatingWindow {
                             positionViewAtIndex(row, GridView.Contain)
                         }
 
+                        function tickTo(row) {
+                            const from = Math.max(0, model.findIndex(image => image.path === WallpaperStudioService.selectedPath))
+                            const paths = model.slice(Math.min(from, row), Math.max(from, row) + 1).map(image => image.path)
+                            const batch = WallpaperStudioService.batch
+                            batch.selectVisible(batch.selectedPaths.filter(p => !paths.includes(p)).concat(paths))
+                            if (!Ui.wallStudioPage) Ui.wallStudioPage = "batch"
+                        }
+
                         function selectRelative(delta) {
                             if (count < 1) return
                             const selected = model.findIndex(image => image.path === WallpaperStudioService.selectedPath)
@@ -146,6 +163,7 @@ FloatingWindow {
                             width: grid.cellWidth
                             height: grid.cellHeight
                             labelled: ["upscale", "batch", "folder"].includes(Ui.wallStudioPage)
+                            ticking: Ui.wallStudioPage === "batch"
                             composing: Ui.wallStudioPage === "compose"
                             itemData: modelData
                             selected: !win.showOutput && WallpaperStudioService.selectedPath === modelData.path
@@ -156,33 +174,46 @@ FloatingWindow {
                                 grid.selectAt(index)
                             }
                             onViewRequested: { grid.selectAt(index); win.openViewer() }
+                            onRangeRequested: grid.tickTo(index)
                             onQueueToggled: path => WallpaperStudioService.toggleQueue(path)
-                            onBatchToggled: path => WallpaperStudioService.batch.toggle(path)
+                            onBatchToggled: path => { WallpaperStudioService.batch.toggle(path); if (!Ui.wallStudioPage) Ui.wallStudioPage = "batch" }
                         }
                     }
 
-                    Text {
+                    ColumnLayout {
                         visible: grid.count === 0
                         anchors.centerIn: parent
-                        textFormat: Text.PlainText
-                        text: WallpaperStudioService.scanning ? qsTr("Reading input folder…")
-                            : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
-                            : qsTr("No images here. Choose another input folder.")
-                        horizontalAlignment: Text.AlignHCenter
-                        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                        width: Math.min(360, parent.width - 24)
+                        readonly property bool filtered: WallpaperStudioService.searchText !== "" && WallpaperStudioService.files.length > 0
+                        spacing: 10
+                        StudioNote {
+                            horizontalAlignment: Text.AlignHCenter
+                            text: WallpaperStudioService.scanning ? qsTr("Reading the folder…")
+                                : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
+                                : parent.filtered ? qsTr("No picture here is called “%1”.").arg(WallpaperStudioService.searchText)
+                                : qsTr("No pictures in this folder. Open another one, or drop a folder or a picture on this window.")
+                        }
+                        StudioBtn {
+                            visible: !WallpaperStudioService.scanning
+                            Layout.alignment: Qt.AlignHCenter
+                            primary: true
+                            text: parent.filtered ? qsTr("Clear the search") : qsTr("Open folder…")
+                            onClicked: parent.filtered ? WallpaperStudioService.searchText = "" : WallpaperStudioService.pickFolder(false)
+                        }
                     }
 
                     Rectangle {
                         visible: dropArea.containsDrag
                         anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
                 }
 
                 StudioPreviewPanel {
                     id: studioActions
                     previewPath: win.previewPath
+                    room: win.height
                     showOutput: win.showOutput
                     hasOutput: Boolean(WallpaperStudioService.lastOutput)
                     batchRunner: WallpaperStudioService.batch
@@ -217,7 +248,7 @@ FloatingWindow {
                 Text {
                     id: busyTag
                     anchors { right: stopBtn.visible ? stopBtn.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    text: WallpaperStudioService.busy ? WallpaperStudioService.busyAction.toUpperCase() : WallpaperStudioService.scanning ? qsTr("Reading dimensions…") : ""
+                    text: WallpaperStudioService.busy && WallpaperStudioService.progress > 0 ? Math.round(WallpaperStudioService.progress * 100) + "%" : WallpaperStudioService.busy ? qsTr("Working…") : WallpaperStudioService.scanning ? qsTr("Reading sizes…") : ""
                     color: WallpaperStudioService.busy ? Theme.signal : Theme.muted
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
@@ -233,6 +264,7 @@ FloatingWindow {
         }
 
         StudioViewer {
+            id: viewer
             anchors.fill: parent
             visible: win.viewing
             path: win.previewPath
@@ -243,6 +275,7 @@ FloatingWindow {
             onMoved: delta => grid.selectRelative(delta)
             onPicked: row => grid.selectAt(row)
             onApplied: studioActions.apply()
+            cropShape: studioActions.targetWidth / studioActions.targetHeight
             onFullscreenToggled: win.wide = !win.wide
         }
 

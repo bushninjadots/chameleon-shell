@@ -13,9 +13,12 @@ ColumnLayout {
     property bool hasOutput: false
     property alias dropping: actions.dropping
     property var batchRunner
-    property string fitMode: "Fit"
+    readonly property var desk: WallpaperStudioService.desk
+    readonly property string fitMode: desk.fitMode
     property string outputTarget: "All outputs"
     property bool reviewing: false
+    property real room: 1000                 // the window height; in a short one the explanations give way to the buttons
+    readonly property bool compact: room < (outputNames.length > 2 ? 740 : 640)
     readonly property bool settingsOpen: actions.page !== ""
     readonly property bool inputFocused: actions.inputFocused
     readonly property var outputNames: ["All outputs"].concat(Quickshell.screens.map(s => s.name))
@@ -42,7 +45,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: !root.settingsOpen
         Layout.preferredHeight: root.settingsOpen ? 112 : 0
-        Layout.minimumHeight: root.settingsOpen ? 96 : 150
+        Layout.minimumHeight: root.settingsOpen ? 96 : root.compact ? 84 : 150
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
@@ -100,7 +103,7 @@ ColumnLayout {
                 Text {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: root.targetWidth + " × " + root.targetHeight + "  ·  " + (root.outputTarget === "All outputs" ? qsTr("all screens") : root.outputTarget)
+                    text: root.compact ? root.targetWidth + " × " + root.targetHeight : qsTr("On your screen (%1 × %2)").arg(root.targetWidth).arg(root.targetHeight)
                     color: Theme.textSecondary
                     font.family: Theme.font
                     font.features: Theme.fontFeatures
@@ -108,9 +111,11 @@ ColumnLayout {
                 }
             }
             Text {
-                anchors.centerIn: parent
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 6 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 visible: !root.previewPath
-                text: qsTr("Choose an image to preview")
+                text: qsTr("Click a picture to see it here")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeSm
@@ -146,16 +151,6 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        visible: !root.settingsOpen && (WallpaperStudioService.selectedEntry?.w ?? 0) > 0
-        text: WallpaperStudioService.selectedEntry
-            ? qsTr("Source: %1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
-        color: Theme.textSecondary
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-    }
-    Text {
-        Layout.fillWidth: true
         elide: Text.ElideMiddle
         textFormat: Text.PlainText
         text: root.previewPath ? root.previewPath.split("/").pop() : ""
@@ -165,71 +160,62 @@ ColumnLayout {
         font.weight: Font.Bold
         visible: Boolean(text)
     }
-
-    RowLayout {
-        visible: !root.settingsOpen
-        Layout.fillWidth: true
-        spacing: 3
-        StudioBtn {
-            text: qsTr("Screen: %1").arg(root.outputTarget === "All outputs" ? qsTr("all") : root.outputTarget)
-            Layout.fillWidth: true
-            enabledBtn: !root.reviewing
-            onClicked: {
-                const i = root.outputNames.indexOf(root.outputTarget)
-                root.outputTarget = root.outputNames[(i + 1) % root.outputNames.length]
-            }
-        }
-        Repeater {
-            model: [{ key: "Fit", label: qsTr("Fit") }, { key: "Fill", label: qsTr("Fill") }, { key: "Backdrop", label: qsTr("Backdrop") }]
-            StudioBtn {
-                required property var modelData
-                text: modelData.label
-                active: root.fitMode === modelData.key
-                enabledBtn: !root.reviewing
-                onClicked: root.fitMode = modelData.key
-            }
-        }
-    }
     Text {
-        visible: !root.settingsOpen
         Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        text: root.fitMode === "Fit" ? qsTr("Fit shows the whole image; empty space may remain.")
-            : root.fitMode === "Fill" ? qsTr("Fill covers the monitor and crops the edges.")
-            : qsTr("Backdrop keeps the full image over a darkened crop. Export adds the background blur.")
+        visible: !root.settingsOpen && !root.compact && (WallpaperStudioService.selectedEntry?.w ?? 0) > 0
+        text: WallpaperStudioService.selectedEntry
+            ? qsTr("Picture size: %1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
         color: Theme.textSecondary
         font.family: Theme.font
-        font.pixelSize: Theme.sizeXs
+        font.features: Theme.fontFeatures
+        font.pixelSize: Theme.sizeSm
     }
 
-    StudioBtn {
+    StudioChoice {
         visible: !root.settingsOpen
-        Layout.fillWidth: true
-        text: qsTr("View full screen")
-        Accessible.description: qsTr("Double-click a picture, or press Enter or F")
-        enabledBtn: Boolean(root.previewPath)
-        onClicked: root.viewRequested()
+        label: root.compact ? "" : qsTr("How it fills the screen")
+        options: [ { k: "Fit", t: qsTr("Whole picture") }, { k: "Fill", t: qsTr("Fill") }, { k: "Backdrop", t: qsTr("Backdrop") } ]
+        current: root.fitMode
+        enabledChoice: !root.reviewing
+        onPicked: key => root.desk.fitMode = key
+    }
+    StudioNote {
+        visible: !root.settingsOpen && !root.compact
+        text: root.fitMode === "Fit" ? qsTr("Nothing is cut off. Empty space may stay at the sides.")
+            : root.fitMode === "Fill" ? qsTr("No empty space. The edges may be cut off.")
+            : qsTr("The whole picture, with a blurred copy of it behind.")
+    }
+    StudioChoice {
+        visible: !root.settingsOpen && root.outputNames.length > 2
+        label: root.compact ? "" : qsTr("Which screen")
+        options: root.outputNames.map(n => ({ k: n, t: n === "All outputs" ? qsTr("All") : n }))
+        current: root.outputTarget
+        enabledChoice: !root.reviewing
+        onPicked: key => root.outputTarget = key
     }
 
     RowLayout {
-        visible: !root.settingsOpen
+        visible: !root.settingsOpen && root.hasOutput
         Layout.fillWidth: true
+        spacing: 4
+        StudioBtn { Layout.fillWidth: true; text: qsTr("Selected picture"); active: !root.showOutput; onClicked: root.selectedImageRequested() }
+        StudioBtn { Layout.fillWidth: true; text: qsTr("Last result"); hint: qsTr("The last picture you made here"); active: root.showOutput; onClicked: root.lastOutputRequested() }
+    }
+    RowLayout {
+        visible: !root.settingsOpen && !root.reviewing
+        Layout.fillWidth: true
+        spacing: 4
         StudioBtn {
-            visible: root.hasOutput
-            text: qsTr("Selected")
-            active: !root.showOutput
-            onClicked: root.selectedImageRequested()
+            Layout.fillWidth: true
+            text: qsTr("View full screen")
+            hint: qsTr("Or double-click a picture. Rotate, crop and details are in there too.")
+            enabledBtn: Boolean(root.previewPath)
+            onClicked: root.viewRequested()
         }
         StudioBtn {
-            visible: root.hasOutput
-            text: qsTr("Last result")
-            active: root.showOutput
-            onClicked: root.lastOutputRequested()
-        }
-        Item { Layout.fillWidth: true }
-        StudioBtn {
-            visible: !root.reviewing
-            text: qsTr("Save copy")
+            Layout.fillWidth: true
+            text: qsTr("Save a copy")
+            hint: qsTr("Copies the picture to the results folder")
             enabledBtn: !WallpaperStudioService.busy && !root.showOutput && root.previewReady
             onClicked: WallpaperStudioService.saveCopy(root.previewPath)
         }
@@ -260,25 +246,48 @@ ColumnLayout {
         }
     }
     StudioBtn {
+        readonly property var record: WallpaperStudioService.applyRecord
+        visible: !root.settingsOpen && !root.reviewing && Boolean(record && record.wallpaperOk && record.previous)
+        Layout.fillWidth: true
+        text: qsTr("Put the old wallpaper back")
+        enabledBtn: !WallpaperStudioService.busy
+        onClicked: WallpaperStudioService.undoApply()
+    }
+    StudioBtn {
         visible: !root.settingsOpen && WallpaperStudioService.applyRecord
             && !WallpaperStudioService.busy
             && (!WallpaperStudioService.applyRecord.wallpaperOk || WallpaperStudioService.applyRecord.matugenResult === "failed")
-        text: qsTr("Retry wallpaper and palette")
+        text: qsTr("Try again")
         enabledBtn: !WallpaperStudioService.busy
         onClicked: WallpaperStudioService.retryApply()
     }
 
-    RowLayout {
+    Rectangle { visible: !root.settingsOpen; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+    GridLayout {
         Layout.fillWidth: true
-        StudioBtn { Layout.fillWidth: true; text: qsTr("Upscale"); active: actions.page === "upscale"; onClicked: actions.togglePage("upscale") }
-        StudioBtn { Layout.fillWidth: true; text: qsTr("Batch"); active: actions.page === "batch"; onClicked: actions.togglePage("batch") }
-        StudioBtn { Layout.fillWidth: true; text: qsTr("Compose"); active: actions.page === "compose"; onClicked: actions.togglePage("compose") }
-        StudioBtn { Layout.fillWidth: true; text: qsTr("Tools"); active: actions.page === "folder"; onClicked: actions.togglePage("folder") }
+        columns: 3; columnSpacing: 4; rowSpacing: 4
+        uniformCellWidths: true
+        Repeater {
+            model: [
+                { k: "upscale", t: qsTr("Upscale"), h: qsTr("Make a small picture larger and sharper") },
+                { k: "compose", t: qsTr("Collage"), h: qsTr("Join 2 to 6 pictures into one wallpaper") },
+                { k: "batch", t: qsTr("Several"), h: qsTr("Copy or upscale several pictures at once") },
+                { k: "folder", t: qsTr("Folder"), h: qsTr("Pick out the pictures that are large enough") },
+                { k: "download", t: qsTr("Download"), h: qsTr("Get pictures from a Pinterest link") },
+                { k: "figure", t: qsTr("Ash figure"), h: qsTr("Turn a picture into the figure in the ash") } ]
+            StudioBtn {
+                required property var modelData
+                Layout.fillWidth: true
+                text: modelData.t; hint: modelData.h
+                active: actions.page === modelData.k
+                onClicked: actions.togglePage(modelData.k)
+            }
+        }
     }
-    StudioBtn { Layout.fillWidth: true; text: qsTr("Ash figure"); active: actions.page === "figure"; onClicked: actions.togglePage("figure") }
     StudioInspector {
         id: actions
         batchRunner: root.batchRunner
+        onResultRequested: { root.lastOutputRequested(); root.viewRequested() }
         visible: Boolean(page)
         Layout.fillWidth: true
         Layout.fillHeight: true

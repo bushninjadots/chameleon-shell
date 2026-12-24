@@ -11,9 +11,11 @@ Item {
     required property bool batchSelected
     required property int queuePos          // -1 when not queued for make-panels
     property bool labelled: false          // a page that works on sizes or selections is open: show the badge and the box
+    property bool ticking: false           // the page for several pictures is open: every card shows its box
     readonly property bool attended: labelled || selected || hover.hovered
     signal selectRequested(string path)
     signal viewRequested(string path)
+    signal rangeRequested()                  // Shift and click: everything from the selected picture to this one
     signal queueToggled(string path)
     signal batchToggled(string path)
 
@@ -21,10 +23,10 @@ Item {
                                       : itemData.status === "upscalable" ? Theme.text
                                       : itemData.status === "portrait" ? Theme.decor
                                       : Theme.warning
-    readonly property string badgeText: itemData.status === "pass" ? qsTr("Meets target")
-                                      : itemData.status === "upscalable" ? qsTr("Can upscale 4×")
-                                      : itemData.status === "portrait" ? qsTr("Portrait")
-                                      : itemData.status === "small" ? qsTr("Below target") : itemData.pending ? qsTr("Reading dimensions") : qsTr("Unreadable")
+    readonly property string badgeText: itemData.status === "pass" ? qsTr("Large enough")
+                                      : itemData.status === "upscalable" ? qsTr("Can be upscaled")
+                                      : itemData.status === "portrait" ? qsTr("Tall")
+                                      : itemData.status === "small" ? qsTr("Too small") : itemData.pending ? qsTr("Reading size") : qsTr("Cannot be read")
 
     HoverHandler { id: hover }
     Accessible.role: Accessible.Button
@@ -63,8 +65,12 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.selectRequested(root.itemData.path)
-            onDoubleClicked: root.viewRequested(root.itemData.path)
+            onClicked: event => {
+                if (event.modifiers & Qt.ShiftModifier) root.rangeRequested()
+                else if (event.modifiers & Qt.ControlModifier) root.batchToggled(root.itemData.path)
+                else root.selectRequested(root.itemData.path)
+            }
+            onDoubleClicked: event => { if (!(event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier))) root.viewRequested(root.itemData.path) }
         }
 
         // Panel queue button (top-right): click adds/removes from make-panels queue
@@ -74,7 +80,7 @@ Item {
             color: root.queuePos >= 0 ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.Button
-            Accessible.name: root.queuePos >= 0 ? ("Remove from panel queue #" + (root.queuePos + 1)) : "Add to panel queue"
+            Accessible.name: root.queuePos >= 0 ? qsTr("Take out of the collage") : qsTr("Add to the collage")
             Accessible.onPressAction: root.queueToggled(root.itemData.path)
             Text {
                 anchors.centerIn: parent
@@ -89,19 +95,19 @@ Item {
         }
 
         Rectangle {
-            visible: root.attended || root.batchSelected
+            visible: root.ticking || root.selected || hover.hovered || root.batchSelected
             x: parent.width - width - (root.composing || root.queuePos >= 0 ? 35 : 5)
-            y: 5; height: 24; width: 26; radius: Theme.corner(2)
+            y: 5; height: 24; width: 24; radius: Theme.corner(2)
             color: root.batchSelected ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
-            border.width: 1; border.color: root.batchSelected ? Theme.signal : (batchMa.containsMouse ? Theme.text : Theme.hairline)
+            border.width: 1; border.color: root.batchSelected ? Theme.signal : (batchMa.containsMouse ? Theme.text : Theme.textSecondary)
             Accessible.role: Accessible.CheckBox
-            Accessible.name: root.batchSelected ? qsTr("Remove %1 from batch selection").arg(root.itemData.name)
-                : qsTr("Add %1 to batch selection").arg(root.itemData.name)
+            Accessible.name: root.batchSelected ? qsTr("Untick %1").arg(root.itemData.name)
+                : qsTr("Tick %1").arg(root.itemData.name)
             Accessible.checked: root.batchSelected
             Accessible.onPressAction: root.batchToggled(root.itemData.path)
             Text {
                 anchors.centerIn: parent
-                text: root.batchSelected ? "✓" : "+"
+                text: root.batchSelected ? "✓" : ""
                 color: root.batchSelected ? Theme.base : Theme.textSecondary
                 font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
