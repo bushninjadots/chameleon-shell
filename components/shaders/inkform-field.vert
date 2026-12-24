@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // inkform-field.vert — the Inkform launcher's whole field in one draw (InkformGpuField): the C-ring's 64 drifting
 // arcs, the tendrils to the result rows with their travelling dots, the 1450 ink particles (wallpaper dust pulled
 // into the ring; ring / typed-word / icon grains morphing between shapes) and the dust's motion trails.
@@ -10,7 +11,6 @@
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;     // rgb + straight alpha
-layout(location = 1) out float vCol;      // column, for the connector discard
 layout(location = 2) out vec2 vAA;        // lines: px across the line, half its width
 layout(location = 3) out vec4 vShape;     // grains: px along / across the grain, its half-axes (lines: 0)
 
@@ -158,11 +158,12 @@ vec2 bez(vec2 a, vec2 b, vec2 c, vec2 d, float u) {
     return m * m * m * a + 3.0 * m * m * u * b + 3.0 * m * u * u * c + u * u * u * d;
 }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * cols + 0.5);
-    float q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y);
-    vCol = col;
+    float q = floor(col / 3.0);
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y);
     vAA = vec2(0.0, 100.0);
     vShape = vec4(0.0);
     vec2 sdir = vec2(1.0, 0.0); float stretch = 1.0, thin = 1.0;

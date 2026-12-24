@@ -8,7 +8,7 @@ import qs.services
 Singleton {
     id: root
     readonly property var cfg: ShellState.layout.inkline || {}
-    readonly property bool on: root.cfg.enabled === true
+    readonly property bool on: root.cfg.enabled === true && !InkLevel.off
     readonly property string line: ["song", "day", "none"].indexOf(root.cfg.line) >= 0 ? root.cfg.line : "song"
     readonly property bool sound: root.cfg.sound !== false
     readonly property bool news: root.cfg.news !== false

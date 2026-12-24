@@ -23,7 +23,7 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     check("Inkwell frames are gated on motion, not on the pointer", /root\.animate/.test(run) && /root\.lively/.test(run) && !/hover|over\b/.test(run))
     check("Inkwell draws nothing without animation", /readonly property bool animate: root\.active && root\.visible && !Theme\.reducedMotion && !root\.plain/.test(s))
     check("lively means something is on its way, never that a song plays", /readonly property bool lively: root\.hov !== root\.hovTo \|\| root\.fade < 1 \|\| turn\.busy \|\| lists\.wheel\.busy \|\| root\.late\n/.test(s))
-    check("the ink exists only during a turn", /visible: turn\.busy/.test(t) && /model: turn\.busy \? turn\.blocks : 0/.test(t) && /if \(to >= 1\) turn\.finish\(\)/.test(t))
+    check("the ink exists only during a turn", /visible: turn\.busy/.test(t) && /model: turn\.busy \? turn\.blocks \* 2 : 0/.test(t) && /if \(to >= 1\) turn\.finish\(\)/.test(t))
     check("a song that plays moves the ring once a second", /id: second\n\s*interval: 1000; repeat: true\n\s*running: root\.active && root\.shown && MprisService\.playing\n/.test(s))
     const d = read("modules/inkwell/InkwellPlatter.qml")
     check("the cover turns only while it plays, or a push runs out, and no window hides it", /goal: MprisService\.playing && !platter\.host\.buried \? I\.SPIN : 0\n/.test(d) && /moving: !platter\.held && !platter\.host\.turn\.song && \(platter\.goal > 0 \|\| platter\.speed !== 0\)\n/.test(d) && /running: platter\.host\.animate && platter\.host\.shown && platter\.moving\n/.test(d))

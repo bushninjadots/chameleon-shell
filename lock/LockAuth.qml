@@ -13,13 +13,17 @@ Item {
     required property var lock
 
     property string clockFormat: "hh:mm AP"
+    property string inkLevel: "full"     // layout.inkLevel, for the whole shell: full | light | off
+    function ready() { layoutIn.waitForJob() }
     FileView {
+        id: layoutIn
         path: Quickshell.shellDir + "/../state/layout.json"
         blockLoading: true
         printErrors: false
         onLoaded: {
             try {
-                const value = JSON.parse(text()).clockFormat
+                const layout = JSON.parse(text()), value = layout.clockFormat
+                if (layout.inkLevel === "light" || layout.inkLevel === "off") auth.inkLevel = layout.inkLevel
                 if (typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)) auth.clockFormat = value
             } catch (e) {}
         }

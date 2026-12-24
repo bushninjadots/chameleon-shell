@@ -50,7 +50,7 @@ ok("one uniform block", block("helix.vert") && block("helix.vert") === block("he
 ok("one number of turns", ["helix.vert", "helix.frag", "helix-ink.vert"].every(p => Number((read("components/shaders/" + p).match(/const float T = ([\d.]+)/) || [])[1]) === H.TURNS))
 const face = read("modules/widgets/vis/VisHelixFace.qml")
 for (const m of block("helix.vert").matchAll(/^\s*\w+ (\w+);/gm)) if (!/^qt_/.test(m[1])) ok(`the face sets ${m[1]}`, new RegExp(`property \\w+ ${m[1]}:`).test(face))
-ok("the mesh stays under 65535 vertices", (() => { const [, c, r] = face.match(/Qt\.size\((\d+), (\d+)\)/); return (+c + 1) * (+r + 1) < 65536 })())
+ok("the ribbons fit the shader, and stay under 65535 vertices", (() => { const [, n, c] = face.match(/Qt\.size\((\d+) \* (\d+) - 1, 1\)/); return +n === 36 && read("components/shaders/helix.vert").includes(n * c - 1 + ".0") && n * c * 2 < 65536 })())
 
 console.log(fails ? `${fails} failed` : "helix-check: ok")
 process.exit(fails ? 1 : 0)

@@ -7,7 +7,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 grid;         // grains across and down
     float qt_Opacity;
     float cols;        // mesh columns
-    float first;       // the first grain of this part (one mesh holds 16000)
+    float first;       // the first grain of this part (one mesh holds 9600)
     float q;           // 0..1, linear
     float fall;        // 1: the picture runs down and is gone; `to` is ignored
     float startA;      // opacity it leaves with

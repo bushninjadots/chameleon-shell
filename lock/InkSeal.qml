@@ -15,7 +15,9 @@ Item {
     property string timeText: ""
     property bool finger: false          // the reader wants a finger: its picture takes the clock's place
     property bool gpu: true              // a face that finds no graphics card says so
-    readonly property bool still: reducedMotion || !gpu
+    property string inkLevel: "full"     // layout.inkLevel: full | light | off
+    readonly property bool inked: gpu && inkLevel !== "off"
+    readonly property bool still: reducedMotion || !inked
     readonly property bool resting: _s.resting && _rev >= 0
 
     // published once a frame

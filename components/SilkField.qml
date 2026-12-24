@@ -10,7 +10,8 @@ ShaderEffect {
     id: root
 
     // Hosts supply their own visible bindings. Restore those bindings when the profile releases the field.
-    readonly property bool suspended: ContextProfile.suspendInkBackdrop
+    property bool standing: false            // it is the wallpaper itself: no ink (InkLevel) must not take that away
+    readonly property bool suspended: ContextProfile.suspendInkBackdrop || (InkLevel.off && !root.standing)
     Binding { target: root; property: "visible"; when: root.suspended; value: false }
     onSuspendedChanged: if (suspended) {
         kickAnim.stop()

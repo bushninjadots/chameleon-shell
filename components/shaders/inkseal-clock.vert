@@ -5,7 +5,6 @@
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -20,6 +19,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 ptr;          // the pointer, px
     float qt_Opacity;
     float cols;
+    float first;       // the first grain of this mesh
     float radius;      // of the ring
     float grain;       // px
     float form;        // ms since the picture began to form
@@ -43,10 +43,12 @@ out gl_PerVertex { vec4 gl_Position; };
 
 float smoother(float e) { return e * e * e * (e * (e * 6.0 - 15.0) + 10.0); }
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), i = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec3(0.0);
+    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), i = floor(col / 3.0) + first;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec3(0.0);
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
     if (i >= grid.x * grid.y) return;
     float sd = h(i, 1.0), a = h(i, 2.0) * 2.0 - 1.0, b = h(i, 3.0) * 2.0 - 1.0, sd2 = h(i, 4.0), k = res.y / 660.0;

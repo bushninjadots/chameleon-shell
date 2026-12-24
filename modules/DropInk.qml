@@ -28,7 +28,7 @@ Scope {
     readonly property int openMs: 1000
     readonly property int closeMs: 520
 
-    readonly property bool motionAllowed: !Theme.reducedMotion && !ContextProfile.lowMotion && !ContextProfile.suspendOverlays
+    readonly property bool motionAllowed: !InkLevel.plain && !ContextProfile.lowMotion && !ContextProfile.suspendOverlays
     onMotionAllowedChanged: if (!motionAllowed) playing = false
     function play(m, geo) {
         if (!motionAllowed) return

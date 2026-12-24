@@ -11,6 +11,7 @@ Item {
     id: root
     property bool still: false           // reduced motion: he is simply there
     property bool running: true
+    property real share: 1               // of his grains: 0.5 with light ink
     property real size: height * 0.43    // his height
     property real centreX: width / 2
     property real centreY: height - size * 0.44
@@ -103,14 +104,14 @@ Item {
     ShaderEffectSource { id: fieldTex; width: 1; height: 1; visible: false; sourceItem: field; hideSource: true; smooth: true; textureSize: Qt.size(S.COLS, S.ROWS) }
 
     Repeater {
-        model: root.ready ? S.draws(root.size, Math.ceil(picture.implicitWidth * picture.implicitHeight / 2 / S.BLOCK)) : []
+        model: root.ready ? S.meshes(S.draws(root.size, Math.ceil(picture.implicitWidth * picture.implicitHeight / 2 / S.BLOCK), root.share)) : []
         ShaderEffect {
-            required property int modelData
+            required property var modelData
             anchors.fill: parent
             visible: opacity > 0
             opacity: S.shown(root.pose)
             blending: true
-            mesh: GridMesh { resolution: Qt.size(2 * S.BLOCK - 1, 1) }
+            mesh: GridMesh { resolution: Qt.size(3 * S.BLOCK / 2 - 1, 1) }
             vertexShader: Qt.resolvedUrl("sleeper-grains.vert.qsb")
             fragmentShader: Qt.resolvedUrl("inkwell-dot.frag.qsb")
             readonly property var figure: picture
@@ -120,12 +121,13 @@ Item {
             readonly property vector4d hole: root.hole
             readonly property vector2d res: Qt.vector2d(width, height)
             readonly property vector2d texels: Qt.vector2d(picture.implicitWidth, picture.implicitHeight)
-            readonly property real block: modelData
+            readonly property real block: modelData[0]
+            readonly property real first: modelData[1]
             readonly property real bed: root.bed
             readonly property real time: root._s.time + 0 * root.pose.k      // read again with every new pose
             readonly property real light: root.pose.light
             readonly property real form: root.pose.form
-            readonly property real grain: Math.max(1 / Screen.devicePixelRatio, root.pose.k * 0.0018) * 1.3      // fewer grains (S.draws), a little larger
+            readonly property real grain: Math.max(1 / Screen.devicePixelRatio, root.pose.k * 0.0018) * 1.3 / Math.sqrt(root.share)      // fewer grains (S.draws), a little larger
             readonly property real shed: root.pose.shed
             readonly property real yaw: root.pose.yaw
             readonly property real pitch: root.pose.pitch

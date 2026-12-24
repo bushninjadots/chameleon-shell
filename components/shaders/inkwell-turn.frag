@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 origin;
     vec2 offset;       // where this block's grains start in the spread
     float qt_Opacity;
+    float first;       // the first grain of this mesh in its block (a block is two meshes)
     float block;
     float q;           // 0..1
     float far;

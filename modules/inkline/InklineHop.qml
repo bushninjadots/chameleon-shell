@@ -10,13 +10,13 @@ ShaderEffect {
     property real outward: 1
     visible: hop.t > 0 && hop.t < 1 && GraphicsInfo.api !== GraphicsInfo.Software
     blending: true
-    mesh: GridMesh { resolution: Qt.size(2 * 260 - 1, 1) }
+    mesh: GridMesh { resolution: Qt.size(3 * 260 - 1, 1) }
     vertexShader: Qt.resolvedUrl("../../components/shaders/inkline-hop.vert.qsb")
     fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
     Accessible.ignored: true
     readonly property color inkA: Theme.prismPrimary
     readonly property color textCol: Theme.text
-    readonly property real cols: 2 * 260
+    readonly property real cols: 3 * 260
     readonly property real grain: 2
     function go(a, b) {
         if (Theme.reducedMotion) return

@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float cell;        // px between grains
     float per;         // grains in a row
+    float first;       // the first grain of this mesh
     float reach;       // px around the pointer
     float time;
     float lit;         // sparks: 1 on a dark theme, 0 on a light one

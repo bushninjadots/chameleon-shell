@@ -60,6 +60,7 @@ PanelWindow {
         id: figure
         width: parent.width; height: parent.height - win.floor
         still: Theme.reducedMotion
+        share: InkLevel.share
         tones: LockModeSync.sleeperTones  // the wallpaper's colours, the same on the lock screen
         hole: win.cover
         layer.enabled: !moving            // lying still he is one picture: whatever else makes this window draw doesn't draw every grain

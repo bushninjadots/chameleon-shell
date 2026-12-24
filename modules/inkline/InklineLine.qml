@@ -28,7 +28,7 @@ Item {
         anchors.fill: parent
         visible: !line.plain && line.total > 1
         blending: true
-        mesh: GridMesh { resolution: Qt.size(2 * 6000 - 1, 1) }
+        mesh: GridMesh { resolution: Qt.size(3 * 6000 - 1, 1) }
         vertexShader: Qt.resolvedUrl("../../components/shaders/inkline-line.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
         Accessible.ignored: true
@@ -44,7 +44,7 @@ Item {
         readonly property color textCol: Theme.text
         readonly property color warnCol: Theme.warning
         readonly property vector4d skip: line.skip
-        readonly property real cols: 2 * 6000
+        readonly property real cols: 3 * 6000
         readonly property real count: Math.min(6000, line.total * 2.1)
         readonly property real total: line.total
         readonly property real outward: line.outward

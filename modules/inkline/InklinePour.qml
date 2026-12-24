@@ -69,7 +69,7 @@ Item {
         visible: !root.plain && !root.away && root.inkOpacity > 0.004 && root.box.width > 1
         opacity: root.inkOpacity
         blending: true
-        mesh: GridMesh { resolution: Qt.size(2 * root.limit - 1, 1) }
+        mesh: GridMesh { resolution: Qt.size(3 * root.limit - 1, 1) }
         vertexShader: Qt.resolvedUrl("../../components/shaders/inkline-pour.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
         Accessible.ignored: true
@@ -81,7 +81,7 @@ Item {
         readonly property real step: Math.max(root.cell, Math.sqrt(root.box.width * root.box.height / root.limit) * 1.01)
         readonly property vector2d grid: Qt.vector2d(Math.floor(root.box.width / step), Math.floor(root.box.height / step))
         readonly property vector2d ptr: Qt.vector2d(root.ptr.x, root.ptr.y)
-        readonly property real cols: 2 * root.limit
+        readonly property real cols: 3 * root.limit
         readonly property real pour: root.amount
         readonly property real run: root.run
         readonly property real clip: root.clipAt

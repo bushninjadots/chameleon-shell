@@ -11,6 +11,7 @@ ShaderEffect {
     Accessible.ignored: true
     property vector2d offset
     property real block: 0
+    property real first: 0
     property real grain: 1
     readonly property var was: ink.host.song ? ink.host.host.art.texture : ink.host.kind === "open" ? ink.host.restTexture : ink.host.openTexture
     readonly property var next: ink.host.song ? ink.host.host.spare.texture : ink.host.kind === "open" ? ink.host.openTexture : ink.host.restTexture

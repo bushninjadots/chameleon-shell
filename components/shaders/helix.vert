@@ -1,10 +1,10 @@
 #version 440
 // helix.vert — Inkhelix, the DNA helix visualiser (modules/widgets/vis/VisHelixFace.qml): the drawing itself. One GridMesh,
-// a ribbon per pair of rows, painted back to front: two strands (their far half), 26 rungs, 5 curls, the strands' near half,
-// the red thread. Everything is a closed form of the row, the column and the uniforms; helix.frag draws the lines on it.
+// its ribbons end to end, painted back to front: two strands (their far half), 26 rungs, 5 curls, the strands' near half,
+// the red thread. Everything is a closed form of the column, the side and the uniforms; helix.frag draws the lines on it.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
-layout(location = 0) out vec4 vA;      // place along the ribbon, across it, row (for the connectors), kind
+layout(location = 0) out vec4 vA;      // place along the ribbon, across it, spare, kind
 layout(location = 1) out vec4 vB;      // position x, along, depth, how far it has wound up
 layout(location = 2) out vec4 vC;      // colour, strength
 layout(location = 3) out vec4 vD;      // sound here, kick here, half width px, px per step along
@@ -28,7 +28,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 thread;
     vec2 box;          // the item, px
     float qt_Opacity;
-    float cols;
+    float cols;        // helix-ink: mesh columns
+    float first;       // helix-ink: the first grain of this mesh
     float len;         // along the axis, px
     float rad;         // px
     float spin;
@@ -97,7 +98,9 @@ float lineAt(float l, float v, float s) {
 }
 
 void main() {
-    float row = floor(qt_MultiTexCoord0.y * 71.0 + 0.5), n = floor(row / 2.0), e = mod(row, 2.0) * 2.0 - 1.0, t = qt_MultiTexCoord0.x;
+    // 443 columns a ribbon: the first and the last have both their ends at one point, so nothing is filled between two ribbons
+    float col = floor(qt_MultiTexCoord0.x * 15947.0 + 0.5), n = floor(col / 443.0), at = col - n * 443.0;
+    float e = at < 0.5 || at > 441.5 ? -1.0 : qt_MultiTexCoord0.y * 2.0 - 1.0, t = clamp((at - 1.0) / 440.0, 0.0, 1.0);
     float v = t * T, f = t, s = 0.0, kind = 0.0, half_ = 1.0, g = 1.0, k = 1.0, step_ = 1.0, u = e;
     vec3 p = vec3(0.0), c = vec3(0.0);
     float h = 0.0, L = 0.0;
@@ -141,7 +144,7 @@ void main() {
         c = thread.rgb; k = smoothstep(-0.75, 0.1, p.z); step_ = l;
     }
     g = wound(f, 0.5);
-    vA = vec4(kind > 1.5 && kind < 2.5 ? t : kind == 3.0 ? t : v, u, row, kind);
+    vA = vec4(kind > 1.5 && kind < 2.5 ? t : kind == 3.0 ? t : v, u, 0.0, kind);
     vB = vec4(p.xy, p.z, g); vC = vec4(c, k); vD = vec4(L, h, half_, step_);
     gl_Position = qt_Matrix * vec4(place(p.xy), 0.0, 1.0);
 }

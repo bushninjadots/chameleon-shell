@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // inkline-pour.vert — ink that leaves the bar's line and makes a picture or words (modules/inkline/InklinePour.qml), and goes
 // back. An even grid of grains over the target box, each coloured by the texture under it; where the texture is clear there is no
 // grain. `pour` 0 = all in the line, 1 = all in place. A grain runs along the line first and then through the mouth, both
@@ -6,7 +7,6 @@
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -32,11 +32,13 @@ out gl_PerVertex { vec4 gl_Position; };
 
 float h(float n, float s) { return fract(sin(n * 12.9898 + s * 78.233) * 43758.5453); }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5);
-    float q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec3(0.0);
+    float q = floor(col / 3.0);
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec3(0.0);
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
     if (q >= grid.x * grid.y || pour < 0.0005) return;
 

@@ -19,7 +19,7 @@ ShaderEffect {
     fragmentShader: Qt.resolvedUrl("../../components/shaders/ink-grains.frag.qsb")
     Accessible.ignored: true
 
-    readonly property real cols: 2 * (360 + 256 + 1200 + 128) - 1  // DUST_MAX + ICON_N + GRAIN_MAX + SPLASH_N quads (ink-grains.vert)
+    readonly property real cols: 3 * (360 + 256 + 1200 + 128) - 1  // DUST_MAX + ICON_N + GRAIN_MAX + SPLASH_N quads (ink-grains.vert)
     readonly property vector4d rect: Qt.vector4d(fx.rect.x, fx.rect.y, fx.rect.width, fx.rect.height)
     readonly property vector4d area: Qt.vector4d(fx.area.x, fx.area.y, fx.area.width, fx.area.height)
     readonly property vector2d orb: Qt.vector2d(fx.cx, fx.cy)

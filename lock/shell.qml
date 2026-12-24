@@ -122,7 +122,7 @@ ShellRoot {
         reducedMotion: root.reducedMotion; phase: root.phase; busy: root.busy; passLen: root.pass.length
         timeText: Qt.formatDateTime(clock.date, pamAuth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
         finger: root.busy && Seal.wantsFinger(root.pamInfo)
-        sleeper: root.sleeper && sleeperIn.here
+        sleeper: root.sleeper && sleeperIn.here; inkLevel: pamAuth.inkLevel
         onQChanged: if (q >= 1 && root.gone) Qt.quit()
         onBreathChanged: { if (breath !== "in") root.forget(); if (breath === "" && root.gone) Qt.quit() }
     }
@@ -134,7 +134,7 @@ ShellRoot {
     Timer { running: !root.armed; interval: Seal.COVER; onTriggered: root.armed = true }
     // with the Sleeper the lock closes at once, over a picture of the desktop that he then draws in (tools/lock.sh took it)
     readonly property bool inhale: attemptDir !== "" && Quickshell.env("LOCK_BREATH") === "1"
-    Component.onCompleted: { themeIn.waitForJob(); hudIn.waitForJob(); sleeperIn.waitForJob(); ink.begin(pourIn, inhale); if (ink.breath !== "in") forget() }
+    Component.onCompleted: { themeIn.waitForJob(); hudIn.waitForJob(); pamAuth.ready(); sleeperIn.waitForJob(); ink.begin(pourIn, inhale); if (ink.breath !== "in") forget() }
     function forget() { if (inhale) Quickshell.execDetached(["rm", "-f", "--"].concat(Quickshell.screens.map(s => attemptDir + "/breath-" + s.name + ".ppm"))) }
 
     function unlock() {

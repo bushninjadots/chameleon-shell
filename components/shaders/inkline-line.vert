@@ -1,11 +1,10 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // inkline-line.vert — the line of ink along a bar's edge (modules/inkline/InklineLine.qml). One draw, nothing stored per grain:
-// a grain's place on the line comes from its number, and everything that moves the line is a uniform. GridMesh (cols x 1):
-// quad q owns vertex columns 2q and 2q+1; the cells between two quads are discarded in inkwell-dot.frag.
+// a grain's place on the line comes from its number, and everything that moves the line is a uniform. The mesh: grain.glsl.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -45,11 +44,13 @@ float bin(float i) {
     return i < 16.0 ? specA[c][r] : specB[c][r];
 }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5);
-    float q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec3(0.0);
+    float q = floor(col / 3.0);
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec3(0.0);
     if (q >= count || total < 1.0) { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); return; }
 
     float s1 = h(q, 1.0), s2 = h(q, 2.0), s3 = h(q, 3.0), s4 = h(q, 4.0);

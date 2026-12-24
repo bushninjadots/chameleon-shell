@@ -63,12 +63,12 @@ ok("extra keywords", E.rankEmoji("pink", extra)[0]?.payload.glyph === "🦩")
 ok("extra deduped", E.rankEmoji("rocket", extra).filter(r => r.payload.glyph === "🚀").length === 1)
 ok("curated before extra", E.rankEmoji("bird", [{ emoji: "🐦", name: "bird", keywords: [] }])[0].score <= 1000)
 
-// ── CommandPalette: prefixes + 100 actions ───────────────────────────────────────────────────────
+// ── CommandPalette: prefixes + 103 actions ───────────────────────────────────────────────────────
 const P = load("modules/launcher/CommandPalette.js", "parsePrefix, shellActions, rankActions")
 ok("= prefix", P.parsePrefix(" = 1+1").mode === "calc" && P.parsePrefix("=48px to rem").term === "48px to rem")
 ok(": prefix", P.parsePrefix(":fire").mode === "emoji" && P.parsePrefix(":").term === "")
 const actions = P.shellActions()
-ok("100 unique actions", actions.length === 100 && new Set(actions.map(a => a.id)).size === actions.length)
+ok("103 unique actions", actions.length === 103 && new Set(actions.map(a => a.id)).size === actions.length)
 for (const shape of ["fracture", "bloom", "vortex", "binary", "logogram", "nebula"])
     ok("glyph " + shape, actions.some(a => a.id === "act-glyph-" + shape && a.arg === shape))
 const byId = Object.fromEntries(P.shellActions().map(a => [a.id, a]))

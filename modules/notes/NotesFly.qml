@@ -17,10 +17,10 @@ Item {
     property real time: 0
     property bool busy: false
     property var then: null
-    readonly property bool plain: Theme.reducedMotion || GraphicsInfo.api === GraphicsInfo.Software
+    readonly property bool plain: InkLevel.plain || GraphicsInfo.api === GraphicsInfo.Software
     readonly property int grains: 16000
     readonly property real dpr: Math.min(2, Math.max(1, Screen.devicePixelRatio))
-    readonly property real cell: Math.max(1 / fly.dpr, Math.sqrt(fly.box.width * fly.box.height / (5 * fly.grains)))      // one grain to a pixel, while there are enough
+    readonly property real cell: Math.max(1 / fly.dpr / Math.sqrt(InkLevel.share), Math.sqrt(fly.box.width * fly.box.height / (5 * fly.grains)))      // one grain to a pixel, while there are enough
     readonly property size grid: Qt.size(Math.max(1, Math.floor(fly.box.width / fly.cell)), Math.max(1, Math.floor(fly.box.height / fly.cell)))
     readonly property int blocks: Math.max(1, Math.ceil(fly.grid.width * fly.grid.height / fly.grains))
 
@@ -72,7 +72,7 @@ Item {
     }
     ShaderEffectSource { id: tex; width: 1; height: 1; visible: false; sourceItem: fly.busy ? copy : null; hideSource: fly.busy; textureSize: Qt.size(fly.box.width * fly.dpr, fly.box.height * fly.dpr) }
     Repeater {
-        model: fly.busy ? fly.blocks : 0
+        model: fly.busy ? Math.ceil(fly.grid.width * fly.grid.height * 2 / fly.grains) : 0
         ShaderEffect {
             required property int index
             anchors.fill: parent
@@ -84,7 +84,8 @@ Item {
             readonly property color hot: Theme.signal
             readonly property vector2d to: Qt.vector2d(fly.to.x, fly.to.y)
             readonly property vector2d grid: Qt.vector2d(fly.grid.width, fly.grid.height)
-            readonly property real block: index
+            readonly property real block: Math.floor(index / 2)       // a mesh holds half a block (shaders/grain.glsl)
+            readonly property real first: index % 2 * fly.grains / 2
             readonly property real q: fly.q
             readonly property real time: fly.time
             readonly property real grain: fly.box.width / fly.grid.width
@@ -92,7 +93,7 @@ Item {
             readonly property real arc: fly.arc
             readonly property real fold: fly.fold
             readonly property real gone: fly.gone
-            mesh: GridMesh { resolution: Qt.size(2 * fly.grains - 1, 1) }
+            mesh: GridMesh { resolution: Qt.size(3 * fly.grains / 2 - 1, 1) }
             vertexShader: Qt.resolvedUrl("../../components/shaders/notes-fly.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
         }

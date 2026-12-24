@@ -26,7 +26,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 thread;
     vec2 box;          // the item, px
     float qt_Opacity;
-    float cols;
+    float cols;        // helix-ink: mesh columns
+    float first;       // helix-ink: the first grain of this mesh
     float len;         // along the axis, px
     float rad;         // px
     float spin;
@@ -88,8 +89,8 @@ float hidden() {
 }
 
 void main() {
-    if (mod(vA.z, 2.0) > 1.001 || vB.w < 0.004) discard;
-    float a = 0.0, near = 1e4, kind = vA.w, v = vA.x, u = vA.y, s = vS.w, soft = 0.075;
+    if (vB.w < 0.004) discard;
+    float a = 0.0, near = 1e4, kind = vA.w, v = vA.x, u = vA.y, s = floor(vS.w + 0.5), soft = 0.075;      // rounded: the hashes below need the very number
     vec3 col = vC.rgb;
     if (kind < 1.5) {
         if ((kind < 0.5) == (vB.z >= 0.0)) discard;
@@ -112,7 +113,7 @@ void main() {
               far = 0.5 * r * min(0.72 * unit, 0.11 * len / T);     // px per q at least: no line where the next knot takes over
         a = max(a, 0.9 * max(stroke(max(away(q - 1.0), abs(q - 1.0) * far), 0.7), step(0.19, r) * stroke(max(away(q - 0.42), abs(q - 0.42) * far), 0.7)));
     } else if (kind < 2.5) {
-        float y = u * 0.5, L = vD.x, id = vS.x;
+        float y = u * 0.5, L = vD.x, id = floor(vS.x + 0.5);
         y -= 0.085 * L * sin(PI * v) * sin(v * PI * 3.0 + time * 17.0 + id * 0.5);
         for (int i = 0; i < 2; i++) {
             float side = float(i) * 2.0 - 1.0, o = 0.052 + side * wob(v * 2.4, id + side * 3.0) * 0.034, n = id * 2.0 + float(i);
@@ -141,6 +142,7 @@ void main() {
     a = max(a, glow * soft * exp(-near * near / (30.0 * px * px)));
     float behind = kind > 0.5 && kind < 1.5 ? 0.0 : kind > 3.5 ? 1.0 - smoothstep(-0.1, 0.0, vB.z) : kind > 2.5 ? step(vB.z, 0.0) : 1.0;
     a *= (1.0 - smoothstep(0.95, 1.0, abs(vA.y) / (kind < 1.5 ? 1.8 : 1.0)));      // nothing on the seam to the next ribbon
+    if (a < 0.003) discard;                                       // most of a ribbon is empty: don't look what lies over it
     if (behind > 0.0) a *= 1.0 - 0.9 * behind * hidden();
     // ink, not a pen: a little grain, and it comes and goes grain by grain
     vec2 cell = floor(gl_FragCoord.xy / max(1.0, px * 1.5));

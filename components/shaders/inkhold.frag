@@ -10,7 +10,7 @@ layout(location = 0) out vec4 fragColor;
 layout(binding = 1) uniform sampler2D pic;
 
 void main() {
-    if (mod(vBox.w, 2.0) > 1.001 || vLook.y <= 0.003) discard;    // the mesh joins neighbouring grains: not drawn
+    if (vLook.y <= 0.003) discard;
     vec2 uv = vCell.xy + vCorner * vCell.zw * (1.0 - vLook.x);
     vec4 c = texture(pic, clamp(uv, 0.0, 1.0));
     vec2 k = abs(uv - 0.5) * vBox.xy - vBox.xy * 0.5 + vBox.z;
