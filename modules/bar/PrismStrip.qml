@@ -184,7 +184,7 @@ Item {
         anchors.fill: parent
         chassisProfile: "island"
         edge: prism.barWin.edge
-        barId: prism.barWin.barId
+        barId: prism.barWin.barId; stepKey: prism.barWin.outputName + ":" + prism.barWin.barId; stepFirst: prism.wing === ""
         fillMode: prism.barWin.shape === "frameless" ? "none" : prism.barWin.cfg.islandFills?.[prism.wing || "center"] || chassis.inh("fill", "solid")
         borderMode: prism.barWin.shape === "frameless" ? "none" : chassis.inh("border", "hairline")
         prismRim: prism.barWin.prismRimOn && prism.barWin.shape !== "frameless"

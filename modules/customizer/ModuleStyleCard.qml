@@ -95,14 +95,18 @@ CustomizerCard {
             }
         }
     }
-    CustomizerFlowPicker {
-        Layout.fillWidth: true
-        visible: card.val("border") === "stepped"
-        showLabel: true
-        label: qsTr("The line in the step shows")
-        options: Catalog.styleOptions.stepShow
-        current: card.val("stepShow") || "line"
-        onChose: v => card.setDraft("stepShow", v)
+    Repeater {
+        model: Catalog.stepStyles
+        CustomizerFlowPicker {
+            required property var modelData
+            Layout.fillWidth: true
+            visible: card.val("border") === "stepped"
+            showLabel: true
+            label: modelData.t
+            options: Catalog.styleOptions[modelData.k]
+            current: card.val(modelData.k) || modelData.d
+            onChose: v => card.setDraft(modelData.k, v)
+        }
     }
     CustomizerSlider {
         Layout.fillWidth: true

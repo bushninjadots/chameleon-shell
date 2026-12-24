@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import "Geometry.js" as G
+import "StepShape.js" as S
 
 QtObject {
     required property real width
@@ -23,6 +24,13 @@ QtObject {
     readonly property var leftBays: Ui.frameNotches[outputName + ":left"] || []
     readonly property var rightBays: Ui.frameNotches[outputName + ":right"] || []
 
+    // the steps of the bars that are part of the frame (modules/bar/FrameStep.qml), in screen px along each edge
+    readonly property var steps: {
+        const m = {}
+        for (const e of ["top", "right", "bottom", "left"]) if (Ui.frameSteps[outputName + ":" + e]) m[e] = Ui.frameSteps[outputName + ":" + e]
+        return Object.keys(m).length ? S.sides(m) : null
+    }
+
     function cut(grow) { return G.cutoutPath(x0, y0, x1, y1, options(grow)) }
     // the bays that outline draws (FrameMusicLayer hugs them)
     function bays() { return G.cutoutBays(x0, y0, x1, y1, options(0)) }
@@ -36,7 +44,7 @@ QtObject {
             bottomNotches: bottomBays.length ? bottomBays : ShellState.bezelBottomNotches,
             leftNotches: leftBays,
             rightNotches: rightBays,
-            topTabs: topTabs, bottomTabs: bottomTabs
+            steps: steps, topTabs: topTabs, bottomTabs: bottomTabs
         }
     }
 }

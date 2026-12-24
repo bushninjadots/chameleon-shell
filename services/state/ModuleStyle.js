@@ -10,7 +10,7 @@
 // wins below that tier inside the scope is an override: overrides() lists it, clearOverrides() removes it.
 // Pure functions on plain objects; callers pass clones (ShellState.clone) and assign the result back.
 
-var keys = ["fill", "border", "stepShow", "borderSize", "borderColor", "cornerRadius", "chamferSize"]
+var keys = ["fill", "border", "stepShape", "stepShow", "borderSize", "borderColor", "cornerRadius", "chamferSize"]
 var tiers = ["module", "section", "bar", "global"]
 var horizontal = ["left", "center", "right"], vertical = ["top", "center", "bottom"], barIds = ["top", "bottom", "left", "right"]
 var cornerIds = ["tl", "tr", "bl", "br"]

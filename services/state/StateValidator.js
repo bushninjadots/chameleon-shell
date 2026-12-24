@@ -22,7 +22,8 @@ var ranges = {
 var enums = {
     contextProfile: ["off", "auto", "gaming", "focus", "battery", "coding", "music", "presentation"],
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "ink", "glitch"],   // = WallTransition.ALL
-    stepShow: ["line", "workspaces", "battery", "volume", "cpu", "song", "day"],
+    stepShape: ["original", "deeper", "double", "drop", "three"],   // = StepShape.shapes
+    stepShow: ["line", "workspaces", "battery", "volume", "cpu", "song", "day", "music", "open"],
     borderColorMode: ["window", "shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],

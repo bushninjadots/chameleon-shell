@@ -32,8 +32,9 @@ var styleOptions = {
     border: choices(["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"]).map(o => ({
         v: o.v, t: borderTitles[o.v] || o.t
     })),
-    // the line in a STEPPED border's recess (components/StepGauge.qml)
-    stepShow: [{ v: "line", t: "JUST A LINE" }, { v: "workspaces", t: "WORKSPACES" }, { v: "battery", t: "BATTERY" }, { v: "volume", t: "VOLUME" },
+    // a STEPPED border's steps (components/StepHost.qml)
+    stepShape: [{ v: "original", t: "ORIGINAL" }, { v: "deeper", t: "DEEPER" }, { v: "double", t: "DOUBLE" }, { v: "drop", t: "DROP" }, { v: "three", t: "THREE STEPS" }],
+    stepShow: [{ v: "line", t: "JUST THE STEP" }, { v: "workspaces", t: "FOLLOW WORKSPACE" }, { v: "music", t: "MUSIC" }, { v: "open", t: "OPENS BY ITSELF" }, { v: "battery", t: "BATTERY" }, { v: "volume", t: "VOLUME" },
         { v: "cpu", t: "CPU" }, { v: "song", t: "SONG" }, { v: "day", t: "THE DAY" }],
     accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
     borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
@@ -41,6 +42,9 @@ var styleOptions = {
     density: [{ v: "", t: "AUTO" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" }],
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
 }
+
+// the two choices of a stepped border: key, caption, what it is when unset
+var stepStyles = [{ k: "stepShape", t: "Shape of the step", d: "original" }, { k: "stepShow", t: "What the step does", d: "line" }]
 
 var quickLooks = [
     { t: "GLASS", hint: "Floating glass pill", patch: { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 } },

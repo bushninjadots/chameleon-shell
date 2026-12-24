@@ -76,6 +76,21 @@ function _transformPts(pts, w, h, corner) {
     return rev
 }
 
+// the stepped border: steps in the pod's level edges, the one on the screen edge ("back") and the one facing the desktop
+// ("lead"). steps: StepShape.sides, in this unflipped frame (the screen corner at the top left)
+function _stepped(pts, y0, steps) {
+    const out = []
+    for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[(i + 1) % pts.length]
+        out.push(p)
+        if (p.cubic || Math.abs(p.y - q.y) > 0.01 || Math.abs(p.x - q.x) < 40) continue
+        const back = Math.abs(p.y - y0) < 0.01, lo = Math.min(p.x, q.x) + 2, hi = Math.max(p.x, q.x) - 2
+        const got = steps(back ? "back" : "lead", lo, hi, 0).map(s => ({ x: s.u, y: back ? p.y + s.v : p.y - s.v, r: s.r }))
+        out.push(...(p.x > q.x ? got.reverse() : got))
+    }
+    return out
+}
+
 function cornerPath(w, h, opts) {
     opts = opts || {}
     const s = Number(opts.inset) || 0
@@ -159,5 +174,5 @@ function cornerPath(w, h, opts) {
         pts.push({ x: x0, y: y1, r: flush ? 0 : wingR })
     }
 
-    return G.filleted(_transformPts(pts, w, h, corner))
+    return G.filleted(_transformPts(opts.steps ? _stepped(pts, y0, opts.steps) : pts, w, h, corner))
 }

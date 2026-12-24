@@ -7,7 +7,8 @@
 //   opts.chamferAngle: degrees (45 = equal cut; <45 = longer horizontal cut)
 //   opts.skewAngle: degrees (-30..30; e.g. -16 = forward-slanted parallelogram, clamped inside bounds)
 //   opts.edge: "top" | "bottom" (bottom automatically mirrors notch edges upward symmetrically)
-//   opts.stepped: true adds symmetric industrial center step tabs on top & bottom edges
+//   opts.steps: (side, lo, hi, level) → the stepped border's corners there, [{ u, v, r }] (StepShape.sides)
+//   opts.base: { top, left } where the body starts, for a notch drawn deeper than its host laid out
 //   opts.notches: [{ edge:"bottom"|"top", pos:0..1 (center) or px (>1), width, depth, slope, radius }]
 //   opts.inset: half the stroke width, so strokes are not clipped.
 
@@ -78,8 +79,8 @@ function path(w, h, opts) {
     const bottom = normalizeNotches(w, opts.notches, "bottom", invert)
     const leftN = normalizeNotches(h, opts.notches, "left", false)
     const rightN = normalizeNotches(h, opts.notches, "right", false)
-    const yTop = maxDepth(w, opts.notches, "top", invert)
-    const xLeft = maxDepth(h, opts.notches, "left", false)
+    const yTop = opts.base ? opts.base.top : maxDepth(w, opts.notches, "top", invert)
+    const xLeft = opts.base ? opts.base.left : maxDepth(h, opts.notches, "left", false)
     const x0 = xLeft + s, x1 = xLeft + w - s, y0 = yTop + s, y1 = yTop + h - s
     const bw = x1 - x0, bh = y1 - y0
     if (bw <= 0 || bh <= 0) return ""
@@ -105,11 +106,6 @@ function path(w, h, opts) {
     }
     function cw(list, flip) { return flip ? list.reverse() : list }
 
-    // Optional industrial "stepped" recesses in the two long sides, where no explicit notch occupies the edge
-    const step = opts.stepped === true && adx === 0 ? stepSpec(bw, bh) : null
-    const stepped = step !== null && !step.vertical, steppedV = step !== null && step.vertical
-    const stepW = step ? step.width : 0, stepD = step ? step.depth : 0, stepS = stepD
-    const scx = (x0 + x1) * 0.5, scy = (y0 + y1) * 0.5
     // Optional reactive trapezoid cavity cut inward from the screen-facing edge around a center floating pill
     const co = (opts.cutout && opts.cutout.w > 0 && opts.cutout.h > 0) ? opts.cutout : null
     const coGap = co && co.gap !== undefined ? Number(co.gap) : 10
@@ -129,100 +125,53 @@ function path(w, h, opts) {
     const coCx = (co && coLo <= coHi) ? clamp(xLeft + (co.cx !== undefined ? Number(co.cx) : w * 0.5), coLo, coHi) : (x0 + x1) * 0.5
     const drawCutout = Boolean(co && coLo <= coHi && coNd > 0.5 && coNw > 4)
 
-    // top-left → walk clockwise
+    // One side, walked clockwise: u runs along it, v goes in from its edge (a notch hangs at −depth). Steps sit on the
+    // straight parts and on the floors of the notches.
+    const put = { top: (u, v) => ({ x: xLeft + u, y: y0 + v }), bottom: (u, v) => ({ x: xLeft + u, y: y1 - v }),
+                  right: (u, v) => ({ x: x1 - v, y: yTop + u }), left: (u, v) => ({ x: x0 + v, y: yTop + u }) }
+    function side(name, list, long, cut) {
+        const at = put[name], back = name === "bottom" || name === "left", dir = back ? -1 : 1
+        const add = (u, v, r) => pts.push(Object.assign(at(u, v), { r: r || 0 }))
+        const curve = (u, v, cu, cv) => {      // an S from (u, v) to the depth cv, its handles halfway along
+            const a = at(cu, v), b = at(cu, cv)
+            pts.push(Object.assign(at(u, v), { r: 0, cubic: { c1x: a.x, c1y: a.y, c2x: b.x, c2y: b.y } }))
+        }
+        const land = (u, v) => pts.push(Object.assign(at(u, v), { r: 0, skipStart: true }))
+        const steps = (lo, hi, depth) => {
+            const got = opts.steps && adx === 0 ? opts.steps(name, lo, hi, depth) : []
+            for (const p of back ? got.slice().reverse() : got) pts.push(Object.assign(at(p.u, p.v - depth), { r: p.r, step: true }))
+        }
+        if (cut && drawCutout) {
+            const c = coCx - xLeft, half = coNw * 0.5
+            add(c - dir * (half + coSl), 0, coRadius); add(c - dir * half, coNd, coRadius)
+            add(c + dir * half, coNd, coRadius); add(c + dir * (half + coSl), 0, coRadius)
+            return
+        }
+        const walk = back ? list.slice().reverse() : list
+        let from = back ? long : 0
+        for (const n of walk) {
+            const a = back ? n.x1 - s : n.x0 + s, b = back ? n.x0 + s : n.x1 - s, d = n.depth
+            const soft = n.curve === "concave" && n.slope >= 2, run = soft ? concaveRun(n) : n.slope
+            steps(Math.min(from, a), Math.max(from, a), 0)
+            if (soft) { curve(a, 0, a + dir * run * 0.5, -d); land(a + dir * run, -d) }
+            else { add(a, 0, n.radius); add(a + dir * run, -d, n.radius) }
+            steps(n.x0 + run, n.x1 - run, d)
+            if (soft) { curve(b - dir * run, -d, b - dir * run * 0.5, 0); land(b, 0) }
+            else { add(b - dir * run, -d, n.radius); add(b, 0, n.radius) }
+            from = b
+        }
+        const end = back ? 0 : long
+        steps(Math.min(from, end), Math.max(from, end), 0)
+    }
+
     pts.push(...corner("tl", tlX, y0, 1, 1))
-    if (top.length > 0) {
-        for (const n of top) {
-            if (n.curve === "concave" && n.slope >= 2) {
-                const run = concaveRun(n)
-                pts.push(
-                    { x: xLeft + n.x0 + s, y: y0, r: 0, cubic: { c1x: xLeft + n.x0 + s + run * 0.5, c1y: y0, c2x: xLeft + n.x0 + s + run * 0.5, c2y: y0 - n.depth } },
-                    { x: xLeft + n.x0 + s + run, y: y0 - n.depth, r: 0, skipStart: true },
-                    { x: xLeft + n.x1 - s - run, y: y0 - n.depth, r: 0, cubic: { c1x: xLeft + n.x1 - s - run * 0.5, c1y: y0 - n.depth, c2x: xLeft + n.x1 - s - run * 0.5, c2y: y0 } },
-                    { x: xLeft + n.x1 - s, y: y0, r: 0, skipStart: true }
-                )
-            } else {
-                pts.push({ x: xLeft + n.x0 + s, y: y0, r: n.radius }, { x: xLeft + n.x0 + s + n.slope, y: y0 - n.depth, r: n.radius },
-                         { x: xLeft + n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: xLeft + n.x1 - s, y: y0, r: n.radius })
-            }
-        }
-    } else if (drawCutout && !invert) {
-        pts.push({ x: coCx - coNw * 0.5 - coSl, y: y0, r: coRadius },
-                 { x: coCx - coNw * 0.5, y: y0 + coNd, r: coRadius },
-                 { x: coCx + coNw * 0.5, y: y0 + coNd, r: coRadius },
-                 { x: coCx + coNw * 0.5 + coSl, y: y0, r: coRadius })
-    } else if (stepped && opts.docked !== "top") {
-        pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
-                 { x: scx + stepW * 0.5 - stepS, y: y0 + stepD, r: 0 }, { x: scx + stepW * 0.5, y: y0, r: 0 })
-    }
+    side("top", top, w, !invert && !top.length)
     pts.push(...cw(corner("tr", trX, y0, -1, 1), true))
-    if (rightN.length > 0) {
-        for (const n of rightN) {
-            const ny0 = y0 + n.x0, ny1 = y0 + n.x1
-            if (n.curve === "concave" && n.slope >= 2) {
-                const run = concaveRun(n)
-                pts.push(
-                    { x: x1, y: ny0, r: 0, cubic: { c1x: x1, c1y: ny0 + run * 0.5, c2x: x1 + n.depth, c2y: ny0 + run * 0.5 } },
-                    { x: x1 + n.depth, y: ny0 + run, r: 0, skipStart: true },
-                    { x: x1 + n.depth, y: ny1 - run, r: 0, cubic: { c1x: x1 + n.depth, c1y: ny1 - run * 0.5, c2x: x1, c2y: ny1 - run * 0.5 } },
-                    { x: x1, y: ny1, r: 0, skipStart: true }
-                )
-            } else {
-                pts.push({ x: x1, y: ny0, r: n.radius }, { x: x1 + n.depth, y: ny0 + n.slope, r: n.radius },
-                         { x: x1 + n.depth, y: ny1 - n.slope, r: n.radius }, { x: x1, y: ny1, r: n.radius })
-            }
-        }
-    } else if (steppedV && opts.docked !== "right") {
-        pts.push({ x: x1, y: scy - stepW * 0.5, r: 0 }, { x: x1 - stepD, y: scy - stepW * 0.5 + stepS, r: 0 },
-                 { x: x1 - stepD, y: scy + stepW * 0.5 - stepS, r: 0 }, { x: x1, y: scy + stepW * 0.5, r: 0 })
-    }
+    side("right", rightN, h, false)
     pts.push(...corner("br", brX, y1, -1, -1))
-    if (bottom.length > 0) {
-        for (let i = bottom.length - 1; i >= 0; i--) {
-            const n = bottom[i]
-            if (n.curve === "concave" && n.slope >= 2) {
-                const run = concaveRun(n)
-                pts.push(
-                    { x: xLeft + n.x1 - s, y: y1, r: 0, cubic: { c1x: xLeft + n.x1 - s - run * 0.5, c1y: y1, c2x: xLeft + n.x1 - s - run * 0.5, c2y: y1 + n.depth } },
-                    { x: xLeft + n.x1 - s - run, y: y1 + n.depth, r: 0, skipStart: true },
-                    { x: xLeft + n.x0 + s + run, y: y1 + n.depth, r: 0, cubic: { c1x: xLeft + n.x0 + s + run * 0.5, c1y: y1 + n.depth, c2x: xLeft + n.x0 + s + run * 0.5, c2y: y1 } },
-                    { x: xLeft + n.x0 + s, y: y1, r: 0, skipStart: true }
-                )
-            } else {
-                pts.push({ x: xLeft + n.x1 - s, y: y1, r: n.radius }, { x: xLeft + n.x1 - s - n.slope, y: y1 + n.depth, r: n.radius },
-                         { x: xLeft + n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: xLeft + n.x0 + s, y: y1, r: n.radius })
-            }
-        }
-    } else if (drawCutout && invert) {
-        pts.push({ x: coCx + coNw * 0.5 + coSl, y: y1, r: coRadius },
-                 { x: coCx + coNw * 0.5, y: y1 - coNd, r: coRadius },
-                 { x: coCx - coNw * 0.5, y: y1 - coNd, r: coRadius },
-                 { x: coCx - coNw * 0.5 - coSl, y: y1, r: coRadius })
-    } else if (stepped && opts.docked !== "bottom") {
-        pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
-                 { x: scx - stepW * 0.5 + stepS, y: y1 - stepD, r: 0 }, { x: scx - stepW * 0.5, y: y1, r: 0 })
-    }
+    side("bottom", bottom, w, invert && !bottom.length)
     pts.push(...cw(corner("bl", blX, y1, 1, -1), true))
-    if (leftN.length > 0) {
-        for (let i = leftN.length - 1; i >= 0; i--) {
-            const n = leftN[i], ny0 = y0 + n.x0, ny1 = y0 + n.x1
-            if (n.curve === "concave" && n.slope >= 2) {
-                const run = concaveRun(n)
-                pts.push(
-                    { x: x0, y: ny1, r: 0, cubic: { c1x: x0, c1y: ny1 - run * 0.5, c2x: x0 - n.depth, c2y: ny1 - run * 0.5 } },
-                    { x: x0 - n.depth, y: ny1 - run, r: 0, skipStart: true },
-                    { x: x0 - n.depth, y: ny0 + run, r: 0, cubic: { c1x: x0 - n.depth, c1y: ny0 + run * 0.5, c2x: x0, c2y: ny0 + run * 0.5 } },
-                    { x: x0, y: ny0, r: 0, skipStart: true }
-                )
-            } else {
-                pts.push({ x: x0, y: ny1, r: n.radius }, { x: x0 - n.depth, y: ny1 - n.slope, r: n.radius },
-                         { x: x0 - n.depth, y: ny0 + n.slope, r: n.radius }, { x: x0, y: ny0, r: n.radius })
-            }
-        }
-    } else if (steppedV && opts.docked !== "left") {
-        pts.push({ x: x0, y: scy + stepW * 0.5, r: 0 }, { x: x0 + stepD, y: scy + stepW * 0.5 - stepS, r: 0 },
-                 { x: x0 + stepD, y: scy - stepW * 0.5 + stepS, r: 0 }, { x: x0, y: scy - stepW * 0.5, r: 0 })
-    }
+    side("left", leftN, h, false)
 
     return filleted(pts)
 }
@@ -243,7 +192,7 @@ function filleted(pts) {
         }
         if (p.skipStart) continue
         const la = Math.hypot(p.x - a.x, p.y - a.y), lb = Math.hypot(b.x - p.x, b.y - p.y)
-        const r = Math.min(p.r || 0, la / 2, lb / 2)
+        const r = Math.min(p.r || 0, a.step && !p.step ? la : la / 2, b.step && !p.step ? lb : lb / 2)     // next to a step a corner keeps its full rounding
         if (r < 0.5) { d += (i === 0 ? "M " : " L ") + f(p.x) + " " + f(p.y); continue }
         const ax = p.x + (a.x - p.x) * r / la, ay = p.y + (a.y - p.y) * r / la
         const bx = p.x + (b.x - p.x) * r / lb, by = p.y + (b.y - p.y) * r / lb
@@ -282,10 +231,10 @@ function separateTabs(tabs) {
 
 // FR-11: the stepped border's centre recess is a detail: ≤ 160px even on a 1900px bar
 function stepWidth(bw) { return Math.min(160, bw * 0.42, Math.max(36, bw * 0.28)) }
-// { vertical, width, depth }, null when the body is too small; under 40 px it is 2 px deep, clear of the modules
+// { vertical, long, short, width }, null when the body is too small
 function stepSpec(bw, bh) {
     const vertical = bh > bw * 1.5 && bw < 100, long = vertical ? bh : bw, short = vertical ? bw : bh
-    return long < 72 || short < 24 ? null : { vertical: vertical, width: stepWidth(long), depth: short < 40 ? 2 : Math.min(4, short * 0.10) }
+    return long < 72 || short < 24 ? null : { vertical: vertical, long: long, short: short, width: stepWidth(long) }
 }
 
 // Clip bays clear of the corner reach, drop ones too narrow to draw, keep a ≥ 12px flat floor.
@@ -413,16 +362,32 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     const c = bays.corner, top = bays.top, bot = bays.bot, leftB = bays.left, rightB = bays.right
     const br = b => b.radius, ch = c.chamfer, r = c.radius
     const pts = ch > 0 ? [{ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 }] : [{ x: x0, y: y0, r: r }]
-    for (const b of top) pts.push(..._cutoutBay("top", b, y0, br(b)))
+    // a bar in the frame has its steps on the opening's edge (opts.steps, as in path(); v goes into the plate)
+    const walk = (name, bays, lo, hi, put) => {
+        const back = name === "bottom" || name === "left"
+        const steps = (a, b, level) => {
+            const got = opts.steps ? opts.steps(name, a, b, level) : []
+            for (const p of back ? got.slice().reverse() : got) pts.push(Object.assign(put(p.u, p.v - level), { r: p.r }))
+        }
+        let from = back ? hi : lo
+        for (const b of back ? bays.slice().reverse() : bays) {
+            const bay = _cutoutBay(name, b, name === "top" ? y0 : name === "bottom" ? y1 : name === "right" ? x1 : x0, br(b))
+            steps(back ? b.x1 : from, back ? from : b.x0, 0)
+            pts.push(bay[0], bay[1]); steps(b.x0 + b.slope, b.x1 - b.slope, b.depth); pts.push(bay[2], bay[3])
+            from = back ? b.x0 : b.x1
+        }
+        steps(back ? lo : from, back ? from : hi, 0)
+    }
+    walk("top", top, x0, x1, (u, v) => ({ x: u, y: y0 - v }))
     if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 })
     else pts.push({ x: x1, y: y0, r: r })
-    for (const b of rightB) pts.push(..._cutoutBay("right", b, x1, br(b)))
+    walk("right", rightB, y0, y1, (u, v) => ({ x: x1 + v, y: u }))
     if (ch > 0) pts.push({ x: x1, y: y1 - ch, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
     else pts.push({ x: x1, y: y1, r: r })
-    for (let i = bot.length - 1; i >= 0; i--) pts.push(..._cutoutBay("bottom", bot[i], y1, br(bot[i])))
+    walk("bottom", bot, x0, x1, (u, v) => ({ x: u, y: y1 + v }))
     if (ch > 0) pts.push({ x: x0 + ch, y: y1, r: 0 }, { x: x0, y: y1 - ch, r: 0 })
     else pts.push({ x: x0, y: y1, r: r })
-    for (let i = leftB.length - 1; i >= 0; i--) pts.push(..._cutoutBay("left", leftB[i], x0, br(leftB[i])))
+    walk("left", leftB, y0, y1, (u, v) => ({ x: x0 - v, y: u }))
     return simplify(pts)
 }
 

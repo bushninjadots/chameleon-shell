@@ -228,6 +228,17 @@ Singleton {
         frameTabs = next
     }
 
+    // "<output>:<barId>" → the steps of a bar that is part of the screen frame, drawn by ScreenBezelLayer (StepShape steps, screen px)
+    property var frameSteps: ({})
+    function setFrameSteps(barKey, list) {
+        const map = Object.assign({}, frameSteps)
+        if (list && list.length) map[barKey] = list; else if (map[barKey]) delete map[barKey]; else return
+        frameSteps = map
+    }
+    // "<output>:<barId>" → the button of the workspace shown there, so a stepped border can follow it (components/StepHost.qml)
+    property var stepTargets: ({})
+    function setStepTarget(barKey, item) { if ((stepTargets[barKey] || null) !== item) stepTargets = Object.assign({}, stepTargets, { [barKey]: item }) }
+
     // Live fused-notch bays ("<output>:<barId>" → [{ pos, width, depth, slope, radius }]), reported only while
     // a bar's notch motion is non-static. The bezel morphs its cutout from these; its reserved depth stays put.
     property var frameNotches: ({})
