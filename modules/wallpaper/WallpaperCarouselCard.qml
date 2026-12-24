@@ -45,7 +45,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         visible: root.remoteFailed
-        text: qsTr("NO PREVIEW")
+        text: qsTr("No preview")
         color: Theme.muted
         font.family: Theme.font
         font.pixelSize: Theme.sizeSm

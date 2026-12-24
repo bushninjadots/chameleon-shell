@@ -15,7 +15,7 @@ PanelWindow {
     property bool warm: false
     property var preloadUrls: []
 
-    visible: root.opened
+    visible: root.opened && !(stageLoader.item && stageLoader.item.importing)      // this overlay would cover the file chooser and hold its keys
     screen: {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]

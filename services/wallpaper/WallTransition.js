@@ -7,8 +7,10 @@
 var NATIVE = ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random"]
 var SHADER = ["pixels", "dissolve", "ink", "glitch"]
 var ALL = NATIVE.concat(SHADER)
-var LABELS = { fade: "FADE", wipe: "WIPE", wave: "WAVE", grow: "CIRCLE", outer: "IRIS", left: "← SLIDE", right: "SLIDE →",
-               top: "↓ SLIDE", bottom: "↑ SLIDE", random: "⟳ RANDOM", pixels: "PIXELS", dissolve: "DISSOLVE", ink: "INK", glitch: "GLITCH" }
+var LABELS = { fade: "Fade", wipe: "Wipe", wave: "Wave", grow: "Circle opens", outer: "Circle closes", left: "From left", right: "From right",
+               top: "From top", bottom: "From bottom", random: "Surprise me", pixels: "Pixels", dissolve: "Dissolve", ink: "Ink", glitch: "Glitch" }
+var LENGTHS = [400, 700, 1000, 1500, 2500]     // ms on offer in the switcher
+function nearestLength(ms) { return LENGTHS.reduce(function (a, b) { return Math.abs(b - ms) < Math.abs(a - ms) ? b : a }) }
 var SHADER_KIND = { pixels: 0, dissolve: 1, glitch: 2, ink: 3 }
 
 function normalize(kind) { return ALL.indexOf(kind) >= 0 ? kind : "wipe" }
