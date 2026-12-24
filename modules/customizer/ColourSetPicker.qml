@@ -56,6 +56,7 @@ ColumnLayout {
         delegate: Item {
             id: loader
             required property string modelData
+            visible: false                  // only a file reader: no gap in the layout
             FileView {
                 path: Quickshell.shellDir + "/presets/colours/" + loader.modelData + ".json"
                 printErrors: false

@@ -13,7 +13,7 @@ CustomizerCard {
     title: "Top bar"
     searchWords: "reserve edge exclusive zone split gap"
     description: "FRAMELESS puts modules directly on the wallpaper. ISLANDS makes separate groups, PILL one rounded bar."
-    badge: topCard.tab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
+    badge: topCard.tab.topMetrics.shape.toUpperCase() + (ShellState.bezelWidth > 0 ? " · " + ShellState.frameModeOf("top").toUpperCase() + " IN FRAME" : "")
     CustomizerFlowPicker {
         showLabel: true
         label: qsTr("Bar shape")

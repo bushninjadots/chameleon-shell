@@ -28,7 +28,7 @@ CustomizerCard {
     }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: (ContextProfile.hints[ContextProfile.current] || ContextProfile.hints[ContextProfile.selection] || "") + "\n" + qsTr("Background checks run %1× as far apart as normal.").arg(ContextProfile.pollScale)
+        text: (ContextProfile.hints[ContextProfile.current] || ContextProfile.hints[ContextProfile.selection] || "") + (ContextProfile.pollScale > 1 ? "\n" + qsTr("Background checks run %1 times less often.").arg(ContextProfile.pollScale) : "")
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         wrapMode: Text.WordWrap

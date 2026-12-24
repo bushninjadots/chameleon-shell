@@ -275,8 +275,8 @@ CustomizerCard {
         }
         RowLayout {
             visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6
-            CustomizerPicker { Layout.fillWidth: true; showLabel: true; label: qsTr("Marker style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
-            CustomizerPicker { Layout.preferredWidth: 120; showLabel: true; label: qsTr("Marker place"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
+            CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 240; showLabel: true; label: qsTr("Marker style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
+            CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 120; showLabel: true; label: qsTr("Marker place"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
         }
         RowLayout {
             Layout.fillWidth: true

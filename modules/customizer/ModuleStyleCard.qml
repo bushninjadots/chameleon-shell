@@ -14,7 +14,7 @@ CustomizerCard {
     required property var ctx
     title: "Module style"
     badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
-    description: "Change the look of many modules at once: pick which ones, set the style, then press APPLY. A module you style on its own in the list below keeps its own look."
+    description: "Change the look of many modules at once: pick which ones, set the style, then press APPLY. A module you style on its own in BAR › MODULES keeps its own look."
 
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0

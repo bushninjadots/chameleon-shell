@@ -8,7 +8,7 @@ import Quickshell
 CustomizerCard {
     title: "State folder"
     badge: Object.keys(ShellState.saveErrors).length ? "WRITE FAILED" : ShellState.pendingWrites ? "SAVING" : "JSON"
-    description: "The shell keeps your settings in this folder. Copy it as a backup, but change values here in Settings or in Tokens JSON below, not in the files."
+    description: "The shell keeps your settings in this folder. Copy it as a backup, but change values here in Settings or in Tokens JSON above, not in the files."
     CustomizerLabel { Layout.fillWidth: true; text: ShellState.dir; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; wrapMode: Text.WrapAnywhere }
     CustomizerLabel {
         visible: Object.keys(ShellState.saveErrors).length > 0

@@ -88,7 +88,7 @@ CustomizerCard {
 
         CustomizerSlider {
             visible: card.hm.windowStyle === "swarm"
-            Layout.fillWidth: true; label: qsTr("Swarm speed"); from: 300; to: 4000; step: 50; displayScale: 1
+            Layout.fillWidth: true; label: qsTr("Swarm speed"); from: 300; to: 4000; step: 50; unit: ""; displayScale: 1
             value: Math.round(Number(card.hm.swarmSpeed ?? 1400)); onMoved: v => card.setOpt("swarmSpeed", Math.round(v))
         }
 
