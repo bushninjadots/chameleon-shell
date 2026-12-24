@@ -247,6 +247,8 @@ Scope {
                                 Layout.fillWidth: true
                                 spacing: 4
                                 visible: root.kind !== "error"
+                                Act { visible: root.kind === "shot"; text: qsTr("Copy")
+                                      onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", root.filePath]); root.title = qsTr("Image copied"); root.remainingMs = root.durationMs } }
                                 Act { visible: root.kind === "shot"; text: qsTr("Stash"); onHit: root.stash() }
                                 Act { visible: root.kind === "shot"; text: qsTr("Pin")
                                       onHit: root.pin() }

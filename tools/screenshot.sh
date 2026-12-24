@@ -40,6 +40,6 @@ grim "${ARGS[@]}" "$FILE"
 [[ -s "$FILE" ]] || exit 1
 trap - EXIT
 
-wl-copy --type image/png < "$FILE" 2>/dev/null || true
+wl-copy --type image/png < "$FILE" >/dev/null 2>&1 || true
 printf '%s\n' "$FILE"
 if [[ "${2:-}" == where ]]; then printf '%s\n' "$WHERE"; fi
