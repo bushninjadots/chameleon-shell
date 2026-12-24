@@ -10,6 +10,7 @@ import "./WallpaperList.js" as WL
 import "./ProceduralCatalog.js" as SilkCatalog
 import "./views"
 import "./views/WallViewSchema.js" as WVS
+import "../../services/wallpaper/WallTransition.js" as WT
 
 // InkplateStage — compact Inkplate Darkroom + 7 spatial skwd-style wallpaper views over Matugen SilkField & PointerInkLayer.
 Item {
@@ -20,7 +21,8 @@ Item {
     property var filteredList: []; property int curIdx: 0; property string selectedPath: WallpaperService.current || ""; property int browseDir: 0
     property real applyPulse: 0; property var stars: []; property var outputs: ({})
     property string outputTarget: "All outputs"; property string fitMode: "Fill"; property string speedMode: "Normal"; property string statusMsg: ""
-    property string viewMode: (ShellState.layout || {}).wallView || "darkroom"; property var viewCfg: WVS.mergeConfig(null); property bool settingsOpen: false
+    property string viewMode: (ShellState.layout || {}).wallView || "darkroom"; property var viewCfg: WVS.mergeConfig(null); property bool settingsOpen: false; property bool optionsOpen: false
+    readonly property alias importing: importProc.running     // the file chooser is a normal window: InkplateWindow hides while it is up
     property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false; property bool _pendingColorReselect: false; property var pendingApply: null
     property real _time: 0; property real _idleAcc: 0; property real _clock: 0; property real _lastInput: -9; property real _mx: -999; property real _my: -999; property real _mouseStrength: 0; property real openT: 0
 
@@ -33,11 +35,20 @@ Item {
     readonly property string curPreviewUrl: !curItem ? "" : (curItem.isRemote ? String(curItem.thumb || curItem.entry.thumb || curItem.entry.path || "") : IE.toFileUrl(curItem.path))
     readonly property string curSampleUrl: !curItem ? "" : (curItem.thumb || curPreviewUrl)
     readonly property var activePalette: (!root.whActive && WallpaperService.swatchFor === root.selectedPath && WallpaperService.swatch.length) ? WallpaperService.swatch : (proofCanvasItem ? proofCanvasItem.sampledPalette : [])
+    // the saved screen may be unplugged: then every screen, as the menu shows
+    readonly property string targetOutput: Quickshell.screens.some(s => s.name === root.outputTarget) ? root.outputTarget : "All outputs"
+    readonly property string targetName: targetOutput === "All outputs" ? qsTr("all screens") : targetOutput
+    readonly property string sizeText: !curItem ? "" : curItem.isRemote ? String(curItem.entry?.resolution || "").replace("x", " × ") : dims.text
+    readonly property string statusLine: statusMsg || (curItem && !curItem.isRemote && curItem.path === WallpaperService.current ? qsTr("This is your wallpaper now") : "")
+    readonly property string emptyText: filteredList.length > 0 ? "" : (whActive ? WallhavenService.loading : WallpaperService.scanning) ? qsTr("Loading wallpapers…")
+        : whActive ? WallhavenService.error ? qsTr("Wallhaven did not answer, see the note above.") : qsTr("Nothing found on Wallhaven. Try another search.") : searchQuery.trim() ? qsTr("No wallpaper is called “%1”").arg(searchQuery.trim())
+        : showStars ? qsTr("Nothing starred yet. Pick a wallpaper and press F.") : qsTr("No pictures in ~/Pictures/Wallpapers yet. Use Import to add some.")
+    WallDimensions { id: dims; path: root.active && root.curItem && !root.curItem.isRemote ? root.curItem.path : "" }
     readonly property string accentCss: activePalette.length >= 4 ? String(activePalette[3]) : (activePalette.length ? String(activePalette[activePalette.length - 1]) : "")
     readonly property var proofCanvasItem: darkroomLoader.item ? darkroomLoader.item.proofCanvas : null
 
     function _initOpen() {
-        if (!root.active) { _openedOnce = false; openT = 0; root.settingsOpen = false; root._revertPreview(); swatchTimer.stop(); searchDebounce.stop(); return }
+        if (!root.active) { _openedOnce = false; openT = 0; root.settingsOpen = false; root.optionsOpen = false; root._revertPreview(); swatchTimer.stop(); searchDebounce.stop(); return }
         openT = 1; if (_openedOnce) return; _openedOnce = true
         root._origWallpaper = WallpaperService.current || ""; root._previewDirty = false; root._previewOutputs = []
         if (WallpaperService.current) root.selectedPath = WallpaperService.current; if (!whActive) WallpaperService.scan(true)
@@ -55,6 +66,8 @@ Item {
     onLayoutWallViewChanged: if (viewMode !== layoutWallView && WVS.MODES.indexOf(layoutWallView) >= 0) viewMode = layoutWallView
     onViewModeChanged: {
         if (viewMode === "darkroom") settingsOpen = false
+        else expandedPreview = false
+        readGroupColors()
         if ((ShellState.layout || {}).wallView !== viewMode) ShellState.set("layout", "wallView", viewMode)
     }
 
@@ -65,7 +78,8 @@ Item {
         const i = WVS.MODES.indexOf(viewMode)
         setViewMode(WVS.MODES[WVS.wrapIndex((i < 0 ? 0 : i) + (dir || 1), WVS.MODES.length)])
     }
-    function updateViewSetting(m, k, v) { const next = WVS.mergeConfig(root.viewCfg); next[m][k] = v; root.viewCfg = next; savePrefs() }
+    function readGroupColors() { if (viewMode === "collection" && viewCfg.collection.groupBy === "color") WallpaperService.index() }   // only new pictures are read
+    function updateViewSetting(m, k, v) { const next = WVS.mergeConfig(root.viewCfg); next[m][k] = v; root.viewCfg = next; savePrefs(); readGroupColors() }
     function resetViewSetting(m) { const next = WVS.mergeConfig(root.viewCfg); next[m] = WVS.defaultFor(m); root.viewCfg = next; savePrefs() }
     function applyPremade(p) { if (!p) return; const next = WVS.mergeConfig(root.viewCfg); Object.assign(next[p.mode], p.values || {}); root.viewCfg = next; savePrefs(); setViewMode(p.mode) }
 
@@ -74,8 +88,8 @@ Item {
         const active = WallhavenService.active
         const list = (active ? WallhavenService.items : WallpaperService.files) || []
         const q = searchQuery.trim().toLowerCase()
-        const out = active ? WL.remoteEntries(list, q)
-            : WL.localEntries(list, root._entryCache, WallpaperService.thumbFor, q, root.showStars && root.stars.length > 0, root.stars)
+        const out = active ? WL.remoteEntries(list, "")
+            : WL.localEntries(list, root._entryCache, WallpaperService.thumbFor, q, root.showStars, root.stars)
         const prevPath = root.selectedPath
         _rebuilding = true; filteredList = out; _rebuilding = false
         root.selectedPath = prevPath
@@ -91,6 +105,7 @@ Item {
 
     function _syncSelection(i, dir) {
         root._pendingColorReselect = false
+        if (filteredList[i].path !== root.selectedPath && !root.pendingApply) root.statusMsg = ""      // it was about the last one
         if (i !== root.curIdx && dir && silk.visible) silk.kick(dir)
         root.browseDir = dir || 0; root.curIdx = i; root.selectedPath = filteredList[i].path
         if (!filteredList[i].isRemote) swatchTimer.restart()
@@ -107,10 +122,20 @@ Item {
     }
     function setLocalSort(mode) { WallhavenService.active = false; if (WallpaperService.sortMode !== mode) { root.selectedPath = ""; WallpaperService.setSort(mode) } else if (root.filteredList.length > 0) root.selectIndex(0, -1) }
     function refreshLocal() { WallhavenService.active = false; WallpaperService.refresh() }
+    function toggleOptions() {
+        if (!root.optionsOpen && activeHeader) {
+            const c = activeHeader.optionsChip, at = c.mapToItem(root, c.width, c.height + 6)
+            optionsPanel.x = Math.max(12, Math.min(root.width - optionsPanel.width - 12, at.x - optionsPanel.width)); optionsPanel.y = at.y
+        }
+        root.optionsOpen = !root.optionsOpen; root.settingsOpen = false
+    }
+    function setOutput(o) { root.outputTarget = o; savePrefs(); if (root.livePreview) previewTimer.restart() }
+    function setFit(f) { root.fitMode = f; savePrefs(); if (root.livePreview) previewTimer.restart() }
+    function importPictures() { if (!importProc.running) importProc.running = true }
     function savePrefs() { prefsSave.restart() }
     function toggleStar() { if (!curItem || curItem.isRemote) return; const p = curItem.path; root.stars = root.stars.indexOf(p) >= 0 ? root.stars.filter(x => x !== p) : root.stars.concat([p]); if (root.showStars) rebuildList(); savePrefs() }
     function selectRandom() { if (root.filteredList.length > 1) root.selectIndex(root.curIdx + 1 + Math.floor(Math.random() * (root.filteredList.length - 1)), 1) }
-    function _runLivePreview() { if (!root.livePreview || !root.active || !curItem || curItem.isRemote || !curItem.path) return; if (root._previewOutputs.indexOf(root.outputTarget) < 0) root._previewOutputs = root._previewOutputs.concat([root.outputTarget]); WallpaperService.preview(curItem.path, { output: root.outputTarget, fit: root.fitMode, dir: root.browseDir, useInk: true }); root._previewDirty = (curItem.path !== root._origWallpaper) }
+    function _runLivePreview() { if (!root.livePreview || !root.active || !curItem || curItem.isRemote || !curItem.path) return; if (root._previewOutputs.indexOf(root.targetOutput) < 0) root._previewOutputs = root._previewOutputs.concat([root.targetOutput]); WallpaperService.preview(curItem.path, { output: root.targetOutput, fit: root.fitMode, dir: root.browseDir, useInk: true }); root._previewDirty = (curItem.path !== root._origWallpaper) }
     function _revertPreview() {
         previewTimer.stop(); const outs = root._previewOutputs
         if (root._previewDirty && root._origWallpaper && outs.length) {
@@ -123,23 +148,25 @@ Item {
     function toggleLivePreview() { root.livePreview = !root.livePreview; savePrefs(); if (root.livePreview) root._runLivePreview(); else root._revertPreview() }
     function _finishApplied(path, title) {
         previewTimer.stop(); root._previewDirty = false; root._previewOutputs = []; root._origWallpaper = path
-        const nextOut = Object.assign({}, root.outputs); nextOut[root.outputTarget] = { path: path, name: title, fit: root.fitMode }
-        root.outputs = nextOut; root.statusMsg = qsTr("Set on %1 · %2").arg(root.outputTarget).arg(title)
+        const nextOut = Object.assign({}, root.outputs); nextOut[root.targetOutput] = { path: path, name: title, fit: root.fitMode }
+        root.outputs = nextOut; root.statusMsg = qsTr("%2 is now on %1").arg(root.targetName).arg(title)
         savePrefs(); bracketAnim.restart()
         if (darkroomLoader.item) darkroomLoader.item.rippleDelay.restart()
     }
     function applyCurrent() {
         if (!curItem) return
+        // a double click on the picked card asks twice
+        if (root.pendingApply && root.pendingApply.path === curItem.path && Date.now() - root.pendingApply.at < 1500) return
         const item = curItem, requestId = "inkplate-" + Date.now() + "-" + Math.random().toString(36).slice(2)
-        const opts = { output: root.outputTarget, fit: root.fitMode, dir: root.browseDir }
+        const opts = { output: root.targetOutput, fit: root.fitMode, dir: root.browseDir }
         if (item.isRemote) { if (!item.entry.localPath) root.statusMsg = qsTr("Downloading %1…").arg(item.title); WallhavenService.applyItem(item.entry, opts); return }
-        root.pendingApply = { requestId: requestId, title: item.title }; root.statusMsg = qsTr("Applying %1…").arg(item.title)
+        root.pendingApply = { requestId: requestId, title: item.title, path: item.path, at: Date.now() }; root.statusMsg = qsTr("Applying %1…").arg(item.title)
         WallpaperService.apply(item.path, Object.assign({}, opts, { requestId: requestId }))
     }
 
     Connections {
         target: WallpaperService
-        function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Wallpaper apply was replaced before it finished.") : qsTr("Could not apply %1.").arg(pending.title) }
+        function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Another wallpaper was applied first.") : qsTr("[!] Could not apply %1").arg(pending.title) }
         function onFilesChanged() { if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() }) }
         function onIndexingChanged() { if (!WallpaperService.indexing && root._pendingColorReselect && !root.whActive) { root._pendingColorReselect = false; root.selectedPath = ""; root.rebuildList() } }
     }
@@ -148,6 +175,7 @@ Item {
         // defer one tick: the sourceList / whActive bindings update after the change signal, so a synchronous rebuild read the old list
         function onActiveChanged() { Qt.callLater(() => root.rebuildList()) }
         function onItemsChanged() { if (WallhavenService.active) Qt.callLater(() => { if (WallhavenService.active) root.rebuildList() }) }
+        function onErrorChanged() { if (WallhavenService.error) root.statusMsg = "" }     // the Wallhaven row says what went wrong
         function onItemApplied(path, title) { root._finishApplied(path, title) }
     }
     Timer { id: previewTimer; interval: 140; onTriggered: root._runLivePreview() }
@@ -160,7 +188,8 @@ Item {
     }
     Process {
         id: importProc; command: [Quickshell.shellDir + "/tools/wall-import.sh"]
-        stdout: StdioCollector { onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = qsTr("%1 imported").arg(lines.length) } } }
+        onExited: code => { if (code === 2) root.statusMsg = qsTr("[!] Import needs zenity, which is not installed"); else if (code !== 0) root.statusMsg = qsTr("[!] Import failed") }
+        stdout: StdioCollector { onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = lines.length === 1 ? qsTr("1 picture imported") : qsTr("%1 pictures imported").arg(lines.length) } } }
     }
     FrameAnimation {
         running: root.active && !Theme.reducedMotion
@@ -183,9 +212,10 @@ Item {
     Keys.onPressed: e => {
         if (e.key === Qt.Key_Escape) {
             if (activeHeader && activeHeader.searchField.activeFocus) { root.forceActiveFocus(); e.accepted = true; return }
+            if (root.optionsOpen) { root.optionsOpen = false; root.forceActiveFocus(); e.accepted = true; return }
             if (root.settingsOpen) { root.settingsOpen = false; root.forceActiveFocus(); e.accepted = true; return }
             if (spatialLoader.item && spatialLoader.item.viewHost.handleBack()) { e.accepted = true; return }
-            if (root.searchQuery.length > 0) { root.searchQuery = ""; root.forceActiveFocus() }
+            if (root.searchQuery.length > 0 && !root.whActive) { root.searchQuery = ""; root.forceActiveFocus() }
             else if (root.expandedPreview) root.expandedPreview = false
             else root.dismissRequested()
             e.accepted = true; return
@@ -203,9 +233,11 @@ Item {
         else if (e.key === Qt.Key_G && root.isSpatial) { root.settingsOpen = !root.settingsOpen; e.accepted = true }
         else if (e.key === Qt.Key_R) { root.selectRandom(); e.accepted = true }
         else if (e.key === Qt.Key_F) { root.toggleStar(); e.accepted = true }
-        else if (e.key === Qt.Key_E && activeHeader) { activeHeader.fxBar.cycle(e.modifiers & Qt.ShiftModifier ? -1 : 1); e.accepted = true }
-        else if (e.key === Qt.Key_P) { root.toggleLivePreview(); e.accepted = true }
-        else if (e.key === Qt.Key_Slash && activeHeader) { activeHeader.searchField.forceActiveFocus(); e.accepted = true }
+        else if (e.key === Qt.Key_E) { const fx = WT.cycle(WallpaperService.transition, e.modifiers & Qt.ShiftModifier ? -1 : 1); ShellState.set("layout", "wallTransition", fx); root.statusMsg = qsTr("Change effect: %1").arg(WT.LABELS[fx]); e.accepted = true }
+        else if (e.key === Qt.Key_O && activeHeader) { root.toggleOptions(); e.accepted = true }
+        else if (e.key === Qt.Key_Space && !root.isSpatial) { root.expandedPreview = !root.expandedPreview; e.accepted = true }
+        else if (e.key === Qt.Key_P) { root.toggleLivePreview(); root.statusMsg = root.livePreview ? qsTr("Trying pictures on the desktop: on") : qsTr("Trying pictures on the desktop: off"); e.accepted = true }
+        else if (e.key === Qt.Key_Slash && activeHeader) { activeHeader.focusSearch(); e.accepted = true }
     }
 
     MouseArea { anchors.fill: parent; onClicked: root.dismissRequested() }
@@ -219,7 +251,7 @@ Item {
     PointerInkLayer { anchors.fill: parent; z: 55; active: root.active }
 
     Loader { id: darkroomLoader; anchors.fill: parent; active: !root.isSpatial; sourceComponent: darkroomComp }
-    Loader { id: spatialLoader; anchors.fill: parent; active: root.isSpatial; sourceComponent: spatialComp }
+    Loader { id: spatialLoader; anchors.fill: parent; active: root.isSpatial; sourceComponent: Component { WallSpatial { stage: root } } }
 
     Component {
         id: darkroomComp
@@ -239,32 +271,25 @@ Item {
                 ColumnLayout {
                     anchors { fill: parent; margins: 12 }
                     spacing: 8
-                    WallHeaderBar { id: hdr; Layout.fillWidth: true; viewMode: root.viewMode; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: root.expandedPreview
-                        onShowAllClicked: { WallhavenService.active = false; root.showStars = false }
-                        onShowStarsClicked: { WallhavenService.active = false; root.showStars = true }
-                        onToggleWallhavenClicked: { WallhavenService.active = !WallhavenService.active; if (WallhavenService.active && !WallhavenService.items.length) WallhavenService.activate() }
-                        onSearchEdited: t => { if (root.searchQuery !== t) root.searchQuery = t }
-                        onSearchAccepted: root.forceActiveFocus(); onSearchDown: root.forceActiveFocus(); onViewSelected: m => root.setViewMode(m); onToggleSettingsClicked: root.settingsOpen = !root.settingsOpen
-                        onStudioClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith("", p) }
-                        onCloseClicked: root.dismissRequested(); onSortSelected: m => root.setLocalSort(m); onRefreshClicked: root.refreshLocal(); onToggleLiveClicked: root.toggleLivePreview(); onRandomClicked: root.selectRandom()
-                        onImportClicked: if (!importProc.running) importProc.running = true
-                        onColorPicked: c => root.chooseColor(c); onReturnFocusRequested: root.forceActiveFocus()
-                    }
+                    WallStageHeader { id: hdr; Layout.fillWidth: true; stage: root }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; opacity: 0.45; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
                     RowLayout {
                         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12; z: 1
                         Rectangle {
                             id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: Theme.corner(6); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
                             InkplateCanvas { id: proofCanvas; anchors.fill: parent; sourceUrl: root.curPreviewUrl; sampleUrl: root.curSampleUrl; fitMode: root.fitMode; speedMode: root.speedMode; direction: root.browseDir; active: root.active }
-                            Text { visible: root.filteredList.length === 0; anchors.centerIn: parent; text: WallhavenService.loading || WallpaperService.scanning ? qsTr("LOADING WALLPAPERS…") : root.showStars ? qsTr("NO STARRED WALLPAPERS") : qsTr("NO MATCHING WALLPAPERS"); color: Theme.muted; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+                            Text { visible: text !== ""; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; textFormat: Text.PlainText; text: root.emptyText; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeLg } }
                             MouseArea { visible: root.expandedPreview; anchors { top: parent.top; right: parent.right; margins: 10 } width: 24; height: 24; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close preview"); onClicked: root.expandedPreview = false; Rectangle { anchors.fill: parent; radius: Theme.corner(3); color: Theme.signal; Text { anchors.centerIn: parent; text: "✕"; color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } } } }
                             WheelHandler { orientation: Qt.Vertical | Qt.Horizontal; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => strip.handleWheel(e) }
                         }
-                        InkplateInspector { visible: !root.expandedPreview; Layout.preferredWidth: 238; Layout.alignment: Qt.AlignTop; currentNumber: Math.max(1, root.curIdx + 1); totalCount: root.filteredList.length; titleText: root.curItem ? root.curItem.title : ""; dimensionsText: proofCanvas.dimensionsText; paletteColors: root.activePalette; starred: !root.whActive && root.curItem !== null && root.stars.indexOf(root.curItem.path) >= 0; outputTarget: root.outputTarget; fitMode: root.fitMode; speedMode: root.speedMode; hasSelection: root.curItem !== null; expandedPreview: root.expandedPreview; statusText: root.statusMsg || (root.outputs[root.outputTarget] ? qsTr("Active · %1").arg(root.outputs[root.outputTarget].name) : ""); onStarToggled: root.toggleStar()
-                            onOutputChangedTo: o => { root.outputTarget = o; root.savePrefs(); if (root.livePreview) previewTimer.restart() }
-                            onFitChangedTo: f => { root.fitMode = f; root.savePrefs(); if (root.livePreview) previewTimer.restart() }
-                            onSpeedChangedTo: s => { root.speedMode = s; root.savePrefs() }
-                            onApplyRequested: root.applyCurrent(); onExpandToggled: root.expandedPreview = !root.expandedPreview
+                        ColumnLayout {
+                            visible: !root.expandedPreview; Layout.fillWidth: false; Layout.preferredWidth: 238; Layout.maximumWidth: 238; Layout.fillHeight: true; spacing: 10
+                            InkplateInspector { Layout.fillWidth: true; currentNumber: root.curIdx + 1; totalCount: root.filteredList.length; titleText: root.curItem ? root.curItem.title : ""; dimensionsText: root.sizeText; paletteColors: root.curItem ? root.activePalette : []; canStar: !root.whActive && root.curItem !== null; starred: !root.whActive && root.curItem !== null && root.stars.indexOf(root.curItem.path) >= 0; outputTarget: root.targetOutput; fitMode: root.fitMode; hasSelection: root.curItem !== null; expandedPreview: root.expandedPreview; statusText: root.statusLine; onStarToggled: root.toggleStar()
+                                onOutputChangedTo: o => root.setOutput(o)
+                                onFitChangedTo: f => root.setFit(f)
+                                onApplyRequested: root.applyCurrent(); onExpandToggled: root.expandedPreview = !root.expandedPreview
+                            }
+                            Item { Layout.fillWidth: true; Layout.fillHeight: true; WallKeyHints { x: 4; width: parent.width - 4; visible: implicitHeight <= parent.height } }   // only where the panel leaves room
                         }
                     }
                     InkplateStrip { id: strip; visible: !root.expandedPreview; Layout.fillWidth: true; Layout.preferredHeight: 118; modelList: root.filteredList; curIdx: root.curIdx; stars: root.stars; applyPulse: root.applyPulse; time: root._time; previewCenterX: proofBox.width * 0.5; accentCss: root.accentCss
@@ -277,46 +302,13 @@ Item {
         }
     }
 
-    Component {
-        id: spatialComp
-        Item {
-            readonly property alias hdr: spHdr
-            readonly property alias viewHost: viewHost
-            opacity: root.openT
-            Rectangle {
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-                height: spHdr.implicitHeight + 16; radius: Theme.corner(8); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16); z: 10
-                MouseArea { anchors.fill: parent }
-                WallHeaderBar { id: spHdr; viewMode: root.viewMode; viewCfg: root.viewCfg; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: false
-                    anchors { fill: parent; margins: 10; topMargin: 8; bottomMargin: 8 }
-                    onShowAllClicked: { WallhavenService.active = false; root.showStars = false }
-                    onShowStarsClicked: { WallhavenService.active = false; root.showStars = true }
-                    onToggleWallhavenClicked: { WallhavenService.active = !WallhavenService.active; if (WallhavenService.active && !WallhavenService.items.length) WallhavenService.activate() }
-                    onSearchEdited: t => { if (root.searchQuery !== t) root.searchQuery = t }
-                    onSearchAccepted: root.forceActiveFocus(); onSearchDown: root.forceActiveFocus(); onViewSelected: m => root.setViewMode(m); onViewSettingChanged: (m, k, v) => root.updateViewSetting(m, k, v); onToggleSettingsClicked: root.settingsOpen = !root.settingsOpen
-                    onStudioClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith("", p) }
-                    onCloseClicked: root.dismissRequested(); onSortSelected: m => root.setLocalSort(m); onRefreshClicked: root.refreshLocal(); onToggleLiveClicked: root.toggleLivePreview(); onRandomClicked: root.selectRandom()
-                    onImportClicked: if (!importProc.running) importProc.running = true
-                    onColorPicked: c => root.chooseColor(c); onReturnFocusRequested: root.forceActiveFocus()
-                }
-            }
-            WallViewHost { id: viewHost; viewMode: root.viewMode; modelList: root.filteredList; curIdx: root.curIdx; stars: root.stars; applyPulse: root.applyPulse; viewCfg: root.viewCfg; hslMap: WallpaperService.hsl
-                anchors { top: parent.top; topMargin: spHdr.implicitHeight + 36; bottom: dock.top; bottomMargin: 10; left: parent.left; right: drawer.visible ? drawer.left : parent.right; leftMargin: 12; rightMargin: 12 }
-                onSelected: (i, d) => { root.forceActiveFocus(); if (i !== root.curIdx && root.filteredList[i]) root._syncSelection(i, d) }
-                onApplied: i => { root.forceActiveFocus(); if (root.filteredList[i]) { root._syncSelection(i, 0); root.applyCurrent() } }
-            }
-            WallViewSettings { id: drawer; z: 12; viewMode: root.viewMode; viewCfg: root.viewCfg; open: root.settingsOpen
-                anchors { right: parent.right; rightMargin: 12; verticalCenter: viewHost.verticalCenter }
-                onSettingChanged: (m, k, v) => root.updateViewSetting(m, k, v); onResetRequested: m => root.resetViewSetting(m); onPremadeSelected: p => root.applyPremade(p)
-                onImportedSkwd: (cfg, am) => { root.viewCfg = cfg; root.savePrefs(); if (am && am !== "darkroom") root.setViewMode(am) }
-                onCloseRequested: root.settingsOpen = false
-            }
-            WallSpatialDock { id: dock; z: 10; currentNumber: Math.max(1, root.curIdx + 1); totalCount: root.filteredList.length; titleText: root.curItem ? root.curItem.title : ""; dimensionsText: root.curItem ? (root.curItem.isRemote ? (root.curItem.entry?.resolution || "WALLHAVEN") : "LOCAL") : "—"; paletteColors: root.activePalette; starred: !root.whActive && root.curItem !== null && root.stars.indexOf(root.curItem.path) >= 0; outputTarget: root.outputTarget; fitMode: root.fitMode; hasSelection: root.curItem !== null; statusText: root.statusMsg; onStarToggled: root.toggleStar()
-                anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: 12 }
-                onOutputChangedTo: o => { root.outputTarget = o; root.savePrefs(); if (root.livePreview) previewTimer.restart() }
-                onFitChangedTo: f => { root.fitMode = f; root.savePrefs(); if (root.livePreview) previewTimer.restart() }
-                onApplyRequested: root.applyCurrent()
-            }
-        }
+    MouseArea { anchors.fill: parent; z: 59; visible: root.optionsOpen; onClicked: { root.optionsOpen = false; root.forceActiveFocus() } }
+    WallOptions {
+        id: optionsPanel; z: 60; visible: root.optionsOpen
+        darkroom: !root.isSpatial; livePreview: root.livePreview; speedMode: root.speedMode
+        onLivePicked: on => { if (on !== root.livePreview) root.toggleLivePreview() }
+        onSpeedPicked: v => { root.speedMode = v; root.savePrefs() }
+        onRescanRequested: root.refreshLocal()
+        onCloseRequested: { root.optionsOpen = false; root.forceActiveFocus() }
     }
 }

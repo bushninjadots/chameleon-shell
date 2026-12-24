@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import qs.modules.wallpaper
+import "./InkplateEngine.js" as IE
 
 Item {
     id: root
@@ -23,8 +24,8 @@ Item {
 
     function isRemote(entry) { return typeof entry === "object" && entry !== null }
     function nameOf(entry) {
-        if (isRemote(entry)) return "WH-" + String(entry.id || "").toUpperCase()
-        return String(entry || "").split("/").pop().replace(/\.[^.]+$/, "").toUpperCase()
+        if (isRemote(entry)) return qsTr("Wallhaven %1").arg(entry.id || "")
+        return entry === "horizon" ? qsTr("Horizon") : IE.displayName(entry || "")
     }
     function select(index) {
         selectedIndex = Math.max(-1, Math.min(root.items.length - 1, index))
@@ -115,7 +116,7 @@ Item {
                 Text {
                     visible: card.modelData === "horizon"
                     anchors.centerIn: parent
-                    text: "◐ HORIZON"
+                    text: qsTr("Horizon")
                     color: Theme.textSecondary
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeSm
@@ -163,7 +164,7 @@ Item {
         CornerBrackets { anchors.fill: parent; anchors.margins: -6; bracketSize: 10; strokeWidth: 2; chamfer: 0; color: Theme.signal }
         Rectangle {
             y: -14; x: -4; height: 12; width: Math.min(tag.implicitWidth, 340) + 8; clip: true; color: Theme.signal
-            Text { id: tag; anchors.centerIn: parent; textFormat: Text.PlainText; text: "[" + String(Math.max(0, root.selectedIndex)).padStart(2, "0") + " / " + Math.max(0, root.items.length - 1) + " // " + root.nameOf(root.items[root.selectedIndex] || "") + "]"; color: Theme.base; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; elide: Text.ElideRight; width: Math.min(implicitWidth, 340) }
+            Text { id: tag; anchors.centerIn: parent; textFormat: Text.PlainText; text: qsTr("%1 of %2 · %3").arg(Math.max(0, root.selectedIndex) + 1).arg(root.items.length).arg(root.nameOf(root.items[root.selectedIndex] || "")); color: Theme.base; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; elide: Text.ElideRight; width: Math.min(implicitWidth, 340) }
         }
     }
     Item {

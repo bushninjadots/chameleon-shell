@@ -29,6 +29,7 @@ PanelWindow {
     property int currentIndex: -1
     property string selectedPath: ""
     readonly property real skew: Math.tan(-16 * Math.PI / 180)
+    readonly property string place: items.length ? qsTr("%1 of %2").arg(Math.max(0, currentIndex) + 1).arg(items.length) : qsTr("No pictures")
     readonly property int cardW: 150
     readonly property int cardH: 84
     onCurrentIndexChanged: {
@@ -140,14 +141,14 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
         Row {
             x: 10; y: 5; spacing: 10
-            Text { text: "WALLPAPER // VERNIER"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+            Text { text: qsTr("Wallpapers"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
             Text {
                 text: WallhavenService.active
-                    ? (WallhavenService.loading ? "WALLHAVEN…" : String(Math.max(0, root.currentIndex)).padStart(2, "0") + " / " + String(Math.max(0, root.items.length - 1)).padStart(2, "0"))
-                    : (WallpaperService.scanning ? "SCANNING…" : String(Math.max(0, root.currentIndex)).padStart(4, "0") + " / " + String(Math.max(0, root.items.length - 1)).padStart(4, "0"))
+                    ? (WallhavenService.loading ? qsTr("Searching…") : root.place)
+                    : (WallpaperService.scanning ? qsTr("Looking…") : root.place)
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
-            Text { text: WallpaperService.hasMatugen ? "MATUGEN // ON" : "MATUGEN // NOT INSTALLED"; color: WallpaperService.hasMatugen ? Theme.nominal : Theme.muted
+            Text { visible: !WallpaperService.hasMatugen; text: qsTr("Matugen is not installed, so colors stay the same"); color: Theme.muted
                    font.family: Theme.font; font.pixelSize: Theme.sizeXs }
             WallEffectBar { id: fxBar; y: -2 }
         }
@@ -166,7 +167,7 @@ PanelWindow {
                 Text {
                     id: handText
                     anchors.centerIn: parent
-                    text: qsTr("HAND CAROUSEL")
+                    text: qsTr("Hand carousel")
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeXs
@@ -177,7 +178,7 @@ PanelWindow {
             Text {
                 visible: WallpaperService.sortMode === "color" && WallpaperService.indexing
                 anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
-                text: "COLOR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
+                text: qsTr("Reading colors, %1 of %2").arg(WallpaperService.indexDone).arg(WallpaperService.indexTotal)
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
             Rectangle {
@@ -197,7 +198,7 @@ PanelWindow {
                 Text {
                     id: refreshLabel
                     anchors.centerIn: parent
-                    text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH")
+                    text: WallpaperService.scanning ? qsTr("Looking…") : qsTr("Look again")
                     color: WallpaperService.scanning ? Theme.signal : Theme.textSecondary
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeXs
@@ -213,7 +214,7 @@ PanelWindow {
                 }
             }
             Repeater {
-                model: [ { v: "name", t: "1 NAME" }, { v: "newest", t: "2 NEWEST" }, { v: "color", t: "3 COLOR" } ]
+                model: [ { v: "name", t: "1 Name" }, { v: "newest", t: "2 Newest" }, { v: "color", t: "3 Color" } ]
                 Rectangle {
                     id: chip
                     required property var modelData
@@ -231,7 +232,7 @@ PanelWindow {
                 color: WallhavenService.active ? Theme.signal : (whm.containsMouse ? Theme.elevated : "transparent")
                 border.width: WallhavenService.active ? 0 : 1; border.color: Theme.hairline
                 Accessible.role: Accessible.Button; Accessible.name: whT.text
-                Text { id: whT; anchors.centerIn: parent; text: "4 WALLHAVEN"; color: WallhavenService.active ? Theme.base : Theme.muted
+                Text { id: whT; anchors.centerIn: parent; text: "4 Wallhaven"; color: WallhavenService.active ? Theme.base : Theme.muted
                        font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 MouseArea { id: whm; anchors.fill: parent; hoverEnabled: true; onClicked: root.toggleWallhaven() }
             }
@@ -240,14 +241,14 @@ PanelWindow {
                 color: Ui.wallStudioOpen ? Theme.signal : (stm.containsMouse ? Theme.elevated : "transparent")
                 border.width: Ui.wallStudioOpen ? 0 : 1; border.color: Theme.hairline
                 Accessible.role: Accessible.Button; Accessible.name: stT.text
-                Text { id: stT; anchors.centerIn: parent; text: "5 STUDIO"; color: Ui.wallStudioOpen ? Theme.base : Theme.muted
+                Text { id: stT; anchors.centerIn: parent; text: "5 Studio"; color: Ui.wallStudioOpen ? Theme.base : Theme.muted
                        font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 MouseArea { id: stm; anchors.fill: parent; hoverEnabled: true; onClicked: root.openStudio() }
             }
             Rectangle {
                 width: rndT.implicitWidth + 10; height: 13
                 color: rm.containsMouse ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.signal
-                Text { id: rndT; anchors.centerIn: parent; text: "⟳ RANDOM"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { id: rndT; anchors.centerIn: parent; text: qsTr("Random"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: e => (!WallhavenService.active && (e.button === Qt.RightButton || (e.modifiers & Qt.ShiftModifier))) ? WallpaperService.applyRandom() : root.jumpRandom() }
             }

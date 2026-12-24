@@ -59,7 +59,7 @@ ColumnLayout {
              : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
         RowLayout {
             Layout.fillWidth: true; spacing: 4
-            CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (switch effects: FX, or E)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
+            CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (change effects are under Options there)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
             CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in DESKTOP › WALLPAPER"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
         }
     }

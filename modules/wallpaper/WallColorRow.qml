@@ -25,7 +25,7 @@ Row {
             Text {
                 anchors.centerIn: parent
                 visible: swatchButton.index === 0
-                text: "ALL"; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd
+                text: qsTr("All"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd
             }
             Rectangle {
                 anchors.fill: parent; anchors.margins: 4

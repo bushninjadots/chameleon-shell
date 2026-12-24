@@ -29,8 +29,8 @@ Item {
     readonly property var activeGroup: openedId ? (groups.find(g => g.id === openedId) || null) : null
     readonly property real cardSz: Math.max(150, Math.min(290, Number((viewCfg && viewCfg.cardSize) || 210)))
     readonly property real stackGap: Math.max(10, Number((viewCfg && viewCfg.spacing) || 26))
-    readonly property real stackTilt: Number((viewCfg && viewCfg.tilt) || 7)
-    readonly property real cornerR: Number((viewCfg && viewCfg.cornerRadius) || 10)
+    readonly property real stackTilt: Number((viewCfg && viewCfg.tilt) ?? 7)
+    readonly property real cornerR: Number((viewCfg && viewCfg.cornerRadius) ?? 10)
 
     function handleBack() {
         if (openedId !== "") {
@@ -52,10 +52,27 @@ Item {
         const g = groups[idx]
         if (!g || !g.items.length) return
         stackIdx = idx
-        innerIdx = 0
         openedId = g.id
-        _syncSelectionToOuter(g.items[0])
+        const cur = _posIn(g)          // the picture you had picked stays picked when this pile holds it
+        innerIdx = cur >= 0 ? cur : 0
+        if (cur < 0) _syncSelectionToOuter(g.items[0])
     }
+
+    function _posIn(g) {
+        const cur = modelList && curIdx >= 0 ? modelList[curIdx] : null
+        return cur && g ? g.items.findIndex(x => x === cur || x.path === cur.path) : -1
+    }
+    // the pick can also move from outside (Random, a new sort, a search): follow it instead of highlighting something else
+    function followPick() {
+        const inside = _posIn(activeGroup)
+        if (inside >= 0) { innerIdx = inside; return }
+        const at = groups.findIndex(g => _posIn(g) >= 0)
+        if (at < 0) return
+        stackIdx = at
+        if (openedId !== "") { openedId = groups[at].id; innerIdx = Math.max(0, _posIn(groups[at])) }
+    }
+    onCurIdxChanged: followPick()
+    Component.onCompleted: { followPick(); Qt.callLater(() => stackFlick.positionAt(stackIdx)) }
 
     function step(dx, dy) {
         if (activeGroup && innerGrid.item) {
@@ -81,6 +98,7 @@ Item {
     onModelListChanged: {
         if (openedId && !groups.some(g => g.id === openedId)) openedId = ""
         if (stackIdx >= groups.length) stackIdx = Math.max(0, groups.length - 1)
+        followPick()
     }
 
     Item {
@@ -97,11 +115,11 @@ Item {
                 id: backLbl
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
-                text: "← COLLECTIONS · " + (root.activeGroup ? root.activeGroup.title.toUpperCase() + " (" + root.activeGroup.count + ")" : "")
+                text: qsTr("← All groups · ") + (root.activeGroup ? root.activeGroup.title + " (" + root.activeGroup.count + ")" : "")
                 color: Theme.text
                 font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.DemiBold }
             }
-            MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to collections"); onClicked: root.openedId = "" }
+            MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to all groups"); onClicked: root.openedId = "" }
         }
     }
 
@@ -173,6 +191,7 @@ Item {
                         itemData: stackItem.modelData.covers[layerOrd]
                         selected: stackItem.sel && layerOrd === 0
                         starred: false
+                        markInUse: false
                         shapeKind: 0
                         cornerRadius: root.cornerR
                         dimFactor: layerOrd * 0.16
@@ -196,9 +215,10 @@ Item {
                     id: infoTxt
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: stackItem.modelData.title.toUpperCase() + " · " + stackItem.modelData.count
+                    text: stackItem.modelData.title + " · " + stackItem.modelData.count
                     color: stackItem.sel ? Theme.signal : Theme.text
-                    font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold }
+                    width: Math.min(implicitWidth, stackItem.width - 14); elide: Text.ElideRight
+                    font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold }
                 }
             }
 
@@ -207,7 +227,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                Accessible.role: Accessible.Button; Accessible.name: qsTr("Open collection %1").arg(stackItem.index + 1)
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Open group %1").arg(stackItem.modelData.title)
                 onClicked: root.openStack(stackItem.index)
             }
         }

@@ -152,7 +152,7 @@ Item {
                 starred: cardStar
                 readonly property bool cardStar: cellHost.isStar
                 shapeKind: cellHost.slotData ? cellHost.slotData.shapeKind : 0
-                cornerRadius: cellHost.slotData ? (cellHost.slotData.radius || Theme.corner(8)) : Theme.corner(8)
+                cornerRadius: cellHost.slotData ? (cellHost.slotData.radius ?? Theme.corner(8)) : Theme.corner(8)
                 dimFactor: cellHost.slotData ? (cellHost.slotData.dim || 0) : 0
                 applyPulse: root.applyPulse
                 sourceSizeW: 320

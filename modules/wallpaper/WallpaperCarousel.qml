@@ -238,10 +238,10 @@ Item {
 
     Text {
         visible: root.count > 0
-        text: qsTr("SCROLL OR DRAG TO BROWSE · ENTER TO APPLY · ESC TO CLOSE")
+        text: qsTr("Scroll or drag to browse, Enter to apply, Esc to close")
         color: Theme.textSecondary
         font.family: Theme.font
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         z: 5
         anchors {
             horizontalCenter: parent.horizontalCenter

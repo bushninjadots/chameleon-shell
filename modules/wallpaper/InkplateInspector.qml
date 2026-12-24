@@ -5,7 +5,7 @@ import Quickshell
 import qs.services
 import qs.components
 
-// InkplateInspector — compact zero-void darkroom inspector with clear accent hierarchy
+// InkplateInspector — the Preview view's side panel with clear accent hierarchy
 // (Apply as the sole solid vermilion CTA, translucent accent chips, FocusRing on keyboard navigation).
 Rectangle {
     id: root
@@ -13,12 +13,12 @@ Rectangle {
     property int currentNumber: 1
     property int totalCount: 0
     property string titleText: ""
-    property string dimensionsText: "—"
+    property string dimensionsText: ""
     property var paletteColors: []
     property bool starred: false
+    property bool canStar: true              // Wallhaven results are not yours yet
     property string outputTarget: "All outputs"
     property string fitMode: "Fill"
-    property string speedMode: "Normal"
     property string statusText: ""
     property bool hasSelection: true
     property bool expandedPreview: false
@@ -26,7 +26,6 @@ Rectangle {
     signal starToggled()
     signal outputChangedTo(string out)
     signal fitChangedTo(string fit)
-    signal speedChangedTo(string spd)
     signal applyRequested()
     signal expandToggled()
 
@@ -41,11 +40,12 @@ Rectangle {
     component SegChip: Rectangle {
         id: sc
         property string text: ""
+        property string hint: ""
         property bool on: false
         signal clicked()
         Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(3)
         activeFocusOnTab: true
-        Accessible.role: Accessible.Button; Accessible.name: sc.text
+        Accessible.role: Accessible.Button; Accessible.name: sc.text; Accessible.description: sc.hint
         color: sc.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (sm.pressed ? Theme.base : (sm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)))
         border.width: 1; border.color: sc.on ? Theme.signal : (sm.containsMouse ? Theme.signal : Theme.hairline)
         FocusRing { shown: sc.activeFocus; controlRadius: Theme.corner(3) }
@@ -54,15 +54,16 @@ Rectangle {
         Keys.onSpacePressed: sc.clicked()
         Keys.onReturnPressed: sc.clicked()
         Keys.onEnterPressed: sc.clicked()
+        Loader { active: sc.hint !== "" && sm.containsMouse; sourceComponent: ChameleonTooltip { parent: sc; visible: true; text: sc.hint } }
     }
 
     component IconBtn: Rectangle {
         id: ib
-        property string text: ""; property bool accent: false; property bool lit: false; property bool enabledState: true
+        property string text: ""; property string hint: ""; property bool accent: false; property bool lit: false; property bool enabledState: true
         signal clicked()
         opacity: enabledState ? 1 : 0.45; implicitHeight: 28; radius: Theme.corner(3)
         activeFocusOnTab: enabledState
-        Accessible.role: Accessible.Button; Accessible.name: ib.text
+        Accessible.role: Accessible.Button; Accessible.name: ib.accent ? ib.text : ib.hint
         color: ib.accent ? Theme.signal : (ibm.pressed ? Theme.base : (ibm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.76)))
         border.width: 1; border.color: (ib.accent || ib.lit || ibm.containsMouse) ? Theme.signal : Theme.hairline
         FocusRing { shown: ib.activeFocus; controlRadius: Theme.corner(3) }
@@ -71,6 +72,7 @@ Rectangle {
         Keys.onSpacePressed: if (ib.enabledState) ib.clicked()
         Keys.onReturnPressed: if (ib.enabledState) ib.clicked()
         Keys.onEnterPressed: if (ib.enabledState) ib.clicked()
+        Loader { active: ib.hint !== "" && ibm.containsMouse; sourceComponent: ChameleonTooltip { parent: ib; visible: true; text: ib.hint } }
     }
 
     ColumnLayout {
@@ -80,9 +82,9 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true; spacing: 6
-            Text { Layout.fillWidth: true; text: qsTr("PRINT %1 / %2").arg(String(root.currentNumber).padStart(2, "0")).arg(String(root.totalCount).padStart(2, "0")); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
+            Text { Layout.fillWidth: true; text: root.totalCount > 0 ? qsTr("%1 of %2").arg(root.currentNumber).arg(root.totalCount) : qsTr("No pictures"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; features: Theme.fontFeatures } }
             Text { text: root.dimensionsText; color: Theme.muted; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; features: Theme.fontFeatures } }
-            IconBtn { Layout.preferredWidth: 26; implicitHeight: 24; text: root.starred ? "★" : "☆"; lit: root.starred; onClicked: root.starToggled() }
+            IconBtn { visible: root.canStar; Layout.preferredWidth: 26; implicitHeight: 24; text: root.starred ? "★" : "☆"; lit: root.starred; hint: root.starred ? qsTr("Remove the star (F)") : qsTr("Star it (F)"); onClicked: root.starToggled() }
         }
 
         Text {
@@ -94,45 +96,34 @@ Rectangle {
         }
 
         RowLayout {
+            visible: root.paletteColors.length > 0
             Layout.fillWidth: true; Layout.preferredHeight: 14; Layout.maximumHeight: 14; spacing: 3
             Repeater {
-                model: root.paletteColors.length > 0 ? root.paletteColors : [Theme.surface, Theme.elevated, Theme.hairline, Theme.muted, Theme.signal]
+                model: root.paletteColors
                 Rectangle { id: sw; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(2); color: sw.modelData }
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true; spacing: 4
-            Text { text: qsTr("OUTPUT"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
+            Text { text: qsTr("Screen"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } }
             ChameleonSelect {
                 Layout.fillWidth: true
-                model: root.outputModel
+                model: root.outputModel.map((o, i) => i === 0 ? qsTr("All screens") : o)
                 currentIndex: Math.max(0, root.outputModel.indexOf(root.outputTarget))
-                Accessible.name: qsTr("Target display output")
+                Accessible.name: qsTr("Which screen to set")
                 onActivated: i => root.outputChangedTo(root.outputModel[i] || "All outputs")
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true; spacing: 4
-            Text { text: qsTr("FRAMING"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
+            Text { text: qsTr("Size on screen"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 Repeater {
-                    model: ["Fill", "Fit"]
-                    SegChip { required property string modelData; text: modelData; on: root.fitMode === modelData; onClicked: root.fitChangedTo(modelData) }
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true; spacing: 4
-            Text { text: qsTr("INK SPEED"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1.0 } }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 4
-                Repeater {
-                    model: ["Fast", "Normal", "Slow"]
-                    SegChip { required property string modelData; text: modelData; on: root.speedMode === modelData; onClicked: root.speedChangedTo(modelData) }
+                    model: [{ v: "Fill", t: qsTr("Fill"), h: qsTr("Covers the whole screen; edges may be cut off") }, { v: "Fit", t: qsTr("Fit"), h: qsTr("Shows the whole picture; may leave bars at the sides") }]
+                    SegChip { required property var modelData; text: modelData.t; hint: modelData.h; on: root.fitMode === modelData.v; onClicked: root.fitChangedTo(modelData.v) }
                 }
             }
         }
@@ -140,13 +131,13 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             IconBtn { Layout.fillWidth: true; accent: true; text: qsTr("Apply ↵"); enabledState: root.hasSelection; onClicked: root.applyRequested() }
-            IconBtn { Layout.preferredWidth: 32; text: root.expandedPreview ? "✕" : "⛶"; lit: root.expandedPreview; onClicked: root.expandToggled() }
+            IconBtn { Layout.preferredWidth: 32; text: root.expandedPreview ? "✕" : "⛶"; hint: root.expandedPreview ? qsTr("Smaller preview (Space)") : qsTr("Bigger preview (Space)"); lit: root.expandedPreview; onClicked: root.expandToggled() }
         }
 
         Text {
             visible: root.statusText.length > 0
             Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-            text: root.statusText; color: Theme.textSecondary
+            text: root.statusText; color: root.statusText.startsWith("[!]") ? Theme.warning : Theme.textSecondary
             Accessible.role: Accessible.StatusBar
             font { family: Theme.fontMono; pixelSize: Theme.sizeRead; features: Theme.fontFeatures }
         }

@@ -24,7 +24,7 @@ const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
 const W = {}, L = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "modules/wallpaper/views/WallViewSchema.js"), "utf8"))
-    + "\n;Object.assign(W, { MODES, DEFAULTS, CONTROLS, PREMADES, clamp, mergeConfig, defaultFor, importSkwdConfig, wrapIndex })",
+    + "\n;Object.assign(W, { MODES, DEFAULTS, CONTROLS, PREMADES, clamp, mergeConfig, defaultFor, importSkwdConfig, wrapIndex, premadeActive, MODE_META })",
     { W, Math, String, Number, Array, Object, Boolean, isFinite, isNaN }
 )
 vm.runInNewContext(
@@ -42,6 +42,20 @@ const dp1 = L.toPoolSlots(L.depthLayout(50, 4.35, 1280, 560, W.DEFAULTS.depth), 
 const slotFor4At0 = dp0.findIndex(s => s && s.dataIdx === 4)
 const slotFor4At1 = dp1.findIndex(s => s && s.dataIdx === 4)
 ok("toPoolSlots preserves pool index across fractional scroll", slotFor4At0 >= 0 && slotFor4At0 === slotFor4At1)
+
+for (const [name, fn] of [["slices", L.slicesLayout], ["depth", L.depthLayout], ["sandy", L.sandyLayout], ["hand", L.handLayout]]) {
+    for (const n of [1, 2, 3, 6]) for (const pos of [0, 0.4, 1, 1.5]) {
+        const ids = fn(n, pos, 1280, 560, W.DEFAULTS[name]).map(x => x.dataIdx)
+        ok(`${name} shows each of ${n} pictures once at ${pos}`, new Set(ids).size === ids.length && ids.length === n, ids)
+    }
+}
+const flat = L.sandyLayout(40, 5, 1280, 560, Object.assign({}, W.DEFAULTS.sandy, { arc: 0, twist: 0 }))
+ok("a slider at 0 means 0, not the default", new Set(flat.map(x => x.y)).size === 1 && flat.every(x => x.skewPx === 0))
+ok("every mode has a name and a hint", W.MODES.every(m => W.MODE_META[m].label && W.MODE_META[m].hint))
+const compact = W.PREMADES.find(p => p.id === "compact-hex")
+ok("only the ready-made look in use is marked", !W.premadeActive(compact, "hex", W.mergeConfig(null))
+    && W.premadeActive(compact, "hex", W.mergeConfig({ hex: compact.values })) && !W.premadeActive(compact, "wall", W.mergeConfig({ hex: compact.values })))
+ok("a missing Skwd-wall config is reported, not imported", W.importSkwdConfig({}).found === false && W.importSkwdConfig(null).found === false)
 
 // All 4 geometric shapes & 5 curves in hexLayout
 for (const hexShape of ["hexagon", "diamond", "rhombus", "triangle"]) {
@@ -80,6 +94,7 @@ const parsedSkwd = W.importSkwdConfig({
         "components.wallpaperSelector.handCut": "slant"
     } } } }
 })
+ok("a real Skwd-wall config is found", parsedSkwd.found === true)
 ok("importSkwdConfig maps gridLayout, hexShape, and handCut", parsedSkwd.activeMode === "wall" && parsedSkwd.cfg.wall.gridLayout === "editorial" && parsedSkwd.cfg.hex.hexShape === "diamond" && parsedSkwd.cfg.hand.handCut === "slant")
 
 // 2. StateValidator wallView checks
@@ -151,9 +166,9 @@ ShellRoot {
             stepIdx++
             if (stepIdx >= cases.length) {
                 stage.settingsOpen = false
+                stage.selectIndex(4, 1)
                 stage.setViewMode("darkroom")
-                console.log("CHECK_OK wall-views")
-                Qt.quit()
+                settleEnd.restart()
                 return
             }
             const c = cases[stepIdx]
@@ -161,6 +176,18 @@ ShellRoot {
             stage.setViewMode(c.m)
             stage.settingsOpen = c.d
             settleView.restart()
+        }
+        Timer {
+            id: settleEnd; interval: 500
+            onTriggered: {
+                if (stage.curIdx !== 4) { root.fail("the pick was lost on a view change: " + stage.curIdx); return }
+                stage.showStars = true
+                if (stage.filteredList.length !== 0) { root.fail("Starred with no stars must be empty"); return }
+                stage.showStars = false; stage.searchQuery = "tide"
+                stage.setViewMode("slices")
+                if (stage.activeHeader.searchField.text !== "tide") { root.fail("the new header lost the search"); return }
+                console.log("CHECK_OK wall-views"); Qt.quit()
+            }
         }
         Timer { id: tBoot; interval: 350; running: true; onTriggered: { WallpaperService.scan(false); tPoll.start() } }
         Timer { id: tPoll; interval: 180; repeat: true; onTriggered: { if (WallpaperService.files.length >= 8) { tPoll.stop(); win.advance() } } }
