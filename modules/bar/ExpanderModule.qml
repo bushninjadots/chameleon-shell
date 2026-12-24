@@ -213,7 +213,7 @@ Module {
             width: implicitWidth; height: implicitHeight
             activeFocusOnTab: !Ui.editMode && exp.childModules.length > 0
             Accessible.role: Accessible.Button
-            Accessible.name: exp.isOpen ? "Collapse expander" : "Open expander"
+            Accessible.name: exp.isOpen ? "Close folding group" : "Open folding group"
             Accessible.description: exp.childModules.length + " modules"
             Accessible.onPressAction: exp.togglePin()
             Keys.onSpacePressed: exp.activateFromKeyboard()

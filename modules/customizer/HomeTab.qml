@@ -104,7 +104,8 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "panels"; section: "launcher"
                 checked: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
                 onToggled: on => ShellState.set("layout", "launcherStyle", on ? "inkform" : "classic") }
-            QuickSwitch { ctx: root.ctx; label: "Inkplate darkroom"; tab: "desktop"; section: "wallpaper"
+            QuickSwitch { ctx: root.ctx; label: "Full screen wallpaper picker"; tab: "desktop"; section: "wallpaper"
+                visible: ((ShellState.layout || {}).wallpaperPicker || "skwd") === "chameleon"   // SKWD-WALL has no styles
                 checked: ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
                 onToggled: on => ShellState.set("layout", "wallpaperStyle", on ? "inkplate" : "classic") }
             QuickSwitch { ctx: root.ctx; label: "Top bar"; tab: "bar"; section: "layout"

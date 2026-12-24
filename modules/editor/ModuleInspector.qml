@@ -171,7 +171,7 @@ PanelWindow {
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
-                    EditorChip { visible: insp.isExpander; text: qsTr("EXPANDER"); active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
+                    EditorChip { visible: insp.isExpander; text: qsTr("GROUP"); active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
                     EditorChip { visible: insp.isHerdr; text: qsTr("HERDR"); active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
                     EditorChip { visible: insp.hasOptions; text: qsTr("OPTIONS"); active: insp.inspTab === "options"; onPicked: insp.inspTab = "options" }
                     EditorChip { text: qsTr("SURFACE"); active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }

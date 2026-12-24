@@ -107,7 +107,7 @@ PanelWindow {
                 EditorOptionRow {
                     Layout.preferredWidth: 372
                     title: qsTr("ADD")
-                    choices: [{ v: "module", t: "+ " + qsTr("MODULE") }, { v: "expander", t: "+ " + qsTr("EXPANDER"), hint: qsTr("A fold-out holder for other modules") },
+                    choices: [{ v: "module", t: "+ " + qsTr("MODULE") }, { v: "expander", t: "+ " + qsTr("GROUP"), hint: qsTr("A folding group that holds other modules") },
                               { v: "notch", t: "+ " + qsTr("NOTCH"), hint: qsTr("A bay cut into the bar's edge") }]
                     current: Ui.addOpen ? "module" : ""
                     onPicked: v => { if (v === "module") Ui.addOpen = !Ui.addOpen; else if (v === "expander") win.editor.addExpander(); else win.editor.addNotch() }

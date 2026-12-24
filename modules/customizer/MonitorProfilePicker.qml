@@ -11,7 +11,7 @@ CustomizerCard {
     title: qsTr("Monitors")
     advanced: true
     badge: selectedOutput ? selectedOutput : qsTr("ALL MONITORS")
-    description: qsTr("Pick a monitor to give its bar its own shape, density, height and gap. Everything else follows the settings for all monitors.")
+    description: qsTr("Pick a monitor to give its bar its own shape, module text, height and gap. Everything else follows the settings for all monitors.")
 
     property string selectedOutput: ""
     readonly property var screens: Quickshell.screens || []
@@ -75,8 +75,8 @@ CustomizerCard {
 
         CustomizerPicker {
             showLabel: true
-            label: qsTr("Monitor density")
-            options: [ { v: "", t: "SAME AS ALL" }, { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
+            label: qsTr("Monitor module text")
+            options: [ { v: "", t: "SAME AS ALL" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" } ]
             current: root.prof.density || ""
             onChose: v => root.setProf("density", v || undefined)
         }
@@ -100,7 +100,6 @@ CustomizerCard {
 
         RowLayout {
             Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
             CustomizerChoice {
                 text: qsTr("↺ RESET MONITOR")
                 active: false

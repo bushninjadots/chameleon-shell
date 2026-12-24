@@ -140,7 +140,7 @@ ColumnLayout {
                             font.family: Theme.font; font.pixelSize: Theme.sizeRead
                             activeFocusOnTab: true; clip: true
                             Accessible.role: Accessible.EditableText
-                            Accessible.name: qsTr("Expander custom label")
+                            Accessible.name: qsTr("Folding group button text")
                             onTextEdited: edited = true
                             onEditingFinished: if (edited) {
                                 edited = false
@@ -264,7 +264,7 @@ ColumnLayout {
                 }
                 CustomizerPicker {
                     showLabel: true
-                    label: qsTr("Module density")
+                    label: qsTr("Module text")
                     options: Catalog.styleOptions.density
                     current: row.ov.density || ""
                     onChose: v => ShellState.setModule(row.mk, "density", v || undefined)

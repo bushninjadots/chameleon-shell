@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -35,7 +35,7 @@ var styleOptions = {
     accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
     borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
     textColor: colorChoices(["text", "secondary", "muted", "signal", "nominal"]),
-    density: choices(["icon", "compact", "full"]),
+    density: [{ v: "", t: "AUTO" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" }],
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
 }
 

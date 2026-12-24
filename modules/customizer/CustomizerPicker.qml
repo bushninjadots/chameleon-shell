@@ -83,7 +83,10 @@ ColumnLayout {
                 anchors.margins: 2
                 rowSpacing: 2; columnSpacing: 2
                 columns: fit.columns
+                // a row built inside an async Loader counts its chips before they exist: measure again as each one arrives
+                property int built: 0
                 readonly property var fit: {
+                    seg.built
                     const need = []
                     for (let i = 0; i < segRep.count; i++) { const c = segRep.itemAt(i); if (c) need.push(c.captionWidth + c.captionPad) }
                     return ChipFit.fit(need, seg.width, 2)
@@ -92,6 +95,7 @@ ColumnLayout {
                 Repeater {
                     id: segRep
                     model: pk.options
+                    onItemAdded: seg.built++
                     CustomizerChoice {
                         required property var modelData
                         segmented: true
