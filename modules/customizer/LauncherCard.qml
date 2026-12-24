@@ -8,8 +8,9 @@ import qs.components
 CustomizerCard {
     title: "Launcher"
     badge: String((ShellState.layout || {}).launcherStyle || "inkform").toUpperCase()
-    description: "Choose between the compact Classic list and the Inkform living-ink launcher. All apps, clipboard, commands, Lens and web actions work in both."
+    description: "CLASSIC is a compact list, INKFORM is drawn in ink. Both find apps, clipboard, commands and the web."
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Launcher style")
         settingFile: "layout"
         settingPath: "launcherStyle"
@@ -19,7 +20,7 @@ CustomizerCard {
     }
     TacticalToggle {
         settingsRow: true
-        label: qsTr("Automatically register executable AppImages")
+        label: qsTr("Add AppImages to the launcher by themselves")
         settingFile: "layout"; settingPath: "appImageAutoRegister"
         checked: (ShellState.layout || {}).appImageAutoRegister === true
         onToggled: on => ShellState.set("layout", "appImageAutoRegister", on)
@@ -39,21 +40,17 @@ CustomizerCard {
     CustomizerLabel {
         visible: ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("Silk is available with Inkform only; your saved selection is retained.")
+        text: qsTr("The silk needs the INKFORM launcher. Your choice is kept for when you go back to it.")
         color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
     }
-    CustomizerLabel {
-        Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("Silk backdrop behind the launcher (SILK + MUSIC moves with the music)")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-    }
+    InkOffNote { visible: InkLevel.off && ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform" }
     CustomizerPicker {
-        visible: true
+        showLabel: true
         unavailableReason: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform" ? "" : qsTr("Choose the Inkform launcher to enable Silk.")
-        label: qsTr("Silk backdrop")
+        label: qsTr("Silk behind the launcher")
         settingFile: "layout"
         settingPath: "launcherSilk"
-        options: [ { v: "off", t: "OFF" }, { v: "on", t: "SILK" }, { v: "music", t: "SILK + MUSIC" } ]
+        options: [ { v: "off", t: "OFF" }, { v: "on", t: "SILK" }, { v: "music", t: "SILK, MOVES WITH MUSIC" } ]
         current: (ShellState.layout || {}).launcherSilk || "on"
         onChose: v => ShellState.set("layout", "launcherSilk", v)
     }

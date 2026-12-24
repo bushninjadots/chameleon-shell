@@ -65,7 +65,7 @@ Scope {
         pendingChanges = pendingChanges.concat([{ before: before, after: captureDomains() }])
         const first = pendingChanges[0].before
         let n = 0
-        for (const d of ["theme", "geometry", "layout"]) n += SD.count(first[d], ShellState[d])
+        for (const d of resetDomains) n += SD.count(first[d], ShellState[d])
         riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
         countdown = 10; tick.restart()
         trialUndo.hold({ changes: pendingChanges })
@@ -159,8 +159,16 @@ Scope {
     }
 
     // Normalize legacy tab names seamlessly
-    readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout")
-    function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
+    readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout") + ShellState.diffCount("hypr")
+                                        + ShellState.diffCount("hud") - SD.count(((ShellState.hud || {}).pet || {}).memory, ShellState.defaultHud.pet.memory)   // petting him is not a setting
+    function resetDomain(file, label) {
+        risky("Reset " + label, () => {
+            const memory = file === "hud" ? ShellState.clone(((ShellState.hud || {}).pet || {}).memory) : null
+            ShellState.resetDomain(file)
+            if (memory) ShellState.set("hud", "pet.memory", memory)      // the desk pet's memory of you is not a setting
+            if (file === "hypr") Hypr.refreshRuntime()
+        })
+    }
 
     // tabs and sections come from customizer/SettingsNav.js; old names map onto them there
     // section chips: the open section per tab (in memory; a tab with no entry opens its first section)

@@ -14,7 +14,7 @@ var cornerIds = ["tl", "tr", "bl", "br"]
 var barIds = ["top", "bottom", "left", "right"]
 var newNotch = { pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }
 var moduleChamferMax = 8 // AdaptiveContainer's island chassis clamps the cut to 8 px.
-var moduleEdges = [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
+var moduleEdges = [ { v: "inherit", t: "AS THE BAR" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
 var expanderDirections = [ { v: "left", t: "← LEFT" }, { v: "right", t: "RIGHT →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
 
 function choices(values) {
@@ -23,7 +23,7 @@ function choices(values) {
     })))
 }
 
-var borderTitles = { hairline: "HAIR", "double-bevel": "BEVEL", stepped: "STEP" }
+var borderTitles = { hairline: "HAIRLINE", "double-bevel": "BEVEL" }
 // colour names in plain words (prism = the wallpaper colour; signal = the accent; nominal = the OK green)
 var colorTitles = { prism: "WALLPAPER", signal: "ACCENT", nominal: "OK", hairline: "GREY", muted: "DIM", secondary: "SOFT", text: "TEXT", warning: "WARN" }
 function colorChoices(values) { return choices(values).map(o => ({ v: o.v, t: colorTitles[o.v] || o.t })) }

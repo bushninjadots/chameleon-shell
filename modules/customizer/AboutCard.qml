@@ -6,13 +6,13 @@ import qs.services
 // AboutCard — SYSTEM › ABOUT: shortcuts, panel position and the first-run tips.
 CustomizerCard {
     required property var ctx
-    title: "About SYS.CFG"
+    title: "About settings"
     badge: "CHAMELEON"
     description: "Every change applies live. Risky ones get a 10 second undo."
     Repeater {
         model: [ qsTr("CTRL+K  search every setting and jump to it"), qsTr("ESC  close the panel"),
-                 qsTr("CHIPS  switch sections; LEFT / RIGHT move between them"), qsTr("ADVANCED  expand extra options in place"),
-                 qsTr("LONG PRESS  a Home quick switch opens its full control"), qsTr(":: HEADER  drag to move; double-click resets position") ]
+                 qsTr("SECTIONS  listed under each page; LEFT / RIGHT move between them in a narrow panel"), qsTr("ADVANCED  shows the finer settings on every page"),
+                 qsTr("LONG PRESS  a Home quick switch opens its full control"), qsTr("TITLE  drag it to move the panel; double-click puts it back") ]
         CustomizerLabel { required property string modelData; Layout.fillWidth: true; text: modelData; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap }
     }
     RowLayout {

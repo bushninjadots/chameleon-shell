@@ -37,7 +37,7 @@ ColumnLayout {
         EditorChip {
             visible: root.customFields.length > 0
             text: qsTr("Reset to shared")
-            hint: qsTr("Clear this module’s appearance overrides. Style many modules at once in SYS.CFG › BAR › MODULES › Module style")
+            hint: qsTr("Clear this module’s appearance overrides. Style many modules at once in Settings › BAR › LAYOUT › Module style")
             Layout.fillWidth: false
             implicitWidth: 112
             onPicked: root.useBarStyle()

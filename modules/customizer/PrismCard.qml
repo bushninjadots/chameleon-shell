@@ -24,7 +24,7 @@ CustomizerCard {
         function onPrismEditSideChanged() { if (Ui.prismEditSide) card.side = Ui.prismEditSide }
     }
     readonly property var allReactEvents: [ "music", "workspace", "volume", "notifications", "battery", "net", "updates" ]
-    readonly property var reactLabels: ({ music: "MUSIC", workspace: "WS", volume: "VOL", notifications: "NOTIF", battery: "BAT", net: "NET", updates: "UPD" })
+    readonly property var reactLabels: ({ music: "MUSIC", workspace: "WORKSPACE", volume: "VOLUME", notifications: "NOTIFICATIONS", battery: "BATTERY", net: "NETWORK", updates: "UPDATES" })
     readonly property var activeEvents: Array.isArray(pcfg.reactEvents) ? pcfg.reactEvents : allReactEvents
     function toggleEvent(ev) {
         const cur = card.activeEvents.slice()
@@ -117,16 +117,18 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 6
 
-        CustomizerLabel { text: qsTr("PRESETS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: qsTr("Ready prisms (these replace your faces)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
             CustomizerChoice { Layout.fillWidth: true; text: qsTr("MINIMAL"); hint: qsTr("2 quiet faces, no labels, side dots"); onPicked: card.applyPreset("minimal") }
-            CustomizerChoice { Layout.fillWidth: true; text: qsTr("DAILY"); hint: qsTr("Balanced default 3-face setup"); onPicked: card.applyPreset("daily") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("DAILY"); hint: qsTr("3 faces for every day, the default"); onPicked: card.applyPreset("daily") }
             CustomizerChoice { Layout.fillWidth: true; text: qsTr("COCKPIT"); hint: qsTr("4 dense faces with labels & bottom bars"); onPicked: card.applyPreset("cockpit") }
         }
-        CustomizerLabel { text: qsTr("LAYOUT"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            showLabel: true
+            label: qsTr("Prism layout")
+            // units-check: allow setLayout writes layout and bar shape as one 10 s trial
             options: [ { v: "inline", t: "IN MY BAR" }, { v: "solo", t: "PRISM ONLY" }, { v: "wings", t: "PRISM + WINGS" } ]
             current: card.layoutMode
             onChose: v => card.setLayout(v)
@@ -201,7 +203,7 @@ CustomizerCard {
             }
         }
         CustomizerLabel {
-            text: (card.sideNow === "center" ? qsTr("FACES") : card.sideNow === "left" ? qsTr("LEFT WING FACES") : qsTr("RIGHT WING FACES")) + qsTr(" · ★ HOME FACE")
+            text: (card.sideNow === "center" ? qsTr("Faces") : card.sideNow === "left" ? qsTr("Faces of the left wing") : qsTr("Faces of the right wing")) + qsTr(" (★ is the one it returns to)")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         Repeater {
@@ -213,7 +215,7 @@ CustomizerCard {
                 face: card.faces[index]
             }
         }
-        CustomizerLabel { text: qsTr("ADD A READY FACE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: qsTr("Add a ready face"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         Flow {
             Layout.fillWidth: true
             spacing: 3
@@ -244,8 +246,9 @@ CustomizerCard {
             }
         }
 
-        CustomizerLabel { text: qsTr("FEEL"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            showLabel: true
+            label: qsTr("How it turns")
             options: [ { v: "snappy", t: "SNAPPY" }, { v: "dial", t: "DIAL" }, { v: "heavy", t: "HEAVY" }, { v: "wobbly", t: "WOBBLY" } ]
             current: card.pcfg.feel || "snappy"
             onChose: v => card.setP("feel", v)
@@ -254,12 +257,12 @@ CustomizerCard {
             Layout.fillWidth: true
             spacing: 8
             CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Back home after"); from: 0; to: 20; step: 1; unit: " s"; displayScale: 1
+                Layout.fillWidth: true; label: qsTr("Returns to ★ after"); from: 0; to: 20; step: 1; unit: " s"; displayScale: 1
                 value: card.pcfg.homeDelay !== undefined ? Number(card.pcfg.homeDelay) : 6
                 onMoved: v => card.setP("homeDelay", v)
             }
             CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Hover tilt"); from: 0; to: 15; step: 1; unit: "°"; displayScale: 1
+                Layout.fillWidth: true; label: qsTr("Tilt under the pointer"); from: 0; to: 15; step: 1; unit: "°"; displayScale: 1
                 value: card.pcfg.tilt !== undefined ? Number(card.pcfg.tilt) : 6
                 onMoved: v => card.setP("tilt", v)
             }
@@ -267,38 +270,39 @@ CustomizerCard {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: qsTr("Face labels"); checked: card.pcfg.showTag !== false; onToggled: v => card.setP("showTag", v) }
-            TacticalToggle { settingsRow: true; label: qsTr("Face pips"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
+            TacticalToggle { settingsRow: true; label: qsTr("Face markers"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
             TacticalToggle { settingsRow: true; label: qsTr("Glass sheen"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
         }
         RowLayout {
             visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6
-            CustomizerPicker { Layout.fillWidth: true; label: qsTr("Pip style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
-            CustomizerPicker { Layout.preferredWidth: 120; label: qsTr("Pip position"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
+            CustomizerPicker { Layout.fillWidth: true; showLabel: true; label: qsTr("Marker style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
+            CustomizerPicker { Layout.preferredWidth: 120; showLabel: true; label: qsTr("Marker place"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
         }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("End padding"); from: 8; to: 28; step: 1; unit: " px"; displayScale: 1
+                Layout.fillWidth: true; label: qsTr("Space at the ends"); from: 8; to: 28; step: 1; unit: " px"; displayScale: 1
                 value: card.pcfg.pad !== undefined ? Number(card.pcfg.pad) : 14
                 onMoved: v => card.setP("pad", Math.round(v))
             }
             CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Flash hold"); enabled: card.pcfg.react !== false && card.pcfg.eventAction !== "roll"; from: 1; to: 10; step: 0.5; unit: " s"; displayScale: 1
+                Layout.fillWidth: true; label: qsTr("Event stays for"); enabled: card.pcfg.react !== false && card.pcfg.eventAction !== "roll"; from: 1; to: 10; step: 0.5; unit: " s"; displayScale: 1
                 value: card.pcfg.flashSec !== undefined ? Number(card.pcfg.flashSec) : 3.5
                 onMoved: v => card.setP("flashSec", Math.round(v * 2) / 2)
             }
         }
         TacticalToggle {
             settingsRow: true
-            label: qsTr("Answer events (music, workspace, alerts…)")
+            label: qsTr("Show events (music, workspace, alerts…)")
             checked: card.pcfg.react !== false
             onToggled: v => card.setP("react", v)
         }
         CustomizerPicker {
             visible: card.pcfg.react !== false
-            label: qsTr("Event action")
-            options: [ { v: "flash", t: "FLASH TILE" }, { v: "roll", t: "ROLL TO FACE" } ]
+            showLabel: true
+            label: qsTr("On an event")
+            options: [ { v: "flash", t: "SHOW IT BRIEFLY" }, { v: "roll", t: "TURN TO ITS FACE" } ]
             current: card.pcfg.eventAction || "flash"
             onChose: v => card.setP("eventAction", v)
         }
@@ -313,7 +317,7 @@ CustomizerCard {
                     width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
                     text: card.reactLabels[modelData] || modelData.toUpperCase()
                     active: card.activeEvents.indexOf(modelData) >= 0
-                    hint: qsTr("Toggle %1 event reaction").arg(modelData)
+                    hint: qsTr("Show %1 events").arg(String(card.reactLabels[modelData] || modelData).toLowerCase())
                     onPicked: card.toggleEvent(modelData)
                 }
             }
@@ -323,7 +327,7 @@ CustomizerCard {
             wrapMode: Text.Wrap
             color: Theme.textSecondary
             font.pixelSize: Theme.sizeXs
-            text: qsTr("Tip: scroll, drag, click face label/pips, middle-click to pin a face, or use ↑/↓ and Home.")
+            text: qsTr("On the bar: scroll or drag to turn it, middle-click to keep a face, ↑ ↓ and Home on the keyboard.")
         }
     }
 }

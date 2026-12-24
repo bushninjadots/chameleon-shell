@@ -116,7 +116,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     title: qsTr("MORE")
                     choices: (win.editor.barId === "top" ? [{ v: "prism", t: qsTr("PRISM"), hint: qsTr("The rolling centre island") }] : [])
-                        .concat([{ v: "cfg", t: qsTr("ALL SETTINGS"), hint: qsTr("Open SYS.CFG on the bar's modules") }])
+                        .concat([{ v: "cfg", t: qsTr("ALL SETTINGS"), hint: qsTr("Open Settings at the bar's modules") }])
                     current: Ui.prismEditOpen ? "prism" : Ui.settingsOpen ? "cfg" : ""
                     onPicked: v => {
                         if (v === "prism") { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }

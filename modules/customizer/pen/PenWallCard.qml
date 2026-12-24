@@ -63,29 +63,29 @@ CustomizerCard {
             label: qsTr("Silk look")
             options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "THREADS", hint: "Fine flowing dotted lines" },
                        { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" }, { v: "aurora", t: "AURORA", hint: "Vertical northern-light veils" },
-                       { v: "contours", t: "CONTOURS", hint: "Breathing liquid-ink isolines" }, { v: "vortex", t: "CURRENTS", hint: "Domain-warped ink eddies" } ]
+                       { v: "contours", t: "CONTOURS", hint: "Slow map-like lines" }, { v: "vortex", t: "CURRENTS", hint: "Slow swirls of ink" } ]
             current: card.silk.look
             onChose: v => card.put("Silk look " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { look: v }))
         }
         CustomizerPicker {
             showLabel: true
             label: qsTr("Silk colours")
-            options: [ { v: "theme", t: "THEME", hint: "Follow the Matugen colours" }, { v: "ember", t: "EMBER" }, { v: "lagoon", t: "LAGOON" },
+            options: [ { v: "theme", t: "THEME", hint: "Follow the wallpaper colours" }, { v: "ember", t: "EMBER" }, { v: "lagoon", t: "LAGOON" },
                        { v: "aurora", t: "AURORA" }, { v: "dusk", t: "DUSK" }, { v: "mono", t: "MONO" } ]
             current: card.silk.palette
             onChose: v => card.put("Silk colours " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { palette: v }))
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "Crest"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
+        CustomizerSlider { Layout.fillWidth: true; label: "Crest colour"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: card.hues.crest; onMoved: v => card.putHue("Silk crest colour", "crestHue", Math.round(v)) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Ribbon"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
+        CustomizerSlider { Layout.fillWidth: true; label: "Ribbon colour"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: card.hues.body; onMoved: v => card.putHue("Silk ribbon colour", "bodyHue", Math.round(v)) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Glow"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
+        CustomizerSlider { Layout.fillWidth: true; label: "Glow colour"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: card.hues.glow; onMoved: v => card.putHue("Silk glow colour", "glowHue", Math.round(v)) }
         CustomizerSlider { Layout.fillWidth: true; label: "Vividness"; from: 0; to: 1; step: 0.01
                            value: card.hues.vivid; onMoved: v => card.putHue("Silk vividness", "vivid", Math.round(v * 100) / 100) }
         CustomizerSlider { Layout.fillWidth: true; label: "Drift speed"; from: 0; to: 3; step: 0.05; unit: "×"; displayScale: 1
                            value: card.silk.speed; onMoved: v => card.put("Silk speed", "wallProceduralParams.speed", Math.round(v * 100) / 100) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Music"; from: 0; to: 1.5; step: 0.05; unit: "×"; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Music reaction"; from: 0; to: 1.5; step: 0.05; unit: "×"; displayScale: 1
                            value: card.silk.music; onMoved: v => card.put("Silk music reactivity", "wallProceduralParams.music", Math.round(v * 100) / 100) }
         CustomizerChoice {
             text: "SHUFFLE COLOURS"
@@ -106,12 +106,12 @@ CustomizerCard {
         CustomizerPicker {
             showLabel: true
             label: qsTr("Koi colours")
-            options: [ { v: "theme", t: "THEME", hint: "Markings in the Matugen colours" }, { v: "classic", t: "CLASSIC" }, { v: "ogon", t: "OGON" },
+            options: [ { v: "theme", t: "THEME", hint: "Markings in the wallpaper colours" }, { v: "classic", t: "CLASSIC" }, { v: "ogon", t: "OGON" },
                        { v: "sakura", t: "SAKURA" }, { v: "mono", t: "MONO" } ]
             current: card.koi.palette
             onChose: v => card.put("Koi colours " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { palette: v }))
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "Koi"; from: 1; to: 24; step: 1; unit: ""; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Number of koi"; from: 1; to: 24; step: 1; unit: ""; displayScale: 1
                            value: card.koi.count; onMoved: v => card.put("Koi count", "wallProceduralParams.count", Math.round(v)) }
         CustomizerSlider { Layout.fillWidth: true; label: "Swim speed"; from: 0.25; to: 3; step: 0.05; unit: "×"; displayScale: 1
                            value: card.koi.speed; onMoved: v => card.put("Koi speed", "wallProceduralParams.speed", Math.round(v * 100) / 100) }
@@ -142,7 +142,7 @@ CustomizerCard {
             showLabel: true
             label: qsTr("ASCII colours")
             options: Catalog.ASCII_PALETTE_KEYS.map(k => ({ v: k, t: k === "look" ? "LOOK" : k === "theme" ? "THEME" : Catalog.ASCII_PALETTES[k].label,
-                                                            hint: k === "look" ? "The look's own colours" : k === "theme" ? "Follow the Matugen colours" : "" }))
+                                                            hint: k === "look" ? "The look's own colours" : k === "theme" ? "Follow the wallpaper colours" : "" }))
             current: card.ascii.palette
             onChose: v => card.put("ASCII colours " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { palette: v }))
         }
@@ -187,7 +187,7 @@ CustomizerCard {
                            value: card.param("hueSpread"); onMoved: v => card.put("Wallpaper hue spread", "wallProceduralParams.hueSpread", Math.round(v)) }
         CustomizerSlider { Layout.fillWidth: true; label: "Saturation"; from: 0; to: 1; step: 0.01
                            value: card.param("saturation"); onMoved: v => card.put("Wallpaper saturation", "wallProceduralParams.saturation", Math.round(v * 100) / 100) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Scale"; from: 0.3; to: 3; step: 0.05; unit: "×"; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Pattern size"; from: 0.3; to: 3; step: 0.05; unit: "×"; displayScale: 1
                            value: card.param("scale"); onMoved: v => card.put("Wallpaper scale", "wallProceduralParams.scale", Math.round(v * 100) / 100) }
         CustomizerChoice {
             text: "NEW RANDOM SCENE"

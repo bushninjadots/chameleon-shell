@@ -25,7 +25,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: brand.implicitWidth
             spacing: 1
-            CustomizerLabel { id: brand; text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
+            CustomizerLabel { id: brand; text: "Settings"; font.pixelSize: Theme.sizeLg }
             CustomizerLabel {
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)

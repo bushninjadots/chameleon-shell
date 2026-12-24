@@ -14,7 +14,7 @@ CustomizerCard {
     required property var ctx
     title: "Module style"
     badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
-    description: "Restyle every module in one go. Pick who it applies to, adjust the draft, then apply. Per-module tweaks stay possible in the list below and show as overrides."
+    description: "Change the look of many modules at once: pick which ones, set the style, then press APPLY. A module you style on its own in the list below keeps its own look."
 
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0
@@ -78,7 +78,7 @@ CustomizerCard {
         }
     }
 
-    CustomizerLabel { text: qsTr("BORDER TYPE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     GridLayout {
         Layout.fillWidth: true
         columns: 4
@@ -104,15 +104,15 @@ CustomizerCard {
         onMoved: v => card.setDraft("borderSize", v)
         resetAction: () => card.dropDraft("borderSize")
     }
-    CustomizerLabel { text: qsTr("BORDER COLOUR"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Module border colour")
         options: Catalog.styleOptions.borderColor
         current: card.val("borderColor") || ""
         onChose: v => card.setDraft("borderColor", v)
     }
-    CustomizerLabel { text: qsTr("FILL"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Module fill")
         options: Catalog.styleOptions.fill.filter(o => o.v !== "")
         current: card.val("fill") || "solid"

@@ -34,11 +34,11 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Colours"
-        description: qsTr("Take colours from your wallpaper, or use a fixed set. The style below only applies while wallpaper colours are on.")
+        description: qsTr("Take colours from your wallpaper, or use a fixed set.")
         badge: tab.locked ? qsTr("FROM LOOK") : tab.schemeLabel(WallpaperService.activeScheme)
-        ColourSetPicker { onWallpaperChosen: tab.useSource("matugen") }
-        CustomizerLabel { text: qsTr("LIGHT OR DARK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        ColourSetPicker { onSourceChosen: src => tab.useSource(src) }
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Light or dark")
             options: [ { v: "dark", t: qsTr("DARK") }, { v: "light", t: qsTr("LIGHT") }, { v: "auto", t: qsTr("AUTO") } ]
             current: (ShellState.theme || {}).mode || "dark"
@@ -52,34 +52,15 @@ ColumnLayout {
                 : qsTr("AUTO goes light on bright wallpapers. Apps themed by the wallpaper (terminal, GTK, browser) follow.")
         }
         CustomizerLabel {
-            visible: tab.locked
-            Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-            text: qsTr("This look brings its own colours, so wallpaper changes won't recolour the shell.")
-        }
-        CustomizerChoice {
-            visible: tab.locked
-            text: qsTr("USE WALLPAPER COLOURS")
-            onPicked: tab.useSource("matugen")
-        }
-        TacticalToggle { settingsRow: true;
-            label: qsTr("Colours from wallpaper")
-            checked: ShellState.theme.source === "matugen" && !tab.locked
-            onToggled: on => tab.useSource(on ? "matugen" : "static")
-            // source + the look's palette lock/restore tokens are one unit (useSource lifts the lock)
-            resetOffered: ShellState.theme.source !== "matugen" || tab.locked
-            resetAction: () => tab.useSource("matugen")
-        }
-        CustomizerLabel {
-            visible: ShellState.theme.source === "matugen" && !Theme.matugenData
+            visible: ShellState.theme.source === "matugen" && !tab.locked && !Theme.matugenData
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             color: Theme.warning; font.pixelSize: Theme.sizeRead
             text: qsTr("[!] No wallpaper colours loaded — showing the fixed palette")
         }
-        CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: qsTr("Wallpaper extraction"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerFlowPicker {
-            label: qsTr("Wallpaper extraction")
-            visible: ShellState.theme.source === "matugen"
+            showLabel: true
+            label: qsTr("Wallpaper colour style")
+            visible: ShellState.theme.source === "matugen" && !tab.locked
             options: [ { v: "auto", t: "AUTO" }, { v: "scheme-fidelity", t: "MATCH" }, { v: "scheme-tonal-spot", t: "SOFT" },
                        { v: "scheme-expressive", t: "BOLD" }, { v: "scheme-monochrome", t: "MONO" },
                        { v: "scheme-vibrant", t: "VIVID" }, { v: "scheme-content", t: "IMAGE" },
@@ -88,7 +69,7 @@ ColumnLayout {
             onChose: v => ShellState.set("theme", "matugenScheme", v)
         }
         CustomizerLabel {
-            visible: ShellState.theme.source === "matugen"
+            visible: ShellState.theme.source === "matugen" && !tab.locked
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             text: qsTr("MATCH uses the image's own colours. SOFT calms them, BOLD and VIVID strengthen them, MONO is greyscale.")
@@ -119,6 +100,7 @@ ColumnLayout {
         title: qsTr("Typography")
         description: qsTr("Choose the text size and the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Text size")
             settingFile: "layout"
             settingPath: "textSize"
@@ -127,6 +109,7 @@ ColumnLayout {
             onChose: v => ShellState.set("layout", "textSize", v)
         }
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Shell font")
             options: [
                 { v: "DotMatrix Mono", t: qsTr("DOTMATRIX MONO") },
@@ -160,8 +143,8 @@ ColumnLayout {
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
     CustomizerCard {
         title: qsTr("Borders & outlines")
-        description: qsTr("Use MATCH ALL to lock bars, focused window and overlay to one colour. Defaults differ: bars use a subtle rim line while focused windows use the full wallpaper accent.")
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("MATCH ALL (BARS + FOCUSED WINDOW + OVERLAY)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        description: qsTr("The first row gives bars, the focused window and its frame one colour. The rows below set each on its own.")
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -185,32 +168,32 @@ ColumnLayout {
             }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline; Accessible.ignored: true }
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("BARS & PANELS (DEFAULT = SUBTLE RIM)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            showLabel: true
             label: qsTr("Bar and panel border colour")
             options: [ { v: "", t: "RIM" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
                        { v: "nominal", t: "OK" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "DIM" } ]
             current: (ShellState.geometry.global || {}).borderColor || ""
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("FOCUSED WINDOW BORDER (DEFAULT = FULL ACCENT)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            label: qsTr("Active border colour")
+            showLabel: true
+            label: qsTr("Focused window border colour")
             options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },
                        { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.activeBorderRole
             onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
         }
-        CustomizerLabel { text: qsTr("OTHER WINDOW BORDERS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            label: qsTr("Inactive border colour")
+            showLabel: true
+            label: qsTr("Other window borders")
             options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "GREY" }, { v: "muted", t: "DIM" }, { v: "base", t: "DARK" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.inactiveBorderRole
             onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
         }
-        CustomizerLabel { text: qsTr("WINDOW FRAME OVERLAY"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            label: qsTr("Overlay colour")
+            showLabel: true
+            label: qsTr("Window frame colour")
             options: [ { v: "", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
@@ -220,10 +203,11 @@ ColumnLayout {
     CustomizerCard {
         title: qsTr("Panel contrast")
         advanced: true
-        description: qsTr("How panels stay readable over the wallpaper.")
+        description: qsTr("How panels stay readable over the wallpaper. AUTO picks by its brightness.")
         badge: qsTr("WALLPAPER %1% BRIGHT").arg(Math.round(WallpaperService.bgLuminance * 100))
         CustomizerPicker {
-            label: qsTr("HUD contrast")
+            showLabel: true
+            label: qsTr("Text on glass panels")
             options: [ { v: "auto", t: qsTr("AUTO") }, { v: "scrim", t: qsTr("DIM BACKDROP") },
                        { v: "dark", t: qsTr("DARK TEXT") }, { v: "light", t: qsTr("LIGHT TEXT") } ]
             current: ShellState.theme.hudContrast || "auto"

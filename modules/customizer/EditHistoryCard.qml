@@ -6,7 +6,7 @@ import qs.services
 // EditHistoryCard — SYSTEM › HISTORY: undo and redo of earlier settings edits.
 CustomizerCard {
     title: qsTr("Edit history")
-    description: qsTr("Undo or redo an earlier settings edit. Newer conflicting values are preserved. History is kept locally and is not included in portable exports.")
+    description: qsTr("Undo or redo an earlier settings edit. Anything you changed since then is kept.")
     visible: !ShellState.safeMode
     RowLayout {
         Layout.fillWidth: true

@@ -27,7 +27,7 @@ CustomizerCard {
         }
         CustomizerPicker {
             showLabel: true; label: qsTr("Lit edge colour"); settingFile: "geometry"; settingPath: "frame.litEdge.color"
-            options: [{ v: "window", t: qsTr("MATCH FRAME") }, { v: "rim", t: qsTr("WALLPAPER") }, { v: "signal", t: qsTr("SIGNAL") }]
+            options: [{ v: "window", t: qsTr("MATCH FRAME") }, { v: "rim", t: qsTr("WALLPAPER") }, { v: "signal", t: qsTr("ACCENT") }]
             current: card.cfg.color
             onChose: v => card.setKey("color", v)
         }

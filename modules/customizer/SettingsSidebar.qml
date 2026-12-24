@@ -57,7 +57,7 @@ Rectangle {
             CustomizerLabel {
                 id: brandTitle
                 anchors { left: gripIcon.right; right: parent.right; top: parent.top; leftMargin: 6 }
-                text: "SYS.CFG"
+                text: "Settings"
                 font.pixelSize: Theme.sizeLg
                 font.weight: Font.Bold
                 color: Theme.text
@@ -68,7 +68,7 @@ Rectangle {
                 anchors { left: brandTitle.left; right: parent.right; top: brandTitle.bottom; topMargin: 2 }
                 text: style !== "classic"
                     ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + "PX"
-                    : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BTM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
+                    : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
                 color: Theme.muted
                 font.pixelSize: Theme.sizeXs
                 elide: Text.ElideRight
@@ -214,6 +214,8 @@ Rectangle {
                                 Accessible.role: Accessible.PageTab
                                 Accessible.name: subRow.modelData.t
                                 Accessible.selected: subRow.subOn
+                                Accessible.onPressAction: { sidebar.host.showSection(catGroup.modelData.v, subRow.modelData.v); sidebar.panel.scrollTop() }
+                                Keys.onEnterPressed:  { sidebar.host.showSection(catGroup.modelData.v, subRow.modelData.v); sidebar.panel.scrollTop() }
                                 Keys.onReturnPressed: { sidebar.host.showSection(catGroup.modelData.v, subRow.modelData.v); sidebar.panel.scrollTop() }
                                 Keys.onSpacePressed:  { sidebar.host.showSection(catGroup.modelData.v, subRow.modelData.v); sidebar.panel.scrollTop() }
 
@@ -281,7 +283,7 @@ Rectangle {
                 border.color: Theme.hairline
                 CustomizerLabel {
                     anchors.centerIn: parent
-                    text: sidebar.host.changedCount + " MODIFIED"
+                    text: sidebar.host.changedCount + " CHANGED"
                     color: Theme.signal
                     font.pixelSize: Theme.sizeXs
                 }
@@ -293,14 +295,14 @@ Rectangle {
                 CustomizerChoice {
                     text: "EDIT BAR"
                     active: Ui.editMode
-                    hint: "Toggle bar editing and drag modules between sections"
+                    hint: "Drag modules around on the bar itself"
                     implicitHeight: 26
                     onPicked: Ui.editMode = !Ui.editMode
                 }
                 CustomizerChoice {
                     text: "ADVANCED"
                     active: Ui.settingsAdvanced
-                    hint: "Expand advanced options inside each section"
+                    hint: "Show the finer settings on every page"
                     implicitHeight: 26
                     onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced
                 }

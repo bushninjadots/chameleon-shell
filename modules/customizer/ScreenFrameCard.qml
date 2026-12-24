@@ -10,7 +10,7 @@ CustomizerCard {
     required property var ctx
     required property string frameMode   // FramesTab.frameMode
     title: "Screen frame"
-    description: qsTr("Thickness sizes the screen frame. Border width sizes its inner line. Keeping the bezel across presets preserves its settings. Inherited colors can still change with the shell.")
+    description: qsTr("A solid frame around the whole screen. The bars can join it.")
     badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property bool housed: ShellState.bezelWidth > 0
@@ -62,12 +62,12 @@ CustomizerCard {
     }
     CustomizerLabel {
         visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
-        text: qsTr("Disabled: floating bars size themselves; Fused still uses a value set in Tabs.")
-        color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true
+        text: qsTr("Only used while a bar joins the frame with TABS.")
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
     ScreenFrameFinish { visible: bezelCard.housed }
-    CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        showLabel: true
         label: qsTr("Screen frame corners")
         visible: bezelCard.housed
         options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
@@ -78,7 +78,7 @@ CustomizerCard {
     }
     CustomizerSlider {
         visible: bezelCard.housed && bezelCard.cornerStyle !== "square"
-        Layout.fillWidth: true; label: "Corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
+        Layout.fillWidth: true; label: "Screen frame corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
         value: bezelCard.cornerSize
         onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
         resetAction: () => bezelCard.setCorner("round", 10)
@@ -129,7 +129,7 @@ CustomizerCard {
         }
         CustomizerLabel {
             Layout.fillWidth: true
-            text: bezelCard.focusDrawn ? "Requested gap: " + bezelCard.gap + " px" : "Focus frame off"
+            text: bezelCard.focusDrawn ? "Gap between frame and windows: " + bezelCard.gap + " px" : "No frame on the focused window"
             color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeRead
         }
     }
@@ -139,7 +139,7 @@ CustomizerCard {
         HazardBar { variant: "warning"; Layout.preferredWidth: 28; Layout.preferredHeight: 8 }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: "[!] The compositor adds clearance for the focus frame."
+            text: "[!] The gap is too small for the window frame, so Hyprland makes it wider."
             color: Theme.warning; font.pixelSize: Theme.sizeRead
         }
         CustomizerChoice {
@@ -151,7 +151,7 @@ CustomizerCard {
     }
 
     TacticalToggle { settingsRow: true;
-        label: qsTr("Keep bezel settings across presets")
+        label: qsTr("Keep my screen frame when I pick a look")
         checked: bezelCard.bz.lockAcrossPresets === true
         onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
     }

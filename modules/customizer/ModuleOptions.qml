@@ -56,7 +56,7 @@ ColumnLayout {
     component Heading: CustomizerLabel { color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
 
     // ── workspaces / clock / overview ──
-    Heading { visible: opts.key === "workspaces"; text: "WORKSPACE STYLE" }
+    Heading { visible: opts.key === "workspaces"; text: "Workspace style" }
     CustomizerPicker {
         label: qsTr("Workspace style")
         visible: opts.key === "workspaces"
@@ -64,7 +64,7 @@ ColumnLayout {
         current: opts.ov.workspaceStyle || "squares"
         onChose: v => ShellState.setModule(opts.mk, "workspaceStyle", v === "squares" ? undefined : v)
     }
-    Heading { visible: opts.key === "clock"; text: "CLOCK STYLE" }
+    Heading { visible: opts.key === "clock"; text: "Clock style" }
     CustomizerPicker {
         label: qsTr("Clock style")
         visible: opts.key === "clock"
@@ -72,7 +72,7 @@ ColumnLayout {
         current: opts.ov.clockStyle === "glitch" ? "glitch" : "plain"
         onChose: v => ShellState.setModule(opts.mk, "clockStyle", v === "plain" ? undefined : v)
     }
-    Heading { visible: opts.key === "overview"; text: "OVERVIEW LAYOUT" }
+    Heading { visible: opts.key === "overview"; text: "Overview layout" }
     CustomizerPicker {
         label: qsTr("Overview layout")
         visible: opts.key === "overview"
@@ -80,7 +80,7 @@ ColumnLayout {
         current: opts.ov.style === "strip" ? "strip" : "pins"
         onChose: v => ShellState.setModule(opts.mk, "style", v === "pins" ? undefined : v)
     }
-    Heading { visible: opts.key === "overview"; text: "NOTCH SWITCHER" }
+    Heading { visible: opts.key === "overview"; text: "Workspaces in the notch" }
     CustomizerPicker {
         label: qsTr("Notch switcher")
         visible: opts.key === "overview"
@@ -90,7 +90,7 @@ ColumnLayout {
     }
 
     // ── weather: place (a city, "lat,lon", or empty = the timezone's city) + units, shared by every weather module ──
-    Heading { visible: opts.key === "weather"; text: "WEATHER PLACE · EMPTY = YOUR TIMEZONE'S CITY" }
+    Heading { visible: opts.key === "weather"; text: "Weather place (empty: your timezone's city)" }
     Rectangle {
         radius: Theme.corner(4)
         visible: opts.key === "weather"
@@ -128,7 +128,8 @@ ColumnLayout {
         }
     }
     CustomizerPicker {
-        label: qsTr("Units")
+        showLabel: true
+        label: qsTr("Weather units")
         visible: opts.key === "weather"
         options: [ { v: "metric", t: "°C · KM/H" }, { v: "imperial", t: "°F · MPH" } ]
         current: (ShellState.layout.weather || {}).units === "imperial" ? "imperial" : "metric"
@@ -154,10 +155,10 @@ ColumnLayout {
     // ── pinned apps ──
     CustomizerLabel {
         visible: opts.key === "pinned"
-        text: "PINNED APPS · " + opts.pins.length + " / " + Catalog.maxPinnedApps
+        text: "Pinned apps · " + opts.pins.length + " / " + Catalog.maxPinnedApps
         color: Theme.text; font.pixelSize: Theme.sizeRead
     }
-    Heading { visible: opts.key === "pinned" && opts.pins.length === 0; text: "NO PINS · THE MODULE IS HIDDEN" }
+    Heading { visible: opts.key === "pinned" && opts.pins.length === 0; text: "No pinned apps, so the module is hidden" }
     Flow {
         visible: opts.key === "pinned"
         Layout.fillWidth: true
@@ -225,7 +226,7 @@ ColumnLayout {
             }
         }
     }
-    Heading { visible: opts.key === "pinned" && opts.pins.length >= Catalog.maxPinnedApps; text: "BAR IS FULL · REMOVE A PIN TO ADD ANOTHER" }
+    Heading { visible: opts.key === "pinned" && opts.pins.length >= Catalog.maxPinnedApps; text: "All places are taken. Remove one to add another" }
     Flow {
         visible: opts.key === "pinned" && opts.pins.length < Catalog.maxPinnedApps
         Layout.fillWidth: true

@@ -23,7 +23,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: "FIRST RUN // START HERE"; color: Theme.text; font.pixelSize: Math.max(11, Theme.sizeRead); Layout.fillWidth: true }
+            CustomizerLabel { text: "Start here"; color: Theme.text; font.pixelSize: Math.max(11, Theme.sizeRead); Layout.fillWidth: true }
             CustomizerChoice {
                 Layout.fillWidth: false
                 implicitWidth: 22
@@ -40,17 +40,17 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED expands extra options in place. Drag the :: header to move; RESET POS puts it back.")
+            text: qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED shows the finer settings. Drag the title to move the panel; double-click it to put it back.")
             color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Choose a look first, then a context profile. OFF leaves ordinary behavior alone; AUTO adapts; BATTERY reduces optional work. Your clock, wallpaper, dashboard layout and activity privacy choices survive a normal preset switch.")
+            text: qsTr("Choose a look first, then a context profile. OFF changes nothing, AUTO follows what you do, BATTERY saves power. Your clock, wallpaper, control center and privacy choices stay when you switch looks.")
             color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. SYSTEM › HISTORY resets one domain at a time.")
+            text: qsTr("Risky changes get a 10 second undo. SYSTEM › HISTORY resets one part at a time.")
             color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
         }
     }

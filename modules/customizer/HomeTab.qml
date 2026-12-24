@@ -17,13 +17,16 @@ ColumnLayout {
         const m = fc.activeFrameMode || wf.mode || "hairline"
         return m === "brackets" || m === "clamps" ? "hairline" : m
     }
-    readonly property string frameOnMode: {                        // keep a look preset's frame shape; only invent hairline when nothing is stored
-        const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
-        return [fc.activeFrameMode, wf.mode, fc.unfocusedFrameMode].find(m => m && m !== "none") || "hairline"
-    }
     // the switch writes "none" to all three when it goes off, so the shape has to be remembered here for the
     // on → off → on cycle a user actually performs (session-scoped; applying the look again restores it for good)
-    property string frameMemory: "hairline"
+    property var frameMemory: null
+    readonly property string otherFrameMode: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"
+    readonly property var frameDefaults: ({ active: ShellState.defaultOf("geometry", "frame.activeFrameMode"), others: ShellState.defaultOf("geometry", "frame.unfocusedFrameMode") })
+    function setFrames(active, others) {
+        ShellState.set("geometry", "frame.activeFrameMode", active)
+        ShellState.set("geometry", "windowFocus.mode", active)
+        ShellState.set("geometry", "frame.unfocusedFrameMode", others)
+    }
     readonly property bool visOn: ["top", "bottom"].some(bid => {   // a dormant bar's modules are not on screen
         const bar = ShellState.bar(bid)
         if (bar.enabled === false || (bid === "bottom" && (bar.mode || "off") === "off")) return false
@@ -78,26 +81,14 @@ ColumnLayout {
                 resetAction: () => root.ctx.setScreenFrame(false)
                 resetOffered: ShellState.bezelWidth > 0 }
             QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frames"
-                checked: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none")
+                checked: root.frameMode !== "none" || root.otherFrameMode !== "none"
                 onToggled: on => {
-                    if (!on) {
-                        if (root.frameOnMode !== "hairline") root.frameMemory = root.frameOnMode
-                        ShellState.set("geometry", "frame.activeFrameMode", "none")
-                        ShellState.set("geometry", "windowFocus.mode", "none")
-                        ShellState.set("geometry", "frame.unfocusedFrameMode", "none")
-                        return
-                    }
-                    const m = root.frameMode !== "none" ? root.frameOnMode : root.frameMemory
-                    ShellState.set("geometry", "frame.activeFrameMode", m)
-                    ShellState.set("geometry", "windowFocus.mode", m)
-                    ShellState.set("geometry", "frame.unfocusedFrameMode", m)
+                    if (on) return root.frameMemory ? root.setFrames(root.frameMemory.active, root.frameMemory.others) : root.setFrames(root.frameDefaults.active, root.frameDefaults.others)
+                    root.frameMemory = { active: root.frameMode, others: root.otherFrameMode }
+                    root.setFrames("none", "none")
                 }
-                resetAction: () => {
-                    ShellState.set("geometry", "frame.activeFrameMode", "none")
-                    ShellState.set("geometry", "windowFocus.mode", "none")
-                    ShellState.set("geometry", "frame.unfocusedFrameMode", "none")
-                }
-                resetOffered: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none") }
+                resetAction: () => root.setFrames(root.frameDefaults.active, root.frameDefaults.others)
+                resetOffered: root.frameMode !== root.frameDefaults.active || root.otherFrameMode !== root.frameDefaults.others }
             QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "visualiser"
                 visible: root.classicBar                 // a module of the classic bar; themed bars have their own
                 checked: root.visOn

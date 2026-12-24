@@ -7,7 +7,8 @@ import qs.services
 CustomizerCard {
     title: "Workspace overview ink"
     badge: String((ShellState.layout || {}).overviewInk || "full").toUpperCase()
-    description: "Living-ink particles, spine tendrils, drag tethers, and pointer wake in the Super+Tab workspace overview."
+    description: "Ink in the workspace overview (Super+Tab): it follows the pointer and the window you drag."
+    InkOffNote {}
     CustomizerPicker {
         label: qsTr("Overview ink")
         settingFile: "layout"

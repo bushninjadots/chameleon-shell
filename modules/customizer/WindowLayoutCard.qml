@@ -7,11 +7,12 @@ import qs.services
 CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window layout"
-    description: "Choose the default tiling layout."
-    badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
+    description: "How windows share the screen. SCROLLING puts them in a sideways strip, DWINDLE halves the space for each new one, MASTER keeps one big window beside the rest."
+    badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" · " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
     CustomizerPicker {
-        label: qsTr("Window layout")
+        showLabel: true
+        label: qsTr("New workspaces use")
         options: [ { v: "scrolling", t: "SCROLLING" }, { v: "dwindle", t: "DWINDLE" }, { v: "master", t: "MASTER" } ]
         enabled: !Hypr.layoutApplying
         current: tab.h.layout || "dwindle"
