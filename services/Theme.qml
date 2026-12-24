@@ -260,11 +260,11 @@ Singleton {
     readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
     readonly property var fontFeatures: ({ "tnum": 1, "calt": root.fonts.ui === "DotMatrix Code" ? 1 : 0 })
     readonly property bool dotMatrix: root.fonts.ui === "DotMatrix Mono" || root.fonts.ui === "DotMatrix Code"
-    readonly property int sizeXs: dotMatrix ? 9 : 8; readonly property int sizeSm: dotMatrix ? 10 : 9
-    readonly property int sizeMd: dotMatrix ? 12 : 11; readonly property int sizeLg: dotMatrix ? 13 : 12
-    readonly property int sizeXl: dotMatrix ? 19 : 18
-    // settings surfaces read at arm's length, not from the bar: a 10px floor, raised for DotMatrix legibility
-    readonly property int sizeRead: dotMatrix ? 11 : 10
+    readonly property real textScale: ({ large: 1.15, larger: 1.3 })[ShellState.layout.textSize] || 1   // Look › Typography › Text size
+    readonly property int sizeXs: Math.round(9 * textScale); readonly property int sizeSm: Math.round(10 * textScale)
+    readonly property int sizeMd: Math.round((dotMatrix ? 12 : 11) * textScale); readonly property int sizeLg: Math.round((dotMatrix ? 13 : 12) * textScale)
+    readonly property int sizeXl: Math.round((dotMatrix ? 19 : 18) * textScale)
+    readonly property int sizeRead: Math.round(11 * textScale)   // settings surfaces: read at arm's length, not from the bar
 
     // corner(px): a corner drawn as px at the reference shell radius (8), scaled to the look's own: square looks (radius 0 or
     // a chamfer) give 0, rounder ones up to 1.5x, never past an island's 14. Circles, pills and tracks keep a plain radius.

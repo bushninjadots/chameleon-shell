@@ -96,7 +96,15 @@ PanelWindow {
     }
     property bool settling: false
     Timer { id: settleTimer; onTriggered: win.settling = false }
-    Timer { interval: 500; repeat: true; running: win.wantsWindows && WFR.needsPolling(win.wins); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
+    // WF-08: drags of the focused floating window. Asked over Quickshell's own socket (no program is started); the full
+    // window list is read again only when the window really moved
+    readonly property var dragged: win.wantsWindows ? WFR.dragCandidate(win.wins) : null
+    readonly property string draggedAt: {
+        const o = dragged ? Hyprland.toplevels.values.find(t => t.lastIpcObject?.address === dragged.addr)?.lastIpcObject : null
+        return o && o.at && o.size ? [o.at[0] - win.mon.x, o.at[1] - win.mon.y, o.size[0], o.size[1]].join(",") : ""
+    }
+    onDraggedAtChanged: if (dragged && draggedAt && draggedAt !== [dragged.x, dragged.y, dragged.w, dragged.h].join(",")) Hypr.refreshWindows()
+    Timer { interval: 500; repeat: true; running: win.dragged !== null; onTriggered: Hyprland.refreshToplevels() }
     // hold a Hypr window-feed ref only while a frame mode is on
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused || litEdge.on
     property bool _held: false

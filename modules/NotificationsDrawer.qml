@@ -20,8 +20,19 @@ Scope {
     // Overlay layers already start below the reserved top bar (its height and notch dip): only leave the gap.
     readonly property real topClearance: Ui.panelGap
 
-    // Group active notifications by appName (preserving newest-app-first order)
-    readonly property var appGroups: {
+    // Active notifications grouped by appName (newest app first), for the history. Every change rebuilds its cards, so
+    // the list is empty while the history is closed and is read again at most every 120 ms while it is open.
+    property var appGroups: []
+    function regroup() { appGroups = Ui.notificationsOpen ? grouped() : [] }
+    Timer { id: regroupGap; property bool again: false; interval: 120; onTriggered: if (again) { again = false; root.regroup(); start() } }
+    Connections { target: Ui; function onNotificationsOpenChanged() { root.regroup() } }
+    Connections {
+        target: NotificationService
+        enabled: Ui.notificationsOpen
+        function onActiveNotificationsChanged() { if (regroupGap.running) regroupGap.again = true; else { root.regroup(); regroupGap.start() } }
+    }
+    Component.onCompleted: regroup()
+    function grouped() {
         const list = NotificationService.activeNotifications || []
         const order = []
         const map = {}

@@ -40,6 +40,7 @@ var enums = {
     inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral", "fracture", "bloom", "vortex", "binary", "logogram", "nebula"],
     arrivalMode: ["ambient", "reactive", "conscious", "hybrid"],
     launcherSilk: ["off", "on", "music"],
+    textSize: ["normal", "large", "larger"],
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
     wallView: ["darkroom", "slices", "depth", "hex", "wall", "sandy", "hand", "collection"],

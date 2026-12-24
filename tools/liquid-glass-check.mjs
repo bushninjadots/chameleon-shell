@@ -106,9 +106,9 @@ ShellRoot {
         box.borderMode = "none"
         if (!box.liquid || box.edged || Light.users !== 0) fail("borderless lens retained a rim or bevel")
         probe.active = true
-        probe.accept(JSON.stringify({ address: "mock", at: [10, 20], size: [80, 60] }))
+        probe.accept({ address: "mock", at: [10, 20], size: [80, 60] })
         if (!probe.position || probe.position.x !== 50 || probe.position.y !== 50) fail("incorrect glass origin")
-        probe.accept(JSON.stringify({ address: "mock", at: [90, 30], size: [80, 60] }))
+        probe.accept({ address: "mock", at: [90, 30], size: [80, 60] })
         if (!probe.moving || probe.position.x !== 130 || probe.position.y !== 60) fail("drag did not move reflection")
         probe.active = false
         if (probe.position || probe.moving) fail("glass probe did not release")
