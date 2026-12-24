@@ -10,7 +10,7 @@ import qs.modules.bento
 
 // CommandDeck — the Inkform deck (docs/superpowers/specs/2026-12-10-inkform-deck-design.md). Super+H opens it on
 // KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS. One centred stage: header (ink orb + display prompt + tabs),
-// the grouped list on the left, the inspector docked right with UPD and CAPTURE under it, a key-hint footer. Living
+// the grouped list on the left, the inspector docked right with UPDATES and CAPTURE under it, a key-hint footer. Living
 // ink (DeckInk) sits between the glass and the content. Loader-gated: nothing exists, scans or animates while closed.
 // Owns query, selection and placeholder values; DeckService owns data and actions.
 Scope {
@@ -179,7 +179,7 @@ Scope {
                     deckWin: win
                     x: stage.pad; y: deckHeader.y + deckHeader.height + 8
                     width: stage.stacked ? stage.width - 2 * stage.pad : Math.floor((stage.width - 2 * stage.pad) * 0.56)
-                    height: stage.stacked ? Math.max(0, (hints.y - y) * 0.5 - 4) : Math.max(0, hints.y - y - 8)
+                    height: stage.stacked ? Math.max(0, (hints.y - 9 - y) * 0.5 - 4) : Math.max(0, hints.y - 9 - y - 8)
                 }
                 // KEYS keyboard map (Alt+K): DeckKeyMap.qml covers the list area. Loaded by URL with its deckWin, so a
                 // missing or broken file leaves the list in place instead of breaking the deck.
@@ -197,15 +197,15 @@ Scope {
                     spacing: 8
                     ChamLabel {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: win.query.length > 0 ? qsTr("NOTHING FOR “%1”").arg(win.query.trim())
-                            : DeckService.scanning ? qsTr("SCANNING THE DECK…") : qsTr("NOTHING HERE YET")
+                        text: win.query.length > 0 ? qsTr("NOTHING FOUND FOR “%1”").arg(win.query.trim())
+                            : DeckService.scanning ? qsTr("LOOKING FOR YOUR TOOLS…") : qsTr("NOTHING HERE YET")
                         elide: Text.ElideMiddle
                         color: Theme.text; font.pixelSize: Theme.sizeMd; font.letterSpacing: 1.2
                     }
                     ChamLabel {
                         visible: win.query.length > 0
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Searched keys, tools and commands · Esc clears the filter")
+                        text: qsTr("Searched keys, tools and commands · Esc clears the search")
                         color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                     }
                 }
@@ -216,7 +216,7 @@ Scope {
                     x: stage.stacked ? deckList.x : deckList.x + deckList.width + 16
                     y: stage.stacked ? deckList.y + deckList.height + 8 : deckList.y
                     width: stage.stacked ? deckList.width : stage.width - x - stage.pad
-                    height: hints.y - y - 8
+                    height: hints.y - 9 - y - 8
                     spacing: 8
                     DeckInspector {
                         id: inspector
@@ -232,24 +232,12 @@ Scope {
                     }
                 }
 
-                Rectangle { x: stage.pad; y: hints.y - 1; width: stage.width - 2 * stage.pad; height: 1; color: Theme.hairline }
-                ChamLabel {
+                Rectangle { x: stage.pad; y: hints.y - 10; width: stage.width - 2 * stage.pad; height: 1; color: Theme.hairline }
+                DeckHints {
                     id: hints
-                    x: stage.pad; y: stage.height - height - 10
+                    deckWin: win
+                    x: stage.pad; y: stage.height - height - 12
                     width: stage.width - 2 * stage.pad
-                    elide: Text.ElideRight
-                    topPadding: 8
-                    // only what works on the selected row
-                    text: {
-                        const it = win.current
-                        const nav = win.query ? qsTr("↑↓ move · PgUp/PgDn groups · Alt+1..3 tabs") : qsTr("↑↓ move · PgUp/PgDn groups · Tab or Alt+1..3 tabs")
-                        if (!it) return nav + qsTr(" · Esc close")
-                        if (it.kind === "key") return nav + (it.runnable ? qsTr(" · Enter run") : "") + qsTr(" · Alt+K keyboard map · Alt+Y copy combo · Alt+P pin · Esc close")
-                        const fill = (it.placeholders || []).length ? qsTr(" · → fill fields") : ""
-                        const bg = it.kind !== "ipc" && !it.tui ? qsTr(" · Shift+Enter background · Alt+Enter split") : ""
-                        return nav + qsTr(" · Enter run") + bg + fill + qsTr(" · Alt+Y copy · Alt+P pin · ? help · Esc close")
-                    }
-                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                 }
             }
         }

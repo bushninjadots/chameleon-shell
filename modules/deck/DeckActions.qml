@@ -3,8 +3,8 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckActions — the inspector's action row for the selected deck row: Run (primary), BG, Fill, Copy, Pin, Help, and
-// Stop while this row's background run is going. Short labels with key glyphs; full names for screen readers.
+// DeckActions — the inspector's action row for the selected deck row: Run (primary), Background, Split, Fill in,
+// Copy, Pin, Help, and Stop while this row's background run is going. Each button shows its keys.
 Flow {
     id: actions
     required property var leaf
@@ -16,21 +16,22 @@ Flow {
             if (!item) return []
             const rows = []
             if (actions.leaf.isKey && item.runnable)
-                rows.push({ label: qsTr("Run"), shortcut: qsTr("⏎"), primary: true, name: qsTr("Run this keybind"), fn: () => actions.leaf.deckWin.runCurrent(false) })
+                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, name: qsTr("Run this keybind"), fn: () => actions.leaf.deckWin.runCurrent(false) })
             if (!actions.leaf.isKey && item.installed) {
-                rows.push({ label: qsTr("Run"), shortcut: qsTr("⏎"), primary: true, fn: () => actions.leaf.deckWin.runCurrent(false) })
-                if (item.kind !== "ipc" && !item.tui)
-                    rows.push({ label: qsTr("BG"), name: qsTr("Run in background"), shortcut: qsTr("⇧⏎"), fn: () => actions.leaf.deckWin.runCurrent(true) })
-                    rows.push({ label: qsTr("SPLIT"), name: qsTr("Run in a split pane of the dropdown"), shortcut: qsTr("Alt+⏎"), fn: () => actions.leaf.deckWin.runCurrent("split") })
+                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, fn: () => actions.leaf.deckWin.runCurrent(false) })
+                if (item.kind !== "ipc" && !item.tui) {
+                    rows.push({ label: qsTr("Background"), name: qsTr("Run in the background and show the result here"), shortcut: qsTr("Shift+Enter"), fn: () => actions.leaf.deckWin.runCurrent(true) })
+                    rows.push({ label: qsTr("Split"), name: qsTr("Run beside what is open in the drop-down terminal"), shortcut: qsTr("Alt+Enter"), fn: () => actions.leaf.deckWin.runCurrent("split") })
+                }
             }
             if (actions.leaf.phs.length)
-                rows.push({ label: qsTr("Fill"), name: qsTr("Fill fields"), shortcut: qsTr("→"), fn: () => { actions.leaf.deckWin.endFill(); actions.leaf.deckWin.startFill() } })
-            rows.push({ label: qsTr("Copy"), shortcut: qsTr("⌥Y"), fn: () => DeckService.copy(item, actions.leaf.deckWin.values) })
-            rows.push({ label: DeckService.isPinned(item.id) ? qsTr("Unpin") : qsTr("Pin"), shortcut: qsTr("⌥P"), fn: () => actions.leaf.deckWin.pinCurrent() })
+                rows.push({ label: qsTr("Fill in"), name: qsTr("Fill in the fields"), shortcut: qsTr("→"), fn: () => { actions.leaf.deckWin.endFill(); actions.leaf.deckWin.startFill() } })
+            rows.push({ label: qsTr("Copy"), shortcut: qsTr("Alt+Y"), fn: () => DeckService.copy(item, actions.leaf.deckWin.values) })
+            rows.push({ label: DeckService.isPinned(item.id) ? qsTr("Unpin") : qsTr("Pin"), shortcut: qsTr("Alt+P"), fn: () => actions.leaf.deckWin.pinCurrent() })
             if (DeckService.runId === item.id && DeckService.runCode === -1)
                 rows.push({ label: qsTr("Stop"), shortcut: "", name: qsTr("Stop the background run"), fn: () => DeckService.stopRun() })
-        if (!actions.leaf.isKey && item.kind !== "ipc")
-                rows.push({ label: qsTr("Help"), shortcut: qsTr("⌥/"), fn: () => DeckService.loadHelp(item) })
+            if (!actions.leaf.isKey && item.kind !== "ipc" && item.installed)
+                rows.push({ label: qsTr("Help"), shortcut: qsTr("Alt+/"), fn: () => DeckService.loadHelp(item) })
             return rows
         }
         delegate: Rectangle {

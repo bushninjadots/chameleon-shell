@@ -5,7 +5,7 @@ Prints one JSON list (at most 8 strings) on stdout; an empty list when the field
     unless PREFIX's last part starts with "."
   package: installed packages (pacman -Qq) starting with PREFIX
   name: shell presets (SHELLDIR/presets/*.json)
-  tab, state, kind: fixed choices
+  tab, state, kind, layout (make-panels.sh), view (Control Center pages): fixed choices
 """
 import json
 import os
@@ -13,8 +13,11 @@ import subprocess
 import sys
 
 PATHS = {"file", "path", "dir", "input", "output", "img1", "img2"}
-FIXED = {"tab": ["KEYS", "TOOLS", "COMMANDS"], "state": ["on", "off", "toggle"], "kind": ["volume", "brightness"]}
+FIXED = {"tab": ["KEYS", "TOOLS", "COMMANDS"], "state": ["on", "off", "toggle"], "kind": ["volume", "brightness"],
+         "layout": ["mosaic", "feature", "strips", "shards", "slice", "portal", "rails", "glitch", "editorial", "diamond", "prism"],
+         "view": ["home", "wifi", "bt", "audio", "agenda", "power", "media"]}
 LIMIT = 8
+FIXED_LIMIT = 12
 
 
 def paths(prefix, dirs_only):
@@ -65,7 +68,7 @@ def main():
     elif field == "name":
         out = presets(prefix, shell_dir)
     elif field in FIXED:
-        out = [v for v in FIXED[field] if v.lower().startswith(prefix.lower())]
+        out = [v for v in FIXED[field] if v.lower().startswith(prefix.lower())][:FIXED_LIMIT]
     else:
         out = []
     print(json.dumps(out))

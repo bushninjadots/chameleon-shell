@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckUpdCap — the spine's top cartridge: pending updates and one-click UPGRADE (kitty, yay -Syu).
+// DeckUpdCap — the spine's top cartridge: pending updates and one-click UPDATE ALL (kitty, yay -Syu).
 // Holds UpdatesService only while the deck is open; the count updates on a real change, never on a timer here.
 Item {
     id: cap
@@ -22,29 +22,31 @@ Item {
         x: parent.width - 30; y: 8; implicitWidth: 18; implicitHeight: 10
         variant: "warning"; stripeWidth: 2; stripeGap: 3
     }
-    Mono { x: 12; y: 8; text: cap.failed ? "[!] UPD" : "UPD"; color: cap.failed ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    Mono { x: 12; y: 8; text: cap.failed ? qsTr("[!] UPDATES") : qsTr("UPDATES"); color: cap.failed ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Mono {
         x: 12; y: 26
-        text: cap.failed ? qsTr("check failed · %1").arg(UpdatesService.error)
-            : !UpdatesService.checked ? qsTr("checking…")
-            : UpdatesService.total === 0 ? qsTr("up to date")
-            : qsTr("%1 pending · %2 AUR").arg(UpdatesService.total).arg(UpdatesService.aur)
+        text: UpdatesService.checking || !UpdatesService.checked ? qsTr("Checking…")
+            : cap.failed ? UpdatesService.error
+            : UpdatesService.total === 0 ? qsTr("Up to date")
+            : UpdatesService.aur > 0 ? qsTr("%1 waiting, %2 from AUR").arg(UpdatesService.total).arg(UpdatesService.aur)
+            : qsTr("%1 waiting").arg(UpdatesService.total)
         color: UpdatesService.total > 0 ? Theme.text : Theme.textSecondary
-        font.pixelSize: Theme.sizeMd
+        font.pixelSize: cap.failed ? Theme.sizeXs : Theme.sizeMd
         width: parent.width - 24; elide: Text.ElideRight
     }
     Mono {
         id: act
-        visible: !cap.failed
-        anchors.right: parent.right; anchors.rightMargin: 12; y: 8
-        text: UpdatesService.total > 0 ? qsTr("UPGRADE") : qsTr("RECHECK")
+        visible: !UpdatesService.checking
+        readonly property bool upgrades: !cap.failed && UpdatesService.total > 0
+        x: 12; y: 50
+        text: upgrades ? qsTr("UPDATE ALL") : qsTr("CHECK AGAIN")
         color: hit.containsMouse ? Theme.text : Theme.signal; font.pixelSize: Theme.sizeXs
         MouseArea {
             id: hit
             anchors.fill: parent; anchors.margins: -4
             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             Accessible.role: Accessible.Button; Accessible.name: act.text
-            onClicked: { if (UpdatesService.total > 0) { UpdatesService.upgrade(); Ui.deckOpen = false } else UpdatesService.refresh() }
+            onClicked: { if (act.upgrades) { UpdatesService.upgrade(); Ui.deckOpen = false } else UpdatesService.refresh() }
         }
     }
 }

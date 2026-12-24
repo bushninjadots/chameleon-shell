@@ -2,8 +2,10 @@
 // DeckRank — pure ranking for the Command Deck (no QML, no I/O; node-tested by tools/deck-check.mjs).
 //   rank(items, query, tab, usage, nowSec) → [{ item, sect }] in display order
 //   fill(run, values) → command with <placeholders> replaced by the typed values
-// Empty query: the active tab only, PINNED first, then up to 5 most-used (FRECENT), then each group in scan order.
-// With a query: every tab, best match first, pins and frecency as tie-breakers; sect is the item's group.
+// Empty query: the active tab only, PINNED first, then up to 5 most-used (FRECENT), then each group in scan order, then
+// what is not installed (MISSING). Items marked "aside" (the shell's own scripts) are left out until a query finds them.
+// With a query: every tab, best match first, pins and frecency as tie-breakers; sect is the item's group. Groups with
+// only aside items follow the others, and MISSING is always last: the first row is one that can run.
 
 var TABS = ["KEYS", "TOOLS", "COMMANDS"]
 
@@ -23,7 +25,7 @@ function tokenScore(tok, field) {
 
 // fields and their weights; keys rows also match their key combos ("super shift")
 function fieldsOf(it) {
-    return [[it.name, 3], [it.run, 2], [(it.keys || []).join(" "), 2], [it.blurb, 1], [it.group, 1]]
+    return [[it.name, 3], [it.run, 2], [(it.keys || []).join(" "), 2], [it.blurb, 1], [it.group, 1], [it.words, 1]]
 }
 
 function score(it, tokens) {
@@ -57,32 +59,51 @@ function rank(items, query, tab, usage, nowSec) {
             var s = score(items[i], tokens)
             if (s > 0) hits.push({ it: items[i], s: s + (isPin(items[i]) ? 40 : 0) + Math.min(30, frecency(use[items[i].id], nowSec) * 5), o: i })
         }
-        hits.sort(function (a, b) { return b.s - a.s || a.o - b.o })
+        var tier = function (it) { return it.installed === false ? 2 : it.aside && !isPin(it) ? 1 : 0 }
+        hits.sort(function (a, b) { return tier(a.it) - tier(b.it) || b.s - a.s || a.o - b.o })
         // keep each group together, groups ordered by their best hit
         var order = [], members = {}
         for (var h = 0; h < hits.length; h++) {
-            var g = hits[h].it.group
+            var g = hits[h].it.installed === false ? "MISSING" : hits[h].it.group
             if (!members[g]) { members[g] = []; order.push(g) }
             members[g].push(hits[h].it)
         }
         order.forEach(function (g) { members[g].forEach(function (it) { out.push({ item: it, sect: g }) }) })
         return out
     }
-    var pool = items.filter(function (it) { return it.tab === tab })
+    var pool = items.filter(function (it) { return it.tab === tab && (!it.aside || isPin(it) || frecency(use[it.id], nowSec) > 0.05) })
     var taken = {}
     pool.filter(isPin).forEach(function (it) { out.push({ item: it, sect: "PINNED" }); taken[it.id] = true })
-    pool.filter(function (it) { return !taken[it.id] && frecency(use[it.id], nowSec) > 0.05 })
+    pool.filter(function (it) { return !taken[it.id] && it.installed !== false && frecency(use[it.id], nowSec) > 0.05 })
         .sort(function (a, b) { return frecency(use[b.id], nowSec) - frecency(use[a.id], nowSec) })
         .slice(0, 5)
         .forEach(function (it) { out.push({ item: it, sect: "FRECENT" }); taken[it.id] = true })
-    var groups = [], byGroup = {}
+    var groups = [], byGroup = {}, missing = []
     pool.forEach(function (it) {
         if (taken[it.id]) return
+        if (it.installed === false) { missing.push({ item: it, sect: "MISSING" }); return }
         if (!byGroup[it.group]) { byGroup[it.group] = []; groups.push(it.group) }
         byGroup[it.group].push(it)
     })
     groups.forEach(function (g) { byGroup[g].forEach(function (it) { out.push({ item: it, sect: g }) }) })
-    return out
+    return out.concat(missing)
+}
+
+// how many of a tab's items stay out of the list until a search finds them
+function asideCount(items, tab) { return items.filter(function (it) { return it.tab === tab && it.aside }).length }
+
+// a section's heading in plain words; searching mixes the tabs, so a keybind group then says it is one
+function sectLabel(sect, searching) {
+    if (sect === "FRECENT") return "OFTEN USED"
+    if (sect === "MISSING") return "NOT INSTALLED"
+    return String(sect).replace(/^KEYS \/\/ /, searching ? "KEYS · " : "").toUpperCase()
+}
+
+// the word at the end of a row: what Enter leads to. Keys show their caps instead, Chameleon's own panels just open.
+function tag(item) {
+    if (item.kind === "key" || item.installed === false) return ""
+    if ((item.placeholders || []).length) return "FILL IN"
+    return item.kind === "ipc" ? "" : item.tui ? "WINDOW" : "TERMINAL"
 }
 
 // index of the first row of every section: the ruler's group anchors

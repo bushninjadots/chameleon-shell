@@ -6,7 +6,7 @@ import qs.components
 
 // DeckInspector — the docked right panel of the Inkform deck for the selected row: group, name, blurb,
 // the command with <placeholder> chips (TAB / RIGHT steps into them, typing fills the active one, ENTER runs),
-// the token anatomy, help (? loads cached tldr / --help) and one hint line built from what this row can do.
+// the token anatomy and help (Alt+/ or the Help button loads the tldr page or --help).
 Item {
     id: leaf
     required property var deckWin
@@ -26,11 +26,11 @@ Item {
     // a new selection crossfades in with a 6px slide once it has held 60ms, so fast scrolling never thrashes
     onItChanged: { scroller.contentY = 0; autoHelp.restart(); if (!Theme.reducedMotion) settle.restart() }
     Timer { id: settle; interval: 60; onTriggered: unfold.restart() }
-    // a tool row held for 350ms loads its help (cached tldr, else --help) into the empty space below the anatomy
+    // a tool row held for 350ms loads its help into the empty space below the anatomy (never by starting your own scripts)
     Timer {
         id: autoHelp
         interval: 350
-        onTriggered: if (leaf.it && !leaf.isKey && leaf.it.kind !== "ipc" && leaf.it.installed) DeckService.loadHelp(leaf.it)
+        onTriggered: if (leaf.it && !leaf.isKey && leaf.it.kind !== "ipc" && leaf.it.installed) DeckService.loadHelp(leaf.it, true)
     }
     ParallelAnimation {
         id: unfold
@@ -50,7 +50,7 @@ Item {
         Mono { text: qsTr("COMMAND DECK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2 }
         Mono {
             width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
-            text: qsTr("KEYS lists every keybind. TOOLS and COMMANDS run in a terminal (Enter) or in the background (Shift+Enter). Type to search all three at once; Alt+P pins a row to the top of its tab.")
+            text: qsTr("Keys lists every keybind. Tools and Commands run what you pick. Type to search all three at once. Pin what you use most and it stays on top.")
         }
     }
 
@@ -70,30 +70,31 @@ Item {
             width: scroller.width
             spacing: 8
 
-            Mono { text: leaf.it ? leaf.it.group : ""; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Mono { text: leaf.it ? DeckService.sectLabel(leaf.it.group, true) : ""; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Mono { width: parent.width; wrapMode: Text.Wrap; text: leaf.it ? leaf.it.name : ""; font.pixelSize: String(text).length > 28 ? Theme.sizeLg : Theme.sizeXl }
             Mono {
                 width: parent.width; wrapMode: Text.WordWrap
                 visible: text.length > 0
-                text: !leaf.it ? "" : leaf.isKey ? "" : leaf.it.installed ? leaf.it.blurb : "[!] " + qsTr("not installed") + (leaf.it.blurb ? " · " + leaf.it.blurb : "")
-                color: leaf.it && !leaf.it.installed ? Theme.warning : Theme.textSecondary
+                text: !leaf.it ? "" : leaf.isKey ? "" : leaf.it.blurb
+                color: Theme.textSecondary
                 font.weight: Font.Medium
             }
 
             Mono {
-                visible: leaf.it !== null && !leaf.isKey
+                visible: text !== ""
                 width: parent.width; wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                text: !leaf.it ? "" : !leaf.it.installed ? qsTr("Unavailable")
-                    : leaf.it.kind === "ipc" ? qsTr("Runs in Chameleon")
-                    : leaf.it.tui ? qsTr("Opens a terminal interface")
-                    : qsTr("Runs in the dropdown terminal · Shift+Enter runs here in the background")
+                text: !leaf.it ? "" : leaf.isKey ? (leaf.it.runnable ? "" : qsTr("Only works from its keys, because it can't be undone."))
+                    : !leaf.it.installed ? qsTr("Not installed on this computer.")
+                    : leaf.it.kind === "ipc" ? qsTr("Happens right away, without a terminal.")
+                    : leaf.it.tui ? qsTr("Opens in its own terminal window.")
+                    : qsTr("Runs in the drop-down terminal.")
             }
             Mono {
                 visible: leaf.phs.some(key => !(leaf.deckWin.values[key] || "").trim())
                 width: parent.width; wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                text: qsTr("Required: %1").arg(leaf.phs.filter(key => !(leaf.deckWin.values[key] || "").trim()).join(", "))
+                text: qsTr("Fill in first: %1").arg(leaf.phs.filter(key => !(leaf.deckWin.values[key] || "").trim()).join(", "))
             }
 
             // key combos as caps
@@ -134,7 +135,9 @@ Item {
                         required property string modelData
                         readonly property string ph: /^<.*>$/.test(modelData) ? modelData.slice(1, -1) : ""
                         readonly property int phIndex: ph ? leaf.phs.indexOf(ph) : -1
-                        readonly property bool active: ph !== "" && leaf.deckWin.fillIndex === phIndex
+                        // phIndex is -1 for a moment while the selection changes, and so is fillIndex: without the check the field
+                        // of the old row took the keyboard and the search lost every letter after the first
+                        readonly property bool active: phIndex >= 0 && leaf.deckWin.fillIndex === phIndex
                         // a zero-width space after each "/" lets long paths break at a folder, not mid-name
                         readonly property string shown: ph ? (leaf.deckWin.values[ph] || modelData) : modelData.replace(/\//g, "/\u200b")
                         width: Math.min(col.width, Math.max(partT.implicitWidth + (ph ? 6 : 0), part.active ? 48 : 0))
@@ -206,8 +209,8 @@ Item {
                 width: parent.width; spacing: 4; topPadding: 4
                 Mono {
                     readonly property int code: DeckService.runCode
-                    text: code === -1 ? qsTr("RUNNING IN BACKGROUND…") : code === 0 ? qsTr("✓ DONE · exit 0")
-                        : DeckService.runStopped ? qsTr("STOPPED") : qsTr("[!] FAILED · exit %1").arg(code)
+                    text: code === -1 ? qsTr("RUNNING IN BACKGROUND…") : code === 0 ? qsTr("✓ DONE")
+                        : DeckService.runStopped ? qsTr("STOPPED") : qsTr("[!] FAILED (CODE %1)").arg(code)
                     color: code === 0 ? Theme.nominal : code > 0 && !DeckService.runStopped ? Theme.warning : Theme.textSecondary
                     font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
                 }
@@ -251,15 +254,15 @@ Item {
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: helpT.visible || helpHint.visible }
-            Mono { id: helpHint; visible: !leaf.isKey && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
-                   text: qsTr("? for help"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
+                   text: qsTr("Alt+/ looks for help"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Text {
                 id: helpT
                 visible: leaf.it !== null && DeckService.helpFor === leaf.it.id
                 width: parent.width
                 maximumLineCount: 40
                 elide: Text.ElideRight
-                text: DeckService.helpLoading ? qsTr("loading help…") : DeckService.helpText
+                text: DeckService.helpLoading ? qsTr("Looking for help…") : DeckService.helpText
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAnywhere
                 color: Theme.textSecondary
