@@ -62,9 +62,7 @@ ok("the frame is as wide as a side bar that is on", G.railWidth({ enabled: true,
 ok("a side bar has no tabs", G.frameMode({ frameModes: { left: "tabs", top: "tabs" } }, 10, "left") === "fused" && G.frameMode({ frameModes: { left: "tabs", top: "tabs" } }, 10, "top") === "tabs")
 
 const Geo = load("components/Geometry.js", "path, stepSpec")
-ok("a step on the long sides of a bar and of a side bar", Geo.stepSpec(400, 32).vertical === false && Geo.stepSpec(38, 300).vertical === true && Geo.stepSpec(38, 300).depth === 2)
+ok("a step on the long sides of a bar and of a side bar", Geo.stepSpec(400, 32).vertical === false && Geo.stepSpec(38, 300).vertical === true && Math.round(Geo.stepSpec(400, 32).width) === 112 && Geo.stepSpec(400, 32).short === 32, Geo.stepSpec(400, 32))
 ok("no step on a small pill or down the side of a panel", Geo.stepSpec(60, 24) === null && Geo.stepSpec(400, 700).vertical === false)
-const corners = (w, h, o) => (Geo.path(w, h, Object.assign({ radius: 0, stepped: true }, o)).match(/[ML]/g) || []).length
-ok("no step on the side that lies on the screen edge", corners(400, 32, {}) - corners(400, 32, { docked: "top" }) === 4 && corners(38, 300, {}) - corners(38, 300, { docked: "left" }) === 4, [corners(400, 32, {}), corners(400, 32, { docked: "top" })])
 ok("what a step shows is only asked for a stepped island", C.styleControls("top", "left", { split: true }, k => k === "border" ? "stepped" : undefined).step && !top.step)
 process.exit(bad ? 1 : 0)

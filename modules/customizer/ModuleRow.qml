@@ -241,8 +241,7 @@ ColumnLayout {
                     onChose: v => row.put(v === "split" ? { split: true } : { split: undefined, attach: undefined })
                 }
                 CustomizerPicker {
-                    showLabel: true
-                    label: qsTr("Edge placement")
+                    showLabel: true; label: qsTr("Edge placement")
                     visible: row.can.edges.length > 0
                     options: row.can.edges
                     current: row.curAttach
@@ -275,12 +274,13 @@ ColumnLayout {
                     options: Catalog.styleOptions.border
                     current: row.ov.border || ""; onChose: v => row.put({ border: v })
                 }
-                CustomizerFlowPicker {
-                    visible: row.can.step
-                    showLabel: true
-                    label: qsTr("The line in the step shows")
-                    options: Catalog.styleOptions.stepShow
-                    current: row.styleValue("stepShow", "line"); onChose: v => row.put({ stepShow: v })
+                Repeater {
+                    model: row.can.step ? Catalog.stepStyles : []
+                    CustomizerFlowPicker {
+                        required property var modelData
+                        showLabel: true; label: modelData.t; options: Catalog.styleOptions[modelData.k]
+                        current: row.styleValue(modelData.k, modelData.d); onChose: v => row.put({ [modelData.k]: v })
+                    }
                 }
                 CustomizerPicker {
                     showLabel: true

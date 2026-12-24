@@ -499,7 +499,7 @@ PanelWindow {
     AdaptiveContainer {
         id: singleBox
         chassisProfile: (win.shape === "pill" || Number(inh("cornerRadius", 8)) >= 99) ? "inherit" : "island"
-        readonly property bool dockedEdge: win.attach === "flush"; dockedSide: dockedEdge ? win.edge : ""
+        readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single
         edge: win.edge
         barId: win.barId
@@ -530,6 +530,8 @@ PanelWindow {
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
         }
         corners: dockedEdge ? win.flatEdgeCorners : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
+        stepKey: win.outputName + ":" + win.barId; stepFirst: !win.isCutout; stepQuiet: barPopouts.open || win.bentoView !== ""
+        stepGroups: [secL, secC, secR].map(s => ({ c: s.x + s.width / 2, w: s.visible ? s.width : 0 }))
         cutout: win.isCutout && win.centerPill ? ({ cx: prismPill.x + (prismPill.item ? 0 : dynPill.x) + win.centerPill.width / 2 - singleBox.x, w: win.centerPill.width, h: win.centerPill.height, gap: 10, depthFrac: 0.92, slant: singleBox.effChamfer > 0 ? 0.9 : singleBox.effRadius > 0 ? 0.35 : 0, radius: singleBox.effChamfer > 0 ? 0 : Math.min(singleBox.effRadius, 8) }) : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : win.roundEnds ? Math.round(win.barH / 2) : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
@@ -702,6 +704,10 @@ PanelWindow {
         }
     }
 
+    FrameStep {     // a stepped bar in the frame: the frame's edge carries the step
+        bar: win; box: singleBox; rim: win.frameRim; quiet: singleBox.stepQuiet; z: -1
+        groups: win.single ? singleBox.stepGroups : [leftBox, centerBox, rightBox].map(s => ({ c: s.x + s.width / 2 - singleBox.x, w: s.visible ? s.width : 0 }))
+    }
     // publishes the live (animated) bays to this screen's bezel plate; see plateBays above
     FrameNotchReporter {
         barKey: win.outputName + ":" + win.barId

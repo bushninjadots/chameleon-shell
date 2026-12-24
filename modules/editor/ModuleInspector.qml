@@ -225,7 +225,8 @@ PanelWindow {
                     FrameAttachSection { visible: !insp.all && ShellState.bezelWidth > 0; Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     StyleRow { host: insp; styleKey: "fill"; title: qsTr("FILL"); fallback: "solid" }
                     StyleRow { host: insp; styleKey: "border"; title: qsTr("BORDER"); fallback: "hairline" }
-                    StyleRow { host: insp; styleKey: "stepShow"; title: qsTr("STEP SHOWS"); visible: insp.can.step; fallback: "line" }
+                    StyleRow { host: insp; styleKey: "stepShape"; title: qsTr("STEP SHAPE"); visible: insp.can.step; fallback: "original" }
+                    StyleRow { host: insp; styleKey: "stepShow"; title: qsTr("STEP DOES"); visible: insp.can.step; fallback: "line" }
                     StyleRow { host: insp; styleKey: "density"; title: qsTr("TEXT"); fallback: "compact" }
                     IslandBackgrounds { visible: !insp.all && supported.includes(key); barId: insp.bid; moduleKey: insp.mk; hasModule: insp.sel !== null }
                     CustomizerCard {

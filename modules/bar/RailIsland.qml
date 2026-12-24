@@ -22,7 +22,7 @@ AdaptiveContainer {
     width: Math.max(rIsl.barWin.barW, rCol.implicitWidth + 8)
     height: Math.max(rIsl.barWin.barW, rCol.implicitHeight + (split ? 10 : 16))
     corners: docked ? rIsl.barWin.flatEdgeCorners : null
-    edge: rIsl.barWin.edge; dockedSide: docked ? rIsl.barWin.edge : ""
+    edge: rIsl.barWin.edge; stepKey: rIsl.barWin.outputName + ":" + rIsl.barWin.barId
     fillMode: rIsl.barWin.bezelMerged ? "none" : inh("fill", "solid")
     refractScreen: rIsl.barWin.screen
     prismWindowOrigin: Qt.point((rIsl.barWin.screen?.x || 0) + rIsl.barWin.screenOriginX, (rIsl.barWin.screen?.y || 0) + rIsl.barWin.topClear)

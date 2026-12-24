@@ -5,7 +5,7 @@
 // something, which modules "one / this bar / everywhere" means, and the style those have in common.
 // Pure functions on plain objects; callers pass clones and assign the result back.
 
-var styleKeys = ["fill", "opacity", "border", "stepShow", "borderSize", "borderColor", "shapeOverride", "cornerRadius", "chamferSize", "chamferAngle", "skewAngle", "accent", "textColor", "density", "padX", "split", "attach"]
+var styleKeys = ["fill", "opacity", "border", "stepShape", "stepShow", "borderSize", "borderColor", "shapeOverride", "cornerRadius", "chamferSize", "chamferAngle", "skewAngle", "accent", "textColor", "density", "padX", "split", "attach"]
 var MIXED = "mixed"                       // the modules differ: no choice lights up
 
 function cornerModules(L) {

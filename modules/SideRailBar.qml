@@ -8,6 +8,7 @@ import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bar/BarKeys.js" as BarKeys
+import "../components/StepShape.js" as StepShape
 import qs.modules.bar
 
 // SideRailBar — vertical left/right screen-edge bar with islands, pill, notch (left/right bays), and full topologies.
@@ -106,7 +107,8 @@ PanelWindow {
     margins.bottom: botClear
     margins.left: !isRight ? floatOffX : 0
     margins.right: isRight ? floatOffX : 0
-    implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4
+    implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra + stepRoom) + 4
+    readonly property real stepRoom: inh("border", "") === "stepped" ? StepShape.room(inh("stepShape", ""), inh("stepShow", ""), true) : 0     // a step that comes out
     exclusionMode: cfg.exclusiveZone !== false && !bezelMerged ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : 0
     color: "transparent"
@@ -208,7 +210,8 @@ PanelWindow {
         visible: win.single
         edge: win.edge
         barId: win.barId
-        chassisProfile: win.shape === "pill" ? "inherit" : "island"; dockedSide: win.attach === "flush" ? win.edge : ""
+        chassisProfile: win.shape === "pill" ? "inherit" : "island"; stepKey: win.outputName + ":" + win.barId
+        stepGroups: [sColTop, sColMid, sColBot].map(c => ({ c: c.y + c.height / 2, w: c.height }))
         x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)
         y: win.attach === "flush" ? 0 : 4
         width: win.barW + win.notchDepth
@@ -294,5 +297,6 @@ PanelWindow {
     RailSection { barWin: win; id: colMid; secName: "center"; y: Math.max(colTop.blank ? 4 : colTop.y + colTop.height + win.islandGap,
         Math.min(Math.round((win.height - height) / 2), (colBot.blank ? win.height : colBot.y) - win.islandGap - height)) }
     RailSection { barWin: win; id: colBot; secName: "bottom"; y: Math.max(0, win.height - height - 4) }
+    FrameStep { bar: win; box: railSingle; rim: win.isRight ? ShellState.bezelRight : ShellState.bezelLeft; groups: railSingle.stepGroups; quiet: win.bentoView !== ""; z: -1 }
     PointerInkLayer { anchors.fill: parent; z: 55; barMode: true; vertical: true; active: win.visible && !Ui.editMode }   // pointer ink wake (layout.pointerInk)
 }

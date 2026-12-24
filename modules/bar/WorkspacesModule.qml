@@ -56,6 +56,19 @@ Module {
         target: Ui
         function onEditModeChanged() { if (Ui.editMode && root.focusInside()) Qt.callLater(() => root.forceActiveFocus()) }
     }
+    // a stepped border can slide its step under the active one (StepHost)
+    readonly property string stepKey: root.bar && !root.bar.isCorner ? (root.bar.outputName || "") + ":" + (root.bar.barId || "") : ""
+    readonly property Item stepTarget: root.visible && !root.sectors ? snap.target : null
+    property Item _given: null       // a bar can hold a second, hidden workspaces module: only take back what this one gave
+    function giveStep(item) {
+        if (stepKey === "") return
+        if (item) Ui.setStepTarget(stepKey, item)
+        else if (_given && Ui.stepTargets[stepKey] === _given) Ui.setStepTarget(stepKey, null)
+        _given = item
+    }
+    onStepTargetChanged: giveStep(stepTarget)
+    onStepKeyChanged: giveStep(stepTarget)
+    Component.onDestruction: giveStep(null)
     function selectWorkspace(id) {
         if (id === root.activeId && root.bar && root.bar.popouts && typeof root.bar.popouts.toggleNamed === "function")
             root.bar.popouts.toggleNamed("overview", false)
@@ -77,7 +90,8 @@ Module {
     // the leading edge arrives first, trailing edge catches up (no overshoot: DESIGN.md zero bounce). Translate + Scale only; still at rest.
     Item {
         id: snap
-        readonly property Item target: rep.count > 0 ? rep.itemAt(root.ids.indexOf(root.activeId)) : null
+        property int built: 0                 // itemAt() is null until an async loader has built the button
+        readonly property Item target: built > 0 && rep.count > 0 ? rep.itemAt(root.ids.indexOf(root.activeId)) : null
         readonly property real tL: target ? (root.vertical ? row.y + target.y : row.x + target.x) : 0
         readonly property real tR: target ? tL + (root.vertical ? target.height : target.width) : 0
         property real l: 0
@@ -146,6 +160,7 @@ Module {
         spacing: (root.density === "full" || root.tightNotch) ? 3 : 4
         Repeater {
             id: rep
+            onItemAdded: snap.built++
             model: root.count
             Item {
                 id: pill

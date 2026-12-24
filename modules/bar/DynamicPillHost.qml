@@ -145,7 +145,7 @@ FocusScope {
         id: pillBox
         anchors.fill: parent
         barId: root.bar ? root.bar.barId : "top"
-        edge: root.bar ? root.bar.edge : "top"
+        edge: root.bar ? root.bar.edge : "top"; stepKey: root.bar ? root.bar.outputName + ":" + root.bar.barId : ""; stepQuiet: root.popoutOpen
         chassisProfile: "island"
         readonly property real barCh: Number(inh("chamferSize", 0)) || 0
         readonly property real barCr: Number(inh("cornerRadius", 8)) || 0

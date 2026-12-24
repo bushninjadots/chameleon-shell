@@ -30,7 +30,6 @@ Item {
     property real skewAngle: inh("skewAngle", 0)
     property var corners: null                           // { tl:{radius,chamfer}, … } per-corner overrides
     property var notches: []                             // see Geometry.js
-    property string dockedSide: ""                      // the side that lies on the screen edge: no step there
     property var cutout: null                            // { cx, w, h, gap, depthFrac, slant } inner cutout for floating center pill
     property real bodyWidth: width - leftDepth - rightDepth
     property real bodyHeight: height - topDepth - bottomDepth
@@ -118,8 +117,9 @@ Item {
 
     readonly property var shapeOpts: ({
         radius: effRadius, chamfer: effChamfer, chamferAngle: chamferAngle,
-        skewAngle: effSkew, corners: corners, notches: notches, cutout: cutout,
-        edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped", docked: dockedSide
+        skewAngle: effSkew, corners: corners, notches: stepper ? stepper.drawn : notches, cutout: cutout,
+        edge: edge, invertNotches: invertNotches, base: stepper && stepper.grew > 0 ? { top: topDepth, left: leftDepth } : null,
+        steps: stepBorder.corners
     })
     readonly property string edgePath: pathFor(edged || selected ? borderSize / 2 : 0)      // shared by every ChassisShape piece, built once per change
     readonly property string sheenPath: hasSheen ? pathFor(edged ? borderSize + 0.5 : 0) : ""
@@ -182,23 +182,13 @@ Item {
 
     LensRim { host: root }
 
-    // Stepped: a lit line in the recess that faces the desktop, a hair clear of the body. It can show something (StepGauge)
-    readonly property var step: edged && borderMode === "stepped" && effSkew === 0 ? G.stepSpec(bodyWidth, bodyHeight) : null
-    property string stepShow: inh("stepShow", "line") || "line"
-    readonly property bool stepPanel: Math.min(bodyWidth, bodyHeight) >= 100     // a panel or a window: the plain line, along its top
-    readonly property string stepSide: step === null ? "" : step.vertical ? (edge === "right" ? "left" : "right") : barId && !stepPanel && edge !== "bottom" ? "bottom" : "top"
-    Loader {
-        active: root.step !== null && root.step.width >= 34
-            && (root.cut === null || root.cut.x2 < (root.width - root.step.width) / 2 || root.cut.x1 > (root.width + root.step.width) / 2)   // an open panel's mouth too
-            && ({ top: root.topDepth, bottom: root.bottomDepth, left: root.leftDepth, right: root.rightDepth })[root.stepSide] <= 0   // a notch takes the step's place
-        readonly property real span: root.step ? Math.round(root.step.width - root.step.depth * 2 - 6) : 0
-        readonly property real off: root.step && root.step.depth < 3 ? -1 : 0     // a 2px recess: the line rides 1px proud of it
-        x: root.step === null ? 0 : !root.step.vertical ? Math.round((root.width - span) / 2) : root.stepSide === "right" ? root.leftDepth + root.bodyWidth - 2 - off : root.leftDepth + off
-        y: root.step === null ? 0 : root.step.vertical ? Math.round(root.topDepth + (root.bodyHeight - span) / 2) : root.stepSide === "bottom" ? root.topDepth + root.bodyHeight - 2 - off : root.topDepth + off
-        width: root.step && root.step.vertical ? 2 : span
-        height: root.step && root.step.vertical ? span : 2
-        sourceComponent: StepGauge { show: root.stepPanel ? "line" : root.stepShow; vertical: root.step !== null && root.step.vertical; screen: root.effectiveScreen; lineColor: root.lineColor }
-    }
+    // Stepped border: a step in each long side with a line in it (StepBorder)
+    readonly property alias stepper: stepBorder.host
+    property var stepGroups: []                          // the module groups of a one-piece bar, [{ c, w }] along it
+    property string stepKey: ""                          // "<output>:<bar>": whose workspaces its step can follow
+    property bool stepQuiet: false                       // a panel is open here: nothing opens by itself
+    property bool stepFirst: !moduleKey || moduleKey.split(".")[1] === "center"      // of a bar's islands, the one that opens
+    StepBorder { id: stepBorder; box: root; z: 1.5; x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight }
 
     LinearGradient {
         id: grad
