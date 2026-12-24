@@ -68,6 +68,10 @@ Singleton {
     function floatRim(id) { return BarGeometry.floatOffset(frameModeOf(id), bezelWidth, bezelRim(id)).y }   // CH-A12/FR-02: vertical gap from this edge's own rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
     function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
+    // the frame's left and right sides: a side bar that is part of the frame makes its side as wide as the bar
+    readonly property real bezelLeft: bezelSide("left")
+    readonly property real bezelRight: bezelSide("right")
+    function bezelSide(id) { return bezelWidth <= 0 ? 0 : Math.max(bezelWidth, frameModeOf(id) === "fused" ? BarGeometry.railWidth(bar(id)) : 0) }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
     readonly property var bezelEdges: BarGeometry.frameEdges(bezelCfg, bezelWidth)   // top/bottom height, window spacing x (sides) / y
     readonly property real bezelInnerGap: bezelEdges.gapX
@@ -103,9 +107,9 @@ Singleton {
     function bezelCornerInset(iw, ih) { return Math.max(bezelEffectiveChamfer(iw, ih) / 2, bezelEffectiveRadius(iw, ih) * (1 - Math.SQRT1_2)) }
     function bezelFocusInsets(iw, ih) {
         if (bezelWidth <= 0) return { top: 2, right: 2, bottom: 2, left: 2 }
-        const c = bezelCornerInset(iw, ih), s = bezelHairlineClearance, side = bezelWidth + c + s
-        return { top: Math.max(bezelCutTop, bezelRimTop + c) + s, right: side,
-                 bottom: Math.max(bezelCutBottom, bezelRimBottom + c) + s, left: side }
+        const c = bezelCornerInset(iw, ih), s = bezelHairlineClearance
+        return { top: Math.max(bezelCutTop, bezelRimTop + c) + s, right: bezelRight + c + s,
+                 bottom: Math.max(bezelCutBottom, bezelRimBottom + c) + s, left: bezelLeft + c + s }
     }
     // notches the merged bars draw (DynamicBar.baseNotches); the bezel extrudes them out of its cutout rim
     readonly property var bezelTopNotches: frameModeOf("top") === "fused" ? barNotches("top").filter(n => n.edge === "bottom") : []

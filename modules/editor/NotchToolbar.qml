@@ -19,6 +19,7 @@ PanelWindow {
     readonly property bool hiddenByTabs: Boolean(sel && ShellState.frameModeOf(sel.barId) === "tabs")
     readonly property bool isConcave: Boolean(notch && notch.curve === "concave")
     readonly property real curRadius: notch ? (Number(notch.radius) || 0) : 0
+    readonly property bool canMove: sel !== null && sel.barId !== "left" && sel.barId !== "right"   // side bar notches stay open (NotchMotionHost is top and bottom only)
     readonly property string curBehavior: (notch && notch.behavior) ? notch.behavior : (barCfg.notchMotion && barCfg.notchMotion.behavior ? barCfg.notchMotion.behavior : "static")
     readonly property string curTrigger: (notch && notch.trigger) ? notch.trigger : (barCfg.notchMotion && barCfg.notchMotion.trigger ? barCfg.notchMotion.trigger : "hover+click")
     readonly property var curEvents: (notch && Array.isArray(notch.events)) ? notch.events : (barCfg.notchMotion && Array.isArray(barCfg.notchMotion.peekOnEvents) ? barCfg.notchMotion.peekOnEvents : [])
@@ -167,6 +168,7 @@ PanelWindow {
                 }
             }
             EditorOptionRow {
+                visible: tb.canMove
                 Layout.fillWidth: true
                 title: qsTr("MODE")
                 choices: [{ v: "static", t: qsTr("ALWAYS"), hint: qsTr("Always open") }, { v: "fold-in", t: qsTr("FOLD-IN"), hint: qsTr("Shallow until used") },
@@ -175,7 +177,7 @@ PanelWindow {
                 onPicked: v => tb.patchNotch({ behavior: v })
             }
             EditorOptionRow {
-                visible: tb.curBehavior !== "static"
+                visible: tb.canMove && tb.curBehavior !== "static"
                 Layout.fillWidth: true
                 title: qsTr("TRIGGER")
                 choices: [{ v: "hover", t: qsTr("HOVER") }, { v: "click", t: qsTr("CLICK") }, { v: "hover+click", t: qsTr("HOVER + PIN") }, { v: "event", t: qsTr("EVENTS") }]
@@ -183,7 +185,7 @@ PanelWindow {
                 onPicked: v => tb.patchNotch({ trigger: v })
             }
             EditorOptionRow {
-                visible: tb.curBehavior !== "static"
+                visible: tb.canMove && tb.curBehavior !== "static"
                 Layout.fillWidth: true
                 title: qsTr("SHOW ON")
                 choices: [{ v: "music", t: qsTr("MUSIC") }, { v: "volume", t: qsTr("VOLUME") }, { v: "notifications", t: qsTr("ALERTS") },

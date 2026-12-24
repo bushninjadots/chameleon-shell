@@ -170,7 +170,7 @@ Item {
                     showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                     (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                 )
-                corners: dockedEdge ? win.flatEdgeCorners : null
+                corners: dockedEdge ? win.flatEdgeCorners : null; dockedSide: dockedEdge && win.attach === "flush" ? win.edge : ""
                 chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                        ? Math.max(10, inh("chamferSize", 0))
                        : inh("chamferSize", 0)

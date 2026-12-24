@@ -54,7 +54,7 @@ PanelWindow {
 
     screen: Quickshell.screens[0]
     anchors { bottom: true; left: true; right: true }
-    margins { bottom: ShellState.bottomBarReservedHeight; left: Math.max(0, ShellState.bezelWidth); right: Math.max(0, ShellState.bezelWidth) }
+    margins { bottom: ShellState.bottomBarReservedHeight; left: ShellState.bezelLeft; right: ShellState.bezelRight }
     implicitHeight: root.floorH
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"

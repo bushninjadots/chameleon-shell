@@ -43,7 +43,7 @@ Scope {
         readonly property bool bezelFusedCorner: bezelOn && ShellState.frameModeOf(vBarId) === "fused"
         readonly property bool bezelMerged: bezelFusedCorner
         readonly property bool topFlush: bezelFusedCorner || ShellState.bar(vBarId).attach === "flush" || ShellState.bar(vBarId).shape === "full"
-        readonly property real marginX: bezelOn ? ShellState.bezelWidth : (topFlush ? 0 : rawInset)
+        readonly property real marginX: bezelOn ? (isRight ? ShellState.bezelRight : ShellState.bezelLeft) : (topFlush ? 0 : rawInset)
         readonly property real marginY: bezelFusedCorner
             ? (isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop)
             : bezelOn ? ((isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop) + rawInset)
@@ -103,7 +103,9 @@ Scope {
             : fillMode === "tinted"
             ? Qt.rgba(Theme.base.r * 0.86 + accentInk.r * 0.14, Theme.base.g * 0.86 + accentInk.g * 0.14, Theme.base.b * 0.86 + accentInk.b * 0.14, panelOpacity)
             : Theme.fill(fillMode, panelOpacity)
-        readonly property color lineColor: line.color
+        // while music moves the frame past the corner, its outline steps back: one frame, one line
+        readonly property bool swollen: bezelFusedCorner && Ui.frameSwell[scope.screen ? scope.screen.name : ""] === true
+        readonly property color lineColor: swollen ? Qt.rgba(line.color.r, line.color.g, line.color.b, line.color.a * 0.3) : line.color
 
         readonly property real armH: Math.max(36, Math.max(hRow.implicitHeight, hubBox.implicitHeight) + 14)
         readonly property real armW: Math.max(44, Math.max(vCol.implicitWidth, hubBox.implicitWidth) + 16)

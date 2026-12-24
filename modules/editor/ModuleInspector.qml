@@ -223,24 +223,10 @@ PanelWindow {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
                     FrameAttachSection { visible: !insp.all && ShellState.bezelWidth > 0; Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
-                    EditorRow {
-                        title: qsTr("FILL"); value: insp.styleLabel("fill", insp.ov.fill || ""); overridden: insp.isOv("fill")
-                        parentText: insp.parentTier("fill") + " / " + insp.styleLabel("fill", insp.parentVal("fill") || "solid")
-                        resetFn: () => insp.drop("fill")
-                        options: insp.styleChoices("fill")
-                    }
-                    EditorRow {
-                        title: qsTr("BORDER"); value: insp.styleLabel("border", insp.ov.border || ""); overridden: insp.isOv("border")
-                        parentText: insp.parentTier("border") + " / " + insp.styleLabel("border", insp.parentVal("border") || "hairline")
-                        resetFn: () => insp.drop("border")
-                        options: insp.styleChoices("border")
-                    }
-                    EditorRow {
-                        title: qsTr("TEXT"); value: insp.styleLabel("density", insp.ov.density || ""); overridden: insp.isOv("density")
-                        parentText: insp.parentTier("density") + " / " + insp.styleLabel("density", insp.parentVal("density") || "compact")
-                        resetFn: () => insp.drop("density")
-                        options: insp.styleChoices("density")
-                    }
+                    StyleRow { host: insp; styleKey: "fill"; title: qsTr("FILL"); fallback: "solid" }
+                    StyleRow { host: insp; styleKey: "border"; title: qsTr("BORDER"); fallback: "hairline" }
+                    StyleRow { host: insp; styleKey: "stepShow"; title: qsTr("STEP SHOWS"); visible: insp.can.step; fallback: "line" }
+                    StyleRow { host: insp; styleKey: "density"; title: qsTr("TEXT"); fallback: "compact" }
                     IslandBackgrounds { visible: !insp.all && supported.includes(key); barId: insp.bid; moduleKey: insp.mk; hasModule: insp.sel !== null }
                     CustomizerCard {
                         title: qsTr("Advanced surface")
@@ -325,24 +311,9 @@ PanelWindow {
                     visible: insp.inspTab === "colors"
                     Layout.fillWidth: true; spacing: 6
 
-                    EditorRow {
-                        title: qsTr("ACCENT COLOUR"); value: insp.styleLabel("accent", insp.ov.accent || ""); overridden: insp.isOv("accent")
-                        parentText: qsTr("Same as bar")
-                        resetFn: () => insp.drop("accent")
-                        options: insp.styleChoices("accent")
-                    }
-                    EditorRow {
-                        title: qsTr("TEXT COLOUR"); value: insp.styleLabel("textColor", insp.ov.textColor || ""); overridden: insp.isOv("textColor")
-                        parentText: qsTr("Same as bar")
-                        resetFn: () => insp.drop("textColor")
-                        options: insp.styleChoices("textColor")
-                    }
-                    EditorRow {
-                        title: qsTr("BORDER COLOUR"); value: insp.styleLabel("borderColor", insp.ov.borderColor || ""); overridden: insp.isOv("borderColor")
-                        parentText: insp.parentTier("borderColor") + " / " + insp.styleLabel("borderColor", insp.parentVal("borderColor") || "")
-                        resetFn: () => insp.drop("borderColor")
-                        options: insp.styleChoices("borderColor")
-                    }
+                    StyleRow { host: insp; styleKey: "accent"; title: qsTr("ACCENT COLOUR"); fromBar: true }
+                    StyleRow { host: insp; styleKey: "textColor"; title: qsTr("TEXT COLOUR"); fromBar: true }
+                    StyleRow { host: insp; styleKey: "borderColor"; title: qsTr("BORDER COLOUR") }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
                 RowLayout {

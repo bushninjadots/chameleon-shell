@@ -53,9 +53,16 @@ function sectionModules(cfg, profile, sec) {
 //   tabs      thin rim; each island grows out of the rim's inner edge as a tab the bezel draws
 //   floating  thin rim; the bar keeps its own islands, chassis and exclusive zone inside the frame
 // Per-island override (moduleOverrides[key].frameAttach): inherit | tab | float | fused.
+// A side bar's body width; 0 when it is off or empty (SideRailBar.barW).
+function railWidth(cfg) {
+    if (!cfg || cfg.enabled === false) return 0
+    const held = ["top", "center", "bottom", "notches"].some(function (k) { return (cfg[k] || []).length > 0 })
+    return held ? Math.max(32, Math.min(72, numberOr(cfg.width, 38))) : 0
+}
 function frameMode(bezelCfg, bezelWidth, id) {
     if (!(bezelWidth > 0)) return "none"
     const m = (bezelCfg.frameModes || {})[id]
+    if (m === "tabs" && (id === "left" || id === "right")) return "fused"      // a side bar has no tabs
     if (m === "fused" || m === "tabs" || m === "floating") return m
     return bezelCfg.mergeBarsWithBezel === false ? "floating" : "fused"
 }

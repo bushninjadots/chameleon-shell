@@ -6,11 +6,11 @@ QtObject {
     required property real width
     required property real height
     required property string outputName
-    readonly property real x0: ShellState.bezelWidth
+    readonly property real x0: ShellState.bezelLeft
     readonly property real y0: ShellState.bezelRimTop
-    readonly property real x1: Math.max(x0 + 20, width - x0)
+    readonly property real x1: Math.max(x0 + 20, width - ShellState.bezelRight)
     readonly property real y1: Math.max(y0 + 20, height - ShellState.bezelRimBottom)
-    readonly property real barX: ShellState.bezelBarX ?? x0 + 2
+    readonly property real barX: ShellState.bezelBarX
     readonly property var cfg: ShellState.bezelCfg
     readonly property var corner: G.bezelCorner({
         innerRadius: ShellState.bezelInnerRadius ?? cfg.innerRadius ?? (ShellState.barValue("top", "cornerRadius") || 6),

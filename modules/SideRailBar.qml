@@ -58,8 +58,11 @@ PanelWindow {
 
     readonly property var _cTop: Ui.cornerSizes[outputName + ":" + (isRight ? "tr" : "tl")] || null
     readonly property var _cBot: Ui.cornerSizes[outputName + ":" + (isRight ? "br" : "bl")] || null
-    readonly property real topClear: Math.max(ShellState.topBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimTop : 0, (_cTop && _cTop.h > 0) ? (_cTop.h + islandGap) : 0)
-    readonly property real botClear: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimBottom : 0, (_cBot && _cBot.h > 0) ? (_cBot.h + islandGap) : 0)
+    function notchY(n) { return Number(n.pos) > 1 ? Number(n.pos) : (Number(n.pos) || 0.5) * railSingle.height }   // along the bar's own box; the frame's bay follows it
+    // in a frame the corner piece starts at the frame's rim, not at the screen's edge (CornerDock.marginY)
+    function cornerMargin(id) { return ShellState.bezelWidth <= 0 ? 0 : (id === "top" ? ShellState.bezelRimTop : ShellState.bezelRimBottom) + (ShellState.frameModeOf(id) === "fused" ? 0 : 6) }
+    readonly property real topClear: Math.max(ShellState.topBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimTop : 0, (_cTop && _cTop.h > 0) ? (_cTop.h + islandGap + cornerMargin("top")) : 0)
+    readonly property real botClear: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimBottom : 0, (_cBot && _cBot.h > 0) ? (_cBot.h + islandGap + cornerMargin("bottom")) : 0)
 
     readonly property int modCount: (cfg.top || []).length + (cfg.center || []).length + (cfg.bottom || []).length
     readonly property bool activeRail: cfg.enabled !== false && (modCount > 0 || notchList.length > 0)
@@ -205,7 +208,7 @@ PanelWindow {
         visible: win.single
         edge: win.edge
         barId: win.barId
-        chassisProfile: win.shape === "pill" ? "inherit" : "island"
+        chassisProfile: win.shape === "pill" ? "inherit" : "island"; dockedSide: win.attach === "flush" ? win.edge : ""
         x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)
         y: win.attach === "flush" ? 0 : 4
         width: win.barW + win.notchDepth
@@ -258,12 +261,12 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property var keys: Array.isArray(modelData.modules) ? modelData.modules : (modelData.modules ? Array.from(modelData.modules) : [])
-                readonly property real posY: (Number(modelData.pos) > 1 ? Number(modelData.pos) : (Number(modelData.pos) || 0.5) * railSingle.height)
+                readonly property real posY: win.notchY(modelData)
                 readonly property real liveD: Number(modelData.depth) || 0
                 visible: keys.length > 0 && liveD >= 22
                 clip: true
                 // the bay hangs outside the bar's body on both sides, so on the right it starts left of zero
-                x: win.isRight ? -Math.round((liveD + width) / 2) : (win.barW + Math.round((Math.max(24, liveD) - width) / 2))
+                x: (win.isRight ? 1 : -1) * (win.bezelMerged ? 4 : 0) + (win.isRight ? -Math.round((liveD + width) / 2) : (win.barW + Math.round((Math.max(24, liveD) - width) / 2)))
                 y: Math.round(posY - height / 2)
                 width: Math.min(Math.max(24, liveD - 4), colBay.implicitWidth + 4)
                 height: Math.min(Math.max(24, (Number(modelData.width) || 120) - 24), colBay.implicitHeight + 4)
@@ -282,7 +285,7 @@ PanelWindow {
 
     FrameNotchReporter {
         barKey: win.outputName + ":" + win.barId
-        bays: win.bezelMerged ? win.notchList.map(n => ({ pos: Number(n.pos), width: Number(n.width), depth: Number(n.depth), slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })) : []
+        bays: win.bezelMerged ? win.notchList.map(n => ({ pos: Math.max(2, win.topClear + railSingle.y + win.notchY(n) - ShellState.bezelRimTop), width: Number(n.width), depth: Number(n.depth), slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })) : []
         active: win.bezelMerged && win.notchList.length > 0
     }
 

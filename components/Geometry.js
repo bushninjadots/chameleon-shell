@@ -105,13 +105,11 @@ function path(w, h, opts) {
     }
     function cw(list, flip) { return flip ? list.reverse() : list }
 
-    // Optional industrial "stepped" recessed center bays when no explicit notches occupy that edge
-    const stepped = opts.stepped === true && bw >= 72 && bh >= 24 && adx === 0
-    const stepW = stepWidth(bw)
-    const stepD = bh < 32 ? 2 : Math.min(4, Math.max(2, bh * 0.10))   // a compact bar keeps its modules clear of the step
-    const stepS = stepD
-    const scx = (x0 + x1) * 0.5
-
+    // Optional industrial "stepped" recesses in the two long sides, where no explicit notch occupies the edge
+    const step = opts.stepped === true && adx === 0 ? stepSpec(bw, bh) : null
+    const stepped = step !== null && !step.vertical, steppedV = step !== null && step.vertical
+    const stepW = step ? step.width : 0, stepD = step ? step.depth : 0, stepS = stepD
+    const scx = (x0 + x1) * 0.5, scy = (y0 + y1) * 0.5
     // Optional reactive trapezoid cavity cut inward from the screen-facing edge around a center floating pill
     const co = (opts.cutout && opts.cutout.w > 0 && opts.cutout.h > 0) ? opts.cutout : null
     const coGap = co && co.gap !== undefined ? Number(co.gap) : 10
@@ -153,7 +151,7 @@ function path(w, h, opts) {
                  { x: coCx - coNw * 0.5, y: y0 + coNd, r: coRadius },
                  { x: coCx + coNw * 0.5, y: y0 + coNd, r: coRadius },
                  { x: coCx + coNw * 0.5 + coSl, y: y0, r: coRadius })
-    } else if (stepped) {
+    } else if (stepped && opts.docked !== "top") {
         pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
                  { x: scx + stepW * 0.5 - stepS, y: y0 + stepD, r: 0 }, { x: scx + stepW * 0.5, y: y0, r: 0 })
     }
@@ -174,6 +172,9 @@ function path(w, h, opts) {
                          { x: x1 + n.depth, y: ny1 - n.slope, r: n.radius }, { x: x1, y: ny1, r: n.radius })
             }
         }
+    } else if (steppedV && opts.docked !== "right") {
+        pts.push({ x: x1, y: scy - stepW * 0.5, r: 0 }, { x: x1 - stepD, y: scy - stepW * 0.5 + stepS, r: 0 },
+                 { x: x1 - stepD, y: scy + stepW * 0.5 - stepS, r: 0 }, { x: x1, y: scy + stepW * 0.5, r: 0 })
     }
     pts.push(...corner("br", brX, y1, -1, -1))
     if (bottom.length > 0) {
@@ -197,7 +198,7 @@ function path(w, h, opts) {
                  { x: coCx + coNw * 0.5, y: y1 - coNd, r: coRadius },
                  { x: coCx - coNw * 0.5, y: y1 - coNd, r: coRadius },
                  { x: coCx - coNw * 0.5 - coSl, y: y1, r: coRadius })
-    } else if (stepped) {
+    } else if (stepped && opts.docked !== "bottom") {
         pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
                  { x: scx - stepW * 0.5 + stepS, y: y1 - stepD, r: 0 }, { x: scx - stepW * 0.5, y: y1, r: 0 })
     }
@@ -218,6 +219,9 @@ function path(w, h, opts) {
                          { x: x0 - n.depth, y: ny0 + n.slope, r: n.radius }, { x: x0, y: ny0, r: n.radius })
             }
         }
+    } else if (steppedV && opts.docked !== "left") {
+        pts.push({ x: x0, y: scy + stepW * 0.5, r: 0 }, { x: x0 + stepD, y: scy + stepW * 0.5 - stepS, r: 0 },
+                 { x: x0 + stepD, y: scy - stepW * 0.5 + stepS, r: 0 }, { x: x0, y: scy - stepW * 0.5, r: 0 })
     }
 
     return filleted(pts)
@@ -278,6 +282,11 @@ function separateTabs(tabs) {
 
 // FR-11: the stepped border's centre recess is a detail: ≤ 160px even on a 1900px bar
 function stepWidth(bw) { return Math.min(160, bw * 0.42, Math.max(36, bw * 0.28)) }
+// { vertical, width, depth }, null when the body is too small; under 40 px it is 2 px deep, clear of the modules
+function stepSpec(bw, bh) {
+    const vertical = bh > bw * 1.5 && bw < 100, long = vertical ? bh : bw, short = vertical ? bw : bh
+    return long < 72 || short < 24 ? null : { vertical: vertical, width: stepWidth(long), depth: short < 40 ? 2 : Math.min(4, short * 0.10) }
+}
 
 // Clip bays clear of the corner reach, drop ones too narrow to draw, keep a ≥ 12px flat floor.
 function sanitizeBays(bays, safeL, safeR) {
@@ -432,7 +441,7 @@ function bevelBridgePath(w, h, outerInset, innerInset, opts) {
     const y0 = yTop + outerInset, y1 = yTop + h - outerInset
     const ix0 = innerInset, ix1 = w - innerInset
     const iy0 = yTop + innerInset, iy1 = yTop + h - innerInset
-    if (ix1 - ix0 < 12 || iy1 - iy0 < 12) return ""
+    if (ix1 - ix0 < 12 || iy1 - iy0 < 12 || (!(opts.chamfer > 2) && opts.radius > 8)) return ""   // round ends have no corner to bridge
     const f = v => Math.round(v * 100) / 100
     const ch = Math.max(0, opts.chamfer || 0)
     if (ch > 2) {

@@ -10,7 +10,7 @@ const Cat = load("modules/bar/ModuleCatalog.js", "placeNames, cornerIds, barIds,
 const MS = load("services/state/ModuleStyle.js", "barModules")
 const C = { ...Cat, ...new Function("C", "MS", readFileSync(join(root, "modules/bar/PillStyle.js"), "utf8").replace(/^\.(pragma|import).*$/gm, "")
     + "\nreturn { movePlaced, styleControls, targets, common, patchFor, clearPatch, MIXED }")(Cat, MS) }
-const G = load("modules/bar/BarGeometry.js", "clusters, roundEnds")
+const G = load("modules/bar/BarGeometry.js", "clusters, roundEnds, railWidth, frameMode")
 let bad = 0
 const ok = (name, cond, got) => { console.log((cond ? "ok   " : "FAIL ") + name + (cond ? "" : " " + JSON.stringify(got))); if (!cond) bad++ }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -56,4 +56,15 @@ L = layout(); H.patchModules(L, C.targets(L, "top", "every"), { fill: "tinted" }
 ok("one change reaches them all", C.targets(L, "top", "every").every(k => L.moduleOverrides[k].fill === "tinted") && L.moduleOverrides["left.top.c"].split === true)
 H.patchModules(L, C.targets(L, "top", "every"), C.clearPatch(), C.patchFor)
 ok("and back, options kept", !L.moduleOverrides["top.left.a"], L.moduleOverrides)
+
+ok("the frame is as wide as a side bar that is on", G.railWidth({ enabled: true, width: 44, top: ["a"] }) === 44 && G.railWidth({ enabled: false, width: 44, top: ["a"] }) === 0 && G.railWidth({ enabled: true, top: [] }) === 0
+    && G.railWidth({ enabled: true, width: 10, bottom: ["a"] }) === 32)
+ok("a side bar has no tabs", G.frameMode({ frameModes: { left: "tabs", top: "tabs" } }, 10, "left") === "fused" && G.frameMode({ frameModes: { left: "tabs", top: "tabs" } }, 10, "top") === "tabs")
+
+const Geo = load("components/Geometry.js", "path, stepSpec")
+ok("a step on the long sides of a bar and of a side bar", Geo.stepSpec(400, 32).vertical === false && Geo.stepSpec(38, 300).vertical === true && Geo.stepSpec(38, 300).depth === 2)
+ok("no step on a small pill or down the side of a panel", Geo.stepSpec(60, 24) === null && Geo.stepSpec(400, 700).vertical === false)
+const corners = (w, h, o) => (Geo.path(w, h, Object.assign({ radius: 0, stepped: true }, o)).match(/[ML]/g) || []).length
+ok("no step on the side that lies on the screen edge", corners(400, 32, {}) - corners(400, 32, { docked: "top" }) === 4 && corners(38, 300, {}) - corners(38, 300, { docked: "left" }) === 4, [corners(400, 32, {}), corners(400, 32, { docked: "top" })])
+ok("what a step shows is only asked for a stepped island", C.styleControls("top", "left", { split: true }, k => k === "border" ? "stepped" : undefined).step && !top.step)
 process.exit(bad ? 1 : 0)

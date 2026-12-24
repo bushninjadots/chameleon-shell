@@ -12,9 +12,9 @@ import "../../services/state/ModuleStyle.js" as MS
 CustomizerCard {
     id: card
     required property var ctx
-    title: "Module style"
+    title: "Bar and island style"
     badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
-    description: "Change the look of many modules at once: pick which ones, set the style, then press APPLY. A module you style on its own in BAR › MODULES keeps its own look."
+    description: "The look of the bars themselves and of their islands: pick a bar or one part of it, set the style, then press APPLY. For the pills inside, use BAR › MODULES: one at a time, or ALL MODULES AT ONCE."
 
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0
@@ -38,7 +38,7 @@ CustomizerCard {
         const patch = {}
         for (const k of Object.keys(draft)) patch[k] = draft[k] === "" ? undefined : draft[k]   // AUTO = inherit
         const s = scope
-        card.ctx.risky(qsTr("Module style · %1").arg(scopeSel.name), () => ShellState.editModuleStyle((G, L) => MS.apply(G, L, s, patch)))
+        card.ctx.risky(qsTr("Bar and island style · %1").arg(scopeSel.name), () => ShellState.editModuleStyle((G, L) => MS.apply(G, L, s, patch)))
         draft = ({})
     }
 
@@ -95,9 +95,18 @@ CustomizerCard {
             }
         }
     }
+    CustomizerFlowPicker {
+        Layout.fillWidth: true
+        visible: card.val("border") === "stepped"
+        showLabel: true
+        label: qsTr("The line in the step shows")
+        options: Catalog.styleOptions.stepShow
+        current: card.val("stepShow") || "line"
+        onChose: v => card.setDraft("stepShow", v)
+    }
     CustomizerSlider {
         Layout.fillWidth: true
-        label: qsTr("Module border thickness")
+        label: qsTr("Border thickness")
         enabled: card.val("border") !== "none"
         from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
         value: Number(card.val("borderSize") ?? 1)
@@ -106,14 +115,14 @@ CustomizerCard {
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Module border colour")
+        label: qsTr("Border colour")
         options: Catalog.styleOptions.borderColor
         current: card.val("borderColor") || ""
         onChose: v => card.setDraft("borderColor", v)
     }
     CustomizerPicker {
         showLabel: true
-        label: qsTr("Module fill")
+        label: qsTr("Fill")
         options: Catalog.styleOptions.fill.filter(o => o.v !== "")
         current: card.val("fill") || "solid"
         onChose: v => card.setDraft("fill", v)
@@ -123,7 +132,7 @@ CustomizerCard {
         spacing: 6
         CustomizerSlider {
             Layout.fillWidth: true
-            label: qsTr("Module corner radius")
+            label: qsTr("Corner rounding")
             enabled: Number(card.val("cornerRadius") ?? 4) < 99
             from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
             value: Math.min(14, Number(card.val("cornerRadius") ?? 4))

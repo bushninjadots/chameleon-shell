@@ -475,9 +475,9 @@ PanelWindow {
     }
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
-    readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
+    readonly property real floatRim: BarGeometry.floatOffset(frameMode, Math.max(ShellState.bezelLeft, ShellState.bezelRight), frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
-    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim)
+    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, frameMode === "tabs" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + 2 : ShellState.bezelBarX, inset, floatRim)
     readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null; readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
     readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0; readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
@@ -499,7 +499,7 @@ PanelWindow {
     AdaptiveContainer {
         id: singleBox
         chassisProfile: (win.shape === "pill" || Number(inh("cornerRadius", 8)) >= 99) ? "inherit" : "island"
-        readonly property bool dockedEdge: win.attach === "flush"
+        readonly property bool dockedEdge: win.attach === "flush"; dockedSide: dockedEdge ? win.edge : ""
         visible: win.single
         edge: win.edge
         barId: win.barId

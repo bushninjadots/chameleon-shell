@@ -32,6 +32,9 @@ var styleOptions = {
     border: choices(["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"]).map(o => ({
         v: o.v, t: borderTitles[o.v] || o.t
     })),
+    // the line in a STEPPED border's recess (components/StepGauge.qml)
+    stepShow: [{ v: "line", t: "JUST A LINE" }, { v: "workspaces", t: "WORKSPACES" }, { v: "battery", t: "BATTERY" }, { v: "volume", t: "VOLUME" },
+        { v: "cpu", t: "CPU" }, { v: "song", t: "SONG" }, { v: "day", t: "THE DAY" }],
     accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
     borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
     textColor: colorChoices(["text", "secondary", "muted", "signal", "nominal"]),
