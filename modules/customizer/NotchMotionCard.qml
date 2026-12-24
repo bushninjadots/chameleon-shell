@@ -30,7 +30,7 @@ CustomizerCard {
         Layout.fillWidth: true; wrapMode: Text.Wrap
         visible: !nmCard.canMorph
         text: nmCard.edgeMode === "tabs"
-            ? "With the screen frame in TABS mode the notch does not open. Choose FLOATING or FUSED in WINDOWS › FRAMES."
+            ? "With the screen frame in TABS mode the notch does not open. Choose FLOATING or FUSED in BAR › SCREEN FRAME."
             : "Turn this bar on and give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT first."
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
     }
@@ -49,11 +49,9 @@ CustomizerCard {
         current: nmCard.nm.trigger || "hover+click"
         onChose: v => nmCard.tab.setMotionBar("notchMotion", "trigger", v)
     }
-    Rectangle { visible: (nmCard.nm.behavior || "static") !== "static"; Layout.fillWidth: true; height: 1; color: Theme.hairline }
-    CustomizerDisclosure { id: notchTimingRow; visible: (nmCard.nm.behavior || "static") !== "static"; text: qsTr("Size and delays") }
-    ColumnLayout {
-        visible: (nmCard.nm.behavior || "static") !== "static" && notchTimingRow.open
-        Layout.fillWidth: true; spacing: 8
+    CustomizerMore {
+        visible: (nmCard.nm.behavior || "static") !== "static"
+        text: qsTr("Size and delays")
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             CustomizerSlider { Layout.fillWidth: true; label: "Depth when open"; from: 8; to: 48; step: 2; unit: "px"; displayScale: 1

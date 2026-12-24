@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// ClockCard — SYS.CFG → BAR → CLOCK. Writes layout.clockFormat / layout.clockTimezone through ShellState.set, the same
+// ClockCard — BAR › MODULES. Writes layout.clockFormat / layout.clockTimezone through ShellState.set, the same
 // validated path IPC uses, so a value set over IPC shows here and a value typed here is what `get` returns.
 CustomizerCard {
     id: card

@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.services
 import qs.components
 
-// SleeperCard — DESKTOP › BACKDROPS: the figure of ash (lock/SleeperFigure.qml), on the desktop and on the lock screen.
+// SleeperCard — DESKTOP › DOCK, PET & ASH: the figure of ash (lock/SleeperFigure.qml), on the desktop and on the lock screen.
 CustomizerCard {
     id: card
     readonly property var sleeper: ShellState.hud.sleeper || ({})

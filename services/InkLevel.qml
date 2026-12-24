@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import "state/StateValidator.js" as Validator
 
-// InkLevel — how much ink the whole shell uses (layout.inkLevel, DESKTOP › BACKDROPS). "light": the big moments use half
+// InkLevel — how much ink the whole shell uses (layout.inkLevel, THEME › INK). "light": the big moments use half
 // the grains, each a little larger. "off": every ink effect takes the plain way it already has for less motion, while other
 // motion stays. The lock reads the same setting from its file (lock/LockAuth.qml).
 Singleton {

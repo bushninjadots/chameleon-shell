@@ -6,8 +6,8 @@ import qs.services
 import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
-// SystemTab — SYS.CFG › SYSTEM: SCREEN & LOCK (dim / lock / screen off / suspend) · PRIVACY (what leaves the machine)
-// · HISTORY (edit history, resets behind the 10 s undo) · ADVANCED (test events, tokens JSON, the state folder) · ABOUT.
+// SystemTab — SYS.CFG › SYSTEM: LOCK & PRIVACY (dim / lock / screen off / suspend, what leaves the machine) ·
+// UNDO & RESET (edit history, resets behind the 10 s undo) · ABOUT (this window, tokens JSON, test events, the state folder).
 ColumnLayout {
     id: sysTab
     required property var ctx
@@ -31,10 +31,6 @@ ColumnLayout {
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "screen"; chips: chips
         IdleLockCard {}
-    }
-
-    SettingsSection {
-        ctx: sysTab.ctx; tabId: "system"; settingsSection: "privacy"; chips: chips
         PrivacyCard {}
     }
 
@@ -45,14 +41,10 @@ ColumnLayout {
     }
 
     SettingsSection {
-        ctx: sysTab.ctx; tabId: "system"; settingsSection: "advanced"; chips: chips
-        PenEventsCard { ctx: sysTab.ctx }
-        PenTokensCard { ctx: sysTab.ctx }
-        StateFolderCard {}
-    }
-
-    SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "about"; chips: chips
         AboutCard { ctx: sysTab.ctx }
+        PenTokensCard { ctx: sysTab.ctx }
+        PenEventsCard { ctx: sysTab.ctx }
+        StateFolderCard {}
     }
 }

@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
-// ColourSetPicker — THEME › COLOURS: the colour set. WALLPAPER turns wallpaper colours (Matugen) on, FIXED turns them off;
+// ColourSetPicker — THEME › COLOURS & TEXT: the colour set. WALLPAPER turns wallpaper colours (Matugen) on, FIXED turns them off;
 // NEON and RELAY are the fixed palettes kept from the Neon Noir and Overcast Relay looks (presets/colours/*.json, the
 // only place their hex values live). A set locks the palette the same way a themed preset does
 // (StateHelpers.mergePresetTheme): WALLPAPER (or applying a preset without a palette) restores what was there before.

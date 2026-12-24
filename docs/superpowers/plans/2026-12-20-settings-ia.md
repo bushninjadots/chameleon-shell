@@ -12,7 +12,24 @@ music bar, procedural wallpaper). Window things are split between WINDOWS and ST
 Tabs are named after what you see on screen. Each card lives in exactly one section. Sections hold 1–5 cards.
 Cards move as whole units; their controls, keys and wording do not change in this pass.
 
-## New map (7 tabs, Alt+1..7)
+## The map now (24 December 2026, 22 pages)
+One job per page. The first card is what you came for; rarer cards start closed under it (their badge says how they are
+set), and the finest controls sit behind a line inside their card (`CustomizerMore`). Ctrl+K opens whatever is closed.
+
+| Tab | Sections → cards |
+|---|---|
+| HOME | Looks · Quick switches · Wallpaper · Context profile |
+| THEME (id look) | COLOURS & TEXT (colours): Colours, Text size and font, Colour finish, Borders & outlines, Panel contrast, Colour tweaks · CORNERS & GLASS (shape): Corners, Shell borders, Shell glass, Warning stripes · MOTION: Motion · INK (ink): Ink, Window ink, Ink backdrop, Ink ring |
+| BAR (id bar) | LAYOUT: Bar style, Top bar, Bottom bar, Auto-hide, Monitors · STYLE: Bar and island style, Island and popout backgrounds, Module text and extras, Ink line, Skin · MODULES: Bar modules, Clock, Audio visualiser · NOTCH & PILL: Notches, Notch motion, Notch text, Activity pill, Prism · SCREEN FRAME (frame): Screen frame, Frame moves with music |
+| DESKTOP (id desktop) | WALLPAPER: Wallpaper picker, Procedural wallpaper · WIDGETS: Desktop widgets · DOCK, PET & ASH (dock): App dock, Desk pet, Ash figure |
+| WINDOWS (id windows) | LAYOUT: Window layout, Scrolling layout, Dwindle and master, Per-workspace layouts · LOOK: Window effects, Liquid glass for apps, Window animations · BORDERS (frames): Window frames, Lit window edge, Window borders |
+| PANELS (id panels) | LAUNCHER · CONTROL CENTER · MUSIC |
+| SYSTEM (id system) | LOCK & PRIVACY (screen): Screen & lock, Activity privacy · UNDO & RESET (history): Edit history, Reset · ABOUT: About settings, Tokens JSON, Events, State folder |
+
+An old name whose page became a card (`bar/clock`, `privacy`, `inkline`) opens that card: `"bar/modules#Clock"` in the
+alias tables of SettingsNav.js. The first map, from 20 December, is kept below for its reasons.
+
+## First map (7 tabs, Alt+1..7)
 | Tab | Sections → cards |
 |---|---|
 | HOME | Looks · Context profile · Wallpaper (quick) · Quick switches |

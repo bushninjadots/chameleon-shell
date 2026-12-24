@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// ThemeTab — THEME › COLOURS: palette, readability and colour fine-tuning. Motion lives in THEME › MOTION.
+// ThemeTab — THEME › COLOURS & TEXT: palette, readability and colour fine-tuning. Motion lives in THEME › MOTION.
 ColumnLayout {
     id: tab
     required property var ctx
@@ -77,7 +77,7 @@ ColumnLayout {
         }
         // theme.palette: "oklch" builds the palette perceptually (services/theme/Oklch.js); off = the classic HSL pipeline
         TacticalToggle { settingsRow: true
-            label: qsTr("Even shade steps")
+            label: qsTr("Smoother steps between shades")
             checked: (ShellState.theme || {}).palette !== "classic"
             onToggled: on => ShellState.set("theme", "palette", on ? "oklch" : "classic")
         }
@@ -98,7 +98,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: qsTr("Typography")
+        title: qsTr("Text size and font")
+        searchWords: "typography typeface"
         description: qsTr("Choose the text size and the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
         CustomizerPicker {
             showLabel: true
@@ -144,7 +145,7 @@ ColumnLayout {
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
     CustomizerCard {
         title: qsTr("Borders & outlines")
-        description: qsTr("The first row gives bars, the focused window and its frame one colour. The rows below set each on its own.")
+        description: qsTr("The first row gives bars, the focused window and its frame one colour. Or open the line below and give each its own.")
         CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true
@@ -168,42 +169,45 @@ ColumnLayout {
                 }
             }
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline; Accessible.ignored: true }
-        CustomizerPicker {
-            showLabel: true
-            label: qsTr("Bar and panel border colour")
-            options: [ { v: "", t: "RIM" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
-                       { v: "nominal", t: "OK" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "DIM" } ]
-            current: (ShellState.geometry.global || {}).borderColor || ""
-            onChose: v => ShellState.set("geometry", "global.borderColor", v)
-        }
-        CustomizerPicker {
-            showLabel: true
-            label: qsTr("Focused window border colour")
-            options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },
-                       { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" }, { v: "none", t: "NONE" } ]
-            current: tab.ctx.activeBorderRole
-            onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
-        }
-        CustomizerPicker {
-            showLabel: true
-            label: qsTr("Other window borders")
-            options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "GREY" }, { v: "muted", t: "DIM" }, { v: "base", t: "DARK" }, { v: "none", t: "NONE" } ]
-            current: tab.ctx.inactiveBorderRole
-            onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
-        }
-        CustomizerPicker {
-            showLabel: true
-            label: qsTr("Window frame colour")
-            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" } ]
-            current: (ShellState.geometry.windowFocus || {}).color || ""
-            onChose: v => ShellState.set("geometry", "windowFocus.color", v)
+        CustomizerMore {
+            text: qsTr("Set each colour on its own")
+            CustomizerPicker {
+                showLabel: true
+                label: qsTr("Bar and panel border colour")
+                options: [ { v: "", t: "RIM" }, { v: "hairline", t: "GREY" }, { v: "signal", t: "ACCENT" },
+                           { v: "nominal", t: "OK" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "DIM" } ]
+                current: (ShellState.geometry.global || {}).borderColor || ""
+                onChose: v => ShellState.set("geometry", "global.borderColor", v)
+            }
+            CustomizerPicker {
+                showLabel: true
+                label: qsTr("Focused window border colour")
+                options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" },
+                           { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" }, { v: "none", t: "NONE" } ]
+                current: tab.ctx.activeBorderRole
+                onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
+            }
+            CustomizerPicker {
+                showLabel: true
+                label: qsTr("Other window borders")
+                options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "GREY" }, { v: "muted", t: "DIM" }, { v: "base", t: "DARK" }, { v: "none", t: "NONE" } ]
+                current: tab.ctx.inactiveBorderRole
+                onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
+            }
+            CustomizerPicker {
+                showLabel: true
+                label: qsTr("Window frame colour")
+                options: [ { v: "", t: "AUTO" }, { v: "signal", t: "ACCENT" }, { v: "nominal", t: "OK" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "GREY" } ]
+                current: (ShellState.geometry.windowFocus || {}).color || ""
+                onChose: v => ShellState.set("geometry", "windowFocus.color", v)
+            }
         }
     }
 
     CustomizerCard {
         title: qsTr("Panel contrast")
         advanced: true
+        open: false
         searchWords: "hud contrast"
         description: qsTr("How panels stay readable over the wallpaper. AUTO picks by its brightness.")
         badge: qsTr("WALLPAPER %1% BRIGHT").arg(Math.round(WallpaperService.bgLuminance * 100))

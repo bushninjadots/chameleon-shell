@@ -6,7 +6,7 @@ import qs.components
 import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
-// DesktopTab — SYS.CFG › DESKTOP: WALLPAPER · WIDGETS · DOCK & PET · BACKDROPS. Everything that lives on the wallpaper.
+// DesktopTab — SYS.CFG › DESKTOP: WALLPAPER · WIDGETS · DOCK, PET & ASH. Everything that lives on the wallpaper.
 // The sections come from SettingsNav.js; every write keeps its ctx.risky path.
 ColumnLayout {
     id: deskTab
@@ -37,14 +37,6 @@ ColumnLayout {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "dock"; chips: chips
         AppDockCard {}
         DeskPetCard {}
-    }
-
-    SettingsSection {
-        ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "backdrops"; chips: chips
-        InkLevelCard {}
-        InkBackdropCard {}
         SleeperCard {}
-        ArrivalCard {}
-        OverviewInkCard {}
     }
 }

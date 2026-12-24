@@ -15,6 +15,7 @@ CustomizerCard {
 
     visible: Ui.settingsAdvanced
     title: "Skin"
+    open: false
     badge: String(card.lay.skin || "none").toUpperCase()
     description: "The skin normally follows Bar style. Override it here to mix a skin with another bar."
 

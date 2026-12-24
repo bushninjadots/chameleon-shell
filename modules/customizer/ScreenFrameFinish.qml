@@ -93,7 +93,7 @@ ColumnLayout {
         onChose: v => root.setValue("borderColorMode", v)
     }
     CustomizerLabel {
-        text: root.colorMode === "window" ? qsTr("Uses the focused window's border: same colour and same width. Change it in THEME › COLOURS › Borders & outlines.")
+        text: root.colorMode === "window" ? qsTr("Uses the focused window's border: same colour and same width. Change it in THEME › COLOURS & TEXT › Borders & outlines.")
               : root.colorMode === "shell" ? qsTr("Uses the border colour of the bars and panels.")
               : root.colorMode === "theme" ? qsTr("Uses the colour you pick below. It changes with the wallpaper.")
               : qsTr("Type a six-digit hex colour. It stays the same when the wallpaper changes.")

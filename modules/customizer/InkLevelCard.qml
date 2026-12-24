@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 
-// InkLevelCard — DESKTOP › BACKDROPS: one setting for all the ink in the shell (services/InkLevel.qml).
+// InkLevelCard — THEME › INK: one setting for all the ink in the shell (services/InkLevel.qml).
 CustomizerCard {
     title: qsTr("Ink")
     badge: InkLevel.level.toUpperCase()

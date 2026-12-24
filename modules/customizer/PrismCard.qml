@@ -246,80 +246,83 @@ CustomizerCard {
             }
         }
 
-        CustomizerPicker {
-            showLabel: true
-            label: qsTr("How it turns")
-            options: [ { v: "snappy", t: "SNAPPY" }, { v: "dial", t: "DIAL" }, { v: "heavy", t: "HEAVY" }, { v: "wobbly", t: "WOBBLY" } ]
-            current: card.pcfg.feel || "snappy"
-            onChose: v => card.setP("feel", v)
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Returns to ★ after"); from: 0; to: 20; step: 1; unit: " s"; displayScale: 1
-                value: card.pcfg.homeDelay !== undefined ? Number(card.pcfg.homeDelay) : 6
-                onMoved: v => card.setP("homeDelay", v)
+        CustomizerMore {
+            text: qsTr("Turning and labels")
+            CustomizerPicker {
+                showLabel: true
+                label: qsTr("How it turns")
+                options: [ { v: "snappy", t: "SNAPPY" }, { v: "dial", t: "DIAL" }, { v: "heavy", t: "HEAVY" }, { v: "wobbly", t: "WOBBLY" } ]
+                current: card.pcfg.feel || "snappy"
+                onChose: v => card.setP("feel", v)
             }
-            CustomizerSlider {
-                Layout.fillWidth: true; label: qsTr("Tilt under the pointer"); from: 0; to: 15; step: 1; unit: "°"; displayScale: 1
-                value: card.pcfg.tilt !== undefined ? Number(card.pcfg.tilt) : 6
-                onMoved: v => card.setP("tilt", v)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: qsTr("Returns to ★ after"); from: 0; to: 20; step: 1; unit: " s"; displayScale: 1
+                    value: card.pcfg.homeDelay !== undefined ? Number(card.pcfg.homeDelay) : 6
+                    onMoved: v => card.setP("homeDelay", v)
+                }
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: qsTr("Tilt under the pointer"); from: 0; to: 15; step: 1; unit: "°"; displayScale: 1
+                    value: card.pcfg.tilt !== undefined ? Number(card.pcfg.tilt) : 6
+                    onMoved: v => card.setP("tilt", v)
+                }
             }
-        }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            TacticalToggle { settingsRow: true; label: qsTr("Face labels"); checked: card.pcfg.showTag !== false; onToggled: v => card.setP("showTag", v) }
-            TacticalToggle { settingsRow: true; label: qsTr("Face markers"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
-            TacticalToggle { settingsRow: true; label: qsTr("Shine on the faces"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
-        }
-        RowLayout {
-            visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6
-            CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 240; showLabel: true; label: qsTr("Marker style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
-            CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 120; showLabel: true; label: qsTr("Marker place"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                TacticalToggle { settingsRow: true; label: qsTr("Face labels"); checked: card.pcfg.showTag !== false; onToggled: v => card.setP("showTag", v) }
+                TacticalToggle { settingsRow: true; label: qsTr("Face markers"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
+                TacticalToggle { settingsRow: true; label: qsTr("Shine on the faces"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
+            }
+            RowLayout {
+                visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6
+                CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 240; showLabel: true; label: qsTr("Marker style"); options: [ { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "fraction", t: "1/3" }, { v: "ticks", t: "TICKS" } ]; current: card.pcfg.pipStyle || "bars"; onChose: v => card.setP("pipStyle", v) }
+                CustomizerPicker { Layout.fillWidth: true; Layout.preferredWidth: 120; showLabel: true; label: qsTr("Marker place"); options: [ { v: "bottom", t: "BOTTOM" }, { v: "side", t: "SIDE" } ]; current: card.pcfg.pipPos || "bottom"; onChose: v => card.setP("pipPos", v) }
+            }
             CustomizerSlider {
                 Layout.fillWidth: true; label: qsTr("Space at the ends"); from: 8; to: 28; step: 1; unit: " px"; displayScale: 1
                 value: card.pcfg.pad !== undefined ? Number(card.pcfg.pad) : 14
                 onMoved: v => card.setP("pad", Math.round(v))
             }
+        }
+        CustomizerMore {
+            text: qsTr("Events")
+            status: card.pcfg.react !== false ? qsTr("ON") : qsTr("OFF")
+            TacticalToggle {
+                settingsRow: true
+                label: qsTr("Show events (music, workspace, alerts…)")
+                checked: card.pcfg.react !== false
+                onToggled: v => card.setP("react", v)
+            }
+            CustomizerPicker {
+                visible: card.pcfg.react !== false
+                showLabel: true
+                label: qsTr("On an event")
+                options: [ { v: "flash", t: "SHOW IT BRIEFLY" }, { v: "roll", t: "TURN TO ITS FACE" } ]
+                current: card.pcfg.eventAction || "flash"
+                onChose: v => card.setP("eventAction", v)
+            }
+            Flow {
+                visible: card.pcfg.react !== false
+                Layout.fillWidth: true
+                spacing: 3
+                Repeater {
+                    model: card.allReactEvents
+                    CustomizerChoice {
+                        required property string modelData
+                        width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
+                        text: card.reactLabels[modelData] || modelData.toUpperCase()
+                        active: card.activeEvents.indexOf(modelData) >= 0
+                        hint: qsTr("Show %1 events").arg(String(card.reactLabels[modelData] || modelData).toLowerCase())
+                        onPicked: card.toggleEvent(modelData)
+                    }
+                }
+            }
             CustomizerSlider {
                 Layout.fillWidth: true; label: qsTr("Event stays for"); enabled: card.pcfg.react !== false && card.pcfg.eventAction !== "roll"; from: 1; to: 10; step: 0.5; unit: " s"; displayScale: 1
                 value: card.pcfg.flashSec !== undefined ? Number(card.pcfg.flashSec) : 3.5
                 onMoved: v => card.setP("flashSec", Math.round(v * 2) / 2)
-            }
-        }
-        TacticalToggle {
-            settingsRow: true
-            label: qsTr("Show events (music, workspace, alerts…)")
-            checked: card.pcfg.react !== false
-            onToggled: v => card.setP("react", v)
-        }
-        CustomizerPicker {
-            visible: card.pcfg.react !== false
-            showLabel: true
-            label: qsTr("On an event")
-            options: [ { v: "flash", t: "SHOW IT BRIEFLY" }, { v: "roll", t: "TURN TO ITS FACE" } ]
-            current: card.pcfg.eventAction || "flash"
-            onChose: v => card.setP("eventAction", v)
-        }
-        Flow {
-            visible: card.pcfg.react !== false
-            Layout.fillWidth: true
-            spacing: 3
-            Repeater {
-                model: card.allReactEvents
-                CustomizerChoice {
-                    required property string modelData
-                    width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
-                    text: card.reactLabels[modelData] || modelData.toUpperCase()
-                    active: card.activeEvents.indexOf(modelData) >= 0
-                    hint: qsTr("Show %1 events").arg(String(card.reactLabels[modelData] || modelData).toLowerCase())
-                    onPicked: card.toggleEvent(modelData)
-                }
             }
         }
         CustomizerLabel {

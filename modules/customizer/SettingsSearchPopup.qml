@@ -44,6 +44,28 @@ Rectangle {
     function jumpCurrent() { root.jumpIndex(Math.max(0, Math.min(root.results.length - 1, Ui.settingsIndex))) }
     onResultsChanged: if (Ui.settingsIndex >= results.length) Ui.settingsIndex = Math.max(0, results.length - 1)
 
+    // an old name for a card that moved ("bar/clock", "privacy"): SettingsNav names the card, this opens it and scrolls to
+    // it. The pages may still be loading, so it waits for the card to register.
+    function jumpToCard() {
+        const want = Ui.settingsJumpCard
+        if (!want || !Ui.settingsOpen) return
+        const e = Ui.settingsCardEntry(want)
+        if (!e && ++cardTimer.tries < 40) { cardTimer.restart(); return }
+        cardTimer.tries = 0
+        Ui.settingsJumpCard = ""
+        if (!e) return
+        jumpTimer.entry = e
+        jumpTimer.tries = 0
+        jumpTimer.restart()
+    }
+    Timer { id: cardTimer; property int tries: 0; interval: 50; onTriggered: root.jumpToCard() }
+    Connections {
+        target: Ui
+        function onSettingsJumpCardChanged() { if (Ui.settingsJumpCard) { cardTimer.tries = 0; cardTimer.restart() } }
+        function onSettingsOpenChanged() { if (Ui.settingsOpen) cardTimer.restart(); else Ui.settingsJumpCard = "" }
+    }
+    Component.onCompleted: cardTimer.restart()
+
     Timer {
         id: jumpTimer
         interval: 50
@@ -58,6 +80,7 @@ Rectangle {
             for (let p = entry.item; p; p = p.parent) {
                 if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
                 if (p.advanced && !Ui.settingsAdvanced) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
+                if (p !== entry.item && p.settingsFold === true && !p.open) { p.open = true; jumpTimer.restart(); return }
                 if (p.settingsCard !== undefined && p.open === false) { p.open = true; jumpTimer.restart(); return }
             }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }

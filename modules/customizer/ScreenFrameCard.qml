@@ -4,11 +4,11 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// ScreenFrameCard — WINDOWS › FRAMES: the screen frame plate, corners, window gaps and the gap gauge.
+// ScreenFrameCard — BAR › SCREEN FRAME: the screen frame plate, corners, window gaps and the gap gauge.
 CustomizerCard {
     id: bezelCard
     required property var ctx
-    required property string frameMode   // FramesTab.frameMode
+    readonly property string frameMode: ShellState.windowFrameMode
     title: "Screen frame"
     searchWords: "bezel thickness"
     description: qsTr("A solid frame around the whole screen. The bars can join it.")
@@ -65,24 +65,6 @@ CustomizerCard {
         visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
         text: qsTr("Only used while a bar joins the frame with TABS.")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
-    }
-    ScreenFrameFinish { visible: bezelCard.housed }
-    CustomizerPicker {
-        showLabel: true
-        label: qsTr("Screen frame corners")
-        visible: bezelCard.housed
-        options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
-        current: bezelCard.cornerStyle
-        onChose: v => bezelCard.setCorner(v, bezelCard.cornerSize)
-        // setCorner writes radius AND chamfer; resetting one would leave the other at the old style
-        resetAction: () => bezelCard.setCorner("round", 10)
-    }
-    CustomizerSlider {
-        visible: bezelCard.housed && bezelCard.cornerStyle !== "square"
-        Layout.fillWidth: true; label: "Screen frame corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
-        value: bezelCard.cornerSize
-        onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
-        resetAction: () => bezelCard.setCorner("round", 10)
     }
     CustomizerSlider {
         visible: bezelCard.housed
@@ -148,6 +130,28 @@ CustomizerCard {
             enabled: bezelCard.minGap <= 32
             text: "SET GAP " + bezelCard.minGap
             onPicked: { ShellState.set("geometry", "bezel.innerGapX", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapX)); ShellState.set("geometry", "bezel.innerGapY", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapY)) }
+        }
+    }
+
+    CustomizerMore {
+        visible: bezelCard.housed
+        text: qsTr("Fill, border and corners")
+        ScreenFrameFinish {}
+        CustomizerPicker {
+            showLabel: true
+            label: qsTr("Screen frame corners")
+            options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
+            current: bezelCard.cornerStyle
+            onChose: v => bezelCard.setCorner(v, bezelCard.cornerSize)
+            // setCorner writes radius AND chamfer; resetting one would leave the other at the old style
+            resetAction: () => bezelCard.setCorner("round", 10)
+        }
+        CustomizerSlider {
+            visible: bezelCard.cornerStyle !== "square"
+            Layout.fillWidth: true; label: "Screen frame corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
+            value: bezelCard.cornerSize
+            onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
+            resetAction: () => bezelCard.setCorner("round", 10)
         }
     }
 

@@ -4,7 +4,7 @@ import qs.services
 import qs.components
 import "../WindowFocusRules.js" as WFR
 
-// LitEdgeCard — WINDOWS › FRAMES: the lit line along the focused window's edge.
+// LitEdgeCard — WINDOWS › BORDERS: the lit line along the focused window's edge.
 CustomizerCard {
     id: card
     readonly property var cfg: WFR.litEdge(ShellState.geometry)

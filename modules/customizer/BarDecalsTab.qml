@@ -140,7 +140,8 @@ ColumnLayout {
         barTab.expandedModKey = Catalog.keyOf(at.barId || "", toSec, at.key)
     }
 
-    // BAR = LAYOUT · MODULES · NOTCH & PILL · AUTO-HIDE · VISUALISER · CLOCK (SettingsNav); a themed style keeps LAYOUT and CLOCK
+    // BAR = LAYOUT · STYLE · MODULES · NOTCH & PILL · SCREEN FRAME (SettingsNav); a themed style keeps LAYOUT, MODULES
+    // (just the clock) and SCREEN FRAME
     SectionChips {
         id: chips
         ctx: barTab.ctx
@@ -148,25 +149,29 @@ ColumnLayout {
         options: Nav.sectionsFor("bar", barTab.classicBar)
     }
 
-    SettingsSection {
+    SettingsSection {        // which bars there are, their shape, size and place, and when they hide
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "layout"; chips: chips
         BarSurfaceCard { ctx: barTab.ctx }
         TopBarCard { visible: barTab.classicBar; tab: barTab }
         BottomBarCard { visible: barTab.classicBar; tab: barTab }
-        PenShellCard { ctx: barTab.ctx }
-        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
-        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        AutoHideCard { visible: barTab.classicBar; tab: barTab }
         MonitorProfilePicker { visible: barTab.classicBar }
     }
 
-    SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "ink"; chips: chips
+    SettingsSection {        // how the bars look
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "style"; chips: chips
+        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        BarBackgroundsCard { visible: barTab.classicBar; tab: barTab }
+        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
         InklineCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        PenShellCard { ctx: barTab.ctx }
     }
 
-    SettingsSection {
+    SettingsSection {        // what is on the bars
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
+        ClockCard { open: !barTab.classicBar }
+        BarVisualiserCard { visible: barTab.classicBar; ctx: barTab.ctx }
     }
 
     SettingsSection {
@@ -179,17 +184,8 @@ ColumnLayout {
     }
 
     SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "hide"; chips: chips
-        AutoHideCard { tab: barTab }
-    }
-
-    SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "visualiser"; chips: chips
-        BarVisualiserCard { visible: barTab.classicBar; ctx: barTab.ctx }
-    }
-
-    SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "clock"; chips: chips
-        ClockCard {}
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "frame"; chips: chips
+        ScreenFrameCard { ctx: barTab.ctx }
+        FrameMusicCard {}
     }
 }

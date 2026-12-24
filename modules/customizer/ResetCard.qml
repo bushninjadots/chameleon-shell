@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// ResetCard — SYSTEM › HISTORY: reset each domain, then everything (10 s undo).
+// ResetCard — SYSTEM › UNDO & RESET: reset each domain, then everything (10 s undo).
 CustomizerCard {
     id: resetCard
     required property var ctx

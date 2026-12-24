@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import qs.services
 import Quickshell
 
-// StateFolderCard — SYSTEM › ADVANCED: where live state is written, save errors and retry.
+// StateFolderCard — SYSTEM › ABOUT: where live state is written, save errors and retry.
 CustomizerCard {
     title: "State folder"
+    open: Object.keys(ShellState.saveErrors).length > 0
     badge: Object.keys(ShellState.saveErrors).length ? "WRITE FAILED" : ShellState.pendingWrites ? "SAVING" : "JSON"
     description: "The shell keeps your settings in this folder. Copy it as a backup, but change values here in Settings or in Tokens JSON above, not in the files."
     CustomizerLabel { Layout.fillWidth: true; text: ShellState.dir; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; wrapMode: Text.WrapAnywhere }

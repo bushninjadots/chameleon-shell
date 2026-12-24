@@ -23,7 +23,7 @@ ColumnLayout {
     CustomizerChoice {
         visible: root.joined && !root.frameless
         text: qsTr("Open screen frame settings")
-        onPicked: Ui.settingsTab = "windows/frames"
+        onPicked: Ui.settingsTab = "bar/frame"
     }
     CustomizerLabel {
         visible: !root.frameless && !root.joined
@@ -31,7 +31,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
-        text: qsTr("Bar fill, outline and corner radius are set in Bar and island style below.")
+        text: qsTr("The fill, outline and corners of the bar itself are in Bar and island style above.")
     }
 
     IslandBackgrounds { barId: root.barId; frameless: root.frameless; single: root.single }

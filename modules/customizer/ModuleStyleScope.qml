@@ -6,7 +6,7 @@ import "../bar/ModuleCatalog.js" as Catalog
 import "../../services/state/ModuleStyle.js" as MS
 
 // ModuleStyleScope — which modules the Module style card edits: one bar, one section, or a hand-picked set.
-// Shell-wide defaults live in THEME › SHAPE / THEME › COLOURS. Emits a plain scope object (services/state/ModuleStyle.js).
+// Shell-wide defaults live in THEME › CORNERS & GLASS / THEME › COLOURS & TEXT. Emits a plain scope object (services/state/ModuleStyle.js).
 ColumnLayout {
     id: sc
     required property string defaultBar      // SYS.CFG's current bar (ctx.barId)
@@ -36,7 +36,7 @@ ColumnLayout {
     CustomizerPicker {
         showLabel: true
         label: qsTr("Style applies to")
-        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (the shell-wide style lives in THEME › SHAPE)") },
+        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (the shell-wide style lives in THEME › CORNERS & GLASS)") },
                    { v: "section", t: qsTr("SECTION"), hint: qsTr("One section of one bar") },
                    { v: "selected", t: qsTr("PICK"), hint: qsTr("Modules you pick below") } ]
         current: sc.kind

@@ -80,7 +80,7 @@ let noQmlformat = false
         ok(r.status === 0, f + " parse: " + (r.stderr || "").slice(0, 300))
     }
     ok(!/FrameAnimation/.test(files.map(read).join("\n")), "nothing in it runs every frame")
-    ok(/visible: barTab\.classicBar/.test(read("modules/customizer/BarDecalsTab.qml")) && /v: "ink", t: "INK LINE"/.test(read("modules/customizer/SettingsNav.js")), "its settings page")
+    ok(/visible: barTab\.classicBar/.test(read("modules/customizer/BarDecalsTab.qml")) && /"bar\/ink": "bar\/style#Ink line"/.test(read("modules/customizer/SettingsNav.js")), "its settings page")
     ok(/dock: win\.dock/.test(read("modules/launcher/InkformLauncherWindow.qml")), "the Inkform search takes its place from the bar")
     const layer = read("modules/inkline/InklineLayer.qml")
     ok((layer.match(/HoverHandler \{/g) || []).length === 1 && /HoverHandler \{ id: hover; parent: host\.bar\.contentItem/.test(layer), "its hover handler lies over the bar: nothing under it would feel the pointer")

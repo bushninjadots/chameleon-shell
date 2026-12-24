@@ -11,7 +11,7 @@ import qs.components
 ColumnLayout {
     id: tab
     required property var ctx
-    required property var chips          // WindowsTab's SectionChips: LAYOUT and LOOK are sections of WINDOWS
+    required property var chips          // WindowsTab's SectionChips
     readonly property string settingsTab: "windows"
     Layout.fillWidth: true
     spacing: 16
@@ -46,7 +46,16 @@ ColumnLayout {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "look"; chips: tab.chips
         WindowEffectsCard { tab: tab }
 
+        HyprGlassCard {}
+
         HyprimateCard {}
+    }
+
+    SettingsSection {
+        ctx: tab.ctx; tabId: "windows"; settingsSection: "frames"; chips: tab.chips
+        WindowFramesCard {}
+
+        LitEdgeCard {}
 
         WindowBordersCard { tab: tab }
     }

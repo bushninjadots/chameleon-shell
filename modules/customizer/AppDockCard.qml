@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// AppDockCard — DESKTOP › DOCK & PET: app dock, auto-hide and hover magnification.
+// AppDockCard — DESKTOP › DOCK, PET & ASH: app dock, auto-hide and hover magnification.
 CustomizerCard {
     id: card
     readonly property bool on: (ShellState.layout.appDock || {}).enabled === true

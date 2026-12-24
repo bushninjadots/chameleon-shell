@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// WindowEffectsCard — WINDOWS › LOOK: gaps, rounding, border, blur, dim and opacity.
+// WindowEffectsCard — WINDOWS › LOOK: gaps, rounding, blur, dim and opacity.
 CustomizerCard {
     id: fxCard
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
@@ -78,9 +78,8 @@ CustomizerCard {
         CustomizerSlider { Layout.fillWidth: true; label: "Window rounding"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                            value: Number(Hypr.decorationValue("rounding", 4))
                            onMoved: v => Hypr.setHyprOption("decoration.rounding", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Window border"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
-                           value: Number(Hypr.decorationValue("border_size", 1))
-                           onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Corner smoothness"; enabled: fxCard.tab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: fxCard.tab.ctx.roundingPower
+                           onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
     }
     GridLayout {
         Layout.fillWidth: true; columns: 2; uniformCellWidths: true; rowSpacing: 4; columnSpacing: 16
@@ -91,33 +90,6 @@ CustomizerCard {
         TacticalToggle { settingsRow: true; label: "Animations"; checked: tab.an.enabled !== false; onToggled: on => Hypr.setHyprOption("animations.enabled", on) }
     }
     RowLayout {
-        visible: Hypr.blurEnabled
-        Layout.fillWidth: true; spacing: 16
-        CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; visible: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
-                           value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
-                           onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Blur passes"; visible: Hypr.blurEnabled; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
-                           value: tab.de.blur_passes !== undefined ? Number(tab.de.blur_passes) : 2
-                           onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
-    }
-    RowLayout {
-        visible: Hypr.blurEnabled
-        Layout.fillWidth: true; spacing: 16
-        CustomizerSlider { Layout.fillWidth: true; label: "Blur colour strength"; from: 0; to: 1.0; step: 0.02
-                           value: tab.de.blur_vibrancy !== undefined ? Number(tab.de.blur_vibrancy) : 0.17
-                           onMoved: v => Hypr.setHyprOption("decoration.blur_vibrancy", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Blur grain"; from: 0; to: 0.1; step: 0.005
-                           value: tab.de.blur_noise !== undefined ? Number(tab.de.blur_noise) : 0.01
-                           onMoved: v => Hypr.setHyprOption("decoration.blur_noise", v) }
-    }
-    CustomizerPicker {
-        showLabel: true
-        label: qsTr("Variable refresh rate (VRR)")
-        options: [ { v: 0, t: "OFF" }, { v: 1, t: "ALWAYS" }, { v: 2, t: "FULL SCREEN ONLY" } ]
-        current: Number(fxCard.tab.h.vrr || 0)
-        onChose: v => Hypr.setHyprOption("vrr", v)
-    }
-    RowLayout {
         visible: tab.de.dim_inactive === true || tab.an.enabled !== false
         Layout.fillWidth: true; spacing: 16
         CustomizerSlider { Layout.fillWidth: true; label: "Dim strength"; visible: tab.de.dim_inactive === true; from: 0; to: 0.5; step: 0.02
@@ -126,5 +98,34 @@ CustomizerCard {
         CustomizerSlider { Layout.fillWidth: true; label: "Animation speed"; visible: tab.an.enabled !== false; from: 0.3; to: 2.0; step: 0.1; unit: "x"; displayScale: 1
                            value: tab.an.speed !== undefined ? Number(tab.an.speed) : 1.0
                            onMoved: v => Hypr.setHyprOption("animations.speed", v) }
+    }
+    CustomizerMore {
+        text: qsTr("Fine-tune the blur")
+        visible: Hypr.blurEnabled
+        RowLayout {
+            Layout.fillWidth: true; spacing: 16
+            CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
+                               value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
+                               onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Blur passes"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
+                               value: tab.de.blur_passes !== undefined ? Number(tab.de.blur_passes) : 2
+                               onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 16
+            CustomizerSlider { Layout.fillWidth: true; label: "Blur colour strength"; from: 0; to: 1.0; step: 0.02
+                               value: tab.de.blur_vibrancy !== undefined ? Number(tab.de.blur_vibrancy) : 0.17
+                               onMoved: v => Hypr.setHyprOption("decoration.blur_vibrancy", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Blur grain"; from: 0; to: 0.1; step: 0.005
+                               value: tab.de.blur_noise !== undefined ? Number(tab.de.blur_noise) : 0.01
+                               onMoved: v => Hypr.setHyprOption("decoration.blur_noise", v) }
+        }
+    }
+    CustomizerPicker {
+        showLabel: true
+        label: qsTr("Variable refresh rate (VRR)")
+        options: [ { v: 0, t: "OFF" }, { v: 1, t: "ALWAYS" }, { v: 2, t: "FULL SCREEN ONLY" } ]
+        current: Number(fxCard.tab.h.vrr || 0)
+        onChose: v => Hypr.setHyprOption("vrr", v)
     }
 }

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// BarVisualiserCard — BAR › VISUALISER: spectrum style, palette and the in-bar audio dots.
+// BarVisualiserCard — BAR › MODULES: spectrum style, palette and the in-bar audio dots.
 CustomizerCard {
     id: visCard
     required property var ctx
@@ -19,7 +19,7 @@ CustomizerCard {
         return out
     }
     title: qsTr("Audio visualiser")
-    open: true      // the only card in BAR › VISUALISER
+    open: false
     description: qsTr("How the music visualiser in your bar looks, and the dots that move along the bar with the sound.")
     badge: (visCard.ctx.g("visStyle") || "strands").toUpperCase()
     property string dotEdge: "top"
@@ -59,11 +59,9 @@ CustomizerCard {
         onChose: v => visCard.ctx.setG("visColour", v)
     }
 
-    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
-    CustomizerDisclosure { id: dotsRow; text: qsTr("Bar dots"); status: visCard.dotsOn ? qsTr("ON") : qsTr("OFF") }
-    ColumnLayout {
-        visible: dotsRow.open
-        Layout.fillWidth: true; spacing: 6
+    CustomizerMore {
+        text: qsTr("Bar dots")
+        status: visCard.dotsOn ? qsTr("ON") : qsTr("OFF")
         CustomizerPicker {
             showLabel: true
             // units-check: allow picks which bar the controls below edit

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// AutoHideCard — BAR › HIDE: what stays visible at rest and what reveals the rest (top or bottom bar).
+// AutoHideCard — BAR › LAYOUT: what stays visible at rest and what reveals the rest (top or bottom bar).
 CustomizerCard {
     id: revCard
     required property var tab
@@ -12,8 +12,8 @@ CustomizerCard {
     title: "Auto-hide"
     searchWords: "reveal hover pin delay"
     description: "Choose which part of the bar stays visible, then what brings back the rest."
-    badge: ((revCard.tab.motionBar().reveal || {}).mode || "all").toUpperCase()
-    open: true      // the only card in BAR › AUTO-HIDE: start open so the section never looks empty
+    badge: { const m = (revCard.tab.motionBar().reveal || {}).mode || "all"; return m === "all" ? "OFF" : "SHOWS " + m.toUpperCase() }
+    open: false
     readonly property var rev: revCard.tab.motionBar().reveal || ({})
     readonly property var revEvents: Array.isArray(rev.peekOnEvents) ? rev.peekOnEvents : []
     readonly property var barModKeys: {
@@ -65,11 +65,9 @@ CustomizerCard {
         current: revCard.rev.origin || "center"
         onChose: v => revCard.tab.setMotionBar("reveal", "origin", v)
     }
-    Rectangle { visible: (revCard.rev.mode || "all") !== "all"; Layout.fillWidth: true; height: 1; color: Theme.hairline }
-    CustomizerDisclosure { id: timingRow; visible: (revCard.rev.mode || "all") !== "all"; text: qsTr("Delays") }
-    ColumnLayout {
-        visible: (revCard.rev.mode || "all") !== "all" && timingRow.open
-        Layout.fillWidth: true; spacing: 8
+    CustomizerMore {
+        visible: (revCard.rev.mode || "all") !== "all"
+        text: qsTr("Delays")
         CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                            value: revCard.rev.openDelayMs !== undefined ? Number(revCard.rev.openDelayMs) : 60
                            onMoved: v => revCard.tab.setMotionBar("reveal", "openDelayMs", v) }

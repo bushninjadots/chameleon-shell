@@ -125,8 +125,8 @@ ok("vertical split: no chip on the lower window", W.chipPlacement(bottom.y - 6, 
 
 // semantic colour contract (DESIGN.md): warning = faults only, hazard stripes = faults only
 const src = rel => readFileSync(root + rel, "utf8")
-// WINDOWS › FRAMES and WINDOWS › LAYOUT/LOOK: the tab hosts plus the cards extracted from them
-const framesSrc = () => ["FramesTab", "ScreenFrameCard", "WindowFramesCard", "FrameModeCard", "ScreenFrameFinish"].map(n => src("modules/customizer/" + n + ".qml")).join("\n")
+// BAR › SCREEN FRAME, WINDOWS › BORDERS and WINDOWS › LAYOUT/LOOK: the cards on them
+const framesSrc = () => ["ScreenFrameCard", "WindowFramesCard", "FrameModeCard", "ScreenFrameFinish"].map(n => src("modules/customizer/" + n + ".qml")).join("\n")
 const hyprCardsSrc = () => ["HyprTab", "WindowLayoutCard", "ScrollingLayoutCard", "DwindleMasterCard", "WorkspaceLayoutsCard", "WindowEffectsCard", "WindowBordersCard"].map(n => src("modules/customizer/" + n + ".qml")).join("\n")
 ok("focus overlay colour picker doesn't offer WARN", !/OVERLAY COLOR[\s\S]{0,200}v: "warning"/.test(framesSrc()))
 ok("Hyprland active border picker doesn't offer WARN", !/v: "warning"/.test(hyprCardsSrc()))
