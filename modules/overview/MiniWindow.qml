@@ -23,6 +23,7 @@ Item {
     signal dropped()
     signal cancelled()
     signal middleClicked(string addr)
+    signal pointed(bool on)
 
     readonly property string addr: String(mw.rect.addr || "")
     readonly property string cls: String(mw.rect.cls || "")
@@ -90,8 +91,7 @@ Item {
         elide: Text.ElideRight
         color: Theme.textSecondary
         font.family: Theme.font
-        font.pixelSize: Theme.sizeSm
-        font.letterSpacing: 0.4
+        font.pixelSize: Theme.sizeRead
     }
 
     MouseArea {
@@ -99,6 +99,7 @@ Item {
         anchors.fill: parent
         enabled: mw.interactive
         hoverEnabled: mw.interactive
+        onContainsMouseChanged: mw.pointed(containsMouse)
         preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor

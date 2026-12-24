@@ -10,7 +10,6 @@ Item {
     id: hud
 
     required property Item host
-    readonly property string tagPrefix: host.faultline ? "CONTROLS // FAULTLINE" : "CONTROLS // CHAMELEON"
     readonly property int cpuPct: Math.round((SystemStats.cpu || 0) * 100)
     readonly property int memPct: Math.round((SystemStats.mem || 0) * 100)
     readonly property int tempC: Math.round(SystemStats.cpuTemp || 0)
@@ -21,10 +20,10 @@ Item {
     function row(k) {
         if (!hud.visible) return { k: "", v: "", hot: false }
         if (k === "cpu") return { k: qsTr("CPU"), v: hud.cpuPct + "%", hot: hud.cpuPct > 80 }
-        if (k === "mem") return { k: qsTr("MEMORY"), v: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + Math.round(SystemStats.memTotalGiB) + " GB" : (hud.memPct + "%"), hot: hud.memPct > 85 }
-        if (k === "temp") return { k: qsTr("TEMP"), v: hud.tempC > 0 ? hud.tempC + "°C" : "—", hot: hud.tempC > 85 }
-        if (k === "power") return { k: qsTr("POWER"), v: hud.batPct >= 0 ? (BatteryWatch.discharging ? hud.batPct + "%" : "AC · " + hud.batPct + "%") : "AC", hot: false }
-        return { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
+        if (k === "mem") return { k: qsTr("Memory"), v: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + Math.round(SystemStats.memTotalGiB) + " GB" : (hud.memPct + "%"), hot: hud.memPct > 85 }
+        if (k === "temp") return { k: qsTr("Temperature"), v: hud.tempC > 0 ? hud.tempC + "°C" : qsTr("Not known"), hot: hud.tempC > 85 }
+        if (k === "power") return { k: qsTr("Power"), v: hud.batPct >= 0 ? (BatteryWatch.discharging ? hud.batPct + "%" : "AC · " + hud.batPct + "%") : "AC", hot: false }
+        return { k: qsTr("Notifications"), v: NotificationService.unreadCount > 0 ? qsTr("%1 unread").arg(NotificationService.unreadCount) : qsTr("None"), hot: false }
     }
 
     readonly property real p: host.hudP
@@ -57,15 +56,15 @@ Item {
             spacing: 12
 
             Text {
-                text: hud.tagPrefix
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 2
+                text: qsTr("Controls")
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                 color: Theme.textSecondary
             }
 
             CanvasHudSlider {
                 host: hud.host
                 Layout.fillWidth: true
-                label: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME")
+                label: AudioService.muted ? qsTr("Volume, muted") : qsTr("Volume")
                 a11yName: qsTr("Volume")
                 level: AudioService.volume
                 dimmed: AudioService.muted
@@ -77,7 +76,7 @@ Item {
                 host: hud.host
                 visible: BrightnessService.available
                 Layout.fillWidth: true
-                label: qsTr("BRIGHTNESS")
+                label: qsTr("Brightness")
                 a11yName: qsTr("Brightness")
                 level: BrightnessService.brightness
                 minLevel: 0.05
@@ -94,11 +93,11 @@ Item {
                     readonly property string pid: modelData
                     readonly property bool active: pid === "dnd" ? NotificationService.dnd
                         : pid === "mic" ? !AudioService.micMuted : hud.host.editMode
-                    readonly property string label: pid === "dnd" ? qsTr("DO NOT DISTURB")
-                        : pid === "mic" ? qsTr("MICROPHONE") : qsTr("EDIT & TILING")
-                    readonly property string val: pid === "dnd" ? (NotificationService.dnd ? qsTr("ON") : qsTr("OFF"))
-                        : pid === "mic" ? (AudioService.micMuted ? qsTr("MUTED") : qsTr("LIVE"))
-                        : (hud.host.editMode ? qsTr("ACTIVE") : qsTr("CANVAS"))
+                    readonly property string label: pid === "dnd" ? qsTr("Do not disturb")
+                        : pid === "mic" ? qsTr("Microphone") : qsTr("Workspaces in one row")
+                    readonly property string val: pid === "dnd" ? (NotificationService.dnd ? qsTr("On") : qsTr("Off"))
+                        : pid === "mic" ? (AudioService.micMuted ? qsTr("Muted") : qsTr("On"))
+                        : (hud.host.editMode ? qsTr("On") : qsTr("Off"))
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
 
@@ -106,7 +105,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: tRow.label
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.1
+                        font.family: Theme.font; font.pixelSize: Theme.sizeRead
                         color: Theme.text
                     }
                     Rectangle {
@@ -117,7 +116,7 @@ Item {
                             anchors.centerIn: parent
                             textFormat: Text.PlainText
                             text: tRow.val
-                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
+                            font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                             color: tRow.active ? Theme.base : Theme.textSecondary
                         }
                     }
@@ -151,9 +150,9 @@ Item {
                 spacing: 8
                 Repeater {
                     model: [
-                        { id: "region", label: qsTr("AREA SHOT") },
-                        { id: "output", label: qsTr("FULL SHOT") },
-                        { id: "lens", label: qsTr("LENS OCR") }
+                        { id: "region", label: qsTr("Shot: area") },
+                        { id: "output", label: qsTr("Shot: screen") },
+                        { id: "lens", label: qsTr("Lens") }
                     ]
                     Rectangle {
                         id: capBtn
@@ -164,7 +163,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: capBtn.modelData.label
-                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
+                            font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                             color: capMa.containsMouse ? Theme.base : Theme.text
                         }
                         MouseArea {
@@ -211,8 +210,8 @@ Item {
             spacing: 8
 
             Text {
-                text: qsTr("SYSTEM // TELEMETRY")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 2
+                text: qsTr("System")
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                 color: Theme.textSecondary
             }
 
@@ -228,7 +227,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: mRow.r.k
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
+                        font.family: Theme.font; font.pixelSize: Theme.sizeRead
                         color: Theme.textSecondary
                     }
                     Text {
@@ -247,8 +246,8 @@ Item {
 
             // Now Playing + Transport
             Text {
-                text: qsTr("NOW PLAYING")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 2
+                text: qsTr("Now playing")
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead
                 color: Theme.textSecondary
             }
             Text {
@@ -262,10 +261,10 @@ Item {
             Text {
                 Layout.fillWidth: true
                 visible: MprisService.artist !== ""
-                text: MprisService.artist.toUpperCase()
+                text: MprisService.artist
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead
                 color: Theme.textSecondary
             }
 

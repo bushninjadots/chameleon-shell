@@ -171,9 +171,9 @@ Item {
         const zoom = Math.max(0.05, ov.fitZoom * (ov.camMoving ? ov.tZ : ov.camZ))
         const camera = { x: ov.camMoving ? ov.tX : ov.camX, y: ov.camMoving ? ov.tY : ov.camY, z: zoom }
         const rect = CM.worldToScreen(camera, slot.x, slot.y, ov.width, ov.height)
-        const offsetY = (ov.topClear - 112) * 0.5
+        const offsetY = (ov.topClear - ov.bottomClear - ov.cardLabelH) * 0.5
         const dx = CM.revealOffset(rect.x, slot.w * zoom, 24, ov.width - 24)
-        const dy = CM.revealOffset(rect.y + offsetY, (slot.h + 30) * zoom, ov.topClear, ov.height - 76)
+        const dy = CM.revealOffset(rect.y + offsetY, (slot.h + ov.cardLabelH) * zoom, ov.topClear, ov.height - 76)
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
         ov.vX = 0; ov.vY = 0
         ov.tX = camera.x + dx / zoom; ov.tY = camera.y + dy / zoom; ov.tZ = zoom / Math.max(0.05, ov.fitZoom)

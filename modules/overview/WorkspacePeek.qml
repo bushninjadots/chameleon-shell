@@ -99,7 +99,7 @@ Item {
                 spacing: 8
                 Text {
                     id: n
-                    text: OM.pad2(Math.max(0, peek.wsId))
+                    text: String(Math.max(0, peek.wsId))
                     color: Theme.signal
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.sizeMd
@@ -107,12 +107,11 @@ Item {
                 }
                 Text {
                     anchors.baseline: n.baseline
-                    text: (peek.wsLabel + (peek.countLabel ? " · " + peek.countLabel : "")).toUpperCase()
+                    text: peek.wsLabel + (peek.countLabel ? " · " + peek.countLabel : "")
                     textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font.family: Theme.font
-                    font.pixelSize: Theme.sizeSm
-                    font.letterSpacing: 1
+                    font.pixelSize: Theme.sizeRead
                 }
             }
         }

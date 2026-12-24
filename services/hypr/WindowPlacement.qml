@@ -11,7 +11,8 @@ Process {
     signal finished(string error)
 
     function submit(address, workspace, mode) {
-        queue = queue.concat([[address, workspace, mode]])
+        // a newer request for the same window replaces the one still waiting
+        queue = queue.filter(q => q[0] !== address).concat([[address, workspace, mode]])
         startNext()
     }
 

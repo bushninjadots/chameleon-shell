@@ -14,6 +14,7 @@ Item {
     property string wallpaper: ""
     property string focusedAddress: ""
     property string liftedAddress: ""
+    property string landingAddress: ""  // dropped elsewhere, not moved by Hyprland yet: stays faded
     property bool showTitles: false
     property bool interactive: false
     property int capture: 0             // passed to MiniWindow.capture
@@ -23,6 +24,7 @@ Item {
     signal dropped()
     signal cancelled()
     signal middleClicked(string addr)
+    signal pointed(string addr, bool on)
 
     readonly property var rects: OM.miniRects(mini.clients, mini.wsId, mini.screenRect, mini.width)
     property string heldAddr: ""        // the window under a press / drag: losing it from the model cancels the drag
@@ -83,7 +85,7 @@ Item {
                      w: win.model.w, h: win.model.h, z: win.model.z, hidden: win.model.hidden, floating: win.model.floating,
                      tr: win.model.tr, bl: win.model.bl })
             focused: win.rect.addr !== "" && win.rect.addr === mini.focusedAddress
-            lifted: win.rect.addr !== "" && win.rect.addr === mini.liftedAddress
+            lifted: win.rect.addr !== "" && (win.rect.addr === mini.liftedAddress || win.rect.addr === mini.landingAddress)
             showTitle: mini.showTitles
             interactive: mini.interactive
             capture: mini.capture
@@ -93,6 +95,7 @@ Item {
             onDragged: (x, y) => mini.dragged(x, y)
             onDropped: { mini.heldAddr = ""; mini.dropped() }
             onCancelled: { mini.heldAddr = ""; mini.cancelled() }
+            onPointed: on => mini.pointed(win.rect.addr, on)
             onMiddleClicked: a => mini.middleClicked(a)
         }
     }
