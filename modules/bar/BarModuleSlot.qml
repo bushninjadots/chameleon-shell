@@ -33,12 +33,16 @@ Item {
     readonly property real handleH: Ui.editMode && slot.vertical && slot.section.indexOf("notch") !== 0 ? 10 : 0
     // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
     readonly property bool failed: loader.status === Loader.Error || loader.modSrc === ""
+    // a module with nothing to show (no battery, no drives, silence) takes no room and draws no box
+    readonly property bool folded: loader.status === Loader.Ready && loader.item !== null && loader.item.implicitWidth < 0.5
+    // while editing it stands in with its name, so it can still be seen, moved and removed
+    readonly property bool ghost: folded && Ui.editMode
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
     readonly property bool contextHidden: ContextProfile.barQuiet && !Ui.editMode && ["cpu", "mem", "net", "stats", "visualizer", "tray", "updates", "weather"].includes(slot.key)
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
-    visible: !slot.overflowHidden && !slot.contextHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.measuredW > 0.5 || Ui.editMode))
-    implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
+    visible: !slot.overflowHidden && !slot.contextHidden && (slot.measuredW > 0.5 || Ui.editMode)
+    implicitWidth: slot.folded && !slot.ghost ? 0 : (slot.ghost ? ghostTag.implicitWidth : loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     // Stored width breaks the BarSection._all <-> sideFit <-> overflowHidden <-> visible binding loop:
     // hiding a slot drops child implicitWidth to 0, while measuredW stays frozen at the last unhidden width.
     property real measuredW: 0
@@ -89,6 +93,7 @@ Item {
         }
         Loader {
             id: loader
+            visible: !slot.folded
             readonly property string modSrc: slot.barWin.resolveModuleSource(slot.key)
             x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((slot.height - height) / 2)
@@ -117,6 +122,15 @@ Item {
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
             text: slot.vertical ? "[!]" : ("[!] " + slot.key.toUpperCase())
             color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+        }
+        BarLabel {
+            id: ghostTag
+            visible: slot.ghost
+            x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
+            y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
+            text: slot.vertical ? Catalog.label(slot.key).slice(0, 4) : Catalog.label(slot.key)
+            baseColor: Theme.textSecondary
+            font.pixelSize: Theme.sizeXs
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
         HoverHandler {

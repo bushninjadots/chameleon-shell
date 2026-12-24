@@ -23,7 +23,7 @@ Module {
     Accessible.onPressAction: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
     Keys.onSpacePressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
     Keys.onReturnPressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
-    Keys.onEnterPressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
+    tip: qsTr("Visualiser · click for the next style, right-click for the one before")
 
     BarWell {
         id: well

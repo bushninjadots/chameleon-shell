@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// Gear button inside BarWell → toggles SYS.CFG (RuntimeCustomizer). Also bound to Super+I.
+// Gear button inside BarWell → toggles Settings (RuntimeCustomizer). Also bound to Super+I.
 Module {
     id: root
     implicitWidth: well.implicitWidth; implicitHeight: well.implicitHeight
@@ -12,6 +12,8 @@ Module {
     Accessible.onPressAction: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
     Keys.onSpacePressed: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
     Keys.onReturnPressed: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
+
+    tip: Ui.settingsOpen ? "" : qsTr("Settings (Super+I)")
 
     BarWell {
         id: well
@@ -25,7 +27,7 @@ Module {
         LineIcon {
             name: "gear"
             width: 13; height: 13
-            color: mouse.containsMouse || Ui.settingsOpen || root.activeFocus ? Theme.signal : Theme.textSecondary
+            color: Ui.settingsOpen || root.activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
     }
     MouseArea {

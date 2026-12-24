@@ -142,9 +142,9 @@ PanelWindow {
     Region {
         id: railMask
         Region { item: win.single ? railSingle : null }
-        Region { item: !win.single ? colTop : null }
-        Region { item: !win.single ? colMid : null }
-        Region { item: !win.single ? colBot : null }
+        Region { item: !win.single && !colTop.blank ? colTop : null }
+        Region { item: !win.single && !colMid.blank ? colMid : null }
+        Region { item: !win.single && !colBot.blank ? colBot : null }
     }
 
     function collectSlotMids(colItem, out) {
@@ -287,7 +287,9 @@ PanelWindow {
         id: rIsl
         required property string secName
         readonly property var keys: win.cfg[secName] || []
+        readonly property bool blank: !Ui.editMode && rCol.implicitHeight < 0.5   // only modules with nothing to show: no empty box
         visible: !win.single && keys.length > 0
+        opacity: blank ? 0 : 1
         barId: win.barId
         chassisProfile: Number(inh("cornerRadius", 0)) >= 99 ? "inherit" : "island"
         x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)

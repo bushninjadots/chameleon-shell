@@ -21,6 +21,8 @@ Module {
     Keys.onSpacePressed: root.toggle()
     Keys.onReturnPressed: root.toggle()
 
+    tip: root.open ? "" : qsTr("Lock, sleep, restart or shut down")
+
     IslandPopupHost { id: host; module: root; pageKey: root.paged ? "power" : ""; popup: "" }
     BarWell {
         id: well
@@ -33,7 +35,7 @@ Module {
         LineIcon {
             name: "power"
             width: 13; height: 13
-            color: mouse.containsMouse || root.open || root.activeFocus ? Theme.signal : Theme.textSecondary
+            color: root.open || root.activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
     }
     MouseArea {

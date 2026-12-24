@@ -98,6 +98,7 @@ Module {
                         Accessible.description: workspaceCell.current ? qsTr("Open the workspace overview") : qsTr("Switch to this workspace")
                         Accessible.onPressAction: root.selectWorkspace(workspaceCell.workspaceId)
                         Keys.onReturnPressed: root.selectWorkspace(workspaceCell.workspaceId)
+                        Keys.onEnterPressed: root.selectWorkspace(workspaceCell.workspaceId)
                         Keys.onSpacePressed: root.selectWorkspace(workspaceCell.workspaceId)
 
                         Rectangle {
@@ -179,6 +180,7 @@ Module {
                         Accessible.description: pinCell.current ? qsTr("Open the workspace overview") : qsTr("Switch to this workspace")
                         Accessible.onPressAction: root.selectWorkspace(pinCell.workspaceId)
                         Keys.onReturnPressed: root.selectWorkspace(pinCell.workspaceId)
+                        Keys.onEnterPressed: root.selectWorkspace(pinCell.workspaceId)
                         Keys.onSpacePressed: root.selectWorkspace(pinCell.workspaceId)
 
                         Rectangle {
@@ -228,6 +230,7 @@ Module {
             Accessible.name: qsTr("Open workspace overview")
             Accessible.onPressAction: root.openPanel()
             Keys.onReturnPressed: root.openPanel()
+            Keys.onEnterPressed: root.openPanel()
             Keys.onSpacePressed: root.openPanel()
             Rectangle {
                 anchors.fill: parent

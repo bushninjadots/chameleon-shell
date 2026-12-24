@@ -40,6 +40,8 @@ Module {
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
 
+    tip: bar && bar.popouts ? "" : Accessible.name
+
     IslandPopupHost { id: popupHost; module: root; pageKey: "battery"; popup: Qt.resolvedUrl("../island/BatteryPopup.qml") }
 
     BarWell {
@@ -61,18 +63,20 @@ Module {
             watch: root
         }
 
-        Row {
-            spacing: 4
+        Grid {
+            columns: root.vertical ? 1 : (root.low ? 1 : 0) + 1 + (root.density !== "icon" ? 1 : 0)
+            rowSpacing: 3
+            columnSpacing: 4
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             BarLabel {
                 visible: root.low
                 text: "[!]"
                 baseColor: Theme.warning
-                font.pixelSize: Theme.sizeSm
-                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
             Item {
                 width: 20; height: 11
-                anchors.verticalCenter: parent.verticalCenter
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
@@ -99,12 +103,11 @@ Module {
                 }
             }
             BarLabel {
-                visible: !root.vertical && root.density !== "icon"
-                text: root.tag + qsTr("%1%").arg(root.percent)
-                    + (root.density === "full" && root.secsLeft > 60 && !root.onMains ? " · " + root.span(root.secsLeft) : "")
+                visible: root.density !== "icon"
+                text: (root.vertical ? "" : root.tag) + qsTr("%1%").arg(root.percent)
+                    + (!root.vertical && root.density === "full" && root.secsLeft > 60 && !root.onMains ? " · " + root.span(root.secsLeft) : "")
                 baseColor: root.low ? Theme.warning : Theme.text
-                font.pixelSize: Theme.sizeSm
-                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
         }
     }

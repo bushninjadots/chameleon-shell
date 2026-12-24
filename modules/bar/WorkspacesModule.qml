@@ -224,6 +224,7 @@ Module {
                     Accessible.name: "Workspace " + pill.wsId + (pill.active ? ", active" : pill.occupied ? ", occupied" : ", empty")
                     Accessible.onPressAction: root.selectWorkspace(pill.wsId)
                     Keys.onReturnPressed: root.selectWorkspace(pill.wsId)
+                    Keys.onEnterPressed: root.selectWorkspace(pill.wsId)
                     Keys.onSpacePressed: root.selectWorkspace(pill.wsId)
                     onClicked: root.selectWorkspace(pill.wsId)
                 }

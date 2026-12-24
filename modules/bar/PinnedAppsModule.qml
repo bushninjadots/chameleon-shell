@@ -34,7 +34,8 @@ Module {
         mod: root
         padX: 4
 
-        Row {
+        Grid {
+            columns: root.vertical ? 1 : Math.max(1, root.pins.length)
             spacing: 3
 
             Repeater {
@@ -76,11 +77,12 @@ Module {
                         Accessible.onPressAction: AppCatalog.launch(slot.modelData)
                         Keys.onSpacePressed: AppCatalog.launch(slot.modelData)
                         Keys.onReturnPressed: AppCatalog.launch(slot.modelData)
+                        Keys.onEnterPressed: AppCatalog.launch(slot.modelData)
                         Keys.onMenuPressed: root.editPins()
                         onClicked: mouse => mouse.button === Qt.RightButton ? root.editPins() : AppCatalog.launch(slot.modelData)
                     }
 
-                    ChameleonTooltip { visible: hover.containsMouse; delay: 500; text: qsTr("%1 · right-click to edit pins").arg(AppCatalog.labelFor(slot.modelData)) }
+                    BarTip { owner: root; wanted: hover.containsMouse && !hover.pressed; text: qsTr("%1 · right-click to edit pins").arg(AppCatalog.labelFor(slot.modelData)) }
                 }
             }
         }

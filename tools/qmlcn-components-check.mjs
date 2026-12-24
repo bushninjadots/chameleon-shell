@@ -38,7 +38,7 @@ for (const rel of ["modules/bento/cards/MediaCard.qml", "modules/island/ShardPla
     const src = readFileSync(join(root, rel), "utf8")
     ok(`${rel} uses ChameleonSelect`, src.includes("ChameleonSelect {") && !src.includes("Controls.ComboBox"))
 }
-for (const rel of ["modules/customizer/CustomizerChoice.qml", "modules/bar/PinnedAppsModule.qml", "modules/bar/LayoutModule.qml"]) {
+for (const rel of ["modules/customizer/CustomizerChoice.qml", "modules/bar/BarTip.qml"]) {   // every bar module hints through BarTip
     const src = readFileSync(join(root, rel), "utf8")
     ok(`${rel} uses ChameleonTooltip`, src.includes("ChameleonTooltip {") && !src.includes("Controls.ToolTip"))
 }

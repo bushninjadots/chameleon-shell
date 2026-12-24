@@ -1,6 +1,6 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.services
+import qs.components
 
 // NotesModule — pen glyph + the count of open to-dos (hidden at 0). Click: the quick note opens beside the focused window;
 // right click: the notes; middle click: the notes, wide. Edit mode: inert (the editor owns clicks).
@@ -15,6 +15,9 @@ Module {
     Keys.onSpacePressed: root.capture()
     Keys.onReturnPressed: root.capture()
 
+    tip: (NotesService.openTodos === 1 ? qsTr("Notes, 1 open to-do") : NotesService.openTodos > 1 ? qsTr("Notes, %1 open to-dos").arg(NotesService.openTodos) : qsTr("Notes"))
+        + qsTr(" · click for a quick note, right-click for your notes")
+
     function capture() { if (!Ui.editMode) Ui.toggleNoteCapture(root, "") }
 
     BarWell {
@@ -22,20 +25,22 @@ Module {
         mod: root
         active: Ui.noteCaptureOpen && Ui.noteCaptureAnchor === root
         hovered: hit.containsMouse
+        pressed: hit.pressed
         focused: root.activeFocus
 
-        RowLayout {
-            spacing: 4
+        Grid {
+            readonly property bool counted: NotesService.openTodos > 0 && root.density !== "icon"
+            columns: root.vertical || !counted ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 4
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            LineIcon { name: "pen"; width: 13; height: 13; color: Theme.text }
             BarLabel {
-                text: "✎"
-                baseColor: Theme.text
-                font.pixelSize: Theme.sizeMd
-            }
-            BarLabel {
-                visible: NotesService.openTodos > 0 && !root.vertical && root.density !== "icon"
+                visible: parent.counted
                 text: String(NotesService.openTodos)
                 baseColor: Theme.text
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
         }
     }

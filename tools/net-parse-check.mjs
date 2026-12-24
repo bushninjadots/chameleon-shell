@@ -93,6 +93,11 @@ eq(P.savedConns(""), { saved: {}, vpns: [], activeWifi: "", activeWifiDevice: ""
 eq(P.ssid("Foo\n---\n802-11-wireless:Foo\nethernet:Wired"), "Foo");
 eq(P.ssid("\n---\n802-11-wireless:Foo\nethernet:Wired"), "Foo");
 eq(P.ssid("\n---\ntun:tailscale0\nethernet:Wired"), "Wired");
+eq(P.wired("Foo\n---\n802-11-wireless:Foo\n802-3-ethernet:Wired"), false);
+eq(P.wired("\n---\n802-11-wireless:Foo\n802-3-ethernet:Wired"), false);
+eq(P.wired("\n---\nloopback:lo\n802-3-ethernet:Wired connection 1"), true);
+eq(P.wired("\n---\nloopback:lo"), false);
+eq(P.wired(""), false);
 eq(P.bluetooth("Powered: yes\n---\nDevice AA:BB:CC:DD:EE:FF Headset\n---\nDevice AA:BB:CC:DD:EE:FF Headset\nDevice 11:22:33:44:55:66 Mouse"), {
     btOn: true,
     btConnected: true,

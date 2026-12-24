@@ -17,6 +17,9 @@ Module {
     readonly property var activity: activitySrc.current          // IslandActivity: recording, charger, Song ID, timers
     readonly property bool glitch: (ShellState.resolve(barId, moduleKey, "clockStyle") || "") === "glitch"
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
+    // the rail follows the 12 or 24 hour choice too (the AM/PM mark does not fit there)
+    readonly property string hourText: /ap/i.test(format) ? Qt.formatDateTime(ChronoService.zoned(clock.date), "hh AP").slice(0, 2) : Qt.formatDateTime(ChronoService.zoned(clock.date), "HH")
+    tip: bar && bar.popouts ? "" : Qt.formatDateTime(ChronoService.zoned(clock.date), "dddd d MMMM") + ", " + timeText + (activity ? " · " + activity.text : "")
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: bar !== null && !Ui.editMode
@@ -102,7 +105,7 @@ Module {
             spacing: 1
             BarLabel {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatDateTime(ChronoService.zoned(clock.date), "HH")
+                text: root.hourText
                 strong: true; font.pixelSize: Theme.sizeMd
             }
             BarLabel {

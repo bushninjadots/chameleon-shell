@@ -41,7 +41,7 @@ ColumnLayout {
         ParametricSlider {
             id: masterSlider
             settingsRow: true
-            label: "VOL // MASTER"
+            label: "VOLUME"
             value: AudioService.volume
             to: 1
             striped: root.cockpit

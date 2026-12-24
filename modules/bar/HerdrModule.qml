@@ -82,7 +82,6 @@ Module {
     Accessible.onPressAction: togglePin()
     Keys.onSpacePressed: togglePin()
     Keys.onReturnPressed: togglePin()
-    Keys.onEnterPressed: togglePin()
 
     property bool subscriptionReady: false
     readonly property bool holding: subscriptionReady && (visible || isOpen)

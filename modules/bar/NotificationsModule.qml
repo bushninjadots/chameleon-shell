@@ -21,6 +21,9 @@ Module {
     Keys.onSpacePressed: root.toggleDrawer()
     Keys.onReturnPressed: root.toggleDrawer()
 
+    tip: root.dnd ? qsTr("Do Not Disturb is on · right-click to turn it off")
+        : (root.count === 0 ? qsTr("No new notifications") : root.count === 1 ? qsTr("1 new notification") : qsTr("%1 new notifications").arg(root.count)) + qsTr(" · right-click for Do Not Disturb")
+
     // with Inkline on, the bell opens the bar's own messages page; the drawer stays for its shortcut
     readonly property bool paged: Boolean(root.bar && root.bar.popouts && root.bar.ink && root.bar.ink.on)
     IslandPopupHost { id: host; module: root; pageKey: root.paged ? "notifications" : ""; popup: "" }
@@ -49,7 +52,7 @@ Module {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
-                name: "bell"
+                name: root.dnd ? "bellOff" : "bell"
                 width: 13; height: 13
                 color: root.dnd ? Theme.textSecondary : (root.count > 0 ? Theme.text : Theme.textSecondary)
             }
@@ -74,8 +77,7 @@ Module {
                 visible: root.dnd && root.density !== "icon"
                 text: "DND"
                 baseColor: Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
-                font.strikeout: true
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true
             }
         }

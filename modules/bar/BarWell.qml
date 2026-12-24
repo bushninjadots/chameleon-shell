@@ -17,6 +17,8 @@ Rectangle {
     default property alias content: inner.data
     property alias underlay: bgSlot.data
 
+    onPressedChanged: if (pressed && mod) mod.tipMuted = true
+
     readonly property bool vertical: root.mod ? root.mod.vertical : false
     readonly property bool frameless: root.mod?.unframed === true
     readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
@@ -49,8 +51,10 @@ Rectangle {
         : (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.surface)
     border.width: !root.frameless && !root.bare && (root.fault || root.active || root.focused || !root.inIsland) ? 1 : 0
     border.color: root.fault ? Theme.warning : (root.active || root.focused) ? root.accent : Theme.hairline
-    anchors.verticalCenter: !root.vertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: root.vertical && parent ? parent.horizontalCenter : undefined
+    // plain positions, not anchors: a module learns that it sits on a side rail only after loading, and an anchor that is
+    // dropped then leaves the well where it was (a few pixels too high)
+    x: root.vertical && parent ? Math.round((parent.width - width) / 2) : 0
+    y: !root.vertical && parent ? Math.round((parent.height - height) / 2) : 0
 
     Behavior on wellColor { enabled: !root.frameless && !root.bare; ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }

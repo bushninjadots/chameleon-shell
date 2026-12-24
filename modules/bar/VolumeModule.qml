@@ -20,6 +20,11 @@ Module {
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
 
+    Keys.onUpPressed: if (root.hasOutput) AudioService.setVolume(AudioService.volume + 0.02)
+    Keys.onDownPressed: if (root.hasOutput) AudioService.setVolume(AudioService.volume - 0.02)
+    tip: bar && bar.popouts ? "" : !hasOutput ? qsTr("No sound output") : qsTr("Volume %1 · click to open, scroll to change, right-click to mute")
+        .arg(AudioService.muted ? qsTr("muted") : Math.round(AudioService.volume * 100) + "%")
+
     function openPanel() { popupHost.toggle() }
     IslandPopupHost { id: popupHost; module: root; pageKey: "volume"; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
 
@@ -42,7 +47,7 @@ Module {
         }
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 6
             horizontalItemAlignment: Grid.AlignHCenter
@@ -54,7 +59,7 @@ Module {
             }
             RollingLabel {
                 visible: root.density !== "icon"
-                text: !root.hasOutput ? (root.vertical ? "--" : "NO OUT")
+                text: !root.hasOutput ? (root.vertical ? "--" : "NO SOUND")
                       : AudioService.muted ? "MUTE" : Math.round(AudioService.volume * 100) + "%"
                 baseColor: root.silent ? Theme.textSecondary : Theme.text
                 pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd

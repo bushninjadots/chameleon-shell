@@ -24,18 +24,20 @@ Module {
     Keys.onSpacePressed: root.stop()
     Keys.onReturnPressed: root.stop()
 
+    tip: qsTr("Lofi mode is on: focus, warm light and radio · click to stop")
+
     function stop() { Quickshell.execDetached([root.backends + "/lofi-mode.sh"]) }
 
     BarWell {
         id: well
         mod: root
-        active: true
+        active: false
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter

@@ -35,6 +35,14 @@ Item {
     implicitHeight: 20
     readonly property string section: moduleKey.split(".")[1] || ""
 
+    // Hover hint: what this module is and what its clicks do ("" = none, e.g. when hovering already opens its panel).
+    property string tip: ""
+    property bool tipMuted: false          // a press hides the hint until the pointer comes back (BarWell)
+    HoverHandler { id: tipHover; enabled: mod.tip !== "" && !Ui.editMode; onHoveredChanged: if (!hovered) mod.tipMuted = false }
+    Loader { anchors.fill: parent; active: tipHover.hovered; sourceComponent: BarTip { owner: mod; target: mod; text: mod.tip; wanted: tipHover.hovered && !mod.tipMuted } }
+    // Enter on the number pad does what Enter does
+    Keys.onEnterPressed: event => mod.Keys.returnPressed(event)
+
     // The island this module sits in, in bar-window coordinates (top orientation: T = the island's bottom edge;
     // bottom bars: its top edge). Popups use it to grow out of the island as one outline (herdr/HerdrGeom.paths).
     function hostInfo() {

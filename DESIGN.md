@@ -21,7 +21,7 @@ Never hardcode hex colors in QML components or modules; bind exclusively to `The
   - `Theme.hudScrim` / `Theme.hudMuted` / `Theme.hudHairline` — background-adaptive contrast tokens (`auto` | `scrim` | `dark` | `light`) driven by `WallpaperService.bgLuminance`.
 - **Semantic Accents (Never Swap Roles):**
   - `Theme.signal` (`accentSignal`, default `#FF4D29` vermilion) — active workspace, focus brackets, selection, slider fill, critical alerts.
-  - `Theme.nominal` (`accentNominal`, default `#B8FF2C` chartreuse) — healthy/connected/active status (`SYS.NOMINAL`, `NET // OK`, audio active).
+  - `Theme.nominal` (`accentNominal`, default `#B8FF2C` chartreuse) — healthy/connected/active status (`SYS.NOMINAL`, `WI-FI`, audio active).
   - `Theme.warning` (`accentWarning`, default `#FFB800` amber) — non-blocking faults; **always** paired with `HazardBar` diagonal stripes and `[!]` text prefix.
 
 ## Typography & Compact Scale (`JetBrains Mono`, `tnum: 1`)

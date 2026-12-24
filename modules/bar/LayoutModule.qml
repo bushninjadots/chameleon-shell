@@ -2,23 +2,22 @@ import QtQuick
 import qs.services
 import qs.components
 
-// LayoutModule — shows active Hyprland layout ("[SCR // 0.65]", "[DWN]", "[MST // 55%]").
+// LayoutModule — shows active Hyprland layout ("SCROLL 65%", "TILED", "MASTER 55%"; short codes with icons only).
 // Left-click cycles layout (scrolling → dwindle → master), right-click opens SYS.CFG → HYPR,
 // scroll wheel resizes active scrolling column (colresize +conf / -conf) or adjusts master mfact.
-// Inside BarWell; on the left / right rails the readout stacks: tag over value ("MST" / "55%"), no brackets (chameleon-rdx).
+// Inside BarWell; on the left / right rails the readout stacks: tag over value ("MST" / "55%") (chameleon-rdx).
 Module {
     id: mod
 
     readonly property string lay: Hypr.focusedLayout
     readonly property bool workspaceOverride: lay !== Hypr.currentLayout
-    readonly property string tag: (lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : lay === "dwindle" ? "DWN" : lay.toUpperCase())
+    readonly property string tag: (lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : lay === "dwindle" ? "TILE" : lay.toUpperCase())
         + (workspaceOverride ? "*" : "")
-    readonly property string value: lay === "scrolling" ? Hypr.columnWidth.toFixed(2) : lay === "master" ? Math.round(Hypr.masterMfact * 100) + "%" : ""
+    readonly property string value: lay === "scrolling" ? Math.round(Hypr.columnWidth * 100) + "%" : lay === "master" ? Math.round(Hypr.masterMfact * 100) + "%" : ""
+    readonly property string name: lay === "scrolling" ? qsTr("scroll") : lay === "dwindle" ? qsTr("tiled") : lay
     readonly property string readout: {
         if (density === "icon") return tag
-        if (lay === "scrolling") return "[" + tag + " // " + Hypr.columnWidth.toFixed(2) + "]"
-        if (lay === "master") return "[" + tag + " // " + Math.round(Hypr.masterMfact * 100) + "%]"
-        return "[" + tag + "]"
+        return name.toUpperCase() + (workspaceOverride ? "*" : "") + (value !== "" ? " " + value : "")
     }
 
     activeFocusOnTab: mod.bar !== null && !Ui.editMode
@@ -26,13 +25,9 @@ Module {
     Accessible.name: "Tiling layout: " + lay
     Accessible.description: Hypr.layoutFeedback || "Activate to cycle the default layout"
     Accessible.onPressAction: if (!Ui.editMode) Hypr.cycleLayout()
-    ChameleonTooltip {
-        visible: pointer.hovered; delay: 450
-        text: Hypr.layoutFeedback || (mod.workspaceOverride
-            ? "Workspace override: " + mod.lay + ". Right-click to edit."
-            : "Click to cycle the default layout. Right-click for settings.")
-    }
-    HoverHandler { id: pointer }
+    tip: Hypr.layoutFeedback || (mod.workspaceOverride
+        ? qsTr("This workspace has its own layout: %1 · right-click to change it").arg(mod.name)
+        : qsTr("Window layout: %1 · click for the next, scroll to adjust, right-click for settings").arg(mod.name))
     Keys.onSpacePressed: if (!Ui.editMode) Hypr.cycleLayout()
     Keys.onReturnPressed: if (!Ui.editMode) Hypr.cycleLayout()
     implicitWidth: well.implicitWidth
