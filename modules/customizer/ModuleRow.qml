@@ -275,6 +275,13 @@ ColumnLayout {
                     options: Catalog.styleOptions.border
                     current: row.ov.border || ""; onChose: v => row.put({ border: v })
                 }
+                CustomizerFlowPicker {
+                    visible: row.can.step
+                    showLabel: true
+                    label: qsTr("The line in the step shows")
+                    options: Catalog.styleOptions.stepShow
+                    current: row.styleValue("stepShow", "line"); onChose: v => row.put({ stepShow: v })
+                }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module accent colour")
@@ -331,19 +338,7 @@ ColumnLayout {
                                        value: row.styleValue("borderSize", 1)
                                        onMoved: v => row.put({ borderSize: v }) }
                 }
-                CustomizerLabel { visible: !row.all; text: row.isBay ? "Move to (now in notch " + (Number(String(row.section).slice(5)) + 1) + ")" : "Move to"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-                RowLayout {
-                    visible: !row.all
-                    Layout.fillWidth: true; spacing: 4
-                    Repeater {
-                        model: row.barId === "corner" ? Catalog.cornerIds : Catalog.sectionsFor(row.barId)
-                        CustomizerChoice {
-                            required property string modelData
-                            text: Catalog.placeNames[modelData]; active: row.section === modelData
-                            onPicked: if (!active) row.tab.moveMod(row.mk, modelData)
-                        }
-                    }
-                }
+                ModulePlaceRow { visible: !row.all; barId: row.barId; section: row.section; onMove: to => row.tab.moveMod(row.mk, to) }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
                     CustomizerChoice { visible: row.hasOv; text: row.all ? qsTr("↺ ALL BACK TO THE BAR'S LOOK") : "↺ RESET"; onPicked: row.all ? row.put(Pill.clearPatch()) : ShellState.clearModule(row.mk) }

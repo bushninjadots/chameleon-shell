@@ -3,8 +3,8 @@ import qs.services
 
 // BarWell — 24px uniform pill/well host for bar modules.
 // A quiet tint in the bar's own shape (WellShape, Module.wellRadius/wellCut/wellSkew), never a box around a box: a border
-// appears only on active, focused and fault states. A module on its own island, in its own box or on a frameless bar has
-// no plate at rest, but still answers the pointer.
+// appears only on active, focused and fault states. A module on its own island or in its own box has no
+// plate at rest, but still answers the pointer. On a frameless bar it never has one: a short line underneath instead.
 Item {
     id: root
 
@@ -44,13 +44,14 @@ Item {
     readonly property real radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     property color wellColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b,
-        root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : (root.frameless || root.bare) ? 0 : 0.065)
+        root.frameless ? 0 : root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare ? 0 : 0.065)
+    readonly property real lineWidth: !root.frameless && (root.fault || root.active || root.focused) ? 1 : 0
     // plain positions, not anchors: a module learns that it sits on a side rail only after loading, and an anchor that is
     // dropped then leaves the well where it was (a few pixels too high)
     x: root.vertical && parent ? Math.round((parent.width - width) / 2) : 0
     y: !root.vertical && parent ? Math.round((parent.height - height) / 2) : 0
 
-    Behavior on wellColor { ColorAnimation { duration: Theme.animMs(120) } }
+    Behavior on wellColor { enabled: !root.frameless; ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
 
     WellShape {
@@ -59,7 +60,7 @@ Item {
         height: root.height
         radius: root.radius; cut: root.mod ? root.mod.wellCut : 0; cutAngle: root.mod ? root.mod.wellCutAngle : 45; skew: root.mod && !root.vertical ? root.mod.wellSkew : 0
         fill: root.wellColor
-        lineWidth: !root.frameless && (root.fault || root.active || root.focused) ? 1 : 0
+        lineWidth: root.lineWidth
         line: root.fault ? Theme.warning : root.accent
     }
 
