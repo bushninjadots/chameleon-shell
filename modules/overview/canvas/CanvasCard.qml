@@ -25,7 +25,7 @@ Item {
     readonly property bool isHovered: host.hoverId === wsId
     readonly property bool dropTarget: host.dropWs === wsId
     readonly property int winCount: host.windowCount(wsId)
-    readonly property string wsName: (!isNew && slot.name && String(slot.name) !== String(wsId)) ? String(slot.name).toUpperCase() : ""
+    readonly property string wsName: (!isNew && slot.name && String(slot.name) !== String(wsId)) ? String(slot.name) : ""
     readonly property real pad: 8
 
     readonly property real editE: CM.smooth(0, 1, host.editP)
@@ -106,7 +106,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         Accessible.role: Accessible.Button
         Accessible.name: card.isNew ? qsTr("New workspace %1").arg(card.wsId)
-                                    : qsTr("Workspace %1, %2 windows").arg(card.wsId).arg(card.winCount)
+                                    : qsTr("Workspace %1, %2 windows").arg(card.wsName || card.wsId).arg(card.winCount)
         Accessible.onPressAction: card.host.activateCard(card.slot)
         onEntered: card.host.hoverId = card.wsId
         onPositionChanged: m => {
@@ -142,9 +142,9 @@ Item {
         width: Math.max(0, (card.width - 2 * card.pad) * card.editK)
         horizontalAlignment: Text.AlignHCenter
         // Qt chooses the longest translation that fits before eliding.
-        text: qsTr("EMPTY · DROP A WINDOW") + "\u009c" + qsTr("EMPTY")
+        text: qsTr("Empty · drop a window here") + "\u009c" + qsTr("Empty")
         elide: Text.ElideRight
-        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
+        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
         color: Theme.textSecondary
     }
 
@@ -162,6 +162,7 @@ Item {
         wallpaper: card.host.wallpaper
         focusedAddress: card.host.pickAddr   // the keyboard-picked window, else the active one
         liftedAddress: card.host.dragAddr
+        landingAddress: card.host.landing ? card.host.landing.addr : ""
         showTitles: !card.host.editMode
         interactive: true
         capture: card.host.live && card.host.shown ? (card.host.phase === "canvas" && (card.isActive || card.isHovered || card.isSelected) ? 2 : 1) : 0
@@ -170,6 +171,7 @@ Item {
         onDragged: (x, y) => card.host.dragTo(x, y)
         onDropped: card.host.releaseDrag()
         onCancelled: card.host.cancelDrag()
+        onPointed: (addr, on) => { if (on) card.host.hoverAddr = addr; else if (card.host.hoverAddr === addr) card.host.hoverAddr = "" }
         onMiddleClicked: addr => card.host.closeWindowRequested(addr)
     }
 
@@ -191,44 +193,53 @@ Item {
         }
     }
 
-    // Unclipped legible pill-backed label footer under the card (counter-scaled: the type stays one size in edit mode)
+    // Label under the card (counter-scaled: the type stays one size in the one-row view); a click on it is a click on the card
     Rectangle {
-        x: 0; y: card.height + 9 / card.editK
+        id: label
+        readonly property bool lit: card.dropTarget || card.keyboardTarget || card.searchSpotlit
+        x: 0; y: card.height + 7 / card.editK
         scale: 1 / card.editK
         transformOrigin: Item.TopLeft
-        width: Math.min(card.width * card.editK, footerRow.implicitWidth + 14)
-        height: 20; radius: Theme.corner(4)
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
-        border.width: 1; border.color: (card.dropTarget || card.keyboardTarget || card.searchSpotlit) ? Theme.signal : Theme.hairline
+        width: Math.min(card.width * card.editK, footerRow.implicitWidth + 16)
+        height: card.host.cardLabelH - 9; radius: Theme.corner(4)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
+        border.width: 1; border.color: label.lit ? Theme.signal : Theme.hairline
         opacity: card.frontFacing * card.openPose.opacity * CM.clamp(1 - card.host.closeP * 1.8, 0, 1)
         RowLayout {
             id: footerRow
-            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
-            spacing: 6
+            anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+            spacing: 8
             Text {
-                id: wsTag
                 Layout.fillWidth: true
-                Layout.minimumWidth: 18
-                text: card.isNew ? "+" : (card.wsName !== "" ? (CM.pad2(card.wsId) + " · " + card.wsName) : CM.pad2(card.wsId))
+                Layout.minimumWidth: 10
+                text: card.isNew ? "+" : card.wsName !== "" ? card.wsId + " · " + card.wsName : String(card.wsId)
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                color: card.dropTarget || card.keyboardTarget || card.searchSpotlit ? Theme.signal : Theme.text
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold
+                color: label.lit ? Theme.signal : Theme.text
             }
             Text {
-                text: (card.dropTarget ? (card.dropPreview?.estimated ? qsTr("APPROX.") : qsTr("DROP HERE"))
-                     : card.isNew ? qsTr("NEW SPACE")
-                     : card.winCount + qsTr(" WIN"))
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
+                text: card.dropTarget ? qsTr("Drop here")
+                    : card.isNew ? qsTr("New workspace")
+                    : card.winCount === 0 ? qsTr("Empty") : card.winCount === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(card.winCount)
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead
                 color: card.dropTarget || card.searchSpotlit ? Theme.signal : Theme.textSecondary
             }
             Text {
                 visible: !card.dropTarget && (card.isActive || card.keyboardTarget)
-                text: card.keyboardTarget && card.host.pickedClient ? qsTr("↵ FOCUS")
-                    : card.isActive ? (card.keyboardTarget ? qsTr("ACTIVE · ↵") : qsTr("ACTIVE")) : qsTr("↵ SWITCH")
+                text: card.keyboardTarget && card.host.pickedClient ? qsTr("↵ open window")
+                    : card.isActive ? qsTr("Current") : qsTr("↵ go here")
                 color: card.keyboardTarget ? Theme.signal : Theme.textSecondary
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
             }
+        }
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onEntered: card.host.hoverId = card.wsId
+            onExited: if (card.host.hoverId === card.wsId) card.host.hoverId = -1
+            onClicked: if (!card.host.drag) card.host.activateCard(card.slot)
         }
     }
 }

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.services
-import "CanvasMath.js" as CM
 
 // CanvasSpine — dual-mode spatial workspace spine:
 // - Canvas mode: vertical graduated hairline with live clock, rotated diamond workspace nodes, pips & spectrum.
@@ -66,7 +65,7 @@ Item {
 
     readonly property var slots: host.wsList || []
     readonly property string timeStr: Qt.formatDateTime(ChronoService.zoned(clock.date), ChronoService.timeFormat(true))
-    readonly property string dateStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "ddd d MMM").toUpperCase()
+    readonly property string dateStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "ddd d MMM")
 
     SystemClock {
         id: clock
@@ -112,7 +111,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: spine.dateStr
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.5
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
                 color: Theme.textSecondary
             }
         }
@@ -170,7 +169,7 @@ Item {
 
                     Rectangle {
                         anchors.centerIn: spineNumLbl
-                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: Theme.corner(3)
+                        width: Math.max(20, spineNumLbl.implicitWidth + 8); height: spineNumLbl.implicitHeight + 2; radius: Theme.corner(3)
                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                         border.width: node.isAct ? 1 : 0; border.color: Theme.signal
                     }
@@ -178,9 +177,9 @@ Item {
                         id: spineNumLbl
                         x: railBox.cx - 38; width: 22
                         anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignRight
-                        text: node.modelData.isNew ? "+" : CM.pad2(node.modelData.id)
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd
+                        horizontalAlignment: Text.AlignHCenter
+                        text: node.modelData.isNew ? "+" : String(node.modelData.id)
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg
                         font.weight: node.isAct ? Font.Bold : Font.Normal
                         color: node.isAct ? Theme.signal : (nodeMa.containsMouse || node.isSel ? Theme.text : Theme.textSecondary)
                     }
@@ -304,12 +303,12 @@ Item {
                 readonly property bool isOver: modelData.id === spine.host.dropWs
                 readonly property int wins: spine.host.windowCount(modelData.id)
                 readonly property real cx: horiz.trackLeft + 26 + (horiz.trackSpan - 52) * (spine.slots.length > 1 ? index / (spine.slots.length - 1) : 0.5)
-                x: cx - 32; y: 0; width: 64; height: 54
+                x: cx - 34; y: 0; width: 68; height: 54
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 5
-                    text: hNode.modelData.isNew ? "+ NEW" : CM.pad2(hNode.modelData.id)
+                    text: hNode.modelData.isNew ? qsTr("New") : String(hNode.modelData.id)
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.text
                 }
@@ -323,8 +322,9 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 38
-                    text: hNode.modelData.isNew ? qsTr("EMPTY") : qsTr("%1 WIN").arg(hNode.wins)
-                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                    visible: !hNode.modelData.isNew
+                    text: hNode.wins === 0 ? qsTr("Empty") : hNode.wins === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(hNode.wins)
+                    font.family: Theme.font; font.pixelSize: Theme.sizeSm
                     color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.textSecondary
                 }
                 MouseArea {

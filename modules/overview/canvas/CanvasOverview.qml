@@ -5,6 +5,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "CanvasMath.js" as CM
+import "CanvasSearch.js" as CS
 
 // CanvasOverview — Super+Tab Spatial Workspace Canvas (plain Item so WorkspaceOverview PanelWindow and offscreen
 // tests can host it identically). Combines the graduated vertical spine + flanking cards, HudFrame ">" search bar,
@@ -87,6 +88,8 @@ Item {
         && c.mapped !== false && c.workspace?.id === wsList[selectedIdx]?.id) || null : null
     readonly property string pickAddr: keyWin ? (pickedClient ? keyWin : "") : focusedAddress
     property int hoverId: -1
+    property string hoverAddr: ""              // the window under the pointer: the search bar's foot names it
+    readonly property var hoverClient: hoverAddr && !drag ? clients.find(c => c && c.address === hoverAddr) || null : null
 
     property var drag: null                    // { rect, fromWs, x0, y0, px, py, moved }
     property string dragAddr: ""
@@ -96,6 +99,10 @@ Item {
     property string dragClass: ""
     property int dropWs: -1
     property string dragMode: "split"
+    // a dropped window stays faded on its old card until Hyprland has moved it (or the wait runs out)
+    property var landing: null                 // { addr, ws }
+    onClientsChanged: if (landing && clients.some(c => c && c.address === landing.addr && c.workspace?.id === landing.ws)) landing = null
+    Timer { interval: 1500; running: root.landing !== null; onTriggered: root.landing = null }
 
     // Camera (world space centered around 0,0)
     property real camX: 0
@@ -112,44 +119,52 @@ Item {
     readonly property var wsList: CM.workspaceList(workspaces, activeId, takenIds, wsCap)
     readonly property int hiddenWsCount: CM.workspaceOverflow(workspaces, activeId, wsCap)
     readonly property real aspect: (screenRect.h > 0 && screenRect.w > 0) ? (screenRect.h / screenRect.w) : 0.5625
-    readonly property real baseCardW: editMode ? 240 : 400
-    readonly property real baseCardH: Math.round(baseCardW * aspect)
-    readonly property real flankCardW: 400
+    readonly property real cardLabelH: Math.round(Theme.sizeRead * 1.9) + 9   // the label under each card and its gap
+    readonly property real cardGapY: cardLabelH + 16
+    readonly property real spineGap: 210
+    // beyond 400 a card may only grow while the drop choices still fit beside it (CanvasDragLayer)
+    readonly property real cardMaxW: Math.max(400, Math.min(640, width / 2 - spineGap / 2 - dragLayer.sideRoom))
+    readonly property var flankFit: CM.flankFit(wsList, Math.max(320, width) - 112, Math.max(240, height) - canvasTop - bottomClear, aspect,
+        spineGap, cardGapY, cardLabelH, cardMaxW)
+    readonly property real flankCardW: flankFit.w
     readonly property real flankCardH: Math.round(flankCardW * aspect)
-    readonly property real editCardW: 240
+    readonly property real editCardW: Math.floor(Math.min(cardMaxW, Math.max(150, (Math.max(320, width) - 112 + 18) / Math.max(1, wsList.length) - 18)))
     readonly property real editCardH: Math.round(editCardW * aspect)
-    readonly property var flankSlotsList: CM.flankSlots(wsList, flankCardW, flankCardH, 210, 44)
+    readonly property var flankSlotsList: CM.flankSlots(wsList, flankCardW, flankCardH, spineGap, cardGapY, flankFit.cols)
     readonly property var editSlotsList: CM.editRowSlots(wsList, editCardW, editCardH, 18)
     readonly property var slots: editMode ? editSlotsList : flankSlotsList
     readonly property var _flankFitRect: {
         const b = CM.bounds(flankSlotsList)
         const halfW = Math.max(Math.abs(b.x), Math.abs(b.x + b.w))
-        return { x: -halfW, y: b.y, w: halfW * 2, h: b.h }
+        return { x: -halfW, y: b.y, w: halfW * 2, h: b.h + cardLabelH }
     }
     readonly property bool showMediaPlate: MprisService.hasPlayer && !editMode && !hudOpen && !folded && !chrome.searchBar.resultsOpen
-    readonly property real topClear: MprisService.hasPlayer && !editMode ? 196 : (editMode ? 210 : 132)
+    // room the search bar (without results), the now-playing plate or the one-row rail take at the top, the readings below
+    readonly property real barFoot: 18 + chrome.searchBar.restHeight
+    readonly property real canvasTop: barFoot + (MprisService.hasPlayer ? 60 : 0) + 24
+    readonly property real editTop: barFoot + 66 + 24
+    readonly property real topClear: editMode ? editTop : canvasTop
+    readonly property real bottomClear: 100
     // cap at 1.0 so cards, 1px borders and footer text render crisp 1:1 instead of upscaling fuzzily
-    readonly property real flankFitZoom: Math.min(1.0, CM.fitZoom(_flankFitRect, Math.max(320, width), Math.max(240, height), 56, MprisService.hasPlayer ? 196 : 132, 112))
-    readonly property real editFitZoom: CM.fitZoom(CM.bounds(editSlotsList), Math.max(320, width), Math.max(240, height), 56, 210, 112)
+    readonly property real flankFitZoom: Math.min(1.0, CM.fitZoom(_flankFitRect, Math.max(320, width), Math.max(240, height), 56, canvasTop, bottomClear))
+    readonly property real editFitZoom: Math.min(1.0, CM.fitZoom(CM.bounds(editSlotsList), Math.max(320, width), Math.max(240, height), 56, editTop, bottomClear))
     readonly property real fitZoom: CM.lerp(flankFitZoom, editFitZoom, editP)
     readonly property real effZoom: fitZoom * camZ
     readonly property real panBank: Theme.reducedMotion ? 0 : CM.clamp(-vX * 0.004, -5, 5)
 
-    readonly property var matches: searchActive ? CM.filterMatches(wsList, clients, appsList, query, searchTab) : []
+    readonly property var matches: searchActive ? CS.filterMatches(wsList, clients, appsList, query, searchTab) : []
     readonly property bool searchActive: query.trim().length > 0 || searchTab !== "ALL"
     readonly property var matchedWsMap: {
         const m = {}
         const list = matches || []
         for (let i = 0; i < list.length; i++) {
-            if (list[i].kind === "win" && list[i].wsId > 0) m[list[i].wsId] = true
+            if (list[i].wsId > 0) m[list[i].wsId] = true
         }
         return m
     }
     readonly property int highlightedMatchWsId: {
         if (!searchActive || !matches || matches.length === 0) return -1
-        const cap = Math.min(6, matches.length)
-        const item = matches[Math.min(selIdx, cap - 1)]
-        return (item && item.kind === "win") ? item.wsId : -1
+        return matches[Math.min(selIdx, matches.length - 1)].wsId
     }
 
     // ── Extracted collaborators (ceiling trim; each root takes this host as `ov`) ──
@@ -195,7 +210,7 @@ Item {
     // ── Keyboard Handler ──────────────────────────────────────────────────────
     focus: true
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Spatial workspace overview")
+    Accessible.name: qsTr("Workspace overview")
 
     Keys.onPressed: e => { if (keysApi.handleKey(e, false)) e.accepted = true }
 
@@ -241,7 +256,7 @@ Item {
         Item {
             id: stageWorld
             x: Math.round(root.width / 2 - root.camX * root.effZoom)
-            y: Math.round(root.height / 2 - root.camY * root.effZoom + ((root.topClear - 112) * 0.5))
+            y: Math.round(root.height / 2 - root.camY * root.effZoom + ((CM.lerp(root.canvasTop, root.editTop, root.editP) - root.bottomClear - root.cardLabelH) * 0.5))
             transform: Scale {
                 id: worldScale
                 origin.x: 0; origin.y: 0

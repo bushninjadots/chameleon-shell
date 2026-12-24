@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// OverviewBayButton — a small outlined action under the bar overview's cards (+ NEW, FULL VIEW): hover / focus states,
+// OverviewBayButton — a small outlined action under the bar overview's cards (New workspace, Full view): hover / focus states,
 // Return / Enter / Space and the screen-reader press all fire triggered().
 Rectangle {
     id: btn
@@ -26,7 +26,7 @@ Rectangle {
         id: lbl
         anchors.centerIn: parent
         text: btn.label
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
         color: area.containsMouse || btn.activeFocus ? Theme.text : Theme.textSecondary
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.triggered() }

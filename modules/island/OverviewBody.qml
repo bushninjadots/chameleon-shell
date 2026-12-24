@@ -105,14 +105,14 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        KeyHints { Layout.fillWidth: true; hints: [{ k: "Drag", t: qsTr("move") }, { k: "Mid-click", t: qsTr("close win") }, { k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
+        KeyHints { Layout.fillWidth: true; hints: [{ k: "Drag", t: qsTr("move a window") }, { k: "Mid-click", t: qsTr("close a window") }, { k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
         OverviewBayButton {
-            label: qsTr("+ NEW")
+            label: qsTr("New workspace")
             a11yName: qsTr("Create a new workspace")
             onTriggered: { Hypr.focusWorkspace(root.nextWorkspaceId); root.closePanel() }
         }
         OverviewBayButton {
-            label: qsTr("FULL VIEW")
+            label: qsTr("Full view")
             a11yName: qsTr("Open the full workspace overview")
             onTriggered: { root.closePanel(); Ui.workspaceOverviewOpen = true }
         }

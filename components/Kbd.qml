@@ -7,6 +7,7 @@ Rectangle {
 
     property string text: ""
     property color foregroundColor: Theme.textSecondary
+    property int pixelSize: Theme.sizeXs
 
     implicitWidth: Math.max(implicitHeight, lbl.implicitWidth + 8)
     implicitHeight: Math.round(Theme.sizeRead * 1.75)
@@ -25,7 +26,7 @@ Rectangle {
         color: kbd.foregroundColor
         font {
             family: Theme.fontMono
-            pixelSize: Theme.sizeXs
+            pixelSize: kbd.pixelSize
             features: Theme.fontFeatures
         }
     }

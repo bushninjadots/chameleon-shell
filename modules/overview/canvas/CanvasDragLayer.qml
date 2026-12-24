@@ -2,19 +2,61 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 
-// CanvasDragLayer — floating drag proxy card & SPLIT / STACK / FLOAT drop layout chips under targeted card.
+// CanvasDragLayer — floating drag proxy card & the drop choices (side by side, top and bottom, floating) by the targeted card.
 Item {
     id: layer
 
     required property Item host
     readonly property var overRect: host.dropWs > 0 ? host.cardScreenRect(host.dropWs) : null
+    readonly property var modeNames: ({ split: qsTr("Side by side"), stack: qsTr("Top and bottom"), float: qsTr("Floating") })
+    TextMetrics { id: widest; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold; text: layer.modeNames.stack }
+    readonly property real chipW: Math.max(104, Math.ceil(widest.width) + 12)
     readonly property bool chipsVisible: Boolean(host.drag && overRect)
     property var lastRect: null                 // the chips fade out where they were, not at 0,0
-    onOverRectChanged: if (overRect) lastRect = overRect
+    property var spot: ({ x: 0, y: 0, beside: false })
+    // Where the choices have to cover the card itself (the short bar panel), crossing them on the way in is no pick:
+    // they count once the pointer has rested, and then not the one it rests on until it has left it.
+    property bool settled: true
+    property string covered: ""
+    onOverRectChanged: {
+        if (!overRect) return
+        lastRect = overRect; spot = place(overRect); covered = ""
+        settled = !_hits(spot.x, spot.y, chips.width, chips.height, overRect)
+        if (!settled) rest.restart()
+    }
+    Connections {
+        target: layer.host
+        enabled: !layer.settled
+        function onDragXChanged() { rest.restart() }
+        function onDragYChanged() { rest.restart() }
+    }
+    Timer { id: rest; interval: 220; onTriggered: { layer.covered = layer._chipUnder(layer.host.dragX, layer.host.dragY); layer.settled = true } }
+    // width the choices need beside a card (the canvas sizes its cards to leave it free)
+    readonly property real sideRoom: chips.width + 24
 
-    // Hit-test chips first so hovering over SPLIT / STACK / FLOAT does not clear dropTarget
+    function _hits(x, y, w, h, r) { return x < r.x + r.w && x + w > r.x && y < r.y + r.h && y + h > r.y }
+    // The choices sit under the card; when that would cover another workspace, on the card's outer side instead.
+    function place(r) {
+        const w = chips.width, h = chips.height
+        const inX = x => Math.max(16, Math.min(layer.width - w - 16, x))
+        const below = { x: inX(r.x + r.w / 2 - w / 2), y: Math.max(4, Math.min(layer.height - h - 12, r.y + r.h + 38)), beside: false }
+        const all = host.cardScreenRects ? host.cardScreenRects() : {}
+        const others = Object.keys(all).filter(id => Number(id) !== host.dropWs).map(id => all[id])
+        const free = p => p.x >= 8 && p.x + w <= layer.width - 8 && !others.some(o => _hits(p.x, p.y, w, h, o))
+        if (free(below)) return below
+        const y = Math.max(4, Math.min(layer.height - h - 12, r.y + r.h / 2 - h / 2))
+        const left = { x: r.x - 12 - w, y: y, beside: true }, right = { x: r.x + r.w + 12, y: y, beside: true }
+        const outer = r.x + r.w / 2 < layer.width / 2 ? [left, right] : [right, left]
+        return outer.find(free) || below
+    }
+
+    // Hit-test the choices first, so that hovering over one does not clear the drop target
     function chipAt(px, py) {
-        if (!chipsVisible) return ""
+        const id = chipsVisible && settled ? _chipUnder(px, py) : ""
+        if (id !== covered) covered = ""
+        return id === covered ? "" : id
+    }
+    function _chipUnder(px, py) {
         const q = chipRow.mapFromItem(layer, px, py)
         for (let i = 0; i < chipRep.count; i++) {
             const it = chipRep.itemAt(i)
@@ -26,23 +68,22 @@ Item {
 
     function inChipBand(px, py) {
         if (!chipsVisible || !overRect) return false
-        const x0 = Math.min(overRect.x, chips.x) - 24
-        const x1 = Math.max(overRect.x + overRect.w, chips.x + chips.width) + 24
-        return px >= x0 && px <= x1 && py >= overRect.y && py <= chips.y + chips.height + 24
+        const x0 = Math.min(overRect.x, chips.x), x1 = Math.max(overRect.x + overRect.w, chips.x + chips.width)
+        if (spot.beside) return px >= x0 && px <= x1 && py >= chips.y - 12 && py <= chips.y + chips.height + 12
+        return px >= x0 - 24 && px <= x1 + 24 && py >= overRect.y && py <= chips.y + chips.height + 24
     }
 
     // Floating dragged window proxy
     Item {
         id: proxy
         visible: host.dragAddr !== "" && host.drag !== null
-        // rides below-right of the pointer; when that would cover the drop chips (the short compact strip) it parks
-        // beside the chip panel instead, level with it
-        readonly property bool dodge: layer.chipsVisible && host.dragY + 14 + height > chips.y - 6
+        // rides below-right of the pointer; where that would cover the drop choices it parks beside them instead
+        readonly property bool dodge: layer.chipsVisible && layer._hits(host.dragX + 14, host.dragY + 14, width, height + 6, { x: chips.x, y: chips.y, w: chips.width, h: chips.height })
         readonly property real sideX: chips.x + chips.width + 10 + width <= layer.width - 8 ? chips.x + chips.width + 10 : chips.x - width - 10
         x: Math.max(8, Math.min(layer.width - width - 8, proxy.dodge ? proxy.sideX : host.dragX + 14))
         y: Math.max(8, Math.min(layer.height - height - 8, proxy.dodge ? chips.y : host.dragY + 14))
-        width: 192
-        height: 68
+        width: Math.max(192, Math.min(300, dropLine.implicitWidth + 20))
+        height: proxyCol.height + 20
         z: 40
 
         CanvasSurface {
@@ -53,15 +94,17 @@ Item {
         }
 
         Column {
-            anchors { fill: parent; margins: 10 }
+            id: proxyCol
+            x: 10; y: 10; width: parent.width - 20
             spacing: 4
             Text {
+                id: dropLine
                 width: parent.width
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                text: host.dropWs > 0 ? qsTr("→ WS %1 · %2").arg(host.dropWs).arg(host.dragMode.toUpperCase())
-                                      : qsTr("MOVE · %1").arg(host.dragClass ? host.dragClass.toUpperCase() : "WIN")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
+                text: host.dropWs > 0 ? qsTr("To workspace %1, %2").arg(host.dropWs).arg(layer.modeNames[host.dragMode].toLowerCase())
+                                      : qsTr("Drop it on a workspace")
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
                 color: Theme.signal
             }
             Text {
@@ -75,7 +118,7 @@ Item {
         }
     }
 
-    // SPLIT / STACK / FLOAT: drop previews under the target workspace. Each shows the workspace's tiles (outlined)
+    // Side by side, stacked or floating: drop previews by the target workspace. Each shows the workspace's tiles (outlined)
     // and where the carried window lands (filled); the picked one lifts and lights up.
     Item {
         id: chips
@@ -85,22 +128,22 @@ Item {
         z: 35
         width: chipRow.width + 20
         height: chipRow.height + 34
-        x: layer.lastRect ? Math.max(16, Math.min(layer.width - width - 16, layer.lastRect.x + layer.lastRect.w / 2 - width / 2)) : 0
-        y: layer.lastRect ? Math.max(4, Math.min(layer.height - height - 12, layer.lastRect.y + layer.lastRect.h + 38)) : 0
+        x: layer.spot.x
+        y: layer.spot.y
         transform: Translate { y: chips.shown ? 0 : 8; Behavior on y { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } } }
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
 
         CanvasSurface { anchors.fill: parent; active: true; fillBase: Theme.base; bgAlpha: 0.94 }
         Text {
             x: 12; y: 8
-            text: qsTr("DROP AS")
-            font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 1.6
+            text: qsTr("Place it")
+            font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
             color: Theme.textSecondary
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: 12; y: 8
-            text: layer.host.dropWs > 0 ? qsTr("WS %1").arg(String(layer.host.dropWs).padStart(2, "0")) : ""
-            font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 1.6
+            text: layer.host.dropWs > 0 ? qsTr("Workspace %1").arg(layer.host.dropWs) : ""
+            font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
             color: Theme.signal
         }
 
@@ -112,18 +155,18 @@ Item {
             Repeater {
                 id: chipRep
                 model: [
-                    { id: "split", label: qsTr("SPLIT"), hint: qsTr("side by side"), rects: [[0, 0, 0.485, 1, false], [0.515, 0, 0.485, 1, true]] },
-                    { id: "stack", label: qsTr("STACK"), hint: qsTr("top / bottom"), rects: [[0, 0, 1, 0.47, false], [0, 0.53, 1, 0.47, true]] },
-                    { id: "float", label: qsTr("FLOAT"), hint: qsTr("on top"), rects: [[0, 0, 1, 1, false], [0.2, 0.18, 0.6, 0.64, true]] }
+                    { id: "split", label: layer.modeNames.split, rects: [[0, 0, 0.485, 1, false], [0.515, 0, 0.485, 1, true]] },
+                    { id: "stack", label: layer.modeNames.stack, rects: [[0, 0, 1, 0.47, false], [0, 0.53, 1, 0.47, true]] },
+                    { id: "float", label: layer.modeNames.float, rects: [[0, 0, 1, 1, false], [0.2, 0.18, 0.6, 0.64, true]] }
                 ]
                 Item {
                     id: chip
                     required property var modelData
                     readonly property string modeId: modelData.id
                     readonly property bool on: layer.host.dragMode === modeId
-                    width: 104; height: 92
+                    width: layer.chipW; height: 64 + Math.round(Theme.sizeRead * 1.5)
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: chip.modelData.label + ", " + chip.modelData.hint
+                    Accessible.name: chip.modelData.label
                     Accessible.checked: chip.on
 
                     Rectangle {
@@ -161,15 +204,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 60
                         text: chip.modelData.label
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.4
+                        font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
                         color: chip.on ? Theme.signal : Theme.text
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 75
-                        text: chip.modelData.hint
-                        font.family: Theme.font; font.pixelSize: Theme.sizeSm
-                        color: Theme.textSecondary
                     }
                 }
             }

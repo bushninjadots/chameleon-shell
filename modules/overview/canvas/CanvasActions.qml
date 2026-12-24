@@ -16,6 +16,8 @@ QtObject {
         ov.searchTab = "ALL"
         ov.selIdx = 0
         ov.hoverId = -1
+        ov.hoverAddr = ""
+        ov.landing = null
         ov.targetAddr = ""
         ov.camX = 0; ov.camY = 0; ov.camZ = 1
         ov.tX = 0; ov.tY = 0; ov.tZ = 1
@@ -102,6 +104,7 @@ QtObject {
     function activateMatch(m) {
         if (!m) return
         if (m.kind === "win") { ov.targetId = m.wsId; ov.targetAddr = m.addr || ""; ov.focusWindow(m.addr) }
+        else if (m.kind === "ws") activateCard({ id: m.wsId })
         else if (m.kind === "app") ov.launchApp(m.appId)
         else if (m.kind === "cmd") { ov.query = ""; ov.searchTab = "ALL"; ov.blurSearch(); runCommand(m.cmdId) }
     }
@@ -135,7 +138,9 @@ QtObject {
         if (ov.dragLayerRef.inChipBand(px, py) && ov.dropWs > 0) return
         let id = ov.cardAtScreen(px, py)
         if (id <= 0) id = ov.editMode ? ov.editRailRef.wsAtScreen(px, py) : ov.worldSpineRef.wsAtScreen(px, py)
-        ov.dropWs = (id > 0 && id !== d.fromWs) ? id : -1
+        const next = (id > 0 && id !== d.fromWs) ? id : -1
+        if (next !== ov.dropWs) ov.dragMode = "split"      // every card starts from the same choice
+        ov.dropWs = next
     }
     function releaseDrag() {
         const d = ov.drag
@@ -151,6 +156,7 @@ QtObject {
             return
         }
         if (targetWs > 0 && d.rect && d.rect.addr) {
+            ov.landing = { addr: d.rect.addr, ws: targetWs }
             ov.moveWindow(d.rect.addr, targetWs, mode)
         }
     }
