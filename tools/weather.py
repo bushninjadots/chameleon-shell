@@ -2,15 +2,23 @@
 # Chameleon · tools/weather.py — current weather + 12 h + 7 days from Open-Meteo (no API key) as one JSON line
 # for services/WeatherService.qml.  Usage: weather.py <place|lat,lon|""> <metric|imperial> <timezone>
 # An empty place uses the city of the system timezone (Europe/Madrid -> Madrid). Geocoding is cached per place in
-# $XDG_CACHE_HOME/chameleon/weather-geo.json so a refresh is one request. Errors come back as {"ok":false,"error":…}.
-import json, os, re, sys, urllib.parse, urllib.request
+# $XDG_CACHE_HOME/chameleon/weather-geo.json so a refresh is one request. A request that fails for a moment is tried
+# three times. Errors come back as {"ok":false,"error":<for people>,"detail":<for the log>}.
+import http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = {"User-Agent": "chameleon-shell-weather"}
 
 def get(url, params):
     req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params), headers=UA)
-    with urllib.request.urlopen(req, timeout=12) as r:
-        return json.loads(r.read().decode("utf-8"))
+    for wait in (2, 5, None):
+        try:
+            with urllib.request.urlopen(req, timeout=12) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            refused = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429
+            if refused or wait is None:
+                raise
+            time.sleep(wait)
 
 def cache_path():
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
@@ -84,5 +92,7 @@ def main():
 try:
     out = main()
 except Exception as e:  # network down, bad JSON, timeout
-    out = {"ok": False, "error": type(e).__name__ + ": " + str(e)[:120]}
+    offline = isinstance(e, OSError) and not isinstance(e, urllib.error.HTTPError)
+    out = {"ok": False, "error": "Can't reach the weather service" if offline else "The weather service has a problem",
+           "detail": type(e).__name__ + ": " + str(e)[:120]}
 print(json.dumps(out))

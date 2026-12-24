@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "weather/WeatherMath.js" as WM
 
-// WeatherService — current weather, the next 12 hours and 7 days from tools/weather.py (Open-Meteo, no key).
+// WeatherService — the current weather, the next 12 hours and 7 days from tools/weather.py (Open-Meteo, no key).
 // Place: layout.weather.place ("" = the city of the clock / system timezone); units: layout.weather.units.
 // Refcounted like UpdatesService: fetches only while users > 0 (a visible weather module), on the first user and
 // every 30 min; a place / units change or refresh() fetches at once. Zero work while nobody shows it.
@@ -107,6 +107,7 @@ Singleton {
                     root.hourly = j.hourly; root.daily = j.daily
                 } else {
                     const message = j && j.error ? String(j.error) : qsTr("Weather request failed or returned invalid data")
+                    console.warn("chameleon: weather:", j && j.detail ? j.detail : message)
                     root.error = root.ok ? "[!] " + message + " — showing the last forecast" : message
                 }
             }

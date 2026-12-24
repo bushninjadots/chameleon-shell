@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { spawnSync } from "node:child_process"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const src = readFileSync(root + "services/weather/WeatherMath.js", "utf8").replace(/^\.pragma library\s*$/m, "")
@@ -49,6 +50,33 @@ ok("popout page", /weatherPage/.test(read("modules/island/BarPopoutPages.qml")))
 const icon = read("components/LineIcon.qml")
 for (const k of ["cloud", "partly", "rain", "snow", "storm", "fog"]) ok("icon " + k, new RegExp("\\b" + k + ": \"M").test(icon))
 ok("validator weather", /weather/.test(read("services/state/StateValidator.js")))
+
+// weather.py against a pretend server: each step is an answer or a failure
+const py = (...steps) => {
+    const code = `
+import io, json, runpy, sys, time, urllib.error, urllib.request
+steps, tries, waits = json.loads(sys.argv[1]), [], []
+def urlopen(req, timeout=0):
+    s = steps[min(len(tries), len(steps) - 1)]; tries.append(1)
+    if s == "down": raise urllib.error.URLError("no route")
+    if s == "junk": return io.BytesIO(b"<html>")
+    if s != 200: raise urllib.error.HTTPError(req.full_url, s, "x", {}, None)
+    return io.BytesIO(json.dumps({"current": {"temperature_2m": 5}}).encode())
+urllib.request.urlopen, time.sleep = urlopen, waits.append
+script = sys.argv[2]; sys.argv = [script, "40,-3", "metric", ""]
+runpy.run_path(script)
+print(json.dumps([len(tries), waits]))`
+    const [out, count] = spawnSync("python3", ["-I", "-c", code, JSON.stringify(steps), root + "tools/weather.py"], { encoding: "utf8" }).stdout.trim().split("\n").map(l => JSON.parse(l))
+    return { ...out, tries: count[0], waits: count[1] }
+}
+let w = py("down", 200)
+ok("a short failure is not shown", w.ok === true && w.tries === 2, w)
+w = py("junk", 503, 200)
+ok("junk and a busy server are tried again", w.ok === true && w.tries === 3, w)
+w = py("down")
+ok("offline: three tries, plain words, the cause apart", !w.ok && w.tries === 3 && w.error === "Can't reach the weather service" && /URLError/.test(w.detail), w)
+w = py(400)
+ok("a refused request is not repeated", !w.ok && w.tries === 1 && /has a problem/.test(w.error) && /400/.test(w.detail), w)
 
 console.log(fails ? fails + " of " + n + " weather checks FAILED" : "weather-check: " + n + "/" + n + " checks passed")
 process.exit(fails ? 1 : 0)
