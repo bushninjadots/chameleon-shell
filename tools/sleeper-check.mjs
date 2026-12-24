@@ -8,7 +8,7 @@ import vm from "node:vm"
 const read = p => readFileSync(fileURLToPath(new URL("../" + p, import.meta.url)), "utf8")
 const S = {}
 vm.runInNewContext(read("lock/Sleeper.js").replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, draws, shown, tone, DARK, COLS, ROWS, INHALE, EXHALE })", { S, Math })
+    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, worn, breathGoal, draws, shown, tone, DARK, COLS, ROWS, INHALE, EXHALE })", { S, Math })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
@@ -62,6 +62,14 @@ check("a dark wallpaper colour is lifted to full light and keeps its hue", red[0
 check("no colour, or black: he stays pale", S.tone(null)[3] === 0 && S.tone({ r: 0, g: 0, b: 0 })[3] === 0, S.tone(null))
 const both = ["modules/sleeper/SleeperLayer.qml", "lock/SealFace.qml", "lock/shell.qml", "services/LockModeSync.qml"].map(read)
 check("desktop and lock wear the same colours", /tones: LockModeSync\.sleeperTones/.test(both[0]) && /tones: face\.look\.sleeperTones/.test(both[1]) && /j\.sleeper/.test(both[2]) && /sleeper: root\.sleeperTones/.test(both[3]))
+
+// a figure from somebody's own picture (tools/sleeper-figure.py)
+const h0 = { x: 0, y: 0, k: 100, yaw: 0, pitch: 0 }, mine = S.worn('{"id":"cat-12ab34","eyes":[[0.4,0.3],[0.6,0.3]]}')
+check("the line beside the picture says which figure is worn", mine.id === "cat-12ab34" && mine.eyes.length === 2, mine)
+check("the installer's line, or nonsense, is the Sleeper himself", ["1766570000", '{"id":"original"}', "", "null", '{"id":"../x"}', '{"id":7}'].every(t => { const w = S.worn(t); return w.id === "" && w.eyes === undefined }))
+check("eyes that make no sense are no eyes", ['"x"', "[[1]]", "[[0.1,0.2],[0.3,9]]", "null"].every(e => S.worn('{"id":"a","eyes":' + e + "}").eyes.length === 0))
+check("its eyes are where they were placed", S.eye(h0, false, mine.eyes).x < 0 && Math.abs(S.eye(h0, true, mine.eyes).y + 20) < 1e-9 && S.eye(h0, false, undefined).x === S.eye(h0, false).x, S.eye(h0, true, mine.eyes))
+check("the desktop goes in below its eyes, or in the middle", S.mouth(h0, mine.eyes).y > -20 && S.mouth(h0, []).y === 0 && S.mouth(h0).y > 27, [S.mouth(h0, mine.eyes), S.mouth(h0)])
 
 // the picture he is made from is not ours to publish
 const ignored = read(".gitignore")

@@ -3,12 +3,15 @@
 # The figure is made from somebody's artwork, so it is not in this repo.
 #   tools/sleeper-install.sh [file.png]   default: the newest ~/Downloads/sleeper-figure*.png
 #   tools/sleeper-install.sh --remove
+# Figures from pictures of your own: Wallpaper Studio › Ash figure (tools/sleeper-figure.py).
 # He shows up at once: nothing has to be restarted. Exit: 0 ok, 1 no usable file, 2 usage.
 set -euo pipefail
 dir="${XDG_DATA_HOME:-$HOME/.local/share}/chameleon"
 dest="$dir/sleeper-figure.png"
 case "${1:-}" in
-    --remove) rm -f -- "$dest" "$dest.ok"; echo "The Sleeper is gone."; exit 0 ;;
+    --remove) # a figure of your own (tools/sleeper-figure.py) stays the one that shows
+        grep -Eq '"id": *"[a-z0-9-]+"' "$dest.ok" 2>/dev/null && ! grep -q '"id": *"original"' "$dest.ok" || rm -f -- "$dest.ok"
+        rm -f -- "$dest"; echo "The Sleeper is gone."; exit 0 ;;
     -*) echo "usage: $0 [file.png | --remove]" >&2; exit 2 ;;
 esac
 src="${1:-}"

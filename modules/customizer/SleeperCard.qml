@@ -14,7 +14,7 @@ CustomizerCard {
     readonly property bool onLock: card.sleeper.lock !== false
     property bool installed: false
     title: qsTr("Ash figure")
-    badge: !card.installed ? qsTr("NOT INSTALLED") : card.onDesk || card.onLock ? qsTr("ON") : qsTr("OFF")
+    badge: !card.installed ? qsTr("NO FIGURE YET") : card.onDesk || card.onLock ? qsTr("ON") : qsTr("OFF")
     description: qsTr("Move the pointer along the bottom of the desktop and ash gathers into a figure that comes apart where you touch it. Left alone, he is gone.")
 
     FileView {
@@ -27,8 +27,13 @@ CustomizerCard {
     CustomizerLabel {
         visible: !card.installed
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("Its picture is not part of the shell. Download sleeper-figure.png, then run tools/sleeper-install.sh in the shell's folder.")
+        text: qsTr("There is no figure yet. Make one from any picture in the Wallpaper Studio. The Sleeper's own picture is not part of the shell; whoever has sleeper-figure.png puts it in place with tools/sleeper-install.sh.")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+    }
+    CustomizerChoice {
+        text: qsTr("USE YOUR OWN PICTURE")
+        hint: qsTr("Opens the Wallpaper Studio: drop a picture there and it becomes the figure")
+        onPicked: { Ui.wallStudioPage = "figure"; Ui.wallStudioOpen = true; Ui.settingsOpen = false }
     }
     TacticalToggle {
         settingsRow: true

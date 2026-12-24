@@ -129,6 +129,7 @@ Singleton {
         scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--stream", folder, String(minW), String(minH)]
         scanProc.running = true
     }
+    signal figureDropped(string path)        // with the Ash figure page open a dropped picture goes to StudioFigures
     function droppedPath(event) {
         return event.hasUrls && event.urls.length === 1 ? SJ.decodeUrlPath(event.urls[0], home) : ""
     }

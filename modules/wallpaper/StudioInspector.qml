@@ -6,10 +6,11 @@ import qs.services
 // StudioInspector — right-hand action inspector (AI upscale, folder triage, make-panels, gallery-dl, matugen & indexing).
 Flickable {
     id: root
-    property string page: ""
+    readonly property string page: Ui.wallStudioPage
     property var batchRunner
+    property bool dropping: false            // a file hangs over the window
     function togglePage(next) {
-        page = page === next ? "" : next
+        Ui.wallStudioPage = page === next ? "" : next
         contentY = 0
     }
 
@@ -97,6 +98,8 @@ Flickable {
                 }
             }
         }
+
+        StudioFigures { visible: root.page === "figure"; over: root.dropping; Layout.fillWidth: true }
 
         Rectangle {
             visible: root.page === "upscale"

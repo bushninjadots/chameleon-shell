@@ -41,7 +41,7 @@ var PHRASES = {
 var WORDS = {
     color: "colour", colors: "colours", colored: "coloured", gray: "grey", visualizer: "visualiser", visualizers: "visualiser",
     transparency: "opacity", transparent: "opacity", translucent: "opacity", rounding: "corners", rounded: "corners", radius: "corners",
-    lockscreen: "screen & lock", idle: "screen & lock", sleep: "suspend", sleeper: "ash figure", autohide: "auto-hide"
+    lockscreen: "screen & lock", idle: "screen & lock", sleep: "suspend", sleeper: "ash figure", demon: "ash figure", autohide: "auto-hide"
 }
 var FILLER = { change: 1, set: 1, setting: 1, settings: 1, the: 1, my: 1, a: 1, to: 1, how: 1, turn: 1, make: 1, edit: 1, enable: 1, disable: 1, toggle: 1 }
 function normalise(q) {

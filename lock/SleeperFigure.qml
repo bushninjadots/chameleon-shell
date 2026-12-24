@@ -1,6 +1,7 @@
 // SleeperFigure — a drift of ash that gathers into a horned figure when it is disturbed, comes apart under the pointer
 // and gathers again. Used by the desktop (modules/sleeper/SleeperLayer.qml) and the lock (SealFace.qml); the motion is Sleeper.js.
-// The figure is not in the repo: tools/sleeper-install.sh puts its grains in ~/.local/share/chameleon.
+// The figure is not in the repo: tools/sleeper-install.sh puts its grains in ~/.local/share/chameleon. tools/sleeper-figure.py makes
+// others there from any picture; those have no jaw, and eyes only where somebody put them.
 // No qs.* imports: the lock runs as its own Quickshell config.
 import QtQuick
 import Quickshell
@@ -28,7 +29,7 @@ Item {
     readonly property vector4d glint: tone(2)
     readonly property bool ready: picture.status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
     readonly property bool moving: _moving && ready
-    readonly property point mouth: { const m = S.mouth(pose); return Qt.point(m.x, m.y) }
+    readonly property point mouth: { const m = S.mouth(pose, worn.eyes); return Qt.point(m.x, m.y) }
     property var pose: S.hold(_s, size, centreX, centreY, "", 0, locked, still)
     property var _s: S.make(Math.random() * 20)
     property bool led: false             // someone else steps `_s` (the lock's InkSeal, for every screen at once) and counts `beat`
@@ -70,13 +71,15 @@ Item {
     FrameAnimation { running: root._moving && root.running && root.ready && root.visible; onTriggered: { root._due += Math.min(0.05, frameTime); if (root._due >= S.FRAME * 0.6) { const dt = root._due; root._due = 0; root.tick(dt) } } }
 
     // the installer writes a line beside the picture, so a missing one is no error and a new one shows up at once
-    readonly property string file: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon/sleeper-figure.png"
+    readonly property string folder: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/chameleon"
+    property var worn: ({ id: "", eyes: undefined })
+    readonly property string file: worn.id ? folder + "/figures/" + worn.id + ".png" : folder + "/sleeper-figure.png"
     property bool installed: false
     FileView {
-        path: root.file + ".ok"
+        path: root.folder + "/sleeper-figure.png.ok"
         blockLoading: true; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.installed = true
+        onLoaded: { root.worn = S.worn(text()); root.installed = true }
         onLoadFailed: root.installed = false
     }
     Image {
@@ -131,7 +134,7 @@ Item {
             readonly property real shed: root.pose.shed
             readonly property real yaw: root.pose.yaw
             readonly property real pitch: root.pose.pitch
-            readonly property real jaw: root.pose.jaw
+            readonly property real jaw: root.worn.id ? 0 : root.pose.jaw
             readonly property real curl: root.pose.curl
             readonly property vector4d skin: root.skin
             readonly property vector4d shade: root.shade
@@ -141,10 +144,10 @@ Item {
     ShaderEffect {
         id: eyes
         anchors.fill: parent
-        visible: root.ready && lit > 0.01
+        visible: root.ready && lit > 0.01 && (!root.worn.id || root.worn.eyes.length === 2)
         fragmentShader: Qt.resolvedUrl("sleeper-gaze.frag.qsb")
-        readonly property var a: S.eye(root.pose, false)
-        readonly property var b: S.eye(root.pose, true)
+        readonly property var a: S.eye(root.pose, false, root.worn.eyes)
+        readonly property var b: S.eye(root.pose, true, root.worn.eyes)
         readonly property vector2d res: Qt.vector2d(width, height)
         readonly property vector2d eyeL: Qt.vector2d(a.x, a.y)
         readonly property vector2d eyeR: Qt.vector2d(b.x, b.y)

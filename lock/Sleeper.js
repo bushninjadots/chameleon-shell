@@ -98,8 +98,24 @@ function hold(s, k, x, y, mode, q, locked, still) {
 }
 // the ash along the bottom is only there on his way up or down: at rest there is nothing
 function shown(h) { return ss(0.02, 0.35, h.form) }
-function eye(h, right) { return { x: h.x + h.k * (((right ? 0.5770 : 0.4296) - 0.5) * ASPECT + h.yaw * 0.019), y: h.y + h.k * ((right ? 0.4509 : 0.4532) - 0.5 + h.pitch * 0.010) } }
-function mouth(h) { return { x: h.x, y: h.y + h.k * 0.275 } }
+// at: his own eyes, or those of a figure made from another picture (tools/sleeper-figure.py), 0..1 across it
+var EYES = [[0.4296, 0.4532], [0.5770, 0.4509]]
+function eye(h, right, at) { var e = (at && at.length === 2 ? at : EYES)[right ? 1 : 0]; return { x: h.x + h.k * ((e[0] - 0.5) * ASPECT + h.yaw * 0.019), y: h.y + h.k * (e[1] - 0.5 + h.pitch * 0.010) } }
+// where the desktop goes in. at: undefined for himself; another figure has it below its eyes, or in the middle without eyes
+function mouth(h, at) {
+    if (!at) return { x: h.x, y: h.y + h.k * 0.275 }
+    if (at.length !== 2) return { x: h.x, y: h.y }
+    var x = (at[0][0] + at[1][0]) / 2, y = (at[0][1] + at[1][1]) / 2
+    return { x: h.x + h.k * (x - 0.5) * ASPECT, y: h.y + h.k * (Math.min(0.96, y + Math.abs(at[1][0] - at[0][0]) * ASPECT * 1.1) - 0.5) }
+}
+// the line beside the picture: a figure's id and its eyes. Anything else (the installer writes the time) is the Sleeper himself
+function worn(text) {
+    var j = null
+    try { j = JSON.parse(text) } catch (e) {}
+    if (!j || typeof j.id !== "string" || j.id === "original" || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(j.id)) return { id: "", eyes: undefined }
+    var ok = Array.isArray(j.eyes) && j.eyes.length === 2 && j.eyes.every(function (e) { return Array.isArray(e) && e.length === 2 && e.every(function (v) { return typeof v === "number" && v >= 0 && v <= 1 }) })
+    return { id: j.id, eyes: ok ? j.eyes : [] }
+}
 // a colour of the wallpaper at full light, for the shaders: he glows, so a dark one is lifted and keeps its hue. c: { r, g, b } or
 // nothing, which leaves him pale (the last number is how much of the colour he takes)
 function tone(c) {

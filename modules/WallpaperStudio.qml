@@ -35,6 +35,7 @@ FloatingWindow {
     Component.onCompleted: if (!WallpaperStudioService.scanning) WallpaperStudioService.scan()
     onVisibleChanged: if (!visible) {
         Ui.wallStudioOpen = false
+        Ui.wallStudioPage = ""
         viewerFullscreen = false
     }
 
@@ -283,7 +284,7 @@ FloatingWindow {
                         visible: dropArea.containsDrag
                         anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
                 }
 
@@ -294,6 +295,7 @@ FloatingWindow {
                     hasOutput: Boolean(WallpaperStudioService.lastOutput)
                     fullscreen: win.viewerFullscreen
                     batchRunner: batchRunner
+                    dropping: dropArea.containsDrag
                     Layout.preferredWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
                     Layout.minimumWidth: win.viewerFullscreen ? 0 : 240
                     Layout.maximumWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
@@ -339,7 +341,7 @@ FloatingWindow {
             id: dropArea
             anchors.fill: parent
             onEntered: event => { event.accepted = Boolean(WallpaperStudioService.droppedPath(event)) }
-            onDropped: event => WallpaperStudioService.handleDrop(event)
+            onDropped: event => Ui.wallStudioPage === "figure" ? WallpaperStudioService.figureDropped(WallpaperStudioService.droppedPath(event)) : WallpaperStudioService.handleDrop(event)
         }
     }
 }

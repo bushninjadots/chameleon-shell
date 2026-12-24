@@ -114,6 +114,7 @@ Singleton {
     property bool wallpaperOpen: false
     property bool wallpaperCarouselOpen: false
     property bool wallStudioOpen: false
+    property string wallStudioPage: ""      // the page open beside the preview: upscale, batch, compose, folder, figure
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false
     property string deckTab: "TOOLS"

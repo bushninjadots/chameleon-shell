@@ -12,6 +12,7 @@ ColumnLayout {
     property bool showOutput: false
     property bool hasOutput: false
     property bool fullscreen: false
+    property alias dropping: actions.dropping
     property var batchRunner
     property string fitMode: "Fit"
     property string outputTarget: "All outputs"
@@ -296,6 +297,7 @@ ColumnLayout {
         StudioBtn { Layout.fillWidth: true; text: qsTr("Compose"); active: actions.page === "compose"; onClicked: actions.togglePage("compose") }
         StudioBtn { Layout.fillWidth: true; text: qsTr("Tools"); active: actions.page === "folder"; onClicked: actions.togglePage("folder") }
     }
+    StudioBtn { visible: !root.fullscreen; Layout.fillWidth: true; text: qsTr("Ash figure"); active: actions.page === "figure"; onClicked: actions.togglePage("figure") }
     StudioInspector {
         id: actions
         batchRunner: root.batchRunner
