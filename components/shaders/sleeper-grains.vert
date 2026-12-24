@@ -1,6 +1,6 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
-// sleeper.vert — the Sleeper's grains (lock/SleeperFigure.qml): a drift of ash that gathers into a figure and dissolves again.
+// sleeper-grains.vert — the Sleeper's grains (lock/SleeperFigure.qml): a drift of ash that gathers into a figure and dissolves again.
 // GridMesh (2n-1 x 1): quad q owns columns 2q and 2q+1; inkwell-dot.frag drops the connector between two quads.
 // `figure` holds two pixels per grain (tools/sleeper-install.sh): place x and y in 12 bits each, then kind and light, curl, depth.
 // `field` says how far the pointer has loosened the grains around each spot.
@@ -29,6 +29,9 @@ layout(std140, binding = 0) uniform buf {
     float pitch;
     float jaw;         // 0 shut .. 1 open
     float curl;        // how much the horns stir
+    vec4 skin;         // the wallpaper's colours at full light: his body; w: 0 pale as ash .. 1 in these colours
+    vec4 shade;        // the dim parts of him, and most of the ash
+    vec4 glint;        // the tips of the horns, and the sparks
 };
 layout(binding = 1) uniform sampler2D figure;
 layout(binding = 2) uniform sampler2D field;
@@ -91,11 +94,19 @@ void main() {
     float sh = step(0.74, r3) * e * shed * (1.0 - dk), cy = fract(time * (0.10 + 0.10 * r2) + r * 13.0), di = cy * cy;
     p += sh * di * at.w * (0.36 * wave(F * 0.55, time * 0.8) + vec2(0.06 * sin(time * 0.4), -0.20)) + e * w2 * (0.05 + 0.20 * shed);
 
-    vec3 ash = vec3(0.17, 0.175, 0.18) * (0.25 + 1.5 * pow(r2, 2.6) * r3) * (0.6 + 0.8 * hill) * (1.0 - 0.8 * dk);
-    vec3 on = vec3(0.93, 0.98, 1.0) * pow(lu, 1.5) * 1.05 * light * (0.90 + 0.2 * r2);
+    // his colours: dim parts, body, near white where the light falls, and the horns run into the third colour
+    vec3 pale = vec3(0.93, 0.98, 1.0), hue = mix(shade.rgb, skin.rgb, smoothstep(0.08, 0.48, lu));
+    hue = mix(hue, glint.rgb, 0.75 * smoothstep(0.15, 0.85, B.g / 255.0));
+    hue = mix(hue, vec3(1.0), teeth ? 0.75 : 0.50 * smoothstep(0.55, 1.0, lu));
+    float pick = fract(r * 17.0);
+    vec3 dust = mix(vec3(0.95, 0.98, 1.0), pick < 0.55 ? shade.rgb : pick < 0.88 ? skin.rgb : glint.rgb, skin.w);
+    vec3 spark = mix(vec3(0.92, 0.97, 1.0), glint.rgb, skin.w);
+
+    vec3 ash = dust * mix(0.18, 0.24, skin.w) * (0.25 + 1.5 * pow(r2, 2.6) * r3) * (0.6 + 0.8 * hill) * (1.0 - 0.8 * dk);
+    vec3 on = mix(pale, hue, skin.w) * pow(lu, 1.5) * 1.05 * light * (0.90 + 0.2 * r2);
     vec3 c = mix(ash, on, min(1.0, max(e * e, ts * b * 1.1)));
     c *= 1.0 - 0.40 * b * (1.0 - ts);
-    c += vec3(0.10, 0.105, 0.11) * ts * b * (1.0 - dk) * (0.4 + 1.2 * r3) + vec3(0.52, 0.55, 0.57) * b * step(0.975, r3) * 0.6;
+    c += dust * 0.11 * ts * b * (1.0 - dk) * (0.4 + 1.2 * r3) + spark * 0.57 * b * step(0.975, r3) * 0.6;
     float a = mix(0.80, mix(0.90, 0.34, dk), e) * (1.0 - sh * di * 0.85);
     if (teeth) a *= mix(1.0, smoothstep(0.0, 0.012, 0.236 + jaw * 0.100 - (g.y - 0.5)), e);     // seen only where the jaw has dropped away
 

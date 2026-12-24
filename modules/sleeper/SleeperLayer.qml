@@ -7,7 +7,7 @@ import "../inkwell"
 import "../notes"
 import "../inkwell/Inkwell.js" as I
 
-// SleeperLayer — the Sleeper on the desktop, behind every window: ash that rises from the bottom edge and gathers into a pale horned figure
+// SleeperLayer — the Sleeper on the desktop, behind every window: ash that rises from the bottom edge and gathers into a horned figure
 // when the pointer comes there. Where the pointer passes through him his grains drift off; left alone he sinks back and
 // nothing is drawn. The figure is lock/SleeperFigure.qml, shared with the lock screen.
 PanelWindow {
@@ -60,6 +60,7 @@ PanelWindow {
         id: figure
         width: parent.width; height: parent.height - win.floor
         still: Theme.reducedMotion
+        tones: LockModeSync.sleeperTones  // the wallpaper's colours, the same on the lock screen
         hole: win.cover
         layer.enabled: !moving            // lying still he is one picture: whatever else makes this window draw doesn't draw every grain
         size: Math.min((win.screen ? win.screen.height : 1080) * 0.22, width * 0.27)

@@ -1,7 +1,7 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 // sleeper-breath.vert — the lock's big moment (lock/SleeperBreath.qml): the frozen desktop goes grain by grain into the
-// Sleeper's mouth, or the lock's background leaves it again and uncovers the desktop. Quads as in sleeper.vert.
+// Sleeper's mouth, or the lock's background leaves it again and uncovers the desktop. Quads as in sleeper-grains.vert.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float dir;         // 1 in, 2 out
     float grain;       // px
     float time;
+    vec4 glint;        // the sparks' colour; w: 0 pale .. 1 this colour
 };
 layout(binding = 1) uniform sampler2D picture;
 #include "sleeper.glsl"
@@ -33,12 +34,13 @@ void main() {
     vec3 c = texture(picture, u).rgb;
     float spark = fract(rr.z * 37.0), e;
     vec2 p;
+    vec3 hot = mix(vec3(0.93, 0.97, 1.0), glint.rgb * 1.3, glint.w);
     if (dir < 1.5) {
         e = a; p = mix(h, mouth, pow(a, 1.9));
-        c = (c * (1.0 - 0.75 * a) + vec3(0.20, 0.21, 0.22) * smoothstep(0.80, 0.97, a) * step(0.95, spark)) * (1.0 - smoothstep(0.80, 1.0, a) * 0.7);
+        c = (c * (1.0 - 0.75 * a) + hot * 0.22 * smoothstep(0.80, 0.97, a) * step(0.95, spark)) * (1.0 - smoothstep(0.80, 1.0, a) * 0.7);
     } else {
         e = 1.0 - a; p = mix(mouth, h, 1.0 - pow(1.0 - a, 2.6));
-        c = c * mix(0.25, 1.0, a) + vec3(0.24, 0.25, 0.26) * (1.0 - smoothstep(0.02, 0.35, a)) * step(0.90, spark);
+        c = c * mix(0.25, 1.0, a) + hot * 0.26 * (1.0 - smoothstep(0.02, 0.35, a)) * step(0.90, spark);
     }
     vec2 d = p - mouth;
     float s = (dir < 1.5 ? 0.7 : -0.7) * e * (1.0 - 0.6 * e);

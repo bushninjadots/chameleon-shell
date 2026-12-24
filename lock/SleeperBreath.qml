@@ -9,6 +9,7 @@ Item {
     property string mode: ""
     property real q: 0
     property point mouth: Qt.point(width / 2, height / 2)
+    property vector4d glint                 // the sparks' colour (SleeperFigure.glint)
     readonly property real dir: mode === "out" ? 2 : 1
     readonly property int blocks: Math.max(1, Math.min(6, Math.ceil(width * height * 1.6 / S.BLOCK)))
     visible: mode !== "" && picture !== null
@@ -40,6 +41,7 @@ Item {
             readonly property real dir: root.dir
             readonly property real grain: Math.max(1.1, Math.min(6, Math.sqrt(width * height / (root.blocks * S.BLOCK)) * 1.15))
             readonly property real time: root.q * 4
+            readonly property vector4d glint: root.glint
         }
     }
 }

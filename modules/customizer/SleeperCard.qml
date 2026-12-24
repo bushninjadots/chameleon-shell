@@ -44,4 +44,11 @@ CustomizerCard {
         checked: card.onLock
         onToggled: on => ShellState.set("hud", "sleeper.lock", on)
     }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: qsTr("Ash figure in the wallpaper's colours")
+        checked: card.sleeper.themed !== false
+        onToggled: on => ShellState.set("hud", "sleeper.themed", on)
+    }
 }

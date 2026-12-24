@@ -58,7 +58,7 @@ for src in "$ascii"/*.frag; do
   fi
 done
 # The standalone lock shares nothing with the shell at run time, so it has its own copies.
-for name in inkseal-clock.vert inkseal-ring.vert inkseal-cover.frag inkwell-dot.frag sleeper.vert sleeper-eyes.frag sleeper-breath.vert sleeper-cover.frag; do
+for name in inkseal-clock.vert inkseal-ring.vert inkseal-cover.frag inkwell-dot.frag sleeper-grains.vert sleeper-gaze.frag sleeper-breath.vert sleeper-cover.frag; do
   if (( check )); then
     if ! same "$tmp/$name.qsb" "$here/lock/$name.qsb"; then
       echo "[!] stale: lock/$name.qsb (run tools/build-shaders.sh)" >&2

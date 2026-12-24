@@ -1,6 +1,6 @@
 .pragma library
 // Sleeper — what the figure of ash is doing: how far it has gathered, how it holds itself, and where the pointer has loosened
-// it. Pure: no Qt, so tools/sleeper-check.mjs can run it. lock/SleeperFigure.qml steps it, sleeper.vert draws it.
+// it. Pure: no Qt, so tools/sleeper-check.mjs can run it. lock/SleeperFigure.qml steps it, sleeper-grains.vert draws it.
 
 var COLS = 48, ROWS = 32           // the field of loosened grains
 var ASPECT = 1200 / 720            // the figure is this much wider than high
@@ -94,5 +94,11 @@ function hold(s, k, x, y, mode, q, locked, still) {
 function shown(h) { return ss(0.02, 0.35, h.form) }
 function eye(h, right) { return { x: h.x + h.k * (((right ? 0.5770 : 0.4296) - 0.5) * ASPECT + h.yaw * 0.019), y: h.y + h.k * ((right ? 0.4509 : 0.4532) - 0.5 + h.pitch * 0.010) } }
 function mouth(h) { return { x: h.x, y: h.y + h.k * 0.275 } }
+// a colour of the wallpaper at full light, for the shaders: he glows, so a dark one is lifted and keeps its hue. c: { r, g, b } or
+// nothing, which leaves him pale (the last number is how much of the colour he takes)
+function tone(c) {
+    var m = c ? Math.max(c.r, c.g, c.b) : 0
+    return m > 0.02 ? [c.r / m, c.g / m, c.b / m, 1] : [1, 1, 1, 0]
+}
 // how far he has gathered during a breath
 function breathGoal(mode, q) { return q < (mode === "in" ? 0.56 : 0.66) ? 1 : 0 }

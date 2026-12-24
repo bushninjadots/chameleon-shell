@@ -69,13 +69,13 @@ Item {
         mode: out ? "out" : face.seal.breath === "in" && frozen.status === Image.Ready && face.seal.gpu ? "in" : ""
         picture: out ? backTex : frozen
         q: face.seal.bq
-        mouth: figure.mouth
+        mouth: figure.mouth; glint: figure.glint
     }
     SleeperFigure {
         id: figure
         anchors.fill: parent
         visible: face.seal.sleeper && !face.seal.still
-        locked: true; led: true
+        locked: true; led: true; tones: face.look.sleeperTones
         _s: face.seal.sleep; beat: face.seal.beat
         onAsked: face.seal.wake()
         mode: face.seal.breath; q: face.seal.bq
