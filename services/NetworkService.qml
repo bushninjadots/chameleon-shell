@@ -16,6 +16,7 @@ Singleton {
     property bool connected: false
     property string state: "offline"           // "ok" | "offline" | "limited"
     property string ssid: ""
+    property bool wired: false                 // the link is a cable (no Wi-Fi connection is active)
     property real rxRate: 0                    // bytes/s across non-loopback interfaces
     property real txRate: 0                    // bytes/s across non-loopback interfaces
     property bool btOn: false
@@ -243,7 +244,7 @@ Singleton {
                 root.connected = r.connected
                 root.state = r.state
                 root.wifiOn = r.wifiOn
-                if (!r.connected) root.ssid = ""
+                if (!r.connected) { root.ssid = ""; root.wired = false }
             }
         }
     }
@@ -252,7 +253,7 @@ Singleton {
         id: ssidProc
         command: [root.toolDir + "/net-probe.sh", "ssid"]
         stdout: StdioCollector {
-            onStreamFinished: root.ssid = NP.ssid(text)
+            onStreamFinished: { root.ssid = NP.ssid(text); root.wired = NP.wired(text) }
         }
     }
 

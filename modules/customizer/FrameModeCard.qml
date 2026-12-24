@@ -36,25 +36,28 @@ ColumnLayout {
 
     CustomizerLabel { text: "How each bar joins the frame"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Repeater {
-        model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }]
+        model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }].concat(ShellState.bezelWidth > 0 ? [{ id: "left", t: "LEFT BAR" }, { id: "right", t: "RIGHT BAR" }].filter(o => BarGeometry.railWidth(ShellState.bar(o.id)) > 0) : [])
         delegate: ColumnLayout {
             id: barRow
             required property var modelData
+            readonly property bool side: modelData.id === "left" || modelData.id === "right"
             Layout.fillWidth: true
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true
                 CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 72 }
                 CustomizerPicker {
-                    label: barRow.modelData.id === "top" ? qsTr("Frame mode (top)") : qsTr("Frame mode (bottom)")
-                    options: card.isFrameless(barRow.modelData.id) ? card.floatingOnly : card.modes
+                    label: qsTr("Frame mode (%1)").arg(barRow.modelData.id)
+                    options: card.isFrameless(barRow.modelData.id) ? card.floatingOnly : barRow.side ? card.modes.filter(m => m.v !== "tabs") : card.modes
                     current: ShellState.frameModeOf(barRow.modelData.id)
                     onChose: v => ShellState.set("geometry", "bezel.frameModes." + barRow.modelData.id, v)
                 }
             }
             CustomizerLabel {
+                visible: !barRow.side
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: {
+                    if (barRow.side) return ""
                     const cfg = ShellState.bar(barRow.modelData.id)
                     const items = barRow.modelData.id === "top" ? card.topIslands : card.bottomIslands
                     const bar = BarGeometry.metrics(cfg, barRow.modelData.id === "bottom", {}, ShellState.barInFrame(barRow.modelData.id))
@@ -79,7 +82,7 @@ ColumnLayout {
         showLabel: true
         label: qsTr("Tab corners")
         visible: card.anyTabs
-        options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
+        options: [{ v: "chamfer", t: "CUT" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         current: card.bz.tabShoulder || "chamfer"
         onChose: v => ShellState.set("geometry", "bezel.tabShoulder", v)
     }

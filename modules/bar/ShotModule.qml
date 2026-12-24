@@ -17,6 +17,8 @@ Module {
     Keys.onSpacePressed: root.shot("region")
     Keys.onReturnPressed: root.shot("region")
 
+    tip: qsTr("Screenshot · click for an area, right-click for the screen, middle-click for the window")
+
     function shot(mode) { CaptureService.shot(mode, 120) }
 
     BarWell {
@@ -27,7 +29,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter

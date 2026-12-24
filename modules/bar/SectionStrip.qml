@@ -15,19 +15,7 @@ Item {
     required property string name
     property var clusters: []
     readonly property string _clusterJson: {
-        const ks = strip.barWin.cfg[name] || []
-        const out = []
-        let grp = null
-        for (let i = 0; i < ks.length; i++) {
-            const k = ks[i]
-            if (strip.barWin.isModSplit(name, k)) {
-                grp = null
-                out.push({ split: true, key: k, keys: [k] })
-            } else {
-                if (!grp) { grp = { split: false, key: "", keys: [] }; out.push(grp) }
-                grp.keys.push(k)
-            }
-        }
+        const out = BarGeometry.clusters(strip.barWin.cfg[name], k => strip.barWin.isModSplit(name, k))
         if (out.length === 0 && !strip.barWin.isBottom && Ui.editMode) out.push({ split: false, key: "", keys: [] })
         return JSON.stringify(out)
     }
@@ -162,7 +150,7 @@ Item {
                 }
                 readonly property bool showNotchExtraMods: isNotch && !isSplit && strip.name === "center" && win.nmModules.length > 0 && win.nmBehavior !== "static" && liveNotchExtra >= 12
                 readonly property real modPad: Math.max((isSplit && ov.padX !== undefined) ? Number(ov.padX)
-                                                      : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
+                                                      : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : isSplit && Number(ShellState.resolve(win.barId, splitMk, "chamferSize")) > 0 ? Math.max(12, win.pad) : win.pad),
                                                       pillShape ? Math.max(8, Math.round((win.barH - 24) / 2) + 4) : 0)   // concentric padding around 24px pills
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
                 readonly property real edgeY: (dockedEdge ? bareSeat : win.rawInset) + win.floatRimY
@@ -172,7 +160,7 @@ Item {
                 visible: clSec.shown > 0 || showNotchExtraMods || Ui.editMode
                 edge: win.edge
                 barId: win.barId
-                moduleKey: isSplit ? splitMk : ""
+                moduleKey: isSplit ? splitMk : Catalog.keyOf(win.barId, strip.name, "*")   // no module of its own: the section's style, then the bar's
                 height: isNotch ? (win.barH + Math.max(0, liveNotchExtra - bareSeat)) : win.barH
                 y: frameY >= 0 ? (win.isBottom ? strip.height - height - frameY : frameY)
                     : win.isBottom ? (strip.height - height - edgeY) : edgeY
@@ -182,7 +170,7 @@ Item {
                     showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                     (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                 )
-                corners: dockedEdge ? win.flatEdgeCorners : null
+                corners: dockedEdge ? win.flatEdgeCorners : null; dockedSide: dockedEdge && win.attach === "flush" ? win.edge : ""
                 chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                        ? Math.max(10, inh("chamferSize", 0))
                        : inh("chamferSize", 0)

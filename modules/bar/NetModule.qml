@@ -3,13 +3,18 @@ import qs.services
 import qs.components
 import qs.modules.island
 
-// Live status dot + Wi-Fi LineIcon inside BarWell. Faults switch to warning + [!]. Click opens its popup
+// Live status dot + Wi-Fi or cable LineIcon inside BarWell. Faults switch to warning + [!]. Click opens its popup
 // (modules/island/NetPopup: Wi-Fi, networks, VPN, Bluetooth).
 Module {
     id: root
     readonly property bool connected: NetworkService.connected
     readonly property bool limited: NetworkService.state === "limited"
     readonly property bool healthy: connected && !limited
+    readonly property bool wired: connected && NetworkService.wired
+    // a fault keeps its [!]; on a rail that mark sits over the short word
+    readonly property string word: !connected ? (vertical ? "[!]\nOFF" : "[!] OFFLINE") : limited ? (vertical ? "[!]\nNET" : "[!] NO INTERNET")
+        : wired ? (vertical ? "LAN" : "WIRED") : full && !vertical && NetworkService.ssid ? NetworkService.ssid : vertical ? "WIFI" : "WI-FI"
+    tip: bar && bar.popouts ? "" : (!connected ? qsTr("No network") : limited ? qsTr("Connected, but no internet") : wired ? qsTr("Wired network") : qsTr("Wi-Fi: %1").arg(NetworkService.ssid || qsTr("connected"))) + qsTr(" · click for networks")
     readonly property bool full: density === "full" && !compactPressure
     readonly property string rates: "↑" + mbs(NetworkService.txRate) + " ↓" + mbs(NetworkService.rxRate)
     readonly property bool open: popupHost.open
@@ -17,7 +22,7 @@ Module {
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
-    Accessible.name: !root.connected ? "Network offline, open Wi-Fi" : root.limited ? "Network limited, open Wi-Fi" : "Network connected, open Wi-Fi"
+    Accessible.name: !root.connected ? "Network offline, open Wi-Fi" : root.limited ? "Connected without internet, open Wi-Fi" : (root.wired ? "Wired network" : "Wi-Fi " + NetworkService.ssid) + " connected, open Wi-Fi"
     Accessible.onPressAction: root.openPanel()
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
@@ -37,7 +42,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 4
+            columns: root.vertical ? 1 : Math.max(1, (root.healthy ? 1 : 0) + 1 + (root.density !== "icon" || !root.healthy ? 1 : 0) + (root.full && root.connected ? 1 : 0))   // Grid still spaces out hidden columns
             rowSpacing: 3
             columnSpacing: 6
             horizontalItemAlignment: Grid.AlignHCenter
@@ -48,14 +53,17 @@ Module {
                 visible: root.healthy
             }
             LineIcon {
-                name: "wifi"
+                name: root.wired ? "ethernet" : "wifi"
                 width: 13; height: 13
                 color: root.healthy ? Theme.text : Theme.warning
             }
             BarLabel {
                 id: netWord
                 visible: root.density !== "icon"
-                text: !root.connected ? "[!] OFF" : root.limited ? "[!] LIM" : (root.vertical || root.density === "compact" || root.compactPressure) ? "OK" : "NET // OK"
+                text: root.word
+                width: root.vertical ? implicitWidth : Math.min(implicitWidth, 150)
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
                 ignoreTextOverride: !root.healthy
                 baseColor: root.healthy ? Theme.text : Theme.warning
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
@@ -76,6 +84,8 @@ Module {
             BarLabel {
                 visible: !root.vertical && root.full && root.connected
                 text: root.rates
+                width: Math.max(implicitWidth, rateSpace.advanceWidth)   // the usual rates fit without moving the neighbours
+                TextMetrics { id: rateSpace; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.letterSpacing: 0.5; text: "↑000K ↓000K" }
                 baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
             }

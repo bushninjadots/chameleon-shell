@@ -4,7 +4,7 @@ import qs.components
 import qs.modules.bar
 
 // PrivacyModule — what is using the mic, camera or screen (PrivacyWatch). In use: a signal dot and the tags
-// ("MIC CAM SCR"); nothing in use: a muted "PRIV". The prism pins it beside its face while anything is in use
+// ("MIC CAM SCR"); nothing in use: a muted "PRIVACY". The prism pins it beside its face while anything is in use
 // (PrismFlash), so it needs no face of its own. Click / Enter / Space opens the Privacy panel (Super+O).
 Module {
     id: root
@@ -19,18 +19,20 @@ Module {
     Keys.onSpacePressed: root.open()
     Keys.onReturnPressed: root.open()
 
+    tip: (root.live ? qsTr("In use: %1").arg(PrivacyWatch.summary) : qsTr("Nothing is using the mic, camera or screen")) + qsTr(" · click for details")
+
     function open() { Ui.privacyOpen = !Ui.privacyOpen }
 
     BarWell {
         id: well
         mod: root
-        active: root.live
+        active: root.live || Ui.privacyOpen
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || (root.density === "icon" && !root.live) ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -40,7 +42,7 @@ Module {
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {
-                text: root.live ? (root.density === "icon" ? PrivacyWatch.tags[0] : PrivacyWatch.tags.join(" ")) : (root.density === "icon" ? "" : "PRIV")
+                text: root.live ? (root.density === "icon" ? PrivacyWatch.tags[0] : PrivacyWatch.tags.join(root.vertical ? "\n" : " ")) : (root.density === "icon" ? "" : root.vertical ? "PRIV" : "PRIVACY")
                 visible: text !== ""
                 baseColor: root.live ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm

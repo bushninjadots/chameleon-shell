@@ -20,18 +20,20 @@ Module {
     Keys.onSpacePressed: root.toggle()
     Keys.onReturnPressed: root.toggle()
 
+    tip: (DriveService.count === 1 ? qsTr("1 USB drive") : qsTr("%1 USB drives").arg(DriveService.count)) + (root.anyMounted ? qsTr(", in use") : "") + qsTr(" · click to open or eject")
+
     function toggle() { Ui.drivesOpen = !Ui.drivesOpen }
 
     BarWell {
         id: well
         mod: root
-        active: Ui.drivesOpen || root.anyMounted
+        active: Ui.drivesOpen
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -40,7 +42,7 @@ Module {
             LineIcon {
                 name: "usb"
                 width: 12; height: 12
-                color: root.anyMounted ? Theme.nominal : Theme.signal
+                color: root.anyMounted ? Theme.nominal : Theme.text
             }
             BarLabel {
                 visible: root.density !== "icon"

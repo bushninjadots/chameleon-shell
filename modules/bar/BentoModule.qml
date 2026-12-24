@@ -16,6 +16,8 @@ Module {
     Keys.onSpacePressed: root.toggle()
     Keys.onReturnPressed: root.toggle()
 
+    tip: root.open ? "" : qsTr("Control Center")
+
     function toggle() {
         if (!root.bar || Ui.editMode) return
         if (root.bar.bentoOpener !== undefined) root.bar.bentoOpener = root
@@ -59,7 +61,7 @@ Module {
             }
             BarLabel {
                 visible: !root.vertical && root.density === "full" && !root.compactPressure
-                text: "CTRL"
+                text: "CONTROL"
                 font.pixelSize: Theme.sizeSm
                 strong: true
                 baseColor: root.open || root.activeFocus ? root.accentColor : Theme.text

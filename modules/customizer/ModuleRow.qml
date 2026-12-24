@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
+import "../bar/PillStyle.js" as Pill
 
 // ModuleRow — one placed bar module in SYS.CFG → BAR → MODULES. The header is always built; the settings
 // body lives behind a Loader that only instantiates it while the row is expanded, so every collapsed row
@@ -11,20 +12,34 @@ import "../bar/ModuleCatalog.js" as Catalog
 ColumnLayout {
     id: row
     required property var tab            // the BarDecalsTab that owns the module list
+    required property string barId       // "top" … "right", or "corner"
     required property string mk          // module instance key: "top.right.pinned" | "top.notch0.clock"
     required property string key         // module type: "pinned", "player", ...
     required property string section     // "left" | "center" | "right" | "notch<i>"
     required property bool parked        // the prism replaces the CENTRE list, so this row is not drawn on the bar
 
-    readonly property var ov: (ShellState.layout.moduleOverrides || {})[mk] || {}
+    // the "all modules" row: the same controls, written to every module of this bar, or to every module there is
+    property bool all: false
+    property string reach: "bar"         // "bar" | "every"
+    readonly property var targets: row.all ? Pill.targets(ShellState.layout, row.barId, row.reach) : [row.mk]
+    function put(patch) {
+        const own = {}
+        for (const k in patch) own[k] = patch[k] === "" ? undefined : patch[k]
+        if (own.split && !row.all) row.tab.splitModule(row.mk, own)
+        else if (!row.all) ShellState.setModuleMany(row.mk, own)
+        else row.tab.styleAll(row.targets, own, row.reach)
+    }
+    readonly property var ov: row.all ? Pill.common(ShellState.layout.moduleOverrides, row.targets) : (ShellState.layout.moduleOverrides || {})[mk] || {}
     readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
     readonly property string curAttach: ov.attach || "inherit"
+    readonly property string styleBar: barId !== "corner" ? barId : section.charAt(0) === "b" ? "bottom" : "top"   // a corner takes the look of the bar beside it
+    readonly property var can: Pill.styleControls(barId, section, ov, k => ShellState.resolve(row.styleBar, row.mk, k))
     readonly property bool hasOv: Object.keys(ov).length > 0
-    readonly property real expanderSpan: Catalog.isVerticalBar(tab.ctx.barId) ? (tab.ctx.screenNow?.height || 0) : (tab.ctx.screenNow?.width || 0)
-    function styleValue(k, fallback) { return Number(ShellState.resolve(row.tab.ctx.barId, row.mk, k) ?? fallback) }
+    readonly property real expanderSpan: Catalog.isVerticalBar(barId) ? (tab.ctx.screenNow?.height || 0) : (tab.ctx.screenNow?.width || 0)
+    function styleValue(k, fallback) { return Number(ShellState.resolve(row.styleBar, row.mk, k) ?? fallback) }
     readonly property bool expanded: tab.expandedModKey === mk
     readonly property bool isBay: String(section).indexOf("notch") === 0
-    readonly property string sectionLabel: isBay ? "B" + (Number(String(section).slice(5)) + 1) : section.charAt(0).toUpperCase()
+    readonly property string sectionLabel: isBay ? "N" + (Number(String(section).slice(5)) + 1) : barId === "corner" ? section.toUpperCase() : section.charAt(0).toUpperCase()
     opacity: parked ? 0.5 : 1
     Layout.fillWidth: true; spacing: 4
 
@@ -36,12 +51,13 @@ ColumnLayout {
             Layout.fillWidth: true; spacing: 3
             Rectangle {
                 radius: Theme.corner(3)
-                Layout.preferredWidth: row.isBay ? 18 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
+                visible: !row.all
+                Layout.preferredWidth: row.sectionLabel.length > 1 ? 20 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
                 CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             }
             CustomizerLabel {
-                text: row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
-                color: row.isSplit ? Theme.text : Theme.textSecondary
+                text: row.all ? qsTr("ALL MODULES AT ONCE") : row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
+                color: row.isSplit || row.all ? Theme.text : Theme.textSecondary
                 font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
             }
         }
@@ -49,13 +65,11 @@ ColumnLayout {
             id: modeRow
             Layout.alignment: Qt.AlignRight; spacing: 3
             CustomizerChoice {
+                visible: row.can.split && !row.all; hint: row.isSplit ? "Put it back with the others" : "Give it its own island"
                 text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
                 onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
             }
-            CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: row.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "floating" }) }
-            CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: row.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "flush" }) }
-            CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: row.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: row.tab.splitModule(row.mk, { split: true, attach: "notch" }) }
-            CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: "Show module settings"; active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
+            CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: row.all ? qsTr("Shape, border, colours and fill for all of them") : qsTr("Change this module"); active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
         }
     }
 
@@ -78,14 +92,22 @@ ColumnLayout {
             color: "transparent"
             ColumnLayout {
                 id: mEditCol; x: 6; y: 6; width: parent.width - 12; spacing: 4
+                CustomizerPicker {
+                    visible: row.all
+                    showLabel: true
+                    label: qsTr("Change")
+                    options: [{ v: "bar", t: row.barId === "corner" ? qsTr("THE CORNERS") : qsTr("THIS BAR") }, { v: "every", t: qsTr("EVERY BAR AND CORNER") }]
+                    current: row.reach
+                    onChose: v => row.reach = v
+                }
+                ModuleOptions { Layout.fillWidth: true; key: row.key; mk: row.mk; ov: row.ov }
                 CustomizerFlowPicker {
                     showLabel: true
                     label: row.isSplit ? qsTr("Island background") : qsTr("Module fill")
                     options: [{ v: "", t: qsTr("Same as bar") }].concat(Catalog.styleOptions.fill.slice(1))
-                    current: row.ov.fill || ""; onChose: v => ShellState.setModule(row.mk, "fill", v || undefined)
+                    current: row.ov.fill || ""; onChose: v => row.put({ fill: v })
                 }
-                IslandBackgrounds { barId: row.tab.ctx.barId; moduleKey: row.mk }
-                ModuleOptions { Layout.fillWidth: true; key: row.key; mk: row.mk; ov: row.ov }
+                IslandBackgrounds { visible: !row.all && supported.includes(row.key); barId: row.barId; moduleKey: row.mk }
                 // Expander-specific configuration when this module is an expander*
                 ColumnLayout {
                     id: expCol
@@ -204,31 +226,40 @@ ColumnLayout {
                                 Layout.fillWidth: false; implicitWidth: Math.max(48, captionWidth + 14); implicitHeight: 24
                                 text: row.tab.modLabel(modelData)
                                 active: expCol.expMods.indexOf(modelData) >= 0
-                                onPicked: ShellState.toggleExpanderModule(row.tab.ctx.barId, row.mk, modelData, true)
+                                onPicked: ShellState.toggleExpanderModule(row.barId, row.mk, modelData, true)
                             }
                         }
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                 }
                 CustomizerPicker {
+                    visible: row.all && row.can.split
+                    showLabel: true
+                    label: qsTr("Islands")
+                    options: [{ v: "merge", t: qsTr("TOGETHER") }, { v: "split", t: qsTr("EACH ITS OWN") }]
+                    current: row.isSplit ? "split" : row.targets.some(k => (ShellState.layout.moduleOverrides || {})[k]?.split) ? "" : "merge"
+                    onChose: v => row.put(v === "split" ? { split: true } : { split: undefined, attach: undefined })
+                }
+                CustomizerPicker {
                     showLabel: true
                     label: qsTr("Edge placement")
-                    options: Catalog.moduleEdges
+                    visible: row.can.edges.length > 0
+                    options: row.can.edges
                     current: row.curAttach
                     onChose: v => {
-                        if (v === "inherit") ShellState.resetModule(row.mk, "attach")
-                        else row.tab.splitModule(row.mk, { split: true, attach: v })
+                        if (v === "inherit") row.put({ attach: undefined })
+                        else row.put({ split: true, attach: v })
                     }
                 }
                 CustomizerLabel { text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     Repeater {
-                        model: Catalog.quickLooks
+                        model: row.can.looks
                         CustomizerChoice {
                             required property var modelData
                             text: modelData.t; hint: modelData.hint
-                            onPicked: row.tab.splitModule(row.mk, modelData.patch)
+                            onPicked: row.put(modelData.patch)
                         }
                     }
                 }
@@ -236,78 +267,82 @@ ColumnLayout {
                     showLabel: true
                     label: qsTr("Module shape")
                     options: Catalog.styleOptions.shapeOverride
-                    current: row.ov.shapeOverride === "inherit" ? "" : (row.ov.shapeOverride || ""); onChose: v => ShellState.setModule(row.mk, "shapeOverride", v || undefined)
+                    current: row.ov.shapeOverride === "inherit" ? "" : (row.ov.shapeOverride || ""); onChose: v => row.put({ shapeOverride: v })
                 }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module border")
                     options: Catalog.styleOptions.border
-                    current: row.ov.border || ""; onChose: v => ShellState.setModule(row.mk, "border", v || undefined)
+                    current: row.ov.border || ""; onChose: v => row.put({ border: v })
+                }
+                CustomizerFlowPicker {
+                    visible: row.can.step
+                    showLabel: true
+                    label: qsTr("The line in the step shows")
+                    options: Catalog.styleOptions.stepShow
+                    current: row.styleValue("stepShow", "line"); onChose: v => row.put({ stepShow: v })
                 }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module accent colour")
                     options: Catalog.styleOptions.accent
-                    current: row.ov.accent || ""; onChose: v => ShellState.setModule(row.mk, "accent", v || undefined)
+                    current: row.ov.accent || ""; onChose: v => row.put({ accent: v })
                 }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module border colour")
                     options: Catalog.styleOptions.borderColor
-                    current: row.ov.borderColor || ""; onChose: v => ShellState.setModule(row.mk, "borderColor", v || undefined)
+                    current: row.ov.borderColor || ""; onChose: v => row.put({ borderColor: v })
                 }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module text colour")
                     options: Catalog.styleOptions.textColor
-                    current: row.ov.textColor || ""; onChose: v => ShellState.setModule(row.mk, "textColor", v || undefined)
+                    current: row.ov.textColor || ""; onChose: v => row.put({ textColor: v })
                 }
                 CustomizerPicker {
                     showLabel: true
                     label: qsTr("Module text")
                     options: Catalog.styleOptions.density
                     current: row.ov.density || ""
-                    onChose: v => ShellState.setModule(row.mk, "density", v || undefined)
+                    onChose: v => row.put({ density: v })
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    CustomizerSlider { Layout.fillWidth: true; label: "Corner rounding"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
+                    CustomizerSlider { visible: row.can.rounding; Layout.fillWidth: true; label: "Corner rounding"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
                                        value: Math.min(14, row.styleValue("cornerRadius", 0))   // island modules render at most 14
                                        // test the stored value, not the clamped one: a pill (>= 99) stays read-only, so
                                        // nudging this slider cannot demote it to a 14 px radius
                                        readonly property real stored: row.styleValue("cornerRadius", 0)
                                        enabled: stored < 99; opacity: enabled ? 1 : 0.4
-                                       onMoved: v => ShellState.setModule(row.mk, "cornerRadius", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Corner cut"; from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
+                                       onMoved: v => row.put({ cornerRadius: v }) }
+                    CustomizerSlider { visible: row.can.cut; Layout.fillWidth: true; label: "Corner cut"; from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
                                        value: row.styleValue("chamferSize", 0)
-                                       onMoved: v => ShellState.setModule(row.mk, "chamferSize", v) }
+                                       onMoved: v => row.put({ chamferSize: v }) }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
+                    CustomizerSlider { visible: row.can.opacity; Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
                                        value: row.styleValue("opacity", 0.92)
-                                       onMoved: v => ShellState.setModule(row.mk, "opacity", v) }
+                                       onMoved: v => row.put({ opacity: v }) }
                     CustomizerSlider { Layout.fillWidth: true; label: "Padding"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
                                        value: Number(row.ov.padX ?? (row.ov.shapeOverride === "parallelogram" ? 12 : 8))
-                                       onMoved: v => ShellState.setModule(row.mk, "padX", v) }
+                                       onMoved: v => row.put({ padX: v }) }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    CustomizerSlider { Layout.fillWidth: true; label: "Cut angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                    CustomizerSlider { visible: row.can.cutAngle; Layout.fillWidth: true; label: "Cut angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
                                        value: row.styleValue("chamferAngle", 45)
-                                       onMoved: v => ShellState.setModule(row.mk, "chamferAngle", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Border width"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                                       onMoved: v => row.put({ chamferAngle: v }) }
+                    CustomizerSlider { visible: row.can.borderWidth; Layout.fillWidth: true; label: "Border width"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                                        value: row.styleValue("borderSize", 1)
-                                       onMoved: v => ShellState.setModule(row.mk, "borderSize", v) }
+                                       onMoved: v => row.put({ borderSize: v }) }
                 }
-                CustomizerLabel { text: row.isBay ? "Move to (now in notch " + (Number(String(row.section).slice(5)) + 1) + ")" : "Move to"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                ModulePlaceRow { visible: !row.all; barId: row.barId; section: row.section; onMove: to => row.tab.moveMod(row.mk, to) }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
-                    CustomizerChoice { text: "LEFT"; active: row.section === "left"; onPicked: { row.tab.expandedModKey = row.tab.ctx.barId + ".left." + row.key; row.tab.moveModSection(row.key, row.section, "left") } }
-                    CustomizerChoice { text: "CENTER"; active: row.section === "center"; onPicked: { row.tab.expandedModKey = row.tab.ctx.barId + ".center." + row.key; row.tab.moveModSection(row.key, row.section, "center") } }
-                    CustomizerChoice { text: "RIGHT"; active: row.section === "right"; onPicked: { row.tab.expandedModKey = row.tab.ctx.barId + ".right." + row.key; row.tab.moveModSection(row.key, row.section, "right") } }
-                    CustomizerChoice { visible: row.hasOv; text: "↺ RESET"; onPicked: ShellState.clearModule(row.mk) }
-                    CustomizerChoice { text: "TAKE OFF THE BAR"; onPicked: { row.tab.expandedModKey = ""; row.tab.removeMod(row.key, row.section) } }
+                    CustomizerChoice { visible: row.hasOv; text: row.all ? qsTr("↺ ALL BACK TO THE BAR'S LOOK") : "↺ RESET"; onPicked: row.all ? row.put(Pill.clearPatch()) : ShellState.clearModule(row.mk) }
+                    CustomizerChoice { visible: !row.all; text: row.barId === "corner" ? "TAKE OUT OF THE CORNER" : "TAKE OFF THE BAR"; onPicked: { row.tab.expandedModKey = ""; row.tab.removeMod(row.key, row.section) } }
                 }
             }
         }

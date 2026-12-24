@@ -213,7 +213,7 @@ Item {
                                     text: Catalog.label(ovRow.modelData)
                                     baseColor: Theme.muted
                                     font.pixelSize: Theme.sizeXs
-                                    Layout.preferredWidth: 88
+                                    Layout.preferredWidth: 112
                                     elide: Text.ElideRight
                                 }
                                 Item { Layout.fillWidth: true }

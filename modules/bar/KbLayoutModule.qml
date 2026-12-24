@@ -17,16 +17,18 @@ Module {
     Keys.onSpacePressed: InputWatchService.cycleLayout()
     Keys.onReturnPressed: InputWatchService.cycleLayout()
 
+    tip: qsTr("Keyboard: %1").arg(InputWatchService.layoutName) + (InputWatchService.capsOn ? qsTr(" · Caps Lock is on") : "") + qsTr(" · click for the next layout")
+
     BarWell {
         id: well
         mod: root
-        active: InputWatchService.capsOn
+        active: false
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 3
+            columns: root.vertical ? 1 : 1 + (root.density !== "icon" ? 1 : 0) + (InputWatchService.capsOn ? 1 : 0)
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -35,7 +37,7 @@ Module {
             LineIcon {
                 name: "keyboard"
                 width: 12; height: 12
-                color: InputWatchService.capsOn ? Theme.signal : Theme.textSecondary
+                color: InputWatchService.capsOn ? Theme.text : Theme.textSecondary
             }
             BarLabel {
                 visible: root.density !== "icon"
@@ -45,9 +47,9 @@ Module {
                 strong: true
             }
             Rectangle {
-                visible: InputWatchService.capsOn && !root.vertical
+                visible: InputWatchService.capsOn
                 width: 5; height: 5; radius: 2.5
-                color: Theme.signal
+                color: Theme.text
             }
         }
     }

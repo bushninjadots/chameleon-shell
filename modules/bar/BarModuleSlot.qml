@@ -23,22 +23,34 @@ Item {
     readonly property bool modDockedEdge: slot.inSingleBar && slot.isSplit && (slot.modAttach === "flush" || slot.modAttach === "notch")
     readonly property bool modNotch: slot.inSingleBar && slot.isSplit && slot.modAttach === "notch"
     readonly property bool hasShapeOv: Boolean(slot.ov.shapeOverride && slot.ov.shapeOverride !== "inherit")
-    readonly property bool boxed: slot.barWin.shape !== "frameless" && !slot.insideSplitIsland && (slot.isSplit || slot.hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => slot.ov[k] !== undefined))
+    readonly property bool boxed: slot.barWin.shape !== "frameless" && !slot.insideSplitIsland && (slot.isSplit || (slot.hasShapeOv && !slot.shapesItself) || ["fill", "border", "borderSize", "borderColor", "opacity"].some(k => slot.ov[k] !== undefined))
+    // a module's own shape or corners land on its plate (BarWell); only a fill or border of its own needs a second surface.
+    // These draw several small pieces instead of one plate, so a shape for the whole still means a box around them.
+    readonly property bool shapesItself: ["herdr", "overview"].indexOf(slot.key) < 0 && !ShellState.isExpanderKey(slot.key)
+    readonly property bool inlay: slot.boxed && (!slot.isSplit || slot.vertical || slot.barWin.isCorner === true)          // a box inside an island: plate-sized and quiet unless told otherwise
+    readonly property bool ownLine: ["border", "borderSize", "borderColor"].some(k => slot.ov[k] !== undefined)
     readonly property string dens: slot.ov.density || slot.barWin.density
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
-    readonly property real pad: slot.boxed ? (slot.ov.padX !== undefined && !slot.insideSplitIsland ? Number(slot.ov.padX)
+    readonly property real pad: slot.boxed && !slot.vertical ? (slot.ov.padX !== undefined && !slot.insideSplitIsland ? Number(slot.ov.padX)
         : slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
     readonly property bool vertical: slot.forceVertical || Boolean(slot.barWin && slot.barWin.vertical)
     readonly property real handleW: Ui.editMode && slot.section.indexOf("notch") !== 0 ? (slot.vertical ? 0 : 12) : 0
     readonly property real handleH: Ui.editMode && slot.vertical && slot.section.indexOf("notch") !== 0 ? 10 : 0
     // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
     readonly property bool failed: loader.status === Loader.Error || loader.modSrc === ""
-    readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
+    // a module with nothing to show (no battery, no drives, silence) takes no room and draws no box
+    readonly property bool folded: loader.status === Loader.Ready && loader.item !== null && loader.item.implicitWidth < 0.5
+    // while editing it stands in with its name, so it can still be seen, moved and removed
+    readonly property bool ghost: folded && Ui.editMode
+    readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey
+    // the open inspector changes this module too (its CHANGE row says WHOLE BAR or EVERY BAR)
+    readonly property bool isAimed: slot.isSelected || (Ui.selected !== null && Ui.selectedReach !== "one"
+        && (Ui.selectedReach === "every" || Ui.selected.barId === (slot.barWin.isCorner === true ? "corner" : slot.barWin.barId)))
     readonly property bool contextHidden: ContextProfile.barQuiet && !Ui.editMode && ["cpu", "mem", "net", "stats", "visualizer", "tray", "updates", "weather"].includes(slot.key)
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
-    visible: !slot.overflowHidden && !slot.contextHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.measuredW > 0.5 || Ui.editMode))
-    implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
+    visible: !slot.overflowHidden && !slot.contextHidden && (slot.measuredW > 0.5 || Ui.editMode)
+    implicitWidth: slot.folded && !slot.ghost ? 0 : (slot.ghost ? ghostTag.implicitWidth : loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     // Stored width breaks the BarSection._all <-> sideFit <-> overflowHidden <-> visible binding loop:
     // hiding a slot drops child implicitWidth to 0, while measuredW stays frozen at the last unhidden width.
     property real measuredW: 0
@@ -46,7 +58,7 @@ Item {
     onImplicitWidthChanged: if (!slot.overflowHidden) Qt.callLater(slot._syncMeasuredW)
     onOverflowHiddenChanged: if (!slot.overflowHidden) Qt.callLater(slot._syncMeasuredW)
     Component.onCompleted: slot.measuredW = slot.implicitWidth
-    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
+    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed && !slot.inlay ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
             refractScreen: slot.barWin.screen || null
@@ -62,6 +74,13 @@ Item {
             barId: slot.barWin.barId
             moduleKey: slot.moduleKey
             corners: slot.modDockedEdge ? slot.barWin.flatEdgeCorners : null
+            fillMode: slot.inlay && slot.ov.fill === undefined ? "solid" : inh("fill", "solid")
+            // the bar's own base colour would vanish inside the bar: a solid module stands one step above it
+            fillColor: !slot.inlay || fillMode === "glass" || fillMode === "tinted" || fillMode === "none" ? surfaceColor
+                : slot.ov.fill === undefined ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.elevated
+            gradTop: slot.inlay ? Qt.lighter(Theme.elevated, 1.25) : Theme.surface
+            gradEnd: slot.inlay ? Theme.surface : Theme.base
+            borderMode: slot.inlay && !slot.ownLine ? "none" : inh("border", "hairline")
             chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
         }
         Rectangle {
@@ -78,17 +97,18 @@ Item {
             text: slot.vertical ? "··" : "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
         }
         Rectangle {
-            visible: slot.isSelected || editMa.containsMouse || Ui.editMode
+            visible: slot.isAimed || editMa.containsMouse || Ui.editMode
             anchors.fill: parent; anchors.margins: -2; radius: Theme.corner(4)
-            color: slot.isSelected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
+            color: slot.isAimed ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                  : editMa.containsMouse ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
                  : "transparent"
-            border.width: slot.isSelected ? 1.5 : 1
-            border.color: (slot.isSelected || editMa.containsMouse) ? Theme.signal : Theme.hairline
-            opacity: (slot.isSelected || editMa.containsMouse) ? 1 : 0.25
+            border.width: slot.isAimed ? 1.5 : 1
+            border.color: (slot.isAimed || editMa.containsMouse) ? Theme.signal : Theme.hairline
+            opacity: (slot.isAimed || editMa.containsMouse) ? 1 : 0.25
         }
         Loader {
             id: loader
+            visible: !slot.folded
             readonly property string modSrc: slot.barWin.resolveModuleSource(slot.key)
             x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((slot.height - height) / 2)
@@ -103,6 +123,7 @@ Item {
                 item.accentName = Qt.binding(() => slot.ov.accent || "")
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
                 item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
+                item.ownPad = Qt.binding(() => slot.boxed ? slot.pad : 0)
                 item.surfaceOwned = Qt.binding(() => slot.boxed || slot.insideSplitIsland)
                 item.splitIsland = Qt.binding(() => slot.insideSplitIsland)
                 item.padXOverride = Qt.binding(() => slot.ov.padX !== undefined ? Number(slot.ov.padX) : -1)
@@ -117,6 +138,15 @@ Item {
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
             text: slot.vertical ? "[!]" : ("[!] " + slot.key.toUpperCase())
             color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+        }
+        BarLabel {
+            id: ghostTag
+            visible: slot.ghost
+            x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
+            y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
+            text: slot.vertical ? Catalog.label(slot.key).slice(0, 4) : Catalog.label(slot.key)
+            baseColor: Theme.textSecondary
+            font.pixelSize: Theme.sizeXs
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
         HoverHandler {
@@ -151,17 +181,11 @@ Item {
             // one screen-space selection path for pointer and assistive activation
             function selectSlot() {
                 if (!slot.barWin) return
-                if (slot.barWin.isCorner === true) {   // a corner module: open its corner's toolbar (style, MODULES ✕ to remove)
-                    const w = slot.barWin
-                    Ui.selected = null; Ui.selectedNotch = null
-                    Ui.selectedCorner = { cornerId: slot.section, screen: w.screen, x: w.screenOriginX, y: w.screenOriginY, w: w.width, h: w.height }
-                    return
-                }
                 const p = slot.mapToItem(null, 0, 0)
                 const ox = slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
                 const oy = slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
-                Ui.selectedNotch = null
-                Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId,
+                Ui.selectedNotch = null; Ui.selectedCorner = null
+                Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.isCorner === true ? "corner" : slot.barWin.barId,
                                                          x: ox + p.x, w: slot.width, y: oy + p.y + slot.height, h: slot.height, screen: slot.barWin.screen }
             }
             onPressed: e => { moved = false; sx = e.x; sy = e.y }

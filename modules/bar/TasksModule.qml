@@ -7,7 +7,7 @@ import qs.modules.bar
 Module {
     id: root
 
-    UsersDemand { service: SystemStats; active: root.visible && root.bar !== null }
+    UsersDemand { service: SystemStats; active: root.effectiveVisible && root.bar !== null }
 
     visible: true
     implicitWidth: well.implicitWidth
@@ -19,18 +19,20 @@ Module {
     Keys.onSpacePressed: Ui.tasksOpen = !Ui.tasksOpen
     Keys.onReturnPressed: Ui.tasksOpen = !Ui.tasksOpen
 
+    tip: qsTr("Processor %1% · click for the task manager").arg(root.cpuPct)
+
     readonly property int cpuPct: Math.round(SystemStats.cpu * 100)
 
     BarWell {
         id: well
         mod: root
-        active: Ui.tasksOpen || root.cpuPct >= 75
+        active: Ui.tasksOpen
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -44,6 +46,9 @@ Module {
             BarLabel {
                 visible: root.density !== "icon"
                 text: root.cpuPct + "%"
+                width: Math.max(implicitWidth, cpuSpace.advanceWidth)   // 9% and 10% take the same room, so nothing beside it moves
+                horizontalAlignment: Text.AlignHCenter
+                TextMetrics { id: cpuSpace; font.family: Theme.font; font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.5; text: "00%" }
                 baseColor: Theme.text
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true

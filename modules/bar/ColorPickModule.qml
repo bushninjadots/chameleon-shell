@@ -20,6 +20,8 @@ Module {
     Keys.onSpacePressed: ColorPickService.pick()
     Keys.onReturnPressed: ColorPickService.pick()
 
+    tip: qsTr("Pick a colour from the screen") + (root.parsed ? qsTr(" · last: %1").arg(ColorPickService.activeHex) : "") + qsTr(" · right-click for past colours")
+
     BarWell {
         id: well
         mod: root
@@ -29,7 +31,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.parsed === null || root.density === "icon" ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter

@@ -25,6 +25,9 @@ Module {
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
 
+    tip: bar && bar.popouts ? "" : !WeatherService.ok ? qsTr("No weather yet · right-click to try again")
+        : qsTr("%1, %2 in %3 · click for the forecast").arg(WeatherService.tempText).arg(WeatherService.condition).arg(WeatherService.placeName)
+
     UsersDemand { service: WeatherService; active: root.effectiveVisible }
     IslandPopupHost { id: popupHost; module: root; pageKey: "weather"; popup: Qt.resolvedUrl("../island/WeatherPopup.qml") }
 
@@ -38,7 +41,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 4
+            columns: root.vertical ? 1 : (root.severe ? 1 : 0) + 1 + (root.density !== "icon" ? 1 : 0) + (root.density === "full" && WeatherService.ok ? 1 : 0)
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter

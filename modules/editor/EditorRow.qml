@@ -16,7 +16,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        EditorLabel { text: row.title; color: Theme.textSecondary; Layout.preferredWidth: 88 }
+        EditorLabel { text: row.title; color: Theme.textSecondary; Layout.preferredWidth: 100 }
         EditorLabel { text: row.value; color: row.overridden ? Theme.text : Theme.textSecondary; Layout.fillWidth: true; elide: Text.ElideRight }
         EditorLabel { text: row.parentText; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
         EditorChip {

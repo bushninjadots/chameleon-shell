@@ -53,9 +53,16 @@ function sectionModules(cfg, profile, sec) {
 //   tabs      thin rim; each island grows out of the rim's inner edge as a tab the bezel draws
 //   floating  thin rim; the bar keeps its own islands, chassis and exclusive zone inside the frame
 // Per-island override (moduleOverrides[key].frameAttach): inherit | tab | float | fused.
+// A side bar's body width; 0 when it is off or empty (SideRailBar.barW).
+function railWidth(cfg) {
+    if (!cfg || cfg.enabled === false) return 0
+    const held = ["top", "center", "bottom", "notches"].some(function (k) { return (cfg[k] || []).length > 0 })
+    return held ? Math.max(32, Math.min(72, numberOr(cfg.width, 38))) : 0
+}
 function frameMode(bezelCfg, bezelWidth, id) {
     if (!(bezelWidth > 0)) return "none"
     const m = (bezelCfg.frameModes || {})[id]
+    if (m === "tabs" && (id === "left" || id === "right")) return "fused"      // a side bar has no tabs
     if (m === "fused" || m === "tabs" || m === "floating") return m
     return bezelCfg.mergeBarsWithBezel === false ? "floating" : "fused"
 }
@@ -152,6 +159,26 @@ function notches(cfg, bottom, bar) {
             slope: Math.max(0, numberOr(n.slope, depth)), radius: Math.max(0, numberOr(n.radius, 0))
         })
     })
+}
+
+// A section's modules as islands: a split module gets its own, the runs between them share one.
+function clusters(keys, isSplit) {
+    const out = []
+    let grp = null
+    for (const k of keys || []) {
+        if (isSplit(k)) { grp = null; out.push({ split: true, key: k, keys: [k] }) }
+        else {
+            if (!grp) { grp = { split: false, key: "", keys: [] }; out.push(grp) }
+            grp.keys.push(k)
+        }
+    }
+    return out
+}
+// PILL means one bar with fully round ends. A cut corner, or a corner size set for this bar alone, still wins.
+function roundEnds(shape, geometry, barId) {
+    const g = geometry || {}, own = (g.bars && g.bars[barId]) || {}, all = g.global || {}
+    const cut = own.chamferSize !== undefined ? own.chamferSize : all.chamferSize
+    return shape === "pill" && !(Number(cut) > 0) && own.cornerRadius === undefined
 }
 
 function extent(cfg, id, bar, overrides) {

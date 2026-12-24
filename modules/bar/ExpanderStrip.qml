@@ -32,7 +32,7 @@ Item {
     readonly property alias overflowOpen: overflowBadge.overflowOpen
 
     function noteWidth(k, w) {
-        if (!k || w <= 0 || widths[k] === w || pendingWidths[k] === w) return
+        if (!k || !(w >= 0) || widths[k] === w || pendingWidths[k] === w) return
         const p = Object.assign({}, pendingWidths); p[k] = w; pendingWidths = p
         if (!widthFlushQueued) { widthFlushQueued = true; Qt.callLater(cs.flushWidths) }
     }
@@ -83,7 +83,7 @@ Item {
 
     Grid {
         id: innerRow
-        columns: cs.isVert ? 1 : cs.shownKeys.length + 1
+        columns: cs.isVert ? 1 : Math.max(1, cs.shownKeys.filter(k => cs.widths[k] !== 0).length + (cs.hiddenCount > 0 ? 1 : 0))   // Grid still spaces out hidden columns
         spacing: cs.isVert ? 8 : 12
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
@@ -99,10 +99,12 @@ Item {
                 required property string modelData
                 readonly property string src: host.bar && typeof host.bar.resolveModuleSource === "function"
                     ? host.bar.resolveModuleSource(modelData) : ""
+                visible: !cLoader.item || cLoader.item.implicitWidth > 0.5   // a folded module leaves no gap
                 implicitWidth: cLoader.item ? cLoader.item.implicitWidth : 0
                 implicitHeight: cLoader.item ? cLoader.item.implicitHeight : 20
-                onImplicitWidthChanged: if (!cs.isVert && implicitWidth > 0) cs.noteWidth(modelData, implicitWidth)
-                onImplicitHeightChanged: if (cs.isVert && implicitHeight > 0) cs.noteWidth(modelData, implicitHeight)
+                onImplicitWidthChanged: if (cLoader.item) cSlot.measure()
+                onImplicitHeightChanged: if (cLoader.item) cSlot.measure()
+                function measure() { if (cLoader.item) cs.noteWidth(modelData, implicitWidth < 0.5 ? 0 : cs.isVert ? implicitHeight : implicitWidth) }
                 Loader {
                     id: cLoader
                     active: cs.shown && cSlot.src !== ""
@@ -116,6 +118,7 @@ Item {
                         item.bar = host.bar
                         item.accentName = Qt.binding(() => host.accentName)
                         item.textRole = Qt.binding(() => host.textRole)
+                        Qt.callLater(() => { if (cSlot) cSlot.measure() })
                     }
                 }
             }

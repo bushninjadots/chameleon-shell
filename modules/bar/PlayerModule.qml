@@ -36,6 +36,8 @@ Module {
     Keys.onSpacePressed: popupHost.toggle()
     Keys.onReturnPressed: popupHost.toggle()
 
+    tip: bar && bar.popouts ? "" : MprisService.hasPlayer ? qsTr("%1 · right-click to play or pause, scroll to change song").arg(MprisService.title) : qsTr("Nothing is playing")
+
     function syncLyrics() {
         if (root.lyricLine === root._lyricsHeld) return
         root._lyricsHeld = root.lyricLine

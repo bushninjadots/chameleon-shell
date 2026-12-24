@@ -31,7 +31,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
-        text: qsTr("Bar fill, outline and corner radius are set in Module style below.")
+        text: qsTr("Bar fill, outline and corner radius are set in Bar and island style below.")
     }
 
     IslandBackgrounds { barId: root.barId; frameless: root.frameless; single: root.single }

@@ -87,6 +87,14 @@ function ssid(text) {
     return fallback
 }
 
+// same text → true when a cable carries the connection and no Wi-Fi does
+function wired(text) {
+    const sections = String(text || "").split(/^---$/m)
+    if ((sections[0] || "").trim().length > 0) return false
+    const types = (sections[1] || "").trim().split("\n").map(l => splitEscaped(l)[0].trim())
+    return types.indexOf("802-11-wireless") < 0 && types.some(t => t === "802-3-ethernet" || t === "ethernet")
+}
+
 // nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY → sorted, de-duplicated list
 function wifiList(raw, savedMap) {
     const lines = String(raw || "").split("\n")

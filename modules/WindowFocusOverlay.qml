@@ -28,7 +28,7 @@ PanelWindow {
     readonly property real pad: ShellState.windowFocusPadding
     readonly property real thickness: ShellState.windowFocusStroke
     readonly property bool bezelActive: ShellState.bezelWidth > 0
-    readonly property real innerWidth: width - 2 * ShellState.bezelWidth
+    readonly property real innerWidth: width - ShellState.bezelLeft - ShellState.bezelRight
     readonly property real innerHeight: height - ShellState.bezelRimTop - ShellState.bezelRimBottom
     readonly property var cutoutInsets: ShellState.bezelFocusInsets(innerWidth, innerHeight)
     readonly property string focusColorName: wf.color || ""

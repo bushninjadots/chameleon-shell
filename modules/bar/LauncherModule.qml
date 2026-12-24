@@ -19,6 +19,8 @@ Module {
     Keys.onSpacePressed: root.toggle()
     Keys.onReturnPressed: root.toggle()
 
+    tip: root.open ? "" : qsTr("Search apps (Super+Space)")
+
     BarWell {
         id: well
         mod: root
@@ -31,7 +33,7 @@ Module {
         LineIcon {
             name: "lens"
             width: 13; height: 13
-            color: mouse.containsMouse || root.open || root.activeFocus ? Theme.signal : Theme.textSecondary
+            color: root.open || root.activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
     }
     MouseArea {

@@ -155,18 +155,20 @@ function content(notch, boxWidth, barH, contentW, contentH, bottom) {
 
 // Greedy whole-module fit: returns the leading keys whose measured width (or unknownW estimate) fits maxW.
 // reserve leaves room for the +N badge without covering a shown module. A single module wider than the limit is
-// not returned (hide it whole rather than slicing interactive content).
+// not returned (hide it whole rather than slicing interactive content). A measured width of 0 is a folded module (no
+// drives, silence): it costs neither room nor a gap.
 function fittedKeys(keys, widths, maxW, spacing, reserve, unknownW) {
     const out = []
     const gap = Math.max(0, Number(spacing) || 0)
     const limit = Math.max(0, Number(maxW) - (Number(reserve) || 0))
-    let used = 0
+    let used = 0, shown = 0
     for (const k of (keys || [])) {
         const known = widths && widths[k] !== undefined ? widths[k] : undefined
         const w = Math.max(0, Number(known !== undefined ? known : (unknownW || 0)) || 0)
-        const add = (out.length ? gap : 0) + w
+        const add = w > 0 ? (shown ? gap : 0) + w : 0
         if (used + add > limit) break
         out.push(k)
+        if (w > 0) shown++
         used += add
     }
     return out

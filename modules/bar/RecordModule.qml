@@ -21,6 +21,8 @@ Module {
     Keys.onSpacePressed: root.toggle("screen")
     Keys.onReturnPressed: root.toggle("screen")
 
+    tip: root.missing ? qsTr("Install gpu-screen-recorder to record the screen") : root.live ? qsTr("Recording · click to stop") : qsTr("Record the screen · right-click for an area")
+
     function toggle(mode) { CaptureService.recordToggle(mode) }
 
     UsersDemand { service: CaptureService; active: root.effectiveVisible }
@@ -35,7 +37,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical || root.missing || (root.density === "icon" && !root.live) ? 1 : 2
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -48,7 +50,7 @@ Module {
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {
-                text: root.missing ? (root.density === "icon" || root.vertical ? "[!] REC" : "[!] NO RECORDER")
+                text: root.missing ? (root.density === "icon" || root.vertical ? (root.vertical ? "[!]\nREC" : "[!] REC") : "[!] NO RECORDER")
                     : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : "REC")
                 visible: text !== ""
                 baseColor: root.missing ? Theme.warning : root.live ? Theme.text : Theme.textSecondary

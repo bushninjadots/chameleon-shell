@@ -3,14 +3,14 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// UpdatesModule — pending package updates ("UPD 14") inside BarWell. Quiet muted "UPD 0" when up to date; amber "[!] UPD"
+// UpdatesModule — pending package updates ("UPDATES 14"; "UPD" on the rails) inside BarWell. Quiet muted 0 when up to date; amber "[!] UPDATES"
 // with hazard stripes (and the well's fault border) only when the check itself fails. Left-click / Enter / Space opens the
 // Command Deck on the ARCH // UPD commands (UPGRADE is one ENTER away); right-click checks again. Checks run only while
 // this module is shown. Stacks into one column on the left / right rails.
 Module {
     id: root
 
-    readonly property bool failed: UpdatesService.checked && !UpdatesService.ok
+    readonly property bool failed: !UpdatesService.ok   // also when the very first check fails: 0 would read as "up to date"
     readonly property int total: UpdatesService.total
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
@@ -20,6 +20,10 @@ Module {
     Accessible.onPressAction: root.openDeck()
     Keys.onSpacePressed: root.openDeck()
     Keys.onReturnPressed: root.openDeck()
+
+    tip: root.failed ? qsTr("Could not check for updates · right-click to try again")
+        : !UpdatesService.checked ? qsTr("Checking for updates")
+        : (root.total === 0 ? qsTr("Everything is up to date") : root.total === 1 ? qsTr("1 update waiting · click to install") : qsTr("%1 updates waiting · click to install").arg(root.total)) + qsTr(" · right-click to check again")
 
     function openDeck() { Ui.openDeck("COMMANDS", "yay") }
 
@@ -34,7 +38,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 4
+            columns: root.vertical ? 1 : root.failed ? 2 : root.density === "icon" ? 1 : 3
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -47,7 +51,8 @@ Module {
             }
             BarLabel {
                 visible: root.failed || root.density !== "icon"
-                text: root.failed ? "[!] UPD" : "UPD"
+                text: root.vertical ? (root.failed ? "[!]\nUPD" : "UPD") : root.failed ? (root.density === "icon" ? "[!] UPD" : "[!] UPDATES") : "UPDATES"
+                horizontalAlignment: Text.AlignHCenter
                 baseColor: root.failed ? Theme.warning : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true

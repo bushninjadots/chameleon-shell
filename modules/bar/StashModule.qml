@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.components
 import qs.services
 
@@ -14,25 +13,30 @@ Module {
     Keys.onSpacePressed: if (!Ui.editMode) StashService.toggle(root)
     Keys.onReturnPressed: if (!Ui.editMode) StashService.toggle(root)
 
+    tip: (StashService.items.length === 1 ? qsTr("Stash Box, 1 item") : StashService.items.length > 1 ? qsTr("Stash Box, %1 items").arg(StashService.items.length) : qsTr("Stash Box, empty"))
+        + qsTr(" · drop files here to keep them")
+
     BarWell {
         id: well
         mod: root
         active: StashService.opened && StashService.anchorModule === root
         hovered: hit.containsMouse || drop.containsDrag
+        pressed: hit.pressed
         focused: root.activeFocus
 
-        RowLayout {
-            spacing: 4
-            Item {
-                implicitWidth: 14
-                implicitHeight: 14
-                LineIcon { name: "stash"; width: 14; height: 14; color: Theme.text }
-            }
+        Grid {
+            readonly property bool counted: StashService.items.length > 0 && root.density !== "icon"
+            columns: root.vertical || !counted ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 4
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            LineIcon { name: "stash"; width: 14; height: 14; color: Theme.text }
             BarLabel {
-                visible: !root.vertical && root.density !== "icon"
+                visible: parent.counted
                 text: String(StashService.items.length)
                 baseColor: Theme.text
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
         }
     }

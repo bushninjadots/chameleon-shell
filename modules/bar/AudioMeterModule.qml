@@ -3,8 +3,8 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// AudioMeterModule — wave glyph + 16-segment nominal meter inside BarWell (vertical rails keep a small AUD tag). Click / Space / Enter mutes,
-// scroll or Up / Down adjusts. On the left / right rails it stacks: "AUD" over a narrow 8-segment meter (chameleon-rdx;
+// AudioMeterModule — wave glyph + 16-segment nominal meter inside BarWell (vertical rails keep a small VOL tag). Click / Space / Enter mutes,
+// scroll or Up / Down adjusts. On the left / right rails it stacks: "VOL" over a narrow 8-segment meter (chameleon-rdx;
 // the 117 px row used to widen the rail island past the rail and push its neighbours off screen).
 Module {
     id: root
@@ -22,6 +22,8 @@ Module {
     Keys.onUpPressed: AudioService.setVolume(AudioService.volume + 0.02)
     Keys.onDownPressed: AudioService.setVolume(AudioService.volume - 0.02)
 
+    tip: qsTr("Volume %1 · click to mute, scroll to change").arg(AudioService.muted ? qsTr("muted") : Math.round(AudioService.volume * 100) + "%")
+
     BarWell {
         id: well
         mod: root
@@ -30,7 +32,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 3
+            columns: root.vertical ? 1 : 2
             rowSpacing: 3
             columnSpacing: 6
             horizontalItemAlignment: Grid.AlignHCenter
@@ -44,7 +46,7 @@ Module {
             }
             BarLabel {
                 visible: root.vertical && root.density !== "icon"
-                text: "AUD"
+                text: "VOL"
                 baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeXs
                 strong: true

@@ -225,9 +225,9 @@ Singleton {
         const reserve = id => Quickshell.screens.length ? Math.min(...Quickshell.screens.map(screen => sw.barExclusiveExtent(id, screen.name))) : 0
         const gap = (edge, cut, occupied) => Math.max(0, Math.ceil(Math.max(cut + (edge === "top" || edge === "bottom" ? sw.bezelEdges.gapY : sw.bezelEdges.gapX), safe[edge] + pad) - occupied))
         return { top: gap("top", sw.bezelCutTop, reserve("top")),
-                 right: gap("right", sw.bezelWidth, horizontal ? edgeValue(gi, "right") : 0),
+                 right: gap("right", sw.bezelRight, horizontal ? edgeValue(gi, "right") : 0),
                  bottom: gap("bottom", sw.bezelCutBottom, reserve("bottom")),
-                 left: gap("left", sw.bezelWidth, horizontal ? edgeValue(gi, "left") : 0) }
+                 left: gap("left", sw.bezelLeft, horizontal ? edgeValue(gi, "left") : 0) }
     }
     function syncBezelGaps() { if (gapKey) gapSync.restart() }
     Timer {

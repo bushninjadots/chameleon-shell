@@ -39,8 +39,19 @@ Module {
                 Item {
                     id: slot
                     required property SystemTrayItem modelData
+                    readonly property bool calling: slot.modelData.status === Status.NeedsAttention
+                    readonly property string name: slot.modelData.tooltipTitle || slot.modelData.title || slot.modelData.id || qsTr("Tray app")
                     width: 20
                     height: 20
+
+                    // Only the menu, or nothing else to do: show the menu; otherwise open the app
+                    function menu() {
+                        if (!slot.modelData.hasMenu || !root.bar) { slot.modelData.activate(); return }
+                        const rail = root.bar.vertical === true
+                        const pt = slot.mapToItem(null, rail && !root.bar.isRight ? slot.width : 0, rail ? 0 : slot.height)
+                        slot.modelData.display(root.bar, Math.round(pt.x), Math.round(pt.y))
+                    }
+                    function press() { if (slot.modelData.onlyMenu) slot.menu(); else slot.modelData.activate() }
 
                     Rectangle {
                         visible: mouse.containsMouse || mouse.activeFocus
@@ -59,6 +70,17 @@ Module {
                         asynchronous: true
                     }
 
+                    Rectangle {   // the app asks for attention
+                        visible: slot.calling
+                        anchors { right: parent.right; top: parent.top; margins: 1 }
+                        width: 5; height: 5; radius: width / 2
+                        color: root.accentColor
+                    }
+                    BarTip {
+                        owner: root
+                        wanted: mouse.containsMouse && !mouse.pressed
+                        text: slot.name + (slot.calling ? qsTr(" wants your attention") : "") + (slot.modelData.hasMenu && !slot.modelData.onlyMenu ? qsTr(" · right-click for its menu") : "")
+                    }
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
@@ -68,26 +90,23 @@ Module {
                         cursorShape: Qt.PointingHandCursor
                         enabled: !Ui.editMode
                         activeFocusOnTab: enabled
-                        Keys.onSpacePressed: slot.modelData.activate()
-                        Keys.onReturnPressed: slot.modelData.activate()
-                        Keys.onEnterPressed: slot.modelData.activate()
+                        Keys.onSpacePressed: slot.press()
+                        Keys.onReturnPressed: slot.press()
+                        Keys.onEnterPressed: slot.press()
+                        Keys.onMenuPressed: slot.menu()
                         Accessible.role: Accessible.Button
-                        Accessible.name: slot.modelData.title || slot.modelData.id || "System tray item"
-                        Accessible.onPressAction: slot.modelData.activate()
+                        Accessible.name: slot.name + (slot.calling ? qsTr(", wants your attention") : "")
+                        Accessible.onPressAction: slot.press()
                         onClicked: (e) => {
                             if (e.button === Qt.MiddleButton) {
                                 slot.modelData.secondaryActivate()
-                            } else if (e.button === Qt.RightButton || slot.modelData.onlyMenu) {
-                                if (slot.modelData.hasMenu && root.bar) {
-                                    const pt = slot.mapToItem(null, 0, slot.height)
-                                    slot.modelData.display(root.bar, Math.round(pt.x), Math.round(pt.y))
-                                } else {
-                                    slot.modelData.activate()
-                                }
+                            } else if (e.button === Qt.RightButton) {
+                                slot.menu()
                             } else {
-                                slot.modelData.activate()
+                                slot.press()
                             }
                         }
+                        onWheel: w => slot.modelData.scroll(w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x, w.angleDelta.y === 0)
                     }
                 }
             }

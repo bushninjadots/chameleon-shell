@@ -80,6 +80,8 @@ ok(some.length === 2 && seven.length - some.length === 5, "crowded bay keeps who
    JSON.stringify({ fit: some.length }));
 const oversized = F.fittedKeys(["huge"], { huge: 400 }, 200, 10, 0, 44);
 ok(oversized.length === 0, "an oversized single module is hidden whole, not sliced");
+const withFolded = F.fittedKeys(["volume", "drives", "lofi", "shot", "tasks"], { volume: 90, drives: 0, lofi: 0, shot: 90, tasks: 90 }, 300, 12, 0, 44);
+ok(withFolded.length === 5, "folded modules (width 0) cost neither room nor a gap", JSON.stringify(withFolded));
 
 // 8. explicit extendWidth=0 is preserved (depth-only extension)
 const zero = F.effective([{ pos: .5, width: 160, depth: 14, slope: 14 }], 1, "extend", 22, 0)[0];

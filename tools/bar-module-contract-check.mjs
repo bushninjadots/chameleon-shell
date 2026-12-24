@@ -110,5 +110,17 @@ ok(same(C.pinnedApps({ apps: [] }), []), "pinnedApps keeps an explicit empty lis
 ok(same(C.pinnedApps({ apps: ["kitty", "kitty", 7, "", "zen", "a", "b", "c", "d"] }), ["kitty", "zen", "a", "b", "c"]), "pinnedApps dedupes, filters and caps at 5");
 ok(C.maxPinnedApps === 5, "maxPinnedApps is 5");
 
+// 6. What every module on the bar owes the person using it (the modules pass of 2026-12)
+const mod = f => readFileSync(join(root, "modules/bar", f + ".qml"), "utf8");
+const own = { herdr: "opens its own drawer on hover", overview: "numbered cells", workspaces: "numbered cells", tray: "BarTip per icon", pinned: "BarTip per pin" };
+const noTip = reg.filter(k => !own[k] && !/^    (tip|readonly property string tip): /m.test(readFileSync(join(root, "modules", C.registry[k]), "utf8")));
+ok(noTip.length === 0, "every module says what it is and what its clicks do (Module.tip)", noTip);
+ok(["TrayModule", "PinnedAppsModule"].every(f => mod(f).includes("BarTip {")), "tray icons and pins carry their own hint");
+ok(!/verticalCenter|horizontalCenter: root.vertical/.test(mod("BarWell").split("Behavior on wellColor")[0]), "BarWell uses positions, not anchors that stick when a rail is recognised late");
+ok(/readonly property bool failed: !UpdatesService\.ok/.test(mod("UpdatesModule")), "a failed first update check is a fault, never 0 updates");
+ok(/columns: root\.vertical \? 1/.test(mod("PinnedAppsModule")), "pinned apps stack on a side rail");
+ok(!/exp\.(openTimer|closeTimer|peekTimer)/.test(mod("ExpanderModule")), "the folding group reaches its timers by id");
+ok(mod("ExpanderModule").includes("|| childPanelOpen"), "a panel opened from the folding group keeps the group open");
+
 console.log(failed ? failed + " failing" : "bar module contract: all cases pass");
 process.exit(failed ? 1 : 0);

@@ -40,12 +40,12 @@ Module {
     }
     readonly property string wsStyle: ShellState.resolve(barId, moduleKey, "workspaceStyle") || ""
     readonly property bool frameless: root.bar?.shape === "frameless"
-    readonly property bool pillStyle: !root.frameless && (root.wsStyle === "pills" || root.barCr >= 99)
+    readonly property bool pillStyle: !root.frameless && (root.wsStyle === "pills" || root.shapeOverride === "pill" || (root.barCr >= 99 && root.shapeOverride === "inherit"))
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
     readonly property bool sectors: !root.vertical && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
     readonly property bool inNotch: root.section.indexOf("notch") === 0
-    readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : 24
+    readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : root.vertical ? 24 : root.surfaceOwned && root._ov.border === "double-bevel" ? 20 : root.wellH
     readonly property bool tightNotch: root.inNotch && !root.vertical && !root.chevrons && !root.pillStyle && root.count > 6
     function focusInside() {
         let it = root.Window.window ? root.Window.window.activeFocusItem : null
@@ -102,7 +102,7 @@ Module {
             readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: restW
             height: root.vertical ? restH : Math.min(20, root.effH - 2)
-            radius: Theme.corner(10)
+            radius: Math.min(width, height) / 2
             x: root.vertical && snap.target ? Math.round((root.width - width) / 2) : 0
             y: root.vertical ? 0 : (root.height - height) / 2
             color: root.accentColor
@@ -155,25 +155,26 @@ Module {
                 readonly property bool occupied: root.busy[pill.wsId] === true
                 readonly property bool isEmptyDot: !root.chevrons && root.pillStyle && !active && !occupied
                 width: root.chevrons ? 24
-                     : root.vertical ? (pill.isEmptyDot ? 8 : 22)
+                     : root.vertical ? (pill.isEmptyDot ? 8 : Math.max(20, Math.min(32, root.railW - 4)))
                      : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
                      : ((root.density === "full" || root.tightNotch) ? 20 : 24)
                 height: root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
                       : (root.pillStyle ? (pill.isEmptyDot ? 8 : Math.min(20, root.effH - 2)) : Math.min(root.density === "full" ? 18 : 20, Math.max(12, root.effH - 4)))
-                Rectangle {
+                WellShape {
                     id: pillBg
                     visible: !root.frameless && !root.chevrons && !(root.pillStyle && pill.active)
                     anchors.fill: parent
                     radius: root.pillStyle ? pill.height / 2
-                          : (root.barCh > 0 || root.density === "full") ? 0
-                          : Math.min(Math.round(root.barCr * 0.5), 6)
-                    color: pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)
+                          : root.shapeOverride !== "inherit" ? 0 : root.ownCorner ? root.wellRadius : Math.min(Math.round(root.barCr * 0.5), 6)
+                    cut: root.pillStyle ? 0 : Math.min(4, root.wellCut)
+                    skew: root.pillStyle || root.vertical ? 0 : root.wellSkew
+                    fill: pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)
                          : pill.isEmptyDot ? Theme.hairline
                          : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
                          : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                    border.width: mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
-                    border.color: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.hairline
-                    Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                    lineWidth: mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
+                    line: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.hairline
+                    Behavior on fill { ColorAnimation { duration: Theme.animMs(120) } }
                 }
                 Rectangle {
                     visible: !root.chevrons && root.pillStyle && pill.active && mouse.activeFocus
@@ -224,6 +225,7 @@ Module {
                     Accessible.name: "Workspace " + pill.wsId + (pill.active ? ", active" : pill.occupied ? ", occupied" : ", empty")
                     Accessible.onPressAction: root.selectWorkspace(pill.wsId)
                     Keys.onReturnPressed: root.selectWorkspace(pill.wsId)
+                    Keys.onEnterPressed: root.selectWorkspace(pill.wsId)
                     Keys.onSpacePressed: root.selectWorkspace(pill.wsId)
                     onClicked: root.selectWorkspace(pill.wsId)
                 }

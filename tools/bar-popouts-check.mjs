@@ -190,7 +190,7 @@ ShellRoot {
         state.layout = saved
         const original = Services.ShellState.geometry
         Services.ShellState.geometry = Object.assign({}, original, { bars: { top: { fill: "none", border: "none" } } })
-        if (!testMod.unframed || testWell.color.a || testWell.border.width) fail("active bar button retained fill or border " + [testMod.unframed, testWell.frameless, testWell.color.a, testWell.border.width])
+        if (!testMod.unframed || testWell.plate.a || testWell.lineWidth) fail("active bar button retained fill or border " + [testMod.unframed, testWell.frameless, testWell.plate.a, testWell.lineWidth])
         if (!stage.detached || stage.barEdge !== 42 || stage.hostCoversPanel || stage.panelSpec.start.a < 0.93) fail("borderless bar must open a detached legible panel")
         if (!stage.inPanelZone(1190, 40)) fail("crossing the detached gap must retain the panel")
         Services.ShellState.geometry = original

@@ -3,8 +3,8 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// TitleModule — the focused window as "CLASS :: title" (from the Neon Noir rail's target readout); the text letter-flips
-// in (FlipText) whenever focus or the title changes. An empty workspace shows "SECTOR 02 :: IDLE". Click opens the
+// TitleModule — the focused window as "APP · title"; the text letter-flips in (FlipText) whenever focus or the title
+// changes. An empty workspace shows "WORKSPACE 2 · EMPTY". Click opens the
 // workspace overview. Holds Hypr.windowUsers only while effectively visible on a bar.
 Module {
     id: root
@@ -16,11 +16,12 @@ Module {
     readonly property string rawTitle: root.here ? String(win.title || "").trim() : ""
     readonly property bool redundant: root.rawTitle.length === 0 || root.rawTitle.toUpperCase() === root.cls
     readonly property string label: root.here
-        ? (root.redundant ? root.cls : root.cls + " :: " + root.rawTitle)
-        : "SECTOR " + (root.wsId < 10 ? "0" : "") + root.wsId + " :: IDLE"
+        ? (root.redundant ? root.cls : root.cls + " · " + root.rawTitle)
+        : qsTr("WORKSPACE %1 · EMPTY").arg(root.wsId)
     readonly property string iconTag: root.here ? root.cls.slice(0, 4) : "--"
-    readonly property string stateTag: root.here ? (win.fullscreen ? " · MAX" : win.floating ? " · FLT" : "") : ""
+    readonly property string stateTag: root.here ? (win.fullscreen ? " · FULL SCREEN" : win.floating ? " · FLOATING" : "") : ""
     readonly property real maxW: root.compactPressure ? 120 : root.density === "full" ? 280 : 170
+    tip: root.label + root.stateTag + qsTr(" · click for the workspace overview")
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
@@ -49,23 +50,13 @@ Module {
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
-        Row {
+        FlipText {
             visible: !root.vertical && root.density !== "icon"
-            spacing: 6
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "TGT"
-                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4
-                color: root.accentColor
-            }
-            FlipText {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, root.maxW)
-                value: root.label
-                elide: Text.ElideRight
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.capitalization: Font.AllUppercase
-                color: Theme.text
-            }
+            width: Math.min(implicitWidth, root.maxW)
+            value: root.label
+            elide: Text.ElideRight
+            font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.capitalization: Font.AllUppercase
+            color: root.here ? Theme.text : Theme.textSecondary
         }
         FlipText {
             visible: root.vertical || root.density === "icon"
@@ -73,11 +64,6 @@ Module {
             font.family: Theme.font; font.pixelSize: Theme.sizeXs
             color: root.here ? Theme.text : Theme.textSecondary
         }
-    }
-    ChameleonTooltip {
-        visible: mouse.containsMouse && !Ui.editMode
-        delay: 400
-        text: root.label + root.stateTag
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: root.openOverview(false) }
 }

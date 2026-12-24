@@ -21,9 +21,9 @@ PanelWindow {
     Component.onCompleted: syncIds()
     readonly property bool editing: WidgetLayoutService.editMode
     readonly property var bounds: ({
-        x: ShellState.bezelWidth + 12,
+        x: ShellState.bezelLeft + 12,
         y: Math.max(16, ShellState.topBarReservedHeight + 12),
-        w: Math.max(320, width - (ShellState.bezelWidth + 12) * 2),
+        w: Math.max(320, width - ShellState.bezelLeft - ShellState.bezelRight - 24),
         h: Math.max(240, height - Math.max(16, ShellState.topBarReservedHeight + 12) - ShellState.bottomBarReservedHeight - 16)
     })
     // while editing, the focused display takes the keyboard so the keys work at once; any other panel that wants it gets it

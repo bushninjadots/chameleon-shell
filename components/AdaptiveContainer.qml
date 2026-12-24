@@ -30,6 +30,7 @@ Item {
     property real skewAngle: inh("skewAngle", 0)
     property var corners: null                           // { tl:{radius,chamfer}, … } per-corner overrides
     property var notches: []                             // see Geometry.js
+    property string dockedSide: ""                      // the side that lies on the screen edge: no step there
     property var cutout: null                            // { cx, w, h, gap, depthFrac, slant } inner cutout for floating center pill
     property real bodyWidth: width - leftDepth - rightDepth
     property real bodyHeight: height - topDepth - bottomDepth
@@ -66,7 +67,8 @@ Item {
     readonly property real _glassFloor: Theme.zoneGlassFloor(contrastZone || edge || "center")
     // double-bevel inner line inset: 3.5px past the border, 1.5px in bodies under 32px tall (22-30px bar islands)
     readonly property real bevelInset: Math.max(1, borderSize) + (bodyHeight < 32 ? 1.5 : 3.5)
-    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
+    property color fillColor: surfaceColor
+    readonly property color surfaceColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
         : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, panelOpacity)
@@ -117,7 +119,7 @@ Item {
     readonly property var shapeOpts: ({
         radius: effRadius, chamfer: effChamfer, chamferAngle: chamferAngle,
         skewAngle: effSkew, corners: corners, notches: notches, cutout: cutout,
-        edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped"
+        edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped", docked: dockedSide
     })
     readonly property string edgePath: pathFor(edged || selected ? borderSize / 2 : 0)      // shared by every ChassisShape piece, built once per change
     readonly property string sheenPath: hasSheen ? pathFor(edged ? borderSize + 0.5 : 0) : ""
@@ -143,6 +145,8 @@ Item {
     readonly property var fillRegions: cutRegions(cut ? [{ y: cut.fillTop, x1: cut.x1, x2: cut.x2 }] : [])
     readonly property var lineRegions: cutRegions(cut ? [{ y: cut.lineTop, x1: cut.ix1, x2: cut.ix2 }, { y: cut.edgeTop, x1: cut.x1, x2: cut.x2 }] : [])
     property alias fillGrad: grad
+    property color gradTop: Theme.surface
+    property color gradEnd: Theme.base
     property alias sheenGrad: sheen
     Repeater {
         model: root.fillRegions.length      // a count: an opening that moves updates the pieces, it does not rebuild them
@@ -178,21 +182,29 @@ Item {
 
     LensRim { host: root }
 
-    // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
-    Rectangle {
-        visible: root.edged && root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
-        x: Math.round((root.width - width) * 0.5)
-        y: root.topDepth + 1
-        width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
-        height: 2
-        color: root.lineColor
+    // Stepped: a lit line in the recess that faces the desktop, a hair clear of the body. It can show something (StepGauge)
+    readonly property var step: edged && borderMode === "stepped" && effSkew === 0 ? G.stepSpec(bodyWidth, bodyHeight) : null
+    property string stepShow: inh("stepShow", "line") || "line"
+    readonly property bool stepPanel: Math.min(bodyWidth, bodyHeight) >= 100     // a panel or a window: the plain line, along its top
+    readonly property string stepSide: step === null ? "" : step.vertical ? (edge === "right" ? "left" : "right") : barId && !stepPanel && edge !== "bottom" ? "bottom" : "top"
+    Loader {
+        active: root.step !== null && root.step.width >= 34
+            && (root.cut === null || root.cut.x2 < (root.width - root.step.width) / 2 || root.cut.x1 > (root.width + root.step.width) / 2)   // an open panel's mouth too
+            && ({ top: root.topDepth, bottom: root.bottomDepth, left: root.leftDepth, right: root.rightDepth })[root.stepSide] <= 0   // a notch takes the step's place
+        readonly property real span: root.step ? Math.round(root.step.width - root.step.depth * 2 - 6) : 0
+        readonly property real off: root.step && root.step.depth < 3 ? -1 : 0     // a 2px recess: the line rides 1px proud of it
+        x: root.step === null ? 0 : !root.step.vertical ? Math.round((root.width - span) / 2) : root.stepSide === "right" ? root.leftDepth + root.bodyWidth - 2 - off : root.leftDepth + off
+        y: root.step === null ? 0 : root.step.vertical ? Math.round(root.topDepth + (root.bodyHeight - span) / 2) : root.stepSide === "bottom" ? root.topDepth + root.bodyHeight - 2 - off : root.topDepth + off
+        width: root.step && root.step.vertical ? 2 : span
+        height: root.step && root.step.vertical ? span : 2
+        sourceComponent: StepGauge { show: root.stepPanel ? "line" : root.stepShow; vertical: root.step !== null && root.step.vertical; screen: root.effectiveScreen; lineColor: root.lineColor }
     }
 
     LinearGradient {
         id: grad
         x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + root.bodyHeight
-        GradientStop { position: 0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.panelOpacity) }
-        GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.panelOpacity) }
+        GradientStop { position: 0; color: Qt.rgba(root.gradTop.r, root.gradTop.g, root.gradTop.b, root.panelOpacity) }
+        GradientStop { position: 1; color: Qt.rgba(root.gradEnd.r, root.gradEnd.g, root.gradEnd.b, root.panelOpacity) }
     }
     LinearGradient {
         id: sheen

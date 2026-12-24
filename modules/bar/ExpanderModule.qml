@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.services
 import qs.components
+import "ModuleCatalog.js" as Catalog
 
 // ExpanderModule — parametric sliding/shelf expander bar module.
 // Supports hover, click, hover+click (hover peeks, click pins), and event auto-peek.
@@ -43,7 +44,13 @@ Module {
     Timer { interval: 1500; running: true; onTriggered: exp._ready = true }
 
     property bool shelfHovered: false
-    readonly property bool pointerInside: toggleHover.hovered || leftHover.hovered || rightHover.hovered || shelfHovered || leftStrip.overflowOpen || rightStrip.overflowOpen
+    // a panel opened from a module in this group (Volume, Clock, …) keeps the group open: closing it would take the panel along
+    readonly property bool childPanelOpen: {
+        const st = exp.bar ? exp.bar.popouts : null
+        for (let i = st && st.open ? st.currentItem : null; i; i = i.parent) if (i === exp) return true
+        return childModules.some(k => Ui.islandPopup.indexOf("/" + exp.barId + ".exp." + k + "#") >= 0)
+    }
+    readonly property bool pointerInside: toggleHover.hovered || leftHover.hovered || rightHover.hovered || shelfHovered || leftStrip.overflowOpen || rightStrip.overflowOpen || childPanelOpen
     property bool hoverOpen: false
     property bool pinned: false
     property bool eventPeek: false
@@ -138,7 +145,7 @@ Module {
         function onEditModeChanged() {
             if (!Ui.editMode) return
             exp.pinned = false; exp.hoverOpen = false; exp.eventPeek = false
-            exp.openTimer.stop(); exp.closeTimer.stop(); exp.peekTimer.stop()
+            openTimer.stop(); closeTimer.stop(); peekTimer.stop()
         }
     }
     Component.onDestruction: {
@@ -188,6 +195,8 @@ Module {
         if (glyphMode === "custom") return customLabel
         return isOpen ? "›‹" : "‹›"
     }
+
+    tip: isOpen ? "" : childModules.length === 0 ? qsTr("Folding group, empty · add modules in Settings") : qsTr("%1 more: %2").arg(childModules.length).arg(childModules.map(k => Catalog.label(k).toLowerCase()).join(", "))
 
     implicitWidth: mainRow.implicitWidth
     implicitHeight: exp.vertical ? mainRow.implicitHeight : 20
@@ -253,6 +262,7 @@ Module {
             HoverHandler { id: toggleHover }
             MouseArea {
                 anchors.fill: parent; enabled: !Ui.editMode; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
+                onPressed: exp.tipMuted = true
                 onClicked: mouse => exp.togglePin()
             }
         }
@@ -309,6 +319,7 @@ Module {
                         id: sSlot
                         required property string modelData
                         readonly property string src: exp.bar && typeof exp.bar.resolveModuleSource === "function" ? exp.bar.resolveModuleSource(modelData) : ""
+                        visible: !sLoader.item || sLoader.item.implicitWidth > 0.5   // a folded module leaves no gap
                         implicitWidth: sLoader.item ? sLoader.item.implicitWidth : 0
                         implicitHeight: sLoader.item ? sLoader.item.implicitHeight : 20
                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined

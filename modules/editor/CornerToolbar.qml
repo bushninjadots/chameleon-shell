@@ -45,6 +45,11 @@ PanelWindow {
         ShellState.scheduleSave("layout")
         if (Ui.selected && Ui.selected.key === key) Ui.selected = null
     }
+    function editModule(key) {
+        const s = sel, r = anchorRect
+        Ui.selectedCorner = null
+        Ui.selected = { key: key, section: cid, moduleKey: Catalog.keyOf("", cid, key), barId: "corner", x: r.x, w: r.w, y: r.y + r.h, h: r.h, screen: s.screen }
+    }
     function resetStyle() {
         if (!sel) return
         const L = ShellState.clone(ShellState.layout)
@@ -103,26 +108,33 @@ PanelWindow {
                 EditorChip { text: "↺"; hint: qsTr("Back to the automatic shape"); Layout.fillWidth: false; implicitWidth: 24; onPicked: cb.resetStyle() }
                 EditorChip { text: "✕"; hint: qsTr("Close"); Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selectedCorner = null }
             }
-            RowLayout {   // what sits in this corner: ✕ takes it out
+            Flow {        // what sits in this corner: the name opens its settings, ✕ takes it out
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: cb.mods.length ? qsTr("MODULES") : qsTr("EMPTY CORNER"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: cb.mods.length ? 54 : -1 }
+                EditorLabel { text: cb.mods.length ? qsTr("MODULES") : qsTr("EMPTY CORNER"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; width: cb.mods.length ? 54 : implicitWidth; height: 24; verticalAlignment: Text.AlignVCenter }
                 Repeater {
                     model: cb.mods
-                    EditorChip {
+                    RowLayout {
+                        id: modChip
                         required property var modelData
-                        text: Catalog.label(String(modelData)).toUpperCase() + "  ✕"
-                        Layout.fillWidth: false
-                        implicitWidth: captionWidth + 16
-                        hint: qsTr("Remove %1 from this corner (add it back from + MODULE)").arg(Catalog.label(String(modelData)))
-                        onPicked: cb.removeModule(String(modelData))
+                        readonly property string label: Catalog.label(String(modelData))
+                        spacing: 2
+                        EditorChip {
+                            text: modChip.label + "  ✎"; Layout.fillWidth: false; implicitWidth: captionWidth + 16
+                            hint: qsTr("Change %1").arg(modChip.label)
+                            onPicked: cb.editModule(String(modChip.modelData))
+                        }
+                        EditorChip {
+                            text: "✕"; Layout.fillWidth: false; implicitWidth: 24
+                            hint: qsTr("Remove %1 from this corner (add it back from + MODULE)").arg(modChip.label)
+                            onPicked: cb.removeModule(String(modChip.modelData))
+                        }
                     }
                 }
-                Item { Layout.fillWidth: true }
             }
             EditorOptionRow {
                 Layout.fillWidth: true
                 title: qsTr("SHAPE")
-                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "chamfer", t: qsTr("CHAMFER") }, { v: "round", t: qsTr("ROUND") },
+                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "chamfer", t: qsTr("CUT") }, { v: "round", t: qsTr("ROUND") }, { v: "pill", t: qsTr("PILL") },
                           { v: "semicircle", t: qsTr("ARC") }, { v: "concave", t: qsTr("CONCAVE") }]
                 current: cb.curStyle
                 onPicked: v => cb.patchStyle({ style: v })

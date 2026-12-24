@@ -76,8 +76,8 @@ Scope {
         }
     }
 
-    function barName(id) { return ({ top: qsTr("TOP BAR"), bottom: qsTr("BOTTOM BAR"), left: qsTr("LEFT BAR"), right: qsTr("RIGHT BAR") })[id] || "" }
-    function placeName(sec) { return ({ left: qsTr("LEFT"), center: qsTr("CENTER"), right: qsTr("RIGHT"), top: qsTr("TOP"), bottom: qsTr("BOTTOM") })[sec] || "" }
+    function barName(id) { return ({ top: qsTr("TOP BAR"), bottom: qsTr("BOTTOM BAR"), left: qsTr("LEFT BAR"), right: qsTr("RIGHT BAR"), corner: qsTr("CORNER") })[id] || "" }
+    function placeName(sec) { return Catalog.placeNames[sec] || "" }
     function dockRectOn(scr, size) {
         const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080, d = size || dockSize
         return Qt.rect(Math.round((sw - d.w) / 2), sh - d.bottom - d.h, d.w, d.h)
@@ -114,7 +114,7 @@ Scope {
         Ui.selected = Object.assign({}, sel, { section: r.section, moduleKey: Catalog.keyOf(sel.barId, r.section, sel.key) })
     }
     function labelOf(k) {
-        if (k !== "expander" && ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
+        if (k !== "expander" && ShellState.isExpanderKey(k)) return "FOLDING GROUP #" + k.split("_")[1]
         return Catalog.label(k || "")
     }
     function addModule(k) {
