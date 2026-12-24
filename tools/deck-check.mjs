@@ -85,6 +85,7 @@ rows = R.rank(mixed, "ya", "KEYS", {}, now)
 check("a search finds own scripts, after the rest", ids(rows) === "Updates:a.yes,Own:t.x", ids(rows))
 rows = R.rank(mixed.concat([{ id: "n", tab: "TOOLS", group: "G", name: "paruse", run: "paruse", installed: true }]), "paru", "KEYS", {}, now)
 check("a search puts what can run before a better match that cannot", ids(rows) === "G:n,MISSING:a.no", ids(rows))
+check("IPC rows are not found by the part they all share", R.rank([{ id: "i", kind: "ipc", tab: "COMMANDS", group: "G", name: "Notes", run: "qs ipc -p ~/preview/shell call chameleon notes", installed: true }], "wall", "KEYS", {}, now).length === 0, null)
 check("headings are plain words", R.sectLabel("FRECENT") === "OFTEN USED" && R.sectLabel("KEYS // APPS", false) === "APPS"
     && R.sectLabel("KEYS // APPS", true) === "KEYS · APPS", null)
 check("row tags say what Enter leads to", [{ kind: "key" }, { kind: "ipc" }, { kind: "tui", tui: true }, { kind: "cmd" }, { kind: "cmd", placeholders: ["f"] }, { kind: "cmd", installed: false }]

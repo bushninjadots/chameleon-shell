@@ -82,7 +82,7 @@ Column {
         // x 0..56 is the orb's slot (DeckInk draws it)
         TextInput {
             id: input
-            x: 64; width: parent.width - x - count.implicitWidth - 12
+            x: 64; width: parent.width - x - (viewSwitch.visible ? viewSwitch.width : count.implicitWidth) - 12
             anchors.verticalCenter: parent.verticalCenter
             clip: true; cursorVisible: false
             color: Theme.text
@@ -128,8 +128,16 @@ Column {
             text: qsTr("Search keys, tools and commands…")
             color: Theme.muted; font: input.font
         }
+        DeckViewSwitch {
+            id: viewSwitch
+            visible: Ui.deckTab === "KEYS" && !input.text
+            deckWin: s.deckWin
+            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+            onPicked: input.forceActiveFocus()
+        }
         Mono {
             id: count
+            visible: !viewSwitch.visible
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             text: DeckService.scanning && !DeckService.items.length ? qsTr("LOOKING…") : s.deckWin.query ? qsTr("%1 FOUND").arg(s.deckWin.rows.length) : ""
             color: Theme.textSecondary; font.pixelSize: Theme.sizeXs

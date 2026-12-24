@@ -25,7 +25,9 @@ function tokenScore(tok, field) {
 
 // fields and their weights; keys rows also match their key combos ("super shift")
 function fieldsOf(it) {
-    return [[it.name, 3], [it.run, 2], [(it.keys || []).join(" "), 2], [it.blurb, 1], [it.group, 1], [it.words, 1]]
+    // every IPC row starts with the same long "qs ipc -p … call": only what follows tells them apart
+    var run = it.kind === "ipc" ? String(it.run || "").replace(/^.* call /, "") : it.run
+    return [[it.name, 3], [run, 2], [(it.keys || []).join(" "), 2], [it.blurb, 1], [it.group, 1], [it.words, 1]]
 }
 
 function score(it, tokens) {
