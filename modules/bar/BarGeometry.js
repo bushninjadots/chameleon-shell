@@ -154,6 +154,26 @@ function notches(cfg, bottom, bar) {
     })
 }
 
+// A section's modules as islands: a split module gets its own, the runs between them share one.
+function clusters(keys, isSplit) {
+    const out = []
+    let grp = null
+    for (const k of keys || []) {
+        if (isSplit(k)) { grp = null; out.push({ split: true, key: k, keys: [k] }) }
+        else {
+            if (!grp) { grp = { split: false, key: "", keys: [] }; out.push(grp) }
+            grp.keys.push(k)
+        }
+    }
+    return out
+}
+// PILL means one bar with fully round ends. A cut corner, or a corner size set for this bar alone, still wins.
+function roundEnds(shape, geometry, barId) {
+    const g = geometry || {}, own = (g.bars && g.bars[barId]) || {}, all = g.global || {}
+    const cut = own.chamferSize !== undefined ? own.chamferSize : all.chamferSize
+    return shape === "pill" && !(Number(cut) > 0) && own.cornerRadius === undefined
+}
+
 function extent(cfg, id, bar, overrides) {
     if (!bar.active || bar.pillOnly) return 0
     if (bar.ruler) return Math.ceil(bar.height)

@@ -208,6 +208,10 @@ Singleton {
         const err = V.checkPatch(patch, String(moduleKey)); if (err) return err
         editLayout(L => LE.patchModule(L, moduleKey, patch)); return ""
     }
+    function setModules(keys, patch, fit) {
+        const err = V.checkPatch(patch, "modules"); if (err) return err
+        editLayout(L => LE.patchModules(L, keys, patch, fit)); return ""
+    }
     function clearModule(moduleKey) { editLayout(L => LE.clearModule(L, moduleKey)) }
     function splitAllModules(barId, split) { editLayout(L => LE.splitAll(L, barId, split)) }
     function isExpanderKey(key) { return LE.isExpanderKey(key) }

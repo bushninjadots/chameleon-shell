@@ -79,7 +79,7 @@ ColumnLayout {
         showLabel: true
         label: qsTr("Tab corners")
         visible: card.anyTabs
-        options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
+        options: [{ v: "chamfer", t: "CUT" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         current: card.bz.tabShoulder || "chamfer"
         onChose: v => ShellState.set("geometry", "bezel.tabShoulder", v)
     }

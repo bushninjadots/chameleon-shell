@@ -172,6 +172,7 @@ PanelWindow {
                 }
                 Rectangle {
                     objectName: "notchGrip"
+                    visible: Ui.selected === null          // a module's panel opens right where the grip sits
                     x: Math.round(nCtrl.gp.x - width / 2)
                     y: Math.round(nCtrl.gp.y - height / 2)
                     width: nCtrl.it && nCtrl.it.vert ? 14 : 62

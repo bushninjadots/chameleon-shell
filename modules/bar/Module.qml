@@ -19,9 +19,29 @@ Item {
     // A notch or full bar can be made just as bare as the frameless preset.
     readonly property bool unframed: Boolean(bar && !bar.bezelMerged && (bar.shape === "frameless"
         || (ShellState.resolve(barId, moduleKey, "fill") === "none" && ShellState.resolve(barId, moduleKey, "border") === "none")))
-    readonly property real barCr: Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0
+    readonly property real barCr: bar && bar.roundEnds === true && _ov.cornerRadius === undefined ? 999 : Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0
     readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
-    readonly property real wellRadius: barCh > 0 ? 0 : barCr >= 99 ? 12 : Math.min(Math.round(barCr * 0.6), 6)
+    // The module's plate (WellShape) follows the bar: concentric rounding (the island's radius less its 3px gap), pills in a
+    // pill bar, small cuts in a cut one, a slant in a slanted one. A module's own shape or corner size wins over the bar's.
+    readonly property var _ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || ({})
+    readonly property bool ownCorner: _ov.cornerRadius !== undefined
+    readonly property real wellRadius: shapeOverride === "pill" ? 12
+        : shapeOverride !== "inherit" ? 0
+        : barCr >= 99 ? 12 : barCr <= 0 ? 0
+        : ownCorner && !splitIsland ? Math.min(12, barCr) : Math.max(2, Math.min(14, barCr) - 3)
+    readonly property real wellCut: shapeOverride === "chamfer" ? (Number(_ov.chamferSize) > 0 ? Math.min(8, Number(_ov.chamferSize)) : 5)
+        : shapeOverride !== "inherit" || barCh <= 0 ? 0 : _ov.chamferSize !== undefined ? Math.min(8, barCh) : Math.max(3, Math.min(6, Math.round(barCh * 0.6)))
+    readonly property real wellCutAngle: Number(ShellState.resolve(barId, moduleKey, "chamferAngle")) || 45
+    readonly property real wellSkew: {
+        const own = Number(ShellState.resolve(barId, moduleKey, "skewAngle")) || 0
+        return shapeOverride === "parallelogram" ? (own || -16) : shapeOverride === "inherit" ? own : 0
+    }
+    // 3px clear of the island's edge; one more under the two borders that draw inside it
+    readonly property bool _innerLine: ["double-bevel", "stepped"].indexOf(ShellState.barValue(barId, "border")) >= 0
+    readonly property real wellH: vertical || !bar || !(bar.barH > 0) ? 24 : Math.max(18, Math.min(24, bar.barH - (_innerLine && bar.shape !== "frameless" ? 8 : 6)))
+    // side bars: every plate is as wide as the bar allows, so the column has straight edges; in a notch bay, as wide as the bay
+    readonly property real railW: !vertical ? 0 : notchMaxH > 0 ? Math.max(20, notchMaxH) : bar && bar.barW > 0 ? Math.max(24, Math.min(56, bar.barW - (_innerLine ? 12 : 8))) : 26
+    property real ownPad: 0                // the slot's padding around a module that has its own box (BarModuleSlot)
     readonly property bool compactPressure: bar ? Boolean(bar.compactPressure) : false
     // true only while the module can actually be seen: walk the real parent chain (the Loader may stay
     // locally visible inside a hidden slot) and require the host window to be visible too
@@ -123,7 +143,7 @@ Item {
         if (b.isCorner) T = b.isBottom ? 0 : b.height
         return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
                  inset: b.inset,
-                 radius: Number(ShellState.resolve(mod.barId, mod.moduleKey, "cornerRadius")) || 0,
+                 radius: mod.barCr,
                  chamfer: Number(ShellState.resolve(mod.barId, mod.moduleKey, "chamferSize")) || 0,
                  bezelChamfer: ShellState.bezelInnerChamfer }
     }

@@ -108,7 +108,7 @@ function path(w, h, opts) {
     // Optional industrial "stepped" recessed center bays when no explicit notches occupy that edge
     const stepped = opts.stepped === true && bw >= 72 && bh >= 24 && adx === 0
     const stepW = stepWidth(bw)
-    const stepD = Math.min(4, Math.max(2, bh * 0.10))
+    const stepD = bh < 32 ? 2 : Math.min(4, Math.max(2, bh * 0.10))   // a compact bar keeps its modules clear of the step
     const stepS = stepD
     const scx = (x0 + x1) * 0.5
 

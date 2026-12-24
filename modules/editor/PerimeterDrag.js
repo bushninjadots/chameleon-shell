@@ -98,7 +98,7 @@ function hitTarget(x, y, sw, sh, barRects, outputName) {
     const py = sec === "top" ? 54 : sec === "bottom" ? (h - ph - 54) : Math.round((h - ph) / 2)
     const px = edge === "left" ? 8 : (w - 44)
     return { kind: "bar", barId: edge, section: sec,
-             label: edge.toUpperCase() + " RAIL · " + sec.toUpperCase(),
+             label: edge.toUpperCase() + " BAR · " + sec.toUpperCase(),
              previewRect: { x: px, y: py, w: 36, h: ph } }
 }
 

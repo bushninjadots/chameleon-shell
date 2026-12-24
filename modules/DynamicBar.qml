@@ -54,6 +54,7 @@ PanelWindow {
     readonly property bool pillMode: barMetrics.pillMode === true
     readonly property alias pillHost: dynPill
     readonly property string barMode: barMetrics.mode
+    readonly property bool roundEnds: BarGeometry.roundEnds(shape, ShellState.geometry, barId)
     readonly property string attach: barMetrics.attach
     readonly property bool centerFlush: attach === "center-flush"
     readonly property bool single: barMetrics.single
@@ -467,7 +468,7 @@ PanelWindow {
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     // clear the end chamfer's diagonal, and a pill's rounded end caps (cornerRadius 999 → barH / 2)
     readonly property real pad: {
-        const cr = Number(ShellState.barValue(barId, "cornerRadius")) || 0
+        const cr = roundEnds ? 999 : Number(ShellState.barValue(barId, "cornerRadius")) || 0
         const ch = Number(ShellState.barValue(barId, "chamferSize")) || 0
         const pillPad = cr >= 99 ? Math.max(8, Math.round((barH - 24) / 2) + 4) : Math.min(cr, 10)
         return Math.max(8, ch + 4, pillPad)
@@ -530,7 +531,7 @@ PanelWindow {
         }
         corners: dockedEdge ? win.flatEdgeCorners : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
         cutout: win.isCutout && win.centerPill ? ({ cx: prismPill.x + (prismPill.item ? 0 : dynPill.x) + win.centerPill.width / 2 - singleBox.x, w: win.centerPill.width, h: win.centerPill.height, gap: 10, depthFrac: 0.92, slant: singleBox.effChamfer > 0 ? 0.9 : singleBox.effRadius > 0 ? 0.35 : 0, radius: singleBox.effChamfer > 0 ? 0 : Math.min(singleBox.effRadius, 8) }) : null
-        radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
+        radius: (win.shape === "full" && dockedEdge) ? 0 : win.roundEnds ? Math.round(win.barH / 2) : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
         Accessible.role: Accessible.Pane
@@ -548,18 +549,9 @@ PanelWindow {
         NotchMotionHost { id: notchMotionHost; parent: singleBox; z: 1.5; bar: win; hostBox: singleBox }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
-        // one shared well behind the centre modules (bars.<id>.groupCenter, default on) instead of a box per module
+        // one shared plate behind the centre modules (bars.<id>.groupCenter, default on) instead of one per module
         readonly property bool groupCenter: win.cfg.groupCenter !== false && win.shape !== "frameless"
-        Rectangle {
-            id: groupPlate
-            parent: singleBody; z: -1     // reparenting can order it after the sections; keep it behind them
-            visible: singleBox.groupCenter && !barPopouts.detached && secC.visible && secC.shown > 0 && !win.isCutout
-            x: secC.x; y: secC.y + Math.round((secC.height - height) / 2)
-            width: secC.width; height: 24
-            opacity: secC.opacity
-            radius: Number(singleBox.inh("chamferSize", 0)) > 0 ? 0 : Math.min(Math.round(Number(singleBox.inh("cornerRadius", 8)) * 0.6), 6)
-            color: Theme.surface; border.width: 1; border.color: Theme.hairline
-        }
+        GroupPlate { id: groupPlate; parent: singleBody; z: -1; barWin: win; chassis: singleBox; target: secC; visible: singleBox.groupCenter && !barPopouts.detached && secC.visible && secC.shown > 0 && !win.isCutout }
         PrismPlate { parent: singleBody; barWin: win; target: secL; section: "left"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
         PrismPlate { parent: singleBody; barWin: win; target: secR; section: "right"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
         BarSection {

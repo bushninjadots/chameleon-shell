@@ -54,6 +54,7 @@ Module {
                 motion: !Theme.reducedMotion
                 pixelSize: Theme.sizeLg
                 compact: root.density !== "full"
+                twelveHour: /ap/i.test(root.format)
             }
             RollingLabel {
                 visible: !root.glitch

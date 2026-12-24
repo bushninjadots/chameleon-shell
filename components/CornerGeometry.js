@@ -20,7 +20,7 @@ function cornerMorphSpec(cornerId, moduleCount, geom) {
     const hasCustomR = cs.radius !== undefined && cs.radius !== null && Number.isFinite(Number(cs.radius))
     const innerRadius = hasCustomR ? G.clamp(Number(cs.radius), 0, 120)
                       : mode === "semicircle" ? 999
-                      : (r >= 99 ? 20 : r > 0 ? G.clamp(r * 1.4, 12, 22) : 0)
+                      : (r >= 99 ? 20 : r > 0 ? G.clamp(r * 1.4, 12, 22) : explicitStyle === "round" ? 14 : 0)   // ROUND was picked: a square bar must not make it square
     return {
         corner: cornerId || "tl",
         mode: mode,
@@ -95,6 +95,13 @@ function cornerPath(w, h, opts) {
                 : (mode === "chamfer" || mode === "cut") ? 0
                 : G.clamp(Number(opts.outerRadius) || 8, 4, 12)
 
+    // a far end of the pod, walked along the outline: cut like the bar's own corners, or rounded
+    const cuts = mode === "chamfer" || mode === "cut"
+    const end = (px, py, inX, inY, outX, outY, free, rad) => {
+        const c = !cuts ? 0 : free ? Math.min(8, outCh || 8, lim * 0.25) : Math.min(8, outCh)
+        return c > 0 ? [{ x: px + inX * c, y: py + inY * c, r: 0 }, { x: px + outX * c, y: py + outY * c, r: 0 }] : [{ x: px, y: py, r: rad }]
+    }
+
     const pts = []
     if (outCh > 0) pts.push({ x: x0, y: y0 + outCh, r: 0 }, { x: x0 + outCh, y: y0, r: 0 })
     else pts.push({ x: x0, y: y0, r: outR })
@@ -111,15 +118,15 @@ function cornerPath(w, h, opts) {
         const innerR = innerCh > 0 ? 0
                      : mode === "semicircle" ? G.clamp(Number(opts.innerRadius) || 24, 10, Math.max(10, Math.min(x1 - ax, y1 - ay) * 0.9))
                      : G.clamp(Number(opts.innerRadius) || 12, 0, Math.max(12, Math.min(x1 - ax, y1 - ay) * 0.75))
-        pts.push({ x: x1, y: y0, r: flush ? 0 : cap })
-        pts.push({ x: x1, y: ay, r: cap })
+        pts.push(...end(x1, y0, -1, 0, 0, 1, false, flush ? 0 : cap))
+        pts.push(...end(x1, ay, 0, -1, -1, 0, true, cap))
         if (innerCh > 0) pts.push({ x: ax + innerCh, y: ay, r: 0 }, { x: ax, y: ay + innerCh, r: 0 })
         else pts.push({ x: ax, y: ay, r: innerR })
-        pts.push({ x: ax, y: y1, r: cap })
-        pts.push({ x: x0, y: y1, r: flush ? 0 : cap })
+        pts.push(...end(ax, y1, 0, -1, -1, 0, true, cap))
+        pts.push(...end(x0, y1, 1, 0, 0, -1, false, flush ? 0 : cap))
     } else if (mode === "semicircle") {
         const K = 0.5522847
-        const maxRx = bw - (flush ? 0 : wingR * 0.5), maxRy = bh - (flush ? 0 : wingR * 0.5)
+        const maxRx = bw - (flush ? 1 : wingR * 0.5), maxRy = bh - (flush ? 1 : wingR * 0.5)   // never the whole side: the two ends would meet and the arc drop out
         const reqR = (opts.innerRadius !== undefined && Number(opts.innerRadius) > 0) ? Number(opts.innerRadius) : 999
         const rx = G.clamp(reqR, 14, maxRx), ry = G.clamp(reqR, 14, maxRy)
         if (rx >= bw - 2 && ry >= bh - 2) {
@@ -140,9 +147,9 @@ function cornerPath(w, h, opts) {
     } else if (mode === "chamfer" || mode === "cut") {
         const ch = G.clamp(Number(opts.innerChamfer) || 10, 8, lim * 0.48)
         const cy = G.clamp(ch * Math.tan(ang), 6, bh * 0.48)
-        pts.push({ x: x1, y: y0, r: flush ? 0 : wingR })
+        pts.push(...end(x1, y0, -1, 0, 0, 1, false, 0))
         pts.push({ x: x1, y: y1 - cy, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
-        pts.push({ x: x0, y: y1, r: flush ? 0 : wingR })
+        pts.push(...end(x0, y1, 1, 0, 0, -1, false, 0))
     } else {
         const req = opts.innerRadius !== undefined ? Number(opts.innerRadius) : 14
         const inR = mode === "pill" ? G.clamp(lim * 0.72, 14, 24)

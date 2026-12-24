@@ -58,7 +58,7 @@ CustomizerCard {
             anchors.centerIn: parent
             spacing: 8
             Repeater {
-                model: [qsTr("CLOCK"), qsTr("NET"), qsTr("VOLUME")]
+                model: [qsTr("CLOCK"), qsTr("NETWORK"), qsTr("VOLUME")]
                 AdaptiveContainer {
                     id: sample
                     required property string modelData

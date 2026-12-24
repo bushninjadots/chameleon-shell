@@ -7,6 +7,7 @@ import qs.components
 import qs.modules.customizer.pen
 import "../bar/BarGeometry.js" as BarGeometry
 import "../bar/ModuleCatalog.js" as Catalog
+import "../bar/PillStyle.js" as Pill
 import "SettingsNav.js" as Nav
 
 ColumnLayout {
@@ -79,67 +80,64 @@ ColumnLayout {
         if (mode === "off" && ctx.bar().enabled === false) ctx.risky("Both bars will be hidden", apply)
         else apply()
     }
+    // ── MODULES: the bar (or the corners) whose modules are listed ──
+    property string modulesOn: "top"
+    readonly property bool onCorners: barTab.modulesOn === "corners"
+    readonly property var modulesBar: barTab.onCorners ? ({}) : ShellState.bar(barTab.modulesOn)
+    readonly property var modulePlaces: [{ v: "top", t: qsTr("TOP BAR") }, { v: "bottom", t: qsTr("BOTTOM BAR") }, { v: "left", t: qsTr("LEFT BAR") }, { v: "right", t: qsTr("RIGHT BAR") }]
+        .filter(o => o.v === "top" || barTab.barOn(o.v)).concat([{ v: "corners", t: qsTr("CORNERS") }])
+    onModulePlacesChanged: if (!barTab.modulePlaces.some(o => o.v === barTab.modulesOn)) barTab.modulesOn = "top"
+    onExpandedModKeyChanged: {                                    // opened from the live editor: show the list it is in
+        const at = Catalog.parseKey(barTab.expandedModKey)
+        if (at) barTab.modulesOn = at.corner ? "corners" : at.barId
+    }
+    function barOn(id) { const b = ShellState.bar(id); return Object.keys(b).length > 0 && b.enabled !== false && !(id === "bottom" && (b.mode || "off") === "off") }
     readonly property var activeMods: {
-        const b = barTab.ctx.bar()
-        const out = []
-        for (const sec of ["left", "center", "right"]) {
-            for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: Catalog.keyOf(barTab.ctx.barId, sec, k) })
-        }
-        // notch bays: a module inside bar.notches[i].modules lives under "notch<i>" (Catalog.locate/keyOf)
-        const bays = b.notches || []
-        for (let i = 0; i < bays.length; i++) {
-            for (const k of (bays[i].modules || [])) out.push({ key: k, section: "notch" + i, mk: Catalog.keyOf(barTab.ctx.barId, "notch" + i, k) })
-        }
+        const out = [], id = barTab.modulesOn
+        const add = (keys, sec) => { for (const k of (keys || [])) out.push({ key: k, section: sec, mk: Catalog.keyOf(id, sec, k) }) }
+        if (barTab.onCorners) { for (const c of Catalog.cornerIds) add((ShellState.layout.corners || {})[c], c); return out }
+        for (const sec of Catalog.sectionsFor(id)) add(barTab.modulesBar[sec], sec)
+        const bays = barTab.modulesBar.notches || []             // a notch's modules live under "notch<i>" (Catalog.locate/keyOf)
+        for (let i = 0; i < bays.length; i++) add(bays[i].modules, "notch" + i)
         return out
     }
-    readonly property var unusedMods: {
-        const b = barTab.ctx.bar()
-        return allModKeys.filter(k => Catalog.locate(b, k, barTab.ctx.barId) === null)   // in no section and no notch bay
-    }
+    readonly property var unusedMods: allModKeys.filter(k => !barTab.activeMods.some(m => m.key === k))
+    readonly property string addSection: barTab.onCorners ? "br" : Catalog.isVerticalBar(barTab.modulesOn) ? "bottom" : "right"
 
-    function addMod(k, sec) {
-        const target = sec || "right"
-        const arr = (barTab.ctx.bar()[target] || []).slice()
-        if (arr.indexOf(k) < 0) { arr.push(k); barTab.ctx.setBar(target, arr) }
+    function addMod(k) {
+        const at = barTab.onCorners ? "corners." + barTab.addSection : "bars." + barTab.modulesOn + "." + barTab.addSection
+        const arr = ((barTab.onCorners ? ShellState.layout.corners || {} : barTab.modulesBar)[barTab.addSection] || []).slice()
+        if (arr.indexOf(k) < 0) ShellState.set("layout", at, arr.concat([k]))
     }
     function removeMod(k, sec) {
+        if (barTab.onCorners) { ShellState.set("layout", "corners." + sec, ((ShellState.layout.corners || {})[sec] || []).filter(x => x !== k)); return }
         // a bay module lives in bar.notches[i].modules; bar["notch0"] would be a bogus section array
         if (String(sec).indexOf("notch") === 0) {
             const bay = Number(String(sec).slice(5))
-            const bays = ShellState.clone(barTab.ctx.bar().notches || [])
+            const bays = ShellState.clone(barTab.modulesBar.notches || [])
             if (bays[bay]) bays[bay].modules = (bays[bay].modules || []).filter(x => x !== k)
-            barTab.ctx.setBar("notches", bays)
+            ShellState.set("layout", "bars." + barTab.modulesOn + ".notches", bays)
             return
         }
-        const arr = (barTab.ctx.bar()[sec] || []).filter(x => x !== k)
-        barTab.ctx.setBar(sec, arr)
+        ShellState.set("layout", "bars." + barTab.modulesOn + "." + sec, (barTab.modulesBar[sec] || []).filter(x => x !== k))
     }
 
     function splitModule(key, patch) {
-        if (patch.split && ["pill", "notch", "full"].includes(ctx.bar().shape))
-            ctx.setBar("shape", "islands")
+        if (patch.split && ["pill", "notch", "full"].includes(barTab.modulesBar.shape))
+            ShellState.set("layout", "bars." + barTab.modulesOn + ".shape", "islands")
         ShellState.setModuleMany(key, patch)
     }
-    function moveModSection(k, fromSec, toSec) {
-        if (fromSec === toSec) return
-        const L = ShellState.clone(ShellState.layout)
-        // out of a notch bay: Catalog.removeFromBay also migrates the "notch<i>" override key to <toSec>
-        if (String(fromSec).indexOf("notch") === 0) {
-            Catalog.removeFromBay(L, barTab.ctx.barId, k, toSec)
-            ShellState.layout = L
-            ShellState.scheduleSave("layout")
-            return
-        }
-        const b = L.bars[barTab.ctx.barId]
-        b[fromSec] = (b[fromSec] || []).filter(x => x !== k)
-        const dst = (b[toSec] || []).slice(); dst.push(k); b[toSec] = dst
-        const oldK = Catalog.keyOf(barTab.ctx.barId, fromSec, k), newK = Catalog.keyOf(barTab.ctx.barId, toSec, k)
-        if (L.moduleOverrides && L.moduleOverrides[oldK]) {
-            L.moduleOverrides[newK] = L.moduleOverrides[oldK]
-            delete L.moduleOverrides[oldK]
-        }
-        ShellState.layout = L
+    // one style for many modules, as one undo step; islands of their own need bars made of islands
+    function styleAll(keys, patch, reach) {
+        if (patch.split) for (const id of (reach === "every" ? Catalog.barIds : [barTab.modulesOn]))
+            if (["pill", "notch", "full"].includes(ShellState.bar(id).shape)) ShellState.set("layout", "bars." + id + ".shape", "islands")
+        ShellState.setModules(keys, patch, Pill.patchFor)
+    }
+    function moveMod(mk, toSec) {
+        const at = Catalog.parseKey(mk)
+        ShellState.layout = Pill.movePlaced(ShellState.clone(ShellState.layout), mk, toSec)
         ShellState.scheduleSave("layout")
+        barTab.expandedModKey = Catalog.keyOf(at.barId || "", toSec, at.key)
     }
 
     // BAR = LAYOUT · MODULES · NOTCH & PILL · AUTO-HIDE · VISUALISER · CLOCK (SettingsNav); a themed style keeps LAYOUT and CLOCK

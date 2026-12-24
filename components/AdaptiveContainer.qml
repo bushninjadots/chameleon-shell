@@ -66,7 +66,8 @@ Item {
     readonly property real _glassFloor: Theme.zoneGlassFloor(contrastZone || edge || "center")
     // double-bevel inner line inset: 3.5px past the border, 1.5px in bodies under 32px tall (22-30px bar islands)
     readonly property real bevelInset: Math.max(1, borderSize) + (bodyHeight < 32 ? 1.5 : 3.5)
-    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
+    property color fillColor: surfaceColor
+    readonly property color surfaceColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
         : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, panelOpacity)
@@ -143,6 +144,8 @@ Item {
     readonly property var fillRegions: cutRegions(cut ? [{ y: cut.fillTop, x1: cut.x1, x2: cut.x2 }] : [])
     readonly property var lineRegions: cutRegions(cut ? [{ y: cut.lineTop, x1: cut.ix1, x2: cut.ix2 }, { y: cut.edgeTop, x1: cut.x1, x2: cut.x2 }] : [])
     property alias fillGrad: grad
+    property color gradTop: Theme.surface
+    property color gradEnd: Theme.base
     property alias sheenGrad: sheen
     Repeater {
         model: root.fillRegions.length      // a count: an opening that moves updates the pieces, it does not rebuild them
@@ -182,17 +185,18 @@ Item {
     Rectangle {
         visible: root.edged && root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
         x: Math.round((root.width - width) * 0.5)
-        y: root.topDepth + 1
+        readonly property bool slim: root.bodyHeight < 32          // the step is 2px deep there (Geometry stepD)
+        y: root.topDepth + (slim ? 0 : 1)
         width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
-        height: 2
+        height: slim ? 1 : 2
         color: root.lineColor
     }
 
     LinearGradient {
         id: grad
         x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + root.bodyHeight
-        GradientStop { position: 0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.panelOpacity) }
-        GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.panelOpacity) }
+        GradientStop { position: 0; color: Qt.rgba(root.gradTop.r, root.gradTop.g, root.gradTop.b, root.panelOpacity) }
+        GradientStop { position: 1; color: Qt.rgba(root.gradEnd.r, root.gradEnd.g, root.gradEnd.b, root.panelOpacity) }
     }
     LinearGradient {
         id: sheen

@@ -28,6 +28,7 @@ PanelWindow {
     readonly property bool bezelMerged: frameMode === "fused"
     readonly property real floatOffX: frameMode === "floating" ? ShellState.bezelWidth : 0
     readonly property string shape: cfg.shape || ShellState.barValue(barId, "shape") || "islands"
+    readonly property bool roundEnds: BarGeometry.roundEnds(shape, ShellState.geometry, barId)
     readonly property string attach: bezelMerged ? "flush" : (cfg.attach || (shape === "full" ? "flush" : "floating"))
     readonly property bool single: ["pill", "notch", "full"].indexOf(shape) >= 0
     readonly property real inset: ((shape === "full" && attach === "flush") || bezelMerged) ? 0 : Math.max(0, BarGeometry.numberOr(cfg.gapsOut, 6))
@@ -154,7 +155,7 @@ PanelWindow {
             if (ch.isModuleSlot === true && ch.key && ch.height > 0.5) {
                 const p = ch.mapToItem(null, 0, ch.height / 2)
                 out.push({ key: ch.key, mid: screenOriginY + p.y })
-            }
+            } else if (ch.isModuleSlot !== true) collectSlotMids(ch, out)
         }
     }
     function railSlots(secName) {
@@ -164,7 +165,7 @@ PanelWindow {
             collectSlotMids(col, out)
         } else {
             const isl = secName === "top" ? colTop : secName === "center" ? colMid : colBot
-            for (let i = 0; i < isl.children.length; i++) collectSlotMids(isl.children[i], out)
+            collectSlotMids(isl, out)
         }
         return out
     }
@@ -197,7 +198,7 @@ PanelWindow {
     readonly property var flatEdgeCorners: isRight
         ? ({ tr: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 } })
-    readonly property real padY: Math.max(8, (Number(inh("chamferSize", 0)) || 0) + 4, Math.min(Number(inh("cornerRadius", 8)) || 8, 12))
+    readonly property real padY: Math.max(8, (Number(inh("chamferSize", 0)) || 0) + 4, win.roundEnds ? 14 : 0, Math.min(Number(inh("cornerRadius", 8)) || 8, 12))
 
     AdaptiveContainer {
         id: railSingle
@@ -211,7 +212,7 @@ PanelWindow {
         height: Math.max(48, win.height - y * 2)
         notches: win.notchList
         corners: win.attach === "flush" ? win.flatEdgeCorners : inh("corners", null)
-        radius: (win.shape === "full" && win.attach === "flush") ? 0 : inh("cornerRadius", 8)
+        radius: (win.shape === "full" && win.attach === "flush") ? 0 : win.roundEnds ? Math.round(win.barW / 2) : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
         refractScreen: win.screen
         prismWindowOrigin: Qt.point((win.screen?.x || 0) + win.screenOriginX, (win.screen?.y || 0) + win.topClear)
@@ -232,7 +233,8 @@ PanelWindow {
             id: sColMid
             width: win.barW
             spacing: win.islandGap
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.max(sColTop.height > 0 ? sColTop.y + sColTop.height + win.islandGap : win.padY, Math.min(Math.round((parent.height - height) / 2), sColBot.y - win.islandGap - height))
             Repeater {
                 model: win.cfg.center || []
                 BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "center"; inSingleBar: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
@@ -260,7 +262,8 @@ PanelWindow {
                 readonly property real liveD: Number(modelData.depth) || 0
                 visible: keys.length > 0 && liveD >= 22
                 clip: true
-                x: win.isRight ? Math.round((Math.max(24, liveD) - width) / 2) : (win.barW + Math.round((Math.max(24, liveD) - width) / 2))
+                // the bay hangs outside the bar's body on both sides, so on the right it starts left of zero
+                x: win.isRight ? -Math.round((liveD + width) / 2) : (win.barW + Math.round((Math.max(24, liveD) - width) / 2))
                 y: Math.round(posY - height / 2)
                 width: Math.min(Math.max(24, liveD - 4), colBay.implicitWidth + 4)
                 height: Math.min(Math.max(24, (Number(modelData.width) || 120) - 24), colBay.implicitHeight + 4)
@@ -270,7 +273,7 @@ PanelWindow {
                     spacing: 4
                     Repeater {
                         model: railTabWrap.visible ? railTabWrap.keys : []
-                        BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "notch" + railTabWrap.index; forceVertical: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+                        BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "notch" + railTabWrap.index; forceVertical: true; notchMaxH: Math.max(20, railTabWrap.liveD - 6); anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
                     }
                 }
             }
@@ -283,39 +286,10 @@ PanelWindow {
         active: win.bezelMerged && win.notchList.length > 0
     }
 
-    component RailIsland: AdaptiveContainer {
-        id: rIsl
-        required property string secName
-        readonly property var keys: win.cfg[secName] || []
-        readonly property bool blank: !Ui.editMode && rCol.implicitHeight < 0.5   // only modules with nothing to show: no empty box
-        visible: !win.single && keys.length > 0
-        opacity: blank ? 0 : 1
-        barId: win.barId
-        chassisProfile: Number(inh("cornerRadius", 0)) >= 99 ? "inherit" : "island"
-        x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)
-        width: Math.max(win.barW, rCol.implicitWidth + 10)
-        height: Math.max(win.barW, rCol.implicitHeight + 16)
-        corners: win.attach === "flush" ? win.flatEdgeCorners : null
-        fillMode: win.bezelMerged ? "none" : inh("fill", "solid")
-        refractScreen: win.screen
-        prismWindowOrigin: Qt.point((win.screen?.x || 0) + win.screenOriginX, (win.screen?.y || 0) + win.topClear)
-        borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
-        textFloor: win.bezelMerged ? 0 : 0.5
-        prismRim: ShellState.barValue(win.barId, "prismRim") === true && !win.bezelMerged
-        prismBevel: prismRim
-        Column {
-            id: rCol
-            anchors.centerIn: parent
-            spacing: win.islandGap
-            Repeater {
-                model: rIsl.keys
-                BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: rIsl.secName; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
-            }
-        }
-    }
-
-    RailIsland { id: colTop; secName: "top"; y: 4 }
-    RailIsland { id: colMid; secName: "center"; y: Math.round((win.height - height) / 2) }
-    RailIsland { id: colBot; secName: "bottom"; y: Math.max(0, win.height - height - 4) }
+    RailSection { barWin: win; id: colTop; secName: "top"; y: 4 }
+    // centred while there is room; long top or bottom sections push it along instead of covering it
+    RailSection { barWin: win; id: colMid; secName: "center"; y: Math.max(colTop.blank ? 4 : colTop.y + colTop.height + win.islandGap,
+        Math.min(Math.round((win.height - height) / 2), (colBot.blank ? win.height : colBot.y) - win.islandGap - height)) }
+    RailSection { barWin: win; id: colBot; secName: "bottom"; y: Math.max(0, win.height - height - 4) }
     PointerInkLayer { anchors.fill: parent; z: 55; barMode: true; vertical: true; active: win.visible && !Ui.editMode }   // pointer ink wake (layout.pointerInk)
 }

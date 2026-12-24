@@ -84,7 +84,7 @@ ColumnLayout {
         visible: sec.isTab
         label: "SHAPE"
         current: sec.ov.tabShape || ShellState.bezelCfg.tabShoulder || "chamfer"
-        choices: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
+        choices: [{ v: "chamfer", t: "CUT" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         onPicked: v => ShellState.setModule(sec.mk, "tabShape", v)
     }
     CustomizerSlider {

@@ -4,9 +4,9 @@
 // and assign the result back; nothing here touches ShellState.
 
 var names = {
-    workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
+    workspaces: "WORKSPACES", clock: "CLOCK", net: "NETWORK", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
+    tray: "SYSTEM TRAY", layout: "TILING LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "CONTROL CENTER", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -19,7 +19,7 @@ var expanderDirections = [ { v: "left", t: "← LEFT" }, { v: "right", t: "RIGHT
 
 function choices(values) {
     return [{ v: "", t: "AUTO" }].concat(values.map(v => ({
-        v: v, t: v === "parallelogram" ? "SLANT" : v.toUpperCase().replace("-", " ")
+        v: v, t: v === "parallelogram" ? "SLANT" : v === "chamfer" ? "CUT" : v.toUpperCase().replace("-", " ")
     })))
 }
 
@@ -40,11 +40,13 @@ var styleOptions = {
 }
 
 var quickLooks = [
-    { t: "GLASS", hint: "Floating island with a glass pill", patch: { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 } },
-    { t: "NOTCH", hint: "Chamfered notch attached to the edge", patch: { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 } },
-    { t: "COCKPIT", hint: "Floating island with a double-bevel border", patch: { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 } },
-    { t: "FRAMELESS", hint: "Floating island with no fill or border", patch: { split: true, attach: "floating", fill: "none", border: "none" } }
+    { t: "GLASS", hint: "Floating glass pill", patch: { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 } },
+    { t: "NOTCH", hint: "Hangs from the screen edge, with cut corners", patch: { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 } },
+    { t: "COCKPIT", hint: "Floating island with a double line and cut corners", patch: { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 } },
+    { t: "FRAMELESS", hint: "Straight on the wallpaper, no background or border", patch: { split: true, attach: "floating", fill: "none", border: "none" } }
 ]
+
+var placeNames = { left: "LEFT", center: "CENTER", right: "RIGHT", top: "TOP", bottom: "BOTTOM", tl: "TOP LEFT", tr: "TOP RIGHT", bl: "BOTTOM LEFT", br: "BOTTOM RIGHT" }
 
 function expanderWidth(span, direction, override) {
     if (Number(override) > 0) return Math.max(120, Number(override))

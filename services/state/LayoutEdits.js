@@ -17,18 +17,25 @@ function patchModule(L, moduleKey, patch) {
     return true
 }
 
+// the same patch, fitted per module by `fit(mk, patch)`, on many modules in one edit (one undo step)
+function patchModules(L, keys, patch, fit) {
+    for (const mk of keys) patchModule(L, mk, fit ? fit(mk, patch) : patch)
+    return keys.length > 0
+}
+
 function clearModule(L, moduleKey) {
     if (!(L.moduleOverrides && L.moduleOverrides[moduleKey])) return false
     delete L.moduleOverrides[moduleKey]
     return true
 }
 
+function sectionsOf(barId) { return barId === "left" || barId === "right" ? ["top", "center", "bottom"] : ["left", "center", "right"] }
 function splitAll(L, barId, split) {
     const b = (L.bars || {})[barId]
     if (!b) return false
     const mo = L.moduleOverrides || (L.moduleOverrides = {})
     if (split && (b.shape === "pill" || b.shape === "notch" || b.shape === "full")) b.shape = "islands"
-    for (const sec of ["left", "center", "right"]) {
+    for (const sec of sectionsOf(barId)) {
         for (const k of (b[sec] || [])) {
             const mk = barId + "." + sec + "." + k
             if (split) mo[mk] = Object.assign({}, mo[mk] || {}, { split: true })

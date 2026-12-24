@@ -18,7 +18,7 @@ function decodeFrame(text, t, rnd) {
 }
 
 // glitch clock modes: 0 time (HH:MM, ss, YYYY.DOY), 1 uptime, 2 hex epoch
-function clockParts(mode, d, uptimeS) {
+function clockParts(mode, d, uptimeS, twelve) {
     if (mode === 1) {
         var s = Math.max(0, Math.floor(uptimeS || 0))
         return { t: pad2(Math.floor(s / 3600)) + ":" + pad2(Math.floor(s / 60) % 60), s: pad2(s % 60), d: "UPTIME" }
@@ -26,5 +26,5 @@ function clockParts(mode, d, uptimeS) {
     if (mode === 2) return { t: Math.floor(d.getTime() / 1000).toString(16).toUpperCase(), s: "", d: "EPOCH/16" }
     var doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), ds = String(doy)
     while (ds.length < 3) ds = "0" + ds
-    return { t: pad2(d.getHours()) + ":" + pad2(d.getMinutes()), s: pad2(d.getSeconds()), d: d.getFullYear() + "." + ds }
+    return { t: pad2(twelve ? (d.getHours() % 12) || 12 : d.getHours()) + ":" + pad2(d.getMinutes()), s: pad2(d.getSeconds()), d: d.getFullYear() + "." + ds }
 }

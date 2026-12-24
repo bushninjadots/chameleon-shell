@@ -29,6 +29,7 @@ Scope {
         readonly property string shape: ShellState.barValue("top", "shape") || "islands"
         readonly property string attach: ShellState.bar(cornerId.indexOf("b") >= 0 ? "bottom" : "top").attach || "floating"
         readonly property real barH: 32
+        readonly property real barW: hubBox.implicitWidth + 8      // the upright arm's modules are as wide as the one in the corner (Module.railW)
         readonly property real rawInset: Math.max(0, BarGeometry.numberOr(ShellState.bar("top").gapsOut, 6))
         // consumed by Module.hostInfo(); the pod hugs its corner, so only the popup anchor matters
         readonly property real inset: 0
@@ -87,6 +88,8 @@ Scope {
             bezelChamfer: ShellState.bezelWidth > 0 ? ShellState.bezelInnerChamfer : 0,
             bezelRadius: ShellState.bezelWidth > 0 ? ShellState.bezelInnerRadius : 0
         })
+        // a quarter circle as tall as the pod, not an ellipse as long as its modules
+        readonly property var podShape: arcMode && cornerStyle.radius === undefined ? Object.assign({}, morphSpec, { innerRadius: height }) : morphSpec
 
         readonly property var line: Theme.barPopoutStroke(pod, null)
         readonly property string fillMode: bezelFusedCorner ? ShellState.bezelFinish.fill : (ShellState.barValue("top", "fill") || "solid")
@@ -119,8 +122,9 @@ Scope {
             left: !isRight ? marginX : 0
             right: isRight ? marginX : 0
         }
-        implicitWidth: Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? Math.max(singleBox.implicitWidth + 28, singleBox.implicitHeight + 28, 56) : (singleBox.implicitWidth + padCut * 2)))
-        implicitHeight: Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (arcMode ? Math.max(singleBox.implicitHeight + 24, 52) : (singleBox.implicitHeight + 16)))
+        readonly property real editRoom: Ui.editMode && !lMode ? 18 : 0          // the ◈ button sits beside the modules, not over them
+        implicitWidth: editRoom + Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? singleBox.implicitWidth + 28 : (singleBox.implicitWidth + padCut * 2)))
+        implicitHeight: Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (arcMode ? singleBox.implicitHeight + 22 : (singleBox.implicitHeight + 16)))
         exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         color: "transparent"
@@ -142,7 +146,7 @@ Scope {
             inset: borderSize / 2,
             armX: armW,
             armY: armH
-        }, morphSpec))
+        }, podShape))
 
         Shape {
             anchors.fill: parent
@@ -169,7 +173,7 @@ Scope {
                 PathSvg {
                     path: pod.fillMode === "glass" && pod.keys.length > 0 ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
                         inset: pod.borderSize + 0.5, armX: pod.armW, armY: pod.armH
-                    }, pod.morphSpec)) : ""
+                    }, pod.podShape)) : ""
                 }
             }
             ShapePath {
@@ -179,7 +183,7 @@ Scope {
                 PathSvg {
                     path: pod.line.doubleBevel ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
                         inset: pod.borderSize + 2.5, armX: pod.armW, armY: pod.armH
-                    }, pod.morphSpec)) : ""
+                    }, pod.podShape)) : ""
                 }
             }
         }
@@ -205,7 +209,7 @@ Scope {
                 windowOrigin: Qt.point(pod.screenOriginX, pod.screenOriginY)
                 path: CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
                     inset: cRim.rimWidth / 2, armX: pod.armW, armY: pod.armH
-                }, pod.morphSpec))
+                }, pod.podShape))
             }
         }
 
@@ -214,9 +218,10 @@ Scope {
             id: singleBox
             visible: !pod.lMode && pod.keys.length > 0
             spacing: 6
-            x: pod.arcMode ? Math.round((pod.width - width) * (pod.isRight ? 0.66 : 0.34))
-                           : (pod.isRight ? Math.round((pod.width - width) / 2 + 2) : Math.round((pod.width - width) / 2 - 2))
-            y: pod.arcMode ? Math.round((pod.height - height) * (pod.isBottom ? 0.66 : 0.34))
+            // in an arc the modules sit in the screen corner, so the curve passes outside their plates
+            x: pod.arcMode ? (pod.isRight ? pod.width - width - 9 : 9)
+                           : (pod.isRight ? Math.round((pod.width + pod.editRoom - width) / 2 + 2) : Math.round((pod.width - pod.editRoom - width) / 2 - 2))
+            y: pod.arcMode ? (pod.isBottom ? pod.height - height - 8 : 8)
                            : (pod.isBottom ? Math.round((pod.height - height) / 2 + 2) : Math.round((pod.height - height) / 2 - 2))
             Repeater {
                 model: !pod.lMode ? pod.keys : []
@@ -241,8 +246,9 @@ Scope {
             Accessible.name: "Configure corner " + pod.cornerId.toUpperCase()
             Accessible.onPressAction: cornerStyleBtn.activate()
             visible: Ui.editMode && pod.keys.length > 0
-            x: pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
-            y: pod.isBottom ? 3 : Math.max(2, pod.height - height - 3)
+            // in an L, just inside the elbow
+            x: pod.lMode ? (pod.isRight ? pod.width - pod.armW - width - 3 : pod.armW + 3) : pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
+            y: pod.lMode ? (pod.isBottom ? pod.height - pod.armH - height - 3 : pod.armH + 3) : pod.isBottom ? 3 : Math.max(2, pod.height - height - 3)
             width: 20; height: 20; radius: 10   // big enough to find: it is the only way into a corner's toolbar
             color: selCorner ? Theme.signal : cBtnMa.containsMouse ? Theme.elevated : Theme.surface
             border.width: 1; border.color: selCorner ? Theme.signal : Theme.hairline

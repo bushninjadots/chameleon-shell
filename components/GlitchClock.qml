@@ -15,7 +15,8 @@ Row {
     property real uptime: 0
     property real pixelSize: Math.round(Theme.sizeXl * 1.33)
     property bool compact: false
-    readonly property var parts: CM.clockParts(mode, now, uptime)
+    property bool twelveHour: false             // the hours of a 12-hour clock
+    readonly property var parts: CM.clockParts(mode, now, uptime, twelveHour)
     readonly property string modeName: ["time", "uptime", "hex epoch"][mode]
     spacing: 4
 

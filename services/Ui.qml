@@ -81,6 +81,7 @@ Singleton {
     // perimeter drag & direct-manipulation notch state (transient, edit-mode only)
     property var drag: null             // { key, fromBar, fromSection, screen, x, y, w, h }
     property var selectedNotch: null    // { barId, index, screen }
+    property string selectedReach: "one"   // what the open inspector changes: one | bar | every (BarModuleSlot outlines them)
     property var selectedCorner: null   // { cornerId, screen, x, y, w, h }
     property var notchDrag: null        // { barId, index, pos, width, depth, slope, radius, curve, targetEdge }
     property var barRects: ({})         // "<output>:<barId>" → { x, y, w, h, edge, barH, notches }

@@ -80,9 +80,9 @@ ColumnLayout {
         current: opts.ov.style === "strip" ? "strip" : "pins"
         onChose: v => ShellState.setModule(opts.mk, "style", v === "pins" ? undefined : v)
     }
-    Heading { visible: opts.key === "overview"; text: "Workspaces in the notch" }
+    Heading { visible: opts.key === "overview"; text: "Workspaces shown as" }
     CustomizerPicker {
-        label: qsTr("Notch switcher")
+        label: qsTr("Workspaces shown as")
         visible: opts.key === "overview"
         options: [ { v: "cells", t: "CELLS" }, { v: "pins", t: "PILLS" } ]
         current: opts.ov.notchStyle === "pins" ? "pins" : "cells"

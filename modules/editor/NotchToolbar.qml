@@ -200,6 +200,7 @@ PanelWindow {
             }
             EditorLabel {
                 Layout.fillWidth: true
+                wrapMode: Text.Wrap
                 text: qsTr("Arrows move and deepen it · Alt+arrows change the width · Shift for 1 px")
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; font.letterSpacing: 0
             }
