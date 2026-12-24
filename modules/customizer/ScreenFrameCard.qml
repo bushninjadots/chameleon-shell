@@ -10,6 +10,7 @@ CustomizerCard {
     required property var ctx
     required property string frameMode   // FramesTab.frameMode
     title: "Screen frame"
+    searchWords: "bezel thickness"
     description: qsTr("A solid frame around the whole screen. The bars can join it.")
     badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})

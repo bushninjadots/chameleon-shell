@@ -56,7 +56,7 @@ CustomizerCard {
         Layout.fillWidth: true; spacing: 8
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Open height"; from: 8; to: 48; step: 2; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "Depth when open"; from: 8; to: 48; step: 2; unit: "px"; displayScale: 1
                                value: nmCard.nm.extendDepth !== undefined ? Number(nmCard.nm.extendDepth) : 22
                                onMoved: v => nmCard.tab.setMotionBar("notchMotion", "extendDepth", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Extra width when open"; from: 0; to: 260; step: 10; unit: "px"; displayScale: 1

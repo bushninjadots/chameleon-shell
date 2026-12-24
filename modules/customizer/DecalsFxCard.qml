@@ -16,6 +16,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Shell glass"
+        searchWords: "prism glass rim optics liquid opacity"
         description: qsTr("The background of the shell's own bars, panels and widgets.")
         badge: (root.shellStyle.fill || "solid").toUpperCase()
         CustomizerPicker { showLabel: true; label: qsTr("Fill"); options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]

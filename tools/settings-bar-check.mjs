@@ -125,7 +125,7 @@ ShellRoot {
                 // every section of every tab holds at least one card that shows, and the cards sit where the map says
                 Ui.settingsAdvanced = false
                 const where = { "bar/notch": "Activity pill", "bar/hide": "Auto-hide", "bar/visualiser": "Audio visualiser", "bar/layout": "Bar density & widgets",
-                                "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Arrival Core",
+                                "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "App dock", "desktop/backdrops": "Ink ring",
                                 "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Inkwell music player",
                                 "system/privacy": "Activity privacy", "system/history": "Edit history", "system/advanced": "State folder" }
                 const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }

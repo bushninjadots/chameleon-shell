@@ -18,6 +18,7 @@ CustomizerCard {
 
     title: qsTr("Window animations")
     badge: card.hm.enabled ? String(card.hm.windowStyle || "liquid").toUpperCase() : qsTr("OFF")
+    searchWords: "hyprimate wobble cube open close speed"
     description: qsTr("Windows bend, pour or burn when they open, close or move, and workspaces can change in 3D. Drawn by the hyprimate plugin inside Hyprland. Reduced motion pauses it.")
 
     PluginNote { plugin: "hyprimate"; paths: [Quickshell.env("HOME") + "/.local/lib/hyprland/plugins/hyprimate.so", (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/evil-disco/hyprimate/hyprimate.so"] }

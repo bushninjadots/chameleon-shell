@@ -9,6 +9,7 @@ CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Dwindle and master layouts"
     advanced: true
+    searchWords: "mfact orientation preserve split"
     description: "DWINDLE halves the space for each new window. MASTER keeps one big window beside the rest."
     badge: "MASTER " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
     open: false

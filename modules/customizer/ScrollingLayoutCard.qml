@@ -9,6 +9,7 @@ CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Scrolling layout"
     advanced: true
+    searchWords: "tape direction focus fit column wrap follow"
     description: "Windows sit in columns on a strip that is wider than the screen, and the view scrolls along it."
     badge: (tab.sc.direction || "right").toUpperCase() + " · " + Math.round((Number(tab.sc.column_width) || 0.65) * 100) + "%"
     open: (tab.h.layout || "dwindle") === "scrolling"

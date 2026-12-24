@@ -8,6 +8,7 @@ CustomizerCard {
     id: root
     title: qsTr("Context profile")
     badge: ContextProfile.current.toUpperCase()
+    searchWords: "gaming battery focus presentation music coding polling power profile"
     description: qsTr("The shell can work lighter or quieter depending on what you do. AUTO picks for you. Your saved look never changes.")
     GridLayout {
         Layout.fillWidth: true

@@ -7,7 +7,7 @@ import "SettingsIndex.js" as SettingsIndex
 
 // CustomizerFlowPicker — the CustomizerPicker contract (options / current / reset / Ctrl+K registration) with
 // wrapping chips, for option sets too wide for one row: the nine wallpaper colour styles overflowed the panel.
-Flow {
+ColumnLayout {
     id: pk
     property var options: []          // [{ v, t }]
     property var current
@@ -15,7 +15,8 @@ Flow {
 
     // what Ctrl+K lists for this row ("Wallpaper colour style")
     property string label: ""
-    // show `label` as a caption on its own line above the chips (a full-width item wraps the Flow)
+    // show `label` as a caption on its own line above the chips. It sits outside the Flow: a caption as wide as
+    // the Flow inside it fed its width back into nested layouts and hung the shell
     property bool showLabel: false
     property string settingFile: ""
     property string settingPath: ""
@@ -47,33 +48,37 @@ Flow {
     }
 
     Layout.fillWidth: true
-    // the layout gives the width; the full-width caption below must not feed back into it through implicitWidth
     Layout.preferredWidth: 0
     spacing: 3
 
     CustomizerLabel {
         visible: pk.showLabel && pk.label.length > 0
-        width: pk.width; elide: Text.ElideRight
+        Layout.fillWidth: true; Layout.preferredWidth: 0; elide: Text.ElideRight
         text: pk.label
         color: Theme.text; font.pixelSize: Theme.sizeRead
     }
-    Repeater {
-        model: pk.options
-        CustomizerChoice {
-            required property var modelData
-            text: modelData.t
-            hint: modelData.hint || ""
-            // chips are width-less by design (they stretch in a RowLayout); in a Flow each needs its own width
-            width: Math.max(44, captionWidth + 16)
-            active: pk.current === modelData.v
-            onPicked: pk.emitChose(modelData.v)
+    Flow {
+        Layout.fillWidth: true
+        Layout.preferredWidth: 0      // the layout gives the width; the chips must not feed back into it
+        spacing: 3
+        Repeater {
+            model: pk.options
+            CustomizerChoice {
+                required property var modelData
+                text: modelData.t
+                hint: modelData.hint || ""
+                // chips are width-less by design (they stretch in a RowLayout); in a Flow each needs its own width
+                width: Math.max(44, captionWidth + 16)
+                active: pk.current === modelData.v
+                onPicked: pk.emitChose(modelData.v)
+            }
         }
-    }
-    CustomizerChoice {
-        visible: pk.showReset
-        text: "↺"
-        width: 24
-        hint: qsTr("Reset this setting")
-        onPicked: pk.resetNow()
+        CustomizerChoice {
+            visible: pk.showReset
+            text: "↺"
+            width: 24
+            hint: qsTr("Reset this setting")
+            onPicked: pk.resetNow()
+        }
     }
 }

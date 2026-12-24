@@ -32,6 +32,7 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
+    searchWords: "matugen tone edit widgets clock layout"
     description: "Clocks, a visualiser and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true

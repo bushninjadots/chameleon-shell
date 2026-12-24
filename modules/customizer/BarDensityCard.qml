@@ -12,6 +12,7 @@ CustomizerCard {
     title: qsTr("Bar density & widgets")
     open: false
     badge: String(root.ctx.g("density") || "compact").toUpperCase()
+    searchWords: "density liquid gauges day ribbon focus fold"
     description: qsTr("How much text the modules show, and small extras in the bar.")
 
     CustomizerPicker {

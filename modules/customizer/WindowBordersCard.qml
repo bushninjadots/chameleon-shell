@@ -9,6 +9,7 @@ CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window borders"
     advanced: true
+    searchWords: "corner power angle light"
     description: "The border Hyprland draws around each window. Its width is in Window effects."
     open: false
     CustomizerSlider { Layout.fillWidth: true; label: "Corner smoothness"; enabled: tab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: tab.ctx.roundingPower

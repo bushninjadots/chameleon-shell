@@ -8,6 +8,7 @@ CustomizerCard {
     // Backdrop and resting glyph are independent of Arrival reactions.
     title: "Ink backdrop"
     badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
+    searchWords: "flowy pointer particles living glyph shader"
     description: "Moving ink behind the control center, notes, search and the workspace overview."
     InkOffNote {}
     CustomizerFlowPicker {

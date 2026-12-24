@@ -9,6 +9,7 @@ CustomizerCard {
     id: fxCard
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window effects"
+    searchWords: "kitty xray vibrancy noise active inactive opacity inner outer gaps dim hyprland"
     description: "How your app windows look: opacity, gaps, corners, blur and shadow. Hyprland draws all of this."
     badge: (tab.de.blur_enabled !== false ? "BLUR ON" : "BLUR OFF") + " · " + (tab.an.enabled !== false ? "ANIMATED" : "NO ANIMATION")
 

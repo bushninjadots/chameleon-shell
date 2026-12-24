@@ -34,6 +34,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Colours"
+        searchWords: "matugen palette extraction scheme"
         description: qsTr("Take colours from your wallpaper, or use a fixed set.")
         badge: tab.locked ? qsTr("FROM LOOK") : tab.schemeLabel(WallpaperService.activeScheme)
         ColourSetPicker { onSourceChosen: src => tab.useSource(src) }
@@ -203,6 +204,7 @@ ColumnLayout {
     CustomizerCard {
         title: qsTr("Panel contrast")
         advanced: true
+        searchWords: "hud contrast"
         description: qsTr("How panels stay readable over the wallpaper. AUTO picks by its brightness.")
         badge: qsTr("WALLPAPER %1% BRIGHT").arg(Math.round(WallpaperService.bgLuminance * 100))
         CustomizerPicker {

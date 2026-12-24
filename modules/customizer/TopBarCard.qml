@@ -11,6 +11,7 @@ CustomizerCard {
     Layout.fillWidth: true
     visible: topCard.tab.classicBar
     title: "Top bar"
+    searchWords: "reserve edge exclusive zone split gap"
     description: "FRAMELESS puts modules directly on the wallpaper. ISLANDS makes separate groups, PILL one rounded bar."
     badge: topCard.tab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
     CustomizerFlowPicker {

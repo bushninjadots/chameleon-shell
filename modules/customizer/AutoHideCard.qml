@@ -10,6 +10,7 @@ CustomizerCard {
     required property var tab
     Layout.fillWidth: true
     title: "Auto-hide"
+    searchWords: "reveal hover pin delay"
     description: "Choose which part of the bar stays visible, then what brings back the rest."
     badge: ((revCard.tab.motionBar().reveal || {}).mode || "all").toUpperCase()
     open: true      // the only card in BAR › AUTO-HIDE: start open so the section never looks empty

@@ -17,6 +17,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Corners"
+        searchWords: "radius chamfer fillet"
         description: "Round the corners, cut them off diagonally, or both."
         badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "ROUNDED CUT" : c > 0 ? "CUT " + c : r >= 99 ? "PILL" : "R" + r }
         CustomizerPicker {

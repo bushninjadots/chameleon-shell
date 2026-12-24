@@ -11,6 +11,7 @@ CustomizerCard {
     id: idleCard
     title: qsTr("Screen & lock")
     badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
+    searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend"
     description: qsTr("What happens when you leave the computer alone, and after how long.")
 
     function fmt(s) {

@@ -271,7 +271,7 @@ CustomizerCard {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: qsTr("Face labels"); checked: card.pcfg.showTag !== false; onToggled: v => card.setP("showTag", v) }
             TacticalToggle { settingsRow: true; label: qsTr("Face markers"); checked: card.pcfg.showPips !== false; onToggled: v => card.setP("showPips", v) }
-            TacticalToggle { settingsRow: true; label: qsTr("Glass sheen"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
+            TacticalToggle { settingsRow: true; label: qsTr("Shine on the faces"); checked: card.pcfg.sheen !== false; onToggled: v => card.setP("sheen", v) }
         }
         RowLayout {
             visible: card.pcfg.showPips !== false; Layout.fillWidth: true; spacing: 6

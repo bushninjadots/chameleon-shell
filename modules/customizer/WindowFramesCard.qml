@@ -8,6 +8,7 @@ import qs.components
 CustomizerCard {
     required property string frameMode   // FramesTab.frameMode
     title: "Window frames"
+    searchWords: "nameplate link geometry chamfer stroke padding"
     description: "A line the shell draws around your windows, on top of the border Hyprland draws."
     badge: frameMode.toUpperCase()
     CustomizerPicker {

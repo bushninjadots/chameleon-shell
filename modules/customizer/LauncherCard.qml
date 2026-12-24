@@ -8,6 +8,7 @@ import qs.components
 CustomizerCard {
     title: "Launcher"
     badge: String((ShellState.layout || {}).launcherStyle || "inkform").toUpperCase()
+    searchWords: "silk appimage search"
     description: "CLASSIC is a compact list, INKFORM is drawn in ink. Both find apps, clipboard, commands and the web."
     CustomizerPicker {
         showLabel: true

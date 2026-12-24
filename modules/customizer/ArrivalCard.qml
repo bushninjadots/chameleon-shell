@@ -6,6 +6,7 @@ import qs.services
 CustomizerCard {
     title: qsTr("Ink ring")
     badge: ({ ambient: "TIME OF DAY", reactive: "DESKTOP", conscious: "AI AGENTS", hybrid: "EVERYTHING" })[ArrivalCore.mode] || ArrivalCore.mode.toUpperCase()
+    searchWords: "arrival core ambient reactive conscious hybrid orb"
     description: qsTr("The ring of ink around the clock and in other panels, and what it reacts to. Scroll on the clock's ring to see other shapes.")
     InkOffNote {}
     CustomizerFlowPicker {
