@@ -16,8 +16,9 @@ StudioPage {
     property string error: ""
     property string note: ""
     property var firstEye: null              // one eye is placed, the other is still to come
+    property bool helper: true               // the subject finder is installed (tools/subject-helper.sh)
     property bool over: false                // a picture hangs over the window
-    readonly property bool making: tool.running && tool.command[1] === "make"
+    readonly property bool making: tool.running && ["make", "again"].includes(tool.command[1])
     readonly property bool hasSleeper: root.figures.some(f => f.id === "original")
     readonly property var own: root.figures.find(f => f.id === root.worn && f.own) ?? null
     Component.onCompleted: if (visible) root.run(["list"])
@@ -38,10 +39,21 @@ StudioPage {
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
                 if (!j || !j.ok) { root.error = j && j.error ? String(j.error) : qsTr("That did not work"); return }
-                root.figures = j.figures; root.worn = j.worn
-                if (j.how === "whole") root.note = qsTr("No plain background was found, so the whole picture is used. A subject on a plain or see-through background gives a clearer figure.")
+                root.figures = j.figures; root.worn = j.worn; root.helper = j.helper
+                if (j.how === "whole" && root.own && root.own.cut !== "whole") root.note = qsTr("No clear subject was found, so the whole picture is used.")
                 else if (j.made) root.note = qsTr("Done. Move the pointer along the bottom of the desktop to wake it.")
             }
+        }
+    }
+    Process {
+        id: fetch
+        command: [WallpaperStudioService.toolDir + "/subject-helper.sh"]
+        stdout: SplitParser { onRead: line => root.note = line }
+        stderr: StdioCollector { id: trouble }
+        onExited: code => {
+            if (code !== 0) { root.note = ""; root.error = trouble.text.trim().split("\n").pop() || qsTr("That did not work"); return }
+            root.helper = true; root.note = qsTr("Installed.")
+            if (root.own && root.own.again && root.own.cut === "auto") root.run(["again", root.worn])
         }
     }
     component Line: Text {
@@ -58,7 +70,7 @@ StudioPage {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }
             spacing: 4
             Line { horizontalAlignment: Text.AlignHCenter; text: root.making ? qsTr("Making it…") : qsTr("Drop a picture here"); color: Theme.text; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-            Line { horizontalAlignment: Text.AlignHCenter; text: qsTr("Best is one clear subject on a plain or see-through background") }
+            Line { horizontalAlignment: Text.AlignHCenter; text: root.helper ? qsTr("Best is one clear subject. Its background is taken away.") : qsTr("Best is one clear subject on a plain or see-through background") }
         }
     }
     StudioBtn {
@@ -71,6 +83,15 @@ StudioPage {
         visible: text.length > 0
         text: root.error ? "[!] " + root.error : root.note
         color: root.error ? Theme.warning : Theme.text
+    }
+    // ── the subject finder: offered until it is there ──
+    Line { visible: !root.helper; text: qsTr("In a busy photo the subject is hard to tell from the background. The subject finder does that well. It is fetched once, takes up to 150 MB, and your pictures stay on this computer.") }
+    StudioBtn {
+        visible: !root.helper
+        Layout.fillWidth: true
+        text: fetch.running ? qsTr("Getting it…") : qsTr("Get the subject finder")
+        enabledBtn: !fetch.running && !tool.running
+        onClicked: { root.error = ""; root.note = ""; fetch.running = true }
     }
     // ── the chosen figure, when it is one of yours: its eyes, and removing it ──
     Line {
@@ -104,6 +125,22 @@ StudioPage {
                 root.run(["eyes", root.worn].concat(all)); root.firstEye = null
             }
         }
+    }
+    StudioChoice {
+        visible: root.own !== null && root.own.again
+        label: qsTr("How it is drawn")
+        options: [ { k: "natural", t: qsTr("Natural"), hint: qsTr("Light and dark as in the picture") }, { k: "bright", t: qsTr("Bright"), hint: qsTr("More ash, for dark pictures") }, { k: "outline", t: qsTr("Outline"), hint: qsTr("Only its strong lines, the rest stays dark") } ]
+        current: root.own ? root.own.look : ""
+        enabledChoice: !tool.running
+        onPicked: key => { if (key !== root.own.look) root.run(["again", root.worn, "--look", key]) }
+    }
+    StudioChoice {
+        visible: root.own !== null && root.own.again
+        label: qsTr("What is used")
+        options: [ { k: "auto", t: qsTr("The subject") }, { k: "whole", t: qsTr("The whole picture") } ]
+        current: root.own ? root.own.cut : ""
+        enabledChoice: !tool.running
+        onPicked: key => { if (key !== root.own.cut) root.run(["again", root.worn, "--cut", key]) }
     }
     RowLayout {
         visible: root.own !== null
