@@ -77,7 +77,7 @@ ColumnLayout {
         }
         // theme.palette: "oklch" builds the palette perceptually (services/theme/Oklch.js); off = the classic HSL pipeline
         TacticalToggle { settingsRow: true
-            label: qsTr("Even shade steps")
+            label: qsTr("Smoother steps between shades")
             checked: (ShellState.theme || {}).palette !== "classic"
             onToggled: on => ShellState.set("theme", "palette", on ? "oklch" : "classic")
         }
@@ -98,7 +98,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: qsTr("Typography")
+        title: qsTr("Text size and font")
+        searchWords: "typography typeface"
         description: qsTr("Choose the text size and the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
         CustomizerPicker {
             showLabel: true
@@ -144,7 +145,7 @@ ColumnLayout {
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay
     CustomizerCard {
         title: qsTr("Borders & outlines")
-        description: qsTr("The first row gives bars, the focused window and its frame one colour. Open the line below to set each on its own.")
+        description: qsTr("The first row gives bars, the focused window and its frame one colour. Or open the line below and give each its own.")
         CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true
@@ -169,7 +170,7 @@ ColumnLayout {
             }
         }
         CustomizerMore {
-            text: qsTr("One by one")
+            text: qsTr("Set each colour on its own")
             CustomizerPicker {
                 showLabel: true
                 label: qsTr("Bar and panel border colour")

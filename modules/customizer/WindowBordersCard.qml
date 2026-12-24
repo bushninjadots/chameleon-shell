@@ -10,7 +10,7 @@ CustomizerCard {
     title: "Window borders"
     searchWords: "angle light width"
     description: "The border Hyprland draws around each window."
-    CustomizerSlider { Layout.fillWidth: true; label: "Window border"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
+    CustomizerSlider { Layout.fillWidth: true; label: "Window border thickness"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
                        value: Number(Hypr.decorationValue("border_size", 1))
                        onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
     // the gradient turns with the focused window so its lit end faces the screen centre (services/hypr/BorderLight)

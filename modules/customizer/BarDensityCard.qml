@@ -9,10 +9,10 @@ CustomizerCard {
     id: root
     required property var ctx
     Layout.fillWidth: true
-    title: qsTr("Bar density & widgets")
+    title: qsTr("Module text and extras")
     open: false
     badge: ({ icon: "ICONS ONLY", compact: "SHORT", full: "FULL" })[root.ctx.g("density") || "compact"] || ""
-    searchWords: "density liquid gauges day ribbon focus fold"
+    searchWords: "density widgets liquid gauges day ribbon focus fold"
     description: qsTr("How much text the modules show, and small extras in the bar.")
 
     CustomizerPicker {

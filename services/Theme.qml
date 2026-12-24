@@ -260,7 +260,7 @@ Singleton {
     readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
     readonly property var fontFeatures: ({ "tnum": 1, "calt": root.fonts.ui === "DotMatrix Code" ? 1 : 0 })
     readonly property bool dotMatrix: root.fonts.ui === "DotMatrix Mono" || root.fonts.ui === "DotMatrix Code"
-    readonly property real textScale: ({ large: 1.15, larger: 1.3 })[ShellState.layout.textSize] || 1   // Look › Typography › Text size
+    readonly property real textScale: ({ large: 1.15, larger: 1.3 })[ShellState.layout.textSize] || 1   // THEME › COLOURS & TEXT › Text size
     readonly property int sizeXs: Math.round(9 * textScale); readonly property int sizeSm: Math.round(10 * textScale)
     readonly property int sizeMd: Math.round((dotMatrix ? 12 : 11) * textScale); readonly property int sizeLg: Math.round((dotMatrix ? 13 : 12) * textScale)
     readonly property int sizeXl: Math.round((dotMatrix ? 19 : 18) * textScale)

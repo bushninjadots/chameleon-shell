@@ -47,7 +47,7 @@ ColumnLayout {
     CustomizerCard {
         title: "Shell borders"
         advanced: true
-        description: "Set shell-wide outline defaults. For a single bar, use BAR. For the frame around the screen, use BAR › SCREEN FRAME."
+        description: "The outline of every bar and panel. For one bar, use BAR › STYLE. For the frame around the screen, use BAR › SCREEN FRAME."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, seven values: three structural forms and four finishes
