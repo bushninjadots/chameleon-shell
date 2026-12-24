@@ -9,7 +9,7 @@ import qs.components
 Flow {
     id: hints
     required property var deckWin
-    spacing: 18
+    spacing: 16
 
     Repeater {
         model: {
