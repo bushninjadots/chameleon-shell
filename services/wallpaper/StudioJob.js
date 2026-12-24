@@ -30,14 +30,9 @@ function classify(entry, minW, minH, portraitOk) {
     return entry.w * 4 >= minW && entry.h * 4 >= minH ? "upscalable" : "small"
 }
 
-function reorderQueue(queue, path, delta) {
-    const next = Array.isArray(queue) ? queue.slice() : []
-    const from = next.indexOf(path)
-    const to = from + (Number(delta) < 0 ? -1 : 1)
-    if (from < 0 || to < 0 || to >= next.length) return next
-    const item = next[from]
-    next.splice(from, 1)
-    next.splice(to, 0, item)
+function moveItem(queue, from, to) {
+    const next = queue.slice()
+    if (from >= 0 && from < next.length && to >= 0 && to < next.length) next.splice(to, 0, next.splice(from, 1)[0])
     return next
 }
 

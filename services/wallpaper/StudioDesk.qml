@@ -40,7 +40,7 @@ Scope {
     }
 
     // ── kept between visits ──
-    readonly property string kept: JSON.stringify({ folder: studio.folder, outputDir: studio.outputDir, sort: studio.sortMode, thumbnail: studio.thumbnailWidth, fit: fitMode }, null, 2)
+    readonly property string kept: JSON.stringify({ folder: studio.folder, outputDir: studio.outputDir, sort: studio.sortMode, thumbnail: studio.thumbnailWidth, fit: fitMode, collage: studio.collage.settings }, null, 2)
     onKeptChanged: if (loaded && !studio.viewingOnly) save.restart()     // a file opened from elsewhere does not move the Studio there
     Timer { id: save; interval: 400; onTriggered: file.setText(root.kept + "\n") }
     FileView {
@@ -56,6 +56,7 @@ Scope {
                 if (["name", "newest", "largest", "smallest"].includes(j.sort)) root.studio.sortMode = j.sort
                 if (j.thumbnail >= 120 && j.thumbnail <= 320) root.studio.thumbnailWidth = Math.round(j.thumbnail)
                 if (["Fit", "Fill", "Backdrop"].includes(j.fit)) root.fitMode = j.fit
+                root.studio.collage.restore(j.collage)
                 if (dir(j.folder) && !root.studio.pickedPath) root.studio.folder = j.folder
             } catch (e) {}
             root.loaded = true

@@ -11,7 +11,6 @@ Flickable {
     property bool dropping: false            // a file hangs over the window
     readonly property var studio: WallpaperStudioService
     readonly property var entry: studio.selectedEntry
-    readonly property int queued: studio.panelQueue.length
     readonly property int ticked: batchRunner ? batchRunner.selectedPaths.length : 0
     readonly property bool batching: Boolean(batchRunner && batchRunner.running)
     readonly property string screenSize: studio.minW + " × " + studio.minH
@@ -187,78 +186,7 @@ Flickable {
             StudioBtn { Layout.fillWidth: true; text: qsTr("Download"); primary: true; enabledBtn: !root.studio.busy && root.studio.galleryUrl.trim().length > 0; onClicked: root.studio.runGalleryDl(urlIn.text) }
         }
 
-        StudioPage {
-            visible: root.page === "compose"
-            title: qsTr("Collage")
-            about: qsTr("Joins 2 to 6 pictures into one wallpaper. Press + on the pictures you want, in the order you want them.")
-            RowLayout {
-                Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: qsTr("%1 of 6 pictures").arg(root.queued); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-                StudioBtn {
-                    readonly property bool inQueue: root.studio.queueIndex(root.studio.selectedPath) >= 0
-                    text: inQueue ? qsTr("Take out") : qsTr("Add this one")
-                    hint: inQueue ? qsTr("Takes the selected picture out of the collage") : qsTr("Adds the selected picture to the collage")
-                    enabledBtn: Boolean(root.entry) && (inQueue || root.queued < 6)
-                    onClicked: root.studio.toggleQueue(root.studio.selectedPath)
-                }
-                StudioBtn { text: qsTr("Start over"); enabledBtn: !root.studio.busy && root.queued > 0; onClicked: root.studio.clearQueue() }
-            }
-            StudioQueueStrip { Layout.fillWidth: true; visible: root.queued > 0 }
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.queued < 2 ? 48 : 150
-                color: Theme.base
-                border.width: 1; border.color: Theme.hairline
-                radius: Theme.corner(3)
-                clip: true
-                Image {
-                    anchors { fill: parent; margins: 1 }
-                    visible: root.queued >= 2 && root.studio.panelPreviewPath.length > 0
-                    source: visible ? root.studio.imageUrl(root.studio.panelPreviewPath) + "?v=" + root.studio.panelPreviewRev : ""
-                    sourceSize: Qt.size(700, 300)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    cache: false
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: root.queued < 2 ? qsTr("Add %1 more to see it here").arg(2 - root.queued)
-                        : root.studio.panelPreviewPath ? "" : root.studio.panelPreviewRunning ? qsTr("Making the preview…") : qsTr("No preview available")
-                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
-                }
-            }
-            StudioChoice {
-                label: qsTr("Layout")
-                options: [ { k: "strips", t: qsTr("Strips") }, { k: "shards", t: qsTr("Shards") }, { k: "slice", t: qsTr("Steps") }, { k: "portal", t: qsTr("Portal") }, { k: "rails", t: qsTr("Rails") }, { k: "glitch", t: qsTr("Glitch") }, { k: "editorial", t: qsTr("Ribbons") }, { k: "diamond", t: qsTr("Diamond") }, { k: "prism", t: qsTr("Planes") } ]
-                current: root.studio.panelMode
-                onPicked: key => root.studio.panelMode = key
-            }
-            StudioChoice {
-                label: qsTr("Space between pictures")
-                options: [ { k: 0, t: qsTr("None") }, { k: 8, t: qsTr("Small") }, { k: 12, t: qsTr("Medium") }, { k: 20, t: qsTr("Large") } ]
-                current: root.studio.panelGap
-                onPicked: key => root.studio.panelGap = key
-            }
-            StudioChoice {
-                visible: ["shards", "editorial", "prism"].includes(root.studio.panelMode)
-                label: qsTr("Slant")
-                options: [6, 10, 15].map(n => ({ k: n, t: n + "°" }))
-                current: root.studio.panelAngle
-                onPicked: key => root.studio.panelAngle = key
-            }
-            StudioChoice {
-                label: qsTr("Line around each picture")
-                options: [ { k: false, t: qsTr("Off") }, { k: true, t: qsTr("On") } ]
-                current: root.studio.panelBorder
-                onPicked: key => root.studio.panelBorder = key
-            }
-            StudioBtn {
-                Layout.fillWidth: true; primary: true
-                text: root.studio.busyAction === "panels" ? qsTr("Making the wallpaper…") : root.studio.busy ? qsTr("Wait for the current task") : qsTr("Make the wallpaper")
-                enabledBtn: !root.studio.busy && root.queued >= 2
-                onClicked: root.studio.runMakePanels()
-            }
-        }
+        StudioCollage { visible: root.page === "compose"; onResultRequested: root.resultRequested() }
     }
 
     WheelHandler { orientation: Qt.Vertical; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; target: null; onWheel: event => { const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 54; root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, root.contentY - delta)); event.accepted = true } }

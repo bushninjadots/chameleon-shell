@@ -25,6 +25,8 @@ FloatingWindow {
     visible: Ui.wallStudioOpen
     color: Theme.base
 
+    readonly property bool arranging: Ui.wallStudioPage === "compose" && WallpaperStudioService.collage.large && WallpaperStudioService.collage.ready
+    onArrangingChanged: if (visible) Qt.callLater(() => arranging ? bigStage.forceActiveFocus() : grid.forceActiveFocus())
     function openViewer() { if (previewPath) { wide = true; WallpaperStudioService.viewing = true } }
     onViewingChanged: if (!viewing) Qt.callLater(() => { grid.revealSelection(); grid.forceActiveFocus() })
     function closeStudio() { Ui.wallStudioOpen = false }
@@ -64,6 +66,7 @@ FloatingWindow {
         Keys.onEscapePressed: {
             if (studioActions.inputFocused) grid.forceActiveFocus()
             else if (studioActions.reviewing) studioActions.reviewing = false
+            else if (win.arranging) WallpaperStudioService.collage.large = false
             else if (Ui.wallStudioPage) Ui.wallStudioPage = ""
             else win.closeStudio()
         }
@@ -90,7 +93,8 @@ FloatingWindow {
 
                     GridView {
                         id: grid
-                        enabled: !studioActions.reviewing
+                        enabled: !studioActions.reviewing && !win.arranging
+                        visible: !win.arranging
                         anchors { fill: parent; margins: 6 }
                         readonly property int columns: Math.max(1, Math.floor(width / WallpaperStudioService.thumbnailWidth))
                         cellWidth: Math.floor(width / columns)
@@ -143,6 +147,11 @@ FloatingWindow {
                             case Qt.Key_End: next = count - 1; break
                             case Qt.Key_PageUp: next -= columns * Math.max(1, Math.floor(height / cellHeight)); break
                             case Qt.Key_PageDown: next += columns * Math.max(1, Math.floor(height / cellHeight)); break
+                            case Qt.Key_A:
+                                if (Ui.wallStudioPage !== "compose") return
+                                WallpaperStudioService.collage.toggle(WallpaperStudioService.selectedPath)
+                                event.accepted = true
+                                return
                             case Qt.Key_F:
                             case Qt.Key_Return:
                             case Qt.Key_Enter:
@@ -167,7 +176,7 @@ FloatingWindow {
                             composing: Ui.wallStudioPage === "compose"
                             itemData: modelData
                             selected: !win.showOutput && WallpaperStudioService.selectedPath === modelData.path
-                            queuePos: WallpaperStudioService.queueIndex(modelData.path)
+                            queuePos: WallpaperStudioService.collage.indexOf(modelData.path)
                             batchSelected: WallpaperStudioService.batch.contains(modelData.path)
                             onSelectRequested: {
                                 grid.forceActiveFocus()
@@ -175,13 +184,15 @@ FloatingWindow {
                             }
                             onViewRequested: { grid.selectAt(index); win.openViewer() }
                             onRangeRequested: grid.tickTo(index)
-                            onQueueToggled: path => WallpaperStudioService.toggleQueue(path)
+                            onQueueToggled: path => WallpaperStudioService.collage.toggle(path)
                             onBatchToggled: path => { WallpaperStudioService.batch.toggle(path); if (!Ui.wallStudioPage) Ui.wallStudioPage = "batch" }
                         }
                     }
 
+                    CollageStage { id: bigStage; anchors { fill: parent; margins: 12 } visible: win.arranging }
+
                     ColumnLayout {
-                        visible: grid.count === 0
+                        visible: grid.count === 0 && !win.arranging
                         anchors.centerIn: parent
                         width: Math.min(360, parent.width - 24)
                         readonly property bool filtered: WallpaperStudioService.searchText !== "" && WallpaperStudioService.files.length > 0
@@ -206,7 +217,7 @@ FloatingWindow {
                         visible: dropArea.containsDrag
                         anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : Ui.wallStudioPage === "compose" ? qsTr("Drop to add to the collage") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
                 }
 
@@ -283,8 +294,8 @@ FloatingWindow {
         DropArea {
             id: dropArea
             anchors.fill: parent
-            onEntered: event => { event.accepted = Boolean(WallpaperStudioService.droppedPath(event)) }
-            onDropped: event => Ui.wallStudioPage === "figure" ? WallpaperStudioService.figureDropped(WallpaperStudioService.droppedPath(event)) : WallpaperStudioService.handleDrop(event)
+            onEntered: event => { event.accepted = Boolean(WallpaperStudioService.droppedPath(event)) || (Ui.wallStudioPage === "compose" && WallpaperStudioService.droppedPictures(event).length > 0) }
+            onDropped: event => Ui.wallStudioPage === "compose" && WallpaperStudioService.droppedPictures(event).length ? WallpaperStudioService.collage.add(WallpaperStudioService.droppedPictures(event)) : Ui.wallStudioPage === "figure" ? WallpaperStudioService.figureDropped(WallpaperStudioService.droppedPath(event)) : WallpaperStudioService.handleDrop(event)
         }
     }
 }

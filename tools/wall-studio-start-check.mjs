@@ -11,7 +11,7 @@ const wallpaperApplySource = readFileSync(new URL("../services/wallpaper/Wallpap
 const wallpaperServiceSource = readFileSync(new URL("../services/WallpaperService.qml", import.meta.url), "utf8")
 const applyScript = readFileSync(new URL("./apply-wallpaper.sh", import.meta.url), "utf8")
 const S = {}
-vm.runInNewContext(helperSource.replace(/^\.pragma library\s*/m, "") + "\n;Object.assign(S, { finish, reorderQueue })", { S, Array, String })
+vm.runInNewContext(helperSource.replace(/^\.pragma library\s*/m, "") + "\n;Object.assign(S, { finish, moveItem })", { S, Array, String })
 const j = value => JSON.parse(JSON.stringify(value))
 const ok = (name, value) => { assert.ok(value, name); console.log("PASS " + name) }
 const result = S.finish("gallery", "", ["gallery-dl", "-d", "/tmp", "https://example.test"], -1, true)
@@ -21,16 +21,16 @@ assert.deepEqual(j(S.finish("upscale", "/tmp/out.png", ["tool"], 0, false)), { a
 console.log("PASS successful job preserves output and completion progress")
 ok("ordinary command failure clears progress", S.finish("gallery", "", ["gallery-dl"], 2, false).statusError && S.finish("gallery", "", ["gallery-dl"], 2, false).progress === 0)
 ok("completed action is idempotent", S.finish("", "", [], -1, true) === null)
-assert.deepEqual(j(S.reorderQueue(["a", "b", "c"], "b", -1)), ["b", "a", "c"])
-assert.deepEqual(j(S.reorderQueue(["a", "b", "c"], "b", 1)), ["a", "c", "b"])
-assert.deepEqual(j(S.reorderQueue(["a", "b"], "a", -1)), ["a", "b"])
-assert.deepEqual(j(S.reorderQueue(["a", "b"], "b", 1)), ["a", "b"])
+assert.deepEqual(j(S.moveItem(["a", "b", "c"], 1, 0)), ["b", "a", "c"])
+assert.deepEqual(j(S.moveItem(["a", "b", "c"], 0, 2)), ["b", "c", "a"])
+assert.deepEqual(j(S.moveItem(["a", "b"], 0, -1)), ["a", "b"])
+assert.deepEqual(j(S.moveItem(["a", "b"], 1, 2)), ["a", "b"])
 ok("composition queue reorders while preserving edge positions", true)
 
 ok("service handles only active actions", /const result = SJ\.finish\(root\.busyAction[\s\S]*?if \(!result\) return/.test(serviceSource))
 const folderSetter = serviceSource.match(/function setFolder\(path, \w+\)[\s\S]*?(?=\n    function scan\()/)?.[0] || ""
 ok("changing input folders keeps queued composition images", /files = \[\]/.test(folderSetter)
-    && !/panelQueue = \[\]/.test(folderSetter))
+    && !/collage/.test(folderSetter))
 ok("Studio apply results match the originating request", /previous\.requestId !== requestId/.test(applySource)
     && /studioApplyFinished/.test(wallpaperServiceSource)
     && /finished\(job\.path, job\.scheme, job\.output, job\.requestId/.test(wallpaperApplySource))
