@@ -15,6 +15,7 @@ Process {
     property int generation: 0
     property int runningGeneration: -1
     signal snapshotReady()
+    signal retitled()
 
     function request() {
         if (!wanted) return
@@ -63,6 +64,27 @@ Process {
         previousSections = parts
         fresh = true
         snapshotReady()
+    }
+
+    // windowtitlev2 carries "address,title": write it into the snapshot instead of asking Hyprland again. Terminals
+    // animate their titles, so changes are gathered and applied at most four times a second.
+    property var titles: ({})
+    property Timer titleTimer: Timer { interval: 250; onTriggered: query.applyTitles() }
+    function retitle(data) {
+        const cut = String(data).indexOf(",")
+        if (!wanted || cut < 1) return
+        titles["0x" + String(data).slice(0, cut).replace(/^0x/, "")] = String(data).slice(cut + 1)
+        if (!titleTimer.running) titleTimer.start()
+    }
+    function applyTitles() {
+        const now = titles
+        titles = {}
+        if (!wanted) return
+        const next = c => c && now[c.address] !== undefined && now[c.address] !== c.title ? Object.assign({}, c, { title: now[c.address] }) : c
+        const list = clients.map(next), win = next(window)
+        if (list.some((c, i) => c !== clients[i])) { clients = list; previousSections[2] = "" }
+        if (win !== window) { window = win; previousSections[1] = "" }
+        retitled()
     }
 
     stdout: StdioCollector {

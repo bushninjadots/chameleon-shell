@@ -138,6 +138,7 @@ QtObject {
         inkGlyph: "morph",
         arrivalMode: "hybrid",
         arrivalIntensity: 0.8,
+        textSize: "normal",             // normal | large | larger: every text size x1, x1.15, x1.3 (Theme.textScale)
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)

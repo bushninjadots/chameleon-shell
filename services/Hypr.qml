@@ -15,7 +15,7 @@ Singleton {
     readonly property var activeWindow: winQuery.window
     readonly property bool windowSnapshotFresh: winQuery.fresh
     readonly property var clients: winQuery.clients
-    signal windowsUpdated()
+    signal windowsUpdated(); signal windowsRetitled()   // retitled: titles only, no new snapshot
     property bool lua: false
     property bool _backendReady: false
     property bool blurEnabled: true
@@ -402,13 +402,14 @@ Singleton {
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
     function refreshWindows() { winQuery.request() }
     BorderLight { hypr: root }   // the active border's gradient follows the desktop light (hyprBorder.followLight)
-    WindowQuery { id: winQuery; wanted: root.windowsWanted; command: [root.toolDir + "/hypr-query.sh", "windows"]; onSnapshotReady: root.windowsUpdated() }
+    WindowQuery { id: winQuery; wanted: root.windowsWanted; command: [root.toolDir + "/hypr-query.sh", "windows"]; onSnapshotReady: root.windowsUpdated(); onRetitled: root.windowsRetitled() }
     Timer { id: winDebounce; interval: 40; onTriggered: root.refreshWindows() }
     Connections {
         target: Hyprland
         function onRawEvent(e) {
             if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps(); root.ensureLayerRules(); root.applyHyprGlass() }
-            if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
+            if (e.name === "windowtitlev2") winQuery.retitle(e.data)
+            if (["activewindowv2", "movewindowv2", "closewindow", "openwindow", "fullscreen",
                  "workspacev2", "focusedmonv2", "activespecial", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {
                 winDebounce.restart()

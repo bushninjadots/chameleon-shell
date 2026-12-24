@@ -47,12 +47,17 @@ PanelWindow {
         for (let i = 0; i < toastModel.count; i++) if (!toastModel.get(i).leaving && ++n === j) return i
         return toastModel.count
     }
+    // a burst: the first card shows at once, then the list is read again at most every 120 ms, so cards that would be
+    // pushed out before anyone sees them are never built
+    function queueSync() { if (syncGap.running) syncGap.again = true; else { syncToasts(); syncGap.start() } }
+    Timer { id: syncGap; property bool again: false; interval: 120; onTriggered: if (again) { again = false; toastWin.syncToasts(); start() } }
     function syncToasts() {
         const ids = toastWin.visibleToasts.map(t => t.id)
         let marked = false
         for (let i = 0; i < toastModel.count; i++)
             if (!toastModel.get(i).leaving && ids.indexOf(toastModel.get(i).nid) < 0) { toastModel.setProperty(i, "leaving", true); marked = true }
-        if (marked) leaveTimer.restart()
+        if (marked && !leaveTimer.running) leaveTimer.start()   // never put off by the next arrival
+        for (let i = toastModel.count - 1, n = 0; i >= 0; i--) if (toastModel.get(i).leaving && ++n > 3) toastModel.remove(i)
         for (let j = 0; j < ids.length; j++) {
             const pos = liveIndex(j)
             if (pos < toastModel.count && toastModel.get(pos).nid === ids[j]) continue
@@ -75,15 +80,15 @@ PanelWindow {
     }
     Connections {
         target: NotificationService
-        function onActiveToastsChanged() { toastWin.syncToasts() }
+        function onActiveToastsChanged() { toastWin.queueSync() }
     }
     Connections {
         target: Ui
-        function onNotchOwnsNotificationsChanged() { toastWin.syncToasts() }
+        function onNotchOwnsNotificationsChanged() { toastWin.queueSync() }
     }
     Connections {
         target: ContextProfile
-        function onQuietChanged() { toastWin.syncToasts() }
+        function onQuietChanged() { toastWin.queueSync() }
     }
     Component.onCompleted: syncToasts()
 

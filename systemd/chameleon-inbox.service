@@ -1,9 +1,14 @@
+# Only phones you have trusted can send; everyone else on the network is refused at once. Trust yours one time, with
+# LocalSend open on it:
+#   localgo discover --json                                  (copy the phone's "fingerprint")
+#   localgo config add trusted_fingerprints <fingerprint>
+#   systemctl --user restart chameleon-inbox.service
 [Unit]
 Description=Chameleon LocalSend inbox (localgo receiver)
 After=network.target
 
 [Service]
-ExecStart=%h/.local/bin/localgo serve --auto-accept --no-clipboard --dir %h/.local/share/chameleon/stash-incoming --alias %H --quiet
+ExecStart=%h/.local/bin/localgo serve --no-clipboard --dir %h/.local/share/chameleon/stash-incoming --alias %H --quiet
 Restart=on-failure
 RestartSec=3
 

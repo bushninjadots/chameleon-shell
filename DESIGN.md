@@ -26,11 +26,12 @@ Never hardcode hex colors in QML components or modules; bind exclusively to `The
 
 ## Typography & Compact Scale (`JetBrains Mono`, `tnum: 1`)
 Never write literal `font.pixelSize` numbers in shell QML; use the 5-step scale in `Theme.qml`:
-- `Theme.sizeXs` (`8px`) — micro telemetry, uppercase labels, vernier annotations (`letterSpacing: 0.5–0.8`).
-- `Theme.sizeSm` (`9px`) — compact bar labels, drawer rows, badge values.
+- `Theme.sizeXs` (`9px`) — micro telemetry, uppercase labels, vernier annotations (`letterSpacing: 0.5–0.8`).
+- `Theme.sizeSm` (`10px`) — compact bar labels, drawer rows, badge values.
 - `Theme.sizeMd` (`11px`) — drawer headers, active tabs, launcher search input.
 - `Theme.sizeLg` (`12px`) — focal bar clock, primary status callouts.
 - `Theme.sizeXl` (`18px`) — large numeric telemetry readouts.
+- `layout.textSize` (Look › Typography) scales all of them: normal ×1, large ×1.15, larger ×1.3. Give text rows a height that follows their text.
 
 ## Layout, Geometry & Anti-Slop Rules
 1. **No Nested Card Soup:** Use `AdaptiveContainer` for primary shells (`DynamicBar`, drawers, `HudFrame`) and divide internal sections with 1px `Theme.hairline` rules rather than wrapping every row in nested boxes.

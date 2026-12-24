@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.customizer
+import "../services/state"
 import "../services/state/StateDiff.js" as SD
 import "customizer/SettingsNav.js" as Nav
 
@@ -67,8 +68,31 @@ Scope {
         for (const d of ["theme", "geometry", "layout"]) n += SD.count(first[d], ShellState[d])
         riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
         countdown = 10; tick.restart()
+        trialUndo.hold({ changes: pendingChanges })
     }
-    function keep() { pendingChanges = []; countdown = 0; tick.stop() }
+    function keep() { pendingChanges = []; countdown = 0; tick.stop(); trialUndo.release() }
+    // the shell stopped inside a countdown: finish that revert now, through the same checks as an undo step
+    TrialUndo {
+        id: trialUndo
+        path: ShellState.safeMode ? "" : ShellState.dir + "/pending-revert.json"
+        ready: ShellState.allDomainsReady
+        onRecovered: json => {
+            const doc = JSON.parse(json), changes = Array.isArray(doc.changes) ? doc.changes : []
+            let undone = 0
+            for (let i = changes.length - 1; i >= 0; i--) for (const domain of root.resetDomains) {
+                const b = (changes[i].before || {})[domain], a = (changes[i].after || {})[domain]
+                if (!b || !a || SD.count(b, a) === 0) continue
+                const now = ShellState[domain], next = SD.revertChange(b, a, ShellState.clone(now))
+                if (SD.count(now, next) === 0) continue
+                const err = ShellState.applyHistoryDomain(domain, next)
+                if (err) console.warn("chameleon: could not undo the trial change after a restart:", domain, err)
+                else undone++
+            }
+            if (!undone) return
+            Hypr.refreshRuntime()
+            Quickshell.execDetached(["notify-send", "-a", "Chameleon", qsTr("Trial change undone"), qsTr("The shell restarted before you kept it, so your earlier settings are back.")])
+        }
+    }
     function revert() {
         if (pendingChanges.length > 0) {
             const hyprWas = JSON.stringify([ShellState.hypr, ShellState.geometry.hyprPersist])

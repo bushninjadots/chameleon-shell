@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext((/StateValidator/.test(rel) ? validatorSource() : readFileSync(root + rel, "utf8")).replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
 const G = Object.assign(lib("components/Geometry.js", ["keyline", "panelBorder"]), lib("components/BezelFinish.js", ["bezelFinish"]))
-const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles", "litEdge", "urgentAfter", "bareAddress"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "dragCandidate", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles", "litEdge", "urgentAfter", "bareAddress"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
 
@@ -109,9 +109,10 @@ const mx = [{ address: "a", workspace: { id: 1 }, fullscreen: 1 }, { address: "b
 ok("maximized: frame it and floating windows only", JSON.stringify(W.framedClients(mx, 1).map(c => c.address)) === JSON.stringify(["a", "c"]), W.framedClients(mx, 1).map(c => c.address))
 ok("no maximized window: every window on the workspace", W.framedClients(mx.slice(1), 1).length === 2)
 // WF-08: polling only while a floating window can be dragged (tiled changes arrive as Hyprland events)
-ok("tiled only: no polling", W.needsPolling([{ floating: false }, { floating: false }]) === false)
-ok("a floating window: poll for drags", W.needsPolling([{ floating: false }, { floating: true }]) === true)
-ok("nothing framed: no polling", W.needsPolling([]) === false)
+ok("tiled only: nothing to watch", W.dragCandidate([{ floating: false, focused: true }, { floating: false }]) === null)
+ok("a focused floating window: watch it for drags", W.dragCandidate([{ floating: false }, { addr: "0x3", floating: true, focused: true }]).addr === "0x3")
+ok("a floating window without focus can't be dragged: nothing to watch", W.dragCandidate([{ floating: false, focused: true }, { floating: true, focused: false }]) === null)
+ok("nothing framed: nothing to watch", W.dragCandidate([]) === null)
 // chips never inside a window: above the frame when there is room, otherwise hidden
 ok("chip above when room", W.chipPlacement(200, 40, 14) === "above")
 ok("chip hidden when the frame hugs the bar", W.chipPlacement(48, 40, 14) === "hidden")

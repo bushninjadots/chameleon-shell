@@ -1,9 +1,10 @@
 import QtQuick
-import Quickshell.Io
+import Quickshell.Hyprland
 
 // Hyprland changefloatingmode is event driven, but dragging within a
-// workspace emits no move event. Query only the focused floating client.
-Process {
+// workspace emits no move event. Follow only the focused floating client,
+// over Quickshell's own Hyprland socket (no program is started).
+QtObject {
     id: probe
     required property var client
     required property bool active
@@ -11,20 +12,19 @@ Process {
     property var position: null
     property int burst: 0
     readonly property bool moving: burst > 0
-    command: ["hyprctl", "-j", "activewindow"]
     onClientChanged: { position = null; burst = 0 }
     onWatchingChanged: if (!watching) { position = null; burst = 0 }
     property Timer sampler: Timer {
         running: probe.watching
         interval: probe.moving ? 80 : 650
         repeat: true
-        onTriggered: if (!probe.running) probe.running = true
+        onTriggered: {   // the answer to the previous request, then the next request
+            probe.accept(Hyprland.toplevels.values.find(t => t.lastIpcObject?.address === probe.client.address)?.lastIpcObject)
+            Hyprland.refreshToplevels()
+        }
     }
-    function accept(text) {
-        if (!probe.watching || !text) return
-        let w
-        try { w = JSON.parse(text) } catch (_) { return }
-        if (!w || w.address !== probe.client.address || !w.at || !w.size) return
+    function accept(w) {
+        if (!probe.watching || !w || w.address !== probe.client.address || !w.at || !w.size) return
         const x = w.at[0] + w.size[0] / 2, y = w.at[1] + w.size[1] / 2
         if (!isFinite(x) || !isFinite(y)) return
         if (probe.position && x === probe.position.x && y === probe.position.y) {
@@ -34,5 +34,4 @@ Process {
         probe.burst = 4
         probe.position = Qt.point(x, y)
     }
-    stdout: StdioCollector { onStreamFinished: probe.accept(text) }
 }

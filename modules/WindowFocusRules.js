@@ -82,8 +82,9 @@ function framedClients(clients, wsId) {
     return maxed ? on.filter(function (c) { return (c.fullscreen || 0) === 1 || c.floating === true }) : on
 }
 
-// tiled geometry changes arrive as Hyprland events; only a floating window being dragged sends none, so poll only then
-function needsPolling(wins) { return (wins || []).some(function (w) { return w && w.floating === true }) }
+// tiled geometry changes arrive as Hyprland events; only a floating window being dragged sends none. A drag focuses
+// its window first, so this is the one window worth watching, or null
+function dragCandidate(wins) { return (wins || []).find(function (w) { return w && w.floating === true && w.focused === true }) || null }
 
 // chips sit above the frame in the gap; if the frame hugs the bar there is no room, and they are hidden —
 // never drawn inside the window over its content

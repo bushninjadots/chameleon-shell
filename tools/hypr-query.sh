@@ -28,6 +28,14 @@ case "${1:-state}" in
     hyprctl getoption decoration:rounding_power -j 2>/dev/null || echo '{}'
     ;;
   windows)
+    # one hyprctl for all three (replies are joined by two blank lines); separate calls only if that ever changes
+    out=$(hyprctl -j --batch 'activeworkspace; activewindow; clients' 2>/dev/null) || exit 3
+    nl=$'\n\n\n'
+    rest=${out//"$nl"/}
+    if (( (${#out} - ${#rest}) / 3 == 2 )); then
+      printf '%s\n' "${out//"$nl"/$'\n---\n'}"
+      exit 0
+    fi
     hyprctl activeworkspace -j 2>/dev/null || exit 3
     sep
     hyprctl activewindow -j 2>/dev/null || exit 3

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Chameleon · tools/state-snapshot.sh — good-state snapshots of state/*.json (no sh -c; QML calls this with argv).
 #   state-snapshot.sh save    <state-dir> [label]   copy the five domain files to <state-dir>/snapshots/good-1 (keeps 5;
-#                                                  skipped when good-1 already holds the same files)
+#                                                  skipped when good-1 already holds the same files). A domain that was
+#                                                  never changed has no file yet and is stored as {}: all defaults
 #   state-snapshot.sh restore <state-dir> [n]       copy the newest snapshot that differs from the live files (or good-n)
 #                                                  back over state/*.json; a running shell reloads them by itself
 #   state-snapshot.sh list    <state-dir>           one line per snapshot: name, date, label
@@ -12,6 +13,8 @@ umask 077
 FILES=(theme geometry layout hud hypr)
 KEEP=5
 cmd="${1:-}"; dir="${2:-}"
+nothing_yet() { echo "nothing changed yet: every setting is at its default"; exit 1; }
+[[ "$cmd" == save && -n "$dir" && ! -e "$dir" ]] && nothing_yet
 [[ -n "$cmd" && -d "$dir" ]] || { echo "usage: state-snapshot.sh save|restore|list|alert <state-dir> …" >&2; exit 2; }
 snaps="$dir/snapshots"
 
@@ -22,12 +25,14 @@ if [[ "$cmd" != alert ]]; then
   flock -w 3 8 || { echo "snapshot operation busy" >&2; exit 3; }
 fi
 
-valid_snapshot() {
-  python3 -I - "$1" <<'PY'
-import json, pathlib, sys
+valid_snapshot() {   # valid_snapshot <dir> [live]: every domain file is a JSON object; a live folder may lack some
+  python3 -I - "$1" "${2:-}" <<'PY'
+import json, os, pathlib, sys
 root = pathlib.Path(sys.argv[1])
+live = sys.argv[2] == "live"
 for name in ("theme", "geometry", "layout", "hud", "hypr"):
     p = root / (name + ".json")
+    if live and not os.path.lexists(p): continue
     if p.is_symlink() or not p.is_file() or p.stat().st_size > 2 * 1024 * 1024:
         raise SystemExit(2)
     try:
@@ -54,7 +59,7 @@ same_as() {   # same_as <snapshot-dir>: 0 when every domain file matches the liv
   local f
   for f in "${FILES[@]}"; do
     if [[ -f "$dir/$f.json" ]]; then cmp -s "$dir/$f.json" "$1/$f.json" || return 1
-    else [[ ! -f "$1/$f.json" ]] || return 1; fi
+    else [[ "$(cat -- "$1/$f.json" 2>/dev/null)" == "{}" ]] || return 1; fi   # no live file: the defaults
   done
 }
 
@@ -62,12 +67,17 @@ case "$cmd" in
   save)
     label="${3:-manual}"
     [[ "$label" =~ ^[A-Za-z0-9._-]{1,32}$ ]] || label=manual
+    found=0; for f in "${FILES[@]}"; do [[ -e "$dir/$f.json" || -L "$dir/$f.json" ]] && found=1; done
+    (( found )) || nothing_yet
     mkdir -p "$snaps"
     if [[ -d "$snaps/good-1" ]] && same_as "$snaps/good-1"; then echo "unchanged"; exit 1; fi
-    valid_snapshot "$dir" || { echo "all five valid state domains are required" >&2; exit 3; }
+    valid_snapshot "$dir" live || { echo "a settings file is unreadable" >&2; exit 3; }
     tmp="$(mktemp -d "$snaps/.new.XXXXXXXX")" || exit 3
     trap 'rm -rf -- "$tmp"' EXIT
-    for f in "${FILES[@]}"; do cp -p -- "$dir/$f.json" "$tmp/" || exit 3; done
+    for f in "${FILES[@]}"; do
+      if [[ -e "$dir/$f.json" ]]; then cp -p -- "$dir/$f.json" "$tmp/" || exit 3
+      else printf '{}\n' > "$tmp/$f.json" || exit 3; fi
+    done
     valid_snapshot "$tmp" && same_as "$tmp" || { echo "state changed during snapshot" >&2; exit 3; }
     printf '%s %s\n' "$(date -Iseconds)" "$label" > "$tmp/meta" || exit 3
     rm -rf -- "$snaps/good-$KEEP" || exit 3

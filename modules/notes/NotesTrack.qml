@@ -85,6 +85,7 @@ Item {
         target: Hypr
         enabled: frame.feedOn
         function onWindowsUpdated() { frame.sync() }
+        function onWindowsRetitled() { const c = (Hypr.clients || []).find(x => x.address === frame.trackedAddr); if (c) frame.holdWin(c) }
     }
     Timer { interval: 400; running: frame.feedOn && !frame.hyprReady; onTriggered: { frame.liveRect = null; frame.hyprReady = true } }   // no feed: no window
     // the tracked window missing from one snapshot: ask again soon, so a real close moves the panel without waiting for

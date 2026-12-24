@@ -217,10 +217,11 @@ Item {
                 Behavior on scale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
                 BentoLabel {
                     Layout.alignment: Qt.AlignHCenter; text: root.heroTimeText
+                    Layout.maximumWidth: 92; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8   // stays inside the 110 px ring
                     font.family: Theme.fontDisplay; font.pixelSize: Math.round(Theme.sizeXl * 1.48); font.weight: Font.Bold; color: Theme.text
                 }
                 BentoLabel {
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 88; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
                     text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
                         + (root.use12h ? " · " + Qt.formatDateTime(root.zonedNow, "AP") : "")
                     font.pixelSize: Theme.sizeXs; color: Theme.textSecondary

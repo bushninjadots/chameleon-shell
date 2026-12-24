@@ -117,7 +117,15 @@ ColumnLayout {
 
     CustomizerCard {
         title: qsTr("Typography")
-        description: qsTr("Choose the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
+        description: qsTr("Choose the text size and the shell typeface. JetBrains Mono is clearest at compact shell sizes; DotMatrix is available for a retro look.")
+        CustomizerPicker {
+            label: qsTr("Text size")
+            settingFile: "layout"
+            settingPath: "textSize"
+            options: [ { v: "normal", t: qsTr("NORMAL") }, { v: "large", t: qsTr("LARGE") }, { v: "larger", t: qsTr("LARGER") } ]
+            current: ShellState.layout.textSize || "normal"
+            onChose: v => ShellState.set("layout", "textSize", v)
+        }
         CustomizerPicker {
             label: qsTr("Shell font")
             options: [

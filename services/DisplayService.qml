@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "display/DisplayParse.js" as DP
+import "state"
 
 // DisplayService — Hyprland monitor manager with Super+P presets, resolution/Hz/scale tuning & 10s auto-revert.
 Singleton {
@@ -35,7 +36,7 @@ Singleton {
             if (!revertActive) _backupSpecs = DP.snapshotSpecs(monitors)
             revertSeconds = 10
             revertActive = _backupSpecs.length > 0
-            if (revertActive) revertTimer.restart()
+            if (revertActive) { revertTimer.restart(); trialUndo.hold({ session: session, specs: _backupSpecs }) }
         }
         busy = true
         applyProc.command = [Quickshell.shellDir + "/tools/display-ctl.sh", "apply"].concat(specs)
@@ -67,6 +68,7 @@ Singleton {
         revertActive = false
         revertSeconds = 0
         _backupSpecs = []
+        trialUndo.release()
     }
 
     function revertNow() {
@@ -75,7 +77,16 @@ Singleton {
         revertActive = false
         revertSeconds = 0
         _backupSpecs = []
+        trialUndo.release()
         if (specs.length) _applySpecs(specs, false)
+    }
+
+    // A display change lives in the running Hyprland only, so a leftover undo counts for that same Hyprland and no other
+    readonly property string session: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+    TrialUndo {
+        id: trialUndo
+        path: ShellState.safeMode ? "" : ShellState.dir + "/pending-display.json"
+        onRecovered: json => { const doc = JSON.parse(json); if (doc.session === root.session && Array.isArray(doc.specs)) root._applySpecs(doc.specs.map(String), false) }
     }
 
     Timer {

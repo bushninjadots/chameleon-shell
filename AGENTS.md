@@ -21,7 +21,7 @@ overlays composed from instances (minimal, cockpit, HUD max, edit mode + inspect
 notifications, clock drawer, Wi-Fi drawer, mixer, SYS.CFG, keys, wallpaper switcher). Change a token in services/Theme.qml or presets → change the variable too.
 
 ## COMPACT SPEC (user, 2026-11-27: "thin, neat, sharp, crisp" — overrides Figma sizes)
-- Type: Theme.sizeXs 8 · sizeSm 9 · sizeMd 11 · sizeLg 12 · sizeXl 18. Never literal font sizes.
+- Type: Theme.sizeXs 9 · sizeSm 10 · sizeMd 11 · sizeLg 12 · sizeXl 18. Never literal font sizes.
 - Bar 28–30px tall (brutalist 24), screen inset 6–8px, island gap 8, inner padding 10, module spacing 14.
 - Workspace pills 20×18 (full density 18×14), spacing 4. Notch tabs 12–16px deep, slope = depth.
 - Corners: soft 4px, pill = 999 (clamped), chamfer 6–8px. Strokes 1px; accents ≤ 2px. Snap to whole/half pixels.

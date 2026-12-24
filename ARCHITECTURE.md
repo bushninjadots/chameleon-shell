@@ -49,7 +49,7 @@
   - `Theme.signal` (`#FF4D29`) = active focus, selection, slider fill ONLY.
   - `Theme.nominal` (`#B8FF2C`) = healthy / ON status ONLY.
   - `Theme.warning` (`#FFB800`) = faults / offline alerts ONLY (paired with hazard stripes or `[!]`).
-- **Typography Contract:** `Theme.font` (**JetBrains Mono**) with `Theme.fontFeatures` (tabular numbers) and `Theme.sizeXs` (8) through `Theme.sizeXl` (18) only. Never hardcode pixel font sizes.
+- **Typography Contract:** `Theme.font` (**JetBrains Mono**) with `Theme.fontFeatures` (tabular numbers) and `Theme.sizeXs` (9) through `Theme.sizeXl` (18) only. Never hardcode pixel font sizes.
 - **GPU First for Static Geometry:** Use `QtQuick.Shapes` (`preferredRendererType: Shape.CurveRenderer`) and `Repeater` for static frames, bezels, and dot-matrix text. Reserve `Canvas` strictly for high-frequency dynamic audio visualizers and the HUD gauges (`OpticalGaugeWidget`).
 - **Refcounted Background Services:** Any service that polls external tools or scans directories (`SystemStats`, `AudioService`, `BrightnessService`) must gate timers/processes on `users > 0` or `spectrumActive`.
 - **No `JSON.parse(JSON.stringify(...))`:** Always use `ShellState.clone(obj)` (`StateHelpers.clone`).

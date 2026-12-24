@@ -14,7 +14,7 @@ the PC.
 Use **localgo** 0.6.9 as a headless LocalSend v2.2 receiver:
 
 - `chameleon-inbox.service` (systemd user unit) runs
-  `localgo serve --auto-accept --no-clipboard --dir ~/.local/share/chameleon/stash-incoming --alias <hostname>`.
+  `localgo serve --no-clipboard --dir ~/.local/share/chameleon/stash-incoming --alias <hostname>`.
 - `chameleon-stash-ingest.timer` runs `tools/stash-ingest.py` every 2 s. The script
   sees each settled drop (`.part` ignored), copies it into the Stash store through
   `tools/stash-box.py add`, and removes the staging file.
@@ -32,9 +32,11 @@ receive mode is interactive); a non-default receive port (phone discovery uses
 
 ## Security
 
-`--auto-accept` accepts any LocalSend transfer that can reach port 53317 on the
-current network. That is intentional for a home LAN, but anyone on the same Wi-Fi
-can drop files into the Stash. Add `--pin <code>` to the unit if that changes.
+The unit runs without `--auto-accept` (since 2026-12-24): localgo accepts only senders whose fingerprint is in
+`trusted_fingerprints` and refuses all others at once, because a service has no terminal to ask in. Trust a phone with
+`localgo config add trusted_fingerprints <fingerprint>` (the fingerprint is in `localgo discover --json`), then restart
+the unit. The sender states its own fingerprint, so this stops strangers, not someone who copies your phone's; add
+`--pin <code>` to the unit on a network where that matters.
 
 ## Files
 
