@@ -30,7 +30,7 @@ Item {
     property bool trackTouched: true              // false: moved() writes a whole list (desktop widgets), no ↺ path
     readonly property bool dragging: sliderPointer.pressed
     readonly property bool showReset: resettable && (customized || settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath))
-    readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
+    readonly property bool inlineHeader: settingsRow && showHeader && width >= 340   // narrower (two in a row): label and value above a full-width track
     signal moved(real value)
     signal resetRequested()
 

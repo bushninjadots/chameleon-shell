@@ -58,7 +58,7 @@ ColumnLayout {
         property alias text: lbl.text
         readonly property bool on: root.held === k.key
         implicitHeight: 28; implicitWidth: lbl.implicitWidth + 16
-        radius: Theme.corner(2)
+        radius: Theme.corner(6)
         clip: true
         color: mouse.containsMouse ? Theme.surface : Theme.base
         border.width: 1

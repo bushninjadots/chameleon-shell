@@ -18,7 +18,7 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        ConnLabel { id: titleLabel; text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
+        ConnLabel { id: titleLabel; text: sh.title; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         Item { Layout.fillWidth: true }
         ConnLabel { id: metaLabel; visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; elide: Text.ElideRight; Layout.maximumWidth: Math.max(60, Math.round(sh.width * 0.55)) }
     }

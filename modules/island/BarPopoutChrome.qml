@@ -22,7 +22,13 @@ Item {
     readonly property real boxRight: Math.min(popouts.width, Math.ceil(panel.x + panel.width + padR) + room)
     readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.edgeLine - popouts.clipReach)) - room)
     readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.edgeLine + popouts.clipReach) : (panel.y + panel.height)) + room)
-    readonly property var localSvg: !(dotsActive || rimActive) ? ({ fill: "", stroke: "" }) : M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.edgeLine - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
+    readonly property real half: panel.half || 0      // PopoutGrow.half: the rim sits on the drawn line
+    readonly property var localFl: {                  // the shoulders' feet are in stage coordinates: move them into this box
+        if (!fl) return fl
+        const at = s => s ? Object.assign({}, s, { hx: s.hx - boxX }) : s
+        return Object.assign({}, fl, { leftShoulder: at(fl.leftShoulder), rightShoulder: at(fl.rightShoulder) })
+    }
+    readonly property var localSvg: !(dotsActive || rimActive) ? ({ fill: "", stroke: "" }) : M.panelSvg(panel.x + half - boxX, panel.y - minY + (popouts.isBottom || popouts.detached ? half : 0), panel.width - 2 * half, panel.height - half * (popouts.detached ? 2 : 1), popouts.edgeLine - minY, popouts.effOverlap, fl && fl.left > 0 ? fl.left + half : 0, fl && fl.right > 0 ? fl.right + half : 0, popouts.corner, popouts.isBottom, localFl, popouts.chamfered)
     readonly property var dotCfg: bar && bar.dotSettings ? bar.dotSettings : ({})
     readonly property real bw: popouts.line.on ? Math.max(1.25, popouts.line.width) : 0
     readonly property point dotPt: bar && bar.dotPointer !== undefined ? bar.dotPointer : Qt.point(-1, -1)

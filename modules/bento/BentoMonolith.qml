@@ -106,6 +106,7 @@ Item {
     // divider and rounds its corners like the slab, so it reads as a quieter zone, not a black box pasted on the ink.
     Item {
         id: rightField
+        readonly property int edgePad: 10   // room between the content and the scrim's right edge
         Rectangle {
             anchors { fill: parent; leftMargin: root.narrow ? 0 : -12 }
             radius: Theme.corner(8)
@@ -128,7 +129,7 @@ Item {
         // Bottom Inkform Lens Strip (+ CONTROL · DESK · VITALS · SYS +)
         Item {
             id: lensBar
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            anchors { left: parent.left; right: parent.right; rightMargin: rightField.edgePad; bottom: parent.bottom }
             height: 32
 
             BentoLabel {
@@ -189,7 +190,7 @@ Item {
         // Main right content host strictly anchored above lensBar
         Item {
             id: rightContent
-            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: lensBar.top; bottomMargin: 8 }
+            anchors { left: parent.left; right: parent.right; rightMargin: rightField.edgePad; top: parent.top; bottom: lensBar.top; bottomMargin: 8 }
             clip: true
 
             // Home Lenses View

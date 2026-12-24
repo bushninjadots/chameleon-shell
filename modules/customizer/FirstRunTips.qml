@@ -8,7 +8,8 @@ Rectangle {
     id: root
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 16
-    visible: !Ui.settingsTipsSeen
+    property bool onHome: true   // the tips sit on HOME only: on every page they pushed the settings off the panel
+    visible: onHome && !Ui.settingsTipsSeen
     color: Theme.surface
     border.width: 1
     border.color: Theme.hairline
@@ -22,7 +23,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: "FIRST RUN // START HERE"; color: Theme.signal; font.pixelSize: Math.max(11, Theme.sizeRead); Layout.fillWidth: true }
+            CustomizerLabel { text: "FIRST RUN // START HERE"; color: Theme.text; font.pixelSize: Math.max(11, Theme.sizeRead); Layout.fillWidth: true }
             CustomizerChoice {
                 Layout.fillWidth: false
                 implicitWidth: 22

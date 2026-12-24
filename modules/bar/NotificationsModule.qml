@@ -43,7 +43,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 3
+            columns: root.vertical ? 1 : (root.dnd ? root.density !== "icon" : root.count > 0) ? 2 : 1   // Grid still spaces out hidden columns
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter

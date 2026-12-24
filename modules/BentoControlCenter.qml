@@ -235,6 +235,10 @@ PopupWindow {
     function travelStop() { travel.stop(); pop.openT = Theme.reducedMotion ? 1 : 0; pop.openV = 0 }
     function travelOpen() { travel.go(1); Qt.callLater(pop.focusCurrentView) }
     BentoPark { id: park; pop: pop }
+    CornerClaim {   // the notification stack opens beside the slab
+        name: "bento"; active: pop.visible && !pop.opensUp; screen: pop.bar ? pop.bar.screen : null
+        x1: (pop.bar ? pop.bar.screenOriginX || 0 : 0) + pop.anchor.rect.x + (pop.morph ? pop.margin : 0); x2: x1 + pop.panelW
+    }
 
     GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
     // the islands' spring (components/Spring.js): open and close are the same motion as BarPopoutStage's
@@ -296,7 +300,7 @@ PopupWindow {
                 y: pop.morph ? (pop.opensUp ? pop.implicitHeight - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
                 useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
                 fillMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
-                borderMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
+                borderMode: pop.morph || pop.detached && !pop.line.on ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
                 textFloor: pop.morph ? 0 : pop.detached ? 0.94 : 0.86
                 opacity: pop.revealAlpha
                 transform: [

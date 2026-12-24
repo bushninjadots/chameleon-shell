@@ -52,7 +52,7 @@ ColumnLayout {
                 readonly property string key: TimeService.dayKey(modelData.date)
                 readonly property bool isSel: key === root.selected
                 implicitHeight: 24
-                radius: Theme.corner(2)
+                radius: Theme.corner(6)
                 color: cell.isSel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : act.containsMouse ? Theme.surface : "transparent"
                 border.width: cell.modelData.isToday || act.activeFocus ? 1 : 0
                 border.color: act.activeFocus ? Theme.signal : Theme.text      // today: a neutral frame, signal = focus / selection

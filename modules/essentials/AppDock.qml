@@ -136,7 +136,8 @@ PanelWindow {
             width: Math.min(parent.width, rowLay.implicitWidth + 24)
             height: win.barH
             fillMode: "glass"
-            radius: Math.min(14, Math.max(8, inh("cornerRadius", 12)))
+            barId: "top"
+            radius: Theme.corner(12)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.84)
             borderMode: "hairline"

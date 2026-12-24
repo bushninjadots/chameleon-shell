@@ -24,6 +24,7 @@ Item {
     property real ringCy: 240
     property real ringR: 155
     property real wordX: 120
+    property real wordReach: 0   // half the width of the word and its icon, measured from the ring centre
     property real wordY: 210
     property real wordH: 48
     property real scrollOffset: 0
@@ -252,7 +253,9 @@ Item {
         wheelPreview: true
         onPreviewChanged: root.motionRequested()
         noResults: root.query.trim().length > 0 && !root.activeItem
-        property real ringAlpha: root.formed ? 0.56 : 1.0
+        coveredCenter: true   // the ink keeps to the rim, so the word sits in a clear middle
+        // a query wider than that middle would cross the rim: the ink steps back behind it
+        property real ringAlpha: !root.formed ? 1.0 : root.wordReach > root.ringR * 0.8 ? 0.16 : 0.56
         anchors.fill: parent
         visible: root.visible && width > 0 && height > 0
         readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))

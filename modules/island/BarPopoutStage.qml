@@ -39,8 +39,8 @@ Item {
         const l = bar.motionNotchList || bar.notchList   // resting bays: the popout's own widening must not move its anchor
         return force ? M.centralNotch(l, bx, bar.width - 2 * bx) : M.notchAt(l, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
     }
-    // A transparent, borderless host has no visible edge to join.
-    readonly property bool detached: Boolean(bar && !bar.bezelMerged && !line.on && (barFill === "none" || bar.shape === "frameless"))
+    // A frameless bar, or a transparent one without a border, has no visible edge to join: its panels hang clear below it.
+    readonly property bool detached: Boolean(bar && !bar.bezelMerged && (bar.shape === "frameless" || (!line.on && barFill === "none")))
     function withAlpha(s, a) { const f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, a)); return Object.assign({}, s, { start: f(s.start), end: f(s.end) }) }
     readonly property var panelSpec: detached && !fillSpec.custom ? withAlpha(fillSpec, 0.94) : fillSpec
     readonly property var seamSpec: withAlpha(fillSpec, 0.97)
@@ -84,10 +84,10 @@ Item {
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
     readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : sideFlares(panel.x, panel.width, maxR)
-    function sideFlares(x, w, r) { return M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0) }
+    function sideFlares(x, w, r) { return M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostCorner) }
+    readonly property real hostCorner: hostBounds.item ? Math.min(hostBounds.item.height / 2, Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0)) : 0
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
-    readonly property real mouthX1: panel.x - Math.max(0, flares.left)
-    readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
+    readonly property real mouthX1: panel.x - Math.max(0, flares.left); readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
     function overlapsBay(bx, bw) {
         if (!(reveal > 0.01 && panel.width > 0 && bw > 0)) return false
         return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
@@ -278,6 +278,7 @@ Item {
         enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
         NumberAnimation { duration: Theme.animMs(165); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
+    CornerClaim { name: "popout"; active: root.open && !root.isBottom && panel.width > 0; screen: root.bar ? root.bar.screen : null; x1: (root.bar ? root.bar.screenOriginX || 0 : 0) + panel.x; x2: x1 + panel.width }
     Item {
         id: revealClip
         visible: root.reveal > 0
@@ -314,7 +315,8 @@ Item {
                     Accessible.name: root.page ? root.page.titleText : ""
                     width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
                     height: root.page ? root.page.implicitHeight : 0
-                    x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
+                    readonly property real seat: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
+                    x: root.detached || root.continuousBar || !root.hostBounds.item ? seat : M.flushWithHost(seat, width, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
                     y: root.isBottom ? root.barEdge - height : root.barEdge
                     clip: true
                     Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }

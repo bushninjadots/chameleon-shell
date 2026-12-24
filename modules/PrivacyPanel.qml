@@ -112,6 +112,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+            CornerClaim { name: "privacy"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
             HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.privacyOpen = false }
             // a fresh window each open: take key focus once it is mapped (Exclusive focus alone can race the grab)
             onVisibleChanged: if (visible) Qt.callLater(() => { if (keyBox) keyBox.forceActiveFocus() })

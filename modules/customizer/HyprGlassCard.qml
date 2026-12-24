@@ -19,7 +19,7 @@ CustomizerCard {
     description: qsTr("Runs the native hyprglass shader inside Hyprland — real refraction, blur, chromatic split and shine on Kitty, browsers, editors and shell layers.")
 
     GridLayout {
-        Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+        Layout.fillWidth: true; columns: 2; uniformCellWidths: true; rowSpacing: 4; columnSpacing: 8
         TacticalToggle { settingsRow: true; label: qsTr("Liquid Glass"); checked: card.hg.enabled === true; onToggled: on => card.setOpt("enabled", on) }
         TacticalToggle { settingsRow: true; label: qsTr("Shell layers"); enabled: card.hg.enabled === true; checked: card.hg.layers !== false; onToggled: on => card.setOpt("layers", on) }
     }

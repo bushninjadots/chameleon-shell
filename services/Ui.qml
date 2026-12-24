@@ -126,6 +126,13 @@ Singleton {
     // right-hand floating panels share one gap: below the bar's reserved strip and from the screen edge
     readonly property int panelGap: 6
     readonly property int panelInset: 14
+    // open panels by name and screen: { screen, x1, x2 } (components/CornerClaim.qml); the toasts keep clear of them
+    property var cornerPanels: ({})
+    function claimCorner(key, span) {
+        const next = Object.assign({}, cornerPanels)
+        if (span) next[key] = span; else delete next[key]
+        cornerPanels = next
+    }
     function petLift(scr) { return scr && scr === Quickshell.screens[0] ? petZoneLift : 0 }   // the pet lives on screens[0] only
     function openDeck(tab, query) {
         if (deckOpen && deckTab === tab && !query) { deckOpen = false; return }

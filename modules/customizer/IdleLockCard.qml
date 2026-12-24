@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.services
+import qs.components
 
 // IdleLockCard — SYS.CFG › SYSTEM › SCREEN & LOCK: how long the session sits idle before hypridle dims, locks, turns the
 // screen off and suspends (IdleService → tools/idle-settings.sh → hypridle.conf), plus keep-awake and lock-now.
@@ -57,13 +58,13 @@ CustomizerCard {
             }
         }
     }
-    CustomizerChoice {
+    TacticalToggle {
         visible: IdleService.suspend > 0
-        text: IdleService.suspendOnAc ? qsTr("SUSPEND WHEN PLUGGED IN: ON") : qsTr("SUSPEND WHEN PLUGGED IN: OFF")
-        hint: qsTr("Off: only suspend on battery; plugged in, the screen just turns off")
-        active: IdleService.suspendOnAc
+        settingsRow: true
+        label: qsTr("Suspend when plugged in (off: only the screen turns off)")
+        checked: IdleService.suspendOnAc
         enabled: !ShellState.safeMode
-        onPicked: IdleService.set("suspend_on_ac", !IdleService.suspendOnAc)
+        onToggled: on => IdleService.set("suspend_on_ac", on)
     }
     CustomizerLabel {   // order mistakes that leave a gap someone could walk up to
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.warning; font.pixelSize: Theme.sizeRead
@@ -74,14 +75,14 @@ CustomizerCard {
               ? qsTr("[!] Dimming comes at or after the lock, so it gives no warning. Pick a shorter dim time.") : ""
     }
     CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: IdleService.error; visible: text.length > 0; color: Theme.warning; font.pixelSize: Theme.sizeRead }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("Keep awake (no dim, lock, screen off or suspend until you turn it off)")
+        checked: CaffeineService.enabled
+        onToggled: on => CaffeineService.setEnabled(on)
+    }
     RowLayout {
         Layout.fillWidth: true; spacing: 6
-        CustomizerChoice {
-            text: CaffeineService.enabled ? qsTr("KEEP AWAKE: ON") : qsTr("KEEP AWAKE: OFF")
-            hint: qsTr("Pause dim, lock, screen off and suspend until you turn it off (or log out)")
-            active: CaffeineService.enabled
-            onPicked: CaffeineService.setEnabled(!CaffeineService.enabled)
-        }
         CustomizerChoice { text: qsTr("LOCK NOW"); hint: qsTr("Lock the screen now"); onPicked: Quickshell.execDetached(["loginctl", "lock-session"]) }
     }
 }

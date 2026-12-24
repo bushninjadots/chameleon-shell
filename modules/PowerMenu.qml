@@ -141,6 +141,7 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: 2
                     shown: win.visible
+                    showAmbientOrb: false   // the ring crossed the text
                     cornerRadius: Theme.corner(10)
                 }
 

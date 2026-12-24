@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "./ToastPlace.js" as ToastPlace
 
 PanelWindow {
     required property var drawer
@@ -17,7 +18,11 @@ PanelWindow {
              && !ContextProfile.hideAllToasts && visibleToasts.length > 0
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
-    margins { top: toastWin.drawer.topClearance; right: Ui.panelInset }
+    margins {
+        top: toastWin.drawer.topClearance
+        right: ToastPlace.rightMargin(Ui.cornerPanels, toastWin.screen ? toastWin.screen.name : "", toastWin.screen ? toastWin.screen.width : 0,
+            toastWin.implicitWidth, Ui.panelInset, Ui.panelGap)
+    }
     implicitWidth: 332
     // the surface keeps its old height until the cards below a dismissed one have glided up: shrinking it at once
     // makes Hyprland squash the buffer mid-move (R8)
@@ -138,7 +143,8 @@ PanelWindow {
                     anchors.fill: parent
                     barId: "top"; edge: "none"; fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
                     panelOpacity: inh("opacity", 0.86)
-                    radius: Theme.corner(10); chamfer: 0; borderMode: "hairline"
+                    radius: Theme.corner(10); chamfer: Math.min(inh("chamferSize", 0), 8); borderMode: "hairline"
+                    borderColorName: toastCard.isCritical ? "warning" : inh("borderColor", "")
                     strokeColor: toastCard.isCritical ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.58)
                                                       : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
 
@@ -155,7 +161,8 @@ PanelWindow {
                     }
 
                     InkPointerReaction {
-                        anchors.fill: parent; active: toastCard.hovered; showRail: false; radius: Theme.corner(10)
+                        anchors { fill: parent; margins: cardFrame.chamfer / 2 }
+                        active: toastCard.hovered; showRail: false; radius: Theme.corner(10)
                         accent: toastCard.isCritical ? Theme.warning : Theme.signal
                     }
 

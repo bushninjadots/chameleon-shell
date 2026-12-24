@@ -111,7 +111,7 @@ PanelWindow {
 
         AdaptiveContainer {
             anchors.fill: parent
-            fillMode: "glass"
+            barId: "top"; fillMode: "glass"
             radius: Theme.corner(12)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)

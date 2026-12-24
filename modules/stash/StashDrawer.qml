@@ -39,6 +39,7 @@ PanelWindow {
     implicitWidth: Math.min(404, Math.max(240, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
     implicitHeight: content.implicitHeight + 20
     exclusionMode: ExclusionMode.Ignore
+    CornerClaim { name: "stash"; active: root.visible && root.placement.y < (root.screen?.height ?? 0) / 2; screen: root.screen; x1: root.placement.x; x2: x1 + root.implicitWidth }
     color: "transparent"
     WlrLayershell.namespace: "chameleon-stash"
     WlrLayershell.layer: WlrLayer.Overlay

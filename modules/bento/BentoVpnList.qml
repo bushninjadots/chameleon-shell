@@ -10,7 +10,7 @@ ColumnLayout {
     id: vpn
     visible: NetworkService.vpns.length > 0
     spacing: 4
-    ConnSectionHeader { title: "VPN"; meta: NetworkService.vpns.length + " PROFILES" }
+    ConnSectionHeader { title: "VPN"; meta: NetworkService.vpns.length + (NetworkService.vpns.length === 1 ? " PROFILE" : " PROFILES") }
     Repeater {
         model: NetworkService.vpns
         Rectangle {

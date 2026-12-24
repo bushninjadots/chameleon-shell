@@ -259,7 +259,7 @@ PanelWindow {
                             CustomizerChoice { visible: !Object.keys(ShellState.saveErrors).length; Layout.fillWidth: false; implicitWidth: 32; text: "✕"; hint: qsTr("Dismiss search message"); onPicked: Ui.settingsSearchError = "" }
                         }
                     }
-                    FirstRunTips {}
+                    FirstRunTips { onHome: panel.host.activeTab === "home" }
 
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }

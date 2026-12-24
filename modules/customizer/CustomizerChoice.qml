@@ -25,7 +25,9 @@ Rectangle {
     Keys.onSpacePressed: if (ch.enabled && ch.interactive) picked()
     Keys.onReturnPressed: if (ch.enabled && ch.interactive) picked()
     Keys.onEnterPressed: if (ch.enabled && ch.interactive) picked()
-    opacity: enabled && interactive ? 1 : 0.5
+    readonly property bool usable: enabled && interactive
+    readonly property bool filled: active && usable   // unavailable: the chosen option is outlined, so its name stays readable
+    opacity: usable ? 1 : active ? 0.8 : 0.5
     ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
 
     // In a layout a chip asks for its whole caption and is never narrower than its longest word; past that the caption
@@ -42,12 +44,13 @@ Rectangle {
     }
     implicitHeight: ch.segmented ? 26 : 30
     radius: Theme.corner(ch.segmented ? 4 : 5)
-    color: active ? Theme.signal
+    color: filled ? Theme.signal
+         : active ? Theme.elevated
          : (m.pressed && ch.enabled && ch.interactive ? Theme.surface
          : m.containsMouse ? Theme.elevated
          : (ch.segmented ? "transparent" : Theme.base))
-    border.width: ch.segmented ? (ch.activeFocus && !ch.active ? 1 : 0) : (activeFocus || !active ? 1 : 0)
-    border.color: activeFocus ? (active ? Theme.text : Theme.signal) : Theme.hairline
+    border.width: ch.segmented ? ((ch.activeFocus || !ch.usable && ch.active) && !ch.filled ? 1 : 0) : (activeFocus || !filled ? 1 : 0)
+    border.color: activeFocus ? (filled ? Theme.text : Theme.signal) : active && !usable ? Theme.textSecondary : Theme.hairline
 
     CustomizerLabel {
         id: caption
@@ -59,7 +62,7 @@ Rectangle {
         wrapMode: Text.WordWrap
         elide: Text.ElideRight      // last resort, for callers that set a fixed size
         text: ch.text
-        color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
+        color: ch.filled ? Theme.base : ch.active ? Theme.text : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: ch.textSize
         font.weight: ch.active ? Font.Bold : Font.Medium
     }

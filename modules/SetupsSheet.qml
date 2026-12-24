@@ -9,7 +9,7 @@ import qs.modules.bento
 import "../components/KeyNav.js" as KeyNav
 
 // Super+U. Workspace launches and profile changes are independent actions.
-Rectangle {
+AdaptiveContainer {
     id: root
     required property var setups
     required property string status
@@ -49,11 +49,12 @@ Rectangle {
     // smoked glass: near-opaque base so text never depends on the wallpaper; the edge comes from the ink (not the
     // surface ramp) so it reads on bright light schemes and deep dark ones alike
     readonly property color edge: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.94, Theme.glassFloor))
-    border.color: edge
-    radius: Theme.corner(8)
+    barId: "top"
+    fillMode: "solid"; fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.94, Theme.glassFloor))
+    borderMode: "hairline"; strokeColor: edge
+    radius: Theme.corner(8); chamfer: Math.min(inh("chamferSize", 0), 8)
     Rectangle {   // glass sheen along the top edge
-        x: root.radius; y: 1; width: root.width - root.radius * 2; height: 1
+        x: Math.max(root.radius, root.chamfer); y: 1; width: root.width - x * 2; height: 1
         color: Theme.glassSheenTop
     }
 
