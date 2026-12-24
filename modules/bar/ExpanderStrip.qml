@@ -118,7 +118,7 @@ Item {
                         item.bar = host.bar
                         item.accentName = Qt.binding(() => host.accentName)
                         item.textRole = Qt.binding(() => host.textRole)
-                        Qt.callLater(() => { if (cSlot) cSlot.measure() })
+                        Qt.callLater(() => { if (cSlot && typeof cSlot.measure === "function") cSlot.measure() })   // it may be gone by then
                     }
                 }
             }

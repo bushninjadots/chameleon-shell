@@ -389,10 +389,10 @@ ShellRoot {
             Ui.selectedNotch = null
             Ui.selected = { key: "expander", section: "right", moduleKey: "top.right.expander", barId: "top", x: 1600, w: 40, y: 40, h: 20, screen: Quickshell.screens[0] }
             Ui.previewExpanderKey = "top.right.expander"
-            const detachedChip = r.findObj(ed.inspector, o => o.text === "POCKET")
+            const detachedChip = r.findObj(ed.inspector, o => o.text === "OWN BACKGROUND")
             const showOnLabel = r.findObj(ed.inspector, o => o.text === "SHOW ON")
             if (!detachedChip || !showOnLabel) {
-                r.fail("ExpanderInspectorTab missing POCKET or SHOW ON controls"); return
+                r.fail("ExpanderInspectorTab missing OWN BACKGROUND or SHOW ON controls"); return
             }
 
             // fold-away notch stays visible at progress=0 in Ui.editMode (never folds to depth 0 while editing)
