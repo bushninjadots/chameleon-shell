@@ -4,15 +4,13 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// DecalsFxCard — THEME › SHAPE Glass card: fill, opacity, refraction, Relay Glass finish, and hazard intensity.
+// DecalsFxCard — THEME › CORNERS & GLASS: fill, opacity, refraction, Relay Glass finish, and hazard intensity.
 ColumnLayout {
     id: root
     required property var tab
     Layout.fillWidth: true
     spacing: 16
     readonly property var shellStyle: ShellState.geometry.global || ({})
-
-    HyprGlassCard {}
 
     CustomizerCard {
         title: "Shell glass"
@@ -64,6 +62,7 @@ ColumnLayout {
     CustomizerCard {
         title: qsTr("Warning stripes")
         advanced: true
+        open: false
         description: qsTr("How strong the stripes on alerts and faults look.")
         CustomizerSlider { Layout.fillWidth: true; label: "Warning stripe strength"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
     }

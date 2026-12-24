@@ -6,13 +6,14 @@ import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
 import "../../services/state/ModuleStyle.js" as MS
 
-// ModuleStyleCard — BAR › LAYOUT: style many modules at once. Pick a scope, set border, thickness, colour, fill
+// ModuleStyleCard — BAR › STYLE: style many modules at once. Pick a scope, set border, thickness, colour, fill
 // and radius in a draft (previewed here), then APPLY writes the scope's shared tier (global, a bar, a section, or
 // the picked modules), never each module. Overrides that still win are listed below with reset controls.
 CustomizerCard {
     id: card
     required property var ctx
     title: "Bar and island style"
+    searchWords: "stepped steps border shape fill rounding"
     badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
     description: "The look of the bars themselves and of their islands: pick a bar or one part of it, set the style, then press APPLY. For the pills inside, use BAR › MODULES: one at a time, or ALL MODULES AT ONCE."
 

@@ -4,9 +4,9 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// WindowFramesCard — WINDOWS › FRAMES: Chameleon's focused and unfocused window frames.
+// WindowFramesCard — WINDOWS › BORDERS: Chameleon's focused and unfocused window frames.
 CustomizerCard {
-    required property string frameMode   // FramesTab.frameMode
+    readonly property string frameMode: ShellState.windowFrameMode
     title: "Window frames"
     searchWords: "nameplate link geometry chamfer stroke padding"
     description: "A line the shell draws around your windows, on top of the border Hyprland draws."
@@ -33,7 +33,7 @@ CustomizerCard {
         current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
         onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
     }
-    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     TacticalToggle { settingsRow: true;
         label: "Same corners as the shell"
         checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false

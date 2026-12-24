@@ -10,8 +10,7 @@ CustomizerCard {
     required property var tab
     Layout.fillWidth: true
     title: "Bottom bar"
-    advanced: true
-    visible: botCard.tab.classicBar && Ui.settingsAdvanced   // replaces the card's own advanced gate
+    visible: botCard.tab.classicBar
     description: "FRAMELESS puts modules directly on the wallpaper. RULER is a thin strip with marks, and DOCK fills the whole edge."
     badge: botCard.tab.bottomVisible ? botCard.tab.bottomConfig.mode.toUpperCase() : "OFF"
     CustomizerPicker {
@@ -23,12 +22,6 @@ CustomizerCard {
         onChose: v => botCard.tab.setBottomMode(v)
         // mode + enabled travel together ("off" also disables the bar)
         resetAction: () => botCard.tab.setBottomMode("off")
-    }
-    BarAppearance {
-        barId: "bottom"
-        frameless: botCard.tab.bottomMetrics.shape === "frameless"
-        single: botCard.tab.bottomMetrics.single
-        visible: botCard.tab.bottomVisible && botCard.tab.bottomConfig.mode !== "ruler"
     }
     CustomizerPicker {
         showLabel: true

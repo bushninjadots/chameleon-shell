@@ -28,6 +28,8 @@ Singleton {
         }
         if (cardItem && tab) registerSettingsEntry({tab: tab, section: SettingsIndex.sectionOf(item), card: cardItem.title || cardItem.settingsCard, label: label, kind: kind, keywords: (cardItem.title || "") + " " + label, item: item, cardItem: cardItem})
     }
+    property string settingsJumpCard: ""     // a card title to open once its page shows (old deep links, SettingsNav)
+    function settingsCardEntry(title) { return SettingsIndex.cardEntry(title) }
     property bool settingsAdvanced: false   // reveal raw Hyprland / niche geometry
     property bool settingsTipsSeen: false   // first-run tips dismissed
     property string settingsFocusModule: ""     // a module key the BAR tab opens expanded (right-click on pinned apps)

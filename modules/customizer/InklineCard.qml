@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
 
-// InklineCard — BAR › INK LINE: Inkline (modules/inkline), the line of ink along the bar and what it makes. Off by default;
+// InklineCard — BAR › STYLE: Inkline (modules/inkline), the line of ink along the bar and what it makes. Off by default;
 // it works on top of whatever bar is set up, and turning it off leaves that bar as it was.
 CustomizerCard {
     id: card
@@ -22,6 +22,7 @@ CustomizerCard {
     }
 
     title: qsTr("Ink line")
+    open: card.on
     badge: card.on ? qsTr("ON") : qsTr("OFF")
     description: qsTr("A line of ink along the edge of your bar. It shows how far the song or the day has got, moves with the sound, and pours into your panels to draw the clock, the volume, the weather or the album cover. Your modules, their order and the bar’s shape stay as you set them.")
 

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// PrivacyCard — SYSTEM › PRIVACY: activity tracking, app attribution and online music lookups.
+// PrivacyCard — SYSTEM › LOCK & PRIVACY: activity tracking, app attribution and online music lookups.
 CustomizerCard {
     id: activityPrivacy
     title: qsTr("Activity privacy")

@@ -5,7 +5,7 @@ import Quickshell
 import qs.services
 import qs.components
 
-// IdleLockCard — SYS.CFG › SYSTEM › SCREEN & LOCK: how long the session sits idle before hypridle dims, locks, turns the
+// IdleLockCard — SYS.CFG › SYSTEM › LOCK & PRIVACY: how long the session sits idle before hypridle dims, locks, turns the
 // screen off and suspends (IdleService → tools/idle-settings.sh → hypridle.conf), plus keep-awake and lock-now.
 CustomizerCard {
     id: idleCard
@@ -43,7 +43,7 @@ CustomizerCard {
                 color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
             }
             GridLayout {
-                Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
+                Layout.fillWidth: true; uniformCellWidths: true; columns: width < 520 ? 4 : 8; rowSpacing: 4; columnSpacing: 4
                 Repeater {
                     model: row.modelData.presets
                     CustomizerChoice {

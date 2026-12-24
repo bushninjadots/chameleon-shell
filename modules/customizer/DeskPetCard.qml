@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// DeskPetCard — DESKTOP › DOCK & PET: the Cham desk pet switch.
+// DeskPetCard — DESKTOP › DOCK, PET & ASH: the Cham desk pet switch.
 CustomizerCard {
     title: "Desk pet"
     badge: ((ShellState.hud.pet || {}).enabled === true) ? "ON" : "OFF"
@@ -14,5 +14,14 @@ CustomizerCard {
         label: qsTr("Desk pet")
         checked: (ShellState.hud.pet || {}).enabled === true
         onToggled: on => ShellState.set("hud", "pet.enabled", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: "Moving chameleon in new terminals (fastfetch)"
+        enabled: !Theme.reducedMotion
+        checked: (ShellState.theme || {}).fetchAnim !== false
+        // integrations/dropdown/cham-fetch.py: off shows only the still Cheshire frame in new terminals
+        onToggled: on => ShellState.set("theme", "fetchAnim", on)
     }
 }

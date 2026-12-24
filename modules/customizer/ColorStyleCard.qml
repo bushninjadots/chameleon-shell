@@ -10,7 +10,7 @@ CustomizerCard {
     description: qsTr("How strongly the wallpaper's colours show. Pick one to preview it, then press APPLY. Your borders, corners and opacity stay.")
     property string draft: ""
     readonly property string styleName: draft || Theme.colorStyle
-    // glass optics has one control, THEME › SHAPE › Shell glass; the preview shows whatever is set there
+    // glass optics has one control, THEME › CORNERS & GLASS › Shell glass; the preview shows whatever is set there
     readonly property string optics: ShellState.theme.glassOptics || "refract"
     readonly property bool dirty: styleName !== Theme.colorStyle
     function applyDraft() {
@@ -30,7 +30,7 @@ CustomizerCard {
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
-        text: qsTr("The preview uses your glass optics (%1), set in THEME › SHAPE › Shell glass.").arg(card.optics.toUpperCase())
+        text: qsTr("The preview uses your glass optics (%1), set in THEME › CORNERS & GLASS › Shell glass.").arg(card.optics.toUpperCase())
               + " " + (card.optics === "liquid" ? qsTr("LIQUID bends what is on screen at the rim of glass and tinted panels. Solid and frameless ones keep their fill.")
                                                 : qsTr("The coloured rim is switched there too."))
     }

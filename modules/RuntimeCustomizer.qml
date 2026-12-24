@@ -186,7 +186,7 @@ Scope {
         Ui.settingsTab = s ? tab + "/" + s : tab   // the handler below resolves old names across tabs
         if (panelLoader.item) panelLoader.item.scrollTop()
     }
-    // the screen frame switch, shared by HOME and WINDOWS › Screen frame so both write the same keys
+    // the screen frame switch, shared by HOME and BAR › SCREEN FRAME so both write the same keys
     function setScreenFrame(on) {
         const bz = (ShellState.geometry || {}).bezel || {}
         ShellState.set("geometry", "bezel.mode", on ? (bz.mode && bz.mode !== "off" ? bz.mode : "solid") : "off")
@@ -205,6 +205,7 @@ Scope {
             if (!t) return
             const r = Nav.resolve(t)
             if (r.section) root.showSection(r.tab, r.section)
+            if (r.card) Ui.settingsJumpCard = r.card
             if (t !== r.tab) Ui.settingsTab = r.tab
         }
     }

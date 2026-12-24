@@ -61,64 +61,20 @@ CustomizerCard {
         // Hyprland gets your WINDOWS animation setting back when Reduced motion turns off (services/Hypr.qml calmWindows)
         onToggled: on => ShellState.set("hypr", "animations.followReducedMotion", on)
     }
-    InkOffNote {}
-    TacticalToggle {
-        settingsRow: true
-        Layout.fillWidth: true
-        label: "Ink when a window opens or closes"
-        enabled: !InkLevel.plain
-        checked: (ShellState.theme || {}).windowInk !== false
-        // modules/WindowInk.qml: the Inkform orb assembles a window's outline as it opens and gathers it in as it closes
-        onToggled: on => ShellState.set("theme", "windowInk", on)
-    }
-    TacticalToggle {
-        settingsRow: true
-        Layout.fillWidth: true
-        label: "Window ink: use the app icon's own colours"
-        enabled: !InkLevel.plain && (ShellState.theme || {}).windowInk !== false
-        checked: (ShellState.theme || {}).windowInkOriginal === true
-        // off: the app icon the ink forms is drawn in Matugen colours; on: in the icon's original colours
-        onToggled: on => ShellState.set("theme", "windowInkOriginal", on)
-    }
-    TacticalToggle {
-        settingsRow: true
-        Layout.fillWidth: true
-        label: "Window ink: also when a window moves or floats"
-        enabled: !InkLevel.plain && (ShellState.theme || {}).windowInk !== false
-        checked: (ShellState.theme || {}).windowInkMove !== false
-        onToggled: on => ShellState.set("theme", "windowInkMove", on)
-    }
-    TacticalToggle {
-        settingsRow: true
-        Layout.fillWidth: true
-        label: "Window ink: also when the workspace changes"
-        enabled: !InkLevel.plain && (ShellState.theme || {}).windowInk !== false
-        checked: (ShellState.theme || {}).windowInkWorkspace !== false
-        onToggled: on => ShellState.set("theme", "windowInkWorkspace", on)
-    }
-    TacticalToggle {
-        settingsRow: true
-        Layout.fillWidth: true
-        label: "Moving chameleon in new terminals (fastfetch)"
-        enabled: !Theme.reducedMotion
-        checked: (ShellState.theme || {}).fetchAnim !== false
-        // integrations/dropdown/cham-fetch.py: off shows only the still Cheshire frame in new terminals
-        onToggled: on => ShellState.set("theme", "fetchAnim", on)
-    }
     SpringGraph { id: graph; Layout.fillWidth: true }
-    CustomizerDisclosure { id: springRow; text: qsTr("Spring numbers") }
-    CustomizerLabel {
-        Layout.fillWidth: true
-        visible: springRow.open
-        text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
-        color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
-        wrapMode: Text.WordWrap
-    }
-    CustomizerLabel {
-        Layout.fillWidth: true
-        visible: springRow.open
-        text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
-        color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
-        wrapMode: Text.WordWrap
+    CustomizerMore {
+        text: qsTr("Spring numbers")
+        CustomizerLabel {
+            Layout.fillWidth: true
+            text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
+            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
+            wrapMode: Text.WordWrap
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true
+            text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
+            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
+            wrapMode: Text.WordWrap
+        }
     }
 }

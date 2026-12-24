@@ -20,6 +20,12 @@ function add(e) {
     return true
 }
 
+// the entry of a card by its title
+function cardEntry(title) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].kind === "card" && entries[i].card === title && entries[i].item) return entries[i]
+    return null
+}
+
 // the tab a registered tab id lives under (old ids resolve through SettingsNav)
 function tabName(t) { return Nav.tabTitle(t) }
 function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + Nav.sectionTitle(Nav.normTab(e.tab), e.section) : "") }
@@ -97,6 +103,7 @@ function entryScore(q, e) {
     if (e.kind === "card") {
         var sec = score(q, Nav.sectionTitle(Nav.normTab(e.tab), e.section))
         var bySection = Math.max(sec >= 1200 ? sec + 5 : sec * 0.95, score(q, tabName(e.tab)) * 0.9)
+        if (bySection > 0 && String(e.label).toLowerCase().indexOf(q) >= 0) bySection += 10   // "dock": App dock before its neighbours
         if (bySection > best) best = bySection
     }
     return best

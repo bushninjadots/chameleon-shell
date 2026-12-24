@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
-// TopBarCard — BAR › LAYOUT: the top bar's shape, fill, edge placement, size and gaps.
+// TopBarCard — BAR › LAYOUT: the top bar's switch, shape, edge placement, size and gaps.
 CustomizerCard {
     id: topCard
     required property var tab
@@ -14,6 +14,14 @@ CustomizerCard {
     searchWords: "reserve edge exclusive zone split gap"
     description: "FRAMELESS puts modules directly on the wallpaper. ISLANDS makes separate groups, PILL one rounded bar."
     badge: topCard.tab.topMetrics.shape.toUpperCase() + (ShellState.bezelWidth > 0 ? " · " + ShellState.frameModeOf("top").toUpperCase() + " IN FRAME" : "")
+    TacticalToggle { settingsRow: true;
+        label: "Top bar"; checked: topCard.tab.ctx.bar().enabled !== false
+        onToggled: on => {
+            const botOff = !topCard.tab.bottomVisible
+            if (!on && botOff) topCard.tab.ctx.risky("Both top & bottom bars disabled", () => topCard.tab.ctx.setBar("enabled", false))
+            else topCard.tab.ctx.setBar("enabled", on)
+        }
+    }
     CustomizerFlowPicker {
         showLabel: true
         label: qsTr("Bar shape")
@@ -27,7 +35,6 @@ CustomizerCard {
         // the notch shape also seeds a notch; resetting the shape alone is the honest minimum
         resetAction: () => topCard.tab.ctx.setBar("shape", "islands")
     }
-    BarAppearance { barId: "top"; single: topCard.tab.topMetrics.single || topCard.tab.topMetrics.shape === "pill-only"; frameless: topCard.tab.topMetrics.shape === "frameless" }
     CustomizerPicker {
         showLabel: true
         label: ShellState.barInFrame("top") ? qsTr("Edge placement: held by the screen frame") : qsTr("Edge placement")
@@ -44,14 +51,6 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 10
-        TacticalToggle { settingsRow: true;
-            label: "Top bar"; checked: topCard.tab.ctx.bar().enabled !== false
-            onToggled: on => {
-                const botOff = !topCard.tab.bottomVisible
-                if (!on && botOff) topCard.tab.ctx.risky("Both top & bottom bars disabled", () => topCard.tab.ctx.setBar("enabled", false))
-                else topCard.tab.ctx.setBar("enabled", on)
-            }
-        }
         TacticalToggle { settingsRow: true;
             label: "Keep windows off the bar"; enabled: !ShellState.barInFrame("top"); checked: topCard.tab.ctx.bar().exclusiveZone !== false
             onToggled: on => on ? topCard.tab.ctx.setBar("exclusiveZone", true) : topCard.tab.ctx.risky("Windows may cover the bar", () => topCard.tab.ctx.setBar("exclusiveZone", false))

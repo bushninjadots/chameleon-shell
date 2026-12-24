@@ -54,7 +54,7 @@ Singleton {
     }
     readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
     readonly property string _mprisArt: untagged ? "" : art(activePlayer?.trackArtUrl)
-    // SYS.CFG › SYSTEM › PRIVACY › Activity privacy: off = nothing about what plays leaves the machine
+    // SYS.CFG › SYSTEM › LOCK & PRIVACY › Activity privacy: off = nothing about what plays leaves the machine
     readonly property bool online: (ShellState.layout || {}).mediaOnline !== false
     // browsers give their own art; a lookup would send the titles of whatever plays in a tab
     readonly property bool browser: /firefox|chrom|brave|zen|edge|vivaldi|opera|librewolf|floorp|epiphany|qutebrowser/i

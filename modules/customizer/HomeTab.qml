@@ -12,11 +12,7 @@ ColumnLayout {
     readonly property string settingsTab: "home"
     readonly property string procedural: (ShellState.layout || {}).wallProcedural || ""
     readonly property bool classicBar: (ShellState.layout.barStyle || "classic") === "classic"
-    readonly property string frameMode: {
-        const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
-        const m = fc.activeFrameMode || wf.mode || "hairline"
-        return m === "brackets" || m === "clamps" ? "hairline" : m
-    }
+    readonly property string frameMode: ShellState.windowFrameMode
     // the switch writes "none" to all three when it goes off, so the shape has to be remembered here for the
     // on → off → on cycle a user actually performs (session-scoped; applying the look again restores it for good)
     property var frameMemory: null
@@ -50,20 +46,6 @@ ColumnLayout {
 
     LooksGallery { ctx: root.ctx }
 
-    ContextProfileCard {}
-
-    CustomizerCard {
-        title: "Wallpaper"
-        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in DESKTOP › WALLPAPER."
-        badge: root.procedural ? "PROCEDURAL · " + root.procedural.toUpperCase()
-             : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
-        RowLayout {
-            Layout.fillWidth: true; spacing: 4
-            CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (change effects are under Options there)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
-            CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in DESKTOP › WALLPAPER"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
-        }
-    }
-
     CustomizerCard {
         title: "Quick switches"
         description: "The things you change most. Each writes the same setting as its full control; long press one to open it."
@@ -75,7 +57,7 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"; section: "look"
                 checked: Hypr.blurEnabled
                 onToggled: on => Hypr.setBlur(on) }
-            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"; section: "frames"
+            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "bar"; section: "frame"
                 checked: ShellState.bezelWidth > 0
                 onToggled: on => root.ctx.setScreenFrame(on)
                 resetAction: () => root.ctx.setScreenFrame(false)
@@ -98,7 +80,7 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Reduced motion"; tab: "look"; section: "motion"
                 checked: Theme.reducedMotion
                 onToggled: on => ShellState.set("theme", "reducedMotion", on) }
-            QuickSwitch { ctx: root.ctx; label: "Window ink"; tab: "look"; section: "motion"
+            QuickSwitch { ctx: root.ctx; label: "Window ink"; tab: "look"; section: "ink"
                 checked: (ShellState.theme || {}).windowInk !== false
                 onToggled: on => ShellState.set("theme", "windowInk", on) }
             QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "panels"; section: "launcher"
@@ -115,4 +97,18 @@ ColumnLayout {
                                     : root.ctx.risky("Top bar hidden", () => root.ctx.setBar("enabled", false)) }
         }
     }
+
+    CustomizerCard {
+        title: "Wallpaper"
+        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in DESKTOP › WALLPAPER."
+        badge: root.procedural ? "PROCEDURAL · " + root.procedural.toUpperCase()
+             : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
+        RowLayout {
+            Layout.fillWidth: true; spacing: 4
+            CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (change effects are under Options there)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
+            CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in DESKTOP › WALLPAPER"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
+        }
+    }
+
+    ContextProfileCard {}
 }

@@ -17,6 +17,7 @@ CustomizerCard {
     function setOpt(key, val) { Hypr.setHyprOption("hyprimate." + key, val) }
 
     title: qsTr("Window animations")
+    open: card.hm.enabled === true
     badge: card.hm.enabled ? String(card.hm.windowStyle || "liquid").toUpperCase() : qsTr("OFF")
     searchWords: "hyprimate wobble cube open close speed"
     description: qsTr("Windows bend, pour or burn when they open, close or move, and workspaces can change in 3D. Drawn by the hyprimate plugin inside Hyprland. Reduced motion pauses it.")

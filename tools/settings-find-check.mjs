@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // settings-find-check — can people find things in SYS.CFG by typing what they want? Loads all seven tabs offscreen, so every
-// card registers in the Ctrl+K index as it does live, then types 58 everyday queries ("lock", "dark mode",
+// card registers in the Ctrl+K index as it does live, then types 64 everyday queries ("lock", "dark mode",
 // "hide bar", "visualizer") and checks the FIRST hit lands in the tab › section that holds that setting.
 // Map: modules/customizer/SettingsNav.js; search: modules/customizer/SettingsIndex.js (synonyms, word matches, section names).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
@@ -12,12 +12,12 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url))
 // query -> the group (TAB › SECTION, or a tab) its first hit must sit in; an array accepts any of them
 const EXPECT = {
-    "lock": "SYSTEM › SCREEN & LOCK",
-    "screen lock": "SYSTEM › SCREEN & LOCK",
-    "lock screen time": "SYSTEM › SCREEN & LOCK",
-    "suspend": "SYSTEM › SCREEN & LOCK",
-    "sleep": "SYSTEM › SCREEN & LOCK",
-    "dim screen": "SYSTEM › SCREEN & LOCK",
+    "lock": "SYSTEM › LOCK & PRIVACY",
+    "screen lock": "SYSTEM › LOCK & PRIVACY",
+    "lock screen time": "SYSTEM › LOCK & PRIVACY",
+    "suspend": "SYSTEM › LOCK & PRIVACY",
+    "sleep": "SYSTEM › LOCK & PRIVACY",
+    "dim screen": "SYSTEM › LOCK & PRIVACY",
     "wallpaper": [
         "DESKTOP › WALLPAPER",
         "HOME"
@@ -31,31 +31,31 @@ const EXPECT = {
         "HOME"
     ],
     "gaps": "WINDOWS › LOOK",
-    "window glow": "WINDOWS › FRAMES",
-    "rounded corners": "THEME › SHAPE",
-    "corner": "THEME › SHAPE",
-    "transparency": "THEME › SHAPE",
-    "opacity": "THEME › SHAPE",
-    "dark mode": "THEME › COLOURS",
-    "light mode": "THEME › COLOURS",
-    "colors": "THEME › COLOURS",
-    "accent color": "THEME › COLOURS",
+    "window glow": "WINDOWS › BORDERS",
+    "rounded corners": "THEME › CORNERS & GLASS",
+    "corner": "THEME › CORNERS & GLASS",
+    "transparency": "THEME › CORNERS & GLASS",
+    "opacity": "THEME › CORNERS & GLASS",
+    "dark mode": "THEME › COLOURS & TEXT",
+    "light mode": "THEME › COLOURS & TEXT",
+    "colors": "THEME › COLOURS & TEXT",
+    "accent color": "THEME › COLOURS & TEXT",
     "animation speed": "WINDOWS › LOOK",
     "reduced motion": [
         "THEME › MOTION",
         "HOME"
     ],
-    "hide bar": "BAR › AUTO-HIDE",
-    "autohide": "BAR › AUTO-HIDE",
-    "clock format": "BAR › CLOCK",
-    "24h": "BAR › CLOCK",
-    "timezone": "BAR › CLOCK",
+    "hide bar": "BAR › LAYOUT",
+    "autohide": "BAR › LAYOUT",
+    "clock format": "BAR › MODULES",
+    "24h": "BAR › MODULES",
+    "timezone": "BAR › MODULES",
     "visualiser": [
-        "BAR › VISUALISER",
+        "BAR › MODULES",
         "HOME"
     ],
     "visualizer": [
-        "BAR › VISUALISER",
+        "BAR › MODULES",
         "HOME"
     ],
     "notch": "BAR › NOTCH & PILL",
@@ -66,9 +66,9 @@ const EXPECT = {
     "second monitor": "BAR › LAYOUT",
     "add module": "BAR › MODULES",
     "modules": "BAR › MODULES",
-    "dock": "DESKTOP › DOCK & PET",
+    "dock": "DESKTOP › DOCK, PET & ASH",
     "pet": [
-        "DESKTOP › DOCK & PET",
+        "DESKTOP › DOCK, PET & ASH",
         "HOME"
     ],
     "widgets": "DESKTOP › WIDGETS",
@@ -77,20 +77,26 @@ const EXPECT = {
     "music": "PANELS › MUSIC",
     "tiling": "WINDOWS › LAYOUT",
     "dwindle": "WINDOWS › LAYOUT",
-    "window border": "WINDOWS › LOOK",
+    "window border": "WINDOWS › BORDERS",
     "shadow": "WINDOWS › LOOK",
-    "window frame": "WINDOWS › FRAMES",
-    "screen frame": "WINDOWS › FRAMES",
-    "reset": "SYSTEM › HISTORY",
-    "undo": "SYSTEM › HISTORY",
-    "privacy": "SYSTEM › PRIVACY",
-    "tracking": "SYSTEM › PRIVACY",
-    "glass": "THEME › SHAPE",
-    "liquid glass": "THEME › SHAPE",
+    "window frame": "WINDOWS › BORDERS",
+    "screen frame": "BAR › SCREEN FRAME",
+    "reset": "SYSTEM › UNDO & RESET",
+    "undo": "SYSTEM › UNDO & RESET",
+    "privacy": "SYSTEM › LOCK & PRIVACY",
+    "tracking": "SYSTEM › LOCK & PRIVACY",
+    "glass": "THEME › CORNERS & GLASS",
+    "liquid glass": "WINDOWS › LOOK",
     "theme": "THEME",
-    "overview": "DESKTOP › BACKDROPS",
+    "overview": "THEME › INK",
     "translation": "PANELS › LAUNCHER",
-    "gaming": "HOME"
+    "gaming": "HOME",
+    "ink": "THEME › INK",
+    "ink line": "BAR › STYLE",
+    "ash": "DESKTOP › DOCK, PET & ASH",
+    "font": "THEME › COLOURS & TEXT",
+    "text size": "THEME › COLOURS & TEXT",
+    "stepped": ["BAR › STYLE", "THEME › CORNERS & GLASS", "WINDOWS › BORDERS"]
 }
 
 const ctx = "    QtObject {\n        id: hostCtx\n        readonly property string barId: \"top\"\n        readonly property var screenNow: Quickshell.screens[0]\n        property int risks: 0\n        property int countdown: 0\n        readonly property int changedCount: 0\n        property string lastReset: \"\"\n        function resetDomain(file, label) { lastReset = file }\n        function resetPanelPos() {}\n        // the host's Hyprland mirrors HyprTab reads (RuntimeCustomizer)\n        readonly property int rounding: 4\n        readonly property real roundingPower: 2\n        readonly property int borderSize: 1\n        readonly property string activeBorderRole: \"auto\"\n        readonly property string inactiveBorderRole: \"auto\"\n        readonly property int borderAngle: 0\n        function applyHyprBorder(k, role, v) {}\n        property string lastPreset: \"\"\n        function previewPreset(name, label) { risky(\"Apply \" + label, () => ShellState.applyPreset(name)); lastPreset = name; countdown = 10 }\n        function jumpTo(t, s) { if (s) showSection(t, s); Ui.settingsTab = t }\n        function setScreenFrame(on) { ShellState.set(\"geometry\", \"bezel.enabled\", on) }\n        property var sections: ({})\n        function sectionOf(t) { return sections[t] || \"\" }\n        function showSection(t, s) { const r = Nav.resolve(t + \"/\" + s); const m = Object.assign({}, sections); m[r.tab] = r.section || s; sections = m }\n        function risky(text, apply) { apply(); risks++ }\n        function g(key) { return ShellState.barValue(barId, key) }\n        function setG(key, v) { ShellState.set(\"geometry\", \"global.\" + key, v) }\n        function bar() { return ShellState.bar(barId) }\n        function setBar(key, v) { ShellState.set(\"layout\", \"bars.\" + barId + \".\" + key, v) }\n    }\n\n"

@@ -9,7 +9,7 @@ import qs.components
 CustomizerCard {
     id: root
     title: qsTr("Monitors")
-    advanced: true
+    open: false
     badge: selectedOutput ? selectedOutput : qsTr("ALL MONITORS")
     description: qsTr("Pick a monitor to give its bar its own shape, module text, height and gap. Everything else follows the settings for all monitors.")
 

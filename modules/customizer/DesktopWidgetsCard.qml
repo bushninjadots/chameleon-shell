@@ -44,86 +44,6 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [
-            { v: "orb", t: "ORB" }, { v: "editorial", t: "POSTER" },
-            { v: "analog", t: "ANALOG" }, { v: "split", t: "SPLIT" },
-            { v: "dotmatrix", t: "DOTS" }, { v: "vertical", t: "PILLAR" },
-            { v: "liquid", t: "LIQUID" }
-        ]
-        current: desktopCard.shared("style", "orb", "clock")
-        onChose: v => WidgetLayoutService.setFocusedClockStyle(v)
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [
-            { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" },
-            { v: "strands", t: "STRANDS" }, { v: "waves", t: "WAVES" },
-            { v: "bars", t: "BARS" }, { v: "mirror", t: "MIRROR" },
-            { v: "led", t: "LED" }, { v: "spikes", t: "SPIKES" },
-            { v: "dots", t: "DOTS" }, { v: "scope", t: "SCOPE" },
-            { v: "liquid", t: "LIQUID" }, { v: "helix", t: "HELIX" }
-        ]
-        current: desktopCard.shared("style", "horizon", "visualizer")
-        onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
-    }
-    CustomizerLabel {
-        visible: desktopCard.visHero
-        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-        text: desktopCard.visHelix ? qsTr("HELIX has no bars to shape. Its own options are here; pick another visualiser style to use the greyed-out ones.")
-            : qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        visible: desktopCard.visHelix
-        label: qsTr("Helix angle") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [ { v: "auto", t: "AUTO" }, { v: "up", t: "UPRIGHT" }, { v: "tilt", t: "TILTED" }, { v: "across", t: "ACROSS" } ]
-        current: desktopCard.visShared("helixAngle", "auto")
-        onChose: v => desktopCard.setVis("helixAngle", v === "auto" ? "" : v, false)
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        visible: desktopCard.visHelix
-        label: qsTr("Helix colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [ { v: "four", t: "FOUR INKS" }, { v: "theme", t: "THEME" } ]
-        current: desktopCard.visShared("helixInks", "four")
-        onChose: v => desktopCard.setVis("helixInks", v === "four" ? "" : v, false)
-    }
-    VisShapeSlider { key: "helixReact"; label: qsTr("Helix reaction"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
-    VisShapeSlider { key: "helixTurn"; label: qsTr("Helix turning speed"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
-    VisShapeSlider { key: "visCount"; label: qsTr("Visualiser bars"); visWidgets: desktopCard.visWidgets }
-    VisShapeSlider { key: "visWeight"; label: qsTr("Visualiser thickness"); visWidgets: desktopCard.visWidgets }
-    VisShapeSlider { key: "visLean"; label: qsTr("Visualiser lean"); visWidgets: desktopCard.visWidgets }
-    VisShapeSlider { key: "visBend"; label: qsTr("Visualiser bend"); visWidgets: desktopCard.visWidgets }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        visible: desktopCard.visWidgets.length > 0
-        label: qsTr("Visualiser width")
-        options: [ { v: "compact", t: "CUSTOM" }, { v: "full", t: "FULL" } ]
-        current: {
-            const b = WidgetLayoutService.focusedBounds
-            return desktopCard.visWidgets.every(w => b && Math.abs((w.w || 0) - b.w) <= 16) ? "full" : "compact"
-        }
-        onChose: v => WidgetLayoutService.setFocusedVisFullWidth(v === "full")
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        visible: desktopCard.visWidgets.length > 0
-        enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
-        label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · MIXED") : "")
-        options: [ { v: "", t: "STYLE" }, { v: "on", t: "ON" }, { v: "off", t: "OFF" } ]
-        current: { const c = desktopCard.visShared("visCaps", ""); return c === "true" ? "on" : c === "false" ? "off" : c }
-        onChose: v => desktopCard.setVis("visCaps", v, false)
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
         // Apply visual to this display: patches the visual of every widget on the focused output; layouts, sizes,
         // fill, tone and data stay; an empty display stays empty
         label: qsTr("Widget drawing style") + (current === "mixed" ? qsTr(" · MIXED") : "")
@@ -149,6 +69,90 @@ CustomizerCard {
         options: [ { v: "prism", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
         current: desktopCard.shared("tone", "prism")
         onChose: v => WidgetLayoutService.setFocusedTone(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [
+            { v: "orb", t: "ORB" }, { v: "editorial", t: "POSTER" },
+            { v: "analog", t: "ANALOG" }, { v: "split", t: "SPLIT" },
+            { v: "dotmatrix", t: "DOTS" }, { v: "vertical", t: "PILLAR" },
+            { v: "liquid", t: "LIQUID" }
+        ]
+        current: desktopCard.shared("style", "orb", "clock")
+        onChose: v => WidgetLayoutService.setFocusedClockStyle(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [
+            { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" },
+            { v: "strands", t: "STRANDS" }, { v: "waves", t: "WAVES" },
+            { v: "bars", t: "BARS" }, { v: "mirror", t: "MIRROR" },
+            { v: "led", t: "LED" }, { v: "spikes", t: "SPIKES" },
+            { v: "dots", t: "DOTS" }, { v: "scope", t: "SCOPE" },
+            { v: "liquid", t: "LIQUID" }, { v: "helix", t: "HELIX" }
+        ]
+        current: desktopCard.shared("style", "horizon", "visualizer")
+        onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
+    }
+    CustomizerMore {
+        text: qsTr("Visualiser shape")
+        visible: desktopCard.visWidgets.length > 0
+        CustomizerLabel {
+            visible: desktopCard.visHero
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            text: desktopCard.visHelix ? qsTr("HELIX has no bars to shape. Its own options are here; pick another visualiser style to use the greyed-out ones.")
+                : qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
+        }
+        CustomizerPicker {
+            showLabel: true
+            // units-check: allow per-monitor desktop widget array helper
+            visible: desktopCard.visHelix
+            label: qsTr("Helix angle") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            options: [ { v: "auto", t: "AUTO" }, { v: "up", t: "UPRIGHT" }, { v: "tilt", t: "TILTED" }, { v: "across", t: "ACROSS" } ]
+            current: desktopCard.visShared("helixAngle", "auto")
+            onChose: v => desktopCard.setVis("helixAngle", v === "auto" ? "" : v, false)
+        }
+        CustomizerPicker {
+            showLabel: true
+            // units-check: allow per-monitor desktop widget array helper
+            visible: desktopCard.visHelix
+            label: qsTr("Helix colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            options: [ { v: "four", t: "FOUR INKS" }, { v: "theme", t: "THEME" } ]
+            current: desktopCard.visShared("helixInks", "four")
+            onChose: v => desktopCard.setVis("helixInks", v === "four" ? "" : v, false)
+        }
+        VisShapeSlider { key: "helixReact"; label: qsTr("Helix reaction"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
+        VisShapeSlider { key: "helixTurn"; label: qsTr("Helix turning speed"); visWidgets: desktopCard.visWidgets; visible: desktopCard.visHelix }
+        VisShapeSlider { key: "visCount"; label: qsTr("Visualiser bars"); visWidgets: desktopCard.visWidgets }
+        VisShapeSlider { key: "visWeight"; label: qsTr("Visualiser thickness"); visWidgets: desktopCard.visWidgets }
+        VisShapeSlider { key: "visLean"; label: qsTr("Visualiser lean"); visWidgets: desktopCard.visWidgets }
+        VisShapeSlider { key: "visBend"; label: qsTr("Visualiser bend"); visWidgets: desktopCard.visWidgets }
+        CustomizerPicker {
+            showLabel: true
+            // units-check: allow per-monitor desktop widget array helper
+            visible: desktopCard.visWidgets.length > 0
+            label: qsTr("Visualiser width")
+            options: [ { v: "compact", t: "CUSTOM" }, { v: "full", t: "FULL" } ]
+            current: {
+                const b = WidgetLayoutService.focusedBounds
+                return desktopCard.visWidgets.every(w => b && Math.abs((w.w || 0) - b.w) <= 16) ? "full" : "compact"
+            }
+            onChose: v => WidgetLayoutService.setFocusedVisFullWidth(v === "full")
+        }
+        CustomizerPicker {
+            showLabel: true
+            // units-check: allow per-monitor desktop widget array helper
+            visible: desktopCard.visWidgets.length > 0
+            enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
+            label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            options: [ { v: "", t: "STYLE" }, { v: "on", t: "ON" }, { v: "off", t: "OFF" } ]
+            current: { const c = desktopCard.visShared("visCaps", ""); return c === "true" ? "on" : c === "false" ? "off" : c }
+            onChose: v => desktopCard.setVis("visCaps", v, false)
+        }
     }
     CustomizerPicker {
         showLabel: true

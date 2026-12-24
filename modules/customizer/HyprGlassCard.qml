@@ -18,7 +18,7 @@ CustomizerCard {
     title: qsTr("Liquid glass for apps")
     badge: card.hg.enabled ? (card.glassPresets.find(p => p.v === (card.hg.preset || "glass")) || { t: "ON" }).t : qsTr("OFF")
     searchWords: "hyprglass refraction chromatic specular noise"
-    description: qsTr("Real glass on your app windows: it bends, blurs and tints what is behind them. Drawn by the hyprglass plugin inside Hyprland. The shell's own bars and panels have their own glass in the next card.")
+    description: qsTr("Real glass on your app windows: it bends, blurs and tints what is behind them. Drawn by the hyprglass plugin inside Hyprland. The shell's own bars and panels have their own glass in THEME › CORNERS & GLASS.")
     readonly property var glassPresets: [
         { v: "default", t: "DEFAULT" },
         { v: "clear", t: "CLEAR" },
@@ -42,9 +42,9 @@ CustomizerCard {
         current: card.hg.preset || "glass"
         onChose: v => card.setOpt("preset", v)
     }
-    ColumnLayout {
+    CustomizerMore {
+        text: qsTr("Fine-tune the glass")
         enabled: card.hg.enabled === true
-        Layout.fillWidth: true; spacing: 8
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("Refraction"); from: 0; to: 4.0; step: 0.05

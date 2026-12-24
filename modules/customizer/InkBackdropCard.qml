@@ -3,12 +3,11 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// InkBackdropCard — DESKTOP › BACKDROPS: flowy ink backdrop, pointer particles and the living glyph.
+// InkBackdropCard — THEME › INK: the moving ink behind panels, the pointer trail and the overview's own ink.
 CustomizerCard {
-    // Backdrop and resting glyph are independent of Arrival reactions.
     title: "Ink backdrop"
     badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
-    searchWords: "flowy pointer particles living glyph shader"
+    searchWords: "flowy pointer particles shader workspace overview ink"
     description: "Moving ink behind the control center, notes, search and the workspace overview."
     InkOffNote {}
     CustomizerFlowPicker {
@@ -41,26 +40,13 @@ CustomizerCard {
         current: (ShellState.layout || {}).pointerInk || "subtle"
         onChose: v => ShellState.set("layout", "pointerInk", v)
     }
-    CustomizerFlowPicker {
+    CustomizerPicker {
         showLabel: true
-        label: qsTr("Shape of the ink ring")
+        label: qsTr("Ink in the workspace overview")
         settingFile: "layout"
-        settingPath: "inkGlyph"
-        options: [
-            { v: "morph", t: "MORPH", hint: "Blend between all eleven forms" },
-            { v: "crescent", t: "CRESCENT", hint: "Wide open crescent with fine tips" },
-            { v: "halo", t: "HALO", hint: "Closed ink ring" },
-            { v: "eclipse", t: "ECLIPSE", hint: "Opposing arcs on offset orbits" },
-            { v: "trilobe", t: "TRILOBE", hint: "Three rounded lobes" },
-            { v: "spiral", t: "SPIRAL", hint: "Two-turn brush spiral" },
-            { v: "fracture", t: "FRACTURE", hint: "Seven broken ink arcs" },
-            { v: "bloom", t: "BLOOM", hint: "Nine swept petals" },
-            { v: "vortex", t: "VORTEX", hint: "Three curling blades" },
-            { v: "binary", t: "BINARY", hint: "Interlocked elliptical rings" },
-            { v: "logogram", t: "LOGOGRAM", hint: "Forked brush mark inside a broken seal" },
-            { v: "nebula", t: "NEBULA", hint: "Broken belt of drifting ink grains" }
-        ]
-        current: (ShellState.layout || {}).inkGlyph || "morph"
-        onChose: v => ShellState.set("layout", "inkGlyph", v)
+        settingPath: "overviewInk"
+        options: [ { v: "off", t: "OFF" }, { v: "subtle", t: "SUBTLE" }, { v: "full", t: "FULL" } ]
+        current: (ShellState.layout || {}).overviewInk || "full"
+        onChose: v => ShellState.set("layout", "overviewInk", v)
     }
 }
