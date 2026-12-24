@@ -16,15 +16,8 @@ Singleton {
     property string sortMode: "name"
     property int thumbnailWidth: 200
     property string selectedPath: ""
-    property var panelQueue: []
     property alias applyRecord: applyFeedback.record
-    property string panelMode: "shards"      // strips | shards | slice
-    property int panelGap: 12
-    property int panelAngle: 10
-    property bool panelBorder: true
-    property alias panelPreviewPath: panels.path
-    property alias panelPreviewRev: panels.rev
-    property alias panelPreviewRunning: panels.running
+    property alias collage: collageDesk
     property alias batch: batchRunner
     property alias desk: deskState           // what the Studio keeps between visits, results next to their originals, picture edits
     property string upscaleModel: "realesrgan-x4plus"
@@ -58,9 +51,6 @@ Singleton {
         const m = Hyprland.focusedMonitor
         return m && m.height > 0 ? Math.round(m.height) : 1080
     }
-    onPanelModeChanged: panels.schedule(); onPanelGapChanged: panels.schedule(); onPanelAngleChanged: panels.schedule()
-    onPanelBorderChanged: panels.schedule()
-    onPanelQueueChanged: panels.schedule()
     readonly property var combinedFiles: {
         const query = searchText.trim().toLocaleLowerCase()
         const entries = files.filter(f => !query || f.name.toLocaleLowerCase().includes(query))
@@ -102,7 +92,7 @@ Singleton {
     function trashImage(path) { if (path) fileJobs.run("trash", path) }
     function forget(path) {
         const at = combinedFiles.findIndex(f => f.path === path), next = combinedFiles[at + 1] || combinedFiles[at - 1]
-        panelQueue = panelQueue.filter(p => p !== path)
+        collageDesk.remove(path)
         if (lastOutput === path) lastOutput = ""
         if (selectedPath === path) selectedPath = next ? next.path : ""
         files = files.filter(f => f.path !== path)
@@ -151,6 +141,10 @@ Singleton {
         scanProc.running = true
     }
     signal figureDropped(string path)        // with the Ash figure page open a dropped picture goes to StudioFigures
+    // pictures dropped on the open Collage page join it
+    function droppedPictures(event) {
+        return event.hasUrls ? Array.from(event.urls).map(u => SJ.decodeUrlPath(u, home)).filter(p => /\.(jpe?g|png|webp|gif|bmp|avif|jxl|heic|tiff?|svg)$/i.test(p)) : []
+    }
     function droppedPath(event) {
         return event.hasUrls && event.urls.length === 1 ? SJ.decodeUrlPath(event.urls[0], home) : ""
     }
@@ -160,16 +154,6 @@ Singleton {
         dropScanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--paths", String(minW), String(minH), path]
         dropScanProc.running = true
     }
-    function queueIndex(path) { return panelQueue.indexOf(path) }
-    function moveQueue(path, delta) { panelQueue = SJ.reorderQueue(panelQueue, path, delta) }
-    function toggleQueue(path) {
-        if (!path) return
-        const i = panelQueue.indexOf(path)
-        const next = panelQueue.slice()
-        if (i >= 0) next.splice(i, 1); else if (next.length < 6) next.push(path)
-        panelQueue = next
-    }
-    function clearQueue() { panelQueue = [] }
     // one job at a time: what it is, what to say, the file it makes ("" = none) and its command
     function startJob(action, line, output, command) {
         if (busy) return false
@@ -198,12 +182,6 @@ Singleton {
     }
     readonly property bool canCancel: busy && jobProc.running && (busyAction === "upscale" || busyAction === "gallery")
     function cancelJob() { if (canCancel) { jobProc._cancelled = true; jobProc.running = false } }
-    function runMakePanels() {
-        if (panelQueue.length < 2) return
-        const out = outputDir + "/collage-" + panelMode + "-" + stamp() + ".jpg"
-        startJob("panels", "Composing " + panelMode + " (" + panelQueue.length + " images)…", out, [toolDir + "/make-panels.sh", panelMode, out,
-            "--size", minW + "x" + minH, "--gap", String(panelGap), "--angle", String(panelAngle), "--border", panelBorder ? "auto" : "none"].concat(panelQueue))
-    }
     function runGalleryDl(url) {
         const u = String(url || galleryUrl).trim()
         if (u) startJob("gallery", "Downloading to " + outputDir + "…", "", ["gallery-dl", "-D", outputDir, "--", u])
@@ -306,7 +284,7 @@ Singleton {
         }
     }
     StudioDesk { id: deskState; studio: root }
-    StudioPanelPreview { id: panels; studio: root }
+    StudioCollage { id: collageDesk; studio: root }
     StudioBatch { id: batchRunner; studio: root }
     StudioFileJobs { id: fileJobs; onReported: (line, failed) => root.report(line, failed); onTrashed: path => root.forget(path) }
     Process {

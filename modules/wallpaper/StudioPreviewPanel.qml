@@ -42,6 +42,7 @@ ColumnLayout {
     Layout.fillHeight: true
 
     Rectangle {
+        visible: actions.page !== "compose"      // the collage has a preview of its own
         Layout.fillWidth: true
         Layout.fillHeight: !root.settingsOpen
         Layout.preferredHeight: root.settingsOpen ? 112 : 0
@@ -158,7 +159,7 @@ ColumnLayout {
         font.family: Theme.font
         font.pixelSize: Theme.sizeMd
         font.weight: Font.Bold
-        visible: Boolean(text)
+        visible: Boolean(text) && actions.page !== "compose"
     }
     Text {
         Layout.fillWidth: true
