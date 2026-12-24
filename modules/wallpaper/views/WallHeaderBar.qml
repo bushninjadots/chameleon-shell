@@ -58,8 +58,6 @@ ColumnLayout {
         Keys.onSpacePressed: pc.clicked(); Keys.onReturnPressed: pc.clicked(); Keys.onEnterPressed: pc.clicked()
         Loader { active: pc.hint !== "" && pm.containsMouse; sourceComponent: ChameleonTooltip { parent: pc; visible: true; text: pc.hint; width: Math.min(280, implicitWidth) } }
     }
-    component RowLabel: Text { textFormat: Text.PlainText; visible: root.roomy; rightPadding: 2; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
-
     RowLayout {
         Layout.fillWidth: true; Layout.preferredHeight: 26; spacing: 6
         Rectangle { Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: 8; color: "transparent"; border.width: 2; border.color: Theme.signal; Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: Theme.signal } }
@@ -90,7 +88,7 @@ ColumnLayout {
     RowLayout {
         visible: !root.expandedPreview
         Layout.fillWidth: true; Layout.preferredHeight: 24; spacing: 4
-        RowLabel { text: qsTr("View") }
+        WallRowLabel { visible: root.roomy; text: qsTr("View") }
         Repeater {
             model: WVS.MODES
             Chip {
@@ -102,7 +100,7 @@ ColumnLayout {
             }
         }
         Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; Layout.leftMargin: 4; Layout.rightMargin: 4; color: Theme.hairline }
-        RowLabel { visible: root.roomy && !root.whActive; text: qsTr("Order") }
+        WallRowLabel { visible: root.roomy && !root.whActive; text: qsTr("Order") }
         Repeater {
             model: root.whActive ? [] : [{ v: "newest", t: qsTr("Newest"), h: qsTr("Last added first") }, { v: "name", t: qsTr("Name"), h: qsTr("A to Z") }, { v: "color", t: qsTr("Color"), h: qsTr("By main color, with a row to pick one") }]
             Chip {
@@ -123,7 +121,7 @@ ColumnLayout {
     RowLayout {
         visible: !root.expandedPreview && (root.viewMode === "wall" || root.viewMode === "hex" || root.viewMode === "hand")
         Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-        RowLabel { visible: true; text: root.viewMode === "wall" ? qsTr("Layout") : root.viewMode === "hex" ? qsTr("Shape") : qsTr("Card edge") }
+        WallRowLabel { visible: true; text: root.viewMode === "wall" ? qsTr("Layout") : root.viewMode === "hex" ? qsTr("Shape") : qsTr("Card edge") }
         Repeater {
             model: root.viewMode === "wall" ? WVS.optionsFor("wall", "gridLayout") : root.viewMode === "hex" ? WVS.optionsFor("hex", "hexShape") : WVS.optionsFor("hand", "handCut")
             Chip {
@@ -137,7 +135,7 @@ ColumnLayout {
             }
         }
         Rectangle { visible: root.viewMode === "hex"; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
-        RowLabel { visible: root.viewMode === "hex"; text: qsTr("Curve") }
+        WallRowLabel { visible: root.viewMode === "hex"; text: qsTr("Curve") }
         Repeater {
             model: root.viewMode === "hex" ? WVS.optionsFor("hex", "curve") : []
             Chip {
@@ -156,7 +154,7 @@ ColumnLayout {
         visible: !root.whActive && WallpaperService.sortMode === "color" && !root.expandedPreview
         spacing: 10
         WallColorRow { onPicked: c => root.colorPicked(c); onEscapePressed: root.returnFocusRequested() }
-        RowLabel { visible: WallpaperService.indexing; text: qsTr("Reading colors, %1 of %2").arg(WallpaperService.indexDone).arg(WallpaperService.indexTotal) }
+        WallRowLabel { visible: WallpaperService.indexing; text: qsTr("Reading colors, %1 of %2").arg(WallpaperService.indexDone).arg(WallpaperService.indexTotal) }
     }
     WallhavenBar { id: whBar; roomy: true; visible: root.whActive && !root.expandedPreview; onReturnFocus: root.returnFocusRequested() }
 }

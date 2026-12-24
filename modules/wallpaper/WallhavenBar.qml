@@ -38,14 +38,6 @@ Column {
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: chip.clicked() }
     }
 
-    component Status: Text {
-        text: WallhavenService.downloadingId !== "" ? qsTr("Downloading %1…").arg(WallhavenService.downloadingId)
-            : WallhavenService.loading ? qsTr("Searching…") : WallhavenService.error !== "" ? "[!] " + WallhavenService.error : ""
-        color: WallhavenService.error !== "" ? Theme.warning : Theme.signal
-        textFormat: Text.PlainText; elide: Text.ElideRight
-        font.family: Theme.font; font.pixelSize: root.textSize; font.weight: Font.Bold
-    }
-
     Row {
         id: topRow
         spacing: 4
@@ -104,10 +96,10 @@ Column {
             on: false
             onClicked: WallhavenService.loadMore()
         }
-        Status { visible: !root.roomy && text !== ""; anchors.verticalCenter: parent.verticalCenter; leftPadding: 4; width: Math.min(implicitWidth, 420) }
+        WallhavenStatus { font.pixelSize: root.textSize; visible: !root.roomy && text !== ""; anchors.verticalCenter: parent.verticalCenter; leftPadding: 4; width: Math.min(implicitWidth, 420) }
     }
     // a long error must not push the whole switcher wider: its own line, cut at the row's width
-    Status { visible: root.roomy && text !== ""; width: Math.min(implicitWidth, topRow.width) }
+    WallhavenStatus { font.pixelSize: root.textSize; visible: root.roomy && text !== ""; width: Math.min(implicitWidth, topRow.width) }
 
     Row {
         visible: WallhavenService.keyPanelOpen
