@@ -1,7 +1,6 @@
 #version 440
-// inkform-field.frag — colours inkform-field.vert's quads; drops the connector cells between them.
+// inkform-field.frag — colours inkform-field.vert's quads.
 layout(location = 0) in vec4 vColor;
-layout(location = 1) in float vCol;
 layout(location = 2) in vec2 vAA;
 layout(location = 3) in vec4 vShape;
 layout(location = 0) out vec4 fragColor;
@@ -40,7 +39,7 @@ layout(std140, binding = 0) uniform buf {
 };
 
 void main() {
-    if (mod(vCol, 2.0) > 1.001 || vColor.a <= 0.003) discard;   // a connector, or a hidden quad
+    if (vColor.a <= 0.003) discard;   // a hidden quad
     float cover;
     if (vShape.z > 0.0) {                                         // a grain: distance to its ellipse, 1 px soft edge
         float d = (length(vShape.xy / vShape.zw) - 1.0) * min(vShape.z, vShape.w);

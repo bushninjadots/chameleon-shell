@@ -21,12 +21,12 @@ ShaderEffect {
         dataCanvas.requestPaint()
     }
 
-    readonly property real cols: 2 * 3845 - 1   // 1024 arc + 960 tendril + 48 dot + 1450 particle + 363 trail quads
+    readonly property real cols: 3 * 3845 - 1   // 1024 arc + 960 tendril + 48 dot + 1450 particle + 363 trail quads
     mesh: GridMesh { resolution: Qt.size(field.cols, 1) }
     blending: true
     // ?v=: Qt caches a shader by URL for the life of the process, so bump it with the shader or a hot reload keeps the old one
-    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb") + "?v=4"
-    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb") + "?v=4"
+    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb") + "?v=5"
+    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb") + "?v=5"
     Accessible.ignored: true
 
     readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
@@ -34,7 +34,7 @@ ShaderEffect {
     readonly property real ringR: host.ringR
     readonly property real t: host.liveMotion ? host._time : 0
     readonly property real live: host.liveMotion ? 1 : 0
-    readonly property real reduced: Theme.reducedMotion ? 1 : 0
+    readonly property real reduced: InkLevel.plain ? 1 : 0
     readonly property real elapsed: Math.max(0, host._now - field.glyphStart)
     readonly property real dropDust: host.lowPower ? 1 : 0
     readonly property real mStr: host._mouseStrength

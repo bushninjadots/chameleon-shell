@@ -64,7 +64,7 @@ assert.deepEqual(r, { dropped: ["frame.litEdge.glow"], doc: { frame: { litEdge: 
 
 // ── changing look keeps personal choices ──
 const personal = { mediaOnline: false, translationMyMemory: true, dnd: true, contextAutoPower: true, launcherStyle: "classic", launcherSilk: "off",
-    inkBackdrop: "off", inkGlyph: "spiral", pointerInk: "off", arrivalMode: "ambient", arrivalIntensity: 0.2, overviewInk: "off", switcherStyle: "index",
+    inkLevel: "light", inkBackdrop: "off", inkGlyph: "spiral", pointerInk: "off", arrivalMode: "ambient", arrivalIntensity: 0.2, overviewInk: "off", switcherStyle: "index",
     inkline: { enabled: true, line: "day", sound: false, pictures: true, news: false, search: "own" }, profile: { name: "me" }, deskWidgets: { enabled: true, x: 1, y: 2 }, deskHud: true, textSize: "large" }
 const player = { enabled: true, place: "top-right", size: 180, closed: "drop", trigger: "click", cover: "ink" }
 const mine = H.merge(defs.layout, Object.assign({ inkwell: player }, personal))

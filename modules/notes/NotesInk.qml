@@ -13,6 +13,7 @@ ShaderEffect {
     Accessible.ignored: true
     property vector2d offset
     property real block: 0
+    property real first: 0
     property real grain: 1
     readonly property var next: ink.now
     readonly property vector4d win: ink.from.win

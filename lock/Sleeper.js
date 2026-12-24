@@ -4,17 +4,23 @@
 
 var COLS = 48, ROWS = 32           // the field of loosened grains
 var ASPECT = 1200 / 720            // the figure is this much wider than high
-var BLOCK = 16000                  // grains in one draw
+var BLOCK = 16000                  // grains in one block of the file; a mesh draws half of one (components/shaders/grain.glsl)
 var DARK = 9                       // the file begins with this many draws of the dark behind him; the light grains follow
 var FRAME = 1 / 60                 // s between two pictures of him at most: more is not seen and costs a fast screen twice as much
 var INHALE = 2600, EXHALE = 1600   // ms: locking, unlocking
 
 // which draws a figure k px high needs: every part of the file is shuffled, so fewer draws thin him out evenly. All of them would
-// put several grains on every pixel of a small figure (and 457000 at 120 Hz are too many for built-in graphics).
-function draws(k, total) {
-    var share = clamp(Math.pow(k / 760, 2), 0.14, 1), dark = Math.min(total, Math.ceil(DARK * share)), light = Math.ceil(Math.max(0, total - DARK) * share), out = []
+// put several grains on every pixel of a small figure (and 457000 at 120 Hz are too many for built-in graphics). part: 0.5 with light ink.
+function draws(k, total, part) {
+    var share = clamp(Math.pow(k / 760, 2), 0.14, 1) * (part || 1), dark = Math.min(total, Math.ceil(DARK * share)), light = Math.ceil(Math.max(0, total - DARK) * share), out = []
     for (var i = 0; i < dark; i++) out.push(i)
     for (var j = 0; j < light; j++) out.push(DARK + j)
+    return out
+}
+// [block, first grain] of every mesh
+function meshes(list) {
+    var out = []
+    for (var i = 0; i < list.length; i++) out.push([list[i], 0], [list[i], BLOCK / 2])
     return out
 }
 function make(seed) {

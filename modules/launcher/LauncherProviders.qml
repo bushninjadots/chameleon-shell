@@ -131,6 +131,7 @@ Scope {
             const act = item.action, arg = item.arg
             if (act === "context") ShellState.set("layout", "contextProfile", arg)
             else if (act === "backdrop") ShellState.set("layout", "inkBackdrop", arg)
+            else if (act === "inkLevel") ShellState.set("layout", "inkLevel", arg)
             else if (act === "pointerInk") ShellState.set("layout", "pointerInk", arg)
             else if (act === "inkGlyph") ShellState.set("layout", "inkGlyph", arg)
             else if (act === "timer") {

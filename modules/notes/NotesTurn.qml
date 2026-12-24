@@ -18,9 +18,9 @@ Item {
     property real q: 0
     property real time: 0
     readonly property bool busy: turn.kind !== ""
-    readonly property bool plain: Theme.reducedMotion || GraphicsInfo.api === GraphicsInfo.Software
-    readonly property int grains: 16000          // in one draw (a mesh has at most 65535 corners)
-    readonly property int blocks: Math.max(1, Math.min(20, Math.ceil(turn.box.width * turn.box.height * 1.2 / turn.grains)))
+    readonly property bool plain: InkLevel.plain || GraphicsInfo.api === GraphicsInfo.Software
+    readonly property int grains: 16000          // in one block
+    readonly property int blocks: Math.max(1, Math.ceil(InkLevel.share * Math.min(20, turn.box.width * turn.box.height * 1.2 / turn.grains)))
     signal ended(string kind)
 
     function _start(kind, view, box, origin, du, amp, spin, win) {
@@ -82,16 +82,18 @@ Item {
 
     NotesInk { from: turn; now: nowTex; frozen: wasTex; visible: turn.busy; fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-turn.frag.qsb") }
     Repeater {
-        model: turn.busy ? turn.blocks : 0
+        model: turn.busy ? turn.blocks * 2 : 0
         NotesInk {
             required property int index
+            readonly property int part: Math.floor(index / 2)          // a mesh holds half a block (shaders/grain.glsl)
             from: turn; now: nowTex; frozen: wasTex
-            mesh: GridMesh { resolution: Qt.size(2 * turn.grains - 1, 1) }
+            mesh: GridMesh { resolution: Qt.size(3 * turn.grains / 2 - 1, 1) }
             vertexShader: Qt.resolvedUrl("../../components/shaders/inkwell-turn.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
-            offset: Qt.vector2d((index * turn.grains * 0.7548776662) % 1, (index * turn.grains * 0.5698402910) % 1)
-            block: index
-            grain: Math.max(1.1, Math.min(3, Math.sqrt(width * height / (turn.blocks * turn.grains)) * 1.15))
+            offset: Qt.vector2d((part * turn.grains * 0.7548776662) % 1, (part * turn.grains * 0.5698402910) % 1)
+            block: part
+            first: index % 2 * turn.grains / 2
+            grain: Math.max(1.1, Math.min(3 / Math.sqrt(InkLevel.share), Math.sqrt(width * height / (turn.blocks * turn.grains)) * 1.15))
         }
     }
 }

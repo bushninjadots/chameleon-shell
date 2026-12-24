@@ -1,9 +1,9 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // inkline-hop.vert — a splash of ink that runs from one workspace to the next (modules/inkline/InklineHop.qml).
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -23,11 +23,13 @@ out gl_PerVertex { vec4 gl_Position; };
 
 float h(float n, float s) { return fract(sin(n * 12.9898 + s * 78.233) * 43758.5453); }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5);
-    float q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec3(0.0);
+    float q = floor(col / 3.0);
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec3(0.0);
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
     if (t <= 0.0 || t >= 1.0) return;
     float s1 = h(q, 1.0), s2 = h(q, 2.0), s3 = h(q, 3.0), s4 = h(q, 4.0);

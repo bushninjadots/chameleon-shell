@@ -8,7 +8,7 @@ Loader {
     anchors.fill: parent
     z: 45
     readonly property var cfg: ShellState.layout.inkline || {}
-    readonly property bool on: mount.cfg.enabled === true && mount.bar.activeBar && !mount.bar.isRuler
+    readonly property bool on: mount.cfg.enabled === true && !InkLevel.off && mount.bar.activeBar && !mount.bar.isRuler
     readonly property bool pictures: mount.on && mount.cfg.pictures !== false && mount.item !== null
     readonly property bool sounds: mount.on && mount.cfg.sound !== false   // the ink shows the music; the dot line rests (BarDotState)
     readonly property int pictureSize: 140

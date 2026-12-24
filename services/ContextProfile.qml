@@ -38,7 +38,7 @@ Singleton {
     readonly property bool hideAllToasts: fx.hideAllToasts
     readonly property bool lowMotion: fx.lowMotion
     readonly property bool suspendInkBackdrop: Boolean(fx.suspendInkBackdrop)
-    readonly property string pointerInkOverride: fx.pointerInkOverride || ""
+    readonly property string pointerInkOverride: fx.pointerInkOverride || (InkLevel.off ? "off" : "")
     readonly property string effectiveInkBackdrop: fx.inkBackdropOverride || (ShellState.layout || {}).inkBackdrop || "ribbons"
     // Enum order matches the compiled ring shader. Index zero selects Morph.
     readonly property var inkGlyphs: Validator.enums.inkGlyph

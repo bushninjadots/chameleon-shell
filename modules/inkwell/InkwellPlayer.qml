@@ -64,7 +64,7 @@ FocusScope {
     onOpenChanged: {
         root.entered = false; root.keyed = false; away.stop()
         if (root.open) root.takeFocus(); else { lists.hit.cancel(); if (root.finding) root.find(false) }
-        if (!root.animate) { root.snap(); return }
+        if (!root.animate || InkLevel.off) { root.snap(); return }
         if (turn.song) turn.finish()
         if (!turn.view) turn.begin(root.open ? "open" : "close")
     }
@@ -100,7 +100,7 @@ FocusScope {
     function newSong() {
         waiting.stop(); giveUp.stop(); root.late = false
         if (turn.song && !turn.early) turn.finish()
-        if (root.animate && root.shown && root._had && MprisService.hasPlayer && !turn.busy) { root.spare.url = root.wantArt; turn.begin("song") } else root.syncArt()
+        if (root.animate && !InkLevel.off && root.shown && root._had && MprisService.hasPlayer && !turn.busy) { root.spare.url = root.wantArt; turn.begin("song") } else root.syncArt()
         root._had = root.named()
     }
     Component.onCompleted: { root._had = root.named(); root.syncArt(); if (root.open) root.snap() }

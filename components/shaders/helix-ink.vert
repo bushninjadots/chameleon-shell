@@ -1,10 +1,10 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // helix-ink.vert — the loose ink of Inkhelix (VisHelixFace.qml): drops the cymbals throw off, grains a kick shakes out of the
-// strands, and the body of ink that winds between the helix and one still line. Quads as in inkline-line.vert.
+// strands, and the body of ink that winds between the helix and one still line. The mesh: grain.glsl.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec4 vDot;     // corner px, radius, 1: a ring
 
 layout(std140, binding = 0) uniform buf {
@@ -23,7 +23,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 thread;
     vec2 box;          // the item, px
     float qt_Opacity;
-    float cols;
+    float cols;        // helix-ink: mesh columns
+    float first;       // helix-ink: the first grain of this mesh
     float len;         // along the axis, px
     float rad;         // px
     float spin;
@@ -78,10 +79,12 @@ vec3 strandInk(float v, float s) {
 // how far a place on the axis has wound up; the high end lets go first
 float wound(float f, float r) { float d = (1.0 - f) * 0.45 + r * 0.2; return smoothstep(d, d + 0.35, form); }
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec4(0.0);
+    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), q = floor(col / 3.0) + first;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec4(0.0);
     float r1 = h1(q, 1.0), r2 = h1(q, 2.0), r3 = h1(q, 3.0), r4 = h1(q, 4.0), s = step(0.5, h1(q, 5.0));
     float f = fract(q * 0.61803398875), v = f * T, h = beat(f), g = wound(f, r1), z, al, size = 1.6;
     vec3 p, c = strandInk(v, s);
@@ -94,7 +97,7 @@ void main() {
         al = step(r3, 0.12 + treble * 1.3) * sin(t * PI) * (0.6 + treble) * mix(0.3, 1.0, smoothstep(-0.6, 0.4, z)) * g;
     } else {
         p = strand(v, s, (floor(r3 * 9.0) / 4.0 - 1.0) * 0.94, h); z = p.z;
-        float loose = step(0.84, r4);
+        float loose = step(q, 3751.5);                         // 16 in 100; the others are only seen while it winds (VisHelixFace)
         p.xy += vec2(cos(r2 * 40.0), sin(r2 * 40.0)) * h * rad * 0.34 * r1 * r1 * loose;
         float w = sin(g * PI);
         vec2 rest = vec2((r2 - 0.5) * 3.0 * px + sin(f * 9.0 + time * 0.7) * rad * 0.025, (f - 0.5) * len + (r1 - 0.5) * rad * 0.2);
@@ -103,7 +106,7 @@ void main() {
     }
     vec2 at = place(p.xy), in_ = min(at, box - at);
     al *= smoothstep(0.0, 14.0, min(in_.x, in_.y));
-    if (al < 0.012 || q * 2.0 + 1.5 > cols) { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    if (al < 0.012) { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); return; }
     float rd = size * px * 0.5;
     vColor = vec4(c, min(al, 1.0) * qt_Opacity);
     vDot.xyz = vec3(corner * (rd + 1.0), rd);

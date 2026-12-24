@@ -36,6 +36,7 @@ var enums = {
     barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
     launcherStyle: ["classic", "inkform"],
     inkBackdrop: ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"],
+    inkLevel: ["full", "light", "off"],
     pointerInk: ["off", "subtle", "lively"],
     inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral", "fracture", "bloom", "vortex", "binary", "logogram", "nebula"],
     arrivalMode: ["ambient", "reactive", "conscious", "hybrid"],

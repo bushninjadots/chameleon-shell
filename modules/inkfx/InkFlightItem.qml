@@ -15,9 +15,9 @@ Item {
     readonly property rect to: Placement.fit(face.natural.width, face.natural.height, root.flight.to)
     readonly property bool wide: root.from.width * root.from.height > root.to.width * root.to.height
     readonly property rect big: root.wide ? root.from : root.to
-    readonly property int part: 16000                       // grains in one mesh (its index is 16 bits)
-    // as fine as the size asks for, up to three meshes
-    readonly property real step: Math.max(1.7, Math.sqrt(root.big.width * root.big.height / (root.part * 3)) * 1.01)
+    readonly property int part: 9600                        // grains in one mesh (shaders/grain.glsl)
+    // as fine as the size asks for, up to five meshes; half as many grains with light ink
+    readonly property real step: Math.max(1.7, Math.sqrt(root.big.width * root.big.height / (root.part * 5)) * 1.01) / Math.sqrt(InkLevel.share)
     readonly property vector2d grid: Qt.vector2d(Math.max(1, Math.floor(root.big.width / root.step)), Math.max(1, Math.floor(root.big.height / root.step)))
     readonly property int each: Math.min(root.part, root.grid.x * root.grid.y)
     property real q: 0
@@ -65,13 +65,13 @@ Item {
         mipmap: true
     }
     Repeater {
-        model: Math.min(3, Math.ceil(root.grid.x * root.grid.y / root.part))
+        model: Math.min(5, Math.ceil(root.grid.x * root.grid.y / root.part))
         ShaderEffect {
             required property int index
             anchors.fill: parent
             visible: root.started && (root.q > 0 || root.flight.startA > 0) && !(root.flight.back && root.q === 0)
             blending: true
-            mesh: GridMesh { resolution: Qt.size(2 * root.each - 1, 1) }
+            mesh: GridMesh { resolution: Qt.size(3 * root.each - 1, 1) }
             vertexShader: Qt.resolvedUrl("../../components/shaders/inkhold.vert.qsb")
             fragmentShader: Qt.resolvedUrl("../../components/shaders/inkhold.frag.qsb")
             Accessible.ignored: true
@@ -80,7 +80,7 @@ Item {
             readonly property vector4d to: Qt.vector4d(root.to.x, root.to.y, root.to.width, root.to.height)
             readonly property color ink: root.flight.fault ? Theme.warning : Theme.prismPrimary
             readonly property vector2d grid: root.grid
-            readonly property real cols: 2 * root.each
+            readonly property real cols: 3 * root.each
             readonly property real first: index * root.part
             readonly property real q: root.flight.back ? 1 - root.q : root.q
             readonly property real fall: root.flight.fall ? 1 : 0

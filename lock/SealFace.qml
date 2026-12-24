@@ -13,7 +13,7 @@ Item {
     property bool typing: false          // this face takes the keyboard
     property bool pouring: false         // this face is drawn over the desktop
     signal drawn()
-    Connections { target: face.pouring ? face.Window.window : null; function onFrameSwapped() { if (!face.seal.sleeper || figure.ready || !face.seal.gpu) face.drawn() } }
+    Connections { target: face.pouring ? face.Window.window : null; function onFrameSwapped() { if (!face.seal.sleeper || figure.ready || !face.seal.inked) face.drawn() } }
     // no graphics card: the plain clock and a ring that fills
     GraphicsInfo.onApiChanged: face.gpuCheck()
     Component.onCompleted: face.gpuCheck()
@@ -46,7 +46,7 @@ Item {
     ShaderEffectSource { id: backTex; width: 1; height: 1; visible: false; sourceItem: cover.visible || breath.out ? back : null; hideSource: cover.visible || breath.out }
     ShaderEffect {
         id: cover
-        visible: face.pouring && face.seal.gpu && face.seal.kind > 0
+        visible: face.pouring && face.seal.inked && face.seal.kind > 0
         anchors.fill: parent
         fragmentShader: Qt.resolvedUrl("inkseal-cover.frag.qsb")
         readonly property var back: backTex
@@ -65,17 +65,18 @@ Item {
     SleeperBreath {
         id: breath
         anchors.fill: parent
-        readonly property bool out: face.seal.breath === "out" && face.pouring && face.seal.gpu
-        mode: out ? "out" : face.seal.breath === "in" && frozen.status === Image.Ready && face.seal.gpu ? "in" : ""
+        readonly property bool out: face.seal.breath === "out" && face.pouring && face.seal.inked
+        mode: out ? "out" : face.seal.breath === "in" && frozen.status === Image.Ready && face.seal.inked ? "in" : ""
         picture: out ? backTex : frozen
         q: face.seal.bq
+        share: face.seal.inkLevel === "light" ? 0.5 : 1
         mouth: figure.mouth
     }
     SleeperFigure {
         id: figure
         anchors.fill: parent
         visible: face.seal.sleeper && !face.seal.still
-        locked: true; led: true
+        locked: true; led: true; share: face.seal.inkLevel === "light" ? 0.5 : 1
         _s: face.seal.sleep; beat: face.seal.beat
         onAsked: face.seal.wake()
         mode: face.seal.breath; q: face.seal.bq
@@ -105,12 +106,12 @@ Item {
     readonly property rect clockArea: Qt.rect(Math.round(place.cx - real.width / 2 - 4), Math.round(place.cy - place.font * 0.43),
                                               Math.ceil(real.width) + 8, Math.ceil(place.font * 0.86))
     Item { id: nowPic; x: face.clockArea.x; y: face.clockArea.y; width: face.clockArea.width; height: face.clockArea.height; clip: true
-           visible: face.seal.gpu; Digits { anchors.centerIn: parent; text: face.seal.shownText } }
+           visible: face.seal.inked; Digits { anchors.centerIn: parent; text: face.seal.shownText } }
     Item { id: wasPic; x: nowPic.x; y: nowPic.y; width: nowPic.width; height: nowPic.height; clip: true
-           visible: face.seal.gpu; Digits { anchors.centerIn: parent; text: face.seal.wasText } }
+           visible: face.seal.inked; Digits { anchors.centerIn: parent; text: face.seal.wasText } }
     readonly property rect fingerArea: Qt.rect(Math.round(place.cx - place.r * 0.38), Math.round(place.cy - place.r * 0.56), Math.round(place.r * 0.76), Math.round(place.r * 0.94))
     Item { id: fingerPic; x: face.fingerArea.x; y: face.fingerArea.y; width: face.fingerArea.width; height: face.fingerArea.height
-           visible: face.seal.gpu && face.seal.fingerShow > 0; SealFinger { anchors.fill: parent; color: face.look.cText } }
+           visible: face.seal.inked && face.seal.fingerShow > 0; SealFinger { anchors.fill: parent; color: face.look.cText } }
 
     Item {
         id: inks
@@ -128,7 +129,7 @@ Item {
             opacity: face.seal.fingerShow >= 1 ? face.seal.sharp : 0
         }
         SealPicture {
-            anchors.fill: parent; visible: face.seal.gpu
+            anchors.fill: parent; visible: face.seal.inked
             seal: face.seal; look: face.look; place: face.place; area: face.clockArea; now: nowPic; before: wasPic
             show: 1 - face.seal.fingerShow
             sharpness: show < 1 ? 0 : face.seal.sharp
@@ -137,7 +138,7 @@ Item {
             Behavior on ptrK { enabled: !face.seal.still; NumberAnimation { duration: 180 } }
         }
         Loader {
-            anchors.fill: parent; active: face.seal.gpu && face.seal.fingerShow > 0
+            anchors.fill: parent; active: face.seal.inked && face.seal.fingerShow > 0
             sourceComponent: SealPicture { seal: face.seal; look: face.look; place: face.place; area: face.fingerArea; now: fingerPic; show: face.seal.fingerShow
                                            sharpness: show < 1 ? 0 : face.seal.sharp }
         }

@@ -1,7 +1,7 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // ink-grains.vert — the Inkform grains on the GPU (the Canvas port of modules/inkfx/InkFx.js paint()).
-// GridMesh (cols x 1): quad q owns vertex columns 2q and 2q+1; the cell between two quads is a connector the
-// fragment shader discards. Every position is a closed-form function of the quad index and ms, so the CPU only
+// The mesh: grain.glsl. Every position is a closed-form function of the quad index and ms, so the CPU only
 // updates ms/time per frame. Quads: 360 dust slots, 256 icon dots (16x16), 1200 rim grain slots, 128 splash
 // (unused slots fold to nothing). Shared by WindowInk and DropInk.
 layout(location = 0) in vec4 qt_Vertex;
@@ -9,7 +9,6 @@ layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;     // rgb + alpha (straight)
 layout(location = 1) out vec2 vIconUV;    // icon texel for icon-coloured quads
 layout(location = 2) out float vUseIcon;  // 1: colour from the icon texture
-layout(location = 3) out float vCol;      // column, for the connector discard
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -27,7 +26,7 @@ layout(std140, binding = 0) uniform buf {
     float nDust;
     float hasIcon;
     float original;    // the icon's own colours
-    float cols;        // GridMesh columns (2 per quad)
+    float cols;        // mesh cells: grain.glsl
     vec4 iconBox;      // the icon's opaque bounds in its 32 px texture: centre x, y, span (IconSampler)
     vec4 primary;
     vec4 secondary;
@@ -89,11 +88,13 @@ vec2 rimPoint(float d, float dir) {
     return vec2(cx + dir * (hw - (d - hw - rect.w - 2.0)), rect.y + rect.w + 1.0);
 }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * cols + 0.5);
-    float q = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y);
-    vCol = col; vUseIcon = 0.0; vIconUV = vec2(0.0);
+    float q = floor(col / 3.0);
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y);
+    vUseIcon = 0.0; vIconUV = vec2(0.0);
 
     float u = ms / max(dur, 1.0), t = ms * 1000.0 / max(dur, 1.0);
     float os = orbScale(u), R = orbR * max(0.2, os);

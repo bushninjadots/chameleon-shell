@@ -4,7 +4,7 @@ import Quickshell
 
 // InkFlight — pictures on their way across a screen as ink: a screenshot to its preview, a file into the Stash and out again.
 // fly({...}) asks for one; modules/inkfx/InkFlightHost draws it on a click-through layer over that screen. Coordinates are the
-// screen's own. `done` runs exactly once, also when nothing can fly (reduced motion, no graphics card, no such screen), so a
+// screen's own. `done` runs exactly once, also when nothing can fly (reduced motion, no ink, no graphics card, no such screen), so a
 // caller may hide the real thing until then.
 //   screen: name    from, to: rect    ms    face: what modules/stash/StashFace shows, a Stash entry or Placement.fileFace(path)
 //   both boxes shrink to the picture's shape
@@ -14,7 +14,7 @@ Singleton {
     id: root
     property var flights: []
     property bool plain: false          // the host found no graphics card: nothing flies from now on
-    readonly property bool able: !Theme.reducedMotion && !ContextProfile.suspendOverlays && !root.plain
+    readonly property bool able: !InkLevel.plain && !ContextProfile.suspendOverlays && !root.plain
     property int _next: 1
 
     function _good(r) { return !!r && r.width >= 1 && r.height >= 1 && [r.x, r.y, r.width, r.height].every(Number.isFinite) }

@@ -60,6 +60,7 @@ PanelWindow {
         id: figure
         width: parent.width; height: parent.height - win.floor
         still: Theme.reducedMotion
+        share: InkLevel.share
         hole: win.cover
         layer.enabled: !moving            // lying still he is one picture: whatever else makes this window draw doesn't draw every grain
         size: Math.min((win.screen ? win.screen.height : 1080) * 0.22, width * 0.27)

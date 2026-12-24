@@ -133,6 +133,7 @@ Item {
         id: silkComp
         SilkField {
             id: silkFx
+            standing: true
             look: root.config.silk.look
             time: root.drift
             wallpaperTint: false

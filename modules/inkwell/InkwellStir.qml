@@ -21,7 +21,7 @@ Item {
         stir.over = Math.hypot(x, y) < 1.12
         stir.at = Qt.point(x, y)
         stir._moved = true
-        if (stir.over && stir.host.animate) stir.busy = true
+        if (stir.over && stir.host.animate && !InkLevel.off) stir.busy = true
     }
     function leave() { stir.over = false }
     function step(dt) {

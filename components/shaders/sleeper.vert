@@ -1,13 +1,12 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 // sleeper.vert — the Sleeper's grains (lock/SleeperFigure.qml): a drift of ash that gathers into a figure and dissolves again.
-// GridMesh (2n-1 x 1): quad q owns columns 2q and 2q+1; inkwell-dot.frag drops the connector between two quads.
+// The mesh: grain.glsl, two of them to a block of 16000 grains.
 // `figure` holds two pixels per grain (tools/sleeper-install.sh): place x and y in 12 bits each, then kind and light, curl, depth.
 // `field` says how far the pointer has loosened the grains around each spot.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -18,6 +17,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;          // the item
     vec2 texels;       // the figure file, px
     float qt_Opacity;
+    float first;       // the first grain of this mesh in its block (a block is two meshes)
     float block;       // which 16000 grains
     float bed;         // height of the ash along the bottom edge
     float time;
@@ -34,7 +34,6 @@ layout(binding = 1) uniform sampler2D figure;
 layout(binding = 2) uniform sampler2D field;
 #include "sleeper.glsl"
 
-const float COLS = 32000.0;
 vec3 pixel(float i) { float y = floor(i / texels.x); return floor(texture(figure, (vec2(i - y * texels.x, y) + 0.5) / texels).rgb * 255.0 + 0.5); }
 
 // where a grain sits on the figure, in figure heights from its centre
@@ -51,11 +50,13 @@ vec2 pose(vec2 g, float bend, float depth, bool part) {
     return d * (1.0 + 0.007 * curl * sin(time * 1.5));
 }
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * (COLS - 1.0) + 0.5), i = floor(col / 2.0);
-    vCol = col; vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
+    float col = grainColumn(qt_MultiTexCoord0.x, 8000.0), i = floor(col / 3.0) + first;
+    vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
     gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
-    float q = (block * COLS + i * 2.0);
+    float q = (block * 32000.0 + i * 2.0);
     if (q + 1.0 >= texels.x * texels.y) return;
     vec3 A = pixel(q), B = pixel(q + 1.0);
     if (B.r > 254.0) return;                                       // an empty place at the end of the file
@@ -102,7 +103,7 @@ void main() {
     if (distance(p, hole.xy) < hole.z) return;
 
     float size = grain * (0.8 + 0.45 * fract(r * 31.0)) * mix(1.0, mix(1.0, 3.4, e), dk);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) - 0.5;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) - 0.5;
     if (size > 2.0) vDot = vec3(corner * (size + 1.0), size * 0.5);
     vColor = vec4(min(c, 1.0) * (1.0 - sh * cy * 0.35), a * qt_Opacity);
     gl_Position = qt_Matrix * vec4(p + corner * (size > 2.0 ? size + 1.0 : size), 0.0, 1.0);

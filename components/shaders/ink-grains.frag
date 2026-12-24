@@ -1,9 +1,8 @@
 #version 440
-// ink-grains.frag — colours ink-grains.vert's quads; drops the connector cells between them.
+// ink-grains.frag — colours ink-grains.vert's quads.
 layout(location = 0) in vec4 vColor;
 layout(location = 1) in vec2 vIconUV;
 layout(location = 2) in float vUseIcon;
-layout(location = 3) in float vCol;
 layout(location = 0) out vec4 fragColor;
 
 layout(std140, binding = 0) uniform buf {
@@ -22,7 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float nDust;
     float hasIcon;
     float original;    // the icon's own colours
-    float cols;        // GridMesh columns (2 per quad)
+    float cols;        // mesh cells: grain.glsl
     vec4 iconBox;      // the icon's opaque bounds in its 32 px texture: centre x, y, span (IconSampler)
     vec4 primary;
     vec4 secondary;
@@ -31,7 +30,7 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D icon;
 
 void main() {
-    if (mod(vCol, 2.0) > 1.001 || vColor.a <= 0.003) discard;   // a connector, or a hidden quad
+    if (vColor.a <= 0.003) discard;   // a hidden quad
     vec3 rgb = vColor.rgb;
     if (vUseIcon > 0.5) {
         vec4 tx = texture(icon, vIconUV);                        // premultiplied

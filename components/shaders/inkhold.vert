@@ -7,7 +7,7 @@ layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vCell;    // the grain's centre in the picture, and the size of its quad there
 layout(location = 1) out vec4 vLook;    // how much of a dot it is, opacity, ink, brightness
-layout(location = 2) out vec4 vBox;     // the picture's size here, its corner radius, the mesh column
+layout(location = 2) out vec4 vBox;     // the picture's size here, its corner radius
 layout(location = 3) out vec2 vCorner;
 #include "inkhold.glsl"
 
@@ -15,11 +15,13 @@ out gl_PerVertex { vec4 gl_Position; };
 
 float h(float n, float s) { return fract(sin(mod(n, 4099.0) * 12.9898 + floor(n / 4099.0) * 37.719 + s * 78.233) * 43758.5453); }
 
+#include "grain.glsl"
+
 void main() {
     float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5);
-    float n = floor(col / 2.0) + first;
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) - 0.5;
-    vCell = vec4(0.0); vLook = vec4(0.0); vBox = vec4(1.0, 1.0, 0.0, col); vCorner = corner;
+    float n = floor(col / 3.0) + first;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) - 0.5;
+    vCell = vec4(0.0); vLook = vec4(0.0); vBox = vec4(1.0, 1.0, 0.0, 0.0); vCorner = corner;
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
     if (n >= grid.x * grid.y) return;
 
@@ -56,6 +58,6 @@ void main() {
     vec2 box = mix(from.zw, to.zw, e);
     vCell = vec4(uv, size / box);
     vLook = vec4(ball, alpha * qt_Opacity, max(fault * min(1.0, ball * 1.5), ball * step(0.86, r.w)), 0.9 + r.y * 0.16);
-    vBox = vec4(box, mix(radFrom, radTo, e), col);
+    vBox = vec4(box, mix(radFrom, radTo, e), 0.0);
     gl_Position = qt_Matrix * vec4(p + corner * size, 0.0, 1.0);
 }

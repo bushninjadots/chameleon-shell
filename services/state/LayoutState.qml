@@ -133,6 +133,7 @@ QtObject {
         appImageAutoRegister: false,    // explicit consent for automatic AppImage desktop entries
         translationMyMemory: false,
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
+        inkLevel: "full",               // full | light | off: all the ink in the shell at once (services/InkLevel.qml)
         inkBackdrop: "ribbons",
         pointerInk: "subtle",
         inkGlyph: "morph",

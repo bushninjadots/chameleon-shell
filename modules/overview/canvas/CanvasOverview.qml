@@ -55,7 +55,7 @@ Item {
     readonly property real progress: phase === "idle" ? 0 : (phase === "canvas" ? 1 : Math.max(backdrop, prog * (1 - closeP)))
     readonly property real clock: phase === "idle" ? 0 : Math.max(0.01, backdrop)
     readonly property bool shown: open || phase !== "idle"
-    readonly property string overviewInkMode: (ShellState.layout || {}).overviewInk || "full"
+    readonly property string overviewInkMode: { const m = (ShellState.layout || {}).overviewInk || "full"; return InkLevel.off ? "off" : InkLevel.light && m === "full" ? "subtle" : m }
     readonly property bool inkActive: shown && overviewInkMode !== "off" && !Theme.reducedMotion
 
     property bool editMode: false

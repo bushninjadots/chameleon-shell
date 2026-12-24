@@ -7,7 +7,6 @@
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 
 layout(std140, binding = 0) uniform buf {
@@ -24,6 +23,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 centre;
     float qt_Opacity;
     float cols;
+    float first;       // the first grain of this mesh
     float radius;
     float thick;       // of the ink, px
     float digitY;      // where drops leave the time, px below the centre
@@ -52,10 +52,12 @@ vec4 rowOf(mat4 m, float r) { return r < 0.5 ? vec4(m[0].x, m[1].x, m[2].x, m[3]
     : r < 2.5 ? vec4(m[0].z, m[1].z, m[2].z, m[3].z) : vec4(m[0].w, m[1].w, m[2].w, m[3].w); }
 vec4 eventAt(float n) { return n < 3.5 ? rowOf(evA, n) : n < 7.5 ? rowOf(evB, n - 4.0) : rowOf(evC, n - 8.0); }
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), i = floor(col / 2.0);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) * 2.0 - 1.0;
-    vCol = col; vColor = vec4(0.0); vDot = vec3(0.0);
+    float col = floor(qt_MultiTexCoord0.x * (cols - 1.0) + 0.5), i = floor(col / 3.0) + first;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) * 2.0 - 1.0;
+    vColor = vec4(0.0); vDot = vec3(0.0);
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
     float k = res.y / 660.0, sd = h(i, 1.0), alpha = 1.0, size = 2.5; vec2 pos; vec3 c;
 

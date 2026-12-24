@@ -65,14 +65,14 @@ Item {
     property var _cursorRef: ({ i: 0 })
     property bool _alive: true
     Component.onDestruction: _alive = false
-    readonly property bool lowPower: BatteryWatch.discharging
+    readonly property bool lowPower: BatteryWatch.discharging || InkLevel.light
     // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
     readonly property var _textRamp: _ramp(Theme.text)
     readonly property var _bgCols: IE.bgGridColors(root._bgGrid, 32, 18, root._inkRgb)
 
     // a hidden PanelWindow keeps its items visible: gate on the window too, or the field runs all session
     readonly property bool shown: root.visible && !!Window.window && Window.window.visible
-    readonly property bool liveMotion: root.shown && !Theme.reducedMotion
+    readonly property bool liveMotion: root.shown && !InkLevel.plain
     readonly property var _inkRgb: [Math.round(Theme.text.r * 255), Math.round(Theme.text.g * 255), Math.round(Theme.text.b * 255)]
     readonly property string _fallbackRgb: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
 

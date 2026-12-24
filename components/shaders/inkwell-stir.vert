@@ -1,11 +1,10 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 // inkwell-stir.vert — the grains the pointer has loosened from the round cover (modules/inkwell/InkwellGrains.qml): pushed
-// away from it and along with it, adrift for a moment, then back in place. Quads as in inkwell-turn.vert.
+// away from it and along with it, adrift for a moment, then back in place. The mesh: grain.glsl.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -19,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float cell;        // px between grains
     float per;         // grains in a row
+    float first;       // the first grain of this mesh
     float reach;       // px around the pointer
     float time;
     float lit;         // sparks: 1 on a dark theme, 0 on a light one
@@ -32,12 +32,14 @@ vec2 push(vec2 h, vec4 m) {
     return mark(h, m) * (u + 0.55 * vec2(-u.y, u.x) + 0.8 * vec2(cos(m.w), sin(m.w)));
 }
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * (2.0 * per * per - 1.0) + 0.5), i = floor(col / 2.0);
-    vCol = col; vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
+    float col = grainColumn(qt_MultiTexCoord0.x, 8000.0), i = floor(col / 3.0) + first;
+    vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
     gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
     vec2 g = vec2(mod(i, per), floor(i / per)), h = (g + 0.5) * cell;
-    if (length(h - res * 0.5) > res.x * 0.5 - 0.5) return;
+    if (i >= per * per || length(h - res * 0.5) > res.x * 0.5 - 0.5) return;
     float r = hash(g), e = lift(h, r);
     if (e <= 0.0) return;
     vec3 rr = rnd3(i, 7.0);
@@ -47,7 +49,7 @@ void main() {
     vec4 c = textureLod(cover, h / res, 0.0);
     c.rgb += lit * vec3(0.22, 0.23, 0.24) * e * step(0.82, rr.z);
     float size = cell * mix(1.35, 0.95 + 0.5 * rr.y, e);
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) - 0.5;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) - 0.5;
     if (size > 2.0) vDot = vec3(corner * (size + 1.0), size * 0.5);
     vColor = vec4(c.rgb, (1.0 - 0.35 * e * rr.x) * qt_Opacity);
     gl_Position = qt_Matrix * vec4(p + corner * (size > 2.0 ? size + 1.0 : size), 0.0, 1.0);

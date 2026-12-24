@@ -14,7 +14,7 @@ Item {
     readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     readonly property QtObject vis: host ? host.widgetVisual : null
     readonly property var wd: host ? host.shapeSrc || ({}) : ({})
-    readonly property bool plain: GraphicsInfo.api === GraphicsInfo.Software
+    readonly property bool plain: GraphicsInfo.api === GraphicsInfo.Software || InkLevel.off
     readonly property bool motionOn: vis ? vis.motionOn : !Theme.reducedMotion
     readonly property bool sounding: host ? host.sounding : false
     readonly property bool wanted: sounding || WidgetLayoutService.editMode       // the editor shows it wound up
@@ -22,6 +22,7 @@ Item {
     readonly property var fit: HM.fit(Math.max(1, width), Math.max(1, height), String(wd.helixAngle || ""))
     property var s: HM.rest()
     property real dragged: 0
+    property real _due: 0
 
     readonly property bool fourInks: (!host || host.tone === "prism") && wd.helixInks !== "theme"
     readonly property var inks: {
@@ -45,7 +46,10 @@ Item {
     FrameAnimation {
         running: face.visible && (face.host ? face.host.canListen : false) && face.motionOn && (face.wanted || face.s.form > 0)
         onTriggered: {
-            const dt = Math.min(0.05, frameTime)
+            face._due += Math.min(0.05, frameTime)
+            if (face._due < (InkLevel.light ? 0.031 : 0.0145)) return      // 60 pictures a second are enough, 30 with light ink
+            const dt = face._due
+            face._due = 0
             face.s = HM.step(face.s, dt, face.levels, { on: face.wanted, react: VF.read("helixReact", face.wd.helixReact),
                 turn: VF.read("helixTurn", face.wd.helixTurn), held: drag.active ? face.dragged : undefined })
             face.dragged = 0
@@ -84,7 +88,9 @@ Item {
         readonly property color inkHi: face.inks[5]
         readonly property color thread: face.inks[6]
         readonly property vector2d box: Qt.vector2d(width, height)
-        property real cols: 1
+        property real grains: 1
+        property real first: 0
+        readonly property real cols: 3 * grains
         readonly property real len: face.fit.len
         readonly property real rad: face.fit.rad
         readonly property real spin: face.s.spin
@@ -98,18 +104,24 @@ Item {
         readonly property real glow: Theme.isLight ? 0 : 1
     }
     Ink {
-        mesh: GridMesh { resolution: Qt.size(440, 71) }      // 36 ribbons, two rows each
+        mesh: GridMesh { resolution: Qt.size(36 * 443 - 1, 1) }      // 36 ribbons
         vertexShader: Qt.resolvedUrl("../../../components/shaders/helix.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../../../components/shaders/helix.frag.qsb")
     }
-    Ink {
-        cols: 2 * 14000
-        mesh: GridMesh { resolution: Qt.size(2 * 14000 - 1, 1) }
-        vertexShader: Qt.resolvedUrl("../../../components/shaders/helix-ink.vert.qsb")
-        fragmentShader: Qt.resolvedUrl("../../../components/shaders/helix-ink.frag.qsb")
+    Repeater {      // loose grains [first, how many]: drops and what a kick shakes loose, then the body of ink, seen only while it winds up or down
+        model: [[0, 3752], [3752, 10248]]
+        Ink {
+            required property var modelData
+            required property int index
+            visible: !face.plain && (index === 0 || face.s.form < 1)
+            first: modelData[0]; grains: modelData[1]
+            mesh: GridMesh { resolution: Qt.size(3 * grains - 1, 1) }
+            vertexShader: Qt.resolvedUrl("../../../components/shaders/helix-ink.vert.qsb")
+            fragmentShader: Qt.resolvedUrl("../../../components/shaders/helix-ink.frag.qsb")
+        }
     }
 
-    // without a graphics card: rungs and the ends of the strands, plainly
+    // without a graphics card, or without ink: rungs and the ends of the strands, plainly
     Repeater {
         model: face.plain ? 32 : 0
         Item {

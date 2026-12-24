@@ -1,11 +1,10 @@
 #version 440
 #extension GL_GOOGLE_include_directive : require
 // notes-fly.vert — a line of words on its way, grain by grain (modules/notes/NotesFly.qml): into a point (fold 1: the pen on the
-// bar), to another place (fold 0: its row), or apart and down (gone 1: ticked, deleted). Quads as in inkwell-turn.vert.
+// bar), to another place (fold 0: its row), or apart and down (gone 1: ticked, deleted). The mesh: grain.glsl.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;
-layout(location = 1) out float vCol;
 layout(location = 2) out vec3 vDot;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -15,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 to;           // fold: the point; otherwise how far the line moves
     vec2 grid;         // how many grains across and down: at rest they lie side by side and are the words themselves
     float qt_Opacity;
+    float first;       // the first grain of this mesh in its block (a block is two meshes)
     float block;
     float q;           // 0..1
     float time;
@@ -27,9 +27,11 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D pic;
 #include "sleeper.glsl"
 
+#include "grain.glsl"
+
 void main() {
-    float col = floor(qt_MultiTexCoord0.x * 31999.0 + 0.5), i = floor(col / 2.0);
-    vCol = col; vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
+    float col = grainColumn(qt_MultiTexCoord0.x, 8000.0), i = floor(col / 3.0) + first;
+    vDot = vec3(0.0, 0.0, 9.0); vColor = vec4(0.0);
     gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);
     float n = i + block * 16000.0, row = floor((n + 0.5) / grid.x);
     if (row >= grid.y) return;
@@ -44,7 +46,7 @@ void main() {
     c.rgb = mix(c.rgb * mix(1.0, 0.5 + 0.35 * r, s), hot.rgb * c.a, s * step(0.90, fract(r * 37.0)));
     c *= (1.0 - fold * smoothstep(0.9, 1.0, t) * 0.9) * (1.0 - gone * smoothstep(0.15, 0.95, t));
     if (c.a < 0.01) return;
-    vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y) - 0.5;
+    vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) - 0.5;
     vColor = vec4(c.rgb / c.a, c.a * qt_Opacity);
     gl_Position = qt_Matrix * vec4(p + corner * grain * mix(1.0, 1.25, s), 0.0, 1.0);
 }
