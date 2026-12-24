@@ -23,7 +23,7 @@ Rectangle {
 
     readonly property var controls: WVS.CONTROLS[viewMode] || []
     readonly property var curValues: (viewCfg && viewCfg[viewMode]) || WVS.DEFAULTS[viewMode] || ({})
-    readonly property var meta: WVS.MODE_META[viewMode] || ({ label: viewMode.toUpperCase(), hint: "" })
+    readonly property var meta: WVS.MODE_META[viewMode] || ({ label: "", hint: "" })
 
     width: 272
     implicitHeight: Math.min(540, innerCol.implicitHeight + 24)
@@ -42,16 +42,16 @@ Rectangle {
         printErrors: false
     }
 
+    property bool importFailed: false
     function importSkwd() {
         skwdFile.reload()
-        try {
-            const raw = JSON.parse(skwdFile.text() || "{}")
-            const parsed = WVS.importSkwdConfig(raw)
-            root.importedSkwd(parsed.cfg, parsed.activeMode)
-            root.importNote = qsTr("Imported skwd-wall-v2 settings")
-        } catch (e) {
-            root.importNote = qsTr("[!] Could not read skwd config")
-        }
+        skwdFile.waitForJob()
+        let parsed = null
+        try { parsed = WVS.importSkwdConfig(JSON.parse(skwdFile.text())) } catch (e) {}
+        // nothing to copy: say so and leave the views alone (this used to reset every view and report success)
+        root.importFailed = !parsed || !parsed.found
+        root.importNote = root.importFailed ? qsTr("[!] No Skwd-wall settings found") : qsTr("Copied from Skwd-wall")
+        if (!root.importFailed) root.importedSkwd(parsed.cfg, parsed.activeMode)
     }
 
     Flickable {
@@ -70,7 +70,7 @@ Rectangle {
                 spacing: 6
                 Text {
                     Layout.fillWidth: true
-                    text: root.meta.label + " // TUNE"
+                    text: qsTr("Adjust %1").arg(root.meta.label)
                     color: Theme.signal
                     font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold }
                 }
@@ -78,7 +78,7 @@ Rectangle {
                     width: 22; height: 22; radius: Theme.corner(4)
                     color: closeMa.containsMouse ? Theme.elevated : "transparent"
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                    Text { anchors.centerIn: parent; text: "✕"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                    Text { anchors.centerIn: parent; text: "✕"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                     MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close view settings"); onClicked: root.closeRequested() }
                 }
             }
@@ -88,12 +88,12 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 text: root.meta.hint
                 color: Theme.textSecondary
-                font { family: Theme.font; pixelSize: Theme.sizeXs }
+                font { family: Theme.font; pixelSize: Theme.sizeRead }
             }
 
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
 
-            Text { text: qsTr("PREMADES"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+            Text { text: qsTr("Ready-made looks"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
             Flow {
                 Layout.fillWidth: true; spacing: 4
                 Repeater {
@@ -101,10 +101,11 @@ Rectangle {
                     Rectangle {
                         id: prChip
                         required property var modelData
-                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: Theme.corner(3)
-                        color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
-                        border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
-                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
+                        readonly property bool on: WVS.premadeActive(modelData, root.viewMode, root.viewCfg)
+                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 22; radius: Theme.corner(3)
+                        color: prChip.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
+                        border.width: 1; border.color: prChip.on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: prChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium } }
                         MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
@@ -125,7 +126,7 @@ Rectangle {
                     ParametricSlider {
                         visible: ctrlRow.modelData.kind === "slider"
                         Layout.fillWidth: true
-                        settingsRow: true
+                        settingsRow: true; textSize: Theme.sizeRead
                         label: ctrlRow.modelData.label
                         from: Number(ctrlRow.modelData.min ?? 0)
                         to: Number(ctrlRow.modelData.max ?? 1)
@@ -136,15 +137,15 @@ Rectangle {
                         onMoved: v => root.settingChanged(root.viewMode, ctrlRow.modelData.key, Math.round(v * 1000) / 1000)
                     }
 
-                    RowLayout {
+                    Flow {
                         visible: ctrlRow.modelData.kind === "pick"
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            Layout.fillWidth: true
+                            width: ctrlRow.width
                             text: ctrlRow.modelData.label
                             color: Theme.textSecondary
-                            font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium }
+                            font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium }
                         }
                         Repeater {
                             model: ctrlRow.modelData.options || []
@@ -156,29 +157,10 @@ Rectangle {
                                 color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                                      : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                                 border.width: 1; border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                                Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
+                                Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pickChip.modelData.t; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
                             }
                         }
-                    }
-                }
-            }
-
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
-
-            Text { text: qsTr("PREMADES"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-            Flow {
-                Layout.fillWidth: true; spacing: 4
-                Repeater {
-                    model: WVS.PREMADES
-                    Rectangle {
-                        id: prChip
-                        required property var modelData
-                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: Theme.corner(3)
-                        color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
-                        border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
-                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
-                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
             }
@@ -192,14 +174,14 @@ Rectangle {
                     Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(4)
                     color: impMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                    Text { anchors.centerIn: parent; text: qsTr("IMPORT SKWD"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
-                    MouseArea { id: impMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Import skwd views"); onClicked: root.importSkwd() }
+                    Text { anchors.centerIn: parent; text: qsTr("Copy Skwd-wall"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
+                    MouseArea { id: impMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy the view settings from Skwd-wall"); onClicked: root.importSkwd() }
                 }
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(4)
                     color: rstMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
-                    Text { anchors.centerIn: parent; text: qsTr("RESET VIEW"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
+                    Text { anchors.centerIn: parent; text: qsTr("Reset"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
                     MouseArea { id: rstMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset view"); onClicked: root.resetRequested(root.viewMode) }
                 }
             }
@@ -209,8 +191,8 @@ Rectangle {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: root.importNote
-                color: Theme.nominal
-                font { family: Theme.font; pixelSize: Theme.sizeXs }
+                color: root.importFailed ? Theme.warning : Theme.nominal
+                font { family: Theme.font; pixelSize: Theme.sizeRead }
             }
         }
     }

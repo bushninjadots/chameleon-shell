@@ -5,14 +5,14 @@
 var MODES = ["darkroom", "slices", "depth", "hex", "wall", "sandy", "hand", "collection"]
 
 var MODE_META = {
-    darkroom:   { label: "DARKROOM",   shortLabel: "DARKROOM", hint: "Inkplate proof sheet + filmstrip" },
-    slices:     { label: "SLICES",     shortLabel: "SLICES",   hint: "Diagonal blade ribbon with wide center focus" },
-    depth:      { label: "DEPTH",      shortLabel: "DEPTH",    hint: "3D perspective coverflow stack" },
-    hex:        { label: "HEX",        shortLabel: "HEX",      hint: "Geometric tessellation with cursor lens" },
-    wall:       { label: "WALL",       shortLabel: "WALL",     hint: "Uniform, brick, masonry, justified, editorial & cylinder" },
-    sandy:      { label: "SANDY",      shortLabel: "SANDY",    hint: "Flowing hourglass ribbon wave" },
-    hand:       { label: "HAND",       shortLabel: "HAND",     hint: "Fanned card arc from the bottom edge" },
-    collection: { label: "COLLECTION", shortLabel: "GROUPS",   hint: "Grouped folder & color stacks" }
+    darkroom:   { label: "Preview", hint: "One big picture, with the rest in a strip below" },
+    slices:     { label: "Slices",  hint: "Thin slanted slices; the picked one opens wide" },
+    depth:      { label: "Stack",   hint: "Cards one behind the other, the picked one in front" },
+    hex:        { label: "Shapes",  hint: "Small tiles cut as hexagons, diamonds or triangles" },
+    wall:       { label: "Grid",    hint: "Many pictures at once, in rows" },
+    sandy:      { label: "Ribbon",  hint: "A curved row of tall cards" },
+    hand:       { label: "Fan",     hint: "Held like a hand of playing cards" },
+    collection: { label: "Groups",  hint: "One pile per folder or per color; open a pile to see inside" }
 }
 
 var DEFAULTS = {
@@ -27,87 +27,100 @@ var DEFAULTS = {
 
 var CONTROLS = {
     slices: [
-        { key: "visibleCount", label: "COUNT", kind: "slider", min: 5, max: 13, step: 2 },
-        { key: "sliceWidth", label: "SLICE W", kind: "slider", min: 48, max: 160, step: 4, unit: "px" },
-        { key: "expandedWidth", label: "FOCUS W", kind: "slider", min: 280, max: 680, step: 10, unit: "px" },
-        { key: "sliceHeight", label: "HEIGHT", kind: "slider", min: 240, max: 540, step: 10, unit: "px" },
-        { key: "spacing", label: "GAP", kind: "slider", min: 2, max: 28, step: 2, unit: "px" },
-        { key: "skew", label: "SLANT", kind: "slider", min: -36, max: 36, step: 2, unit: "px" },
-        { key: "cornerRadius", label: "RADIUS", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
+        { key: "visibleCount", label: "Pictures shown", kind: "slider", min: 5, max: 13, step: 2 },
+        { key: "sliceWidth", label: "Slice width", kind: "slider", min: 48, max: 160, step: 4, unit: "px" },
+        { key: "expandedWidth", label: "Picked width", kind: "slider", min: 280, max: 680, step: 10, unit: "px" },
+        { key: "sliceHeight", label: "Height", kind: "slider", min: 240, max: 540, step: 10, unit: "px" },
+        { key: "spacing", label: "Gap", kind: "slider", min: 2, max: 28, step: 2, unit: "px" },
+        { key: "skew", label: "Slant", kind: "slider", min: -36, max: 36, step: 2, unit: "px" },
+        { key: "cornerRadius", label: "Rounded corners", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
     ],
     depth: [
-        { key: "count", label: "COUNT", kind: "slider", min: 5, max: 13, step: 2 },
-        { key: "cardWidth", label: "CARD W", kind: "slider", min: 260, max: 640, step: 10, unit: "px" },
-        { key: "cardHeight", label: "CARD H", kind: "slider", min: 180, max: 420, step: 10, unit: "px" },
-        { key: "spacing", label: "SPREAD", kind: "slider", min: 70, max: 240, step: 5, unit: "px" },
-        { key: "falloff", label: "FALLOFF", kind: "slider", min: 0.55, max: 0.94, step: 0.02 },
-        { key: "skew", label: "TILT", kind: "slider", min: 0, max: 42, step: 2, unit: "°" },
-        { key: "cornerStyle", label: "CORNERS", kind: "pick", options: [{ v: "round", t: "ROUND" }, { v: "chamfer", t: "CHAMFER" }] },
-        { key: "cornerRadius", label: "RADIUS", kind: "slider", min: 0, max: 28, step: 2, unit: "px" }
+        { key: "count", label: "Pictures shown", kind: "slider", min: 5, max: 13, step: 2 },
+        { key: "cardWidth", label: "Card width", kind: "slider", min: 260, max: 640, step: 10, unit: "px" },
+        { key: "cardHeight", label: "Card height", kind: "slider", min: 180, max: 420, step: 10, unit: "px" },
+        { key: "spacing", label: "Spacing", kind: "slider", min: 70, max: 240, step: 5, unit: "px" },
+        { key: "falloff", label: "Shrink with distance", kind: "slider", min: 0.55, max: 0.94, step: 0.02 },
+        { key: "skew", label: "Turn", kind: "slider", min: 0, max: 42, step: 2, unit: "°" },
+        { key: "cornerStyle", label: "Corners", kind: "pick", options: [{ v: "round", t: "Round" }, { v: "chamfer", t: "Cut" }] },
+        { key: "cornerRadius", label: "Rounded corners", kind: "slider", min: 0, max: 28, step: 2, unit: "px" }
     ],
     hex: [
-        { key: "hexShape", label: "TILE", kind: "pick", options: [{ v: "hexagon", t: "HEX" }, { v: "diamond", t: "DIAMOND" }, { v: "rhombus", t: "RHOMBUS" }, { v: "triangle", t: "TRIANGLE" }] },
-        { key: "curve", label: "CURVE", kind: "pick", options: [{ v: "flat", t: "FLAT" }, { v: "arc", t: "ARC" }, { v: "wave", t: "WAVE" }, { v: "s", t: "S" }, { v: "cylinder", t: "CYL" }] },
-        { key: "cols", label: "COLS", kind: "slider", min: 4, max: 11, step: 1 },
-        { key: "rows", label: "ROWS", kind: "slider", min: 2, max: 5, step: 1 },
-        { key: "hexRadius", label: "SIZE", kind: "slider", min: 64, max: 165, step: 4, unit: "px" },
-        { key: "gap", label: "GAP", kind: "slider", min: 2, max: 28, step: 2, unit: "px" },
-        { key: "lens", label: "LENS", kind: "pick", options: [{ v: true, t: "ON" }, { v: false, t: "OFF" }] },
-        { key: "lensRadius", label: "LENS R", kind: "slider", min: 100, max: 320, step: 10, unit: "px" },
-        { key: "twist", label: "TWIST", kind: "slider", min: -16, max: 16, step: 1, unit: "°" }
+        { key: "hexShape", label: "Shape", kind: "pick", options: [{ v: "hexagon", t: "Hexagon" }, { v: "diamond", t: "Diamond" }, { v: "rhombus", t: "Rhombus" }, { v: "triangle", t: "Triangle" }] },
+        { key: "curve", label: "Curve", kind: "pick", options: [{ v: "flat", t: "Flat" }, { v: "arc", t: "Arc" }, { v: "wave", t: "Wave" }, { v: "s", t: "S-bend" }, { v: "cylinder", t: "Cylinder" }] },
+        { key: "cols", label: "Columns", kind: "slider", min: 4, max: 11, step: 1 },
+        { key: "rows", label: "Rows", kind: "slider", min: 2, max: 5, step: 1 },
+        { key: "hexRadius", label: "Tile size", kind: "slider", min: 64, max: 165, step: 4, unit: "px" },
+        { key: "gap", label: "Gap", kind: "slider", min: 2, max: 28, step: 2, unit: "px" },
+        { key: "lens", label: "Grow near pointer", kind: "pick", options: [{ v: true, t: "On" }, { v: false, t: "Off" }] },
+        { key: "lensRadius", label: "Pointer reach", kind: "slider", min: 100, max: 320, step: 10, unit: "px" },
+        { key: "twist", label: "Twist", kind: "slider", min: -16, max: 16, step: 1, unit: "°" }
     ],
     wall: [
-        { key: "gridLayout", label: "LAYOUT", kind: "pick", options: [{ v: "uniform", t: "UNIFORM" }, { v: "brick", t: "BRICK" }, { v: "masonry", t: "MASONRY" }, { v: "justified", t: "JUSTIFIED" }, { v: "editorial", t: "EDITORIAL" }, { v: "cylinder", t: "CYLINDER" }] },
-        { key: "cols", label: "COLS", kind: "slider", min: 3, max: 8, step: 1 },
-        { key: "rows", label: "ROWS", kind: "slider", min: 2, max: 5, step: 1 },
-        { key: "gap", label: "GAP", kind: "slider", min: 4, max: 30, step: 2, unit: "px" },
-        { key: "stagger", label: "BALANCE", kind: "slider", min: 0.1, max: 1.0, step: 0.05 },
-        { key: "cornerRadius", label: "RADIUS", kind: "slider", min: 0, max: 24, step: 2, unit: "px" },
-        { key: "cylinderBend", label: "BEND", kind: "slider", min: -0.75, max: 0.75, step: 0.05 },
-        { key: "flowWave", label: "WAVE", kind: "slider", min: 0, max: 0.5, step: 0.04 },
-        { key: "selectedScale", label: "FOCUS POP", kind: "slider", min: 1.0, max: 1.24, step: 0.02 }
+        { key: "gridLayout", label: "Layout", kind: "pick", options: [{ v: "uniform", t: "Uniform" }, { v: "brick", t: "Brick" }, { v: "masonry", t: "Masonry" }, { v: "justified", t: "Justified" }, { v: "editorial", t: "Magazine" }, { v: "cylinder", t: "Cylinder" }] },
+        { key: "cols", label: "Columns", kind: "slider", min: 3, max: 8, step: 1 },
+        { key: "rows", label: "Rows", kind: "slider", min: 2, max: 5, step: 1 },
+        { key: "gap", label: "Gap", kind: "slider", min: 4, max: 30, step: 2, unit: "px" },
+        { key: "stagger", label: "Row offset", kind: "slider", min: 0.1, max: 1.0, step: 0.05 },
+        { key: "cornerRadius", label: "Rounded corners", kind: "slider", min: 0, max: 24, step: 2, unit: "px" },
+        { key: "cylinderBend", label: "Bend", kind: "slider", min: -0.75, max: 0.75, step: 0.05 },
+        { key: "flowWave", label: "Wave", kind: "slider", min: 0, max: 0.5, step: 0.04 },
+        { key: "selectedScale", label: "Picked size", kind: "slider", min: 1.0, max: 1.24, step: 0.02 }
     ],
     sandy: [
-        { key: "count", label: "COUNT", kind: "slider", min: 5, max: 15, step: 2 },
-        { key: "sliceWidth", label: "SLICE W", kind: "slider", min: 90, max: 260, step: 5, unit: "px" },
-        { key: "sliceHeight", label: "HEIGHT", kind: "slider", min: 200, max: 460, step: 10, unit: "px" },
-        { key: "spacing", label: "SPREAD", kind: "slider", min: 56, max: 170, step: 4, unit: "px" },
-        { key: "arc", label: "ARC", kind: "slider", min: 0, max: 1.2, step: 0.05 },
-        { key: "waist", label: "WAIST", kind: "slider", min: 0, max: 0.65, step: 0.05 },
-        { key: "fan", label: "FAN", kind: "slider", min: 0, max: 32, step: 2, unit: "°" },
-        { key: "twist", label: "TWIST", kind: "slider", min: -1.0, max: 1.0, step: 0.05 }
+        { key: "count", label: "Pictures shown", kind: "slider", min: 5, max: 15, step: 2 },
+        { key: "sliceWidth", label: "Slice width", kind: "slider", min: 90, max: 260, step: 5, unit: "px" },
+        { key: "sliceHeight", label: "Height", kind: "slider", min: 200, max: 460, step: 10, unit: "px" },
+        { key: "spacing", label: "Spacing", kind: "slider", min: 56, max: 170, step: 4, unit: "px" },
+        { key: "arc", label: "Arc", kind: "slider", min: 0, max: 1.2, step: 0.05 },
+        { key: "waist", label: "Narrow the ends", kind: "slider", min: 0, max: 0.65, step: 0.05 },
+        { key: "fan", label: "Fan out", kind: "slider", min: 0, max: 32, step: 2, unit: "°" },
+        { key: "twist", label: "Twist", kind: "slider", min: -1.0, max: 1.0, step: 0.05 }
     ],
     hand: [
-        { key: "handCut", label: "CUT", kind: "pick", options: [{ v: "straight", t: "STRAIGHT" }, { v: "slant", t: "SLANT" }, { v: "steep", t: "STEEP" }] },
-        { key: "count", label: "CARDS", kind: "slider", min: 5, max: 13, step: 2 },
-        { key: "cardWidth", label: "CARD W", kind: "slider", min: 180, max: 380, step: 10, unit: "px" },
-        { key: "cardHeight", label: "CARD H", kind: "slider", min: 220, max: 480, step: 10, unit: "px" },
-        { key: "spread", label: "SPREAD", kind: "slider", min: 48, max: 160, step: 4, unit: "px" },
-        { key: "arch", label: "ARCH", kind: "slider", min: 10, max: 140, step: 4, unit: "px" },
-        { key: "fanAngle", label: "FAN ARC", kind: "slider", min: 10, max: 60, step: 2, unit: "°" },
-        { key: "cornerRadius", label: "RADIUS", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
+        { key: "handCut", label: "Card edge", kind: "pick", options: [{ v: "straight", t: "Straight" }, { v: "slant", t: "Slant" }, { v: "steep", t: "Steep" }] },
+        { key: "count", label: "Pictures shown", kind: "slider", min: 5, max: 13, step: 2 },
+        { key: "cardWidth", label: "Card width", kind: "slider", min: 180, max: 380, step: 10, unit: "px" },
+        { key: "cardHeight", label: "Card height", kind: "slider", min: 220, max: 480, step: 10, unit: "px" },
+        { key: "spread", label: "Spacing", kind: "slider", min: 48, max: 160, step: 4, unit: "px" },
+        { key: "arch", label: "Arch", kind: "slider", min: 10, max: 140, step: 4, unit: "px" },
+        { key: "fanAngle", label: "Fan out", kind: "slider", min: 10, max: 60, step: 2, unit: "°" },
+        { key: "cornerRadius", label: "Rounded corners", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
     ],
     collection: [
-        { key: "groupBy", label: "GROUP BY", kind: "pick", options: [{ v: "folder", t: "FOLDER" }, { v: "color", t: "COLOR" }] },
-        { key: "cardSize", label: "STACK SIZE", kind: "slider", min: 150, max: 290, step: 10, unit: "px" },
-        { key: "spacing", label: "GAP", kind: "slider", min: 10, max: 52, step: 2, unit: "px" },
-        { key: "tilt", label: "STACK FAN", kind: "slider", min: 0, max: 18, step: 1, unit: "°" },
-        { key: "cornerRadius", label: "RADIUS", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
+        { key: "groupBy", label: "Group by", kind: "pick", options: [{ v: "folder", t: "Folder" }, { v: "color", t: "Color" }] },
+        { key: "cardSize", label: "Pile size", kind: "slider", min: 150, max: 290, step: 10, unit: "px" },
+        { key: "spacing", label: "Gap", kind: "slider", min: 10, max: 52, step: 2, unit: "px" },
+        { key: "tilt", label: "Pile spread", kind: "slider", min: 0, max: 18, step: 1, unit: "°" },
+        { key: "cornerRadius", label: "Rounded corners", kind: "slider", min: 0, max: 24, step: 2, unit: "px" }
     ]
 }
 
 var PREMADES = [
-    { id: "classic", label: "CLASSIC SLICES", mode: "slices", values: { visibleCount: 11, sliceWidth: 72, expandedWidth: 480, skew: 16 } },
-    { id: "depth", label: "DEPTH STACK", mode: "depth", values: { count: 9, spacing: 115, falloff: 0.78, cornerStyle: "chamfer" } },
-    { id: "compact-hex", label: "COMPACT GEO", mode: "hex", values: { hexShape: "hexagon", cols: 9, rows: 3, hexRadius: 80, curve: "flat" } },
-    { id: "diamond-arc", label: "DIAMOND ARC", mode: "hex", values: { hexShape: "diamond", cols: 7, rows: 3, hexRadius: 104, curve: "arc" } },
-    { id: "tri-wave", label: "TRIANGLE WAVE", mode: "hex", values: { hexShape: "triangle", cols: 8, rows: 3, hexRadius: 108, curve: "wave" } },
-    { id: "gallery", label: "GALLERY WALL", mode: "wall", values: { gridLayout: "justified", cols: 6, rows: 3, gap: 10 } },
-    { id: "editorial", label: "EDITORIAL", mode: "wall", values: { gridLayout: "editorial", cols: 5, rows: 3, stagger: 0.65 } },
-    { id: "cylinder", label: "CYLINDER WALL", mode: "wall", values: { gridLayout: "cylinder", cols: 6, rows: 3, cylinderBend: 0.55 } },
-    { id: "sandy", label: "SANDY RIBBONS", mode: "sandy", values: { count: 11, arc: 0.65, waist: 0.4, twist: 0.45 } },
-    { id: "hand-slant", label: "SLANTED HAND", mode: "hand", values: { count: 9, spread: 96, fanAngle: 38, handCut: "slant" } }
+    { id: "classic", label: "Many slices", mode: "slices", values: { visibleCount: 11, sliceWidth: 72, expandedWidth: 480, skew: 16 } },
+    { id: "depth", label: "Close stack", mode: "depth", values: { count: 9, spacing: 115, falloff: 0.78, cornerStyle: "chamfer" } },
+    { id: "compact-hex", label: "Small hexagons", mode: "hex", values: { hexShape: "hexagon", cols: 9, rows: 3, hexRadius: 80, curve: "flat" } },
+    { id: "diamond-arc", label: "Diamond arc", mode: "hex", values: { hexShape: "diamond", cols: 7, rows: 3, hexRadius: 104, curve: "arc" } },
+    { id: "tri-wave", label: "Triangle wave", mode: "hex", values: { hexShape: "triangle", cols: 8, rows: 3, hexRadius: 108, curve: "wave" } },
+    { id: "gallery", label: "Gallery wall", mode: "wall", values: { gridLayout: "justified", cols: 6, rows: 3, gap: 10 } },
+    { id: "editorial", label: "Magazine", mode: "wall", values: { gridLayout: "editorial", cols: 5, rows: 3, stagger: 0.65 } },
+    { id: "cylinder", label: "Curved wall", mode: "wall", values: { gridLayout: "cylinder", cols: 6, rows: 3, cylinderBend: 0.55 } },
+    { id: "sandy", label: "Deep ribbon", mode: "sandy", values: { count: 11, arc: 0.65, waist: 0.4, twist: 0.45 } },
+    { id: "hand-slant", label: "Slanted fan", mode: "hand", values: { count: 9, spread: 96, fanAngle: 38, handCut: "slant" } }
 ]
+
+// is this ready-made look the one on screen? (every value it sets is the current one)
+function premadeActive(p, mode, cfg) {
+    if (!p || p.mode !== mode) return false
+    const cur = (cfg && cfg[mode]) || {}
+    return Object.keys(p.values).every(k => cur[k] === p.values[k])
+}
+
+// the options of one "pick" control, for the quick row in the header
+function optionsFor(mode, key) {
+    const c = (CONTROLS[mode] || []).find(x => x.key === key)
+    return c ? c.options : []
+}
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -146,13 +159,13 @@ function mergeConfig(saved) {
 
 function importSkwdConfig(skwdJson) {
     const next = mergeConfig(null)
-    if (!skwdJson || typeof skwdJson !== "object") return { cfg: next, activeMode: "" }
+    if (!skwdJson || typeof skwdJson !== "object") return { cfg: next, activeMode: "", found: false }
     let vals = null
     const outs = skwdJson.pickerLayouts && skwdJson.pickerLayouts.outputs
     if (outs && typeof outs === "object") {
         for (const k in outs) { if (outs[k] && outs[k].values) { vals = outs[k].values; break } }
     }
-    if (!vals) return { cfg: next, activeMode: "" }
+    if (!vals) return { cfg: next, activeMode: "", found: false }
     const g = key => vals["components.wallpaperSelector." + key]
     const n = (key, m, ck) => {
         const raw = g(key)
@@ -181,5 +194,5 @@ function importSkwdConfig(skwdJson) {
     if (["straight", "slant", "steep"].includes(g("handCut"))) next.hand.handCut = g("handCut")
     n("collectionSize", "collection", "cardSize"); n("collectionSpacing", "collection", "spacing"); n("collectionTilt", "collection", "tilt")
     const dm = String(g("displayMode") || "")
-    return { cfg: next, activeMode: MODES.includes(dm) ? dm : "" }
+    return { cfg: next, activeMode: MODES.includes(dm) ? dm : "", found: true }
 }

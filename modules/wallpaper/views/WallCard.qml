@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.wallpaper
 import "../InkplateEngine.js" as IE
 
 // WallCard — recycled SDF-masked wallpaper card (round, chamfer, hex, skewed blade).
@@ -16,6 +17,7 @@ Item {
     property real dimFactor: 0
     property real applyPulse: 0
     property bool showTitle: false
+    property bool markInUse: true
     property int sourceSizeW: 360
     property int sourceSizeH: 240
     readonly property bool hovered: cardMa.containsMouse
@@ -69,7 +71,9 @@ Item {
         visible: false
         sourceItem: root.useShader ? texWrap : null
         hideSource: root.useShader
-        live: false
+        // live, not a one-off grab: the picture loads after the card exists, and cards are recycled and resized. A one-off grab
+        // stayed black, or kept the previous picture stretched. It re-renders only when the card's content changes.
+        live: root.visible
         smooth: true
     }
 
@@ -84,7 +88,7 @@ Item {
         property real borderWidth: root.selected ? 2.0 : (cardMa.containsMouse ? 1.5 : 1.0)
         property real skewPx: root.skewPx
         property real dimFactor: root.selected || cardMa.containsMouse ? 0.0 : root.dimFactor
-        property real glowMix: root.selected ? 1.0 : (cardMa.containsMouse ? 0.55 : 0.0)
+        property real glowMix: !root.selected && cardMa.containsMouse ? 0.55 : 0.0   // never tint the picked one: its colors are what you are choosing
         property color borderColor: root.selected ? Theme.signal : (cardMa.containsMouse ? Theme.prismPrimary : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22))
         property color glowColor: Theme.prismPrimary
         fragmentShader: Qt.resolvedUrl("../../../components/shaders/wall-card.frag.qsb")
@@ -109,6 +113,13 @@ Item {
         color: Theme.signal
     }
 
+    InUseMark {
+        readonly property bool pointed: root.shapeKind === 2 || root.shapeKind > 3        // hexagon, diamonds, triangles: centered, below the tip
+        visible: root.markInUse && !root.isRemote && root.rawPath !== "" && root.rawPath === WallpaperService.current
+        x: pointed ? (root.width - width) / 2 : root.shapeKind === 3 ? 6 + Math.abs(root.skewPx) * 2 : 6
+        y: root.shapeKind === 2 ? root.height * 0.13 : root.shapeKind === 4 || root.shapeKind === 5 ? root.height * 0.27 : root.shapeKind === 6 ? root.height * 0.5 : 6
+    }
+
     Rectangle {
         visible: root.starred
         anchors { top: parent.top; right: parent.right; margins: 6 }
@@ -120,17 +131,20 @@ Item {
 
     Rectangle {
         visible: (root.showTitle || root.selected || cardMa.containsMouse) && root.titleText.length > 0
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
-        height: 22; radius: Theme.corner(4)
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
+        // kept inside the cut shape: hexagon and triangles narrow towards an end, slanted cards lose their corners
+        readonly property real sideInset: 6 + (root.shapeKind === 3 ? Math.abs(root.skewPx) : root.shapeKind === 2 ? root.width * 0.04 : root.shapeKind >= 4 ? root.width * 0.18 : 0)
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: sideInset; rightMargin: sideInset
+                  bottomMargin: 6 + (root.shapeKind === 2 ? root.height * 0.24 : root.shapeKind === 4 || root.shapeKind === 5 ? root.height * 0.42 : root.shapeKind === 7 ? root.height * 0.62 : 0) }
+        height: Theme.sizeRead + 11; radius: Theme.corner(4)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
         border.width: 1; border.color: root.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
         Text {
             anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
             verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
             textFormat: Text.PlainText
             text: root.titleText
-            color: root.selected ? Theme.signal : Theme.text
-            font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium }
+            color: Theme.text
+            font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium }
         }
     }
 

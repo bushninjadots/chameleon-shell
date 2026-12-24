@@ -75,6 +75,7 @@ Item {
         orientation: ListView.Horizontal; spacing: 10; clip: true; cacheBuffer: 900; reuseItems: true
         leftMargin: Math.max(0, (reel.width - root.cardWidth) / 2); rightMargin: leftMargin
         highlightRangeMode: ListView.NoHighlightRange; interactive: false
+        currentIndex: root.curIdx      // a strip built on a view change starts on the pick, not on picture 1
         model: root.modelList; boundsBehavior: Flickable.StopAtBounds
         onCurrentIndexChanged: {
             if (root._targetIdx >= 0 && reelWheel.gliding && currentIndex !== root._targetIdx) return
@@ -113,10 +114,11 @@ Item {
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: tile.sel ? 2 : 4 }
-                height: 20; visible: tile.sel || tm.containsMouse
-                gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88) } }
-                Text { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: tile.modelData.title; color: tile.sel ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
+                height: Theme.sizeRead + 11; visible: tile.sel || tm.containsMouse
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
+                Text { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: tile.modelData.title; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
             }
+            InUseMark { visible: !tile.modelData.isRemote && tile.modelData.path === WallpaperService.current; anchors { top: parent.top; left: parent.left; margins: 8 } }
             CornerBrackets {
                 visible: tile.sel; anchors.fill: parent
                 anchors.margins: 1 - root.applyPulse * 3

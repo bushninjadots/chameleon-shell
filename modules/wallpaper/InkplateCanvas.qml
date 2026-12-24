@@ -16,8 +16,6 @@ Item {
     property int direction: 0
     property bool active: true
     property var sampledPalette: []
-    readonly property string dimensionsText: photo.implicitWidth > 0 && photo.implicitHeight > 0
-        ? (photo.implicitWidth + " × " + photo.implicitHeight) : "—"
 
     property var _model: null
     property real _startMs: 0

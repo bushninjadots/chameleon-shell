@@ -27,6 +27,9 @@ function toPoolSlots(items, poolSize) {
     return out
 }
 
+// a short list (a search, a few stars) loops round: show each picture once, not over and over
+function isRepeat(d, n) { return d <= -n / 2 || d > n / 2 }
+
 function slicesLayout(n, curPos, w, h, c) {
     if (!(n > 0) || !(w > 0 && h > 0)) return []
     const cnt = Math.max(3, Math.round(c.visibleCount || 9)), half = Math.floor(cnt / 2)
@@ -35,7 +38,7 @@ function slicesLayout(n, curPos, w, h, c) {
     const cr = Number(c.cornerRadius) || 0, cy = h * 0.5, cx = w * 0.5, base = Math.floor(curPos), frac = curPos - base, out = []
     for (let s = -half; s <= half + 1; s++) {
         const d = s - frac, ad = Math.abs(d)
-        if (ad > half + 0.85) continue
+        if (ad > half + 0.85 || isRepeat(d, n)) continue
         const foc = WVS.clamp(1 - ad, 0, 1), cw = slW + (exW - slW) * foc, ch = slH * (1 - Math.min(0.24, ad * 0.045)), sign = d < 0 ? -1 : 1
         const px = cx + d * (slW + gap) + (d === 0 ? 0 : sign * (exW - slW) * 0.5 * WVS.clamp(ad, 0, 1)) - cw * 0.5
         const fade = WVS.clamp(1 - Math.max(0, ad - (half - 0.5)), 0, 1)
@@ -48,12 +51,12 @@ function depthLayout(n, curPos, w, h, c) {
     if (!(n > 0) || !(w > 0 && h > 0)) return []
     const cnt = Math.max(3, Math.round(c.count || 9)), half = Math.floor(cnt / 2)
     const cw = WVS.clamp(c.cardWidth || 440, 160, w * 0.62), ch = WVS.clamp(c.cardHeight || 280, 120, h - 28)
-    const sp = WVS.clamp(c.spacing || 135, 40, w * 0.32), fall = WVS.clamp(c.falloff || 0.78, 0.45, 0.96), tilt = Number(c.skew) || 18
+    const sp = WVS.clamp(c.spacing || 135, 40, w * 0.32), fall = WVS.clamp(c.falloff || 0.78, 0.45, 0.96), tilt = Number(c.skew ?? 18)
     const base = Math.floor(curPos), frac = curPos - base, cx = w * 0.5, cy = h * 0.5, out = []
     const sk = c.cornerStyle === "round" ? 0 : 1
     for (let s = -half; s <= half + 1; s++) {
         const d = s - frac, ad = Math.abs(d)
-        if (ad > half + 0.85) continue
+        if (ad > half + 0.85 || isRepeat(d, n)) continue
         const sc = Math.pow(fall, ad), x = cx + d * sp * Math.pow(0.92, ad * 0.5) - cw * 0.5
         const fade = WVS.clamp(1 - Math.max(0, ad - (half - 0.6)), 0, 1) * Math.pow(0.84, ad)
         out.push({ dataIdx: WVS.wrapIndex(base + s, n), shapeKind: sk, x: x, y: cy - ch * 0.5, w: cw, h: ch, z: 100 - Math.round(ad * 12), scale: sc, rotY: WVS.clamp(-d * tilt, -55, 55), rotZ: 0, skewPx: 0, opacity: fade, dim: WVS.clamp(ad * 0.16, 0, 0.52), radius: Number(c.cornerRadius) || 0, selected: ad < 0.35 })
@@ -167,11 +170,11 @@ function sandyLayout(n, curPos, w, h, c) {
     if (!(n > 0) || !(w > 0 && h > 0)) return []
     const cnt = Math.max(3, Math.round(c.count || 11)), half = Math.floor(cnt / 2)
     const cw = WVS.clamp(c.sliceWidth || 165, 64, w * 0.34), ch = WVS.clamp(c.sliceHeight || 330, 120, h - 40)
-    const sp = WVS.clamp(c.spacing || 96, 40, w * 0.24), arc = Number(c.arc) || 0.55, waist = Number(c.waist) || 0.35, fan = Number(c.fan) || 14, twist = Number(c.twist) || 0.35
+    const sp = WVS.clamp(c.spacing || 96, 40, w * 0.24), arc = Number(c.arc ?? 0.55), waist = Number(c.waist ?? 0.35), fan = Number(c.fan ?? 14), twist = Number(c.twist ?? 0.35)
     const base = Math.floor(curPos), frac = curPos - base, cx = w * 0.5, cy = h * 0.5, out = []
     for (let s = -half; s <= half + 1; s++) {
         const d = s - frac, ad = Math.abs(d)
-        if (ad > half + 0.85) continue
+        if (ad > half + 0.85 || isRepeat(d, n)) continue
         const nd = d / Math.max(1, half), archY = Math.sin(nd * Math.PI * 0.85) * arc * 76
         const sc = (1 - waist * Math.min(1, Math.abs(nd)) * 0.55) * (ad < 0.4 ? 1.12 : 1.0)
         const fade = WVS.clamp(1 - Math.max(0, ad - (half - 0.6)), 0, 1) * WVS.clamp(1 - ad * 0.06, 0.45, 1)
@@ -184,12 +187,12 @@ function handLayout(n, curPos, w, h, c) {
     if (!(n > 0) || !(w > 0 && h > 0)) return []
     const cnt = Math.max(3, Math.round(c.count || 9)), half = Math.floor(cnt / 2)
     const cw = WVS.clamp(c.cardWidth || 270, 120, w * 0.4), ch = WVS.clamp(c.cardHeight || 360, 150, h - 32)
-    const sp = WVS.clamp(c.spread || 88, 34, w * 0.2), arch = Number(c.arch) || 72, fan = Number(c.fanAngle) || 34, cr = Number(c.cornerRadius) || 10
+    const sp = WVS.clamp(c.spread || 88, 34, w * 0.2), arch = Number(c.arch) || 72, fan = Number(c.fanAngle) || 34, cr = Number(c.cornerRadius ?? 10)
     const cut = c.handCut || "straight", skewPx = cut === "steep" ? 28 : cut === "slant" ? 14 : 0, sk = skewPx > 0 ? 3 : 0
     const base = Math.floor(curPos), frac = curPos - base, cx = w * 0.5, baseY = h * 0.56, out = []
     for (let s = -half; s <= half + 1; s++) {
         const d = s - frac, ad = Math.abs(d)
-        if (ad > half + 0.85) continue
+        if (ad > half + 0.85 || isRepeat(d, n)) continue
         const nd = d / Math.max(1, half), sel = ad < 0.35, fade = WVS.clamp(1 - Math.max(0, ad - (half - 0.6)), 0, 1)
         out.push({ dataIdx: WVS.wrapIndex(base + s, n), shapeKind: sk, x: cx + d * sp - cw * 0.5, y: baseY + nd * nd * arch - ch * 0.5 - (sel ? 24 : 0), w: cw, h: ch, z: 100 - Math.round(ad * 10), scale: sel ? 1.08 : WVS.clamp(1 - ad * 0.03, 0.82, 1), rotY: 0, rotZ: nd * fan * 0.65, skewPx: skewPx, opacity: fade, dim: WVS.clamp(ad * 0.11, 0, 0.36), radius: cr, selected: sel })
     }
@@ -206,12 +209,13 @@ function buildCollections(items, stars, groupBy, wallRootDir, hslMap) {
     for (let i = 0; i < (items || []).length; i++) {
         const it = items[i]; let key = "Library"
         if (it.isRemote) key = "Wallhaven"
-        else if (groupBy === "color" && hslMap && hslMap[it.path]) {
+        else if (groupBy === "color" && !(hslMap && hslMap[it.path])) key = "Color not read yet"
+        else if (groupBy === "color") {
             const c = hslMap[it.path]
             key = (c[1] < 0.14 || c[2] < 0.08 || c[2] > 0.92) ? "Monochrome" : hueNames[Math.floor(((c[0] % 1) + 1) % 1 * hueNames.length)]
         } else {
             const p = String(it.path || ""), rel = rootPrefix.length > 1 && p.indexOf(rootPrefix) === 0 ? p.slice(rootPrefix.length) : p, slash = rel.indexOf("/")
-            key = slash > 0 ? rel.slice(0, slash) : "Root"
+            key = slash > 0 ? rel.slice(0, slash) : "Main folder"
         }
         if (!groups[key]) groups[key] = []
         groups[key].push(it)

@@ -2,13 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import "../wallpaper/views/WallViewSchema.js" as WVS
 
-// WallpaperPickerCard — DESKTOP › WALLPAPER: which picker opens, wallpaper style and browser layout.
+// WallpaperPickerCard — DESKTOP › WALLPAPER: which picker opens, its style and its view.
 CustomizerCard {
     id: wpCard
     title: "Wallpaper picker"
+    readonly property bool bigStyle: ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
     readonly property string pickerNow: (ShellState.layout || {}).wallpaperPicker || "skwd"
-    badge: pickerNow === "chameleon" ? ("CHAMELEON · " + String((ShellState.layout || {}).wallpaperStyle || "inkplate").toUpperCase()) : "SKWD-WALL"
+    badge: pickerNow === "chameleon" ? ("CHAMELEON · " + (wpCard.bigStyle ? qsTr("FULL SCREEN") : qsTr("BOTTOM STRIP"))) : "SKWD-WALL"
     description: "Choose what opens from Super+W and Chameleon’s wallpaper buttons."
     CustomizerPicker {
         label: qsTr("Wallpaper picker")
@@ -19,35 +21,30 @@ CustomizerCard {
         onChose: v => ShellState.set("layout", "wallpaperPicker", v)
     }
     CustomizerLabel {
-        visible: wpCard.pickerNow !== "chameleon" || ((ShellState.layout || {}).wallpaperStyle || "inkplate") !== "inkplate"
+        visible: wpCard.pickerNow !== "chameleon" || !wpCard.bigStyle
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: wpCard.pickerNow !== "chameleon" ? qsTr("Chameleon-specific options require the Chameleon picker.") : qsTr("Browser layouts require Inkplate.")
+        text: wpCard.pickerNow !== "chameleon" ? qsTr("Chameleon-specific options require the Chameleon picker.") : qsTr("Switcher views belong to the full screen style.")
         color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
     }
     CustomizerPicker {
         showLabel: true
         visible: true
         unavailableReason: wpCard.pickerNow === "chameleon" ? "" : qsTr("Choose the Chameleon wallpaper picker first.")
-        label: qsTr("Wallpaper style")
+        label: qsTr("Switcher style")
         settingFile: "layout"
         settingPath: "wallpaperStyle"
-        options: [ { v: "classic", t: "CLASSIC" }, { v: "inkplate", t: "INKPLATE" } ]
+        options: [ { v: "classic", t: "BOTTOM STRIP" }, { v: "inkplate", t: "FULL SCREEN" } ]
         current: (ShellState.layout || {}).wallpaperStyle || "inkplate"
         onChose: v => ShellState.set("layout", "wallpaperStyle", v)
     }
     CustomizerPicker {
         showLabel: true
         visible: true
-        unavailableReason: wpCard.pickerNow !== "chameleon" ? qsTr("Choose the Chameleon wallpaper picker first.") : ((ShellState.layout || {}).wallpaperStyle || "inkplate") !== "inkplate" ? qsTr("Choose Inkplate to customize its browser layout.") : ""
-        label: qsTr("Browser layout")
+        unavailableReason: wpCard.pickerNow !== "chameleon" ? qsTr("Choose the Chameleon wallpaper picker first.") : !wpCard.bigStyle ? qsTr("Choose the full screen style first.") : ""
+        label: qsTr("Switcher view")
         settingFile: "layout"
         settingPath: "wallView"
-        options: [
-            { v: "darkroom", t: "DARKROOM" }, { v: "slices", t: "SLICES" },
-            { v: "depth", t: "DEPTH" }, { v: "hex", t: "HEX" },
-            { v: "wall", t: "WALL" }, { v: "sandy", t: "SANDY" },
-            { v: "hand", t: "HAND" }, { v: "collection", t: "COLLECTION" }
-        ]
+        options: WVS.MODES.map(m => ({ v: m, t: WVS.MODE_META[m].label.toUpperCase() }))
         current: (ShellState.layout || {}).wallView || "darkroom"
         onChose: v => ShellState.set("layout", "wallView", v)
     }
