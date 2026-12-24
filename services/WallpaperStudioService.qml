@@ -22,15 +22,23 @@ Singleton {
     property int panelGap: 12
     property int panelAngle: 10
     property bool panelBorder: true
-    property string panelPreviewPath: ""
-    property int panelPreviewRev: 0
-    property bool panelPreviewRunning: false
+    property alias panelPreviewPath: panels.path
+    property alias panelPreviewRev: panels.rev
+    property alias panelPreviewRunning: panels.running
+    property alias batch: batchRunner
     property string upscaleModel: "realesrgan-x4plus"
     property int upscaleScale: 4
+    readonly property var upscaleScales: upscaleModel === "realesr-animevideov3" ? [4, 2, 3] : [4]   // the only model that has 2x and 3x
+    onUpscaleScalesChanged: if (!upscaleScales.includes(upscaleScale)) upscaleScale = 4
     property bool checkPortraitOk: false
     property string minOverride: ""          // "" = auto monitor, else "1920x1080" | "2560x1440" | "3840x2160"
     property string galleryUrl: ""
     property var files: []
+    property var subfolders: []              // names inside the folder, hidden ones left out
+    property string pickedPath: ""           // the file the folder was opened with: listed even without an image extension
+    property bool viewing: false             // the full image viewer covers the window (StudioViewer)
+    property bool viewingOnly: false         // it was opened straight from a file, so closing it closes the Studio
+    signal imageTrashed(string path)
     property bool scanning: false
     property bool busy: false
     property string busyAction: ""; property real progress: 0
@@ -47,71 +55,73 @@ Singleton {
         const m = Hyprland.focusedMonitor
         return m && m.height > 0 ? Math.round(m.height) : 1080
     }
-    onPanelModeChanged: schedulePanelPreview()
-    onPanelGapChanged: schedulePanelPreview()
-    onPanelAngleChanged: schedulePanelPreview()
-    onPanelBorderChanged: schedulePanelPreview()
-    onPanelQueueChanged: schedulePanelPreview()
-    function previewPath() {
-        return (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/chameleon/panel-preview.jpg"
-    }
-    function schedulePanelPreview() {
-        if (panelQueue.length < 2) {
-            previewTimer.stop()
-            panelPreviewPath = ""
-            panelPreviewRev++
-            return
-        }
-        previewTimer.restart()
-    }
-
-    function renderPanelPreview() {
-        if (panelQueue.length < 2) return
-        if (previewProc.running) { previewProc.pending = true; return }
-        previewProc.pending = false
-        const w = 640
-        const h = Math.max(120, Math.round(w * minH / Math.max(1, minW)))
-        panelPreviewRunning = true
-        previewProc.command = [toolDir + "/make-panels.sh", panelMode, previewPath(), "--size", w + "x" + h,
-            "--gap", String(panelGap), "--angle", String(panelAngle),
-            "--border", panelBorder ? "auto" : "none"].concat(panelQueue)
-        previewProc.running = true
-    }
-
+    onPanelModeChanged: panels.schedule(); onPanelGapChanged: panels.schedule(); onPanelAngleChanged: panels.schedule()
+    onPanelBorderChanged: panels.schedule()
+    onPanelQueueChanged: panels.schedule()
     readonly property var combinedFiles: {
         const query = searchText.trim().toLocaleLowerCase()
         const entries = files.filter(f => !query || f.name.toLocaleLowerCase().includes(query))
             .map(f => Object.assign({}, f, { status: SJ.classify(f, minW, minH, checkPortraitOk) }))
-        if (sortMode === "largest") entries.sort((a, b) => b.w * b.h - a.w * a.h || a.name.localeCompare(b.name))
+        if (sortMode === "name") entries.sort((a, b) => SJ.naturalCompare(a.name, b.name))
+        else if (sortMode === "newest") entries.sort((a, b) => b.mtime - a.mtime || SJ.naturalCompare(a.name, b.name))
+        else if (sortMode === "largest") entries.sort((a, b) => b.w * b.h - a.w * a.h || a.name.localeCompare(b.name))
         else if (sortMode === "smallest") entries.sort((a, b) => a.w * a.h - b.w * b.h || a.name.localeCompare(b.name))
-        else if (sortMode === "resolution") entries.sort((a, b) => b.w - a.w || b.h - a.h || a.name.localeCompare(b.name))
         return entries
     }
-    readonly property var selectedEntry: files.find(f => f.path === selectedPath) || null
+    readonly property var selectedEntry: entryFor(selectedPath)
+    function entryFor(path) { return files.find(f => f.path === path) || null }
+    function report(line, failed) { statusLine = line; statusError = failed }
 
     function imageUrl(path) {
         return path ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") : ""
     }
 
+    // a file from the file manager: the picture alone, full screen; closing it goes back to where it was opened
+    function openFile(pickedPath) {
+        viewingOnly = viewingOnly || !Ui.wallStudioOpen
+        openWith("", pickedPath)
+        viewing = selectedPath !== ""
+    }
+    function closeViewer() {
+        viewing = false
+        if (viewingOnly) Ui.wallStudioOpen = false
+        viewingOnly = false
+    }
+    function copyImage(path) { if (path) fileJobs.run("copy", path) }
+    function trashImage(path) { if (path) fileJobs.run("trash", path) }
+    function forget(path) {
+        const at = combinedFiles.findIndex(f => f.path === path), next = combinedFiles[at + 1] || combinedFiles[at - 1]
+        panelQueue = panelQueue.filter(p => p !== path)
+        if (lastOutput === path) lastOutput = ""
+        if (selectedPath === path) selectedPath = next ? next.path : ""
+        files = files.filter(f => f.path !== path)
+        if (!selectedPath) closeViewer()
+        imageTrashed(path)
+        WallpaperService.scan(true)
+    }
     function openWith(folderPath, pickedPath) {
         const path = SJ.decodeUrlPath(pickedPath, home)
+        searchText = ""                      // a search left from before could hide the picked file
         const slash = path.lastIndexOf("/")
         setFolder(slash >= 0 ? path.slice(0, slash) || "/" : folderPath || folder, path)
         Ui.wallStudioOpen = true
     }
 
-    function setFolder(path, pickedPath) {
+    function setFolder(path, picked) {
         const decoded = SJ.decodeUrlPath(path, home)
         if (!decoded) return
         const p = decoded.replace(/\/+$/, "") || "/"
         if (p !== folder) {
             folder = p
             files = []
+            subfolders = []
             selectedPath = ""
+            pickedPath = ""
+            searchText = ""
             statusLine = "Reading " + p + "…"
             statusError = false
         }
-        if (pickedPath) selectedPath = pickedPath
+        if (picked) { pickedPath = picked; selectedPath = picked }
         scan()
     }
     function scan(preserveStatus = false) {
@@ -126,7 +136,7 @@ Singleton {
         scanProc.preserveStatus = preserveStatus
         scanProc.requestedFolder = folder
         scanProc.result = null
-        scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--stream", folder, String(minW), String(minH)]
+        scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--stream", "--pick", pickedPath, folder, String(minW), String(minH)]
         scanProc.running = true
     }
     signal figureDropped(string path)        // with the Ash figure page open a dropped picture goes to StudioFigures
@@ -178,6 +188,8 @@ Singleton {
         jobProc.command = [toolDir + "/upscale-wallpaper.sh", srcPath, out, upscaleModel, String(upscaleScale)]
         jobProc.running = true
     }
+    readonly property bool canCancel: busy && jobProc.running && (busyAction === "upscale" || busyAction === "gallery")
+    function cancelJob() { if (canCancel) { jobProc._cancelled = true; jobProc.running = false } }
     function runMakePanels() {
         if (busy || panelQueue.length < 2) return
         const out = outputDir + "/panel-" + panelMode + "-" + Date.now() + ".jpg"
@@ -203,11 +215,13 @@ Singleton {
         jobProc.running = true
     }
     function _finishJob(code, failedToStart) {
-        const result = SJ.finish(root.busyAction, jobProc._pendingOutput, jobProc.command, code, failedToStart)
+        const result = SJ.finish(root.busyAction, jobProc._pendingOutput, jobProc.command, code, failedToStart, jobProc._cancelled ? qsTr("Stopped.") : jobProc._reason)
         if (!result) return
         const applyOptions = jobProc._pendingApplyOptions; jobProc._pendingApplyOptions = null; jobProc._pendingOutput = ""
         root.busy = false; root.busyAction = ""; root.progress = result.progress; root.statusError = result.statusError
-        if (result.failedToStart) { root.lastOutput = ""; root.statusLine = result.statusLine; return }
+        if (result.statusLine) root.statusLine = result.statusLine
+        if (jobProc._cancelled) { root.statusError = false; jobProc._cancelled = false }
+        if (result.failedToStart) { root.lastOutput = ""; return }
         if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") root.beginApply(result.output, applyOptions || { fit: "Fit" }) }
         else if (result.rescan) WallpaperService.scan(true)
         if (root.folder === root.outputDir) root.scan(true)
@@ -248,7 +262,7 @@ Singleton {
                 if (scanProc.pending || scanProc.requestedFolder !== root.folder) return
                 try {
                     const parsed = JSON.parse(line)
-                    if (parsed.listing && parsed.dir === scanProc.requestedFolder) root.files = parsed.files
+                    if (parsed.listing && parsed.dir === scanProc.requestedFolder) { root.files = parsed.files; root.subfolders = parsed.dirs || [] }
                     else scanProc.result = parsed
                 } catch (_) {}
             }
@@ -263,19 +277,21 @@ Singleton {
             }
             const parsed = scanProc.result
             scanProc.result = null
-            root.scanning = false
             if (code !== 0 || !parsed || parsed.error) {
                 root.files = []; root.selectedPath = ""
                 root.statusLine = parsed && parsed.error ? parsed.error : "Could not read the input folder."
                 root.statusError = true
+                root.scanning = false
                 return
             }
             root.files = parsed.files || []
+            root.subfolders = parsed.dirs || []
             if (!root.selectedEntry) root.selectedPath = ""
             if (!root.busy && !scanProc.preserveStatus) {
                 root.statusLine = root.files.length + " images in " + root.folder
                 root.statusError = false
             }
+            root.scanning = false
         }
     }
     Process {
@@ -293,32 +309,18 @@ Singleton {
             root.statusError = true
         }
     }
-    Timer {
-        id: previewTimer
-        interval: 250
-        onTriggered: root.renderPanelPreview()
-    }
-    Process {
-        id: previewProc
-        property bool pending: false
-        onExited: code => {
-            root.panelPreviewRunning = false
-            if (code === 0) {
-                root.panelPreviewPath = root.previewPath()
-                root.panelPreviewRev++
-            }
-            if (previewProc.pending) {
-                previewProc.pending = false
-                Qt.callLater(root.renderPanelPreview)
-            }
-        }
-    }
+    StudioPanelPreview { id: panels; studio: root }
+    StudioBatch { id: batchRunner; studio: root }
+    StudioFileJobs { id: fileJobs; onReported: (line, failed) => root.report(line, failed); onTrashed: path => root.forget(path) }
     Process {
         id: jobProc
         property string _pendingOutput: ""; property var _pendingApplyOptions: null
+        property string _reason: ""          // the last thing a tool said on stderr, shown when it fails
+        property bool _cancelled: false
+        onStarted: _reason = ""
         onRunningChanged: if (!running && root.busyAction !== "") jobSettleTimer.restart()
         stdout: SplitParser { onRead: line => { const t = String(line || "").trim(); if (t) root.statusLine = t } }
-        stderr: SplitParser { onRead: line => { const m = String(line || "").match(/([0-9]+(?:\.[0-9]+)?)%/); if (m) root.progress = Math.max(0, Math.min(1, parseFloat(m[1]) / 100)) } }
+        stderr: SplitParser { onRead: line => { const m = String(line || "").match(/([0-9]+(?:\.[0-9]+)?)%/); if (m) root.progress = Math.max(0, Math.min(1, parseFloat(m[1]) / 100)); else if (/^[^\[\s]/.test(line)) jobProc._reason = line.trim() } }
         onExited: code => {
             jobSettleTimer.stop()
             root._finishJob(code, false)

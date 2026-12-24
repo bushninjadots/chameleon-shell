@@ -141,8 +141,9 @@ Flickable {
                             }
                             StudioBtn {
                                 text: WallpaperStudioService.upscaleScale + "X"
+                                visible: WallpaperStudioService.upscaleScales.length > 1
                                 active: true
-                                onClicked: WallpaperStudioService.upscaleScale = WallpaperStudioService.upscaleScale === 4 ? 2 : WallpaperStudioService.upscaleScale === 2 ? 3 : 4
+                                onClicked: { const all = WallpaperStudioService.upscaleScales; WallpaperStudioService.upscaleScale = all[(all.indexOf(WallpaperStudioService.upscaleScale) + 1) % all.length] }
                             }
                         }
                     }
@@ -155,7 +156,6 @@ Flickable {
                         enabledBtn: !WallpaperStudioService.busy && Boolean(WallpaperStudioService.selectedEntry)
                         onClicked: WallpaperStudioService.runUpscale(WallpaperStudioService.selectedPath)
                     }
-
                 }
             }
         }

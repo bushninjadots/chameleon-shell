@@ -107,7 +107,7 @@ function shellActions() {
         { id: "act-bentoStyle-monolith", name: "Control Center: Monolith", sub: "Change the Control Center layout", keywords: "bento control center monolith style", action: "bentoStyle", arg: "monolith" },
         { id: "act-bentoStyle-grid", name: "Control Center: Classic Grid", sub: "Change the Control Center layout", keywords: "bento control center grid cards style", action: "bentoStyle", arg: "grid" },
         { id: "act-music", name: "Open Inkform Music", sub: "Open the full-screen player", keywords: "music player audio inkform", action: "music", arg: "" },
-        { id: "act-wallStudio", name: "Open Wallpaper Studio", sub: "Browse and upscale wallpapers", keywords: "wallpaper studio upscale gallery", action: "wallStudio", arg: "" },
+        { id: "act-wallStudio", name: "Open Wallpaper Studio", sub: "View images full screen, upscale and set wallpapers", keywords: "wallpaper studio upscale gallery image viewer photos pictures", action: "wallStudio", arg: "" },
         { id: "act-lock", name: "Lock Screen", sub: "Lock this session", keywords: "lock screen lockscreen arrival", action: "lock", arg: "" },
         { id: "act-drives", name: "USB & Removable Drives", sub: "Mount, open or safely eject removable disks", keywords: "usb drives mount eject disk storage", action: "drives", arg: "" },
         { id: "act-kblayout", name: "Cycle Keyboard Layout", sub: "Switch active keyboard layout", keywords: "keyboard layout keymap xkb language", action: "kbLayout", arg: "" },

@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Quickshell.Io
-import qs.services
 
-Item {
+// StudioBatch — copies or upscales many Studio images in turn. It lives in the service, so closing the window does not stop it.
+Scope {
     id: root
+    required property var studio
     property var selectedPaths: []
     property var jobs: []
     property var failedPaths: []
@@ -21,8 +23,6 @@ Item {
     property int batchScale: 4
     readonly property bool running: jobs.length > 0
     readonly property int total: jobCount
-    implicitWidth: 0
-    implicitHeight: 0
 
     function contains(path) { return selectedPaths.indexOf(path) >= 0 }
     function toggle(path) {
@@ -43,9 +43,9 @@ Item {
         jobCount = paths.length
         action = kind
         jobs = paths.slice()
-        batchOutputDir = WallpaperStudioService.outputDir
-        batchModel = WallpaperStudioService.upscaleModel
-        batchScale = WallpaperStudioService.upscaleScale
+        batchOutputDir = root.studio.outputDir
+        batchModel = root.studio.upscaleModel
+        batchScale = root.studio.upscaleScale
         Qt.callLater(startNext)
     }
     function retryFailed() {
@@ -63,12 +63,12 @@ Item {
         itemProgress = 0
         status = qsTr("%1/%2 · %3").arg(completed + 1).arg(total).arg(name)
         if (action === "copy") {
-            worker.command = ["python3", WallpaperStudioService.toolDir + "/wall-save-copy.py", path, batchOutputDir]
+            worker.command = ["python3", root.studio.toolDir + "/wall-save-copy.py", path, batchOutputDir]
         } else {
             const base = name.replace(/\.[^.]+$/, "")
             const out = batchOutputDir + "/" + base + "-" + batchScale
                 + "x-batch-" + Date.now() + "-" + completed + ".png"
-            worker.command = [WallpaperStudioService.toolDir + "/upscale-wallpaper.sh", path, out,
+            worker.command = [root.studio.toolDir + "/upscale-wallpaper.sh", path, out,
                 batchModel, String(batchScale)]
         }
         worker.running = true
@@ -86,7 +86,7 @@ Item {
             : wasCancelled ? qsTr("Cancelled · %1 completed · %2 failed").arg(completed).arg(failedPaths.length)
             : failedPaths.length ? qsTr("Finished · %1 completed · %2 failed").arg(completed).arg(failedPaths.length)
             : qsTr("Finished · %1 images").arg(completed)
-        if (completed > 0) WallpaperStudioService.scan(true)
+        if (completed > 0) root.studio.scan(true)
     }
     function onItemFinished(code, failedToStart) {
         const path = jobs.length ? jobs[0] : ""
@@ -99,7 +99,8 @@ Item {
     }
 
     Connections {
-        target: WallpaperStudioService
+        target: root.studio
+        function onImageTrashed(path) { root.selectedPaths = root.selectedPaths.filter(p => p !== path); root.failedPaths = root.failedPaths.filter(p => p !== path) }
         function onFolderChanged() {
             if (!root.running) { root.selectedPaths = []; root.failedPaths = [] }
             else {

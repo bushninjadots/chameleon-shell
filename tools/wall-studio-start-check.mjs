@@ -28,7 +28,7 @@ assert.deepEqual(j(S.reorderQueue(["a", "b"], "b", 1)), ["a", "b"])
 ok("composition queue reorders while preserving edge positions", true)
 
 ok("service handles only active actions", /const result = SJ\.finish\(root\.busyAction[\s\S]*?if \(!result\) return/.test(serviceSource))
-const folderSetter = serviceSource.match(/function setFolder\(path, pickedPath\)[\s\S]*?(?=\n    function scan\()/)?.[0] || ""
+const folderSetter = serviceSource.match(/function setFolder\(path, \w+\)[\s\S]*?(?=\n    function scan\()/)?.[0] || ""
 ok("changing input folders keeps queued composition images", /files = \[\]/.test(folderSetter)
     && !/panelQueue = \[\]/.test(folderSetter))
 ok("Studio apply results match the originating request", /previous\.requestId !== requestId/.test(applySource)

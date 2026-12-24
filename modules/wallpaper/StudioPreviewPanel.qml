@@ -11,14 +11,11 @@ ColumnLayout {
     property string previewPath: ""
     property bool showOutput: false
     property bool hasOutput: false
-    property bool fullscreen: false
     property alias dropping: actions.dropping
     property var batchRunner
     property string fitMode: "Fit"
     property string outputTarget: "All outputs"
     property bool reviewing: false
-    property real viewerZoom: 1
-    property int viewerRotation: 0
     readonly property bool settingsOpen: actions.page !== ""
     readonly property bool inputFocused: actions.inputFocused
     readonly property var outputNames: ["All outputs"].concat(Quickshell.screens.map(s => s.name))
@@ -31,15 +28,11 @@ ColumnLayout {
     readonly property bool previewReady: previewImage.status === Image.Ready
     signal selectedImageRequested()
     signal lastOutputRequested()
-    signal previousRequested()
-    signal nextRequested()
-    signal fullscreenRequested()
+    signal viewRequested()
     onVisibleChanged: if (!visible) reviewing = false
-    onPreviewPathChanged: { viewerZoom = 1; viewerRotation = 0 }
-
-    function zoomBy(factor) { viewerZoom = Math.max(0.25, Math.min(5, viewerZoom * factor)) }
-    function resetView() { viewerZoom = 1; viewerRotation = 0 }
-    function rotateView() { viewerRotation = (viewerRotation + 90) % 360 }
+    onPreviewPathChanged: reviewing = false
+    readonly property string applyLabel: qsTr("%1 · %2").arg(fitMode).arg(outputTarget === "All outputs" ? qsTr("all screens") : outputTarget)
+    function apply() { WallpaperStudioService.applyMatugen(previewPath, fitMode, outputTarget, targetWidth, targetHeight); reviewing = false }
 
     spacing: 6
     Layout.fillWidth: true
@@ -47,9 +40,9 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.fillHeight: root.fullscreen || !root.settingsOpen
-        Layout.preferredHeight: root.fullscreen ? 0 : root.settingsOpen ? 112 : 0
-        Layout.minimumHeight: root.fullscreen ? 1 : root.settingsOpen ? 96 : 150
+        Layout.fillHeight: !root.settingsOpen
+        Layout.preferredHeight: root.settingsOpen ? 112 : 0
+        Layout.minimumHeight: root.settingsOpen ? 96 : 150
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
@@ -57,8 +50,8 @@ ColumnLayout {
         clip: true
 
         Rectangle {
-            width: root.fullscreen ? parent.width : Math.min(parent.width - 18, (parent.height - 18) * root.targetWidth / root.targetHeight)
-            height: root.fullscreen ? parent.height : Math.min(parent.height - 18, (parent.width - 18) * root.targetHeight / root.targetWidth)
+            width: Math.min(parent.width - 18, (parent.height - 18) * root.targetWidth / root.targetHeight)
+            height: Math.min(parent.height - 18, (parent.width - 18) * root.targetHeight / root.targetWidth)
             anchors.centerIn: parent
             color: Theme.base
             radius: Theme.corner(4)
@@ -70,6 +63,7 @@ ColumnLayout {
                 sourceSize.width: 700
                 sourceSize.height: 650
                 fillMode: Image.PreserveAspectCrop
+                autoTransform: true
                 opacity: 0.42
                 asynchronous: true
             }
@@ -82,18 +76,11 @@ ColumnLayout {
                 id: previewImage
                 anchors.fill: parent
                 anchors.margins: root.fitMode === "Backdrop" ? 5 : 0
-                source: root.previewPath ? WallpaperStudioService.imageUrl(root.previewPath)
+                source: root.visible && root.previewPath ? WallpaperStudioService.imageUrl(root.previewPath)
                     + (root.showOutput && WallpaperStudioService.lastOutput ? "?r=" + WallpaperStudioService.outputRev : "") : ""
-                sourceSize.width: Math.min(4096, Math.max(1000, Math.round(root.targetWidth * root.viewerZoom)))
-                sourceSize.height: Math.min(4096, Math.max(1000, Math.round(root.targetHeight * root.viewerZoom)))
+                sourceSize: Qt.size(1000, 1000)
+                autoTransform: true
                 fillMode: root.fitMode === "Fill" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                rotation: root.viewerRotation
-                transform: Scale {
-                    origin.x: previewImage.width / 2
-                    origin.y: previewImage.height / 2
-                    xScale: root.viewerZoom
-                    yScale: root.viewerZoom
-                }
                 asynchronous: true
                 cache: false
                 Accessible.name: root.previewPath.split("/").pop()
@@ -108,12 +95,12 @@ ColumnLayout {
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
-                height: root.fullscreen ? 24 : 18
+                height: 18
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
                 Text {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: root.targetWidth + " × " + root.targetHeight + "  ·  " + root.outputTarget
+                    text: root.targetWidth + " × " + root.targetHeight + "  ·  " + (root.outputTarget === "All outputs" ? qsTr("all screens") : root.outputTarget)
                     color: Theme.textSecondary
                     font.family: Theme.font
                     font.features: Theme.fontFeatures
@@ -135,16 +122,21 @@ ColumnLayout {
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
                 Text {
                     anchors.centerIn: parent
-                    text: qsTr("PREVIEW · NOT APPLIED")
+                    text: qsTr("It will look like this")
                     color: Theme.signal
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Bold
                 }
             }
+            MouseArea {
+                anchors.fill: parent
+                enabled: Boolean(root.previewPath)
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onDoubleClicked: root.viewRequested()
+            }
             Rectangle {   // last, so the size strip and the image never paint over the frame
                 anchors.fill: parent
-                visible: !root.fullscreen
                 color: "transparent"; radius: parent.radius
                 border.width: 2; border.color: Theme.textSecondary
                 Accessible.ignored: true
@@ -154,7 +146,7 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        visible: !root.fullscreen && !root.settingsOpen && Boolean(WallpaperStudioService.selectedEntry)
+        visible: !root.settingsOpen && (WallpaperStudioService.selectedEntry?.w ?? 0) > 0
         text: WallpaperStudioService.selectedEntry
             ? qsTr("Source: %1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
         color: Theme.textSecondary
@@ -171,15 +163,15 @@ ColumnLayout {
         font.family: Theme.font
         font.pixelSize: Theme.sizeMd
         font.weight: Font.Bold
-        visible: !root.fullscreen && Boolean(text)
+        visible: Boolean(text)
     }
 
     RowLayout {
-        visible: !root.fullscreen && !root.settingsOpen
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         spacing: 3
         StudioBtn {
-            text: qsTr("Output: %1").arg(root.outputTarget)
+            text: qsTr("Screen: %1").arg(root.outputTarget === "All outputs" ? qsTr("all") : root.outputTarget)
             Layout.fillWidth: true
             enabledBtn: !root.reviewing
             onClicked: {
@@ -188,7 +180,7 @@ ColumnLayout {
             }
         }
         Repeater {
-            model: [{ key: "Fit", label: "FIT" }, { key: "Fill", label: "FILL" }, { key: "Backdrop", label: "BACKDROP" }]
+            model: [{ key: "Fit", label: qsTr("Fit") }, { key: "Fill", label: qsTr("Fill") }, { key: "Backdrop", label: qsTr("Backdrop") }]
             StudioBtn {
                 required property var modelData
                 text: modelData.label
@@ -199,7 +191,7 @@ ColumnLayout {
         }
     }
     Text {
-        visible: !root.fullscreen && !root.settingsOpen
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: root.fitMode === "Fit" ? qsTr("Fit shows the whole image; empty space may remain.")
@@ -210,29 +202,17 @@ ColumnLayout {
         font.pixelSize: Theme.sizeXs
     }
 
-    Flow {
-        visible: !root.fullscreen && !root.settingsOpen
+    StudioBtn {
+        visible: !root.settingsOpen
         Layout.fillWidth: true
-        spacing: 3
-        StudioBtn { text: qsTr("‹ Prev"); Accessible.name: qsTr("Previous image"); onClicked: root.previousRequested() }
-        StudioBtn { text: qsTr("Next ›"); Accessible.name: qsTr("Next image"); onClicked: root.nextRequested() }
-        StudioBtn { text: "−"; Accessible.name: qsTr("Zoom out"); enabledBtn: root.viewerZoom > 0.25; onClicked: root.zoomBy(1 / 1.25) }
-        StudioBtn { text: Math.round(root.viewerZoom * 100) + "%"; Accessible.name: qsTr("Reset zoom and rotation"); onClicked: root.resetView() }
-        StudioBtn { text: "+"; Accessible.name: qsTr("Zoom in"); enabledBtn: root.viewerZoom < 5; onClicked: root.zoomBy(1.25) }
-        StudioBtn { text: qsTr("Rotate"); Accessible.name: qsTr("Rotate image 90 degrees"); onClicked: root.rotateView() }
-        StudioBtn { text: qsTr("Fullscreen"); Accessible.name: qsTr("Toggle fullscreen image view"); onClicked: root.fullscreenRequested() }
-    }
-    Text {
-        visible: !root.fullscreen && !root.settingsOpen
-        Layout.fillWidth: true
-        text: qsTr("← / → browse · + / − zoom · R rotate · F fullscreen · 0 reset")
-        color: Theme.textSecondary
-        font.family: Theme.font
-        font.pixelSize: Theme.sizeXs
+        text: qsTr("View full screen")
+        Accessible.description: qsTr("Double-click a picture, or press Enter or F")
+        enabledBtn: Boolean(root.previewPath)
+        onClicked: root.viewRequested()
     }
 
     RowLayout {
-        visible: !root.fullscreen && !root.settingsOpen
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         StudioBtn {
             visible: root.hasOutput
@@ -259,29 +239,28 @@ ColumnLayout {
         Layout.fillWidth: true
         StudioBtn {
             visible: !root.reviewing
-            text: qsTr("Preview")
+            text: qsTr("Set as wallpaper")
+            Layout.fillWidth: true
             primary: true
             enabledBtn: root.previewReady
             onClicked: root.reviewing = true
         }
         StudioBtn {
             visible: root.reviewing
-            text: qsTr("Undo")
+            text: qsTr("Cancel")
             onClicked: root.reviewing = false
         }
         StudioBtn {
             visible: root.reviewing
-            text: qsTr("Keep · Apply")
+            text: qsTr("Set wallpaper")
+            Layout.fillWidth: true
             primary: true
             enabledBtn: !WallpaperStudioService.busy
-            onClicked: {
-                WallpaperStudioService.applyMatugen(root.previewPath, root.fitMode, root.outputTarget, root.targetWidth, root.targetHeight)
-                root.reviewing = false
-            }
+            onClicked: root.apply()
         }
     }
     StudioBtn {
-        visible: !root.fullscreen && !root.settingsOpen && WallpaperStudioService.applyRecord
+        visible: !root.settingsOpen && WallpaperStudioService.applyRecord
             && !WallpaperStudioService.busy
             && (!WallpaperStudioService.applyRecord.wallpaperOk || WallpaperStudioService.applyRecord.matugenResult === "failed")
         text: qsTr("Retry wallpaper and palette")
@@ -290,18 +269,17 @@ ColumnLayout {
     }
 
     RowLayout {
-        visible: !root.fullscreen
         Layout.fillWidth: true
         StudioBtn { Layout.fillWidth: true; text: qsTr("Upscale"); active: actions.page === "upscale"; onClicked: actions.togglePage("upscale") }
         StudioBtn { Layout.fillWidth: true; text: qsTr("Batch"); active: actions.page === "batch"; onClicked: actions.togglePage("batch") }
         StudioBtn { Layout.fillWidth: true; text: qsTr("Compose"); active: actions.page === "compose"; onClicked: actions.togglePage("compose") }
         StudioBtn { Layout.fillWidth: true; text: qsTr("Tools"); active: actions.page === "folder"; onClicked: actions.togglePage("folder") }
     }
-    StudioBtn { visible: !root.fullscreen; Layout.fillWidth: true; text: qsTr("Ash figure"); active: actions.page === "figure"; onClicked: actions.togglePage("figure") }
+    StudioBtn { Layout.fillWidth: true; text: qsTr("Ash figure"); active: actions.page === "figure"; onClicked: actions.togglePage("figure") }
     StudioInspector {
         id: actions
         batchRunner: root.batchRunner
-        visible: !root.fullscreen && Boolean(page)
+        visible: Boolean(page)
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 112

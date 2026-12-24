@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Chameleon · tools/wall-prep-scan.py
 Modes:
-  wall-prep-scan.py [--stream] DIR [minW] [minH]
+  wall-prep-scan.py [--stream] [--pick PATH] DIR [minW] [minH]
   wall-prep-scan.py --paths MIN_W MIN_H PATH1 [PATH2 ...]
-Prints JSON: { isDir, dir, minW, minH, passedCount, files: [{ path, name, w, h, status, portrait, can4x, thumb }] }.
+Prints JSON: { isDir, dir, minW, minH, passedCount, files: [{ path, name, w, h, status, portrait, can4x, thumb,
+size, mtime, animated }], dirs }. w and h are as the picture is shown: a photo the camera stored on its side is turned.
+--pick adds one picked file of that folder even when its name has no image extension.
 
 Dimensions come from fast in-process header parsing for JPEG/PNG/WebP/GIF/BMP (no subprocess per
-image) and are cached by path+mtime+size in ~/.cache/chameleon/dims.tsv. Exotic formats (AVIF, TIFF,
+image) and are cached by path+mtime+size in ~/.cache/chameleon/dims2.tsv. Exotic formats (AVIF, TIFF,
 SVG, ...) still fall back to vipsheader/ImageMagick. A 3,500-image folder scans in well under a second
 instead of ~1 minute.
 """
@@ -26,7 +28,7 @@ HAVE_VIPS = shutil.which("vipsheader") is not None
 HAVE_MAGICK = shutil.which("magick") is not None
 DIM_RE = re.compile(r"(\d+)x(\d+)\s")
 HOME = os.path.expanduser("~")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "chameleon", "dims.tsv")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "chameleon", "dims2.tsv")
 THUMB_DIR = os.path.join(HOME, ".cache", "chameleon", "thumbs")
 SOF_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
@@ -35,7 +37,33 @@ def _le(head, off, n):
     return int.from_bytes(head[off:off + n], "little")
 
 
-def parse_header_dims(path, ext):
+def exif_sideways(seg):
+    """True when a JPEG APP1 segment says the picture is stored on its side (orientation 5 to 8)."""
+    if seg[:6] != b"Exif\0\0" or seg[6:8] not in (b"II", b"MM"):
+        return False
+    order = "little" if seg[6:8] == b"II" else "big"
+    num = lambda off, n: int.from_bytes(seg[off:off + n], order)
+    ifd = 6 + num(10, 4)
+    for i in range(min(num(ifd, 2), 64)):
+        at = ifd + 2 + i * 12
+        if num(at, 2) == 0x0112:
+            return 5 <= num(at + 8, 2) <= 8
+    return False
+
+
+def is_animated(path, ext):
+    """GIFs, and WebPs whose header says so."""
+    if ext != ".webp":
+        return ext == ".gif"
+    try:
+        with open(path, "rb") as f:
+            head = f.read(21)
+        return len(head) == 21 and head[12:16] == b"VP8X" and bool(head[20] & 2)
+    except OSError:
+        return False
+
+
+def parse_header_dims(path):
     """Return (w, h) from the file header for common formats, or None when unreadable/unsupported."""
     try:
         with open(path, "rb") as f:
@@ -45,6 +73,7 @@ def parse_header_dims(path, ext):
             if head[:2] == b"\xff\xd8":
                 # JPEG: walk markers until a Start-Of-Frame segment (height/width big-endian after length)
                 f.seek(2)
+                sideways = False
                 while True:
                     b = f.read(1)
                     if not b:
@@ -73,8 +102,11 @@ def parse_header_dims(path, ext):
                             return None
                         h = (data[1] << 8) | data[2]
                         w = (data[3] << 8) | data[4]
-                        return (w, h) if w > 0 and h > 0 else None
-                    f.seek(length - 2, 1)
+                        return ((h, w) if sideways else (w, h)) if w > 0 and h > 0 else None
+                    if m == 0xE1 and not sideways:
+                        sideways = exif_sideways(f.read(length - 2))
+                    else:
+                        f.seek(length - 2, 1)
             if head[:8] == b"\x89PNG\r\n\x1a\n" and len(head) >= 24:
                 return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
             if head[:6] in (b"GIF87a", b"GIF89a"):
@@ -117,8 +149,9 @@ def fallback_dims(path):
     return 0, 0
 
 
-def dims_of(path):
-    return fallback_dims(path)
+def read_dims(path, ext):
+    dims = parse_header_dims(path)
+    return dims if dims else (0, 0) if ext in COMMON_EXTS else fallback_dims(path)
 
 
 def load_cache():
@@ -176,11 +209,7 @@ def cached_dims(path, st, cache, updates):
     if row and row[0] == mtime and row[1] == size:
         return row[2], row[3]
     ext = os.path.splitext(path)[1].lower()
-    if ext in COMMON_EXTS:
-        dims = parse_header_dims(path, ext)
-        w, h = dims if dims else (0, 0)
-    else:
-        w, h = fallback_dims(path)
+    w, h = read_dims(path, ext)
     updates[path] = (mtime, size, w, h)
     return w, h
 
@@ -195,9 +224,7 @@ def inspect_path(path, min_w, min_h, cache=None, updates=None, st=None):
     if st is not None and cache is not None and updates is not None:
         w, h = cached_dims(path, st, cache, updates)
     else:
-        ext = os.path.splitext(name)[1].lower()
-        dims = parse_header_dims(path, ext) if ext in COMMON_EXTS else None
-        w, h = dims if dims else (fallback_dims(path) if ext not in COMMON_EXTS else (0, 0))
+        w, h = read_dims(path, os.path.splitext(name)[1].lower())
     if w <= 0 or h <= 0:
         status = "invalid"
     elif h > w:
@@ -217,6 +244,9 @@ def inspect_path(path, min_w, min_h, cache=None, updates=None, st=None):
         "portrait": h > w and w > 0,
         "can4x": w > 0 and h > 0 and (w * 4 >= min_w and h * 4 >= min_h),
         "thumb": thumb_for(path),
+        "size": st.st_size if st else 0,
+        "mtime": int(st.st_mtime * 1000) if st else 0,
+        "animated": is_animated(path, os.path.splitext(name)[1].lower()),
     }
 
 
@@ -234,6 +264,9 @@ def main():
     stream = args[:1] == ["--stream"]
     if stream:
         args = args[1:]
+    pick = ""
+    if args[:1] == ["--pick"] and len(args) > 1:
+        pick, args = args[1], args[2:]
     cache = load_cache()
     updates = {}
     if len(args) >= 4 and args[0] == "--paths":
@@ -258,11 +291,14 @@ def main():
     if not os.path.isdir(target):
         print(json.dumps({"isDir": False, "dir": target, "minW": min_w, "minH": min_h, "passedCount": 0, "files": [], "error": "Folder not found"}))
         return
-    entries = []
+    entries, dirs = [], []
     try:
         with os.scandir(target) as it:
             for e in it:
-                if not e.name.lower().endswith(tuple(EXTS)):
+                if not e.name.startswith(".") and e.is_dir():
+                    dirs.append(e.name)
+                    continue
+                if not e.name.lower().endswith(tuple(EXTS)) and e.path != pick:
                     continue
                 try:
                     if not e.is_file(follow_symlinks=True):
@@ -273,10 +309,12 @@ def main():
     except OSError:
         pass
     entries.sort(key=lambda item: (item[0].casefold(), item[0]))
+    dirs.sort(key=str.casefold)
     if stream and entries:
-        print(json.dumps({"dir": target, "listing": True, "files": [
-            {"path": p, "name": n, "w": 0, "h": 0, "pending": True, "thumb": thumb_for(p)}
-            for n, p, _st in entries
+        print(json.dumps({"dir": target, "listing": True, "dirs": dirs, "files": [
+            {"path": p, "name": n, "w": 0, "h": 0, "pending": True, "thumb": thumb_for(p),
+             "size": st.st_size, "mtime": int(st.st_mtime * 1000), "animated": n.lower().endswith(".gif")}
+            for n, p, st in entries
         ]}), flush=True)
     with ThreadPoolExecutor(max_workers=8) as ex:
         files = list(ex.map(lambda item: inspect_path(item[1], min_w, min_h, cache, updates, item[2]), entries))
@@ -287,7 +325,7 @@ def main():
     passed_count = 0
     if os.path.isdir(passed_dir):
         passed_count = sum(1 for f in os.listdir(passed_dir) if os.path.splitext(f)[1].lower() in EXTS)
-    print(json.dumps({"isDir": True, "dir": target, "minW": min_w, "minH": min_h, "passedCount": passed_count, "files": files}))
+    print(json.dumps({"isDir": True, "dir": target, "minW": min_w, "minH": min_h, "passedCount": passed_count, "dirs": dirs, "files": files}))
 
 
 if __name__ == "__main__":

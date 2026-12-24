@@ -12,7 +12,7 @@ Rectangle {
     property color accent: Theme.signal
     signal clicked()
 
-    implicitWidth: bLbl.implicitWidth + 12
+    implicitWidth: Math.max(28, bLbl.implicitWidth + 12)
     implicitHeight: 28
     radius: Theme.corner(3)
     opacity: enabledBtn ? 1.0 : 0.42

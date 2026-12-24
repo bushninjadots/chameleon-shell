@@ -10,14 +10,15 @@ Item {
     required property bool composing
     required property bool batchSelected
     required property int queuePos          // -1 when not queued for make-panels
-    property bool useOriginal: false
-    onItemDataChanged: useOriginal = false
+    property bool labelled: false          // a page that works on sizes or selections is open: show the badge and the box
+    readonly property bool attended: labelled || selected || hover.hovered
     signal selectRequested(string path)
+    signal viewRequested(string path)
     signal queueToggled(string path)
     signal batchToggled(string path)
 
     readonly property color badgeColor: itemData.status === "pass" ? Theme.nominal
-                                      : itemData.status === "upscalable" ? Theme.signal
+                                      : itemData.status === "upscalable" ? Theme.text
                                       : itemData.status === "portrait" ? Theme.decor
                                       : Theme.warning
     readonly property string badgeText: itemData.status === "pass" ? qsTr("Meets target")
@@ -25,6 +26,7 @@ Item {
                                       : itemData.status === "portrait" ? qsTr("Portrait")
                                       : itemData.status === "small" ? qsTr("Below target") : itemData.pending ? qsTr("Reading dimensions") : qsTr("Unreadable")
 
+    HoverHandler { id: hover }
     Accessible.role: Accessible.Button
     Accessible.name: itemData.w > 0 ? qsTr("%1, %2 × %3").arg(itemData.name).arg(itemData.w).arg(itemData.h) : itemData.name
     Accessible.description: badgeText
@@ -37,24 +39,15 @@ Item {
         border.width: root.selected ? 1.5 : 1
         border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
 
-        Image {
+        StudioThumb {
             id: thumbnail
             anchors { fill: parent; margins: 2; bottomMargin: 23 }
-            // Use the cached 320x180 thumbnail when the scan found one (folder = Wallpapers/, set by
-            // wall-prep-scan.py); fall back to the original image for any other folder.
-            readonly property bool useThumb: !root.useOriginal && Boolean(root.itemData.thumb)
-            source: useThumb ? String(root.itemData.thumb) : WallpaperStudioService.imageUrl(root.itemData.path)
-            sourceSize.width: useThumb ? 0 : 300
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            clip: true
-            onStatusChanged: if (status === Image.Error && useThumb) root.useOriginal = true
+            entry: root.itemData
         }
 
         // Status pill (top-left)
         Rectangle {
-            visible: !root.itemData.pending && thumbnail.status === Image.Ready
+            visible: root.attended && !root.itemData.pending && thumbnail.status === Image.Ready
             x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: Theme.corner(2)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.badgeColor
@@ -71,6 +64,7 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.selectRequested(root.itemData.path)
+            onDoubleClicked: root.viewRequested(root.itemData.path)
         }
 
         // Panel queue button (top-right): click adds/removes from make-panels queue
@@ -95,6 +89,7 @@ Item {
         }
 
         Rectangle {
+            visible: root.attended || root.batchSelected
             x: parent.width - width - (root.composing || root.queuePos >= 0 ? 35 : 5)
             y: 5; height: 24; width: 26; radius: Theme.corner(2)
             color: root.batchSelected ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
@@ -144,6 +139,4 @@ Item {
         font.family: Theme.font
         font.pixelSize: Theme.sizeSm
     }
-
-
 }
