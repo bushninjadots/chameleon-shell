@@ -44,7 +44,8 @@ Item {
     readonly property real radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     property color wellColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b,
-        root.frameless ? 0 : root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare ? 0 : 0.065)
+        root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare ? 0 : 0.065)
+    readonly property color plate: root.frameless ? "transparent" : root.wellColor     // what is drawn
     readonly property real lineWidth: !root.frameless && (root.fault || root.active || root.focused) ? 1 : 0
     // plain positions, not anchors: a module learns that it sits on a side rail only after loading, and an anchor that is
     // dropped then leaves the well where it was (a few pixels too high)
@@ -59,7 +60,7 @@ Item {
         x: root.vertical ? 0 : -grow; width: root.width + (root.vertical ? 0 : 2 * grow)
         height: root.height
         radius: root.radius; cut: root.mod ? root.mod.wellCut : 0; cutAngle: root.mod ? root.mod.wellCutAngle : 45; skew: root.mod && !root.vertical ? root.mod.wellSkew : 0
-        fill: root.wellColor
+        fill: root.plate
         lineWidth: root.lineWidth
         line: root.fault ? Theme.warning : root.accent
     }
