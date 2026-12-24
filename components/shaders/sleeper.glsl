@@ -1,4 +1,4 @@
-// sleeper.glsl — shared by sleeper.vert and sleeper-breath.vert: the slow current the ash moves in, and three random numbers per grain.
+// sleeper.glsl — shared by sleeper-grains.vert and sleeper-breath.vert: the slow current the ash moves in, and three random numbers per grain.
 vec2 wave(vec2 p, float t) {
     p *= 0.011;
     vec2 a = vec2(sin(p.y * 1.3 + t * 0.7 + 1.5 * sin(p.x * 0.8 - t * 0.4)), cos(p.x * 1.1 - t * 0.6 + 1.5 * sin(p.y * 0.9 + t * 0.3)));

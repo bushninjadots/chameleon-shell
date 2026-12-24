@@ -8,7 +8,7 @@ import vm from "node:vm"
 const read = p => readFileSync(fileURLToPath(new URL("../" + p, import.meta.url)), "utf8")
 const S = {}
 vm.runInNewContext(read("lock/Sleeper.js").replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, draws, shown, DARK, COLS, ROWS, INHALE, EXHALE })", { S, Math })
+    "\n;Object.assign(S, { make, disturb, startle, touch, loose, step, hold, eye, mouth, breathGoal, draws, shown, tone, DARK, COLS, ROWS, INHALE, EXHALE })", { S, Math })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
@@ -56,6 +56,12 @@ check("a small figure is drawn with few grains, dark and light", small.length <=
 check("the lock's too", S.draws(346, 29).length <= 8, S.draws(346, 29))
 check("a huge one uses the whole file, each part once", whole.length === 29 && new Set(whole).size === 29 && Math.max(...whole) === 28, whole)
 check("a short file is not read past its end", S.draws(238, 3).every(i => i < 3) && S.draws(2000, 3).length === 3, S.draws(2000, 3))
+
+const red = S.tone({ r: 0.4, g: 0.1, b: 0.05 })
+check("a dark wallpaper colour is lifted to full light and keeps its hue", red[0] === 1 && Math.abs(red[1] - 0.25) < 1e-9 && Math.abs(red[2] - 0.125) < 1e-9 && red[3] === 1, red)
+check("no colour, or black: he stays pale", S.tone(null)[3] === 0 && S.tone({ r: 0, g: 0, b: 0 })[3] === 0, S.tone(null))
+const both = ["modules/sleeper/SleeperLayer.qml", "lock/SealFace.qml", "lock/shell.qml", "services/LockModeSync.qml"].map(read)
+check("desktop and lock wear the same colours", /tones: LockModeSync\.sleeperTones/.test(both[0]) && /tones: face\.look\.sleeperTones/.test(both[1]) && /j\.sleeper/.test(both[2]) && /sleeper: root\.sleeperTones/.test(both[3]))
 
 // the picture he is made from is not ours to publish
 const ignored = read(".gitignore")

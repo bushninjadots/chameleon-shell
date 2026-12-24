@@ -70,13 +70,13 @@ Item {
         picture: out ? backTex : frozen
         q: face.seal.bq
         share: face.seal.inkLevel === "light" ? 0.5 : 1
-        mouth: figure.mouth
+        mouth: figure.mouth; glint: figure.glint
     }
     SleeperFigure {
         id: figure
         anchors.fill: parent
         visible: face.seal.sleeper && !face.seal.still
-        locked: true; led: true; share: face.seal.inkLevel === "light" ? 0.5 : 1
+        locked: true; led: true; share: face.seal.inkLevel === "light" ? 0.5 : 1; tones: face.look.sleeperTones
         _s: face.seal.sleep; beat: face.seal.beat
         onAsked: face.seal.wake()
         mode: face.seal.breath; q: face.seal.bq

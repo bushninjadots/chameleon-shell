@@ -41,13 +41,15 @@ ShellRoot {
             } catch (e) {}
         }
     }
-    // what the shell tells the lock (services/LockModeSync.qml): light or dark, and how many notifications wait. Never their text
+    // what the shell tells the lock (services/LockModeSync.qml): light or dark, the Sleeper's colours, and how many notifications wait. Never their text
     property int unread: 0
+    property var sleeperTones: []
     FileView {
         path: Quickshell.shellDir + "/../state/lock-mode.json"
-        printErrors: false; watchChanges: true
+        blockLoading: true; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { const j = JSON.parse(text()); root.autoLight = j.light === true; root.unread = Math.max(0, Math.floor(Number(j.unread) || 0)) } catch (e) {} }
+        onLoaded: { try { const j = JSON.parse(text()); root.autoLight = j.light === true; root.unread = Math.max(0, Math.floor(Number(j.unread) || 0))
+            root.sleeperTones = Array.isArray(j.sleeper) && j.sleeper.length === 3 && j.sleeper.every(c => /^#[0-9a-f]{6}$/i.test(c)) ? j.sleeper : [] } catch (e) {} }
     }
     property bool sleeper: true            // hud.sleeper.lock: the figure behind the time (SleeperFigure.qml)
     FileView {

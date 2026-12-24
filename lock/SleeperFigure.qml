@@ -1,4 +1,4 @@
-// SleeperFigure — a drift of ash that gathers into a pale horned figure when it is disturbed, comes apart under the pointer
+// SleeperFigure — a drift of ash that gathers into a horned figure when it is disturbed, comes apart under the pointer
 // and gathers again. Used by the desktop (modules/sleeper/SleeperLayer.qml) and the lock (SealFace.qml); the motion is Sleeper.js.
 // The figure is not in the repo: tools/sleeper-install.sh puts its grains in ~/.local/share/chameleon.
 // No qs.* imports: the lock runs as its own Quickshell config.
@@ -21,6 +21,11 @@ Item {
     property string mode: ""             // "in" | "out": the lock breathes the desktop in, or out again
     property real q: 0                   // how far that breath is, 0..1
     property bool locked: false
+    property var tones: []               // the wallpaper's colours [body, dim parts, glints]; empty: pale as ash
+    function tone(i) { const t = S.tone(tones.length === 3 ? Qt.color(tones[i]) : null); return Qt.vector4d(t[0], t[1], t[2], t[3]) }
+    readonly property vector4d skin: tone(0)
+    readonly property vector4d shade: tone(1)
+    readonly property vector4d glint: tone(2)
     readonly property bool ready: picture.status === Image.Ready && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
     readonly property bool moving: _moving && ready
     readonly property point mouth: { const m = S.mouth(pose); return Qt.point(m.x, m.y) }
@@ -107,7 +112,7 @@ Item {
             opacity: S.shown(root.pose)
             blending: true
             mesh: GridMesh { resolution: Qt.size(3 * S.BLOCK / 2 - 1, 1) }
-            vertexShader: Qt.resolvedUrl("sleeper.vert.qsb")
+            vertexShader: Qt.resolvedUrl("sleeper-grains.vert.qsb")
             fragmentShader: Qt.resolvedUrl("inkwell-dot.frag.qsb")
             readonly property var figure: picture
             readonly property var field: fieldTex
@@ -128,19 +133,23 @@ Item {
             readonly property real pitch: root.pose.pitch
             readonly property real jaw: root.pose.jaw
             readonly property real curl: root.pose.curl
+            readonly property vector4d skin: root.skin
+            readonly property vector4d shade: root.shade
+            readonly property vector4d glint: root.glint
         }
     }
     ShaderEffect {
         id: eyes
         anchors.fill: parent
         visible: root.ready && lit > 0.01
-        fragmentShader: Qt.resolvedUrl("sleeper-eyes.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("sleeper-gaze.frag.qsb")
         readonly property var a: S.eye(root.pose, false)
         readonly property var b: S.eye(root.pose, true)
         readonly property vector2d res: Qt.vector2d(width, height)
         readonly property vector2d eyeL: Qt.vector2d(a.x, a.y)
         readonly property vector2d eyeR: Qt.vector2d(b.x, b.y)
         readonly property real lit: root.pose.lid * (1 - Math.min(1, 1.5 * S.loose(root._s, (a.x + b.x) / 2, (a.y + b.y) / 2)))
+        readonly property vector4d glint: root.glint
         readonly property real rad: Math.max(1.1, root.pose.k * 0.005)
     }
 }
