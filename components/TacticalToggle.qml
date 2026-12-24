@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import qs.services
 import "../services/settings/Touched.js" as Touched
 
@@ -70,8 +71,9 @@ Rectangle {
     Component.onDestruction: if (settingsRow) Ui.unregisterSettingsEntry(root)
     onLabelChanged: if (settingsRow && label) { Ui.unregisterSettingsEntry(root); Ui.registerSettingsControl(root, "toggle", label) }
 
+    Layout.fillWidth: settingsRow      // every settings row reads the same: label left, state and switch at the right edge
     implicitHeight: settingsRow ? Math.max(30, Math.ceil(labelText.implicitHeight) + 10) : 22
-    radius: 0
+    radius: Theme.corner(5)
     color: settingsRow && mouseArea.pressed ? Theme.elevated : mouseArea.containsMouse && interactive ? Theme.surface : settingsRow ? "transparent" : Theme.base
     border.width: !settingsRow || activeFocus ? 1 : 0
     border.color: activeFocus ? (settingsRow ? Theme.signal : Theme.text) : checked ? Theme.textSecondary : Theme.hairline
@@ -130,6 +132,7 @@ Rectangle {
 
             Text {
                 id: stateText
+                visible: !root.settingsRow
                 text: root.checked ? root.labelOn : root.labelOff
                 color: root.checked ? Theme.nominal : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
@@ -148,6 +151,12 @@ Rectangle {
             }
         }
 
+        Text {   // settings rows keep the state beside the switch
+            visible: root.settingsRow
+            anchors { right: switchHousing.left; rightMargin: root.innerSpacing; verticalCenter: parent.verticalCenter }
+            text: stateText.text; color: stateText.color; font: stateText.font
+        }
+
         // Crisp 28x12 switch housing right-aligned so toggles stretch cleanly
         Rectangle {
             id: switchHousing
@@ -155,7 +164,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: 28
             height: 12
-            radius: 1
+            radius: Theme.corner(6)
             color: root.checked ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.18) : Theme.base
             border.width: 1
             border.color: root.checked ? Theme.nominal : Theme.hairline
@@ -191,7 +200,7 @@ Rectangle {
                 id: thumb
                 width: 12
                 height: 8
-                radius: Theme.corner(2)
+                radius: Theme.corner(4)
                 y: 2
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted

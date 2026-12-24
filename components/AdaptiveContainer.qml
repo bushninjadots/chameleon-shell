@@ -176,19 +176,7 @@ Item {
         }
     }
 
-    Loader {
-        anchors.fill: parent
-        active: root.prismBevel && root.edged && root.width > 0 && root.bodyHeight > 0
-            && root.topDepth === 0 && root.bottomDepth === 0 && root.leftDepth === 0 && root.rightDepth === 0
-        sourceComponent: DropletBevel {
-            windowOrigin: root.prismWindowOrigin
-            path: root.pathFor(0)
-            radius: root.effRadius
-            chamfer: root.effChamfer
-            bevelWidth: Math.min(8, Math.max(4, root.bodyHeight * 0.22))
-            glint: root.prismGlint
-        }
-    }
+    LensRim { host: root }
 
     // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
     Rectangle {

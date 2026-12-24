@@ -23,6 +23,7 @@ MouseArea {
         width: Math.min(action.width, action.parent?.width ?? action.width)
         height: Math.min(action.height, action.parent?.height ?? action.height)
         visible: action.activeFocus
+        radius: action.parent && action.parent.radius !== undefined ? action.parent.radius : 0   // follow the control it covers
         color: "transparent"
         border.width: 1
         border.color: Theme.signal

@@ -14,7 +14,7 @@ Rectangle {
     function clear() { input.text = "" }
     implicitHeight: 24
     implicitWidth: 80
-    radius: Theme.corner(2)
+    radius: Theme.corner(6)
     color: Theme.base
     border.width: 1
     border.color: input.activeFocus ? Theme.signal : Theme.hairline

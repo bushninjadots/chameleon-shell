@@ -62,11 +62,9 @@ Item {
             const d = Number(n.depth) || 12
             T = b.isBottom ? b.height - (edgeGap + b.barH + d) : edgeGap + b.barH + d
         } else if (kind === "frameless") {
-            // frameless bars: the module's own pill well is the island; grow out of its edge, not the bar's
+            // frameless bars: nothing to grow out of, so panels hang below the whole bar and clear its text (BarPopoutStage.detached)
             x1 = p.x; x2 = p.x + mod.width
-            // overlap the pill's rounded lower edge so its curve sits inside the panel (no wallpaper wedges at the join)
-            const tuck = b.popouts?.detached ? 0 : Math.min(6, mod.height / 4)
-            T = b.isBottom ? p.y + tuck : p.y + mod.height - tuck
+            T = b.isBottom ? Math.min(edge, p.y) : Math.max(edge, p.y + mod.height)
         } else if (kind === "island") {
             x1 = p.x - 10; x2 = p.x + mod.width + 10
             for (let c = mod.parent, j = 0; c && j < 10; c = c.parent, j++) {

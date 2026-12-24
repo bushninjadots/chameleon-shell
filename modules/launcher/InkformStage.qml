@@ -98,8 +98,8 @@ Item {
                 ringCy: stageBox.height * 0.50
                 ringR: Math.min(stageBox.width * 0.17, stageBox.height * 0.34)   // decoration: smaller than the results panel
                 wordX: queryRow.x + queryBox.x
-                wordY: queryRow.y
-                wordH: queryRow.height
+                wordReach: Math.max(ringCx - wordX, queryRow.x + glyphSpace.x + (stage.activeItem ? glyphSpace.width : 0) - ringCx)
+                wordY: queryRow.y; wordH: queryRow.height
                 wordFontFamily: Theme.fontDisplay
                 wordFontSize: Theme.sizeXl * 2
                 iconX: queryRow.x + glyphSpace.x + glyphSpace.width / 2

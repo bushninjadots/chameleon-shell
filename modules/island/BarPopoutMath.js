@@ -41,6 +41,15 @@ function shoulderRise(fl) {
     )
 }
 
+// A panel edge that lands on its island's rounded corner has no straight run to flare into: slide the panel until that
+// edge is flush with the island's wall. reach: the corner plus the flare it would need.
+function flushWithHost(x, w, hx1, hx2, reach) {
+    const l = x - hx1, r = hx2 - (x + w)
+    const dl = l > 0 && l < reach ? -l : 0, dr = r > 0 && r < reach ? r : 0
+    if (dl && dr) return Math.round(-dl <= dr ? x + dl : x + dr)
+    return Math.round(x + dl + dr)
+}
+
 function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR, hostCorner) {
     const r = Math.min(Math.max(0, Number(flare) || 0), Math.max(0, Number(maxR) || 0))
     const none = { left: 0, right: 0, leftShoulder: null, rightShoulder: null, leftFlush: 0, rightFlush: 0 }
@@ -135,7 +144,8 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
     // stepped shoulders (a panel wider than its floating island): rise to the shoulder tops behind the island, so its
     // cut-away lower corners show the panel, not the wallpaper
     const rise = shoulderRise(shoulders)
-    const cap = Math.min(near, e) - Math.max(overlap > 0 ? overlap : 1.5, rise)
+    // whole pixels: the island's own fill stops on this row (BarPopoutSeam fillTop), and a half-covered row reads as a line
+    const lift = Math.min(near, e) - Math.max(overlap > 0 ? overlap : 1.5, rise), cap = rise > 0 && !isBottom ? Math.floor(lift) : lift
     const stroke = "M" + P(start[0], start[1]) + arch
     const fill = stroke + " L" + P(end[0], Math.min(end[1], cap)) + " L" + P(end[0], cap)
         + " L" + P(start[0], cap) + " L" + P(start[0], Math.min(start[1], cap)) + " Z"

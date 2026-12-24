@@ -46,8 +46,8 @@ Rectangle {
         height: width
         color: root.active ? root.accentColor : (hit.containsMouse ? Theme.text : Theme.textSecondary)
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: root.hasText ? parent.left : undefined
-        anchors.leftMargin: root.hasText ? root.padH : 0
+        anchors.right: root.hasText ? cap.left : undefined
+        anchors.rightMargin: 4
         anchors.horizontalCenter: root.hasText ? undefined : parent.horizontalCenter
     }
 
@@ -55,8 +55,8 @@ Rectangle {
         id: cap
         visible: root.hasText
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: root.hasIcon ? ico.right : parent.left
-        anchors.leftMargin: root.hasIcon ? 4 : root.padH
+        anchors.horizontalCenter: parent.horizontalCenter      // a stretched chip keeps its content centred
+        anchors.horizontalCenterOffset: root.hasIcon ? 8 : 0    // half of the icon and its gap
         text: root.text
         color: root.active ? root.accentColor : Theme.text
         font.pixelSize: root.compact ? Theme.sizeXs : Theme.sizeSm

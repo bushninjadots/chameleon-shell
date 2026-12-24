@@ -15,7 +15,7 @@ const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js
 const ccSrc = readFileSync(join(worktreeRoot, "components/ContinuousCorner.js"), "utf8").replace(/^\.pragma library\s*/m, "")
 const f2 = v => Number(v).toFixed(2)
 const CC = runInNewContext(ccSrc + "\n;({ via, arc, at })", { Math, String })
-const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, shoulderRise, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens })", { Math, Number, isFinite, CC })
+const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, shoulderRise, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens, flushWithHost })", { Math, Number, isFinite, CC })
 
 let pass = 0
 function ok(name, cond, detail) {
@@ -33,6 +33,10 @@ ok("clampedCenterX keeps 14+6px margin on left", M.clampedCenterX(10, 380, 1920,
 ok("clampedCenterX keeps 14+6px margin on right", M.clampedCenterX(1910, 380, 1920, 14, 6) === 1920 - 380 - 20)
 ok("clampedCenterX centers inside bar", M.clampedCenterX(960, 380, 1920, 14, 6) === 770)
 
+ok("flushWithHost pulls an edge that would land on the island's corner flush with its wall",
+    M.flushWithHost(110, 380, 100, 700, 24) === 100 && M.flushWithHost(310, 380, 100, 700, 24) === 320)
+ok("flushWithHost leaves a clear or overhanging edge alone",
+    M.flushWithHost(200, 380, 100, 700, 24) === 200 && M.flushWithHost(60, 380, 100, 700, 24) === 60)
 ok("top flare grows smoothly up to 14px", M.flareRadius(14, 20, 300, 12, 308, false) === 0 && M.flareRadius(14, 308, 300, 12, 308, false) === 14)
 ok("bottom flare mirrors upward up to 14px", M.flareRadius(14, 180, 300, 12, 200, true) === 8 && M.flareRadius(14, 100, 300, 12, 400, true) === 14)
 

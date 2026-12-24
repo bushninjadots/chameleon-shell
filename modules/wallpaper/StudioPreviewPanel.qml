@@ -60,8 +60,6 @@ ColumnLayout {
             height: root.fullscreen ? parent.height : Math.min(parent.height - 18, (parent.width - 18) * root.targetHeight / root.targetWidth)
             anchors.centerIn: parent
             color: Theme.base
-            border.color: Theme.textSecondary
-            border.width: 2
             radius: Theme.corner(4)
             clip: true
 
@@ -108,7 +106,7 @@ ColumnLayout {
                 font.pixelSize: Theme.sizeSm
             }
             Rectangle {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
                 height: root.fullscreen ? 24 : 18
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
                 Text {
@@ -142,6 +140,13 @@ ColumnLayout {
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Bold
                 }
+            }
+            Rectangle {   // last, so the size strip and the image never paint over the frame
+                anchors.fill: parent
+                visible: !root.fullscreen
+                color: "transparent"; radius: parent.radius
+                border.width: 2; border.color: Theme.textSecondary
+                Accessible.ignored: true
             }
         }
     }

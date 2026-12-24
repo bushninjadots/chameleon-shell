@@ -22,6 +22,7 @@ PanelWindow {
     margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
     implicitWidth: 376
     implicitHeight: Math.min(540, Math.max(240, Math.ceil(rootCol.implicitHeight + 24)))
+    CornerClaim { name: "color"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-colorpicker"
@@ -60,7 +61,7 @@ PanelWindow {
         AdaptiveContainer {
             anchors.fill: parent
             contrastZone: "tr"
-            fillMode: "glass"
+            barId: "top"; fillMode: "glass"
             radius: Theme.corner(10)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             panelOpacity: inh("opacity", 0.86)

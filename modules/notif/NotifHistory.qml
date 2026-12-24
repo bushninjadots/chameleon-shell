@@ -54,7 +54,7 @@ PanelWindow {
             extMouseStrength: ptrInk.pointerStrength
             anchors.fill: parent
             anchors.margins: 2
-            shown: drawerWin.visible
+            shown: drawerWin.visible; showAmbientOrb: false   // the ring crossed the text
             cornerRadius: Theme.corner(10)
         }
 
@@ -213,7 +213,7 @@ PanelWindow {
                                 width: parent.width
                                 NotifLabel {
                                     text: appGroup.modelData.appName.toUpperCase()
-                                    color: Theme.signal
+                                    color: Theme.textSecondary   // a heading; signal is for focus and selection
                                     font.pixelSize: Theme.sizeXs
                                 }
                                 Item { Layout.fillWidth: true }
@@ -247,7 +247,7 @@ PanelWindow {
                                     }
 
                                     Rectangle {
-                                        x: 0; y: 0; width: 2; height: parent.height
+                                        x: 3; y: 8; width: 2; height: parent.height - 16; radius: 1   // clear of the card's corners
                                         color: histCard.isCritical ? Theme.warning
                                              : (histCard.modelData.urgency === "low" ? Theme.hairline : Theme.signal)
                                     }

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { runInNewContext } from "node:vm"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -17,9 +18,18 @@ assert.match(hist, /mask: Region \{ item: drawerFrame \}/, "history layer input 
 assert.match(hist, /margins \{ top: drawerWin\.drawer\.topClearance; right: Ui\.panelInset; bottom:/, "history drawer keeps the shared top clearance")
 assert.match(drawer, /readonly property real topClearance: Ui\.panelGap\b/, "notification top clearance is a small gap below the bar")
 assert.ok(!/topClearance:[\s\S]{0,240}topBarReservedHeight/.test(drawer), "top clearance does not add the bar's reserved height again")
-assert.match(toasts, /margins \{ top: toastWin\.drawer\.topClearance; right: Ui\.panelInset \}/, "toasts share the same aligned top clearance")
+assert.match(toasts, /margins \{\s*top: toastWin\.drawer\.topClearance\s*right: ToastPlace\.rightMargin\(Ui\.cornerPanels,/, "toasts share the same aligned top clearance and keep clear of open panels")
 const ui = read("services/Ui.qml")
 assert.match(ui, /panelGap: 6\b/, "right-hand panels share a small gap below the bar")
 for (const f of ["PrivacyPanel", "essentials/DisplayPopup", "essentials/DrivesPopup", "essentials/ColorPickerPopup"])
     assert.ok(!/margins[^\n]*topBarReservedHeight/.test(read(`modules/${f}.qml`)), f + " adds the bar's reserved height a second time")
+// the toasts' right margin: the corner, or beside the open panels that cover it
+const { rightMargin } = runInNewContext(read("modules/notif/ToastPlace.js").replace(/^\.pragma library\s*/m, "") + "\n;({ rightMargin })", { Object })
+const at = panels => rightMargin(panels, "A", 1920, 332, 14, 6)
+assert.equal(at({}), 14, "nothing open: the usual corner")
+assert.equal(at({ a: { screen: "A", x1: 1540, x2: 1900 } }), 386, "left of a right-side panel, one gap away")
+assert.equal(at({ a: { screen: "B", x1: 1540, x2: 1900 } }), 14, "a panel on another screen does not move them")
+assert.equal(at({ a: { screen: "A", x1: 500, x2: 1300 } }), 14, "a centred panel they do not touch does not move them")
+assert.equal(at({ a: { screen: "A", x1: 1540, x2: 1900 }, b: { screen: "A", x1: 1100, x2: 1530 } }), 826, "clear of two panels side by side")
+assert.equal(at({ a: { screen: "A", x1: 200, x2: 1900 } }), 14, "no room beside it: back to the corner")
 console.log("PASS notif history mask + bar alignment")

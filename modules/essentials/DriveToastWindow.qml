@@ -38,9 +38,9 @@ PanelWindow {
     AdaptiveContainer {
         anchors.fill: parent
         contrastZone: win.playerBottomRight ? "bl" : "br"
-        fillMode: "glass"
+        barId: "top"; fillMode: "glass"
         radius: Theme.corner(10)
-        chamfer: 0
+        chamfer: Math.min(inh("chamferSize", 0), 8)
         panelOpacity: inh("opacity", 0.86)
         borderMode: "hairline"
 

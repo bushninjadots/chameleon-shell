@@ -198,7 +198,7 @@ Item {
         color: "transparent"
         border.width: 1.5
         border.color: Theme.text
-        radius: Theme.corner(2)
+        radius: Theme.corner(5)
         z: 40
         Accessible.ignored: true
     }

@@ -165,13 +165,15 @@ Item {
                                                       : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
                                                       pillShape ? Math.max(8, Math.round((win.barH - 24) / 2) + 4) : 0)   // concentric padding around 24px pills
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
-                readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRimY
+                readonly property real edgeY: (dockedEdge ? bareSeat : win.rawInset) + win.floatRimY
+                // a frameless bar draws no notch body: its centre keeps the sides' line instead of hugging the screen edge
+                readonly property real bareSeat: win.shape === "frameless" && isNotch && win.attach !== "flush" ? win.rawInset : 0
 
                 visible: clSec.shown > 0 || showNotchExtraMods || Ui.editMode
                 edge: win.edge
                 barId: win.barId
                 moduleKey: isSplit ? splitMk : ""
-                height: isNotch ? (win.barH + liveNotchExtra) : win.barH
+                height: isNotch ? (win.barH + Math.max(0, liveNotchExtra - bareSeat)) : win.barH
                 y: frameY >= 0 ? (win.isBottom ? strip.height - height - frameY : frameY)
                     : win.isBottom ? (strip.height - height - edgeY) : edgeY
                 width: Math.max(

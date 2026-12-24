@@ -37,6 +37,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    CornerClaim { name: "timeline"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.margins.right - root.implicitWidth : 0; x2: x1 + root.implicitWidth }
     UsersDemand { service: TimelineService; active: root.visible }
     UsersDemand { service: HerdrService; active: root.visible }
 
@@ -57,6 +58,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 2
             shown: root.visible
+            showAmbientOrb: false   // the ring crossed the text
             cornerRadius: Theme.corner(10)
         }
     }
@@ -98,8 +100,8 @@ PanelWindow {
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 0
-                BentoLabel { text: "UNIFIED // TIMELINE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                BentoLabel { text: qsTr("Activity History"); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
+                BentoLabel { Layout.fillWidth: true; text: "UNIFIED // TIMELINE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                BentoLabel { Layout.fillWidth: true; text: qsTr("Activity History"); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
             }
             BentoPillChip {
                 iconName: "close"

@@ -25,8 +25,8 @@ Item {
     readonly property real corner: Math.min(stage.corner, height / 2)
     readonly property var flares: !moving ? stage.flares : stage.sideFlares(x, width, M.flareRadius(stage.flare, y, height, corner, stage.edgeLine, stage.isBottom))
     // the line runs inside the box's edge, so its sides are as sharp as the bar's own (on the edge they blur over two pixels)
-    readonly property real half: stage.detached ? 0 : stage.strokeHalf
-    readonly property var svg: M.panelSvg(x + half, stage.isBottom ? y + half : y, width - 2 * half, height - half, stage.edgeLine, stage.effOverlap,
+    readonly property real half: stage.strokeHalf
+    readonly property var svg: M.panelSvg(x + half, stage.isBottom || stage.detached ? y + half : y, width - 2 * half, height - half * (stage.detached ? 2 : 1), stage.edgeLine, stage.effOverlap,
         flares.left > 0 ? flares.left + half : 0, flares.right > 0 ? flares.right + half : 0, corner, stage.isBottom, flares, stage.chamfered)
     x: span.x0; width: span.x1 - span.x0
     height: Math.round(restH * (moving ? stage.reveal : 1))

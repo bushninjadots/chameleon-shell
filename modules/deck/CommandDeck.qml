@@ -135,12 +135,12 @@ Scope {
                 }
 
                 MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
-                Rectangle {                              // glass body: the blurred desktop shows through; glassFloor keeps text readable
+                AdaptiveContainer {                      // glass body: the blurred desktop shows through; glassFloor keeps text readable
                     anchors.fill: parent
-                    radius: Theme.corner(12)
-                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.78, Theme.glassFloor))   // Hyprland blurs behind it (layer rule blur-deck)
-                    border.width: 1
-                    border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
+                    barId: "top"; fillMode: "solid"; borderMode: "hairline"; borderSize: 1
+                    radius: Theme.corner(12); chamfer: Math.min(inh("chamferSize", 0), 8)
+                    fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.78, Theme.glassFloor))   // Hyprland blurs behind it (layer rule blur-deck)
+                    strokeColor: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
                 }
 
                 BentoInkBackdrop {   // global layout.inkBackdrop silk behind the deck ink, driven by deckPtrInk
