@@ -55,5 +55,5 @@ void main() {
     p = origin + mat2(cos(s), -sin(s), sin(s), cos(s)) * (p - origin) + wave(h * 1.2 + rr.z * 90.0, time) * amp * sin(e * 3.1416);
     vec2 corner = grainCorner(col, qt_MultiTexCoord0.y) - 0.5;
     vColor = vec4(c.rgb / c.a, c.a * qt_Opacity);
-    gl_Position = qt_Matrix * vec4(p + corner * grain * mix(1.0, 0.62, sin(e * 3.1416)), 0.0, 1.0);
+    gl_Position = qt_Matrix * vec4(p + corner * grain * mix(1.0, 0.77, sin(e * 3.1416)), 0.0, 1.0);
 }
