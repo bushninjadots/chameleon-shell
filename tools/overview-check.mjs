@@ -31,6 +31,8 @@ const fail = (m) => { failed++; console.log("FAIL " + m) }
     if (Math.abs(r[0].x - 1) > 1e-6 || Math.abs(r[0].w - 96) > 1e-6) fail("math: scale " + JSON.stringify(r[0]))
     const f = ctx.miniRects(clients, 3, scr, 192)[0]
     if (f.x !== 0 || f.w !== 192) fail("math: fullscreen fills " + JSON.stringify(f))
+    const over = ctx.miniRects([Object.assign({}, clients[0], { floating: true }), clients[1]], 2, scr, 192)
+    if (over[1].addr !== "0xa" || over[1].z !== 1) fail("math: a floating window stays above the tiles " + JSON.stringify(over))
     if (ctx.rectKey(r[0], 0) !== "0xa" || ctx.rectKey({ addr: "" }, 3) !== "#3") fail("math: rectKey")
     const ents = ctx.wsEntries([{ id: 1, name: "1", monitor: { id: 0 } }, { id: -98, name: "special" }, { id: 5, name: "music", monitor: 1 }])
     if (ents.length !== 2 || ents[0].mon !== 0 || ents[1].mon !== 1) fail("math: wsEntries " + JSON.stringify(ents))

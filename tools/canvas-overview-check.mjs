@@ -21,8 +21,14 @@ function ok(name, cond, detail) {
 const M = {}
 vm.runInNewContext(
     readFileSync(join(root, "modules/overview/canvas/CanvasMath.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { clamp, lerp, smooth, easeOutQuart, openingPose, pad2, workspaceList, workspaceOverflow, flankSlots, editRowSlots, directionalSlot, revealOffset, bounds, fitZoom, worldToScreen, zoomAt, dropLayout, filterMatches })",
+    + "\n;Object.assign(M, { clamp, lerp, smooth, easeOutQuart, openingPose, workspaceList, workspaceOverflow, flankSlots, editRowSlots, directionalSlot, revealOffset, bounds, fitZoom, worldToScreen, zoomAt, dropLayout, flankFit })",
     { M, Math, String, Number, Array, Object, isFinite }
+)
+
+vm.runInNewContext(
+    readFileSync(join(root, "modules/overview/canvas/CanvasSearch.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(M, { filterMatches })",
+    { M, Math, String, Number, Array, Object }
 )
 
 const wl = M.workspaceList([{ id: 3, name: "comms" }, { id: 1, name: "code" }], 2)
@@ -42,6 +48,18 @@ ok("flankSlots places real cards left/right and +NEW in the free grid slot (odd 
 const fl4 = M.flankSlots(M.workspaceList([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }], 1), 320, 180)
 ok("flankSlots puts +NEW right of full rows, top-aligned with the last row (even count)",
     fl4.length === 5 && fl4[4].isNew === true && fl4[4].x > fl4[1].x + 320 && fl4[4].y === fl4[3].y && fl4[4].w < 320, fl4)
+
+const listOf = n => M.workspaceList(Array.from({ length: n }, (_, i) => ({ id: i + 1 })), 1)
+for (const [w, h] of [[1920, 1080], [1366, 768], [2560, 1440]]) for (let n = 1; n <= 12; n++) {
+    const fit = M.flankFit(listOf(n), w - 112, h - 262, 0.5625, 210, 46, 30, 475)
+    const b = M.bounds(M.flankSlots(listOf(n), fit.w, Math.round(fit.w * 0.5625), 210, 46, fit.cols))
+    ok(`${n} workspaces fit ${w}x${h} at full size`, Math.max(-b.x, b.x + b.w) * 2 <= w - 111 && b.h + 30 <= h - 258, { fit, b })
+}
+const eight = M.flankFit(listOf(8), 1808, 818, 0.5625, 210, 46, 30, 475)
+ok("many workspaces use two columns per side", eight.cols === 2 && eight.w > 330, eight)
+const two = M.flankSlots(listOf(8), 340, 191, 210, 46, 2)
+ok("two columns per side read left to right, row by row",
+    two[0].x < two[1].x && two[1].x < 0 && two[2].x > 0 && two[3].x > two[2].x && two[3].y === two[0].y && two[4].y > two[0].y && two[8].isNew, two)
 
 const er = M.editRowSlots(wl, 240, 135, 18)
 ok("editRowSlots arranges cards horizontally at single y",
@@ -100,6 +118,14 @@ const hits = M.filterMatches(
 )
 ok("filterMatches finds window hits cleanly", hits.length === 1 && hits[0].kind === "win" && hits[0].wsId === 1, hits)
 ok("filterMatches CMD tab returns canvas commands", M.filterMatches(wl, [], [], "", "CMD").some(r => r.cmdId === "edit"))
+
+const named = [{ id: 1, name: "1" }, { id: 3, name: "studio" }]
+const byName = M.filterMatches(named, [], [], "stud", "ALL")
+ok("search finds a workspace by its name", byName.length === 1 && byName[0].kind === "ws" && byName[0].wsId === 3, byName)
+ok("search finds a workspace by its number first", M.filterMatches(named, [{ address: "0x1", class: "a", title: "3 files", workspace: { id: 1 } }], [], "3", "ALL")[0].kind === "ws")
+ok("a description only matches on its text, not on letters in order",
+    M.filterMatches([], [], [{ id: "foot", name: "Foot Client", comment: "A wayland native terminal emulator" }], "kit", "ALL").length === 0
+    && M.filterMatches([], [], [{ id: "foot", name: "Foot Client", comment: "A wayland native terminal emulator" }], "terminal", "ALL").length === 1)
 
 const recHits = M.filterMatches(
     wl,
@@ -202,6 +228,7 @@ import qs.modules.overview.canvas
 ShellRoot {
     id: root
     property string closedAddr: ""
+    property var moves: []
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.exit(1) }
     FloatingWindow {
         implicitWidth: 1600; implicitHeight: 900; visible: true
@@ -219,6 +246,7 @@ ShellRoot {
             live: true
             activeId: 1
             onCloseWindowRequested: addr => root.closedAddr = addr
+            onMoveWindow: (addr, ws, mode) => root.moves.push(addr + ">" + ws)
             focusedAddress: "0x1a"
             takenIds: [1, 2, 3, 4, 5]
             screenRect: ({ x: 0, y: 0, w: 1920, h: 1080 })
@@ -340,6 +368,14 @@ ShellRoot {
                 press(Qt.Key_Escape)
                 if (ov.keyWin || !ov.open) { root.fail("Escape should only clear pick"); return }
                 ov.clients = original
+                // two quick Shift+Right presses go two cards on, even before Hyprland reports the first move
+                ov.selectAt(0); ov.keyWin = "0x1a"
+                const shove = key => testKeys.handleKey({ key, modifiers: Qt.ShiftModifier }, false)
+                shove(Qt.Key_Right); shove(Qt.Key_Right)
+                if (root.moves.join() !== "0x1a>2,0x1a>3") { root.fail("quick keyboard moves lost a step: " + root.moves); return }
+                shove(Qt.Key_Up)
+                if (root.moves[2] !== "0x1a>1") { root.fail("Shift+Up must move to the card above: " + root.moves); return }
+                ov.keyWin = ""; ov.selectAt(1)
                 // Reactive drag proxy check (drop target on ws 2 center)
                 const r2 = ov.cardScreenRect(2)
                 if (!r2) { root.fail("missing cardScreenRect(2)"); return }
@@ -355,7 +391,7 @@ ShellRoot {
                 } else finishDrag()
                 function finishDrag() {
                     ov.cancelDrag()
-                    if (ov.dropWs !== -1 || ov.dragAddr !== "" || ov.dragX !== 0) {
+                    if (ov.dropWs !== -1 || ov.landing || ov.dragAddr !== "" || ov.dragX !== 0) {
                         root.fail("cancelDrag did not clear reactive drag fields")
                         return
                     }

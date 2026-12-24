@@ -76,7 +76,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -10
-            text: OM.pad2(card.wsId)
+            text: String(card.wsId)
             color: Theme.textSecondary
             opacity: card.current ? 0.20 : 0.12
             font.family: Theme.fontMono
@@ -93,11 +93,10 @@ Item {
             Text {
                 id: instr
                 anchors.centerIn: parent
-                text: qsTr("DROP A WINDOW TO FILL")
+                text: qsTr("Drop a window here")
                 color: Theme.textSecondary
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeXs
-                font.letterSpacing: 0.6
+                font.pixelSize: Theme.sizeSm
             }
         }
     }
@@ -113,7 +112,7 @@ Item {
             spacing: 6
             Text {
                 id: num
-                text: OM.pad2(card.wsId)
+                text: String(card.wsId)
                 color: card.current || card.drop ? Theme.signal : Theme.text
                 font.family: Theme.fontMono
                 font.features: Theme.fontFeatures
@@ -123,22 +122,20 @@ Item {
             Text {
                 width: parent.width - num.width - cnt.width - 12
                 anchors.baseline: num.baseline
-                text: card.wsLabel.toUpperCase()
+                text: card.count === 0 && card.wsLabel === "empty" ? "" : card.wsLabel
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Theme.textSecondary
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
-                font.letterSpacing: 1
+                font.pixelSize: Theme.sizeRead
             }
             Text {
                 id: cnt
                 anchors.baseline: num.baseline
-                text: card.count + qsTr(" WIN")
+                text: card.count === 0 ? qsTr("Empty") : card.count === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(card.count)
                 color: Theme.textSecondary
-                font.family: Theme.fontMono
-                font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeXs
+                font.family: Theme.font
+                font.pixelSize: Theme.sizeSm
             }
         }
     }
@@ -167,11 +164,10 @@ Item {
 
     Text {
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 4 }
-        text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : qsTr("SWITCH")
+        text: card.drop ? qsTr("Drop here") : card.current ? qsTr("Current") : qsTr("Go here")
         color: card.drop || card.current ? Theme.signal : Theme.textSecondary
         font.family: Theme.font
-        font.pixelSize: Theme.sizeXs
-        font.letterSpacing: 0.8
+        font.pixelSize: Theme.sizeSm
     }
 
     // keyboard focus ring around the selected window inside the selected card

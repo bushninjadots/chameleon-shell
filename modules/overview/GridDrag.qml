@@ -4,7 +4,7 @@ import qs.services
 import "canvas"
 
 // GridDrag — the compact (bar) overview's window drag, matching the full canvas overview: a proxy card follows the
-// pointer and SPLIT / STACK / FLOAT layout previews open under the target workspace (CanvasDragLayer, shared).
+// pointer and the layout choices open by the target workspace (CanvasDragLayer, shared).
 // The drag state the cards read (drag, dragAddr, dragActive, dropWs) stays on the GridOverview (view).
 Item {
     id: dnd
@@ -47,7 +47,9 @@ Item {
         if (chip) { dnd.dragMode = chip; return }                     // over a layout preview: keep the target
         if (layer.inChipBand(x, y) && view.dropWs > 0) return
         const c = view.cardAt(x, y)
-        view.dropWs = c && c.wsId !== d.from ? c.wsId : -1
+        const next = c && c.wsId !== d.from ? c.wsId : -1
+        if (next !== view.dropWs) dnd.dragMode = "split"      // every card starts from the same choice
+        view.dropWs = next
     }
     function release() {
         const d = view.drag, target = view.dropWs, mode = dnd.dragMode

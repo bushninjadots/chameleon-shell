@@ -74,6 +74,13 @@ QtObject {
         return _cardWindows().some(c => c.address === keys.ov.focusedAddress) ? keys.ov.focusedAddress : ""
     }
 
+    // where a keyboard move sent the picked window: until Hyprland reports it there, a second press steps on from that card
+    property var sent: null                     // { addr, ws, until }
+    function _sentWs() {
+        const s = keys.sent
+        return s && keys.ov.keyWin === s.addr && keys.ov.selectedId === s.ws && Date.now() < s.until ? s.ws : -1
+    }
+
     function handleKey(e, fromSearch) {
         const k = e.key
         const ctrl = (e.modifiers & Qt.ControlModifier) !== 0
@@ -95,7 +102,7 @@ QtObject {
         if (ctrl && k === Qt.Key_H) { keys.ov.toggleHud(); return true }
         if (ctrl && k === Qt.Key_F) { keys.ov.toggleFold(); return true }
         if (searchShowing && keys.ov.matches.length > 0) {
-            const cap = Math.min(6, keys.ov.matches.length)
+            const cap = keys.ov.matches.length
             if (k === Qt.Key_Down || (ctrl && k === Qt.Key_J)) { keys.ov.selIdx = (keys.ov.selIdx + 1) % cap; return true }
             if (k === Qt.Key_Up || (ctrl && k === Qt.Key_K)) { keys.ov.selIdx = (keys.ov.selIdx - 1 + cap) % cap; return true }
             if (k === Qt.Key_Return || k === Qt.Key_Enter) { keys.ov.activateMatch(keys.ov.matches[Math.min(keys.ov.selIdx, cap - 1)]); return true }
@@ -138,10 +145,11 @@ QtObject {
             if (keys.ov.hudOpen) return false
             if (ctrl && (k === Qt.Key_Right || k === Qt.Key_Left)) { pickWindow(k === Qt.Key_Right ? 1 : -1); return true }
             const closeKey = k === Qt.Key_Delete || (ctrl && k === Qt.Key_W)
-            const moveKey = shift && (k === Qt.Key_Right || k === Qt.Key_Left)
+            const moveKey = shift && (k === Qt.Key_Right || k === Qt.Key_Left || k === Qt.Key_Up || k === Qt.Key_Down)
+            const sentWs = moveKey ? _sentWs() : -1
             const enterKey = k === Qt.Key_Return || k === Qt.Key_Enter
             if (closeKey && e.isAutoRepeat) return true
-            if (keys.ov.keyWin && !keys.ov.pickedClient && (closeKey || moveKey || enterKey)) {
+            if (keys.ov.keyWin && !keys.ov.pickedClient && sentWs < 0 && (closeKey || moveKey || enterKey)) {
                 keys.ov.keyWin = ""
                 return true
             }
@@ -152,16 +160,20 @@ QtObject {
             }
             if (moveKey) {
                 const len = keys.ov.wsList.length
-                const addr = keys.ov.pickAddr
+                const addr = sentWs > 0 ? keys.sent.addr : keys.ov.pickAddr
                 if (addr && len > 0) {
                     // relative to the window's own workspace (not the selected card); the +NEW card is a valid target
                     const ids = keys.ov.wsList.map(w => w.id)
-                    const from = ids.indexOf(_windowWs(addr))
+                    const from = ids.indexOf(sentWs > 0 ? sentWs : _windowWs(addr))
                     const base = from >= 0 ? from : keys.ov.selectedIdx
-                    const next = (base + (k === Qt.Key_Right ? 1 : -1) + len) % len
+                    // Left / Right follow the workspace order, Up / Down the card above or below
+                    const next = k === Qt.Key_Up || k === Qt.Key_Down ? CM.directionalSlot(keys.ov.slots, base, 0, k === Qt.Key_Up ? -1 : 1)
+                        : (base + (k === Qt.Key_Right ? 1 : -1) + len) % len
+                    if (next < 0) return true
                     keys.ov.selectAt(next)
                     if (next !== from) keys.ov.moveWindow(addr, keys.ov.wsList[next].id, "split")
                     keys.ov.keyWin = addr   // it stays picked on its new card
+                    keys.sent = { addr: addr, ws: keys.ov.wsList[next].id, until: Date.now() + 2000 }
                 }
                 return true
             }

@@ -24,7 +24,9 @@ function miniHeight(screen, width) { return screen && screen.w > 0 ? Math.round(
 function miniRects(clients, wsId, screen, width) {
     const k = scaleOf(screen, width), f = Math.max(k, 0.3), out = []
     if (!(k > 0)) return out
-    const wins = windowsOn(clients, wsId)
+    // Hyprland keeps floating windows above the tiles whichever had focus last (and a fullscreen one above both)
+    const layer = c => (Number(c.fullscreen) > 0 ? 2 : c.floating === true ? 1 : 0)
+    const wins = windowsOn(clients, wsId).map((c, i) => ({ c: c, i: i })).sort((a, b) => layer(a.c) - layer(b.c) || a.i - b.i).map(e => e.c)
     for (let i = 0; i < wins.length; i++) {
         const c = wins[i], at = c.at || [0, 0], size = c.size || [0, 0]
         const full = c.fullscreen === true || Number(c.fullscreen) > 0

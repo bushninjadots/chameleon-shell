@@ -41,7 +41,7 @@ Item {
         Column {
             x: 14; y: 7; width: parent.width - 120
             spacing: 1
-            Text { text: qsTr("NOW PLAYING"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.8; color: Theme.textSecondary }
+            Text { text: qsTr("Now playing"); font.family: Theme.font; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
             Text {
                 width: parent.width
                 text: MprisService.title
@@ -118,9 +118,9 @@ Item {
                         if (!chrome.ov.shown) return { k: "", v: "", hot: false }
                         const k = sCell.modelData
                         if (k === "cpu") return { k: qsTr("CPU"), v: Math.round((SystemStats.cpu || 0) * 100) + "%", hot: (SystemStats.cpu || 0) > 0.8 }
-                        if (k === "mem") return { k: qsTr("MEM"), v: Math.round((SystemStats.mem || 0) * 100) + "%", hot: (SystemStats.mem || 0) > 0.85 }
-                        if (k === "power") return { k: qsTr("POWER"), v: BatteryWatch.present ? Math.round(Math.max(0, BatteryWatch.pct) * 100) + "%" : "AC", hot: false }
-                        return { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
+                        if (k === "mem") return { k: qsTr("Memory"), v: Math.round((SystemStats.mem || 0) * 100) + "%", hot: (SystemStats.mem || 0) > 0.85 }
+                        if (k === "power") return { k: qsTr("Power"), v: BatteryWatch.present ? Math.round(Math.max(0, BatteryWatch.pct) * 100) + "%" : "AC", hot: false }
+                        return { k: qsTr("Notifications"), v: NotificationService.unreadCount > 0 ? qsTr("%1 unread").arg(NotificationService.unreadCount) : qsTr("None"), hot: false }
                     }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -129,7 +129,7 @@ Item {
                     Column {
                         anchors.centerIn: parent
                         spacing: 1
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.r.k; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.6; color: Theme.textSecondary }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.r.k; font.family: Theme.font; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.r.v; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: sCell.r.hot ? Theme.warning : Theme.text }
                     }
                     // pressure is a fault: warning colour only with the [!] tag and stripes

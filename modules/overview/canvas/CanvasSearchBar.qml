@@ -5,28 +5,36 @@ import Quickshell
 import qs.services
 import qs.components
 
-// CanvasSearchBar — Inkform living-ink darkroom searchbar integrated into the top of the Spatial Canvas:
-// GPU C-ring orb morphing active match icons, typed-letter stroke bursts, bracketed results, and canvas tools.
+// CanvasSearchBar — the search bar at the top of the overview: living-ink orb that takes the match's icon, filters, view
+// tools, results, and a foot that says what the pointer or the picked window can do.
 Item {
     id: bar
 
     required property Item host
     readonly property bool resultsOpen: host.query.trim().length > 0 || host.searchTab !== "ALL"
     readonly property alias inputFocused: searchInput.activeFocus
-    readonly property var visibleMatches: (host.matches || []).slice(0, 6)
+    // six rows at a time: the list scrolls just far enough to keep the selected match in view
+    readonly property int rows: 6
+    property int firstRow: 0
+    readonly property int selIdx: host.selIdx
+    onSelIdxChanged: firstRow = Math.max(0, Math.min(firstRow, selIdx), selIdx - rows + 1)
+    readonly property var visibleMatches: (host.matches || []).slice(firstRow, firstRow + rows)
+    readonly property int selRow: Math.max(0, Math.min(selIdx - firstRow, visibleMatches.length - 1))
+    property string toolHint: ""                // the hovered or focused tool's one-line explanation
     readonly property var activeMatch: visibleMatches.length > 0
-        ? visibleMatches[Math.max(0, Math.min(host.selIdx, visibleMatches.length - 1))] : null
+        ? visibleMatches[selRow] : null
     readonly property color accentTint: bar.host.faultline ? Theme.signal : Theme.prismPrimary
-    readonly property string modeLabel: host.editMode ? qsTr("INKFORM // EDIT & LIVE TILING")
-                                      : host.hudOpen ? qsTr("INKFORM // CONTROLS HUD")
-                                      : qsTr("INKFORM // OVERVIEW")
+    readonly property string modeLabel: host.editMode ? qsTr("Workspaces in one row")
+                                      : host.hudOpen ? qsTr("Controls") : qsTr("Workspaces")
     function focusInput() { searchInput.forceActiveFocus(); searchInput.cursorPosition = searchInput.text.length }
     function blurInput() { host.forceActiveFocus() }
 
-    // up to 960 wide, never wider than the screen allows
-    width: Math.max(0, Math.min(960, parent ? parent.width - 48 : 960))
+    // up to 1100 wide, never wider than the screen allows
+    width: Math.max(0, Math.min(1100, parent ? parent.width - 48 : 1100))
     readonly property int windowCount: (host.clients || []).filter(c => c && c.mapped !== false && c.workspace && c.workspace.id > 0).length
     implicitHeight: mainCol.implicitHeight + 18
+    // the height without results: the cards are laid out under this, so searching never moves them
+    readonly property real restHeight: header.implicitHeight + 42 + hints.implicitHeight + 2 * mainCol.spacing + 18
     height: implicitHeight
 
     // Translucent darkroom glass container matching InkformStage aesthetic
@@ -77,7 +85,7 @@ Item {
         wordH: promptRow.height
         rowStartX: mainCol.x + 12
         selectedRowY: (bar.resultsOpen && bar.visibleMatches.length > 0)
-            ? (mainCol.y + resultsCol.y + 5 + Math.min(bar.host.selIdx, bar.visibleMatches.length - 1) * 38 + 18)
+            ? (mainCol.y + resultsCol.y + 5 + bar.selRow * 38 + 18)
             : -1
     }
 
@@ -86,19 +94,21 @@ Item {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12; topMargin: 10 }
         spacing: 6
 
-        // Inkform micro-header
         RowLayout {
+            id: header
             Layout.fillWidth: true; spacing: 8
             Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: bar.accentTint }
-            Text { text: bar.modeLabel; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 1.4 } color: bar.accentTint }
+            Text { text: bar.modeLabel; font { family: Theme.font; pixelSize: Theme.sizeLg; weight: Font.DemiBold } color: bar.accentTint }
             Item { Layout.fillWidth: true }
             Text {
                 visible: bar.resultsOpen
-                text: bar.visibleMatches.length > 0 ? String(bar.host.matches.length).padStart(2, "0") + " " + qsTr("FOUND") : qsTr("NONE")
-                font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.8 }
+                text: bar.host.matches.length === 0 ? qsTr("Nothing found")
+                    : bar.host.matches.length > bar.rows ? qsTr("%1 to %2 of %3").arg(bar.firstRow + 1).arg(bar.firstRow + bar.visibleMatches.length).arg(bar.host.matches.length)
+                    : bar.host.matches.length === 1 ? qsTr("1 found") : qsTr("%1 found").arg(bar.host.matches.length)
+                font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold }
                 color: bar.visibleMatches.length > 0 ? bar.accentTint : Theme.textSecondary
             }
-            Text { text: host.outputMeta; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
+            Text { text: host.outputMeta; font { family: Theme.font; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
         }
 
         // Inkform Prompt Row: C-ring orb slot + editorial display TextInput + tabs + tools
@@ -172,31 +182,31 @@ Item {
                 }
             }
 
-            // Compact filter tabs: ALL | WIN | APPS | CMD
+            // What the search looks through
             Repeater {
-                model: ["ALL", "WIN", "APPS", "CMD"]
+                model: [{ id: "ALL", label: qsTr("All") }, { id: "WIN", label: qsTr("Windows") }, { id: "APPS", label: qsTr("Apps") }, { id: "CMD", label: qsTr("Actions") }]
                 Rectangle {
                     id: tabBtn
-                    required property string modelData
-                    readonly property bool on: bar.host.searchTab === modelData
+                    required property var modelData
+                    readonly property bool on: bar.host.searchTab === modelData.id
                     Layout.preferredWidth: tabTxt.implicitWidth + 14; Layout.preferredHeight: 24
                     radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on ? bar.accentTint : Theme.hairline
                     Text {
-                        id: tabTxt; anchors.centerIn: parent; text: tabBtn.modelData
-                        font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.8 }
+                        id: tabTxt; anchors.centerIn: parent; text: tabBtn.modelData.label
+                        font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold }
                         color: tabBtn.on ? Theme.base : (tabMa.containsMouse ? Theme.text : Theme.textSecondary)
                     }
                     MouseArea {
                         id: tabMa; anchors { fill: parent; topMargin: -2; bottomMargin: -2 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         activeFocusOnTab: true
-                        Keys.onPressed: e => { if (bar.host.controlKey(tabMa, e, () => bar.host.setSearchTab(tabBtn.modelData), null)) e.accepted = true }
+                        Keys.onPressed: e => { if (bar.host.controlKey(tabMa, e, () => bar.host.setSearchTab(tabBtn.modelData.id), null)) e.accepted = true }
                         CanvasFocusRing {}
-                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Filter ") + tabBtn.modelData
-                        Accessible.onPressAction: bar.host.setSearchTab(tabBtn.modelData)
-                        onClicked: bar.host.setSearchTab(tabBtn.modelData)
+                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Search in: %1").arg(tabBtn.modelData.label)
+                        Accessible.onPressAction: bar.host.setSearchTab(tabBtn.modelData.id)
+                        onClicked: bar.host.setSearchTab(tabBtn.modelData.id)
                     }
                 }
             }
@@ -207,10 +217,10 @@ Item {
             Repeater {
                 // a fixed model: the on-state is read per button, so toggling one does not rebuild the row and drop keyboard focus
                 model: [
-                    { id: "lens", icon: "region", label: "LENS" },
-                    { id: "hud", icon: "gear", label: "HUD" },
-                    { id: "edit", icon: "panels", label: "EDIT" },
-                    { id: "fold", icon: "minus", label: "FOLD" }
+                    { id: "lens", icon: "region", label: qsTr("Lens"), hint: qsTr("Read text or a QR code from anywhere on the screen") },
+                    { id: "hud", icon: "gear", label: qsTr("Controls"), hint: qsTr("Volume, brightness, screenshots and system readings (Ctrl+H)") },
+                    { id: "edit", icon: "panels", label: qsTr("One row"), hint: qsTr("Line every workspace up side by side (Ctrl+E)") },
+                    { id: "fold", icon: "minus", label: qsTr("Dim others"), hint: qsTr("Fade every workspace but the current one (Ctrl+F)") }
                 ]
                 Rectangle {
                     id: toolBtn
@@ -218,21 +228,23 @@ Item {
                     readonly property bool on: modelData.id === "hud" ? bar.host.hudOpen
                         : modelData.id === "edit" ? bar.host.editMode
                         : modelData.id === "fold" ? bar.host.folded : false
-                    Layout.preferredWidth: 44; Layout.preferredHeight: 28; radius: bar.host.faultline ? 0 : Theme.corner(3)
+                    Layout.preferredWidth: Math.max(44, toolTxt.implicitWidth + 14); Layout.preferredHeight: 20 + toolTxt.implicitHeight; radius: bar.host.faultline ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
                     border.width: bar.host.faultline ? 0 : 1
                     border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.hairline
                     Column {
                         anchors.centerIn: parent; spacing: 1
                         LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: toolBtn.modelData.icon; width: 11; height: 11; color: toolBtn.on ? Theme.base : (toolMa.containsMouse ? bar.accentTint : Theme.text) }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: toolBtn.modelData.label; font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 0.5 } color: toolBtn.on ? Theme.base : Theme.textSecondary }
+                        Text { id: toolTxt; anchors.horizontalCenter: parent.horizontalCenter; text: toolBtn.modelData.label; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } color: toolBtn.on ? Theme.base : Theme.textSecondary }
                     }
                     MouseArea {
                         id: toolMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         activeFocusOnTab: true
                         Keys.onPressed: e => { if (bar.host.controlKey(toolMa, e, () => bar.host.runCommand(toolBtn.modelData.id), null)) e.accepted = true }
+                        readonly property bool told: containsMouse || activeFocus
+                        onToldChanged: if (told) bar.toolHint = toolBtn.modelData.hint; else if (bar.toolHint === toolBtn.modelData.hint) bar.toolHint = ""
                         CanvasFocusRing {}
-                        Accessible.role: Accessible.Button; Accessible.name: toolBtn.modelData.label
+                        Accessible.role: Accessible.Button; Accessible.name: toolBtn.modelData.label; Accessible.description: toolBtn.modelData.hint
                         Accessible.onPressAction: bar.host.runCommand(toolBtn.modelData.id); onClicked: bar.host.runCommand(toolBtn.modelData.id)
                     }
                 }
@@ -253,7 +265,7 @@ Item {
                     id: resRow
                     required property var modelData
                     required property int index
-                    readonly property bool sel: index === Math.min(bar.host.selIdx, Math.max(0, bar.visibleMatches.length - 1))
+                    readonly property bool sel: index === bar.selRow
                     readonly property string iconUrl: modelData.icon
                         ? (String(modelData.icon).indexOf("/") === 0 ? "file://" + modelData.icon : Quickshell.iconPath(modelData.icon, true))
                         : (modelData.cls ? Quickshell.iconPath(String(modelData.cls).toLowerCase(), true) : "")
@@ -267,54 +279,68 @@ Item {
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 12; rightMargin: 10 } spacing: 10
-                        Text { text: String(resRow.index + 1).padStart(2, "0"); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
+                        Text { text: String(bar.firstRow + resRow.index + 1).padStart(2, " "); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                         Item {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(18, 18); asynchronous: true; fillMode: Image.PreserveAspectFit; source: resRow.iconUrl; visible: resRow.iconUrl.length > 0 && status === Image.Ready; smooth: true }
                             Rectangle {
                                 anchors.fill: parent; radius: Theme.corner(2); visible: !rImg.visible
                                 color: Theme.elevated; border.width: 1; border.color: resRow.sel ? bar.accentTint : Theme.hairline
-                                Text { anchors.centerIn: parent; text: resRow.modelData.badge; font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
+                                Text { anchors.centerIn: parent; text: resRow.modelData.badge; font { family: Theme.fontMono; pixelSize: resRow.modelData.badge.length > 2 ? Theme.sizeXs : Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                             }
                         }
                         Text { Layout.fillWidth: true; text: resRow.modelData.primary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: resRow.sel ? Font.DemiBold : Font.Normal } color: resRow.sel ? Theme.text : Theme.textSecondary }
-                        Text { text: resRow.modelData.secondary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
+                        Text { Layout.maximumWidth: parent.width * 0.45; text: resRow.modelData.secondary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.font; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
                         Text { visible: resRow.sel; text: "↵"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: bar.accentTint }
                     }
                     MouseArea {
                         id: resMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: resRow.modelData.secondary ? qsTr("%1, %2").arg(resRow.modelData.primary).arg(resRow.modelData.secondary) : resRow.modelData.primary
-                        Accessible.onPressAction: { bar.host.selIdx = resRow.index; bar.host.activateMatch(resRow.modelData) }
-                        onEntered: bar.host.selIdx = resRow.index
-                        onClicked: { bar.host.selIdx = resRow.index; bar.host.activateMatch(resRow.modelData) }
+                        Accessible.onPressAction: { bar.host.selIdx = bar.firstRow + resRow.index; bar.host.activateMatch(resRow.modelData) }
+                        // on movement only: rows that scroll under a resting pointer must not steal the keyboard's choice
+                        onPositionChanged: bar.host.selIdx = bar.firstRow + resRow.index
+                        onClicked: { bar.host.selIdx = bar.firstRow + resRow.index; bar.host.activateMatch(resRow.modelData) }
                     }
                 }
             }
         }
 
-        // Inkform Keybind Footer
+        // Foot: what is under the pointer or picked, and the few keys that matter for it
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
             id: hints
-            readonly property var picked: !bar.inputFocused && !bar.resultsOpen && !bar.host.hudOpen && !bar.host.drag
-                ? bar.host.pickedClient : null
+            Layout.fillWidth: true; spacing: 10
+            readonly property bool quiet: bar.resultsOpen || bar.host.hudOpen || Boolean(bar.host.drag)
+            readonly property var picked: !bar.inputFocused && !quiet ? bar.host.pickedClient : null
+            readonly property var pointed: quiet || picked ? null : bar.host.hoverClient
+            readonly property var told: picked || pointed
             Text {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                text: hints.picked ? [hints.picked.class, hints.picked.title].filter(Boolean).join(" · ")
-                    : bar.host.hiddenWsCount > 0 ? qsTr("%1 WINDOWS · %2 MORE WORKSPACES NOT SHOWN").arg(bar.windowCount).arg(bar.host.hiddenWsCount)
-                    : qsTr("%1 WINDOWS").arg(bar.windowCount)
-                font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: hints.picked ? 0 : 1 }
-                color: hints.picked ? Theme.text : Theme.textSecondary
+                text: bar.toolHint ? bar.toolHint
+                    : hints.told ? [hints.told.class, hints.told.title].filter(Boolean).join(" · ")
+                    : (bar.windowCount === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(bar.windowCount))
+                        + (bar.host.hiddenWsCount > 0 ? ", " + qsTr("%1 more workspaces not shown").arg(bar.host.hiddenWsCount) : "")
+                font { family: Theme.font; pixelSize: Theme.sizeRead }
+                color: bar.toolHint || hints.told ? Theme.text : Theme.textSecondary
             }
             Repeater {
-                model: hints.picked
-                    ? [{ k: "CTRL+←→", l: qsTr("WINDOW") }, { k: "↵", l: qsTr("FOCUS") }, { k: "SHIFT+←→", l: qsTr("MOVE") }, { k: "DEL", l: qsTr("CLOSE") }, { k: "ESC", l: qsTr("BACK") }]
-                    : [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+←→", l: "WINDOW" }, { k: "DEL", l: "CLOSE WINDOW" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
-                RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
+                model: bar.toolHint ? []
+                    : bar.host.drag ? [{ k: "Esc", l: qsTr("put it back") }]
+                    : hints.picked ? [{ k: "Shift + arrows", l: qsTr("move it") }, { k: "Enter", l: qsTr("open it") }, { k: "Del", l: qsTr("close it") }, { k: "Esc", l: qsTr("let go") }]
+                    : hints.pointed ? [{ k: "Click", l: qsTr("open it") }, { k: "Drag", l: qsTr("move it") }, { k: "Middle-click", l: qsTr("close it") }]
+                    : bar.resultsOpen ? [{ k: "↑ ↓", l: qsTr("choose") }, { k: "Enter", l: qsTr("open") }, { k: "Esc", l: qsTr("clear") }]
+                    : bar.host.hudOpen ? [{ k: "Tab", l: qsTr("next control") }, { k: "Esc", l: qsTr("back to workspaces") }]
+                    : [{ k: "Drag", l: qsTr("move a window") }, { k: "Ctrl + ← →", l: qsTr("pick a window") }, { k: "Ctrl + 1–9", l: qsTr("go to a workspace") }, { k: "Esc", l: bar.host.editMode ? qsTr("back") : qsTr("close") }]
+                RowLayout {
+                    id: kh
+                    required property var modelData
+                    spacing: 4
+                    Kbd { text: kh.modelData.k; pixelSize: Theme.sizeSm }
+                    Text { text: kh.modelData.l; font { family: Theme.font; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
+                }
             }
         }
     }

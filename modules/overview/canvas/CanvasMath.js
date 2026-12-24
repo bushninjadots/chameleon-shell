@@ -34,7 +34,6 @@ function openingPose(i, n, t, slot, isActive, cw, ch) {
     }
 }
 
-function pad2(n) { return String(n).padStart(2, "0") }
 
 // Build sorted real workspaces (id > 0, deduped), include activeId even if empty, plus a trailing +NEW card.
 // takenIds: every positive workspace id on every monitor, so +NEW never names a workspace that exists elsewhere.
@@ -77,57 +76,58 @@ function workspaceOverflow(workspaces, activeId, cap) {
     return cap > 0 ? Math.max(0, n - cap) : 0
 }
 
-// World slots flanking the center vertical spine at (0, 0):
-// Real workspaces sit in left/right columns; when <= 5 total cards (<= 4 real + 1 new),
-// the +NEW card sits cleanly to the right of the right column as a compact drop card.
-function flankSlots(list, cw, ch, gapX, gapY) {
+// Does the +NEW card sit as a small card beside the last row? Only with one column per side and at most 4 real cards.
+function compactNew(list, cols) {
+    const n = (list || []).length
+    return !(cols > 1) && n >= 2 && n <= 5 && list[n - 1].isNew === true
+}
+
+// The biggest card that fits the free area at 1:1, so labels, gaps and the clock keep their size however many workspaces
+// there are. One column per side; two per side once that makes clearly bigger cards. label: the height under each card.
+function flankFit(list, availW, availH, aspect, gapX, gapY, label, maxW) {
+    const n = Math.max(1, (list || []).length)
+    let best = null
+    for (let cols = 1; cols <= 2; cols++) {
+        const small = compactNew(list, cols), cells = small ? n - 1 : n
+        const rows = Math.ceil(cells / (2 * cols))
+        const side = availW / 2 - gapX / 2                  // the spine stays centred, so both sides get the same room
+        const beside = small && cells % 2 === 0             // the small +NEW card right of the right column
+        const byW = beside ? (side - 40) / 1.5 : (side - (cols - 1) * 24) / cols
+        const byH = (availH - rows * label - (rows - 1) * (gapY - label)) / rows / Math.max(0.1, aspect)
+        const w = Math.min(byW, byH, maxW)
+        if (!best || w > best.w * 1.12) best = { w: w, cols: cols }
+    }
+    best.w = Math.floor(clamp(best.w, 120, maxW))
+    return best
+}
+
+// World slots flanking the center vertical spine at (0, 0), row by row. Real workspaces sit left and right of the spine
+// (cols columns per side); the +NEW card takes the next free cell, or sits small beside full rows (compactNew).
+function flankSlots(list, cw, ch, gapX, gapY, cols) {
     const arr = list || []
+    const k = cols > 1 ? cols : 1
     const gx = gapX === undefined ? cw * 0.42 : gapX
     const gy = gapY === undefined ? ch * 0.22 : gapY
-    const compactNew = arr.length >= 2 && arr.length <= 5 && arr[arr.length - 1].isNew
-    const realCount = compactNew ? arr.length - 1 : arr.length
-    const rows = Math.max(1, Math.ceil(realCount / 2))
+    const small = compactNew(arr, k)
+    const cells = small ? arr.length - 1 : arr.length
+    const rows = Math.max(1, Math.ceil(cells / (2 * k)))
     const out = []
-    for (let i = 0; i < realCount; i++) {
-        const left = i % 2 === 0
-        const row = Math.floor(i / 2)
-        const yCenter = (row - (rows - 1) / 2) * (ch + gy)
+    for (let i = 0; i < arr.length; i++) {
+        const col = i % (2 * k), row = Math.floor(i / (2 * k))
+        const left = col < k
+        const beside = small && i === cells && cells % 2 === 0
+        const w = beside ? Math.round(cw * 0.5) : cw
         out.push({
             id: arr[i].id,
             name: arr[i].name || "",
             isNew: arr[i].isNew === true,
-            x: left ? (-gx * 0.5 - cw) : (gx * 0.5),
-            y: yCenter - ch / 2,
-            w: cw,
-            h: ch,
-            side: left ? -1 : 1
-        })
-    }
-    if (compactNew && realCount % 2 === 1) {
-        // odd count leaves the last row's right slot free: the +NEW card takes it, full size, on the grid
-        out.push({
-            id: arr[arr.length - 1].id,
-            name: arr[arr.length - 1].name || "",
-            isNew: true,
-            x: gx * 0.5,
-            y: out[realCount - 1].y,
-            w: cw,
-            h: ch,
-            side: 1
-        })
-    } else if (compactNew) {
-        // full rows: compact card right of the right column, top-aligned with the last row
-        const nw = Math.round(cw * 0.68)
-        const nh = Math.round(ch * 0.68)
-        out.push({
-            id: arr[arr.length - 1].id,
-            name: arr[arr.length - 1].name || "",
-            isNew: true,
-            x: gx * 0.5 + cw + Math.round(cw * 0.14),
-            y: out[realCount - 1].y,
-            w: nw,
-            h: nh,
-            side: 1
+            x: beside ? gx * 0.5 + cw + 40
+                : left ? -gx * 0.5 - (k - col) * cw - (k - 1 - col) * 24
+                : gx * 0.5 + (col - k) * (cw + 24),
+            y: beside ? out[i - 1].y : (row - (rows - 1) / 2) * (ch + gy) - ch / 2,
+            w: w,
+            h: beside ? Math.round(ch * 0.5) : ch,
+            side: left && !beside ? -1 : 1
         })
     }
     return out
@@ -243,139 +243,4 @@ function dropLayout(existingRects, area, mode) {
     // Highlight the only candidate tile. The compositor controls the side and split ratio.
     const tile = tiles[0]
     return { slot: { x: tile.x, y: tile.y, w: tile.w, h: tile.h }, estimated: true }
-}
-
-function _commands() {
-    return [
-        { cmdId: "edit", primary: "Toggle Edit & Tiling Mode", secondary: "Ctrl+E · Horizontal rail + drop layouts", badge: "CMD" },
-        { cmdId: "hud", primary: "Toggle Controls & Telemetry HUD", secondary: "Ctrl+H · Sliders, toggles & media", badge: "CMD" },
-        { cmdId: "fold", primary: "Fold Inactive Workspaces", secondary: "Ctrl+F · Focus active workspace", badge: "CMD" },
-        { cmdId: "lens", primary: "Screen Lens (OCR / QR)", secondary: "Capture & read text on screen", badge: "CMD" },
-        { cmdId: "shot-region", primary: "Capture Region Screenshot", secondary: "Select area to clipboard & file", badge: "CMD" },
-        { cmdId: "shot-output", primary: "Capture Output Screenshot", secondary: "Save focused monitor screenshot", badge: "CMD" }
-    ]
-}
-
-function _scoreText(hay, q) {
-    if (!q) return 1
-    const h = String(hay || "").toLowerCase()
-    if (!h) return 0
-    if (h.indexOf(q) === 0) return 100
-    const idx = h.indexOf(q)
-    if (idx > 0) {
-        const prev = h.charAt(idx - 1)
-        if (prev === " " || prev === "-" || prev === "_" || prev === "." || prev === "/") return 80
-        return 60
-    }
-    let qi = 0
-    for (let hi = 0; hi < h.length && qi < q.length; hi++) {
-        if (h.charAt(hi) === q.charAt(qi)) qi++
-    }
-    return qi === q.length ? 30 : 0
-}
-
-function filterMatches(wsList, clients, apps, query, tab) {
-    const q = String(query || "").trim().toLowerCase()
-    const t = String(tab || "ALL").toUpperCase()
-    const scored = []
-
-    if (t === "ALL" || t === "WIN") {
-        const cl = clients || []
-        for (let i = 0; i < cl.length; i++) {
-            const c = cl[i]
-            if (!c || c.mapped === false || !c.workspace || !(c.workspace.id > 0)) continue
-            const cls = String(c["class"] || "")
-            const title = String(c.title || cls || "Window")
-            const score = q
-                ? Math.max(_scoreText(cls, q), _scoreText(title, q), _scoreText("ws" + c.workspace.id, q))
-                : 1
-            if (score <= 0) continue
-            const recency = typeof c.focusHistoryID === "number" ? c.focusHistoryID : 999
-            scored.push({
-                _score: score,
-                _prio: 3,
-                _recency: recency,
-                item: {
-                    kind: "win",
-                    primary: title,
-                    secondary: cls.toUpperCase(),
-                    badge: pad2(c.workspace.id),
-                    wsId: c.workspace.id,
-                    addr: String(c.address || ""),
-                    cls: cls,
-                    appId: "",
-                    icon: "",
-                    cmdId: ""
-                }
-            })
-        }
-    }
-
-    if (t === "ALL" || t === "APPS") {
-        const appArr = apps || []
-        for (let i = 0; i < appArr.length; i++) {
-            const a = appArr[i]
-            if (!a || !a.id) continue
-            const name = String(a.name || a.id)
-            const comment = String(a.comment || a.genericName || a.id)
-            const score = q
-                ? Math.max(_scoreText(name, q), _scoreText(a.id, q), _scoreText(comment, q) * 0.8)
-                : 1
-            if (score <= 0) continue
-            scored.push({
-                _score: score,
-                _prio: 2,
-                _recency: i,
-                item: {
-                    kind: "app",
-                    primary: name,
-                    secondary: comment,
-                    badge: "APP",
-                    wsId: -1,
-                    addr: "",
-                    cls: "",
-                    appId: String(a.id),
-                    icon: String(a.icon || ""),
-                    cmdId: ""
-                }
-            })
-        }
-    }
-
-    if (t === "ALL" || t === "CMD") {
-        const cmds = _commands()
-        for (let i = 0; i < cmds.length; i++) {
-            const cm = cmds[i]
-            const score = q
-                ? Math.max(_scoreText(cm.cmdId, q), _scoreText(cm.primary, q), _scoreText(cm.secondary, q) * 0.8)
-                : 1
-            if (score <= 0) continue
-            scored.push({
-                _score: score,
-                _prio: 1,
-                _recency: i,
-                item: {
-                    kind: "cmd",
-                    primary: cm.primary,
-                    secondary: cm.secondary,
-                    badge: cm.badge,
-                    wsId: -1,
-                    addr: "",
-                    appId: "",
-                    cmdId: cm.cmdId
-                }
-            })
-        }
-    }
-
-    scored.sort(function (a, b) {
-        if (b._score !== a._score) return b._score - a._score
-        if (b._prio !== a._prio) return b._prio - a._prio
-        return a._recency - b._recency
-    })
-
-    const out = []
-    const cap = Math.min(12, scored.length)
-    for (let i = 0; i < cap; i++) out.push(scored[i].item)
-    return out
 }

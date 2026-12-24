@@ -23,7 +23,7 @@ Column {
     spacing: 6
     RowLayout {
         width: parent.width
-        Text { text: slider.label; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
+        Text { text: slider.label; font.family: Theme.font; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
         Item { Layout.fillWidth: true }
         Text { text: Math.round(slider.level * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
     }

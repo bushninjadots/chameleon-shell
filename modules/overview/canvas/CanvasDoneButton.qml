@@ -12,8 +12,8 @@ Rectangle {
     color: doneMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
     border.width: done.host.faultline ? 0 : 1; border.color: Theme.signal
     Text {
-        anchors.centerIn: parent; text: qsTr("DONE")
-        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.5
+        anchors.centerIn: parent; text: qsTr("Done")
+        font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
         color: doneMa.containsMouse ? Theme.base : Theme.signal
     }
     MouseArea {
