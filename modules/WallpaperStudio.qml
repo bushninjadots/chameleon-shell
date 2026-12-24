@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.bento
@@ -18,34 +19,40 @@ FloatingWindow {
     implicitWidth: 1040
     implicitHeight: 680
     minimumSize: Qt.size(680, 480)   // FloatingWindow has minimumSize, not minimumWidth/Height
-    property bool viewerFullscreen: false
-    fullscreen: viewerFullscreen
+    readonly property bool viewing: WallpaperStudioService.viewing
+    property bool wide: true                 // F in the viewer: the whole screen, or only this window
+    fullscreen: viewing && wide
     visible: Ui.wallStudioOpen
     color: Theme.base
 
-    function toggleViewerFullscreen() { viewerController.toggleFullscreen() }
+    function openViewer() { if (previewPath) { wide = true; WallpaperStudioService.viewing = true } }
+    onViewingChanged: if (!viewing) Qt.callLater(() => { grid.revealSelection(); grid.forceActiveFocus() })
     function closeStudio() { Ui.wallStudioOpen = false }
 
     Connections {
         target: WallpaperStudioService
+        function onRefreshing() { const y = grid.contentY; Qt.callLater(() => grid.contentY = Math.max(0, Math.min(y, grid.contentHeight - grid.height))) }
         function onOutputRevChanged() { win.showOutput = true }
         function onFolderChanged() { win.showOutput = false }
+        function onLastOutputChanged() { if (!WallpaperStudioService.lastOutput) win.showOutput = false }
     }
 
-    Component.onCompleted: if (!WallpaperStudioService.scanning) WallpaperStudioService.scan()
+    Component.onCompleted: {
+        if (!WallpaperStudioService.scanning) WallpaperStudioService.scan()
+        if (!viewing) grid.forceActiveFocus()
+    }
     onVisibleChanged: if (!visible) {
         Ui.wallStudioOpen = false
         Ui.wallStudioPage = ""
-        viewerFullscreen = false
+        WallpaperStudioService.viewing = false
+        WallpaperStudioService.viewingOnly = false
     }
 
-    StudioViewerController {
-        id: viewerController
-        host: win
-        panel: panel
-        grid: grid
-        actions: studioActions
-    }
+    IdleInhibitor { window: win; enabled: win.visible && viewer.playing }     // the screen stays on during a slideshow
+
+    // coming back to the window: a picture changed elsewhere is read again
+    readonly property bool focused: panel.Window.active
+    onFocusedChanged: if (focused && visible) WallpaperStudioService.scan(true)
 
     AdaptiveContainer {
         id: panel
@@ -54,133 +61,27 @@ FloatingWindow {
         barId: "top"
         edge: "none"
         focus: true
-        Keys.onEscapePressed: viewerController.handleEscape()
-        Keys.onPressed: event => viewerController.handleKey(event)
+        Keys.onEscapePressed: {
+            if (studioActions.inputFocused) grid.forceActiveFocus()
+            else if (studioActions.reviewing) studioActions.reviewing = false
+            else if (Ui.wallStudioPage) Ui.wallStudioPage = ""
+            else win.closeStudio()
+        }
 
-        BentoInkBackdrop { anchors.fill: parent; shown: win.visible && !win.viewerFullscreen; showAmbientOrb: false; silkOpacity: 0.16; useExternalPointer: true; extMousePos: studioInk.pointerPos; extMouseStrength: studioInk.pointerStrength; z: -1 }
-        PointerInkLayer { id: studioInk; anchors.fill: parent; z: 55; active: win.visible && !win.viewerFullscreen }
+        BentoInkBackdrop { anchors.fill: parent; shown: win.visible && !win.viewing; showAmbientOrb: false; silkOpacity: 0.16; useExternalPointer: true; extMousePos: studioInk.pointerPos; extMouseStrength: studioInk.pointerStrength; z: -1 }
+        PointerInkLayer { id: studioInk; anchors.fill: parent; z: 55; active: win.visible && !win.viewing }
 
         ColumnLayout {
-            anchors { fill: parent; margins: win.viewerFullscreen ? 0 : 12 }
+            anchors { fill: parent; margins: 12 }
+            visible: !win.viewing
             spacing: 6
 
-            RowLayout {
-                visible: !win.viewerFullscreen
-                Layout.fillWidth: true
-                spacing: 6
-                Text { text: qsTr("Browse"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-                Text {
-                    Layout.fillWidth: true
-                    text: WallpaperStudioService.folder
-                    elide: Text.ElideMiddle
-                    color: Theme.textSecondary
-                    font.family: Theme.font
-                    font.pixelSize: Theme.sizeMd
-                }
-                StudioBtn { text: qsTr("Open folder…"); onClicked: WallpaperStudioService.pickFolder(false) }
-                StudioBtn { text: qsTr("Refresh"); enabledBtn: !WallpaperStudioService.scanning; onClicked: WallpaperStudioService.scan() }
-                Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 20; color: Theme.hairline }
-                Text { text: qsTr("Save to"); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm }
-                Text {
-                    Layout.maximumWidth: 230
-                    text: WallpaperStudioService.outputDir
-                    elide: Text.ElideMiddle
-                    color: Theme.textSecondary
-                    font.family: Theme.font; font.pixelSize: Theme.sizeSm
-                }
-                StudioBtn { text: qsTr("Change"); enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.pickFolder(true) }
-            }
-
-            Text {
-                visible: !win.viewerFullscreen
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: qsTr("Showing images from this folder. Subfolders are skipped.")
-                color: Theme.textSecondary
-                font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
-            }
-
-            RowLayout {
-                visible: !win.viewerFullscreen
-                Layout.fillWidth: true
-                spacing: 6
-                Text {
-                    text: qsTr("Images")
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.sizeLg
-                    font.weight: Font.Bold
-                }
-                Text {
-                    text: WallpaperStudioService.searchText
-                        ? qsTr("%1 of %2").arg(grid.count).arg(WallpaperStudioService.files.length)
-                        : qsTr("%1").arg(WallpaperStudioService.files.length)
-                    color: Theme.textSecondary
-                    font.family: Theme.font
-                    font.pixelSize: Theme.sizeMd
-                }
-                Item { Layout.fillWidth: true }
-                Rectangle {
-                    visible: !win.viewerFullscreen
-                    Layout.preferredWidth: 210
-                    Layout.preferredHeight: 28
-                    color: Theme.surface
-                    border.width: 1
-                    border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
-                    radius: Theme.corner(3)
-                    TextInput {
-                        id: searchInput
-                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeSm
-                        selectByMouse: true
-                        text: WallpaperStudioService.searchText
-                        onTextChanged: WallpaperStudioService.searchText = text
-                        Keys.onEscapePressed: {
-                            if (text) text = ""
-                            else grid.forceActiveFocus()
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !searchInput.text
-                            text: qsTr("Search this folder")
-                            color: Theme.muted
-                            font: searchInput.font
-                        }
-                    }
-                }
-                StudioBtn {
-                    text: WallpaperStudioService.sortMode === "name" ? qsTr("Name")
-                        : WallpaperStudioService.sortMode === "largest" ? qsTr("Largest")
-                        : WallpaperStudioService.sortMode === "smallest" ? qsTr("Smallest") : qsTr("Resolution")
-                    onClicked: WallpaperStudioService.sortMode = WallpaperStudioService.sortMode === "name" ? "largest"
-                        : WallpaperStudioService.sortMode === "largest" ? "smallest"
-                        : WallpaperStudioService.sortMode === "smallest" ? "resolution" : "name"
-                }
-                StudioBtn {
-                    text: qsTr("−")
-                    Accessible.name: qsTr("Smaller thumbnails")
-                    enabledBtn: WallpaperStudioService.thumbnailWidth > 120
-                    onClicked: WallpaperStudioService.thumbnailWidth = Math.max(120, WallpaperStudioService.thumbnailWidth - 40)
-                }
-                StudioBtn {
-                    text: qsTr("+")
-                    Accessible.name: qsTr("Larger thumbnails")
-                    enabledBtn: WallpaperStudioService.thumbnailWidth < 320
-                    onClicked: WallpaperStudioService.thumbnailWidth = Math.min(320, WallpaperStudioService.thumbnailWidth + 40)
-                }
-            }
+            StudioHeader { shownCount: grid.count; onListRequested: grid.forceActiveFocus() }
 
             // Main body: Drop-enabled Grid + Inspector
             RowLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                StudioBatchRunner { id: batchRunner }
-
                 Rectangle {
-                    visible: !win.viewerFullscreen
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.corner(4)
                     color: dropArea.containsDrag ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
                          : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
@@ -216,11 +117,18 @@ FloatingWindow {
                             positionViewAtIndex(row, GridView.Contain)
                         }
 
+                        function tickTo(row) {
+                            const from = Math.max(0, model.findIndex(image => image.path === WallpaperStudioService.selectedPath))
+                            const paths = model.slice(Math.min(from, row), Math.max(from, row) + 1).map(image => image.path)
+                            const batch = WallpaperStudioService.batch
+                            batch.selectVisible(batch.selectedPaths.filter(p => !paths.includes(p)).concat(paths))
+                            if (!Ui.wallStudioPage) Ui.wallStudioPage = "batch"
+                        }
+
                         function selectRelative(delta) {
                             if (count < 1) return
                             const selected = model.findIndex(image => image.path === WallpaperStudioService.selectedPath)
-                            const current = selected < 0 ? 0 : selected
-                            selectAt((current + delta + count) % count)
+                            selectAt(selected < 0 ? (delta > 0 ? 0 : count - 1) : (selected + delta + count) % count)
                         }
 
                         Keys.onPressed: event => {
@@ -235,15 +143,14 @@ FloatingWindow {
                             case Qt.Key_End: next = count - 1; break
                             case Qt.Key_PageUp: next -= columns * Math.max(1, Math.floor(height / cellHeight)); break
                             case Qt.Key_PageDown: next += columns * Math.max(1, Math.floor(height / cellHeight)); break
-                            case Qt.Key_Plus:
-                            case Qt.Key_Equal: studioActions.zoomBy(1.25); break
-                            case Qt.Key_Minus: studioActions.zoomBy(1 / 1.25); break
-                            case Qt.Key_R: studioActions.rotateView(); break
-                            case Qt.Key_F: viewerController.toggleFullscreen(); break
-                            case Qt.Key_0: studioActions.resetView(); break
+                            case Qt.Key_F:
                             case Qt.Key_Return:
                             case Qt.Key_Enter:
-                            case Qt.Key_Space: next = Math.max(0, next); break
+                            case Qt.Key_Space:
+                                if (!win.previewPath && count > 0) selectAt(0)
+                                win.openViewer()
+                                event.accepted = true
+                                return
                             default: return
                             }
                             if (count > 0) selectAt(selected < 0 && event.key !== Qt.Key_End ? 0 : Math.max(0, Math.min(next, count - 1)))
@@ -255,63 +162,75 @@ FloatingWindow {
                             required property var modelData
                             width: grid.cellWidth
                             height: grid.cellHeight
-                            composing: studioActions.activePage === "compose"
+                            labelled: ["upscale", "batch", "folder"].includes(Ui.wallStudioPage)
+                            ticking: Ui.wallStudioPage === "batch"
+                            composing: Ui.wallStudioPage === "compose"
                             itemData: modelData
                             selected: !win.showOutput && WallpaperStudioService.selectedPath === modelData.path
                             queuePos: WallpaperStudioService.queueIndex(modelData.path)
-                            batchSelected: batchRunner.contains(modelData.path)
+                            batchSelected: WallpaperStudioService.batch.contains(modelData.path)
                             onSelectRequested: {
                                 grid.forceActiveFocus()
                                 grid.selectAt(index)
                             }
+                            onViewRequested: { grid.selectAt(index); win.openViewer() }
+                            onRangeRequested: grid.tickTo(index)
                             onQueueToggled: path => WallpaperStudioService.toggleQueue(path)
-                            onBatchToggled: path => batchRunner.toggle(path)
+                            onBatchToggled: path => { WallpaperStudioService.batch.toggle(path); if (!Ui.wallStudioPage) Ui.wallStudioPage = "batch" }
                         }
                     }
 
-                    Text {
+                    ColumnLayout {
                         visible: grid.count === 0
                         anchors.centerIn: parent
-                        textFormat: Text.PlainText
-                        text: WallpaperStudioService.scanning ? qsTr("Reading input folder…")
-                            : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
-                            : qsTr("No images here. Choose another input folder.")
-                        horizontalAlignment: Text.AlignHCenter
-                        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                        width: Math.min(360, parent.width - 24)
+                        readonly property bool filtered: WallpaperStudioService.searchText !== "" && WallpaperStudioService.files.length > 0
+                        spacing: 10
+                        StudioNote {
+                            horizontalAlignment: Text.AlignHCenter
+                            text: WallpaperStudioService.scanning ? qsTr("Reading the folder…")
+                                : WallpaperStudioService.statusError ? WallpaperStudioService.statusLine
+                                : parent.filtered ? qsTr("No picture here is called “%1”.").arg(WallpaperStudioService.searchText)
+                                : qsTr("No pictures in this folder. Open another one, or drop a folder or a picture on this window.")
+                        }
+                        StudioBtn {
+                            visible: !WallpaperStudioService.scanning
+                            Layout.alignment: Qt.AlignHCenter
+                            primary: true
+                            text: parent.filtered ? qsTr("Clear the search") : qsTr("Open folder…")
+                            onClicked: parent.filtered ? WallpaperStudioService.searchText = "" : WallpaperStudioService.pickFolder(false)
+                        }
                     }
 
                     Rectangle {
                         visible: dropArea.containsDrag
                         anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
                 }
 
                 StudioPreviewPanel {
                     id: studioActions
                     previewPath: win.previewPath
+                    room: win.height
                     showOutput: win.showOutput
                     hasOutput: Boolean(WallpaperStudioService.lastOutput)
-                    fullscreen: win.viewerFullscreen
-                    batchRunner: batchRunner
+                    batchRunner: WallpaperStudioService.batch
                     dropping: dropArea.containsDrag
-                    Layout.preferredWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
-                    Layout.minimumWidth: win.viewerFullscreen ? 0 : 240
-                    Layout.maximumWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
-                    Layout.fillWidth: win.viewerFullscreen
+                    Layout.preferredWidth: Math.max(240, Math.min(330, win.width * 0.32))
+                    Layout.minimumWidth: 240
+                    Layout.maximumWidth: Math.max(240, Math.min(330, win.width * 0.32))
+                    Layout.fillWidth: false
                     Layout.fillHeight: true
                     onSelectedImageRequested: win.showOutput = false
                     onLastOutputRequested: win.showOutput = true
-                    onPreviousRequested: grid.selectRelative(-1)
-                    onNextRequested: grid.selectRelative(1)
-                    onFullscreenRequested: viewerController.toggleFullscreen()
+                    onViewRequested: win.openViewer()
                 }
             }
 
             // Progress & status footer
             Rectangle {
-                visible: !win.viewerFullscreen
                 Layout.fillWidth: true; Layout.preferredHeight: 26; radius: Theme.corner(3)
                 color: Theme.surface; border.width: 1; border.color: WallpaperStudioService.statusError ? Theme.warning : Theme.hairline
                 Rectangle {
@@ -328,12 +247,36 @@ FloatingWindow {
                 }
                 Text {
                     id: busyTag
-                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    text: WallpaperStudioService.busy ? WallpaperStudioService.busyAction.toUpperCase() : WallpaperStudioService.scanning ? qsTr("Reading dimensions…") : ""
+                    anchors { right: stopBtn.visible ? stopBtn.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    text: WallpaperStudioService.busy && WallpaperStudioService.progress > 0 ? Math.round(WallpaperStudioService.progress * 100) + "%" : WallpaperStudioService.busy ? qsTr("Working…") : WallpaperStudioService.scanning ? qsTr("Reading sizes…") : ""
                     color: WallpaperStudioService.busy ? Theme.signal : Theme.muted
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
+                StudioBtn {
+                    id: stopBtn
+                    anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
+                    visible: WallpaperStudioService.canCancel
+                    height: 22
+                    text: qsTr("Stop")
+                    onClicked: WallpaperStudioService.cancelJob()
+                }
             }
+        }
+
+        StudioViewer {
+            id: viewer
+            anchors.fill: parent
+            visible: win.viewing
+            path: win.previewPath
+            entry: WallpaperStudioService.entryFor(path)
+            model: WallpaperStudioService.combinedFiles
+            revision: WallpaperStudioService.outputRev
+            applyLabel: studioActions.applyLabel
+            onMoved: delta => grid.selectRelative(delta)
+            onPicked: row => grid.selectAt(row)
+            onApplied: studioActions.apply()
+            cropShape: studioActions.targetWidth / studioActions.targetHeight
+            onFullscreenToggled: win.wide = !win.wide
         }
 
         // Drop a folder or an image to choose the input folder

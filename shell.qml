@@ -1,4 +1,5 @@
-// Chameleon Shell — entry point.   Run:  qs -p ~/.config/quickshell/chameleon
+//@ pragma Env QT_IMAGEIO_MAXALLOC=1024
+// ^ MB one decoded picture may take: Qt's 256 refuses anything over 64 megapixels, as a 4x upscale is. Entry point; run: qs -p ~/.config/quickshell/chameleon
 // IPC and keybind commands: README.md § IPC Commands. Every write goes through ShellState.setFromIpc.
 import QtQuick
 import Quickshell
@@ -86,7 +87,7 @@ ShellRoot {
         function presetKeep(name: string): string { return customizer.applyLook(name, false) }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
-        function wallStudioFile(path: string): void { WallpaperStudioService.openWith("", path) }
+        function wallStudioFile(path: string): void { WallpaperStudioService.openFile(path) }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
         function keys(): void { Ui.openDeck("KEYS", "") }
         // chameleon-4ss: walk the top bar with the keyboard (Tab / Shift+Tab, Space / Enter, Escape leaves)

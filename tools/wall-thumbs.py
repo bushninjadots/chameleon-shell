@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""wall-thumbs.py [DIR] — small JPEG thumbnails for the wallpaper switcher.
+"""wall-thumbs.py [--flat] [DIR] — small JPEG thumbnails for the wallpaper switcher.
 
 Writes ~/.cache/chameleon/thumbs/<md5 of path>.jpg (320x180 centre crop, used by QML
 WallpaperService.thumbFor(), thumbnails, swatches, luminance and Matugen colour seeding).
+--flat leaves subfolders out (the Studio looks at one folder at a time).
 Existing thumbnails newer than their source are skipped with in-process md5/mtime checks
 (no per-file shell helpers); only missing/stale images run ImageMagick, at low priority.
 stdout: one JSON line {"dir":…,"count":N}. Exit 3 when ImageMagick (magick) is missing.
@@ -16,6 +17,9 @@ import subprocess
 import sys
 
 HOME = os.environ.get("HOME", os.path.expanduser("~"))
+FLAT = sys.argv[1:2] == ["--flat"]
+if FLAT:
+    del sys.argv[1]
 DIR = sys.argv[1] if len(sys.argv) > 1 else HOME + "/Pictures/Wallpapers"
 OUT = os.environ.get("CHAMELEON_THUMB_DIR", HOME + "/.cache/chameleon/thumbs")
 EXTS = (".jpg", ".jpeg", ".png", ".webp")
@@ -40,7 +44,7 @@ def is_image_file(path):
 def collect():
     out = []
     for root, dirs, files in os.walk(DIR, followlinks=True):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        dirs[:] = [] if FLAT else [d for d in dirs if not d.startswith(".")]
         for name in files:
             if name.startswith("."):
                 continue

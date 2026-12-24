@@ -10,6 +10,18 @@ function decodeUrlPath(value, home) {
     return path.replace(/^~(?=\/|$)/, home)
 }
 
+// "wall 2" before "wall 10", as a person counts
+function naturalCompare(a, b) {
+    const x = a.toLowerCase().match(/\d+|\D+/g) || [], y = b.toLowerCase().match(/\d+|\D+/g) || []
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+        if (x[i] === y[i]) continue
+        const m = Number(x[i]), n = Number(y[i])
+        if (m === m && n === n && m !== n) return m - n
+        return x[i].localeCompare(y[i]) || a.localeCompare(b)
+    }
+    return x.length - y.length || a.localeCompare(b)
+}
+
 function classify(entry, minW, minH, portraitOk) {
     if (entry.pending) return "pending"
     if (entry.w <= 0 || entry.h <= 0) return "invalid"
@@ -30,7 +42,7 @@ function reorderQueue(queue, path, delta) {
 }
 
 // Normalize Wallpaper Studio job completion and FailedToStart fallback state.
-function finish(action, pendingOutput, command, exitCode, failedToStart) {
+function finish(action, pendingOutput, command, exitCode, failedToStart, reason) {
     if (!action) return null
     const success = !failedToStart && exitCode === 0
     const argv = Array.isArray(command) ? command : []
@@ -40,7 +52,7 @@ function finish(action, pendingOutput, command, exitCode, failedToStart) {
         failedToStart: failedToStart,
         progress: success ? 1 : 0,
         statusError: failedToStart || exitCode !== 0,
-        statusLine: failedToStart ? "Tool not found or failed to start: " + executable : "",
+        statusLine: failedToStart ? "Tool not found or failed to start: " + executable : success ? "" : String(reason || ""),
         output: success ? String(pendingOutput || "") : "",
         rescan: success && (action === "save" || action === "gallery" || action === "check" || action === "index")
     }

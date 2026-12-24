@@ -3,12 +3,19 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// StudioInspector — right-hand action inspector (AI upscale, folder triage, make-panels, gallery-dl, matugen & indexing).
+// StudioInspector — the Studio's tools, one page at a time: upscale, collage, several at once, folder, download, ash figure.
 Flickable {
     id: root
     readonly property string page: Ui.wallStudioPage
     property var batchRunner
     property bool dropping: false            // a file hangs over the window
+    readonly property var studio: WallpaperStudioService
+    readonly property var entry: studio.selectedEntry
+    readonly property int queued: studio.panelQueue.length
+    readonly property int ticked: batchRunner ? batchRunner.selectedPaths.length : 0
+    readonly property bool batching: Boolean(batchRunner && batchRunner.running)
+    readonly property string screenSize: studio.minW + " × " + studio.minH
+    signal resultRequested()                 // show the last result full screen
     function togglePage(next) {
         Ui.wallStudioPage = page === next ? "" : next
         contentY = 0
@@ -27,307 +34,231 @@ Flickable {
         height: implicitHeight
         spacing: 8
 
-        Rectangle {
+        StudioPage {
             visible: root.page === "batch"
-            Layout.fillWidth: true; implicitHeight: batchCol.implicitHeight + 16
-            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
-            ColumnLayout {
-                id: batchCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 4
-                    Text {
-                        text: qsTr("Batch · %1 selected").arg(root.batchRunner ? root.batchRunner.selectedPaths.length : 0)
-                        color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                    }
-                    StudioBtn {
-                        text: qsTr("Select visible")
-                        enabledBtn: root.batchRunner && !root.batchRunner.running && WallpaperStudioService.combinedFiles.length > 0
-                        onClicked: root.batchRunner.selectVisible(WallpaperStudioService.combinedFiles.map(image => image.path))
-                    }
-                    StudioBtn {
-                        text: qsTr("Clear")
-                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
-                        onClicked: root.batchRunner.clear()
-                    }
+            title: qsTr("Several at once")
+            about: qsTr("Tick the pictures you want: use the box on each one, or hold Ctrl and click. Shift and click ticks a whole row.")
+            RowLayout {
+                Layout.fillWidth: true
+                Text { Layout.fillWidth: true; text: root.ticked === 1 ? qsTr("1 picture ticked") : qsTr("%1 pictures ticked").arg(root.ticked); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
+                StudioBtn {
+                    text: qsTr("Tick all")
+                    enabledBtn: !root.batching && root.studio.combinedFiles.length > 0
+                    onClicked: root.batchRunner.selectVisible(root.studio.combinedFiles.map(image => image.path))
                 }
-                Text {
-                    Layout.fillWidth: true
-                    text: root.batchRunner && root.batchRunner.running ? root.batchRunner.status
-                        : root.batchRunner && root.batchRunner.failedPaths.length
-                            ? qsTr("%1 failed · retry is available").arg(root.batchRunner.failedPaths.length)
-                            : qsTr("Select images with + on each thumbnail.")
-                    color: root.batchRunner && root.batchRunner.failedPaths.length ? Theme.warning : Theme.textSecondary
-                    font.family: Theme.font; font.pixelSize: Theme.sizeXs; elide: Text.ElideMiddle
-                }
+                StudioBtn { text: qsTr("Untick all"); enabledBtn: !root.batching && root.ticked > 0; onClicked: root.batchRunner.clear() }
+            }
+            StudioNote {
+                readonly property int failed: root.batchRunner ? root.batchRunner.failedPaths.length : 0
+                text: root.batchRunner ? root.batchRunner.status : ""
+                bad: failed > 0 && !root.batching
+            }
+            Rectangle {
+                visible: root.batching
+                Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2
+                color: Theme.elevated
                 Rectangle {
-                    visible: root.batchRunner && root.batchRunner.running
-                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2
-                    color: Theme.elevated
-                    Rectangle {
-                        width: parent.width * (root.batchRunner && root.batchRunner.total > 0
-                            ? (root.batchRunner.completed + root.batchRunner.itemProgress) / root.batchRunner.total : 0)
-                        height: parent.height; radius: 2; color: Theme.signal
-                    }
+                    width: parent.width * (root.batchRunner && root.batchRunner.total > 0
+                        ? (root.batchRunner.completed + root.batchRunner.itemProgress) / root.batchRunner.total : 0)
+                    height: parent.height; radius: 2; color: Theme.signal
                 }
-                Flow {
-                    Layout.fillWidth: true; spacing: 4
-                    StudioBtn {
-                        text: root.batchRunner && root.batchRunner.running ? qsTr("Working…") : qsTr("Copy selected")
-                        primary: true
-                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
-                        onClicked: root.batchRunner.run("copy", root.batchRunner.selectedPaths)
-                    }
-                    StudioBtn {
-                        text: qsTr("Upscale selected")
-                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
-                        onClicked: root.batchRunner.run("upscale", root.batchRunner.selectedPaths)
-                    }
-                    StudioBtn {
-                        text: qsTr("Cancel")
-                        visible: root.batchRunner && root.batchRunner.running && !root.batchRunner.cancelled
-                        onClicked: root.batchRunner.cancel()
-                    }
-                    StudioBtn {
-                        text: qsTr("Retry failed")
-                        visible: root.batchRunner && !root.batchRunner.running && root.batchRunner.failedPaths.length > 0
-                        onClicked: root.batchRunner.retryFailed()
-                    }
-                }
+            }
+            StudioBtn {
+                Layout.fillWidth: true; primary: true; visible: !root.batching
+                text: qsTr("Copy them to the results folder")
+                enabledBtn: root.ticked > 0
+                onClicked: root.batchRunner.run("copy", root.batchRunner.selectedPaths)
+            }
+            StudioBtn {
+                Layout.fillWidth: true; visible: !root.batching
+                text: qsTr("Upscale them")
+                hint: qsTr("Makes a larger copy of each one, with the settings of the Upscale tool")
+                enabledBtn: root.ticked > 0
+                onClicked: root.batchRunner.run("upscale", root.batchRunner.selectedPaths)
+            }
+            StudioBtn { Layout.fillWidth: true; visible: root.batching && !root.batchRunner.cancelled; text: qsTr("Stop"); onClicked: root.batchRunner.cancel() }
+            StudioBtn {
+                Layout.fillWidth: true
+                visible: !root.batching && Boolean(root.batchRunner) && root.batchRunner.failedPaths.length > 0
+                text: qsTr("Try the failed ones again")
+                onClicked: root.batchRunner.retryFailed()
             }
         }
 
         StudioFigures { visible: root.page === "figure"; over: root.dropping; Layout.fillWidth: true }
 
-        Rectangle {
+        StudioPage {
+            id: upscale
+            readonly property int times: root.studio.upscaleScale
+            readonly property bool tooLarge: root.studio.upscaleTooLarge(root.entry)
             visible: root.page === "upscale"
-            Layout.fillWidth: true; implicitHeight: upCol.implicitHeight + 16
-            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
-            ColumnLayout {
-                id: upCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: qsTr("Upscale selected image"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 6
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 3
-                        Text {
-                            Layout.fillWidth: true; elide: Text.ElideMiddle
-                            textFormat: Text.PlainText
-                            text: WallpaperStudioService.selectedEntry ? WallpaperStudioService.selectedEntry.name : "Select or drop an image"
-                            color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
-                        }
-                        Text {
-                            readonly property var e: WallpaperStudioService.selectedEntry
-                            readonly property int sc: WallpaperStudioService.upscaleScale
-                            text: e ? (e.w + "×" + e.h + " → " + (e.w * sc) + "×" + (e.h * sc) + " (" + sc + "x)") : "Target >= " + WallpaperStudioService.minW + "×" + WallpaperStudioService.minH
-                            color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
-                        }
-                        Row {
-                            spacing: 3
-                            Repeater {
-                                model: [ { k: "realesrgan-x4plus", t: "PHOTO" }, { k: "realesrgan-x4plus-anime", t: "ANIME" }, { k: "realesr-animevideov3", t: "FAST" } ]
-                                StudioBtn {
-                                    required property var modelData
-                                    text: modelData.t; active: WallpaperStudioService.upscaleModel === modelData.k
-                                    onClicked: WallpaperStudioService.upscaleModel = modelData.k
-                                }
-                            }
-                            StudioBtn {
-                                text: WallpaperStudioService.upscaleScale + "X"
-                                active: true
-                                onClicked: WallpaperStudioService.upscaleScale = WallpaperStudioService.upscaleScale === 4 ? 2 : WallpaperStudioService.upscaleScale === 2 ? 3 : 4
-                            }
-                        }
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    StudioBtn {
-                        Layout.fillWidth: true; primary: true; accent: Theme.signal
-                        text: WallpaperStudioService.busyAction === "upscale" ? ("UPSCALING " + Math.round(WallpaperStudioService.progress * 100) + "%") : ("UPSCALE " + WallpaperStudioService.upscaleScale + "X")
-                        enabledBtn: !WallpaperStudioService.busy && Boolean(WallpaperStudioService.selectedEntry)
-                        onClicked: WallpaperStudioService.runUpscale(WallpaperStudioService.selectedPath)
-                    }
-
-                }
+            title: qsTr("Upscale")
+            about: qsTr("Makes a larger, sharper copy of a small picture. The original stays as it is.")
+            StudioChoice {
+                label: qsTr("What kind of picture is it?")
+                options: [ { k: "realesrgan-x4plus", t: qsTr("Photo"), hint: qsTr("Photos and anything realistic") },
+                    { k: "realesrgan-x4plus-anime", t: qsTr("Drawing"), hint: qsTr("Anime, drawings and flat colours") },
+                    { k: "realesr-animevideov3", t: qsTr("Drawing, fast"), hint: qsTr("Quicker, with a little less detail") } ]
+                current: root.studio.upscaleModel
+                onPicked: key => root.studio.upscaleModel = key
+            }
+            StudioChoice {
+                visible: root.studio.upscaleScales.length > 1
+                label: qsTr("How much larger?")
+                options: root.studio.upscaleScales.map(n => ({ k: n, t: n + "×" }))
+                current: upscale.times
+                onPicked: key => root.studio.upscaleScale = key
+            }
+            StudioNote {
+                text: !root.entry ? qsTr("Click a picture first.")
+                    : !(root.entry.w > 0) ? "" : upscale.tooLarge ? qsTr("This picture is already large (%1 × %2), so it does not need it.").arg(root.entry.w).arg(root.entry.h)
+                    : qsTr("Now %1 × %2, after %3 × %4").arg(root.entry.w).arg(root.entry.h).arg(root.entry.w * upscale.times).arg(root.entry.h * upscale.times)
+            }
+            StudioBtn {
+                Layout.fillWidth: true; primary: true
+                text: root.studio.busyAction === "upscale" ? qsTr("Upscaling… %1%").arg(Math.round(root.studio.progress * 100)) : qsTr("Make it %1× larger").arg(upscale.times)
+                enabledBtn: !root.studio.busy && Boolean(root.entry) && !upscale.tooLarge
+                onClicked: root.studio.runUpscale(root.studio.selectedPath)
+            }
+            StudioBtn {
+                Layout.fillWidth: true
+                visible: !root.studio.busy && Boolean(root.studio.desk.origins[root.studio.lastOutput])
+                text: qsTr("See before and after")
+                hint: qsTr("Opens the last result full screen, with a line to drag across it")
+                onClicked: { root.studio.desk.compareNext = true; root.resultRequested() }
             }
         }
 
-        Rectangle {
+        StudioPage {
             visible: root.page === "folder"
-            Layout.fillWidth: true; implicitHeight: chkCol.implicitHeight + 16
-            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
-            ColumnLayout {
-                id: chkCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
-                Text { text: qsTr("Export input folder"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
-                RowLayout {
-                    Layout.fillWidth: true
-                    StudioBtn {
-                        text: WallpaperStudioService.minOverride === "" ? qsTr("Target: display size") : WallpaperStudioService.minOverride
-                        onClicked: WallpaperStudioService.minOverride = WallpaperStudioService.minOverride === "" ? "2560x1440"
-                            : WallpaperStudioService.minOverride === "2560x1440" ? "3840x2160" : ""
-                    }
-                    StudioBtn {
-                        text: WallpaperStudioService.checkPortraitOk ? qsTr("Portraits allowed") : qsTr("Landscape only")
-                        active: WallpaperStudioService.checkPortraitOk
-                        onClicked: WallpaperStudioService.checkPortraitOk = !WallpaperStudioService.checkPortraitOk
-                    }
-                }
-                StudioBtn {
-                    text: qsTr("Copy qualifying images (%1)").arg(WallpaperStudioService.passingCount)
-                    enabledBtn: !WallpaperStudioService.busy && !WallpaperStudioService.scanning && WallpaperStudioService.folder !== WallpaperStudioService.outputDir && WallpaperStudioService.passingCount > 0
-                    Layout.fillWidth: true
-                    onClicked: WallpaperStudioService.runCheck(false)
-                }
-                StudioBtn {
-                    text: qsTr("Export with 4× upscale")
-                    enabledBtn: !WallpaperStudioService.busy && !WallpaperStudioService.scanning && WallpaperStudioService.files.length > 0
-                    Layout.fillWidth: true
-                    onClicked: WallpaperStudioService.runCheck(true)
-                }
+            title: qsTr("Folder")
+            about: qsTr("Finds the pictures here that are large enough for a wallpaper and copies them to the results folder.")
+            StudioChoice {
+                label: qsTr("At least this large")
+                options: [ { k: "", t: qsTr("My screen"), hint: root.studio.minOverride === "" ? root.screenSize : "" }, { k: "2560x1440", t: "2560 × 1440" }, { k: "3840x2160", t: "3840 × 2160" } ]
+                current: root.studio.minOverride
+                onPicked: key => root.studio.minOverride = key
             }
+            StudioChoice {
+                label: qsTr("Tall pictures")
+                options: [ { k: false, t: qsTr("Leave out") }, { k: true, t: qsTr("Include") } ]
+                current: root.studio.checkPortraitOk
+                onPicked: key => root.studio.checkPortraitOk = key
+            }
+            StudioBtn {
+                Layout.fillWidth: true; primary: true
+                text: root.studio.passingCount === 1 ? qsTr("Copy the 1 that fits") : qsTr("Copy the %1 that fit").arg(root.studio.passingCount)
+                enabledBtn: !root.studio.busy && !root.studio.scanning && root.studio.folder !== root.studio.outputDir && root.studio.passingCount > 0
+                onClicked: root.studio.runCheck(false)
+            }
+            StudioBtn {
+                Layout.fillWidth: true
+                text: qsTr("Copy them, and upscale the small ones")
+                hint: qsTr("Small pictures are made 4× larger first. This can take a while.")
+                enabledBtn: !root.studio.busy && !root.studio.scanning && root.studio.files.length > 0
+                onClicked: root.studio.runCheck(true)
+            }
+            StudioNote { visible: root.studio.folder === root.studio.outputDir; text: qsTr("You are looking at the results folder itself, so there is nothing to copy.") }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            StudioNote { text: qsTr("Thumbnails or the wallpaper list out of date?") }
+            StudioBtn { Layout.fillWidth: true; text: qsTr("Build the wallpaper list again"); enabledBtn: !root.studio.busy; onClicked: root.studio.runIndex() }
         }
 
-        Rectangle {
+        StudioPage {
+            visible: root.page === "download"
+            title: qsTr("Download")
+            about: qsTr("Paste a link to a Pinterest board or pin. Its pictures go to the results folder.")
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 28; radius: Theme.corner(3); color: Theme.base
+                border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
+                TextInput {
+                    id: urlIn
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                    clip: true; selectByMouse: true
+                    text: root.studio.galleryUrl
+                    onTextChanged: root.studio.galleryUrl = text
+                    onAccepted: root.studio.runGalleryDl(text)
+                    Accessible.name: qsTr("Link to download")
+                    Text { anchors.verticalCenter: parent.verticalCenter; visible: !urlIn.text; text: qsTr("Paste a link"); color: Theme.textSecondary; font: urlIn.font }
+                }
+            }
+            StudioBtn { Layout.fillWidth: true; text: qsTr("Download"); primary: true; enabledBtn: !root.studio.busy && root.studio.galleryUrl.trim().length > 0; onClicked: root.studio.runGalleryDl(urlIn.text) }
+        }
+
+        StudioPage {
             visible: root.page === "compose"
-            Layout.fillWidth: true; implicitHeight: panCol.implicitHeight + 16
-            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
-            ColumnLayout {
-                id: panCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: qsTr("Composition (%1 of 6)").arg(WallpaperStudioService.panelQueue.length); color: Theme.decor; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                    Item { Layout.fillWidth: true }
-                    StudioBtn { text: "CLEAR"; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.panelQueue.length > 0; onClicked: WallpaperStudioService.clearQueue() }
-                }
+            title: qsTr("Collage")
+            about: qsTr("Joins 2 to 6 pictures into one wallpaper. Press + on the pictures you want, in the order you want them.")
+            RowLayout {
+                Layout.fillWidth: true
+                Text { Layout.fillWidth: true; text: qsTr("%1 of 6 pictures").arg(root.queued); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 StudioBtn {
-                    readonly property bool inQueue: WallpaperStudioService.queueIndex(WallpaperStudioService.selectedPath) >= 0
-                    text: inQueue ? qsTr("Remove selected image") : WallpaperStudioService.panelQueue.length >= 6 ? qsTr("Composition full") : qsTr("Add selected image")
-                    enabledBtn: Boolean(WallpaperStudioService.selectedEntry) && (inQueue || WallpaperStudioService.panelQueue.length < 6)
-                    onClicked: WallpaperStudioService.toggleQueue(WallpaperStudioService.selectedPath)
+                    readonly property bool inQueue: root.studio.queueIndex(root.studio.selectedPath) >= 0
+                    text: inQueue ? qsTr("Take out") : qsTr("Add this one")
+                    hint: inQueue ? qsTr("Takes the selected picture out of the collage") : qsTr("Adds the selected picture to the collage")
+                    enabledBtn: Boolean(root.entry) && (inQueue || root.queued < 6)
+                    onClicked: root.studio.toggleQueue(root.studio.selectedPath)
                 }
-                StudioQueueStrip { Layout.fillWidth: true; visible: WallpaperStudioService.panelQueue.length > 0 }
+                StudioBtn { text: qsTr("Start over"); enabledBtn: !root.studio.busy && root.queued > 0; onClicked: root.studio.clearQueue() }
+            }
+            StudioQueueStrip { Layout.fillWidth: true; visible: root.queued > 0 }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.queued < 2 ? 48 : 150
+                color: Theme.base
+                border.width: 1; border.color: Theme.hairline
+                radius: Theme.corner(3)
+                clip: true
+                Image {
+                    anchors { fill: parent; margins: 1 }
+                    visible: root.queued >= 2 && root.studio.panelPreviewPath.length > 0
+                    source: visible ? root.studio.imageUrl(root.studio.panelPreviewPath) + "?v=" + root.studio.panelPreviewRev : ""
+                    sourceSize: Qt.size(700, 300)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                }
                 Text {
-                    visible: WallpaperStudioService.panelQueue.length < 2
-                    text: qsTr("Queue 2–6 images with + or Add selected image to build.")
-                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; wrapMode: Text.WordWrap; Layout.fillWidth: true
-                }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 3
-                    Repeater {
-                        model: [ { k: "strips", t: "STRIPS" }, { k: "shards", t: "SHARDS" }, { k: "slice", t: "STEPPED" }, { k: "portal", t: "PORTAL" }, { k: "rails", t: "RAILS" }, { k: "glitch", t: "GLITCH" }, { k: "editorial", t: "RIBBONS" }, { k: "diamond", t: "DIAMOND" }, { k: "prism", t: "PLANES" } ]
-                        StudioBtn {
-                            required property var modelData
-                            text: modelData.t; active: WallpaperStudioService.panelMode === modelData.k; accent: Theme.decor
-                            onClicked: WallpaperStudioService.panelMode = modelData.k
-                        }
-                    }
-                    StudioBtn { text: "GAP " + WallpaperStudioService.panelGap; onClicked: WallpaperStudioService.panelGap = WallpaperStudioService.panelGap === 0 ? 8 : WallpaperStudioService.panelGap === 8 ? 12 : WallpaperStudioService.panelGap === 12 ? 20 : 0 }
-                    StudioBtn { visible: ["shards", "editorial", "prism"].includes(WallpaperStudioService.panelMode); text: WallpaperStudioService.panelAngle + "°"; onClicked: WallpaperStudioService.panelAngle = WallpaperStudioService.panelAngle === 6 ? 10 : WallpaperStudioService.panelAngle === 10 ? 15 : 6 }
-                    StudioBtn { text: WallpaperStudioService.panelBorder ? "EDGE" : "FLAT"; active: WallpaperStudioService.panelBorder; onClicked: WallpaperStudioService.panelBorder = !WallpaperStudioService.panelBorder }
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 150
-                    color: Theme.base
-                    border.width: 1
-                    border.color: Theme.hairline
-                    radius: Theme.corner(3)
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewPath.length > 0
-                        source: visible ? WallpaperStudioService.imageUrl(WallpaperStudioService.panelPreviewPath) + "?v=" + WallpaperStudioService.panelPreviewRev : ""
-                        sourceSize.width: 700
-                        sourceSize.height: 300
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                        cache: false
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: WallpaperStudioService.panelQueue.length < 2
-                        text: "QUEUE 2+ IMAGES TO PREVIEW"
-                        color: Theme.textSecondary
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeXs
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
-                        text: "BUILDING PREVIEW…"
-                        color: Theme.textSecondary
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeXs
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: WallpaperStudioService.panelQueue.length >= 2 && !WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
-                        text: "PREVIEW UNAVAILABLE"
-                        color: Theme.textSecondary
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeXs
-                    }
-                }
-                StudioBtn {
-                    primary: true
-                    accent: Theme.decor
-                    text: WallpaperStudioService.busyAction === "panels" ? qsTr("BUILDING WALLPAPER…")
-                        : WallpaperStudioService.busy ? qsTr("WAIT FOR CURRENT TASK")
-                        : WallpaperStudioService.panelQueue.length < 2 ? qsTr("ADD 2+ IMAGES")
-                        : qsTr("BUILD %1").arg(WallpaperStudioService.panelMode.toUpperCase())
-                    enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.panelQueue.length >= 2
-                    Layout.fillWidth: true
-                    onClicked: WallpaperStudioService.runMakePanels()
+                    anchors.centerIn: parent
+                    text: root.queued < 2 ? qsTr("Add %1 more to see it here").arg(2 - root.queued)
+                        : root.studio.panelPreviewPath ? "" : root.studio.panelPreviewRunning ? qsTr("Making the preview…") : qsTr("No preview available")
+                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 }
             }
-        }
-
-        Rectangle {
-            visible: root.page === "folder"
-            Layout.fillWidth: true; implicitHeight: netCol.implicitHeight + 16
-            radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
-            ColumnLayout {
-                id: netCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                spacing: 4
-                Text { text: qsTr("Download images to output"); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: Theme.corner(3); color: Theme.base
-                        border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
-                        TextInput {
-                            id: urlIn
-                            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs
-                            clip: true; selectByMouse: true
-                            text: WallpaperStudioService.galleryUrl
-                            onTextChanged: WallpaperStudioService.galleryUrl = text
-                            onAccepted: WallpaperStudioService.runGalleryDl(text)
-                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !urlIn.text; text: "Paste or drop Pinterest board/pin URL…"; color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs }
-                        }
-                    }
-                    StudioBtn { text: qsTr("Download"); primary: true; accent: Theme.signal; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.galleryUrl.trim().length > 0; onClicked: WallpaperStudioService.runGalleryDl(urlIn.text) }
-                }
-                StudioBtn { Layout.fillWidth: true; text: qsTr("Rebuild wallpaper index & thumbnails"); enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runIndex() }
+            StudioChoice {
+                label: qsTr("Layout")
+                options: [ { k: "strips", t: qsTr("Strips") }, { k: "shards", t: qsTr("Shards") }, { k: "slice", t: qsTr("Steps") }, { k: "portal", t: qsTr("Portal") }, { k: "rails", t: qsTr("Rails") }, { k: "glitch", t: qsTr("Glitch") }, { k: "editorial", t: qsTr("Ribbons") }, { k: "diamond", t: qsTr("Diamond") }, { k: "prism", t: qsTr("Planes") } ]
+                current: root.studio.panelMode
+                onPicked: key => root.studio.panelMode = key
+            }
+            StudioChoice {
+                label: qsTr("Space between pictures")
+                options: [ { k: 0, t: qsTr("None") }, { k: 8, t: qsTr("Small") }, { k: 12, t: qsTr("Medium") }, { k: 20, t: qsTr("Large") } ]
+                current: root.studio.panelGap
+                onPicked: key => root.studio.panelGap = key
+            }
+            StudioChoice {
+                visible: ["shards", "editorial", "prism"].includes(root.studio.panelMode)
+                label: qsTr("Slant")
+                options: [6, 10, 15].map(n => ({ k: n, t: n + "°" }))
+                current: root.studio.panelAngle
+                onPicked: key => root.studio.panelAngle = key
+            }
+            StudioChoice {
+                label: qsTr("Line around each picture")
+                options: [ { k: false, t: qsTr("Off") }, { k: true, t: qsTr("On") } ]
+                current: root.studio.panelBorder
+                onPicked: key => root.studio.panelBorder = key
+            }
+            StudioBtn {
+                Layout.fillWidth: true; primary: true
+                text: root.studio.busyAction === "panels" ? qsTr("Making the wallpaper…") : root.studio.busy ? qsTr("Wait for the current task") : qsTr("Make the wallpaper")
+                enabledBtn: !root.studio.busy && root.queued >= 2
+                onClicked: root.studio.runMakePanels()
             }
         }
-
     }
 
     WheelHandler { orientation: Qt.Vertical; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; target: null; onWheel: event => { const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 54; root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, root.contentY - delta)); event.accepted = true } }

@@ -28,7 +28,7 @@ assert.deepEqual(j(S.reorderQueue(["a", "b"], "b", 1)), ["a", "b"])
 ok("composition queue reorders while preserving edge positions", true)
 
 ok("service handles only active actions", /const result = SJ\.finish\(root\.busyAction[\s\S]*?if \(!result\) return/.test(serviceSource))
-const folderSetter = serviceSource.match(/function setFolder\(path, pickedPath\)[\s\S]*?(?=\n    function scan\()/)?.[0] || ""
+const folderSetter = serviceSource.match(/function setFolder\(path, \w+\)[\s\S]*?(?=\n    function scan\()/)?.[0] || ""
 ok("changing input folders keeps queued composition images", /files = \[\]/.test(folderSetter)
     && !/panelQueue = \[\]/.test(folderSetter))
 ok("Studio apply results match the originating request", /previous\.requestId !== requestId/.test(applySource)
@@ -36,7 +36,7 @@ ok("Studio apply results match the originating request", /previous\.requestId !=
     && /finished\(job\.path, job\.scheme, job\.output, job\.requestId/.test(wallpaperApplySource))
 ok("Matugen success and failure are reported separately from wallpaper apply", /CHAMELEON_MATUGEN=ok/.test(applyScript)
     && /CHAMELEON_MATUGEN=failed/.test(applyScript)
-    && /Wallpaper applied; Matugen palette update failed/.test(applySource))
+    && /the colours could not be updated/.test(applySource))
 ok("runningChanged arms a settle timer for busy work", /onRunningChanged: if \(!running && root\.busyAction !== ""\) jobSettleTimer\.restart\(\)/.test(serviceSource))
 ok("onExited cancels fallback before normal completion", /onExited: code => \{\s*jobSettleTimer\.stop\(\)\s*root\._finishJob\(code, false\)/.test(serviceSource))
 ok("1500ms fallback finishes a still-busy stopped job", /interval: 1500[\s\S]*?root\._finishJob\(-1, true\)/.test(serviceSource))
