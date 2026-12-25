@@ -20,6 +20,7 @@ Singleton {
     property bool armed: false
     property string _pendingOpenDev: ""
     property string _pendingPowerOff: ""
+    property var _pendingUnmounts: []
 
     signal driveArrived(var drive)
 
@@ -54,13 +55,19 @@ Singleton {
         errorText = ""
         busyDev = devPath
         _pendingOpenDev = ""
+        _pendingUnmounts = []
         const item = (drives || []).find(d => d.devPath === devPath)
         if (item && item.mounted) {
             _pendingPowerOff = parentDev || item.parentDev || devPath
+            // the whole stick powers off, so everything else mounted from it goes first
+            _pendingUnmounts = drives.filter(d => d.mounted && d.devPath !== devPath && d.parentDev === item.parentDev).map(d => d.devPath)
             actProc.command = ["udisksctl", "unmount", "-b", devPath]
         } else {
-            _pendingPowerOff = ""
-            actProc.command = ["udisksctl", "power-off", "-b", parentDev || devPath]
+            const top = parentDev || (item ? item.parentDev : devPath)
+            const busy = (drives || []).filter(d => d.mounted && d.parentDev === top).map(d => d.devPath)
+            _pendingPowerOff = busy.length ? top : ""
+            _pendingUnmounts = busy.slice(1)
+            actProc.command = busy.length ? ["udisksctl", "unmount", "-b", busy[0]] : ["udisksctl", "power-off", "-b", top]
         }
         actProc.running = true
     }
@@ -122,7 +129,14 @@ Singleton {
                 root.busyDev = ""
                 root._pendingOpenDev = ""
                 root._pendingPowerOff = ""
+                root._pendingUnmounts = []
                 root.refresh()
+                return
+            }
+            if (root._pendingUnmounts.length) {
+                actProc.command = ["udisksctl", "unmount", "-b", root._pendingUnmounts[0]]
+                root._pendingUnmounts = root._pendingUnmounts.slice(1)
+                actProc.running = true
                 return
             }
             if (root._pendingPowerOff) {

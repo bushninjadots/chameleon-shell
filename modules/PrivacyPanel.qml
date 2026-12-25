@@ -22,6 +22,9 @@ Scope {
     }
     property var st: null
     property string readError: ""
+    property string runError: ""                   // the last command that failed; kept until the next one or a new visit
+    property bool _again: false                    // a reading that began before the command ended is old: read once more
+    function read() { if (stater.running) _again = true; else stater.running = true }
     property int currentIndex: 0
     property string busy: ""                       // row id while its command runs
 
@@ -53,6 +56,7 @@ Scope {
         const r = rows[i]
         if (!r || !(r.args || r.run) || runner.running) return
         busy = r.id
+        runError = ""
         runner.command = r.run || ["python3", root.backend].concat(r.args)
         runner.running = true
     }
@@ -64,13 +68,17 @@ Scope {
             root.currentIndex = 0
             root.st = null                       // never show the previous visit's sample as live
             root.readError = ""
-            stater.running = true
+            root.runError = ""
+            root.read()
         }
     }
     Process {
         id: stater
         command: ["python3", root.backend, "state"]
-        onExited: code => { if (code !== 0) root.readError = qsTr("Sensor backend unavailable") }
+        onExited: code => {
+            if (code !== 0) root.readError = qsTr("Sensor backend unavailable")
+            if (root._again) { root._again = false; Qt.callLater(root.read) }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 try { root.st = JSON.parse(text); root.readError = "" }
@@ -84,9 +92,9 @@ Scope {
         stderr: StdioCollector { onStreamFinished: runner._err = text.trim() }
         onExited: code => {
             root.busy = ""
-            if (code !== 0) root.readError = runner._err || qsTr("Sensor command failed")
+            if (code !== 0) root.runError = runner._err || qsTr("Sensor command failed")
             runner._err = ""
-            stater.running = true
+            root.read()
         }
     }
     Timer { interval: 3000; repeat: true; running: Ui.privacyOpen; onTriggered: if (!stater.running) stater.running = true }
@@ -158,9 +166,11 @@ Scope {
                         spacing: 4
 
                         Label {
-                            visible: root.readError.length > 0 || root.st === null
-                            text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
-                            color: root.readError ? Theme.warning : Theme.muted
+                            readonly property string fault: root.readError || root.runError
+                            visible: fault.length > 0 || root.st === null
+                            Layout.fillWidth: true; wrapMode: Text.Wrap
+                            text: fault ? "[!] " + fault : "READING SENSORS…"
+                            color: fault ? Theme.warning : Theme.muted
                         }
 
                         Repeater {

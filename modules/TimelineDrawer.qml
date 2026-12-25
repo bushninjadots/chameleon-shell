@@ -153,6 +153,12 @@ PanelWindow {
             clip: true; spacing: 4; boundsBehavior: Flickable.StopAtBounds
             model: root.entries
             Controls.ScrollBar.vertical: ChameleonScrollBar {}
+            BentoLabel {
+                anchors.centerIn: parent
+                visible: list.count === 0 && !TimelineService.busy
+                text: searchField.text || root.filterKind !== "all" ? qsTr("Nothing matches.") : qsTr("Nothing here yet.")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeSm
+            }
 
             delegate: Rectangle {
                 id: row
@@ -190,7 +196,7 @@ PanelWindow {
                         BentoLabel { Layout.fillWidth: true; text: row.modelData.title; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; color: Theme.text; elide: Text.ElideRight }
                         BentoLabel { Layout.fillWidth: true; text: row.modelData.body; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; elide: Text.ElideRight }
                     }
-                    BentoLabel { text: TimelineService.ageLabel(row.modelData.ts); font.pixelSize: Theme.sizeXs; color: Theme.muted }
+                    BentoLabel { text: row.modelData.kind === "clip" ? "" : TimelineService.ageLabel(row.modelData.ts);   /* the clipboard keeps no times */ font.pixelSize: Theme.sizeXs; color: Theme.muted }
                 }
             }
         }

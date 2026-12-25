@@ -102,10 +102,10 @@ def cmd_find(term: str) -> list:
     if fd_bin:
         try:
             res = subprocess.run(
-                [fd_bin, "--max-results", "25", "--max-depth", "5", "--exclude", ".git", "--exclude", "node_modules", "--color", "never", term, home],
+                [fd_bin, "--max-results", "25", "--max-depth", "5", "--exclude", ".git", "--exclude", "node_modules", "--color", "never", "--fixed-strings", "--", term, home],
                 capture_output=True, text=True, timeout=2.0
             )
-            paths = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+            paths = [line.rstrip("/") for line in res.stdout.splitlines() if line.rstrip("/")]   # fd ends folders with "/"
         except Exception:
             paths = []
     if not paths:

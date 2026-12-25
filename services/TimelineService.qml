@@ -85,10 +85,4 @@ Singleton {
             }
         }
     }
-
-    IpcHandler {
-        target: "timeline"
-        function toggle(): void { Ui.timelineOpen = !Ui.timelineOpen }
-        function open(q: string): void { Ui.timelineQuery = q || ""; Ui.timelineOpen = true }
-    }
 }

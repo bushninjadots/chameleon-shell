@@ -185,7 +185,7 @@ Singleton {
         const t = Date.now()
         const next = N.dueReminders(items, t).length ? { at: t } : N.nextReminder(items, t)
         if (!_loaded || !next) { reminderShot.stop(); return }
-        reminderShot.interval = Math.max(200, Math.min(86400000, next.at - t))   // far dates re-check daily
+        reminderShot.interval = Math.max(200, Math.min(60000, next.at - t))   // timers stand still during sleep: look every minute
         reminderShot.restart()
     }
     onItemsChanged: _aim()

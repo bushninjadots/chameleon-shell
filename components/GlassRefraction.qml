@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import "FileUrl.js" as FileUrl
 
 // GlassRefraction — SDF optical edge refraction (chameleon-vzd, adapted from liquid-glass Refraction.qml).
 // Live Liquid Glass shares one bounded per-window ScreencopyView via LiveBackdrop (rim-only to avoid feedback).
@@ -61,7 +62,7 @@ Item {
     readonly property real effStrength: Math.max(0, Math.min(1, strength)) * lumaDamp
     readonly property bool wanted: effStrength > 0.01 && target !== null && target.visible && target.opacity > 0.01 && visible && (!Window.window || Window.window.visible)
     readonly property size screenSize: Qt.size(screen ? screen.width : 1920, screen ? screen.height : 1080)
-    readonly property string wallPath: wanted && !liquid && WallpaperService.current ? ("file://" + WallpaperService.current) : ""
+    readonly property string wallPath: wanted && !liquid && WallpaperService.current ? FileUrl.of(WallpaperService.current) : ""
 
     Accessible.ignored: true
 

@@ -16,13 +16,14 @@ Item {
     readonly property string artistName: host.player.artist
     property var tracks: []
     property string _for: ""
+    property bool looked: false
     readonly property real total: tracks.reduce((s, t) => s + (t.time || 0), 0)
 
     function load() {
         const key = albumName + "\n" + artistName
         if (!host.mpdReady || !albumName || key === _for) return
-        _for = key; tracks = []
-        mpd.album(albumName, artistName, r => { if (av._for === key) av.tracks = r })
+        _for = key; tracks = []; looked = false
+        mpd.album(albumName, artistName, r => { if (av._for === key) { av.tracks = r; av.looked = true } })
     }
     onAlbumNameChanged: if (visible) load()
     onVisibleChanged: if (visible) load()
@@ -34,7 +35,7 @@ Item {
         anchors { top: hdr.bottom; topMargin: 40; left: parent.left; right: parent.right }
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
-        text: !av.host.mpdReady ? qsTr("Albums come from MPD's library.") : !av.albumName ? qsTr("This track has no album tag.") : qsTr("Looking up %1…").arg(av.albumName)
+        text: !av.host.mpdReady ? qsTr("Albums come from MPD's library.") : !av.albumName ? qsTr("This track has no album tag.") : av.looked ? qsTr("%1 is not in your library.").arg(av.albumName) : qsTr("Looking up %1…").arg(av.albumName)
         color: Theme.textSecondary
         font { family: Theme.font; pixelSize: av.host.tRow }
     }

@@ -29,7 +29,7 @@ Singleton {
 
     function saveCurrent(name, profile) {
         if (actProc.running) return
-        const n = String(name || "").trim() || ("Session " + Qt.formatDateTime(new Date(), "HH:mm"))
+        const n = String(name || "").trim() || ("Session " + Qt.formatDateTime(new Date(), "d MMM HH:mm"))   // the day too: a name used twice replaces the older one
         actProc.mode = "save"
         actProc.command = ["python3", root.script, "save", n, String(profile || "")]
         actProc.running = true

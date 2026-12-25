@@ -23,6 +23,7 @@ vm.runInNewContext(
 ok("parsePrefix > and cmd: -> actions", CP.parsePrefix("> dnd").mode === "actions" && CP.parsePrefix("cmd: gaming").term === "gaming")
 ok("parsePrefix n+ -> noteAdd", CP.parsePrefix("n+ buy milk").mode === "noteAdd" && CP.parsePrefix("n+ buy milk").term === "buy milk")
 ok("parsePrefix n/w/a/t", CP.parsePrefix("n todo").mode === "notes" && CP.parsePrefix("w zen").mode === "windows" && CP.parsePrefix("a claude").mode === "agents" && CP.parsePrefix("t shot").mode === "timeline")
+ok("a bare letter still searches apps", ["n", "w", "a", "t", "W"].every(c => CP.parsePrefix(c) === null) && CP.parsePrefix("a ").mode === "agents")
 ok("parsePrefix null on normal query", CP.parsePrefix("firefox") === null)
 ok("parsePrefix = -> calc", CP.parsePrefix("= 2+2").mode === "calc" && CP.parsePrefix("= 2+2").term === "2+2" && CP.parsePrefix("  =").term === "")
 ok("parsePrefix : -> emoji", CP.parsePrefix(": rocket").mode === "emoji" && CP.parsePrefix(": rocket").term === "rocket")

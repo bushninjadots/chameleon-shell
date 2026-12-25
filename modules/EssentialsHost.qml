@@ -27,6 +27,12 @@ Scope {
     LazyLoader { active: Ui.pinnedSnips.length > 0; source: Qt.resolvedUrl("essentials/PinnedSnipHost.qml") }
     LazyLoader { active: Boolean((ShellState.layout.appDock || {}).enabled); source: Qt.resolvedUrl("essentials/AppDock.qml") }
 
+    // here and not in TimelineService: a service is only built once something uses it, and this has to answer before that
+    IpcHandler {
+        target: "timeline"
+        function toggle(): void { Ui.timelineOpen = !Ui.timelineOpen }
+        function open(q: string): void { Ui.timelineQuery = q || ""; Ui.timelineOpen = true }
+    }
     IpcHandler {
         target: "essentials"
         function keybinds(): void { Ui.keybindsOpen = !Ui.keybindsOpen }
@@ -56,7 +62,7 @@ Scope {
                 const live = !AudioService.micMuted
                 InputWatchService.osdRequested("MIC", live ? 1 : 0, live, live ? qsTr("LIVE") : qsTr("MUTED"))
             } else if (kind === "caps") {
-                InputWatchService.osdRequested("CAPS", InputWatchService.capsOn ? 1 : 0, InputWatchService.capsOn, InputWatchService.capsOn ? qsTr("LOCK ON") : qsTr("LOCK OFF"))
+                InputWatchService.showLed("CAPS")
             } else if (kind === "kbd") {
                 InputWatchService.osdRequested("KBD", InputWatchService.kbdBacklight, InputWatchService.kbdBacklight > 0, "")
             } else if (kind === "keymap") {

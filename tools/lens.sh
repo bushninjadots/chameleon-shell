@@ -59,7 +59,12 @@ case "${1:-region}" in
     case "$1" in
       crop) printf '%s\n' "$F" && owned="" ;;
       copy) wl-copy --type image/png <"$F" ;;
-      edit) "$(dirname "$0")/edit-capture.sh" "$F" "${F%.png}-edit.png" ;;
+      edit)   # the drawing is kept with the other screenshots; without an editor the crop itself is
+        dir="${CHAMELEON_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+        mkdir -p "$dir" || exit 2
+        out="$dir/lens-$(date +%Y%m%d-%H%M%S).png"
+        if ! command -v satty >/dev/null 2>&1; then mv -- "$F" "$out" && owned="" && F="$out"; fi
+        "$(dirname "$0")/edit-capture.sh" "$F" "$out" ;;
       search) upload_and_open "$F" ;;
     esac ;;
   capture)

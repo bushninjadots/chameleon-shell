@@ -22,6 +22,7 @@ Singleton {
     property bool revertActive: false
     property int revertSeconds: 0
     property var _backupSpecs: []
+    property var _nextSpecs: null
 
     function refresh() {
         if (!listProc.running) listProc.running = true
@@ -30,7 +31,9 @@ Singleton {
     function clearError() { errorMsg = "" }
 
     function _applySpecs(specs, trackRevert) {
-        if (!specs || !specs.length || applyProc.running) return
+        if (!specs || !specs.length) return
+        // an undo must never be lost: it waits for the change that is still being applied
+        if (applyProc.running) { if (!trackRevert) _nextSpecs = specs; return }
         errorMsg = ""
         if (trackRevert) {
             if (!revertActive) _backupSpecs = DP.snapshotSpecs(monitors)
@@ -128,6 +131,9 @@ Singleton {
             root.busy = false
             if (code !== 0) root.errorMsg = applyProc.errOut || qsTr("Display switch failed (%1)").arg(code)
             hotplugDebounce.restart()
+            const next = root._nextSpecs
+            root._nextSpecs = null
+            if (next) Qt.callLater(() => root._applySpecs(next, false))
         }
     }
 }

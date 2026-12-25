@@ -37,6 +37,8 @@ Scope {
     Connections {
         target: Ui
         function onSetupsOpenChanged() {
+            // a restore that went wrong after the panel closed is still told on the next opening; good news is not
+            if (!Ui.setupsOpen || !SessionService.statusFault) SessionService.status = ""
             if (!Ui.setupsOpen) return
             lister.running = true
             SessionService.refresh()
@@ -84,10 +86,9 @@ Scope {
                 status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("No workspace setups configured")
                 onDismiss: Ui.setupsOpen = false
                 onLaunch: index => root.launch(index)
-                onSaveSessionRequested: {
-                    const name = "Session " + Qt.formatDateTime(new Date(), "HH:mm")
-                    SessionService.saveCurrent(name, ContextProfile.current)
-                }
+                notice: SessionService.status
+                onSaveSessionRequested: SessionService.saveCurrent("", ContextProfile.current)
+                onRemoveRequested: id => SessionService.remove(id)
                 onChoose: mode => {
                     const error = ShellState.set("layout", "contextProfile", mode)
                     if (!error) Ui.setupsOpen = false

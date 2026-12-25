@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../components/FileUrl.js" as FileUrl
 
 Rectangle {
     id: root
@@ -32,7 +33,7 @@ Rectangle {
         anchors.margins: root.border.width
         visible: !root.horizon && !root.remoteFailed
         source: !root.entry || root.horizon ? "" : root.remote ? root.entry.thumb || ""
-            : root.thumbMissing ? "file://" + root.entry : WallpaperService.thumbFor(root.entry)
+            : root.thumbMissing ? FileUrl.of(root.entry) : WallpaperService.thumbFor(root.entry)
         sourceSize.width: 320
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
