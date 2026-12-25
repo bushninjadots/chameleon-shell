@@ -85,7 +85,15 @@ PanelWindow {
                 }
                 BentoLabel { Layout.fillWidth: true; visible: RadioService.link === "busy"; text: qsTr("You can close this. It carries on."); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                 IslandButton { visible: RadioService.link === "failed"; implicitHeight: 28; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
-                IslandButton { visible: RadioService.link === "setup"; implicitHeight: 28; text: qsTr("GET THE VOICES"); onActivated: RadioService.setUp("setup") }
+                ChamLabel {
+                    Layout.fillWidth: true
+                    visible: RadioService.link === "setup"
+                    wrapMode: Text.Wrap
+                    color: Theme.textSecondary
+                    text: qsTr("Do you want AI as well? With it, you can phone the hosts about anything; without it, they only answer questions about this computer. It is 2.5 GB more, needs about 5 GB of memory during a call and can be slow. You can add or remove it later in Settings.")
+                }
+                IslandButton { visible: RadioService.link === "setup"; Layout.fillWidth: true; implicitHeight: 28; text: qsTr("VOICES ONLY · 600 MB"); onActivated: RadioService.setUp("setup") }
+                IslandButton { visible: RadioService.link === "setup"; Layout.fillWidth: true; implicitHeight: 28; text: qsTr("VOICES AND AI · 3.1 GB"); onActivated: RadioService.setUp("setup --ai") }
             }
 
             ColumnLayout {

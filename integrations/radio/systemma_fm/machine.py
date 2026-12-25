@@ -295,6 +295,14 @@ class Machine:
             except OSError: return
             time.sleep(30)
 
+    def prime(self):
+        """The first readings, so that nobody is told the memory is zero percent full. Busy is a difference, so it takes two."""
+        try:
+            with self.lock: self.fast(); self.slow()
+            time.sleep(.2)
+            with self.lock: self.fast()
+        except Exception: traceback.print_exc()
+
     def run(self, listeners):
         last = 0
         threading.Thread(target=self.follow_journal, daemon=True).start()

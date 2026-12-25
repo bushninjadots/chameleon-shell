@@ -13,7 +13,7 @@ KEPT = {'f': 88.1, 'vol': .8, 'records': False, 'met': []}
 class Remote:
     def __init__(self, st, port, path, node=None):
         self.st, self.port, self.path, self.node = st, port, path, node
-        self.file = os.path.join(os.path.dirname(st.state_file), 'remote.json')
+        self.file = os.path.join(os.path.dirname(st.state_file), 'remote.json'); self.asked = time.monotonic()
         self.p, self.air, self.error, self.on, self.clients, self.lock, self.keep = None, {}, '', False, {}, threading.RLock(), dict(KEPT)
         try:
             with open(self.file) as f: self.keep.update({k: v for k, v in json.load(f).items() if k in KEPT and isinstance(v, (int, float) if k in ('f', 'vol') else type(KEPT[k]))})
@@ -64,7 +64,7 @@ class Remote:
 
     # ---- orders
     def order(self, c, m):
-        do = m.get('do')
+        do = m.get('do'); self.asked = time.monotonic()
         if do == 'hello':
             from . import stations, VERSION
             return self._send(c, {'hello': {'api': 1, 'version': VERSION, **stations.read(), 'faces': stations.faces()}})
@@ -148,6 +148,15 @@ class Remote:
             with open(self.file + '.new', 'w') as f: json.dump(self.keep, f)
             os.replace(self.file + '.new', self.file)
         except OSError: pass
+
+    def leave(self, rest):
+        """True when the radio is off, no panel is open and nobody has asked for anything for `rest` seconds. The door is shut then: the next order starts a new transmitter."""
+        with self.lock:
+            if self.on or any(self.clients.values()) or time.monotonic() - self.asked < rest: return False
+            if self.s:
+                try: os.unlink(self.path)
+                except OSError: pass
+            return True
 
     def close(self):
         self.turn_off()

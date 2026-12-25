@@ -219,6 +219,23 @@ class Radio(unittest.TestCase):
         p = r.p; other(do='toggle'); self.assertFalse(until(lambda m: 'state' in m and not m['state']['on'])['state']['error']); p.wait(5); self.assertIsNone(r.p)
         with open(d + '/state/remote.json') as f: self.assertEqual(json.load(f)['met'], ['gail'])
 
+    def test_the_first_answer_has_real_readings(self):
+        m = machine.Machine(lambda *a: None); m.prime(); self.assertGreater(m.state['mem'], 0); self.assertGreater(m.state['procs'], 0)
+
+    def test_it_leaves_when_nobody_listens(self):
+        r, join, d = self.remote(self.ECHO); say, until, c = join(); until(lambda m: 'state' in m); here = lambda: os.path.exists(d + '/r.sock')
+        say(do='watch', v=True); say(do='log'); until(lambda m: 'log' in m); self.assertFalse(r.leave(0))      # a panel is open
+        say(do='watch', v=False); say(do='on'); until(lambda m: m.get('state', {}).get('on')); self.assertFalse(r.leave(0))      # it plays
+        say(do='off'); until(lambda m: 'state' in m and not m['state']['on']); self.assertFalse(r.leave(60)); self.assertTrue(here())      # someone was here a moment ago
+        self.assertTrue(r.leave(0)); self.assertFalse(here())      # a bar button alone does not keep it
+
+    def test_the_transmitter_stops_by_itself(self):
+        from types import SimpleNamespace as NS
+        from systemma_fm import server
+        saved = []; st = NS(clients={1}, start=lambda: None, save=lambda: saved.append(1), phone=NS(brain=NS(tidy=lambda force: None)))
+        t = threading.Thread(target=server.serve, args=(st, 0), kwargs=dict(rest=.2), daemon=True); t.start(); t.join(1); self.assertTrue(t.is_alive())      # a browser is listening
+        st.clients.clear(); t.join(5); self.assertFalse(t.is_alive()); self.assertEqual(saved, [1])
+
     def test_remote_when_the_sound_breaks(self):
         r, join, d = self.remote('sys.exit(1)'); say, until, _ = join(); say(do='on')
         self.assertIn('speakers', until(lambda m: m.get('state', {}).get('error'))['state']['error']); self.assertFalse(r.on)

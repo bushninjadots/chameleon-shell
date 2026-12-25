@@ -4,14 +4,15 @@ An unlicensed radio station that broadcasts from inside your computer. Everythin
 
 ## Setting it up
 
-There is nothing to install: this folder is part of Chameleon Shell, and the shell sets the radio up the first time you open its panel. It needs a 64-bit Intel or AMD computer with `curl`. Everything goes in your home folder, without root. The first time it fetches about 600 MB, the voices and the speech recogniser, after asking in the panel; a computer that already has them fetches nothing. A small background service keeps listening so the log fills up while you are away.
+There is nothing to install: this folder is part of Chameleon Shell, and the shell sets the radio up the first time you open its panel. It needs a 64-bit Intel or AMD computer with `curl`. Everything goes in your home folder, without root. The first time it fetches about 600 MB, the voices and the speech recogniser, after asking in the panel, where you also choose if you want the AI model (2.5 GB more); a computer that already has the voices fetches nothing. In Settings › Panels › Radio you can later download or remove the AI model and the speech recogniser one by one. The station runs while you listen or have the panel open, and leaves by itself three minutes after that. The log is written while it runs.
 
 After a pull that brings a newer radio, the shell puts it in place by itself, once the radio is off. `station.sh` does the work:
 
     integrations/radio/station.sh setup        # what the panel does, in a terminal
-    integrations/radio/station.sh setup --ai   # also a small AI model for open questions on the phone: 2.5 GB, about 4 GB of memory during a call
-    integrations/radio/station.sh stop         # what the switch in Settings › Panels › Radio does: nothing of it runs, also after a new login
-    integrations/radio/station.sh remove       # take it all away again, voices included
+    integrations/radio/station.sh setup --ai   # also a small AI model for open questions on the phone: 2.5 GB, about 5 GB of memory during a call
+    integrations/radio/station.sh add ai       # or: add ears, drop ai, drop ears: one part (ears = phoning in by voice)
+    integrations/radio/station.sh stop         # what the switch in Settings › Panels › Radio does: nothing of it runs
+    integrations/radio/station.sh remove       # take it all away again, voices included; also a button in Settings › Panels › Radio
 
 The radio also works in a browser: run `systemma-fm`.
 
@@ -44,9 +45,9 @@ Press **Phone in**, hold the button and talk, or type. The host of the station y
 
 ## Without a browser
 
-The radio can play with no page open, controlled by another program on your desktop, such as the radio panel in Chameleon Shell. It then uses about 160 MB of memory and a fraction of one processor core, and nothing at all while it is off. Playing your own records this way needs `ffmpeg`; talking on the phone needs `pw-record`, which comes with PipeWire.
+The radio can play with no page open, controlled by another program on your desktop, such as the radio panel in Chameleon Shell. It then uses about 200 MB of memory, and about 700 MB more while the hosts have something new to say. Three minutes after you turn it off, nothing is left running. Playing your own records this way needs `ffmpeg`; talking on the phone needs `pw-record`, which comes with PipeWire.
 
-The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`. It answers with `{"state": …}` whenever something changes. `systemma-fm start` starts the transmitter if it is not running.
+The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`. It answers with `{"state": …}` whenever something changes. `systemma-fm start` starts the transmitter if it is not running; it stops by itself after three minutes in which nobody listens.
 
 ## Adverts
 
