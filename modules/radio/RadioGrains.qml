@@ -6,14 +6,14 @@ import qs.services
 // place grain by grain, and off a station the face falls apart into static. At rest nothing runs.
 Item {
     id: grains
-    property var frames: []
-    property int cols: 56
-    property int rows: 50
-    property real cell: 5
+    property url sheet: ""              // three prints under each other, a pixel a dot: red is its size, green the second ink
+    property int cols: 108
+    property int rows: 100
+    property real cell: 2.5
     property real level: 0               // how loud the host is right now, 0..1
     property real loose: 0
     property color ink: Theme.text
-    property color edge: Theme.muted
+    property color edge: Theme.prismPrimary
     property int front: 0                // which sheet holds the host you see
     property real turn: 1
     property real time: 0
@@ -24,25 +24,24 @@ Item {
     Behavior on drift { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
     Behavior on mouth { NumberAnimation { duration: Theme.animMs(80) } }
 
-    onFramesChanged: {
+    onSheetChanged: {
         const idle = front === 0 ? b : a
-        // the host from before is still on the other sheet: nothing to paint, so nothing would call show()
-        if (idle.frames === frames) show(1 - front)
-        else idle.frames = frames
+        // the host from before is still on the other sheet: nothing to load, so nothing would call show()
+        if (idle.source == sheet) show(1 - front)
+        else idle.source = sheet
     }
-    Component.onCompleted: a.frames = frames
+    Component.onCompleted: a.source = sheet
     function show(which) {
-        if (which === front || (which === 0 ? a : b).frames !== frames) return
+        const page = which === 0 ? a : b
+        if (which === front || page.source != sheet || page.status !== Image.Ready) return
         front = which
         swing.restart()
     }
     NumberAnimation { id: swing; target: grains; property: "turn"; from: 0; to: 1; duration: Theme.animMs(620); easing.type: Easing.InOutSine }
     FrameAnimation { running: grains.visible && grains.drift > 0.01; onTriggered: grains.time = (grains.time + Math.min(0.1, frameTime)) % 600 }
 
-    RadioSheet { id: a; cols: grains.cols; rows: grains.rows; onReady: grains.show(0) }
-    RadioSheet { id: b; cols: grains.cols; rows: grains.rows; onReady: grains.show(1) }
-    ShaderEffectSource { id: aTex; width: 1; height: 1; visible: false; sourceItem: a; hideSource: true; smooth: false; textureSize: Qt.size(a.width, a.height) }
-    ShaderEffectSource { id: bTex; width: 1; height: 1; visible: false; sourceItem: b; hideSource: true; smooth: false; textureSize: Qt.size(b.width, b.height) }
+    Image { id: a; visible: false; smooth: false; asynchronous: true; onStatusChanged: grains.show(0) }
+    Image { id: b; visible: false; smooth: false; asynchronous: true; onStatusChanged: grains.show(1) }
     ShaderEffect {
         anchors.fill: parent
         blending: true
@@ -57,8 +56,8 @@ Item {
         readonly property real time: grains.time
         readonly property color ink: grains.ink
         readonly property color edge: grains.edge
-        readonly property var was: grains.front === 0 ? bTex : aTex
-        readonly property var now: grains.front === 0 ? aTex : bTex
+        readonly property var was: grains.front === 0 ? b : a
+        readonly property var now: grains.front === 0 ? a : b
         vertexShader: Qt.resolvedUrl("../../components/shaders/radio-grains.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../../components/shaders/inkwell-dot.frag.qsb")
     }

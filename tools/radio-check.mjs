@@ -49,15 +49,21 @@ assert.ok(total > 60000, "long enough for a login where the shell comes up first
 
 // ── portraits ──
 assert.deepEqual([0, 0.3, 0.9].map(L.mouth), [0, 1, 2])
-assert.equal(L.dots("", "0f0n", 2).length, 4, "a new print draws every dot")
-assert.equal(L.dots("0f0n", "0f0n", 2).length, 0, "the same print draws none")
-const blank = "0".repeat(100), one = blank.slice(0, 55) + "f" + blank.slice(56)
-assert.equal(L.dots(blank, one, 10).length, 9, "a change redraws itself and the ring around it")
-assert.equal(L.dots(blank, "f" + blank.slice(1), 10).length, 4, "and stays inside at a corner")
-assert.deepEqual(plain(L.dots("", "f", 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots("", "n", 1)[0].second, true)
+assert.equal(L.dots(undefined, [0, 255, 0, 511], 2).length, 4, "a new print draws every dot")
+assert.equal(L.dots([0, 255, 0, 511], [0, 255, 0, 511], 2).length, 0, "the same print draws none")
+const blank = Array(100).fill(0), dotAt = i => blank.map((v, j) => j === i ? 255 : v)
+assert.equal(L.dots(blank, dotAt(55), 10).length, 9, "a change redraws itself and the ring around it")
+assert.equal(L.dots(blank, dotAt(0), 10).length, 4, "and stays inside at a corner")
+assert.deepEqual(plain(L.dots(undefined, [255], 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots(undefined, [300], 1)[0].second, true)
+assert.deepEqual(plain(L.pages([9, 0, 0, 255, 8, 255, 0, 255, 7, 0, 0, 255], 1)), [[9], [264], [7]])
+assert.equal(L.portrait("dub"), "dub"); assert.equal(L.portrait("someone new"), "null")
+for (const id of L.HOSTS) {
+    const png = readFileSync(join(root, "modules/radio/hosts", id + ".png"))
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [108, 300], id + ": three prints of 108 by 100 dots")
+}
 
 // ── wiring ──
-const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).map(f => read("modules/radio/" + f)).join("\n")
+const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).filter(f => f.endsWith(".qml")).map(f => read("modules/radio/" + f)).join("\n")
 assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
 assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
 assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)

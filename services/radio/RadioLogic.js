@@ -58,12 +58,20 @@ function linkAfterStart(code) { return code === 0 ? "ok" : code === 2 ? "old" : 
 // waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }
 
-// ── portraits: one character per dot. 0-f is a dot in the first ink, g-n in the second (the lit edge) ──
+// ── portraits: modules/radio/hosts/<id>.png, three prints of 108 by 100 dots under each other ──
+var HOSTS = ["colonel", "dub", "gail", "hop", "engine", "talk", "synth", "null"]
+function portrait(who) { return HOSTS.indexOf(who) >= 0 ? who : "null" }     // nobody we know: the empty hood
 function mouth(level) { return level > 0.55 ? 2 : level > 0.12 ? 1 : 0 }
+// an image's bytes as its prints: one number a dot, its size 0-255, and 256 more in the second ink
+function pages(rgba, each) {
+    var out = [[], [], []]
+    for (var i = 0; i < each * 3; i++) out[Math.floor(i / each)].push(rgba[i * 4] + (rgba[i * 4 + 1] > 127 ? 256 : 0))
+    return out
+}
 // the dots to draw to get from one print to another: [{ x, y, r (0..1 of half a cell), second }]. A big dot spills over its
 // neighbours, so the ring of cells around a change is drawn again too
 function dots(from, to, w) {
-    var out = [], n = (to || "").length
+    var out = [], n = (to || []).length
     function same(i) {
         for (var y = -1; y <= 1; y++) for (var x = -1; x <= 1; x++) {
             var col = i % w + x, j = i + y * w + x
@@ -73,8 +81,7 @@ function dots(from, to, w) {
     }
     for (var i = 0; i < n; i++) {
         if (from && same(i)) continue
-        var v = parseInt(to[i], 36), second = v > 15
-        out.push({ x: i % w, y: Math.floor(i / w), r: Math.sqrt(second ? Math.min(1, (v - 15) / 8) : (v || 0) / 15), second: second })
+        out.push({ x: i % w, y: Math.floor(i / w), r: Math.sqrt((to[i] & 255) / 255), second: to[i] > 255 })
     }
     return out
 }

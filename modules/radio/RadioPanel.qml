@@ -23,7 +23,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8) }
     implicitWidth: Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
-    implicitHeight: root.ready ? Math.min(776, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
+    implicitHeight: root.ready ? Math.min(844, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "chameleon-radio"
@@ -87,7 +87,7 @@ PanelWindow {
                 spacing: 8
 
                 PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
-                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(296, root.implicitHeight - 480)) }
+                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480)) }
                 RadioDial {
                     Layout.fillWidth: true
                     Layout.topMargin: 4

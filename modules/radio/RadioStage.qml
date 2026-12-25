@@ -6,6 +6,7 @@ import qs.components
 import qs.modules.bento
 import qs.modules.island
 import "../../services/radio/RadioLogic.js" as Logic
+import "../../services/theme/Contrast.js" as Contrast
 
 // RadioStage — who is on the air: the frequency large, the host's face in the dark, and under it the name and the words being
 // said. The words grow upward over the shoulders, so nothing below them moves.
@@ -13,7 +14,6 @@ Rectangle {
     id: stage
     readonly property var st: RadioService.st
     readonly property var hello: RadioService.hello
-    readonly property var faces: hello?.faces ?? null
     readonly property var station: (hello?.stations ?? []).find(s => s.id === (st.station || Logic.nearest(hello?.stations, st.f)?.id)) ?? null
     readonly property string who: st.on && st.station ? st.station : station?.id ?? "null"
     readonly property bool live: st.on && !st.starting
@@ -21,33 +21,33 @@ Rectangle {
     readonly property color wall: Theme.isLight ? Theme.text : Theme.base
     readonly property color paint: Theme.isLight ? Theme.base : Theme.text
     readonly property color soft: Qt.rgba(paint.r, paint.g, paint.b, 0.72)
+    readonly property color accent: { const c = Contrast.floorColor(Theme.prismPrimary, [wall], 4.5); return Qt.rgba(c.r, c.g, c.b, 1) }   // the second ink, light enough for a dark wall in light themes too
     readonly property bool plain: InkLevel.plain || GraphicsInfo.api === GraphicsInfo.Software
-    readonly property var frames: faces?.hosts?.[who] ?? []
-    readonly property int cols: faces?.w ?? 56
-    readonly property real cell: Math.min((height - 44) / 50, (width - 84) / cols)
-    implicitHeight: 296
+    readonly property url sheet: Qt.resolvedUrl("hosts/" + Logic.portrait(who) + ".png")
+    readonly property real cell: Math.min((height - 64) / 100, (width - 88) / 108)
+    implicitHeight: 364
     radius: Theme.corner(8)
     color: wall
     clip: true
 
     Loader {
         anchors { right: parent.right; top: parent.top }
-        active: Boolean(stage.faces)
+        active: Boolean(stage.hello)
         opacity: !stage.live ? 0.3 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
         sourceComponent: stage.plain ? printed : inked
         Component {
             id: printed
-            RadioFace { cols: stage.cols; cell: stage.cell; frames: stage.frames; mouth: Logic.mouth(RadioService.level); opacity: 1 - 0.75 * RadioService.adrift }
+            RadioFace { ink: stage.paint; edge: stage.accent; cell: stage.cell; sheet: stage.sheet; mouth: Logic.mouth(RadioService.level); opacity: 1 - 0.75 * RadioService.adrift }
         }
         Component {
             id: inked
-            RadioGrains { cols: stage.cols; cell: stage.cell; frames: stage.frames; level: RadioService.level; loose: stage.st.starting ? 0.8 : RadioService.adrift; ink: stage.paint; edge: Theme.isLight ? Theme.elevated : Theme.muted }
+            RadioGrains { cell: stage.cell; sheet: stage.sheet; level: RadioService.level; loose: stage.st.starting ? 0.8 : RadioService.adrift; ink: stage.paint; edge: stage.accent }
         }
     }
     Rectangle {   // the words stay readable on any face
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: Math.min(parent.height, foot.height + 72)
+        height: Math.min(parent.height, foot.height + 58)
         radius: stage.radius
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.rgba(stage.wall.r, stage.wall.g, stage.wall.b, 0) }
