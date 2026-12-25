@@ -80,16 +80,27 @@ Singleton {
         if (_ready && previous !== current) profileTransitioned(previous, current)
         if (autoPower) _syncPowerProfile(current)
     }
-    onAutoPowerChanged: if (autoPower) _syncPowerProfile(current)
+    onAutoPowerChanged: { _powerFor = ""; if (autoPower) _syncPowerProfile(current) }
+    // Set once per change of context, so a power mode picked by hand stays until the context asks for another one.
+    property string _powerFor: ""          // the mode the context asked for last
+    property bool _powerPending: false     // asked while the service was busy or had no profiles yet
     function _syncPowerProfile(mode) {
-        if (BentoPowerService.profiles.length === 0) { BentoPowerService.refresh(); return }
-        BentoPowerService.select(mode === "battery" ? "power-saver" : mode === "gaming" ? "performance" : "balanced")
+        const want = mode === "battery" ? "power-saver" : mode === "gaming" ? "performance" : "balanced"
+        if (want === _powerFor) return
+        _powerFor = want
+        _powerPending = true
+        if (BentoPowerService.profiles.length === 0) BentoPowerService.refresh()
+        else _applyPower()
     }
-    // the first sync may only have started the probe: apply once the profiles arrive (never re-probe from here,
-    // so a machine without powerprofilesctl doesn't loop)
+    function _applyPower() {
+        if (!_powerPending || BentoPowerService.busy || BentoPowerService.profiles.length === 0) return
+        _powerPending = false
+        BentoPowerService.select(_powerFor)
+    }
+    // never re-probe from here, so a machine without powerprofilesctl doesn't loop
     Connections {
         target: root.autoPower ? BentoPowerService : null
-        function onProfilesChanged() { if (BentoPowerService.profiles.length > 0) root._syncPowerProfile(root.current) }
+        function onBusyChanged() { root._applyPower() }
     }
 
     ContextOverrides { suspendFx: root.fx.suspendHyprFx }

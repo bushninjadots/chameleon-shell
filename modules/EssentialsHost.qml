@@ -21,7 +21,6 @@ Scope {
     LazyLoader { active: Ui.keybindsOpen; source: Qt.resolvedUrl("essentials/KeybindsSheet.qml") }
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
-    LazyLoader { active: Ui.altTabOpen; source: Qt.resolvedUrl("essentials/AltTabSwitcher.qml") }
     LazyLoader { active: Ui.displaysOpen; source: Qt.resolvedUrl("essentials/DisplayPopup.qml") }
     LazyLoader { active: Ui.colorPickerOpen; source: Qt.resolvedUrl("essentials/ColorPickerPopup.qml") }
     LazyLoader { active: Ui.pinnedSnips.length > 0; source: Qt.resolvedUrl("essentials/PinnedSnipHost.qml") }
@@ -40,12 +39,6 @@ Scope {
         function drives(): void { Ui.drivesOpen = !Ui.drivesOpen }
         function tasks(): void { Ui.tasksOpen = !Ui.tasksOpen }
         function displays(): void { Ui.displaysOpen = !Ui.displaysOpen }
-        function alttab(dir: string): void {
-            if (dir === "toggle") { Ui.altTabOpen = !Ui.altTabOpen; return }
-            Ui.altTabStepDir = dir === "prev" ? -1 : 1
-            if (!Ui.altTabOpen) Ui.altTabOpen = true
-            else Ui.altTabStepSeq += 1
-        }
         function colorpick(): void { ColorPickService.pick() }
         function colorPopup(): void { Ui.colorPickerOpen = !Ui.colorPickerOpen }
         function pin(path: string): void { Ui.pinSnip(path) }

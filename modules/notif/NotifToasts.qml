@@ -10,11 +10,10 @@ import "./ToastPlace.js" as ToastPlace
 PanelWindow {
     required property var drawer
     id: toastWin
-    readonly property var visibleToasts: (ContextProfile.quiet || Ui.notchOwnsNotifications)
+    readonly property var visibleToasts: (ContextProfile.quiet || Ui.notchOwnsNotifications || ActivityService.ownsNotifications)
         ? NotificationService.activeToasts.filter(t => t.urgency === "critical")
         : NotificationService.activeToasts
     visible: !Ui.notificationsOpen
-             && (!ActivityService.ownsNotifications || Ui.notchOwnsNotifications)
              && !ContextProfile.hideAllToasts && visibleToasts.length > 0
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
@@ -87,6 +86,10 @@ PanelWindow {
         function onNotchOwnsNotificationsChanged() { toastWin.queueSync() }
     }
     Connections {
+        target: ActivityService
+        function onOwnsNotificationsChanged() { toastWin.queueSync() }
+    }
+    Connections {
         target: ContextProfile
         function onQuietChanged() { toastWin.queueSync() }
     }
@@ -123,7 +126,7 @@ PanelWindow {
                 readonly property bool opens: (modelData.actions || []).some(a => a.id === "default")   // a click on the card does that one
                 readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")
                 readonly property bool isCritical: modelData.urgency === "critical"
-                readonly property int durationMs: isCritical ? 8000 : 5000
+                readonly property int durationMs: 5000
                 property real remainingMs: durationMs
                 readonly property bool hovered: cardHover.hovered || hoverArea.containsMouse
 
@@ -133,13 +136,13 @@ PanelWindow {
                 // a sender replacing the notification (new snapshot timestamp) restarts its countdown
                 onStampChanged: if (stamp > 0) countdown.restart()
 
-                // auto-dismiss countdown: pauses while hidden, hovered or replying; dismisses only on natural completion
+                // auto-dismiss countdown: never for a critical one, which stays until it is clicked; pauses while hidden, hovered or replying; dismisses only on natural completion
                 NumberAnimation {
                     id: countdown
                     target: toastCard; property: "remainingMs"
                     from: toastCard.durationMs; to: 0; duration: toastCard.durationMs
                     running: true
-                    paused: running && !(toastWin.visible && !toastCard.hovered && !replyInput.activeFocus)
+                    paused: running && (toastCard.isCritical || !(toastWin.visible && !toastCard.hovered && !replyInput.activeFocus))
                     onFinished: if (toastCard.remainingMs <= 0) NotificationService.dismissToast(toastCard.modelData.id)
                 }
 
@@ -270,8 +273,9 @@ PanelWindow {
                         }
 
                         Rectangle {
+                            visible: !toastCard.isCritical
                             Layout.fillWidth: true; implicitHeight: 2; radius: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                            Rectangle { width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs))); height: 2; radius: 1; color: toastCard.isCritical ? Theme.warning : Theme.signal }
+                            Rectangle { width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs))); height: 2; radius: 1; color: Theme.signal }
                         }
                     }
                 }

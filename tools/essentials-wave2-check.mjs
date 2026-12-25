@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// essentials-wave2-check — unit tests for ProcessParse, AltTabLogic, DisplayParse + offscreen QML smoke.
+// essentials-wave2-check — unit tests for ProcessParse, DisplayParse + offscreen QML smoke.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -36,28 +36,7 @@ ok("filterAndSort query matches cmdline or PID", PP.filterAndSort(procs, "single
 ok("canKill guards PID <= 1 and selfPid", PP.canKill(1, 1200) === false && PP.canKill(1200, 1200) === false && PP.canKill(900, 1200) === true)
 ok("formatMiB formats MB and GB cleanly", PP.formatMiB(256) === "256 MB" && PP.formatMiB(2048) === "2.0 GB")
 
-// ── 2. AltTabLogic.js ───────────────────────────────────────────────────────────────────────────────
-const ATL = {}
-vm.runInNewContext(
-    stripQs(readFileSync(join(root, "modules/essentials/AltTabLogic.js"), "utf8"))
-    + "\n;Object.assign(ATL, { buildList, nextIndex, initialIndex })",
-    { ATL, JSON, String, Number, Array, Object, Boolean, isFinite }
-)
-
-const clients = [
-    { address: "0x1", mapped: true, hidden: false, class: "kitty", title: "term", workspace: { id: 2, name: "2" }, focusHistoryID: 2 },
-    { address: "0x2", mapped: true, hidden: false, class: "zen", title: "docs", workspace: { id: 1, name: "1" }, focusHistoryID: 0 },
-    { address: "0x3", mapped: true, hidden: false, class: "code", title: "editor", workspace: { id: 1, name: "1" }, focusHistoryID: 1 },
-    { address: "0x4", mapped: false, hidden: true, class: "ghost", title: "hidden", workspace: { id: 1, name: "1" }, focusHistoryID: 3 }
-]
-const mru = ATL.buildList(clients, 1, false)
-ok("buildList sorts MRU ascending and excludes unmapped/hidden", mru.length === 3 && mru[0].address === "0x2" && mru[1].address === "0x3", mru)
-const wsOnly = ATL.buildList(clients, 1, true)
-ok("buildList filters to current workspace when enabled", wsOnly.length === 2, wsOnly)
-ok("initialIndex selects previous window (1) when >=2 open", ATL.initialIndex(3) === 1 && ATL.initialIndex(1) === 0 && ATL.initialIndex(0) === -1)
-ok("nextIndex wraps cyclically forward & backward", ATL.nextIndex(2, 1, 3) === 0 && ATL.nextIndex(0, -1, 3) === 2)
-
-// ── 3. DisplayParse.js ──────────────────────────────────────────────────────────────────────────────
+// ── 2. DisplayParse.js ──────────────────────────────────────────────────────────────────────────────
 const DP = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "services/display/DisplayParse.js"), "utf8"))
@@ -102,7 +81,7 @@ ok("presetSpecs rejects mirror/external cleanly when single internal display",
     } finally { rmSync(bin, { recursive: true, force: true }) }
 }
 
-// ── 4. Offscreen QML compile & instantiation smoke ──────────────────────────────────────────────────
+// ── 3. Offscreen QML compile & instantiation smoke ──────────────────────────────────────────────────
 const dir = mkdtempSync(join(tmpdir(), "essentials-w2-"))
 try {
     const shellDir = join(dir, "shell")
