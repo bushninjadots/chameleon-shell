@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// game-library-check — tools/games.py against made-up Steam, Heroic, Lutris, Faugus and folder libraries in a throwaway home:
+// game-library-check — tools/games.py against made-up Steam, Heroic, Lutris, Faugus, Anker Launcher and folder libraries in a throwaway home:
 // what is found, what is left out, starting, following and stopping a game; and the list logic (services/games/LibraryRules.js).
 // Run: node tools/game-library-check.mjs
 import assert from "node:assert/strict"
@@ -80,6 +80,25 @@ try {
     assert.equal(by["Unreal Thing"].program, "UnrealThing.exe")
     assert.ok(first.folders.includes(join(home, "Anker Games")) && !first.folders.includes(join(home, "Downloads/Lone Game-AnkerGames")))
     assert.deepEqual(JSON.parse(run("cached").stdout), first)
+
+    // ── Anker Launcher: its folder one level down; through the launcher when it is there, as plain folders when it is not ──
+    const A = "games/AnkerGames/Games", AC = ".config/net.ankergames.launcher", ours = l => l.games.filter(g => g.dir.startsWith(join(home, "games"))).map(g => g.source + " " + g.name).sort()
+    put(A + "/Deep One-7/Deep One/DeepOne.exe"); put(A + "/Hand Made/linux/hand.x86_64"); put(A + "/Prefixes/7/drive_c/x.exe"); put(A + "/.anker-previous-1/files/old.exe")
+    const made = { game_id: 7, title: "Deep: One", root: join(home, A, "Deep One-7"), uninstalling: false, last_played_at: 1600000000, playtime_minutes: 3, source: { source: { steam_app_id: "555" } } }
+    put(AC + "/library.json", JSON.stringify({ games: { 7: made, 8: { ...made, game_id: 8, title: "Removed", root: join(home, "gone") }, 9: { ...made, game_id: 9, title: "Leaving", uninstalling: true }, 10: null } }))
+    put(AC + "/custom_games.json", JSON.stringify({ games: { 4503599627370497: { id: 4503599627370497, title: "Hand Made", program: join(home, A, "Hand Made/linux/hand.x86_64"), art: "h.png" } } }))
+    put(".cache/net.ankergames.launcher/artwork/555-portrait-ab.jpg"); put(".cache/net.ankergames.launcher/artwork/555-hero-ab.jpg"); put(".local/share/net.ankergames.launcher/custom-art/h.png")
+    assert.deepEqual(ours(list()), ["Folder Deep One-7", "Folder Hand Made"])
+    exe(join(home, "my apps/AnkerLauncher-1.AppImage"), `echo "anker $*" >> "${log}"`); exe(join(home, "my apps/.AnkerLauncher-update-recovery-x.AppImage"), "exit 1")
+    for (const f of ["AnkerLauncher-1", ".AnkerLauncher-update-recovery-x"]) put(`.local/share/applications/${f}.desktop`, `[Desktop Entry]\nExec="${home}/my apps/${f}.AppImage" %U\n`)
+    const withAnker = list(), deep = withAnker.games.find(g => g.id === "anker:7")
+    assert.deepEqual(ours(withAnker), ["Anker Deep: One", "Anker Hand Made"], "each once, nothing removed or leaving")
+    assert.ok(deep.cover.endsWith("555-portrait-ab.jpg") && deep.hero.endsWith("555-hero-ab.jpg") && deep.secs === 180 && deep.last === 1600000000)
+    assert.ok(withAnker.games.find(g => g.id === "anker:4503599627370497").cover.endsWith("h.png"))
+    assert.equal(run("start", "anker:7").status, 0)
+    for (let n = 0; n < 30 && !(existsSync(log) && readFileSync(log, "utf8").includes("anker")); n++) await wait(100)
+    assert.ok(readFileSync(log, "utf8").includes("anker --launch-game=7\n"))
+    list("--folder", join(home, "elsewhere/My Folder"))
 
     // another program of the same game
     const obs = by["Observer"].id

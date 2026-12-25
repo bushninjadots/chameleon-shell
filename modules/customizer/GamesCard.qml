@@ -14,7 +14,7 @@ CustomizerCard {
     title: qsTr("Games")
     searchWords: "steam heroic lutris faugus anker folder launcher gamepad play library wine umu"
     badge: GameLibrary.games.length ? qsTr("%1 FOUND").arg(GameLibrary.games.length) : GameLibrary.checked ? qsTr("NONE FOUND") : ""
-    description: qsTr("The gamepad on the bar opens your games. Steam, Heroic, Lutris and Faugus games are found on their own.")
+    description: qsTr("The gamepad on the bar opens your games. Steam, Heroic, Lutris, Faugus and Anker Launcher games are found on their own.")
     readonly property bool onBar: StateHelpers.gamesOnBar(ShellState.layout)
     readonly property string home: Quickshell.env("HOME") || ""
     function short(p) { return home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p }

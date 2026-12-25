@@ -58,7 +58,7 @@ ColumnLayout {
         BentoLabel {
             Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeLg
             text: field.text ? qsTr("No game is called \"%1\"").arg(field.text) : root.tab === "pinned" && GameLibrary.games.length ? qsTr("Nothing pinned yet. Choose a game and press its star.")
-                : !GameLibrary.checked ? qsTr("Looking for your games") : qsTr("No games found yet. Steam, Heroic and Lutris games show up on their own. For games in a folder, add that folder.")
+                : !GameLibrary.checked ? qsTr("Looking for your games") : qsTr("No games found yet. Steam, Heroic, Lutris and Anker Launcher games show up on their own. For games in a folder, add that folder.")
         }
         IslandButton { visible: GameLibrary.checked && !GameLibrary.games.length; Layout.alignment: Qt.AlignHCenter; text: qsTr("ADD A FOLDER"); onActivated: root.settings() }
     }

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S python3 -I
 # Chameleon · tools/games.py — the games on this computer, for services/GameLibrary.qml. Reads local files only: Steam (and
-# the other programs added to it), Heroic, Lutris, Faugus, and folders in which every folder is a game. No network.
+# the other programs added to it), Heroic, Lutris, Faugus, Anker Launcher, and folders in which every folder is a game. No network.
 #
 #   games.py list [--folder DIR]…    one JSON line: {games, folders, runner}; also kept in the cache
 #   games.py cached                  the last list, at once
@@ -9,7 +9,7 @@
 #   games.py played ID               remember that an installed app (app:…) was started now
 #   games.py stop ID                 ask a running game to quit (SIGTERM)
 #   games.py program ID              a folder game: use the next of its programs
-import glob, json, os, re, signal, sqlite3, struct, subprocess, sys, time
+import glob, json, os, re, shlex, signal, sqlite3, struct, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 CONFIG = os.environ.get("XDG_CONFIG_HOME") or HOME + "/.config"
@@ -299,6 +299,53 @@ def faugus(played):
                           dir=os.path.dirname(path), secs=num(g.get("playtime")), start=["faugus-launcher", "--game", gid]))
     return games, dirs
 
+# ── Anker Launcher: started through the launcher itself, which knows each game's Windows folder (its saves) and settings ──
+def anker_launcher():
+    import shutil
+    if shutil.which("anker-launcher"):
+        return "anker-launcher"
+    seen = []
+    for entry in glob.glob(glob.escape(DATA) + "/applications/*.desktop"):
+        try:
+            with open(entry, encoding="utf-8", errors="replace") as f:
+                line = next((x[5:] for x in f if x.startswith("Exec=") and "anker" in x.lower()), "")
+            seen.append((shlex.split(line) or [""])[0])
+        except (OSError, ValueError):
+            continue
+    for spot in ("", "/Applications", "/Games", "/games", "/Downloads"):
+        seen += glob.glob(glob.escape(HOME + spot) + "/*.AppImage")
+    # a name with a dot in front is the launcher's own backup of an older version
+    fits = [p for p in seen if re.match(r"anker[ _.-]?launcher", os.path.basename(p), re.I) and os.path.isabs(p) and os.path.isfile(p) and os.access(p, os.X_OK)]
+    return max(fits, key=os.path.getmtime, default="")
+
+def anker_art(app, kind):
+    if not str(app or "").isdigit():
+        return ""
+    own = DATA + "/net.ankergames.launcher/custom-art/steam-%s-%s-" % (app, kind)
+    kept = os.path.dirname(os.path.dirname(CACHE)) + "/net.ankergames.launcher/artwork/%s-%s-" % (app, kind)
+    return next((f for p in (own, kept) for f in sorted(glob.glob(glob.escape(p) + "*")) if f.endswith(IMAGE)), "")
+
+def anker(played):
+    base, art = CONFIG + "/net.ankergames.launcher", DATA + "/net.ankergames.launcher/custom-art/"
+    lib, own = read_json(base + "/library.json", {}), read_json(base + "/custom_games.json", {})
+    found = []
+    for g in rows(list(dig(lib, "games").values())):
+        place = str(g.get("root") or "")
+        app = dig(g, "source", "source").get("steam_app_id")
+        steam_cover, steam_hero = next(((c, h) for c, h in (steam_art(r, app) for r, _ in steam_roots()) if c or h), ("", "")) if str(app or "").isdigit() else ("", "")
+        if g.get("uninstalling") is not True and os.path.isdir(place):
+            found.append((g.get("game_id"), g, place, anker_art(app, "portrait") or steam_cover or folder_cover(place, ""), anker_art(app, "hero") or steam_hero))
+    for g in rows(list(dig(own, "games").values())):   # programs added by hand
+        prog = str(g.get("program") or "")
+        if os.path.isfile(prog):
+            cover, hero = (first(art + os.path.basename(str(g.get(k) or "-"))) for k in ("art", "hero"))
+            found.append((g.get("id"), g, os.path.dirname(prog), cover, hero))
+    cmd = anker_launcher() if found else ""
+    if not cmd:
+        return [], []   # the folders themselves are still looked through
+    return [game("anker:%d" % i, g["title"], "Anker", cover=c, hero=h, dir=p, last=num(g.get("last_played_at")), secs=num(g.get("playtime_minutes")) * 60, start=[cmd, "--launch-game=%d" % i])
+            for i, g, p, c, h in found if isinstance(i, int) and g.get("title")], [p for _, _, p, _, _ in found]
+
 # ── folders of games: every folder in them is a game, such as the ready-to-play ones from Anker Games ──
 ANKER = re.compile(r"^anker[ _.-]?games?$", re.I)
 ANKER_TAIL = re.compile(r"[\s_.\-(\[]*anker[\s_.-]?games?(\.(com|net|org))?[)\]]*", re.I)
@@ -392,6 +439,7 @@ def game_folders(extra):
             if "anker" in d.lower() and os.path.isdir(os.path.join(spot, d)):
                 if ANKER.match(d):
                     add(os.path.join(spot, d), holders)
+                    add(os.path.join(spot, d, "Games"), holders)   # where Anker Launcher puts them
                 elif ANKER_TAIL.search(d):
                     add(os.path.join(spot, d), single)
     return holders, single
@@ -430,7 +478,7 @@ def library(extra):
     played = read_json(STATE, {})
     played = played if isinstance(played, dict) else {}
     games, taken = [], []
-    for find in (steam, heroic, lutris, faugus):
+    for find in (steam, heroic, lutris, faugus, anker):
         try:
             g, d = find(played)
         except (OSError, ValueError, TypeError, AttributeError, KeyError) as e:   # one unreadable launcher never hides the others
@@ -503,7 +551,7 @@ def start(gid):
             fail("That game can't be started from here.")
         name = "lutris" if "lutris" in cmd else cmd[0]
         if not shutil.which(name):
-            fail("%s is not installed." % {"steam": "Steam", "heroic": "Heroic", "lutris": "Lutris", "flatpak": "Flatpak"}.get(name, name))
+            fail("%s is not installed." % {"steam": "Steam", "heroic": "Heroic", "lutris": "Lutris", "flatpak": "Flatpak"}.get(name, os.path.basename(name)))
     note(gid)
     # its own scope: a restart of the shell never touches a running game
     subprocess.Popen([os.path.join(os.path.dirname(os.path.abspath(__file__)), "app-run.sh")] + cmd, cwd=where, env=env, start_new_session=True,

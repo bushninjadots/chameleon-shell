@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "games/LibraryRules.js" as Rules
 
-// GameLibrary — every game on this computer (tools/games.py: Steam, Heroic, Lutris, Faugus, folders of games) plus the
+// GameLibrary — every game on this computer (tools/games.py: Steam, Heroic, Lutris, Faugus, Anker Launcher, folders of games) plus the
 // installed apps GameService knows, and the one that runs now. Reads the list when the panel opens; follows a game only from
 // its start to its end. Nothing runs in between.
 Singleton {

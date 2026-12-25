@@ -7,8 +7,8 @@ function clean(list) {
     return (Array.isArray(list) ? list : []).filter(function (g) { return g && typeof g.id === "string" && g.id && typeof g.name === "string" && g.name })
 }
 
-// Steam, Heroic and Lutris also write a desktop entry per game: those are the same game
-function isTwin(entry) { return /steam:\/\/rungameid|heroic:\/\/launch|lutris:rungame|faugus-launcher/.test(String((entry && entry.execString) || "")) }
+// Steam, Heroic, Lutris and Anker Launcher also write a desktop entry per game: those are the same game
+function isTwin(entry) { return /steam:\/\/rungameid|heroic:\/\/launch|lutris:rungame|faugus-launcher|--launch-game=/.test(String((entry && entry.execString) || "")) }
 
 // the found games plus the installed apps filed under Games, last played first
 function merge(found, apps, log) {
