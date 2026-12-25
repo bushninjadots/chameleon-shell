@@ -171,6 +171,7 @@ QtObject {
         inkline: { enabled: false, line: "song", sound: true, pictures: true, news: true, search: "bar" },   // Inkline, the ink line along the bar. line: song | day | none; search: bar (the Inkform launcher hangs from the bar) | own
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
+        games: { pause: true, apps: [] },   // full-screen games pause the wallpaper and effects; apps: window classes you added (GameService)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

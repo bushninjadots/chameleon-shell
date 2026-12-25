@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -8,8 +9,12 @@ CustomizerCard {
     id: root
     title: qsTr("Context profile")
     badge: ContextProfile.current.toUpperCase()
-    searchWords: "gaming battery focus presentation music coding polling power profile"
+    searchWords: "gaming battery focus presentation music coding polling power profile games steam full screen pause"
     description: qsTr("The shell can work lighter or quieter depending on what you do. AUTO picks for you. Your saved look never changes.")
+    function nameOf(cls) { return AppCatalog.labelForEntry(AppCatalog.entryForClass(cls), cls) }
+    // open windows that are not known as games, one per app
+    readonly property var openApps: [...new Set(Hyprland.toplevels.values.map(t => String(t.lastIpcObject?.class || "").toLowerCase()))]
+        .filter(c => c && !GameService.isGame(c)).sort()
     GridLayout {
         Layout.fillWidth: true
         columns: width < 280 ? 2 : 4
@@ -48,5 +53,40 @@ CustomizerCard {
         label: qsTr("Show coding widgets while coding")
         checked: ShellState.hud ? ShellState.hud.codingWidgetsAuto !== false : true
         onToggled: on => ShellState.set("hud", "codingWidgetsAuto", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        settingFile: "layout"
+        settingPath: "games.pause"
+        label: qsTr("Pause the wallpaper and effects during full screen games")
+        checked: GameService.pauses
+        onToggled: on => ShellState.set("layout", "games.pause", on)
+    }
+    CustomizerMore {
+        text: qsTr("Your games")
+        status: GameService.mine.length ? qsTr("%1 ADDED").arg(GameService.mine.length) : ""
+        CustomizerNote { text: qsTr("Steam games, Minecraft, installed games and full screen Windows games are recognised on their own. For any other, open the game, then add it here.") }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 4
+            Repeater {
+                model: GameService.mine
+                CustomizerChoice {
+                    required property string modelData
+                    text: root.nameOf(modelData) + "  ×"; hint: qsTr("Remove %1 from your games").arg(root.nameOf(modelData))
+                    implicitWidth: Math.max(60, captionWidth + 14); implicitHeight: 24; Layout.fillWidth: false
+                    onPicked: GameService.remove(modelData)
+                }
+            }
+            Repeater {
+                model: root.openApps
+                CustomizerChoice {
+                    required property string modelData
+                    text: "+ " + root.nameOf(modelData); hint: qsTr("Treat %1 as a game").arg(root.nameOf(modelData))
+                    implicitWidth: Math.max(60, captionWidth + 14); implicitHeight: 24; Layout.fillWidth: false
+                    onPicked: GameService.add(modelData)
+                }
+            }
+        }
     }
 }

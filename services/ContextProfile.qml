@@ -30,10 +30,12 @@ Singleton {
     readonly property bool screenSharing: PrivacyWatch.screen.length > 0
     readonly property bool focusTimer: TimeService.timers.some(t => t.endsAt > 0 && t.pausedLeft === null)
     readonly property string candidate: automatic ? Logic.detect(Hypr.activeWindow, BatteryWatch.discharging,
-        MprisService.playing, NotificationService.dnd, { screenSharing: screenSharing, focusTimer: focusTimer }) : selection
+        MprisService.playing, NotificationService.dnd, { screenSharing: screenSharing, focusTimer: focusTimer,
+        game: GameService.playing || GameService.isGame((Hypr.activeWindow || {}).class) }) : selection
     property string settled: "normal"
     readonly property string current: automatic ? settled : selection
-    readonly property var fx: Rules.effects(current, overrides, adaptVisuals)
+    readonly property var profileFx: Rules.effects(current, overrides, adaptVisuals)
+    readonly property var fx: GameService.paused ? Rules.paused(profileFx) : profileFx
     readonly property bool quiet: fx.quietToasts
     readonly property bool hideAllToasts: fx.hideAllToasts
     readonly property bool lowMotion: fx.lowMotion
@@ -121,6 +123,8 @@ Singleton {
                 effectiveInkBackdrop: root.effectiveInkBackdrop,
                 barQuiet: root.barQuiet,
                 externalMonitor: root.externalMonitor,
+                game: GameService.full,
+                gamePaused: GameService.paused,
                 fx: root.fx
             })
         }

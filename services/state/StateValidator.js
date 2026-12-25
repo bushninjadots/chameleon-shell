@@ -110,6 +110,9 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
+    if (file === "layout" && where === "games.pause" && typeof value !== "boolean") return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && where === "games.apps" && !(Array.isArray(value) && value.length <= 100 && value.every(function (v) { return typeof v === "string" && v.length > 0 && v.length <= 128 })))
+        return "ERR: " + where + " must be a list of at most 100 window classes"
     var part = file === "layout" ? /^(inkwell|inkline|recording)\.(.+)$/.exec(String(where)) : null
     if (part) {
         var own2 = { inkwell: inkwell, inkline: inkline, recording: recording }[part[1]]
@@ -167,7 +170,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "recording" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
+            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "recording" || where === "games" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {
