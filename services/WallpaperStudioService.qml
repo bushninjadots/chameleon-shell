@@ -22,7 +22,9 @@ Singleton {
     property alias desk: deskState           // what the Studio keeps between visits, results next to their originals, picture edits
     property string upscaleModel: "realesrgan-x4plus"
     property int upscaleScale: 4
-    readonly property var upscaleScales: upscaleModel === "realesr-animevideov3" ? [4, 2, 3] : [4]   // the only model that has 2x and 3x
+    property bool upscaleFitDisplay: false
+    property bool upscaleClean: false
+    readonly property var upscaleScales: [4, 2, 3]   // 4x models run at 4x then Lanczos-resize via magick when 2x/3x is asked
     onUpscaleScalesChanged: if (!upscaleScales.includes(upscaleScale)) upscaleScale = 4
     property bool checkPortraitOk: false
     property string minOverride: ""          // "" = auto monitor, else "1920x1080" | "2560x1440" | "3840x2160"
@@ -173,12 +175,22 @@ Singleton {
         startJob("check", qsTr("Copying the pictures that fit…"), "", args)
     }
     // past this a side is longer than a graphics card can show
-    function upscaleTooLarge(entry) { return Boolean(entry) && Math.max(entry.w, entry.h) * upscaleScale > 16384 }
+    function upscaleTooLarge(entry) {
+        if (!entry) return false
+        if (upscaleFitDisplay) return entry.w >= minW && entry.h >= minH
+        return Math.max(entry.w, entry.h) * upscaleScale > 16384
+    }
     function runUpscale(srcPath) {
         if (!srcPath || upscaleTooLarge(entryFor(srcPath))) return
-        const out = outputFor(srcPath, upscaleScale + "x", "png")
-        if (startJob("upscale", qsTr("Making a %1× larger copy…").arg(upscaleScale), out,
-            [toolDir + "/upscale-wallpaper.sh", srcPath, out, upscaleModel, String(upscaleScale)])) deskState.remember(out, srcPath)
+        const target = upscaleFitDisplay ? (minW + "x" + minH) : String(upscaleScale)
+        const suffix = upscaleFitDisplay ? ("fit-" + minW + "x" + minH) : (upscaleScale + "x")
+        const out = outputFor(srcPath, suffix, "png")
+        const args = [toolDir + "/upscale-wallpaper.sh", srcPath, out, upscaleModel, target]
+        if (upscaleClean) args.push("--clean")
+        const msg = upscaleFitDisplay
+            ? qsTr("Upscaling to fit %1 × %2…").arg(minW).arg(minH)
+            : qsTr("Making a %1× larger copy…").arg(upscaleScale)
+        if (startJob("upscale", msg, out, args)) deskState.remember(out, srcPath)
     }
     readonly property bool canCancel: busy && jobProc.running && (busyAction === "upscale" || busyAction === "gallery")
     function cancelJob() { if (canCancel) { jobProc._cancelled = true; jobProc.running = false } }
