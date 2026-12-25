@@ -172,6 +172,7 @@ QtObject {
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
         games: { pause: true, apps: [], pins: [], folders: [], placed: false },   // placed: the gamepad was put on the bar once; pins and folders: services/GameLibrary.qml; full-screen games pause the wallpaper and effects; apps: window classes you added (GameService)
+        radio: { placed: false },       // placed: the radio button was put on the bar once (away: see StateHelpers.onPen)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

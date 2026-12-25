@@ -17,9 +17,12 @@ Scope {
         DisplayService.refresh()
     }
 
-    // the gamepad came later than most saved bars: put it beside the clock once. Taking it off again stays that way
+    // the gamepad and the radio came later than most saved bars: put them beside the clock once. Taking them off again stays that way
     readonly property bool placeGames: ShellState.allDomainsReady && ((ShellState.layout || {}).games || {}).placed !== true
     onPlaceGamesChanged: if (placeGames) Qt.callLater(() => { ShellState.set("layout", "games.placed", true); ShellState.editLayout(L => StateHelpers.putGamesOnBar(L)) })
+
+    readonly property bool placeRadio: ShellState.allDomainsReady && !placeGames && ((ShellState.layout || {}).radio || {}).placed !== true
+    onPlaceRadioChanged: if (placeRadio) Qt.callLater(() => { ShellState.set("layout", "radio.placed", true); ShellState.editLayout(L => StateHelpers.putOnBar(L, "radio")) })
 
     PolkitOverlay { id: polkit }
     DriveToast {}

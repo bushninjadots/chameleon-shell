@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.inkwell
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
@@ -93,6 +94,11 @@ Item {
     readonly property string gamesArt: root.playing && GameLibrary.current && GameLibrary.current.cover ? FileUrl.of(GameLibrary.current.cover) : ""
     function toggleGames() { root.peekWs = -1; DaybreakState.toggleGames(root.screen ? root.screen.name : "") }
     function goToGame() { if (!root.playing || !GameLibrary.goTo()) root.toggleGames() }
+
+    // ── the radio ──
+    readonly property string radioName: RadioService.on ? qsTr("Radio, %1 on %2").arg(RadioService.st.name || RadioService.status).arg(RadioService.freq) : qsTr("Radio, off")
+    function toggleRadio() { DaybreakState.closeInbox(); root.peekWs = -1; Ui.radioOpen = !Ui.radioOpen }
+    UsersDemand { service: RadioService; active: DaybreakState.radio && root.visible }
 
     // ── actions (sandbox: every bar action closes the rail first) ──
     function toggleLauncher() {

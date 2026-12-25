@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Systemma FM</title>
+<meta name="claude:search" content="An unlicensed underground radio that broadcasts from inside a computer. Drag the dial to find seven hidden stations and the static between them, hear DJs, fake adverts and programs that phone in, ring a host with a question, and read the machine event behind each line. One bulb, a brick basement and halftone portraits in the dark. Also: internet radio mockup, system monitor as radio, sonification.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'Stencil';src:url(stencil.woff2);font-display:swap}
+@font-face{font-family:'Familjen Grotesk';font-weight:500;src:url(fam500.woff2);font-display:swap}
+@font-face{font-family:'Familjen Grotesk';font-weight:700;src:url(fam700.woff2);font-display:swap}
+:root{color-scheme:dark;--bg:#0b0805;--ink:#060403;--lite:#f2b45c;--pop:#d9381e;--text:#f0dfc2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:500 17px/1.4 'Familjen Grotesk',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--lite);outline-offset:3px}
+#print{position:fixed;inset:0;width:100%;height:100%;display:block}
+#app{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 18px 0}
+header b{font-family:'Stencil',sans-serif;font-weight:900;font-size:25px;line-height:1}
+.txt{background:none;border:0;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#stage{position:relative}
+#who{padding:0 18px;pointer-events:none;margin-top:-6px}
+#freq{font:900 clamp(120px,43vw,190px)/.74 'Stencil',sans-serif;letter-spacing:-.02em;margin:0 0 16px -3px;color:var(--lite);white-space:nowrap}
+#name{font-weight:700;font-size:21px;line-height:1.2;margin:0}
+#say{padding:10px 18px 12px;min-height:132px}
+#line{margin:0;font-size:18px;line-height:1.34;max-width:34em}
+#fact{margin:9px 0 0 -4px;font-size:15px;font-weight:700;color:#14100a;background:#cdbf9f;display:inline-block;padding:4px 14px 4px 11px;transform:rotate(-.7deg);clip-path:polygon(0 0,99% 0,100% 18%,98.6% 34%,100% 52%,98.8% 70%,100% 100%,1% 100%,0 80%,1.2% 62%,0 44%,1% 22%)}
+#fact:empty{display:none}
+#keys #call{background:none;border:2px solid var(--lite);color:var(--text);height:60px;padding:0 16px;font:900 24px/1 'Stencil',sans-serif;border-radius:4px;white-space:nowrap}
+#mode{display:block;font-weight:700;font-size:16px}#mode[hidden]{display:none}
+#note{margin:0 18px;padding:0 0 12px;font-size:15px}
+#off{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#e3142d;color:#fff;font-weight:700;padding:8px 14px;z-index:8;white-space:nowrap}#off[hidden]{display:none}
+#deck{background:#030202;color:var(--text)}
+#dial{display:block;width:100%;height:98px;touch-action:none;cursor:grab}
+#dial:active{cursor:grabbing}
+#keys{display:grid;grid-template-columns:auto 1fr 1fr auto;align-items:center;gap:12px;padding:2px 18px 14px}
+#keys button:not(#play):not(#call){background:none;border:0;min-height:48px;font-weight:700;font-size:16px;padding:0}
+#prev{text-align:left}#next{text-align:right}
+#play{background:var(--lite);color:#0a0705;border:0;height:60px;padding:0 14px;white-space:nowrap;font:900 28px/1 'Stencil',sans-serif;border-radius:4px}
+#play:active{transform:translateY(2px)}
+header nav{display:flex;gap:18px}
+.side{position:fixed;inset:0 0 0 auto;width:min(430px,100%);background:#12100c;color:#e4d8bf;transform:translateX(102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;display:flex;flex-direction:column;z-index:5}
+.side.on{transform:none;visibility:visible}
+.side header{padding:10px 18px}
+.side h2{font:900 40px/1 'Stencil',sans-serif;margin:0;color:var(--lite)}
+#list,#found{overflow-y:auto;padding:0 18px 24px;flex:1}
+#found button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid #4a4233;padding:10px 0;min-height:76px}#found b{font:900 46px/1 'Stencil',sans-serif;color:var(--c)}#found strong{display:block;font-size:18px;line-height:1.25}#found i{font-style:normal;font-size:15px;color:#a89a7e}#found button.now{background:linear-gradient(90deg,#2a2419,transparent)}
+#line2{position:absolute;left:0;right:0;bottom:0;min-height:172px;background:rgba(3,2,2,.985);color:var(--text);padding:12px 18px 14px;display:none;gap:10px;flex-direction:column;justify-content:center;border-top:3px solid var(--lite);z-index:3}#line2.on{display:flex}#deck:has(~#line2.on){visibility:hidden}
+#line2 p{margin:0;font-weight:700;font-size:17px;min-height:1.3em}#line2 div,#line2 form{display:flex;gap:10px}#line2 button{min-height:54px;border-radius:4px;border:2px solid var(--lite);background:none;font:900 24px/1 'Stencil',sans-serif;padding:0 16px;white-space:nowrap}#hold{flex:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#line2 #hold{background:var(--lite);color:#0a0705}#line2 #hold.rec{background:#e8301c;color:#fff;border-color:#e8301c}#line2 [hidden]{display:none}
+#q{flex:1;min-width:0;height:48px;background:#1a1610;border:1px solid #6b5f49;color:var(--text);font:500 17px 'Familjen Grotesk',sans-serif;padding:0 12px;border-radius:4px;user-select:text;-webkit-user-select:text}#q::placeholder{color:#a89a7e}#line2 form button{min-height:48px}#line2 #asks{overflow-x:auto;scrollbar-width:none}#line2 #asks button{flex:none;font:700 16px 'Familjen Grotesk',sans-serif;border-width:1px;min-height:48px}
+#list button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px 10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #4a4233;padding:12px 0;line-height:1.3}
+#list time{font-weight:700;color:var(--lite)}#list i{grid-column:2;font-style:normal;font-size:15px;color:#a89a7e}
+#list button.now{background:var(--pop)}
+#alert{position:fixed;inset:0;z-index:9;background:#050507;color:#fff;display:none;flex-direction:column;justify-content:flex-end;padding:22px 20px calc(26px + env(safe-area-inset-bottom,0px))}
+#alert.on{display:flex}
+#alert canvas{position:absolute;inset:0;width:100%;height:100%}#alert>:not(canvas){position:relative}
+#alert h2{font:900 clamp(74px,23vw,200px)/.82 'Stencil',sans-serif;letter-spacing:-.01em;margin:0 0 18px}
+#alert p{font-size:20px;margin:0 0 22px;max-width:30em}
+#alert div{display:flex;gap:12px;flex-wrap:wrap}
+#alert button{min-height:54px;padding:0 24px;border:3px solid #fff;background:#050507;font-weight:700;border-radius:4px}
+#alert button:first-child{background:#fff;color:#050507}
+@media(max-height:700px) and (max-width:899px){#say{min-height:112px;padding:6px 18px 8px}#freq{font-size:112px;margin-bottom:12px}#dial{height:84px}#play{height:52px}#keys{padding-bottom:8px}#line{font-size:16.5px}}
+@media(min-width:900px){
+ #app{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+ header,#deck{grid-column:1/-1}header{padding:16px 36px 0}header b{font-size:34px}
+ #stage{grid-row:2/4;grid-column:1}#who{grid-column:2;grid-row:2;align-self:end;padding:0 36px 0 0}#say{grid-column:2;grid-row:3;padding:18px 36px 40px 0;min-height:230px}
+ #freq{font-size:clamp(190px,23vw,380px);margin-bottom:24px}#name{font-size:28px}#line{font-size:24px}#fact{font-size:17px;margin-top:14px}
+ #deck{display:grid;grid-template-columns:minmax(0,1fr) auto}#dial{height:120px}#keys{grid-template-columns:auto auto auto auto;gap:22px;padding:0 36px}#keys #play{min-width:140px}#line2{padding:16px 36px;flex-direction:row;align-items:center;gap:18px;min-height:120px;flex-wrap:wrap}#line2 p{flex:1 1 320px}#line2 form{flex:1 1 300px}#hold{min-width:190px}
+ .side header{padding:16px 24px}#list,#found{padding:0 24px 24px}#alert{padding:48px}#alert h2{font-size:clamp(110px,14vw,230px);max-width:4.6em}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="print" aria-hidden="true"></canvas>
+<div id="app">
+ <header><b>Systemma FM</b><nav><button class="txt" id="opendial">Stations</button><button class="txt" id="openlog">The ledger</button></nav></header>
+ <div id="stage"></div>
+ <div id="who"><p id="freq">88.1</p><h1 id="name">The back room, with Colonel Panic</h1></div>
+ <div id="say"><p id="line">Turn it on, then drag the dial.</p><p id="fact"></p><button id="mode" class="txt" hidden></button></div>
+ <div id="deck">
+  <canvas id="dial" role="slider" tabindex="0" aria-label="Tuning dial" aria-valuemin="86" aria-valuemax="104" aria-valuenow="88.1"></canvas>
+  <div id="keys"><button id="prev">Previous</button><button id="play">Turn on</button><button id="call">Phone in</button><button id="next">Next</button></div>
+ </div>
+ <div id="line2" role="group" aria-label="Phone in"><p id="talkto" role="status"></p><div id="asks"></div><form id="typed"><input id="q" aria-label="Your question" placeholder="Or type it" autocomplete="off" maxlength="300"><button>Ask</button></form><div><button id="hold" type="button">Hold to talk</button><button id="hang" type="button">Hang up</button></div></div>
+</div>
+<aside id="wheel" class="side" aria-label="Stations" inert>
+ <header><h2>Stations</h2><button class="txt" id="shutdial">Close</button></header>
+ <div id="found"></div>
+</aside>
+<aside id="log" class="side" aria-label="The ledger" inert>
+ <header><h2>The ledger</h2><button class="txt" id="shutlog">Close</button></header>
+ <p id="note"></p><div id="list"></div>
+</aside>
+<div id="alert" role="alertdialog" aria-labelledby="ah"><canvas id="burst" aria-hidden="true"></canvas><h2 id="ah"></h2><p id="am"></p><div><button id="ok">Back to the show</button><button id="again">Say it again</button></div></div>
+<p id="off" role="status" hidden>The transmitter is off. Trying again.</p>
+<script src="stations.js"></script>
+<script src="music.js"></script>
+<script src="hosts.js"></script>
+<script src="radio.js"></script>
+</body>
+</html>

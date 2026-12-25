@@ -2,7 +2,9 @@
 // radio-check — what the radio panel reads from Systemma FM (services/radio/RadioLogic.js) and how it is wired up:
 // socket lines, the dial's arithmetic, the portraits' dots, and that no colour, poll or browser slips in.
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createContext, runInContext } from "node:vm"
@@ -32,9 +34,12 @@ assert.equal(L.dialF(-50, 86, 109, 382), 86); assert.equal(L.dialF(999, 86, 109,
 assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A", "unfound stations keep their secret"); assert.equal(L.title(null, []), "")
 
 // ── what it says about itself ──
-assert.equal(L.status({ on: true }, "missing"), "Not installed"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+for (const [k, v] of [["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
-assert.deepEqual([0, 2, 1].map(L.linkAfterStart), ["ok", "old", "failed"])
+assert.deepEqual([3, 1, 2].map(L.linkAfter), ["setup", "failed", "failed"])
+assert.equal(L.step("STEP Fetching the voices, 4%"), "Fetching the voices, 4%"); assert.equal(L.step("pip says hello"), "")
+assert.equal(Number(/^VERSION = (\d+)/m.exec(read("integrations/radio/systemma_fm/__init__.py"))[1]), L.VERSION, "the shell and its station agree on the version")
+assert.ok(L.stale({}) && L.stale({ version: L.VERSION - 1 }) && !L.stale({ version: L.VERSION }) && !L.stale({ version: L.VERSION + 1 }))
 let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(tries < 20, "it stops trying"); total += L.retryMs(tries) }
 assert.ok(total > 60000, "long enough for a login where the shell comes up first")
 
@@ -48,6 +53,24 @@ assert.equal(L.dots(blank, "f" + blank.slice(1), 10).length, 4, "and stays insid
 assert.deepEqual(plain(L.dots("", "f", 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots("", "n", 1)[0].second, true)
 
 // ── wiring ──
+const station = join(root, "integrations/radio/station.sh")
+assert.equal(spawnSync("bash", ["-n", station]).status, 0); assert.ok(statSync(station).mode & 0o100, "station.sh can be run"); assert.equal(spawnSync(station, ["dance"]).status, 2)
+{   // a computer without the voices: nothing is fetched before a yes
+    const home = mkdtempSync(join(tmpdir(), "radio-")), curl = join(home, "curl"), env = { ...process.env, HOME: home, PATH: home + ":" + process.env.PATH, XDG_RUNTIME_DIR: home }
+    for (const k of ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"]) delete env[k]
+    writeFileSync(curl, "#!/bin/sh\necho used >> " + join(home, "log") + "\nexit 1\n", { mode: 0o755 })
+    try {
+        if (process.arch === "x64") assert.equal(spawnSync(station, ["start"], { env }).status, 3)
+        assert.ok(!existsSync(join(home, "log")) && !existsSync(join(home, ".local/bin")), "nothing fetched, nothing put in place")
+    } finally { rmSync(home, { recursive: true, force: true }) }
+}
+const H = createContext({}); runInContext(read("services/state/StateHelpers.js").replace(/^\.(pragma|import).*$/gm, ""), H)
+const lay = { bars: { top: { left: [], center: ["clock"], right: ["net"] } }, radio: {}, games: {} }
+assert.ok(H.putGamesOnBar(lay) && H.putOnBar(lay, "radio") && !H.putOnBar(lay, "radio"))
+const pen = { barStyle: "faultline", bars: { top: { enabled: false, left: [], center: ["clock"], right: [] } }, radio: {}, games: {} }; H.carryGames(pen, lay)
+assert.ok(H.onPen(pen, "radio") && H.onPen(pen, "games"), "Faultline draws both itself")
+const back = { bars: { top: { left: [], center: ["clock"], right: [] } }, radio: { away: true }, games: { away: true } }; H.carryGames(back, pen)
+assert.deepEqual(plain(back.bars.top.center), ["clock", "games", "radio"]); assert.ok(H.takeOffBar(back, "radio") && H.gamesOnBar(back) && !H.onBar(back, "radio"))
 const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).map(f => read("modules/radio/" + f)).join("\n")
 assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
 assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)

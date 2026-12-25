@@ -25,7 +25,7 @@ CustomizerCard {
             ShellState.set("layout", "barStyle", v)
             ShellState.set("layout", "skin", v === "classic" ? "none" : v)
             ShellState.set("layout", "bars.top.enabled", v === "classic")
-            ShellState.editLayout(L => StateHelpers.carryGames(L, was))   // the gamepad comes along
+            ShellState.editLayout(L => StateHelpers.carryGames(L, was))   // the gamepad and the radio come along
         })
     }
 

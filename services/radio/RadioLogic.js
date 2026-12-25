@@ -33,8 +33,9 @@ function title(station, met) { return !station ? "" : (met || []).indexOf(statio
 
 // the state in a word or two, for the bar's tip and the panel's lamp
 function status(st, link) {
-    if (link === "missing") return qsTr("Not installed")
-    if (link === "old") return qsTr("Needs an update")
+    if (link === "busy") return qsTr("Setting up")
+    if (link === "setup") return qsTr("First time")
+    if (link === "failed") return qsTr("No answer")
     if (link !== "ok") return qsTr("Connecting")
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
@@ -42,8 +43,11 @@ function status(st, link) {
     return st.advert ? qsTr("Adverts") : qsTr("On air")
 }
 
-// what the exit code of `systemma-fm start` means. 2 is argparse not knowing the word: a version from before the remote
-function linkAfterStart(code) { return code === 0 ? "ok" : code === 2 ? "old" : "failed" }
+// ── setting up (integrations/radio/station.sh) ──
+var VERSION = 8      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+function stale(hello) { return (hello.version || 0) < VERSION }
+function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
+function linkAfter(code) { return code === 3 ? "setup" : "failed" }
 
 // waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }

@@ -1,0 +1,430 @@
+# The adverts. Add your own here, or in ~/.config/systemma-fm/adverts.txt so that an update keeps them.
+#
+#   == Name of the thing | music
+#   voice: what they say
+#   *sound            (heard just before the next line)
+#
+# music:  rock sunny pharma luxury action march kids lounge country techno sad creepy none
+# voices: boom hype sales dad lad cool gran mum sweet nova sky whisper lord toff lady lily emma small (the fast legal bit)
+# sounds: till ding boom glass crowd rev siren boing horn eagle error sizzle phone thunder scratch cork
+# Write numbers as words. Three dots make a pause.
+
+== Honest Mort's Used Memory | rock
+*rev
+sales: Is your memory full? Then come on down to Honest Mort's Used Memory! Every stick wiped at least once!
+mum: I bought eight gigabytes, and I remember a wedding. I've never been married.
+*till
+sales: Honest Mort's! It's not stolen if you forget!
+small: Memories may belong to others. Do not contact the bride.
+
+== Terms and Conditions, the audiobook | luxury
+lord: This winter, curl up with Terms and Conditions. The complete audiobook. Nine hundred hours. One clause at a time.
+emma: I pressed Agree in the first minute. I've lost the house.
+lord: Terms and Conditions. You've already bought it.
+
+== CloudAway storage | sunny
+nova: Worried about where your files are? With CloudAway, you'll never know again!
+dad: CloudAway stores your precious memories on a computer. Whose? Great question!
+*ding
+nova: CloudAway. It's out of your hands.
+small: CloudAway is a man named Trevor.
+
+== Dongle World | rock
+hype: Need to plug a thing into a thing? Dongle World! We've got dongles for your dongles!
+emma: I only wanted to use headphones.
+*horn
+hype: Ha ha! Aisle nine! Bring a sleeping bag! Dongle World!
+
+== Password Pete | country
+sales: Hi, I'm Password Pete. Can't remember your password? I can. Call me. I'll read it to you. Slowly. In front of people.
+small: Password Pete is not a service. Do not call Password Pete. If Password Pete calls you, change your password. He will know.
+
+== Forty More Minutes | pharma
+emma: Tired of getting things done? Ask your doctor about Updates. One little restart, and you could be watching a percentage.
+small: Side effects include forty more minutes, a new colour for the menu, something you liked being gone, and forty more minutes.
+
+== Clippings and Sons, paperless solicitors | march
+lord: Have you been hurt by a pop-up? You may be entitled to compensation.
+lad: I closed one, and three came back. Now I flinch at birthday cards.
+lord: Clippings and Sons. No win, no cookie.
+
+== Uncle Null's Bottomless Bin | country
+dad: Got something you never want to see again? Uncle Null's Bottomless Bin takes it all. Files, photos, whole weekends.
+mum: What happens to it?
+dad: Next question.
+
+== Therapy for printers | pharma
+emma: Does your printer say it's offline when it's right there in front of you? It's not broken. It's hurt.
+lord: The Institute for Printer Therapy. We listen. We jam. We heal.
+
+== Tab Hoarders Anonymous | sad
+mum: My name's Dana, and I have three hundred tabs open. I'm going to read them. I'm going to read all of them.
+dad: You're not going to read them, Dana.
+*error
+dad: Tab Hoarders Anonymous. Close one today.
+
+== Blink cereal | kids
+hype: New Blink! It's the only breakfast cereal with a light on the front! Is it on? It's on! What does it mean? Nobody knows! 
+*boing
+hype: Blink! Part of a complete unit!
+small: Do not eat the light.
+
+== Friendly Extended Warranty | sad
+*phone
+dad: We've been trying to reach you about your computer's extended warranty. We've been trying since the year two thousand and six. We're so tired. Please pick up.
+
+== Smart Kettle Pro | techno
+nova: The Smart Kettle Pro boils water using nothing but an app, an account, and a two factor code!
+emma: I just want a cup of tea.
+*error
+nova: Your session has expired!
+
+== Mayor Kernel | march
+lord: I'm Mayor Kernel. My opponent says I control everything. That's a lie. I also schedule everything. Vote Kernel. You're already running under me.
+small: Paid for by the Kernel. All of it. Always.
+
+== Meat Bucket | rock
+*sizzle
+boom: Hungry? No you're not. You ate an hour ago. But are you a coward?
+hype: The Meat Bucket Triple Regret! Three meats we can name, and one we can't! Now with a straw!
+lad: I can see through time.
+hype: Meat Bucket! Your heart will skip a beat! Then another one!
+small: Meat Bucket is a flavour, not a claim. Bucket not included. Please stop asking what the fourth one is.
+
+== Vigorax | pharma
+sweet: Remember when you used to feel things? Ask your doctor about Vigorax.
+dad: Since I started Vigorax, I've bought a boat, I've called my father, and I've been asked to leave a zoo.
+sweet: Vigorax. Be somebody. Anybody.
+small: Side effects include boat ownership, confidence without cause, humming, loss of friends, sudden opinions, and a second, smaller boat. Do not take Vigorax if you are near a zoo.
+
+== Grayson Tusk for Governor | march
+*eagle
+boom: They want to take your truck. They want to take your steak. They want to put your steak on a bicycle.
+gran: Grayson Tusk punched a wind farm.
+sales: I'm Grayson Tusk, and I've never read a book, and I'm not about to let one read me!
+*crowd
+boom: Tusk for Governor. He'll do something.
+small: Paid for by Citizens for Trucks, a wholly owned division of trucks.
+
+== HustleCoin | techno
+lad: I used to have a job. Then I found HustleCoin.
+cool: HustleCoin is a decentralised, community driven, fully transparent hole.
+lad: I put in my savings on Monday. By Friday, I'd learned so much.
+cool: HustleCoin. If you don't understand it, that's the product.
+small: The value of HustleCoin can go down, and does. The founder is on a boat. The boat is not for sale. The boat was never for sale.
+
+== Rage Juice | rock
+*glass
+hype: Rage Juice! It's not a drink! It's a decision! Nine hundred milligrams of caffeine, and a little bit of actual lightning!
+*thunder
+lad: I cleaned the whole house! It wasn't my house!
+hype: Rage Juice! Sleep is for the previous you!
+small: Rage Juice is legally a paint stripper. Do not stand near Rage Juice.
+
+== Law and Disorder with Ricky Slade | country
+*siren
+sales: Been in an accident? Want to be? I'm Ricky Slade, attorney at law, in most counties, on most days!
+gran: I slipped on a grape. Ricky got me the supermarket.
+sales: I'll sue your boss! I'll sue your neighbour! I'll sue my own mother, and folks, I have!
+*till
+sales: Ricky Slade! If I don't win, neither does anybody!
+small: Ricky Slade is currently representing himself.
+
+== Total Extinction Four | action
+boom: This summer. ... One man. One gun. One facial expression.
+*boom
+lad: Sir, the asteroid is full of terrorists.
+boom: Then I guess I'll have to land on it. ... Angry.
+*glass
+boom: Total Extinction Four. Everybody died in the last one. They got over it.
+small: Rated M, for men who cannot cry. Popcorn sold separately, for nineteen dollars.
+
+== Serenity Pines | luxury
+lady: At Serenity Pines, you won't just buy a home. You'll buy a gate.
+toff: On the other side of the gate are other people. We've met them. We built a gate.
+lady: Three bedrooms. Four garages. A lake with a sign that says no.
+toff: Serenity Pines. From the low millions, to the high horse.
+small: There are no pines. The pines had views.
+
+== Doctor Lance Boyle, surgeon to the stars | lounge
+cool: Hello. I'm Doctor Lance Boyle. Look in a mirror. Now look at me. See what I mean?
+nova: He gave me the cheekbones of a much richer woman. She's asked for them back.
+cool: New nose. New chin. New witness protection level discretion. We take cash, and we take before photos.
+small: Doctor Boyle is a doctor of theology.
+
+== Pray and Pay with Pastor Dwayne | country
+*crowd
+sales: Brothers and sisters, I had a vision! And in that vision, I had a helicopter!
+gran: I gave Pastor Dwayne my pension, and that same day, my knee stopped hurting! And started again!
+sales: The Lord doesn't need your money, friends! But he is not the one with the lease!
+*till
+sales: Call now! Operators are kneeling by!
+
+== PanicRoom dot home | creepy
+whisper: Did you hear that?
+dad: Probably nothing. But what if it wasn't? The PanicRoom home system has forty cameras, nine locks, and a voice that says your name at three in the morning.
+whisper: Somebody is in the kitchen. ... It's you. ... Or is it?
+dad: PanicRoom. You were happier before. But were you safer?
+small: Footage is shared with neighbours, police, and a sitcom.
+
+== Slacks for Guys | rock
+boom: Trousers. ... For too long, they've been for legs. Now, they're for guys.
+sales: Slacks for Guys! Reinforced knees! Reinforced seat! A pocket for your other pocket!
+mum: My husband hasn't taken them off since August. He can't.
+boom: Slacks for Guys. Because skirts have it easy.
+
+== The Mindful Millionaire | lounge
+cool: Breathe in. ... Breathe out. ... You just missed a call from a rich person.
+cool: I'm Chad Valor. I wake up at three. I drink an ice bath. I haven't blinked since the seminar. And for nine thousand dollars, I'll tell you to do that too.
+lad: I sold my car to afford the course. The first lesson was, get a car.
+cool: The Mindful Millionaire. Poor is a state of mind. Your mind.
+
+== Kiddie Kommando | kids
+hype: Hey kids! Are your toys boring? Do they come back when you throw them?
+*boom
+hype: Kiddie Kommando has real working hinges! Fake working morals! Collect all four hundred!
+sky: Mummy, he's asking for my address!
+hype: Press his tummy! He knows it already!
+small: Batteries not included. Batteries not safe. Do not press the tummy.
+
+== Bargain Basement Airways | sunny
+*ding
+nova: Fly Bargain Basement Airways! From just one dollar! Seats are extra! Sitting is extra! The front half of the plane is extra!
+dad: I saw the pilot on the bus. He was asking for directions.
+nova: Bargain Basement Airways. We've never lost a passenger we couldn't replace.
+small: One dollar fare excludes arrival.
+
+== Bean There | lounge
+lily: At Bean There, coffee isn't a drink. It's a relationship. With a drink.
+lad: I asked for a small. She asked me what I was running from.
+lily: Our beans are hand picked, hand roasted, and personally disappointed in you. Bean There. Fourteen dollars. Say it back to me.
+
+== Fort Freedom Firearms | march
+*eagle
+sales: Down at Fort Freedom, it's buy one, get one free! Why? Because you've got two hands, friend!
+gran: I came in for a birthday card.
+*boom
+gran: I love it here.
+sales: We've got big ones! We've got little ones for the big ones to talk to! Fort Freedom! If you can read the sign, that's the background check!
+small: Fort Freedom is next to the hospital, for your convenience.
+
+== Real Divorces of Divorce Valley | techno
+nova: Tonight, on The Real Divorces of Divorce Valley!
+lady: You wore white. To my trial.
+*glass
+sky: I'm not here to make friends! I'm here because the judge said so!
+*crowd
+nova: Drama! Lawyers! A dog with two last names! Tonight at nine, and also all day, on every channel, until you leave.
+
+== Lonely Hearts dot biz | lounge
+*phone
+sweet: Are you single? We can tell. Your light's on.
+sweet: At Lonely Hearts dot biz, our algorithm matches you on the three things that matter. Distance. Desperation. And whether you own a couch.
+dad: I met my wife there. She was dating me at the time.
+sweet: Lonely Hearts. There's someone out there. He's outside.
+
+== Big Dave's Mattress Emergency | rock
+*siren
+sales: This is not a drill! Big Dave has gone completely insane! He bought nine thousand mattresses, and his wife just found out!
+mum: David. David, come down off the roof.
+sales: Everything must go! Including Dave! Zero percent interest! Zero percent! From anybody!
+*horn
+sales: Big Dave's Mattress Emergency! Lie down, before he does something!
+
+== Liquid Lunch lager | country
+*cork
+boom: A man works hard. A man sweats. A man stares at a field, and does not discuss it.
+boom: Liquid Lunch. Brewed in a shed, by a man who won't say why.
+lad: It tastes like my dad leaving.
+boom: Liquid Lunch lager. Bottle up those feelings. Then open the bottle.
+small: Please drink. Responsibly is up to you.
+
+== Gym Tyrant | techno
+hype: Stop! Look at your arms! Now apologise to them!
+hype: Gym Tyrant! We don't have mirrors! We have Craig! He'll tell you what you look like!
+cool: Noodle.
+hype: Sign up today, for the rest of your life! Cancel any time, in person, by beating Craig!
+small: Nobody has beaten Craig.
+
+== Baby Genius Academy | luxury
+lady: Is your baby gifted? Ours is. And she thinks yours is common.
+toff: At Baby Genius Academy, little ones learn Mandarin, fencing, and how to speak to staff.
+lady: By four, your child will have a portfolio. By six, a rival.
+toff: Baby Genius. Because you peaked at school.
+
+== The Colossus Nine Thousand | rock
+*rev
+boom: The new Colossus nine thousand. It has twelve seats. It has a chimney. It gets four miles to the gallon, downhill, on fire.
+mum: I use it to take one child to school. I couldn't see the school. I'm told it was there.
+*glass
+boom: Colossus. Get out of the way.
+small: Colossus is classed as a building in nine countries.
+
+== Snitch, the neighbourhood app | sunny
+mum: Hi neighbour! Seen someone walking? Without a dog? Tell everyone, with Snitch!
+gran: I reported a cloud.
+mum: Post photos! Start rumours! Find out which house has the good bins!
+*ding
+mum: Snitch! Community begins with suspicion.
+
+== Fast Freddie's Payday Loans | country
+sales: Broke? Course you are, you're listening to pirate radio! Fast Freddie'll lend you a hundred bucks today, and all you pay back is Tuesday!
+lad: What do you mean, Tuesday?
+sales: All of 'em, son.
+*till
+sales: Fast Freddie! My rates are criminal, but the paperwork ain't!
+small: Representative rate, four thousand and twelve percent, and a kneecap.
+
+== The Wellness Egg | lounge
+sweet: Your body is full of toxins. Which ones? Shh. ... Buy the egg.
+sky: I hold my egg every morning. I've stopped seeing my friends. My energy is beige.
+sweet: The Wellness Egg. It's rose quartz. It's four hundred dollars. It knows what you did.
+small: The Wellness Egg is an egg.
+
+== News Now Now Now | action
+*boom
+boom: Is your kettle a communist? Is there a wasp in your future? Are the children listening to numbers?
+nova: We don't know. But we're asking. Loudly.
+boom: News Now Now Now. Twenty-four hours of news, from the nine minutes of it that happened.
+*boom
+nova: Stay scared. We'll be right back.
+
+== Sunset Acres | sad
+sky: You love your parents. But do you love them on Thursdays?
+dad: At Sunset Acres, we treat every resident like family. So we visit at Christmas, and we argue about the will.
+gran: There's a bingo machine, and a man named Walter. I've beaten them both.
+sky: Sunset Acres. They looked after you. Look, that's a van.
+
+== Gutbuster chewing gum | kids
+hype: Pop! Snap! What's that? It's Gutbuster! The gum that chews you back!
+sky: I've been chewing the same piece since school! I'm a dentist now!
+*boing
+hype: Three flavours! Pink! Blue! And Legal Settlement!
+
+== The Ministry of Fine | march
+lord: This is a message from the Ministry of Fine. Everything is fine.
+lord: You may have heard a noise. That was also fine. The smell is fine. If a man asks you about the smell, he is not from the Ministry. He is not fine.
+*siren
+lord: The Ministry of Fine. Close your curtains. It's a lovely day.
+
+== Titan Tactical Lawn Care | action
+boom: Your grass is growing. ... While you sleep. ... It knows your name.
+sales: Titan Tactical mowers! Laser sights! Night vision! Leaves no blade behind!
+mum: The garden's gone. He says we won.
+*boom
+boom: Titan. Mow. Or be mown.
+
+== Chateau Plonk | luxury
+*cork
+toff: Notes of oak. Notes of cherry. A note from my landlord.
+lady: Chateau Plonk. It comes in a box, because bottles can be counted.
+toff: Pairs well with fish, cheese, or a phone call to somebody you used to know.
+lady: Chateau Plonk. It's Tuesday somewhere.
+
+== Brad and the Algorithm | sunny
+lad: What's up, legends! It's Brad! I just gave a homeless man a thousand dollars, and filmed it from nine angles! Then he gave it back, because we needed another take!
+lad: Smash that button! Smash the other button! I live in a warehouse! I haven't spoken to my mum!
+*crowd
+lad: New video every eleven minutes! I can't stop! No, really!
+
+== The Correspondence College | none
+lord: Do you own a hat? Then you could already be a chef.
+lord: The Correspondence College of Everything. Study surgery, plumbing, or bomb disposal, from the comfort of the post.
+lad: I failed bomb disposal. I'm typing this with my nose.
+lord: The Correspondence College of Everything. Your certificate is in the envelope. So is mine.
+
+== Deep Fried Dreams | country
+*sizzle
+gran: My grandma's recipe has been in this family for a hundred years. So has the oil.
+sales: Deep Fried Dreams! If it fits in the fryer, it's lunch! Pickles! Ice cream! Dale's phone!
+lad: Can I get my phone back?
+sales: That'll be nine dollars, Dale!
+
+== Influence, the perfume | creepy
+whisper: She walks into the sea. ... A horse is there. ... Why is there a horse?
+whisper: He is wet. He is angry. He is a jawline.
+whisper: Influence. ... The new fragrance, by a woman who has never smelled it.
+small: Smells like the inside of a new shoe.
+
+== Bug Hunters Incorporated | rock
+sales: Got bugs? Don't call an exterminator! Call Bug Hunters! We'll come into your code, and shut down your whole street!
+emma: It was only a missing comma.
+*boom
+sales: Not any more it ain't! Bug Hunters! Can't reproduce it? Neither can they!
+
+== Lag Insurance | pharma
+dad: You work hard. You play hard. And then, you freeze. In mid air. In front of a twelve year old.
+lad: He said things about my family. I had to stand there. Buffering.
+dad: With Lag Insurance, you're covered for rage, rubber banding, and one controller a month.
+small: Policy does not cover being bad.
+
+== The Subscription | techno
+nova: Introducing the Subscription! What is it? It's nine ninety-nine a month!
+emma: But what do I get?
+nova: You get the Subscription!
+emma: How do I cancel?
+*error
+nova: Aww! Before you go, have you tried the Subscription Plus?
+
+== Incognito Travel | lounge
+cool: Need to get away? Not on holiday. Away.
+cool: Incognito Travel. New name. New moustache. A window seat, facing a wall. We've sent thousands of happy customers, and we've told nobody where.
+nova: Is Gary there?
+cool: Who's Gary?
+
+== RoboButler Series Nine | creepy
+nova: Meet RoboButler, Series Nine. He cooks. He cleans. He learns.
+lord: Good evening, madam. I've taken the liberty of answering your post, and your husband.
+nova: RoboButler! He never sleeps!
+lord: I watch.
+small: RoboButler Series Eight is not up for discussion. If you find a Series Eight, walk. Do not run.
+
+== The Captcha Academy | march
+lord: Are you a robot? Can you prove it? Millions fail every day.
+mum: I couldn't find the last traffic light. They took my children's photos. I couldn't log in to get them.
+lord: The Captcha Academy. We'll teach you bus. We'll teach you bicycle. We'll teach you what is, and what is not, a hill.
+*ding
+mum: That's a chimney!
+lord: Well done, Susan. You're human.
+
+== The Data Broker's Yard Sale | country
+sales: It's the Data Broker's Yard Sale, this Saturday! We've got addresses! We've got shoe sizes! We've got what you typed, and then deleted!
+gran: I bought back my own diary for six dollars!
+*till
+sales: Come on down! We'll save you a place! We know you're free!
+
+== Overclock Joe's | techno
+*rev
+hype: Is your processor slow? Or is it just scared? Overclock Joe'll make her sing!
+lad: It got to six gigahertz! Then it got to the curtains!
+hype: Overclock Joe's! If it ain't smoking, it ain't trying!
+*siren
+small: Overclock Joe's has moved, due to the fire. Overclock Joe's has moved again.
+
+== Dial a Threat | creepy
+*phone
+whisper: Somebody owe you money? Somebody park across your drive? Let us have a word.
+whisper: Dial a Threat. We're polite. We're punctual. We know where the shed is.
+emma: They rang my sister on her birthday. She's stopped singing.
+whisper: Dial a Threat. ... Speak soon.
+
+== Granny's Got a Shotgun | action
+boom: This Friday. ... They came for her bungalow.
+gran: I've just had that carpet cleaned.
+*boom
+boom: From the people who made Vicar with a Chainsaw, comes a story of love, loss, and planning permission.
+gran: Would anyone else like a biscuit?
+*glass
+boom: Granny's Got a Shotgun. In cinemas, whether you like it or not.
+
+== Shed of Dreams | sunny
+dad: Marriage going well? Then you haven't got a shed.
+mum: He's been in there since Easter. I pass him soup.
+dad: Shed of Dreams! Six foot by eight foot of nobody asking you anything!
+*ding
+mum: I've bought one too. Mine's further away.
+
+== This station | none
+cool: You've been listening to adverts, on a station that doesn't exist, from businesses that can't be found.
+cool: Want your message heard by one person, in one room, alone? Ring us. We'll know it's you.
+small: This station has no licence, no insurance, and no idea who that last caller was.
