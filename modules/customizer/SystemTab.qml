@@ -6,7 +6,7 @@ import qs.services
 import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
-// SystemTab — SYS.CFG › SYSTEM: LOCK & PRIVACY (dim / lock / screen off / suspend, what leaves the machine) ·
+// SystemTab — SYS.CFG › SYSTEM: LOCK & PRIVACY (dim / lock / screen off / suspend, what leaves the machine, recordings) ·
 // UNDO & RESET (edit history, resets behind the 10 s undo) · ABOUT (this window, tokens JSON, test events, the state folder).
 ColumnLayout {
     id: sysTab
@@ -32,6 +32,7 @@ ColumnLayout {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "screen"; chips: chips
         IdleLockCard {}
         PrivacyCard {}
+        RecordingCard {}
     }
 
     SettingsSection {

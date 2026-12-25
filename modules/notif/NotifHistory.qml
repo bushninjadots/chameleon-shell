@@ -232,6 +232,7 @@ PanelWindow {
                                     id: histCard
                                     required property var modelData
                                     readonly property bool isCritical: modelData.urgency === "critical"
+                                    readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the card
                                     width: appGroup.width
                                     height: cardCol.implicitHeight + 12
                                     radius: Theme.corner(7)
@@ -253,12 +254,12 @@ PanelWindow {
                                     }
 
                                     PanelAction {
-                                        label: qsTr("Dismiss notification")
+                                        label: qsTr("Open notification")
                                         id: cardMouse
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onActivated: NotificationService.dismiss(histCard.modelData.id)
+                                        onActivated: NotificationService.openAndClear(histCard.modelData.id)
                                     }
 
                                     ColumnLayout {
@@ -282,8 +283,11 @@ PanelWindow {
                                             NotifLabel {
                                                 text: NotificationService.formatTime(histCard.modelData.timestamp)
                                                 color: Theme.muted
-                                                font.pixelSize: Theme.sizeXs
-                                                font.weight: Font.Medium
+                                                font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                                            }
+                                            NotifLabel {
+                                                text: "✕"; color: hClose.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                                                PanelAction { id: hClose; label: qsTr("Dismiss notification"); anchors { fill: parent; margins: -6 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: NotificationService.dismiss(histCard.modelData.id) }
                                             }
                                         }
 
@@ -292,21 +296,17 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: histCard.modelData.body
                                             color: Theme.textSecondary
-                                            font.family: Theme.font
-                                            font.features: Theme.fontFeatures
-                                            font.pixelSize: Theme.sizeXs
-                                            wrapMode: Text.Wrap
-                                            maximumLineCount: 3
-                                            elide: Text.ElideRight
+                                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+                                            wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                         }
 
                                         Flow {
-                                            visible: (histCard.modelData.actions || []).length > 0
+                                            visible: histCard.buttons.length > 0
                                             Layout.fillWidth: true
                                             spacing: 4
 
                                             Repeater {
-                                                model: histCard.modelData.actions || []
+                                                model: histCard.buttons
                                                 Rectangle {
                                                     id: hAct
                                                     required property var modelData

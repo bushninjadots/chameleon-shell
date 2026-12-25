@@ -183,7 +183,7 @@ FocusScope {
         }
 
         // Compact activity click overlay (active only on transient overlays)
-        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr") ActivityService.activateCurrent(); else root.toggleExpanded() } } }
+        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr" || root.mode === "notify") ActivityService.activateCurrent(); else root.toggleExpanded() } } }
 
         // 2. MEDIA (compact / lyrics)
         RowLayout {

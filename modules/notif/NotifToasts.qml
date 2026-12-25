@@ -123,8 +123,7 @@ PanelWindow {
                 transform: Translate { x: toastCard.leaving ? 24 : 0; Behavior on x { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.InCubic } } }
                 onLiveChanged: if (live.timestamp > 0) last = live
                 readonly property real stamp: modelData.timestamp
-                readonly property bool opens: (modelData.actions || []).some(a => a.id === "default")   // a click on the card does that one
-                readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")
+                readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the card
                 readonly property bool isCritical: modelData.urgency === "critical"
                 readonly property int durationMs: 5000
                 property real remainingMs: durationMs
@@ -177,9 +176,9 @@ PanelWindow {
                     }
 
                     PanelAction {
-                        id: hoverArea; label: toastCard.opens ? qsTr("Open notification") : qsTr("Hide notification toast")
+                        id: hoverArea; label: qsTr("Open notification")
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onActivated: NotificationService.openToast(toastCard.modelData.id)
+                        onActivated: NotificationService.open(toastCard.modelData.id)
                     }
 
                     ColumnLayout {

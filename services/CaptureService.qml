@@ -85,11 +85,28 @@ Singleton {
     }
 
     // ── recording ────────────────────────────────────────────────────────────────────────────────
+    // what a recording holds, remembered (layout.recording): the REC module's menu and SYSTEM › Screen recording
+    readonly property var recordChoices: {
+        const r = (ShellState.layout || {}).recording || {}
+        return { sound: r.sound !== false, mic: r.mic === true, cursor: r.cursor !== false, fps: Math.round(Number(r.fps)) || 60 }
+    }
+    readonly property bool micSilent: recordChoices.mic && (!AudioService.source || AudioService.micMuted)
+    function setRecordChoice(key, value) { const err = ShellState.set("layout", "recording." + key, value); if (err) console.warn("chameleon:", err) }
+    function recordArgs() {
+        const c = recordChoices, out = ["--fps", String(c.fps)]
+        if (!c.sound) out.push("--no-sound")
+        if (c.mic) out.push("--mic")
+        if (!c.cursor) out.push("--no-cursor")
+        return out
+    }
+    // delayMs lets the menu that started it leave the screen first
+    function recordStart(mode, delayMs) { if (recording || recDelay.running) return; recDelay.mode = mode; recDelay.interval = Math.max(1, delayMs || 0); recDelay.restart() }
+    Timer { id: recDelay; property string mode: "screen"; onTriggered: if (!root.recording) root.recordToggle(mode) }
     function recordToggle(mode) {
         if (!probed) probe()
         if (!hasRecorder && probed) { failed("NO RECORDER — install gpu-screen-recorder"); return }
         if (recProc.running) return
-        recProc.command = [toolDir + "/record.sh", recording ? "stop" : "start", mode || "screen"]
+        recProc.command = [toolDir + "/record.sh"].concat(recording ? ["stop"] : ["start", mode || "screen"].concat(recordArgs()))
         recProc.wasRecording = recording
         recProc.running = true
     }

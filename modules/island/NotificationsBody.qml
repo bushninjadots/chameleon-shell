@@ -42,7 +42,9 @@ ColumnLayout {
             radius: Theme.corner(6)
             color: over.hovered ? Theme.elevated : Theme.surface
             border.width: 1; border.color: row.urgent ? Theme.warning : Theme.hairline
+            readonly property var buttons: (row.modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the row
             HoverHandler { id: over }
+            PanelAction { anchors.fill: parent; label: qsTr("Open notification"); cursorShape: Qt.PointingHandCursor; onActivated: { if (root.popouts) root.popouts.close(); NotificationService.openAndClear(row.modelData.id) } }
             ColumnLayout {
                 id: col
                 x: 10; y: 6; width: parent.width - 16
@@ -64,11 +66,11 @@ ColumnLayout {
                     wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                 }
                 Flow {
-                    visible: (row.modelData.actions || []).length > 0
+                    visible: row.buttons.length > 0
                     Layout.fillWidth: true
                     spacing: 4
                     Repeater {
-                        model: row.modelData.actions || []
+                        model: row.buttons
                         IslandButton { required property var modelData; text: modelData.label; implicitHeight: 20; onActivated: NotificationService.invokeAction(row.modelData.id, modelData.id) }
                     }
                 }

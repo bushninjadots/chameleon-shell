@@ -2,10 +2,12 @@ import QtQuick
 import qs.services
 import qs.components
 import qs.modules.bar
+import qs.modules.island
 
 // RecordModule — screen recording inside BarWell. Idle: muted "● REC". Recording: signal dot + MM:SS (ticks once a second,
 // only while shown) and the well's active state. No recorder installed: amber "[!] NO RECORDER" with the well's fault
-// border instead of failing silently. Left-click / Enter / Space: start (focused screen) / stop; right-click: a region.
+// border instead of failing silently. Left-click / Enter / Space: start (focused screen) / stop; right-click: the menu
+// (screen or area, sound, microphone, pointer, frame rate), or stop while recording.
 // Stacks into one column on the left / right rails ("[!]" alone there).
 Module {
     id: root
@@ -16,21 +18,23 @@ Module {
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
-    Accessible.name: root.missing ? qsTr("No screen recorder installed (gpu-screen-recorder)") : root.live ? qsTr("Stop recording") : qsTr("Record the screen; right-click for a region")
+    Accessible.name: root.missing ? qsTr("No screen recorder installed (gpu-screen-recorder)") : root.live ? qsTr("Stop recording") : qsTr("Record the screen; right-click for an area and options")
     Accessible.onPressAction: root.toggle("screen")
     Keys.onSpacePressed: root.toggle("screen")
     Keys.onReturnPressed: root.toggle("screen")
 
-    tip: root.missing ? qsTr("Install gpu-screen-recorder to record the screen") : root.live ? qsTr("Recording · click to stop") : qsTr("Record the screen · right-click for an area")
+    tip: root.missing ? qsTr("Install gpu-screen-recorder to record the screen") : root.live ? qsTr("Recording · click to stop") : qsTr("Record the screen · right-click for an area, sound and microphone")
 
+    readonly property bool open: popupHost.open
     function toggle(mode) { CaptureService.recordToggle(mode) }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "record"; popup: Qt.resolvedUrl("../island/RecordPopup.qml") }
 
     UsersDemand { service: CaptureService; active: root.effectiveVisible }
 
     BarWell {
         id: well
         mod: root
-        active: root.live
+        active: root.live || root.open
         fault: root.missing
         hovered: mouse.containsMouse
         pressed: mouse.pressed
@@ -68,6 +72,6 @@ Module {
         enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: e => root.toggle(e.button === Qt.RightButton ? "region" : "screen")
+        onClicked: e => e.button === Qt.RightButton && !root.live && !root.missing ? popupHost.toggle() : root.toggle("screen")
     }
 }

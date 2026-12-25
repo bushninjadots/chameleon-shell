@@ -68,6 +68,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Item { Layout.fillWidth: true }
+                IslandButton { text: qsTr("Open"); onActivated: { root.popouts.close(); ActivityService.activateCurrent() } }
                 IslandButton { text: qsTr("Open drawer"); onActivated: { root.popouts.close(); Ui.notificationsOpen = true } }
             }
         }
