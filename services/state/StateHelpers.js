@@ -258,3 +258,40 @@ function toggleNotchChild(L, bid, childKey, moveFromBar) {
     nm.modules = cur
     return true
 }
+
+// The gamepad (module "games") is personal, like the pinned apps: it sits beside the clock, and a look never takes it away
+function _moduleLists(L) {   // every list of a layout that can hold a module: [{ bar, holder, key }]
+    var out = [];
+    ["top", "bottom", "left", "right"].forEach(function (id) {
+        var b = (L.bars || {})[id]
+        if (!b) return
+        var keys = id === "left" || id === "right" ? ["top", "center", "bottom"] : ["left", "center", "right"]
+        var faces = b.prism && b.prism.enabled && Array.isArray(b.prism.faces) ? b.prism.faces : []
+        faces.forEach(function (f) { if (Array.isArray(f.keys)) out.push({ bar: b, holder: f, key: "keys" }) })
+        keys.forEach(function (k) { if (Array.isArray(b[k])) out.push({ bar: b, holder: b, key: k }) });
+        (Array.isArray(b.notches) ? b.notches : []).forEach(function (n) { if (n && Array.isArray(n.modules)) out.push({ bar: b, holder: n, key: "modules" }) })
+    })
+    return out
+}
+function gamesOnBar(L) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf("games") >= 0 }) }
+function putGamesOnBar(L) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
+    if (gamesOnBar(L)) return false
+    var all = _moduleLists(L).filter(function (l) { return l.bar.enabled !== false })
+    all = all.filter(function (l) { return all.some(function (o) { return o.bar === l.bar && o.holder[o.key].length > 0 }) })   // an empty bar is not drawn: never wake it up
+    var home = all.find(function (l) { return l.holder[l.key].indexOf("clock") >= 0 }), last = all.filter(function (l) { return l.key === "right" || l.key === "bottom" })[0]
+    if (home) home.holder[home.key].splice(home.holder[home.key].indexOf("clock") + 1, 0, "games")
+    else if (last) last.holder[last.key].unshift("games")
+    else return false
+    return true
+}
+function takeGamesOffBar(L) {
+    if (!gamesOnBar(L)) return false
+    _moduleLists(L).forEach(function (l) { l.holder[l.key] = l.holder[l.key].filter(function (k) { return k !== "games" }) })
+    return true
+}
+// a look change: `next` keeps the gamepad `cur` had. A look with no bar for it (Faultline) remembers that, for the look after
+function carryGames(next, cur) {
+    if (!next.games || !(gamesOnBar(cur) || (cur.games || {}).away === true)) return
+    if (gamesOnBar(next) || putGamesOnBar(next)) delete next.games.away
+    else next.games.away = true
+}

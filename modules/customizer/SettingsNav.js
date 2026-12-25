@@ -12,7 +12,7 @@ var TABS = [
     { v: "bar",     t: "BAR",     icon: "bars",   sections: [ { v: "layout", t: "LAYOUT" }, { v: "style", t: "STYLE" }, { v: "modules", t: "MODULES" }, { v: "notch", t: "NOTCH & PILL" }, { v: "frame", t: "SCREEN FRAME" } ] },
     { v: "desktop", t: "DESKTOP", icon: "monitor", sections: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "widgets", t: "WIDGETS" }, { v: "dock", t: "DOCK, PET & ASH" } ] },
     { v: "windows", t: "WINDOWS", icon: "agents", sections: [ { v: "layout", t: "LAYOUT" }, { v: "look", t: "LOOK" }, { v: "frames", t: "BORDERS" } ] },
-    { v: "panels",  t: "PANELS",  icon: "panels",  sections: [ { v: "launcher", t: "LAUNCHER" }, { v: "control", t: "CONTROL CENTER" }, { v: "music", t: "MUSIC" } ] },
+    { v: "panels",  t: "PANELS",  icon: "panels",  sections: [ { v: "launcher", t: "LAUNCHER" }, { v: "control", t: "CONTROL CENTER" }, { v: "music", t: "MUSIC" }, { v: "games", t: "GAMES" } ] },
     { v: "system",  t: "SYSTEM",  icon: "gear",   sections: [ { v: "screen", t: "LOCK & PRIVACY" }, { v: "history", t: "UNDO & RESET" }, { v: "about", t: "ABOUT" } ] }
 ]
 
@@ -23,7 +23,7 @@ var THEMED_BAR_SECTIONS = ["layout", "modules", "frame"]
 var TAB_ALIAS = {
     modules: "bar/modules", geometry: "look/shape", theme: "look", style: "look", pen: "look",
     hyprland: "windows/layout", hypr: "windows/layout", hud: "windows", frames: "windows/frames",
-    lab: "system/about", reset: "system/history", launcher: "panels/launcher", music: "panels/music",
+    lab: "system/about", reset: "system/history", launcher: "panels/launcher", music: "panels/music", games: "panels/games",
     widgets: "desktop/widgets", wallpaper: "desktop/wallpaper", inkline: "bar/style#Ink line",
     hide: "bar/layout#Auto-hide", clock: "bar/modules#Clock", visualiser: "bar/modules#Audio visualiser",
     backdrops: "look/ink", privacy: "system/screen#Activity privacy", recording: "system/screen#Screen recording"

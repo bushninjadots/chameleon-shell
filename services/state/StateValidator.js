@@ -110,9 +110,13 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
-    if (file === "layout" && where === "games.pause" && typeof value !== "boolean") return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && (where === "games.pause" || where === "games.placed" || where === "games.away") && typeof value !== "boolean") return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "games.apps" && !(Array.isArray(value) && value.length <= 100 && value.every(function (v) { return typeof v === "string" && v.length > 0 && v.length <= 128 })))
         return "ERR: " + where + " must be a list of at most 100 window classes"
+    if (file === "layout" && where === "games.pins" && !(Array.isArray(value) && value.length <= 100 && value.every(function (v) { return typeof v === "string" && v.length > 0 && v.length <= 4096 })))
+        return "ERR: " + where + " must be a list of at most 100 games"
+    if (file === "layout" && where === "games.folders" && !(Array.isArray(value) && value.length <= 20 && value.every(function (v) { return typeof v === "string" && /^[~\/][^\x00-\x1f]*$/.test(v) && v.length <= 4096 })))
+        return "ERR: " + where + " must be a list of at most 20 folders"
     var part = file === "layout" ? /^(inkwell|inkline|recording)\.(.+)$/.exec(String(where)) : null
     if (part) {
         var own2 = { inkwell: inkwell, inkline: inkline, recording: recording }[part[1]]

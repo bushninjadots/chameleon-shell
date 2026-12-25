@@ -50,6 +50,7 @@ function layoutFor(p, cur, def) {
         if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])
     if (next.inkwell || cur.inkwell) inkwellFor(next, p, cur)
     H.carryPinned(next, pinPlace, pinOverride)
+    H.carryGames(next, cur)
     H.normalizeLayout(next)
     return next
 }

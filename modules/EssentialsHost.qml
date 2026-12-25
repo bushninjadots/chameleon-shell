@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import "essentials"
+import "../services/state/StateHelpers.js" as StateHelpers
 
 // EssentialsHost — lazy Wayland hosts and `essentials` IPC handler for desktop utilities.
 Scope {
@@ -14,6 +15,10 @@ Scope {
         DriveService.refresh()
         DisplayService.refresh()
     }
+
+    // the gamepad came later than most saved bars: put it beside the clock once. Taking it off again stays that way
+    readonly property bool placeGames: ShellState.allDomainsReady && ((ShellState.layout || {}).games || {}).placed !== true
+    onPlaceGamesChanged: if (placeGames) Qt.callLater(() => { ShellState.set("layout", "games.placed", true); ShellState.editLayout(L => StateHelpers.putGamesOnBar(L)) })
 
     PolkitOverlay { id: polkit }
     DriveToast {}
