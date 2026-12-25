@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 
-// The last hour in the space of a counter (herdr-notch MiniTrace): the four lanes that matter most as 2px
+// The last hour in the space of a counter: the four lanes that matter most as 2px
 // hairline tracks. needs = signal, fault = warning, working = nominal; done/idle leave the track bare.
 // All four tracks always render so the module width (38px) never moves.
 Column {

@@ -4,8 +4,8 @@ import Quickshell
 import qs.services
 import "HerdrGeom.js" as Geom
 
-// HerdrAnnounce — a short chamfered note that drops out of the bar when an agent needs you, faults or finishes
-// (herdr-notch announcement, wide-ear variant). Click: dismiss and open the drawer. Hosted by HerdrModule only
+// HerdrAnnounce — a short chamfered note that drops out of the bar when an agent needs you, faults or finishes.
+// Click: dismiss it and open the drawer. Hosted by HerdrModule, only
 // while the drawer is closed and HerdrService.announcement is set.
 PopupWindow {
     id: ann

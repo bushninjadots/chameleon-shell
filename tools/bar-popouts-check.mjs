@@ -15,7 +15,7 @@ const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js
 const ccSrc = readFileSync(join(worktreeRoot, "components/ContinuousCorner.js"), "utf8").replace(/^\.pragma library\s*/m, "")
 const f2 = v => Number(v).toFixed(2)
 const CC = runInNewContext(ccSrc + "\n;({ via, arc, at })", { Math, String })
-const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, shoulderRise, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens, flushWithHost })", { Math, Number, isFinite, CC })
+const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ clampedCenterX, flareRadius, sideFlares, shoulderRise, panelSvg, revealOpacity, revealScale, notchAt, hoverOpens, flushWithHost })", { Math, Number, isFinite, CC })
 
 let pass = 0
 function ok(name, cond, detail) {
@@ -24,11 +24,6 @@ function ok(name, cond, detail) {
 }
 
 // 1. Pure BarPopoutMath unit checks
-ok("open duration scales with height", M.revealDuration(true, 300, 1.0, false) === 375 && M.revealDuration(true, 100, 1.0, false) === 285)
-ok("close duration slightly faster than open", M.revealDuration(false, 300, 1.0, false) === 350)
-ok("reducedMotion forces 0ms reveal", M.revealDuration(true, 400, 1.0, true) === 0 && M.revealDuration(false, 400, 0, false) === 0)
-ok("snappy speed 0.65 scales reveal", M.revealDuration(true, 200, 0.65, false) === 215)
-
 ok("clampedCenterX keeps 14+6px margin on left", M.clampedCenterX(10, 380, 1920, 14, 6) === 20)
 ok("clampedCenterX keeps 14+6px margin on right", M.clampedCenterX(1910, 380, 1920, 14, 6) === 1920 - 380 - 20)
 ok("clampedCenterX centers inside bar", M.clampedCenterX(960, 380, 1920, 14, 6) === 770)
@@ -79,15 +74,21 @@ for (const bottom of [false, true]) {
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
 ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
 
-ok("isFarSwitch closes on a distant trigger when unpinned", M.isFarSwitch(true, false, false, 1500, 200, 1920) === true)
-ok("isFarSwitch ignores near triggers and pinned", M.isFarSwitch(true, false, false, 1700, 1500, 1920) === false && M.isFarSwitch(true, true, false, 1500, 200, 1920) === false)
-ok("isFarSwitch glides between adjacent center modules across the midline (Player 953 -> Clock 1056)",
-    M.isFarSwitch(true, false, false, 953, 1056, 1920) === false && M.isFarSwitch(true, false, false, 1056, 900, 1920) === false)
-ok("isFarSwitch threshold is max(240, 35% of the bar)", M.isFarSwitch(true, false, false, 500, 250, 600) === true && M.isFarSwitch(true, false, false, 470, 250, 600) === false
-    && M.isFarSwitch(true, false, false, 1660, 1000, 1920) === false && M.isFarSwitch(true, false, false, 1680, 1000, 1920) === true)
-ok("withinTrigger applies ±4px margin", M.withinTrigger(100, 40, 96) === true && M.withinTrigger(100, 40, 144) === true && M.withinTrigger(100, 40, 95) === false)
-ok("closeDelayMs is 700ms for player and 280ms otherwise", M.closeDelayMs("player") === 700 && M.closeDelayMs("volume") === 280)
-ok("shouldQueueShow triggers >40px while closing", M.shouldQueueShow(false, 0.5, 400, 100) === true && M.shouldQueueShow(false, 0.5, 120, 100) === false)
+// what the pointer means (PopoutIntent.js)
+const I = runInNewContext(readFileSync(join(worktreeRoot, "modules/island/PopoutIntent.js"), "utf8").replace(/^\.pragma library\s*/m, "") + "\n;({ graceMs, over, tooFar, finishFirst, hover })", { Math, Number })
+ok("neighbours hand the panel over, further modules close it (240 px or 35% of the bar)", I.tooFar(200, 1500, 1920) && !I.tooFar(1500, 1700, 1920) && !I.tooFar(1056, 953, 1920)
+    && I.tooFar(250, 500, 600) && !I.tooFar(250, 470, 600) && !I.tooFar(1000, 1660, 1920) && I.tooFar(1000, 1680, 1920))
+ok("a module has 4 px of give at both ends, and none when it is hidden", I.over(100, 40, 96) && I.over(100, 40, 144) && !I.over(100, 40, 95) && !I.over(100, 0, 100))
+ok("the player's panel waits longer for the pointer", I.graceMs("player") === 700 && I.graceMs("volume") === 280)
+ok("a closing panel finishes first when the next one is over 40 px away", I.finishFirst(false, 0.5, 100, 400) && !I.finishFirst(false, 0.5, 100, 120) && !I.finishFirst(true, 0.5, 100, 400))
+{
+    const base = { onPanel: false, onBar: true, hit: true, between: false, open: true, pinned: false, same: false, page: false, taken: false, far: false }
+    const says = (more, verdict) => assert.equal(I.hover({ ...base, ...more }), verdict, JSON.stringify(more))
+    says({ onPanel: true, onBar: false }, "hold"); says({ onBar: false }, "leave"); says({ hit: false }, "leave"); says({ hit: false, between: true }, "hold")
+    says({ open: false }, "show"); says({ open: false, taken: true }, "leave"); says({ same: true, page: true }, "hold"); says({ page: true }, "show")
+    says({}, "next"); says({ far: true }, "leave"); says({ far: true, pinned: true }, "hold"); says({ pinned: true }, "hold")
+    pass++
+}
 
 // 2. Offscreen Quickshell QML compile + runtime state-machine test
 const tmpDir = mkdtempSync(join(tmpdir(), "cham-x3l-test-"))
@@ -369,7 +370,7 @@ ShellRoot {
     ok("stage reveal runs on a spring, not a Bezier NumberAnimation", /SpringTravel \{ id: revealAnim; target: root; property: "revealRaw"/.test(stSrc) && !/NumberAnimation \{ id: revealAnim/.test(stSrc) && stSrc.includes("revealAnim.go(open ? 1 : 0)"))
     const pgSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutPage.qml"), "utf8")
     const bwSrc = readFileSync(join(worktreeRoot, "modules/bar/BarWheel.qml"), "utf8")
-    ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pages\.pageFor\(raw\.name\)/.test(stSrc) && /warm\.prepared = true/.test(stSrc))
+    ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pages\.pageFor\(under\.name\)/.test(stSrc) && /warm\.prepared = true/.test(stSrc))
     ok("bar wheel leaves module spots and the space past the bar strip alone", /anySlotAt\(p\.x, p\.y\)/.test(bwSrc) && /inStrip/.test(bwSrc) && /wheelLevels"\) !== false/.test(bwSrc))
     ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /PopoutGrowClip \{[\s\S]{0,160}slide: grow\.hidden/.test(stSrc) && /y: clipBox\.slide - clipBox\.y/.test(gcSrc) && !stSrc.includes("unrolled"))
     ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",

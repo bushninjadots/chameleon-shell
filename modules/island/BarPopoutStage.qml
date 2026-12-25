@@ -4,8 +4,10 @@ import QtQuick.Shapes
 import qs.services
 import qs.components
 import "BarPopoutMath.js" as M
-// BarPopoutStage — single shared popout panel gliding behind DynamicBar (chameleon-x3l).
-// Adapted from quickshell-dots Popouts.qml + Bar.qml for Chameleon top & bottom bars.
+import "PopoutIntent.js" as Intent
+// BarPopoutStage — the one panel of a bar: it grows out of the bar's edge under a module, shows that module's page, and
+// moves along when another module takes over. Modules sign up with registerTrigger; what the pointer means is decided in
+// PopoutIntent.js, where the panel sits and what it looks like in BarPopoutMath.js. Top and bottom bars.
 Item {
     id: root
     required property var bar
@@ -19,7 +21,7 @@ Item {
     readonly property Item hitbox: reveal > 0 ? hitArea : null
     readonly property int flare: chamfered ? Math.max(6, corner) : 14
     readonly property int overlap: 2; readonly property bool isBottom: Boolean(bar && bar.isBottom)
-    readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.shape === "cutout" || bar.bezelMerged) : false
+    readonly property bool continuousBar: Boolean(bar) && (["full", "notch", "pill", "cutout"].includes(bar.shape) || Boolean(bar.bezelMerged))
     readonly property bool chamfered: Boolean(bar && bar.shape !== "pill" && Number(ShellState.barValue(bar.barId, "chamferSize")) > 0)
     readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
@@ -59,23 +61,16 @@ Item {
     readonly property Item page: pages.pageFor(shownName)
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
-    // one popup fill for stage + standalone IslandPopup (Theme.popupFill; Theme.fill until that lands)
-    // panels grow out of the bar's chassis, so they wear its own fill (a module's well opacity would differ)
-    readonly property var fillSpec: Theme.barPopoutFill(bar, barEdge, currentItem)
+    readonly property var fillSpec: Theme.barPopoutFill(bar, barEdge, currentItem)   // the bar's own fill: a module's well would differ
     readonly property var line: Theme.barPopoutStroke(bar, currentItem); readonly property var swell: detached || reveal <= 0 ? null : Ui.panelSwell(bar, bar.screenOriginX || 0, Ui.swellRoom, Ui.swellRoom, reveal)
     readonly property real panelW: panel.width
-    readonly property var hostBounds: {
-        const _ = (bar ? bar.width : 0) + root._hostRev
-        const fallbackEdge = root.isBottom ? (root.height - (bar ? bar.barSurfaceH : 38)) : (bar ? bar.barSurfaceH : 38)
-        if (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible) {
-            bar.pillHost.x; bar.pillHost.width; const h = bar.pillHost.hostInfo()
-            if (h) return { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null }
-        }
-        if (currentItem && typeof currentItem.hostInfo === "function") {
-            const h = currentItem.hostInfo()
-            if (h) return { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null }
-        }
-        return { T: fallbackEdge, x1: 0, x2: root.width }
+    readonly property var hostBounds: {     // { T: the edge panels hang from, x1, x2: the host's ends, item }
+        void _hostRev; void bar?.width
+        const pill = bar && bar.pillMode && bar.pillHost && bar.pillHost.visible ? bar.pillHost : null
+        if (pill) { void pill.x; void pill.width }
+        const h = pill && pill.hostInfo() || (typeof currentItem?.hostInfo === "function" ? currentItem.hostInfo() : null)
+        const strip = bar ? bar.barSurfaceH : 38
+        return h ? { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null } : { T: isBottom ? height - strip : strip, x1: 0, x2: width }
     }
     readonly property real barEdge: (notchJoin ? notchJoin.T : hostBounds.T) + (detached ? (isBottom ? -4 : 4) : 0)
     readonly property real strokeHalf: line.on ? line.width / 2 : 0
@@ -88,29 +83,24 @@ Item {
     readonly property real hostCorner: hostBounds.item ? Math.min(hostBounds.item.height / 2, Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0)) : 0
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left); readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
-    function overlapsBay(bx, bw) {
-        if (!(reveal > 0.01 && panel.width > 0 && bw > 0)) return false
-        return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
-    }
+    function overlapsBay(bx, bw) { return reveal > 0.01 && panel.width > 0 && bw > 0 && mouthX2 > bx + 2 && mouthX1 < bx + bw - 2 }
+    // ── who can open the panel ──
     function registerTrigger(name, item, host) {
-        if (!name || !item) return
-        const next = triggers.filter(t => t.item !== item)
-        next.push({ name: name, item: item, host: host })
-        triggers = next
+        if (name && item) triggers = triggers.filter(t => t.item !== item).concat([{ name: name, item: item, host: host }])
     }
     function unregisterTrigger(item) {
         if (!item) return
-        if (pending && pending.item === item) pending = null
-        if (queued && queued.item === item) queued = null
+        if (pending?.item === item) pending = null
+        if (queued?.item === item) queued = null
         if (currentItem === item) close()
         triggers = triggers.filter(t => t.item !== item)
     }
+    // something in the page is being dragged: the panel waits for it, wherever the pointer goes
     function setBusy(key, on) {
-        const k = key || "default"
-        const next = Object.assign({}, _busySources)
-        if (on) next[k] = true
-        else delete next[k]
-        _busySources = next
+        const held = Object.assign({}, _busySources), k = key || "default"
+        if (on) held[k] = true
+        else delete held[k]
+        _busySources = held
     }
     function pin() { if (open) pinned = true }
     function ownsId(id) { return id !== "" && triggers.some(t => t.host && t.host.popupId === id) }
@@ -128,121 +118,122 @@ Item {
         for (let p = item; p; p = p.parent) if (p.visible === false) return false
         return true
     }
-    function triggerAt(px, py) {   // py optional: with it, the notch lip / bay below a module no longer counts as the module
-        for (let i = 0; i < triggers.length; i++) {
-            const t = triggers[i]
-            if (!isShown(t.item)) continue
-            const p = t.item.mapToItem(root, 0, 0)
-            if (py !== undefined && (isBottom ? py < p.y - 4 : py > p.y + t.item.height + 4)) continue   // bay side only; the screen edge still counts
-            if (M.withinTrigger(p.x, t.item.width, px, 4)) return t
-        }
-        return null
+    // the module under x. With py, the bay below a module is not the module; the strip between it and the screen edge is
+    function triggerAt(px, py) {
+        return triggers.find(t => {
+            if (!isShown(t.item)) return false
+            const at = t.item.mapToItem(root, 0, 0)
+            const past = py === undefined ? 0 : isBottom ? at.y - py : py - at.y - t.item.height
+            return past <= 4 && Intent.over(at.x, t.item.width, px)
+        }) || null
     }
-    function neutralGapContains(px, py) {
-        if (!open) return false
-        const h = hostBounds
-        if (px < h.x1 || px > h.x2) return false
-        return bar && typeof bar.anySlotAt === "function" ? !bar.anySlotAt(px, py) : triggerAt(px) === null
+    // on the host, between modules: nothing to open here, and no reason to close either
+    function betweenModules(px, py) {
+        if (px < hostBounds.x1 || px > hostBounds.x2 || !bar) return false
+        return typeof bar.anySlotAt === "function" ? !bar.anySlotAt(px, py) : triggerAt(px) === null
     }
+    // on the part of the panel that is out from under the bar
     function inPanelZone(px, py) {
-        if (!open && reveal <= 0) return false
-        if (px < panel.x || px > panel.x + panel.width) return false
-        return isBottom
-            ? (py <= hostBounds.T + 1 && py >= panel.y)
-            : (py >= hostBounds.T - 1 && py <= panel.y + panel.height)
+        if (!(open || reveal > 0) || px < panel.x || px > panel.x + panel.width) return false
+        return isBottom ? py >= panel.y && py <= hostBounds.T + 1 : py >= hostBounds.T - 1 && py <= panel.y + panel.height
     }
     property bool pointerOnTrigger: false
+    // these open on a click only: the workspace overview, games, a bay full of modules, a face of the prism
+    function opensOnHover(t) { return t.name !== "overview" && t.name !== "games" && M.hoverOpens(notchFor(t.item)) && !M.inPrism(t.item) }
+    function middleOf(item) { return item.mapToItem(root, item.width / 2, 0).x }
     function trackPointer(hovered, pos) {
+        const at = hovered && pos ? pos : null
         lastPointer = hovered ? pos : null
-        const raw = hovered && pos && !Ui.editMode ? triggerAt(pos.x, pos.y) : null
-        pointerOnTrigger = Boolean(raw); if (raw && raw.name !== current) { const warm = pages.pageFor(raw.name); if (warm) warm.prepared = true }   // hover warms the page (click-only too)
+        const under = at && !Ui.editMode ? triggerAt(at.x, at.y) : null
+        pointerOnTrigger = under !== null
+        if (under && under.name !== current) { const warm = pages.pageFor(under.name); if (warm) warm.prepared = true }   // click-only ones too
         if (!bar || bar.isRuler || Ui.editMode) return
-        if (panelHover.hovered || (hovered && pos && inPanelZone(pos.x, pos.y))) { pending = null; return stay() }
-        if (!hovered || !pos) { pending = null; return leave() }
-        const t = raw && raw.name !== "overview" && raw.name !== "games" && M.hoverOpens(notchFor(raw.item)) && !M.inPrism(raw.item) ? raw : null   // docked bay / prism / workspace overview / games: click only
-        if (!t) {
-            pending = null
-            if (neutralGapContains(pos.x, pos.y)) return stay()
-            return leave()
-        }
-        if (!open && (bar.bentoView !== "" || bar.herdrPinned)) return leave()   // what you opened on purpose beats a hover
-        if (open && t.name === current && t.item === currentItem) { pending = null; return stay() }
-        if (!open || t.name === current) { pending = null; return show(t.name, t.item, t.host, false) }
-        const cx = t.item.mapToItem(root, t.item.width / 2, 0).x
-        if (M.isFarSwitch(open, pinned, t.name === current, cx, center, root.width)) { pending = null; return leave() }
-        stay()
-        if (!pinned && pending !== t) { pending = t; switchDelay.restart() }
+        const hit = under && opensOnHover(under) ? under : null
+        const verdict = Intent.hover({
+            onPanel: panelHover.hovered || (at !== null && inPanelZone(at.x, at.y)), onBar: at !== null, hit: hit !== null,
+            between: at !== null && !hit && open && betweenModules(at.x, at.y), open: open, pinned: pinned,
+            same: hit !== null && hit.name === current && hit.item === currentItem, page: hit !== null && hit.name === current,
+            taken: bar.bentoView !== "" || Boolean(bar.herdrPinned), far: hit !== null && Intent.tooFar(center, middleOf(hit.item), root.width)
+        })
+        if (verdict !== "next") pending = null
+        else if (pending !== hit) { pending = hit; switchDelay.restart() }
+        if (verdict === "show") show(hit.name, hit.item, hit.host, false)
+        else if (verdict === "leave") leave()
+        else stay()
     }
-    function show(name, item, host, forceSwitch) {
+
+    // ── opening, moving, closing ──
+    // Where the panel for a module hangs: { x: its middle, bay: the notch it swallows whole, or null }
+    function anchorFor(name, item) {
+        const wide = name === "overview", pill = bar && bar.pillMode && bar.pillHost && bar.pillHost.visible ? bar.pillHost : null, notch = notchFor(item, wide), under = middleOf(item), pg = pages.pageFor(name)
+        const w = pg ? pg.implicitWidth : 360, bay = notch && (wide || M.notchSwallows(notch, under, w, flare)) ? notch : null
+        return { bay: bay, x: pill ? pill.x + pill.width / 2 : bay ? bay.cx : notch ? M.centerOnNotchFlat(notch, under, w, flare) : wide ? root.width / 2 : under }
+    }
+    // forced: a click or a key asked for it. That beats a pinned panel, and a hover never replaces it while it waits.
+    function show(name, item, host, forced) {
         if (!name || !item || Ui.editMode) return
-        if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
-        if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
-        const notch = notchFor(item, name === "overview")
-        const mx = item.mapToItem(root, item.width / 2, 0).x, pg = pages.pageFor(name), pw = pg ? pg.implicitWidth : 360
-        const nf = notch && (name === "overview" || M.notchSwallows(notch, mx, pw, flare)) ? notch : null   // else: hang from the flat bottom
-        const x = (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible)
-            ? (bar.pillHost.x + bar.pillHost.width / 2)
-            : nf ? nf.cx : notch ? M.centerOnNotchFlat(notch, mx, pw, flare) : name === "overview" ? root.width / 2 : mx
-        if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
-            queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
+        if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // once: a second toggle would cancel the close
+        if (!forced && queued?.forceSwitch) return
+        const spot = anchorFor(name, item)
+        if (Intent.finishFirst(open, reveal, drawnCenter, spot.x)) {
+            queued = { name: name, item: item, host: host, forceSwitch: Boolean(forced) }
             return
         }
         queued = null
         closeTimer.stop()
-        if (pinned && !forceSwitch && name !== current) { if (!open) pinned = false; return }   // never pinned with nothing open
-        instant = !open
-        center = x
-        notchCx = nf ? nf.cx : NaN
-        notchW = nf ? Math.max(0, nf.flatX2 - nf.flatX1 - 2 * flare - 8) : 0
+        if (pinned && !forced && name !== current) {
+            if (!open) pinned = false      // never pinned with nothing open
+            return
+        }
+        instant = !open                    // a panel that was closed starts at its place, it does not glide there
+        center = spot.x
+        notchCx = spot.bay ? spot.bay.cx : NaN
+        notchW = spot.bay ? Math.max(0, spot.bay.flatX2 - spot.bay.flatX1 - 2 * flare - 8) : 0
         currentItem = item; _hostRev++
         shownName = name
         current = name
         instant = false
         syncUiId()
     }
+    // A click pins what a hover opened, and closes what is pinned. The overview has no pinned state for the mouse.
     function toggle(name, item, host, fromKeyboard) {
         if (!bar || Ui.editMode) return
+        const byKey = Boolean(fromKeyboard), overview = name === "overview"
         pending = null; switchDelay.stop()
         if (open && current === name) {
-            if (name === "overview" && !fromKeyboard) { close(); return }
-            if (!pinned && !fromKeyboard) { pinned = true; keyboardOpened = false; return }
-            close()
+            if (pinned || byKey || overview) return close()
+            keyboardOpened = false
+            pinned = true
             return
         }
-        keyboardOpened = Boolean(fromKeyboard)
-        pinned = name !== "overview" || Boolean(fromKeyboard)
+        keyboardOpened = byKey
+        pinned = byKey || !overview
         Ui.barKeys = ""
         show(name, item, host, true)
     }
     function toggleNamed(name, fromKeyboard) {
-        const t = triggers.find(entry => entry.name === name && isShown(entry.item))
-               || triggers.find(entry => entry.name === name)
-        if (t) toggle(name, t.item, t.host, Boolean(fromKeyboard))
+        const all = triggers.filter(t => t.name === name), t = all.find(entry => isShown(entry.item)) || all[0]
+        if (t) toggle(name, t.item, t.host, fromKeyboard)
     }
     // keyboard: a keyboard-opened panel focuses its first control; Tab / Shift+Tab cycle inside the pinned panel (3un)
     function inPanel(it) { for (let p = it; p; p = p.parent) if (p === panel) return true; return false }
-    function focusables() {
+    function focusables() {      // in Tab order; the chain runs through the whole window and round again
         const out = []
-        let it = panel
-        for (let i = 0; i < 400; i++) {
-            it = it.nextItemInFocusChain(true)
-            if (!it || out.indexOf(it) >= 0) break
+        for (let it = panel.nextItemInFocusChain(true), n = 0; it && n < 400 && !out.includes(it); it = it.nextItemInFocusChain(true), n++)
             if (it !== panel && inPanel(it) && it.visible && it.enabled) out.push(it)
-        }
         return out
     }
     function focusPanel() {
-        if (inPanel(panel.Window.window ? panel.Window.window.activeFocusItem : null)) return
-        const first = open && keyboardOpened ? focusables()[0] : null
-        if (first) first.forceActiveFocus(Qt.TabFocusReason)
-        else if (open) panel.forceActiveFocus(keyboardOpened ? Qt.TabFocusReason : Qt.MouseFocusReason)
+        if (!open || inPanel(panel.Window.window ? panel.Window.window.activeFocusItem : null)) return
+        const first = keyboardOpened ? focusables()[0] : null
+        if (first || keyboardOpened) (first || panel).forceActiveFocus(Qt.TabFocusReason)
+        else panel.forceActiveFocus(Qt.MouseFocusReason)
     }
-    function focusStep(forward) {
-        const list = focusables()
-        if (!list.length) return panel.forceActiveFocus()
-        const i = list.findIndex(x => x.activeFocus)
-        const n = i < 0 ? (forward ? 0 : list.length - 1) : (i + (forward ? 1 : -1) + list.length) % list.length
-        list[n].forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    function focusStep(forward) {   // round and round inside the panel
+        const all = focusables(), at = all.findIndex(c => c.activeFocus), last = all.length - 1
+        if (last < 0) return panel.forceActiveFocus()
+        const next = forward ? (at === last ? 0 : at + 1) : (at <= 0 ? last : at - 1)
+        all[next].forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
     }
     // Escape in the panel: close, and when the keyboard opened it, give the keys back to the bar on the opener (3un)
     function escapeFromKeyboard() {
@@ -250,11 +241,18 @@ Item {
         close()
         if (back) Ui.returnKeys(bar, back)
     }
-    function leave() { if (pinned || panelHover.hovered) return; queued = null; if (open && !busy && !closeTimer.running) closeTimer.start() }
     function stay() { closeTimer.stop() }
+    function leave() {
+        if (pinned || panelHover.hovered) return
+        queued = null
+        if (open && !busy && !closeTimer.running) closeTimer.start()
+    }
     function close() {
-        queued = null; pending = null; switchDelay.stop(); closeTimer.stop()
-        pinned = false; keyboardOpened = false; current = ""; syncUiId()
+        switchDelay.stop(); closeTimer.stop()
+        pending = null; queued = null
+        pinned = false; keyboardOpened = false
+        current = ""
+        syncUiId()
     }
     onBusyChanged: if (!busy && lastPointer !== null) trackPointer(true, lastPointer); else if (!busy) leave()
     onRevealChanged: {
@@ -272,7 +270,7 @@ Item {
         if (open && pinned) Qt.callLater(root.focusPanel)
     }
     Timer { id: switchDelay; interval: 75; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
-    Timer { id: closeTimer; interval: M.closeDelayMs(root.current); onTriggered: if (!root.pinned && !root.busy && !panelHover.hovered) root.close() }
+    Timer { id: closeTimer; interval: Intent.graceMs(root.current); onTriggered: if (!root.pinned && !root.busy && !panelHover.hovered) root.close() }
     SpringTravel { id: revealAnim; target: root; property: "revealRaw"; velocityProperty: "revealV"; speed: Theme.motionSpeed * 0.78 }
     Behavior on drawnCenter {
         enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
@@ -334,9 +332,7 @@ Item {
                         acceptedButtons: Qt.AllButtons
                         onActiveChanged: if (active && root.open) { root.pinned = true; panel.forceActiveFocus(Qt.MouseFocusReason) }
                     }
-                    // Size snaps when a page swaps: animating width/height re-lays out the whole body and the
-                    // outline/seam geometry every frame. The reveal transform above carries the motion instead.
-
+                    // Its size snaps when a page swaps: animating it would lay out the whole body and the outline every frame.
                     BarPopoutPages { id: pages; host: root }
                 }
                 BarPopoutChrome { popouts: root; panel: panel; showDots: false; showRim: false }

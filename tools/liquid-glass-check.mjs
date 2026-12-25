@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // liquid-glass-check — verifies chameleon-vzd (liquid-glass refraction, prism echo/glint,
-// caustic droplet bevel, LiquidSpan, AdaptiveContainer limits, build-shaders --check, and offscreen QML runtime).
+// caustic droplet bevel, AdaptiveContainer limits, build-shaders --check, and offscreen QML runtime).
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -23,7 +23,7 @@ if (!noQsb) ok("tools/build-shaders.sh --check: every committed .qsb matches its
 // 2. Ceilings & policy checks
 const acLines = readFileSync(join(worktreeRoot, "components/AdaptiveContainer.qml"), "utf8").split(/\r?\n/).length - 1
 ok("AdaptiveContainer.qml stays <= 250 lines (" + acLines + ")", acLines <= 250, acLines)
-for (const rel of ["components/GlassRefraction.qml", "components/LiquidSpan.qml", "components/PrismRim.qml", "components/DropletBevel.qml"]) {
+for (const rel of ["components/GlassRefraction.qml", "components/PrismRim.qml", "components/DropletBevel.qml"]) {
     const src = readFileSync(join(worktreeRoot, rel), "utf8")
     ok(rel + " uses zero hardcoded hex, literal font.pixelSize, or sh -c",
         !/#[0-9A-Fa-f]{3,8}|font\.pixelSize:\s*[0-9]+|sh\s+-c/.test(src))
@@ -82,11 +82,6 @@ ShellRoot {
             }
         }
 
-        LiquidSpan {
-            id: span
-            from: 100; to: 140
-        }
-
         GlassRefraction {
             id: hiddenRefr
             target: box
@@ -117,13 +112,8 @@ ShellRoot {
         if (box.edged || Light.users !== 0) fail("zero-width border retained a rim or bevel")
         box.borderSize = 1
         if (!box.edged || Light.users !== 2) fail("restoring the border did not restore the prism")
-        // Check chamfer mode + pill clamp + LiquidSpan forward/backward direction
+        // Check chamfer mode + pill clamp
         box.chamfer = 12; box.radius = 0
-        span.from = 200; span.to = 240
-        if (!span._forward) fail("expected LiquidSpan _forward === true when moving right")
-        span.from = 20; span.to = 50
-        if (span._forward) fail("expected LiquidSpan _forward === false when moving left")
-
         // a hidden refraction surface asks for no wallpaper (wallpaper mode only since the screen-capture branch went)
         if (hiddenRefr.wanted || hiddenRefr.wallPath !== "") fail("expected hidden GlassRefraction to want nothing")
 
@@ -143,7 +133,6 @@ ShellRoot {
         // Compile checks on non-PanelWindow components/hosts
         for (const p of [
             "components/GlassRefraction.qml",
-            "components/LiquidSpan.qml",
             "components/PrismRim.qml",
             "components/DropletBevel.qml",
             "components/AdaptiveContainer.qml",

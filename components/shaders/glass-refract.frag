@@ -1,85 +1,66 @@
 #version 440
-// glass-refract.frag — SDF optical refraction for Chameleon glass surfaces (chameleon-vzd).
-// Adapted from liquid-glass refract.frag, adding 45-degree chamfer support alongside rounded radii:
-//   - rimOnly = 0 ("wallpaper" mode): pulls backdrop pixels inward along the outer bevel band with
-//     cubic strength curve, RGB chromatic split, and gentle interior magnification.
-//   - rimOnly = 1 ("screen" live capture): samples strictly outside the shape (-d + 2 + bend * rim * 1.3)
-//     so it never creates a feedback loop against its own last frame, leaving the interior to compositor blur.
+// glass-refract.frag — the glass edge that bends what lies behind it (GlassRefraction.qml).
+// The edge is treated as a lens as wide as `rim`: every pixel in that band shows a point further out along the edge's own
+// direction, and the closer to the outline the further out. Red and blue land a little apart, as in real glass.
+// Two sources: the wallpaper (live = 0), and a live picture of the screen (live = 1). The live picture holds this very
+// glass, so there it only ever looks outside its own outline; otherwise it would show itself, again and again.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec2 itemSize;     // host rect in px
-    vec2 itemPos;      // top-left on screen in px
-    vec2 screenSize;   // screen size in px (src spans the screen)
-    float radius;      // corner radius px
-    float chamfer;     // 45-deg chamfer px (used when radius == 0)
-    float rim;         // edge bend band px
+    vec2 itemSize;     // px
+    vec2 itemPos;      // top-left corner on the screen, px
+    vec2 screenSize;   // px; src covers the whole screen
+    float radius;      // round corners, px
+    float chamfer;     // cut corners, px; only when radius is 0
+    float rim;         // width of the lens, px
     float strength;    // 0..1
-    float liquid;
-    float rimOnly;     // 0 = full wallpaper refraction, 1 = rim-only live screencopy
+    float live;        // 0 = wallpaper, 1 = the screen itself
 };
 layout(binding = 1) uniform sampler2D src;
 
-float sdShape(vec2 p, vec2 b, float r, float c) {
-    vec2 q = abs(p) - b + vec2(r);
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-    if (c > 0.0) d = max(d, (abs(p.x) + abs(p.y) - (b.x + b.y - c)) * 0.70710678);
-    return d;
+// px from the outline: below 0 inside, above 0 outside. The item is symmetric, so one corner stands for all four.
+float outline(vec2 fromCentre, vec2 halfSize, float round_, float cut) {
+    vec2 corner = halfSize - abs(fromCentre);                  // px left to the two nearest sides
+    vec2 past = vec2(round_) - corner;
+    float d = max(past.x, past.y) > 0.0 ? length(max(past, 0.0)) - round_ : -min(corner.x, corner.y);
+    return cut > 0.0 ? max(d, (cut - corner.x - corner.y) * 0.70710678) : d;
 }
 
+vec2 onScreen(vec2 px) { return clamp((itemPos + px) / max(screenSize, vec2(1.0)), 0.0, 1.0); }
+
 void main() {
-    vec2 size = max(itemSize, vec2(1.0));
-    vec2 px = qt_TexCoord0 * size;
-    vec2 half_ = size * 0.5;
-    vec2 p = px - half_;
-    float m = min(half_.x, half_.y);
-    float r = clamp(radius, 0.0, m);
-    float c = r > 0.0 ? 0.0 : clamp(chamfer, 0.0, 0.9 * m);
-    float bw = clamp(rim, 1.0, max(1.0, m * 0.85));
+    vec2 size = max(itemSize, vec2(1.0)), middle = size * 0.5, px = qt_TexCoord0 * size, p = px - middle;
+    float shortHalf = min(middle.x, middle.y);
+    float round_ = clamp(radius, 0.0, shortHalf), cut = round_ > 0.0 ? 0.0 : clamp(chamfer, 0.0, 0.9 * shortHalf);
+    float width = clamp(rim, 1.0, max(1.0, shortHalf * 0.85));
+    float d = outline(p, middle, round_, cut);
+    if (d > 0.5 || d < -width) { fragColor = vec4(0.0); return; }   // the inside stays clear (master-spec §2.3)
 
-    float d = sdShape(p, half_, r, c);
-    if (d > 0.5 || d < -bw) { fragColor = vec4(0.0); return; }   // edge band only: the interior is never lensed (master-spec §2.3)
+    const float H = 0.75;                                       // the way out: where the distance grows fastest
+    vec2 slope = vec2(outline(p + vec2(H, 0.0), middle, round_, cut) - outline(p - vec2(H, 0.0), middle, round_, cut),
+                      outline(p + vec2(0.0, H), middle, round_, cut) - outline(p - vec2(0.0, H), middle, round_, cut));
+    vec2 outward = dot(slope, slope) > 1e-10 ? normalize(slope) : vec2(0.0, -1.0);
 
-    vec2 ex = vec2(0.75, 0.0), ey = vec2(0.0, 0.75);
-    vec2 g = vec2(sdShape(p + ex, half_, r, c) - sdShape(p - ex, half_, r, c),
-                  sdShape(p + ey, half_, r, c) - sdShape(p - ey, half_, r, c));
-    vec2 n = length(g) > 1e-5 ? normalize(g) : vec2(0.0, -1.0);
-
-    float t = clamp(1.0 + d / bw, 0.0, 1.0);
-    float bend = t * t * t;
-
-    vec2 at = rimOnly > 0.5
-        ? px + n * (-d + 2.0 + bend * bw * 1.3)
-        : half_ + p * (1.0 - 0.05 * strength) + n * bend * bw * 1.35 * strength;
-    // A rounded fluid meniscus bends most just inside the edge. Fade the
-    // sample into the centre so a borderless lens has no hard inner seam.
-    // In live screencopy mode (rimOnly = 1), keep sampling strictly outside the shape.
-    if (liquid > 0.5) {
-        bend = smoothstep(0.0, 1.0, t);
-        if (rimOnly <= 0.5) {
-            at = px + n * bw * strength * (1.7 * bend - 0.34 * sin(3.141593 * t));
-        } else {
-            at = px + n * (-d + 2.0 + bend * bw * 1.3 * strength);
-        }
+    float near = clamp(1.0 + d / width, 0.0, 1.0);              // 0 at the inner end of the lens, 1 on the outline
+    float bend, split, cover;
+    vec2 seen;
+    if (live > 0.5) {
+        bend = smoothstep(0.0, 1.0, near);
+        seen = px + outward * (2.0 - d + 1.3 * width * strength * bend);        // 2 px clear of the outline, then further
+        split = 3.2;
+        cover = 0.82 * bend * smoothstep(0.0, 0.35, near);                      // no seam where the lens begins
+    } else {
+        bend = near * near * near;
+        seen = middle + p * (1.0 - 0.05 * strength) + outward * (1.35 * width * strength * bend);
+        split = 2.0;
+        cover = 0.14 + 0.76 * bend;
     }
-    vec2 ca = n * bend * (liquid > 0.5 ? 3.2 : 2.0) * strength;
-    vec2 uvBase = clamp((itemPos + at) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
-    vec2 uvRed = clamp((itemPos + at + ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
-    vec2 uvBlue = clamp((itemPos + at - ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
-
-    vec3 col = vec3(texture(src, uvRed).r,
-                    texture(src, uvBase).g,
-                    texture(src, uvBlue).b);
-
-    float base = rimOnly > 0.5 ? 0.0 : 0.14;
-    float a = (base + (rimOnly > 0.5 ? 0.82 : 0.76) * bend) * clamp(strength, 0.0, 1.0) * clamp(0.5 - d, 0.0, 1.0);
-    if (liquid > 0.5) {
-        float light = max(0.0, dot(n, vec2(-0.6, -0.8)));
-        col = mix(col, vec3(1.0), 0.42 * light * bend);
-        a *= smoothstep(0.0, 0.35, t);
-    }
-    fragColor = vec4(col * a, a) * qt_Opacity;
+    vec2 apart = outward * (split * strength * bend);
+    vec3 col = vec3(texture(src, onScreen(seen + apart)).r, texture(src, onScreen(seen)).g, texture(src, onScreen(seen - apart)).b);
+    if (live > 0.5) col = mix(col, vec3(1.0), 0.42 * bend * max(0.0, dot(outward, vec2(-0.6, -0.8))));   // lit from the top left
+    float a = cover * clamp(strength, 0.0, 1.0) * clamp(0.5 - d, 0.0, 1.0);
+    fragColor = vec4(col, 1.0) * (a * qt_Opacity);
 }

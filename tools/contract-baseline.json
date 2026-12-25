@@ -31,8 +31,6 @@
   "modules/connections/ConnBtList.qml::R7": 2,
   "modules/customizer/SettingsPanel.qml::R7": 1,
   "modules/customizer/SettingsSidebar.qml::R7": 1,
-  "modules/dashboard/DashboardBoard.qml::R7": 4,
-  "modules/dashboard/DashboardSlot.qml::R7": 1,
   "modules/deck/DeckHeader.qml::R7": 1,
   "modules/deck/DeckList.qml::R7": 1,
   "modules/editor/PerimeterDrag.js::R1": 1,
