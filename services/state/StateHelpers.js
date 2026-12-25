@@ -259,7 +259,7 @@ function toggleNotchChild(L, bid, childKey, moveFromBar) {
     return true
 }
 
-// The gamepad (module "games") is personal, like the pinned apps: it sits beside the clock, and a look never takes it away
+// The gamepad (module "games") and the radio are personal, like the pinned apps: they sit beside the clock, and a look never takes them away
 function _moduleLists(L) {   // every list of a layout that can hold a module: [{ bar, holder, key }]
     var out = [];
     ["top", "bottom", "left", "right"].forEach(function (id) {
@@ -273,29 +273,35 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
     })
     return out
 }
-// The Faultline bar has fixed contents, so it cannot hold a module: it draws its own gamepad while games.away is set
-function gamesOnPen(L) { return L.barStyle === "faultline" && (L.games || {}).away === true }
-function gamesOnBar(L) { return gamesOnPen(L) || _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf("games") >= 0 }) }
-function putGamesOnBar(L) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
-    if (gamesOnBar(L)) return false
-    if (L.barStyle === "faultline") { (L.games = L.games || {}).away = true; return true }
+// The Faultline bar has fixed contents, so it cannot hold a module: it draws its own button while <key>.away is set.
+// `key` is the module and its layout settings alike: "games" (the gamepad) or "radio"
+function onPen(L, key) { return L.barStyle === "faultline" && (L[key] || {}).away === true }
+function onBar(L, key) { return onPen(L, key) || _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf(key) >= 0 }) }
+function putOnBar(L, key) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
+    if (onBar(L, key)) return false
+    if (L.barStyle === "faultline") { (L[key] = L[key] || {}).away = true; return true }
     var all = _moduleLists(L).filter(function (l) { return l.bar.enabled !== false })
     all = all.filter(function (l) { return all.some(function (o) { return o.bar === l.bar && o.holder[o.key].length > 0 }) })   // an empty bar is not drawn: never wake it up
     var home = all.find(function (l) { return l.holder[l.key].indexOf("clock") >= 0 }), last = all.filter(function (l) { return l.key === "right" || l.key === "bottom" })[0]
-    if (home) home.holder[home.key].splice(home.holder[home.key].indexOf("clock") + 1, 0, "games")
-    else if (last) last.holder[last.key].unshift("games")
+    if (home) home.holder[home.key].splice(home.holder[home.key].indexOf("clock") + 1, 0, key)
+    else if (last) last.holder[last.key].unshift(key)
     else return false
     return true
 }
-function takeGamesOffBar(L) {
-    if (!gamesOnBar(L)) return false
-    if (L.games) delete L.games.away
-    _moduleLists(L).forEach(function (l) { l.holder[l.key] = l.holder[l.key].filter(function (k) { return k !== "games" }) })
+function takeOffBar(L, key) {
+    if (!onBar(L, key)) return false
+    if (L[key]) delete L[key].away
+    _moduleLists(L).forEach(function (l) { l.holder[l.key] = l.holder[l.key].filter(function (k) { return k !== key }) })
     return true
 }
-// a look change: `next` keeps the gamepad `cur` had. A look with no module bar remembers that (games.away)
-function carryGames(next, cur) {
-    if (!next.games || !(gamesOnBar(cur) || (cur.games || {}).away === true)) return
-    delete next.games.away
-    if (!gamesOnBar(next) && !putGamesOnBar(next)) next.games.away = true
+// a look change: `next` keeps the button `cur` had. A look with no module bar remembers that (<key>.away)
+function carry(next, cur, key) {
+    if (!next[key] || !(onBar(cur, key) || (cur[key] || {}).away === true)) return
+    delete next[key].away
+    if (!onBar(next, key) && !putOnBar(next, key)) next[key].away = true
 }
+function gamesOnPen(L) { return onPen(L, "games") }
+function gamesOnBar(L) { return onBar(L, "games") }
+function putGamesOnBar(L) { return putOnBar(L, "games") }
+function takeGamesOffBar(L) { return takeOffBar(L, "games") }
+function carryGames(next, cur) { carry(next, cur, "radio"); carry(next, cur, "games") }   // both; the gamepad last, so it stays next to the clock

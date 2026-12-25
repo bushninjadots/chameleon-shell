@@ -5,15 +5,19 @@ import Quickshell.Io
 import "./radio/RadioLogic.js" as Logic
 
 // RadioService — the remote control for Systemma FM, a pirate radio station that broadcasts from inside this computer. The station
-// is its own program: it makes the sound and keeps playing when the panel closes or this shell restarts. Here is only the wire:
+// (integrations/radio) is its own program, which station.sh sets up: it makes the sound and keeps playing when the panel closes or this shell restarts. Here is only the wire:
 // JSON lines over $XDG_RUNTIME_DIR/systemma-fm.sock. Connected while users > 0 (the bar button), the panel is open, or a shortcut gave an order a moment ago;
 // levels for the host's mouth come only while watchers > 0 (the panel). Nothing polls.
 Singleton {
     id: root
     property int users: 0
     property int watchers: 0
-    readonly property bool wanted: users > 0 || watchers > 0 || linger.running
-    property string link: ""            // "" connecting | ok | failed | missing | old
+    readonly property bool enabled: ((ShellState.layout || {}).radio || {}).enabled !== false   // the switch in Settings: off = no process of the station is left
+    readonly property bool wanted: enabled && (users > 0 || watchers > 0 || linger.running)
+    property string link: ""            // "" connecting | busy setting up (step) | setup: the voices must be fetched first | ok | failed (why) | off
+    property string step: ""
+    property string why: ""
+    property bool _updated: false        // one try per session to put a newer station in place
     property var st: Logic.EMPTY
     property var hello: null             // { stations, low, high, asks, faces }
     property var log: []
@@ -26,6 +30,7 @@ Singleton {
     property bool _asked: false          // a person opened the panel or pressed a key: start the station if it sleeps
 
     function send(order) {
+        if (!enabled) return
         linger.restart()
         if (sock.connected) { _write(order); return }
         _waiting = _waiting.concat([order]).slice(-8)
@@ -37,8 +42,18 @@ Singleton {
     function tune(f) { send({ do: "tune", f: f }) }
     function readLog() { send({ do: "log" }) }
     // someone is asking for the radio now: try at once, and start the station if nobody answers
-    function wake() { if (sock.connected || starter.running) return; _asked = true; _tries = 0; retry.stop(); if (link !== "ok") link = ""; sock.connected = true }
+    function wake() { if (!enabled || sock.connected || starter.running) return; _asked = true; _tries = 0; retry.stop(); if (link !== "ok") link = ""; sock.connected = true }
+    // "start" sets up all but the voices, a big download that waits for a yes ("setup")
+    function setUp(mode) { if (!enabled || starter.running) return; _asked = false; retry.stop(); step = ""; why = ""; starter.mode = mode; starter.running = true }
+    // a pull brought a newer station than the one that runs: change them over while it is silent
+    function _refresh() { if (hello && !st.on && !_updated && Logic.stale(hello)) { _updated = true; setUp("start") } }
 
+    Component.onCompleted: if (!enabled) link = "off"
+    onEnabledChanged: {
+        if (enabled) { link = ""; if (ShellState.allDomainsReady) setUp("start"); return }
+        _waiting = []; _asked = false; linger.stop(); retry.stop(); starter.running = false; link = "off"
+        if (ShellState.allDomainsReady) Quickshell.execDetached([starter.tool, "stop"])
+    }
     onWantedChanged: {
         if (wanted) { _tries = 0; if (!sock.connected) sock.connected = true }
         else { retry.stop(); sock.connected = false }
@@ -47,19 +62,20 @@ Singleton {
 
     function _lost() {
         st = Logic.EMPTY; level = 0
+        if (!enabled) return
         if (link === "ok") link = ""
-        if (!wanted) return
-        if (_asked && !starter.running) { _asked = false; starter.running = true; return }
+        if (starter.running || !wanted) return
+        if (_asked) { setUp("start"); return }
         const ms = Logic.retryMs(_tries++)
-        if (ms > 0 && link !== "missing" && link !== "old") { retry.interval = ms; retry.restart() }
-        else if (link === "") link = "failed"
+        if (ms > 0 && link !== "setup") { retry.interval = ms; retry.restart() }
+        else if (link === "" || link === "busy") link = "failed"
     }
     function _read(line) {
         const m = Logic.parse(line)
         if (!m) return
-        if (m.kind === "state") st = m.data
+        if (m.kind === "state") { st = m.data; _refresh() }
         else if (m.kind === "level") level = m.data
-        else if (m.kind === "hello") hello = m.data
+        else if (m.kind === "hello") { hello = m.data; _refresh() }
         else log = m.data
     }
 
@@ -69,7 +85,7 @@ Singleton {
         parser: SplitParser { onRead: data => root._read(data) }
         onConnectedChanged: {
             if (!connected) { root._lost(); return }
-            root.link = "ok"; root._tries = 0; root._asked = false
+            root.link = "ok"; root.why = ""; root._tries = 0; root._asked = false
             root._write({ do: "hello" })
             if (root.watchers > 0) root._write({ do: "watch", v: true })
             const waiting = root._waiting
@@ -81,20 +97,28 @@ Singleton {
     Timer { id: linger; interval: 15000 }
     Timer { id: retry; onTriggered: if (root.wanted) sock.connected = true }
 
-    // the station sleeps (no background service): its own launcher knows how to start it, without opening a window
+    // station.sh does nothing when the station is up to date and on the air, so it can always be asked
     Process {
         id: starter
-        command: [Quickshell.env("HOME") + "/.local/bin/systemma-fm", "start"]
+        property string mode: "start"
         property bool ran: false
+        readonly property string tool: Quickshell.shellDir + "/integrations/radio/station.sh"
+        command: [tool, mode]
+        stdout: SplitParser { onRead: line => { const s = Logic.step(line); if (s && root.enabled) { root.step = s; if (root.link !== "ok") root.link = "busy" } } }
+        stderr: SplitParser { onRead: line => { if (line.trim()) root.why = line.trim() } }
         onStarted: ran = true
         onRunningChanged: {
             if (running) { ran = false; return }
-            if (!ran) { root.link = "missing"; root._waiting = [] }
+            if (!ran && root.enabled) { root.link = "failed"; root._waiting = [] }
         }
         onExited: code => {
-            const next = Logic.linkAfterStart(code)
-            if (next === "ok") { if (root.wanted) sock.connected = true }
-            else { root.link = next; root._waiting = [] }
+            root.step = ""
+            if (!root.enabled) return
+            if (code === 0) { if (root.link !== "ok") root.link = ""; if (root.wanted) sock.connected = true; return }
+            if (sock.connected) { console.warn("chameleon: radio:", root.why); return }   // the old station still answers
+            root.link = Logic.linkAfter(code)
+            if (code !== 3) root._waiting = []
+            else if (root.watchers === 0) Ui.radioOpen = true   // the question is in the panel
         }
     }
 }

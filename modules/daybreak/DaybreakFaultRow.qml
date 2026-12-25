@@ -5,7 +5,7 @@ import qs.modules.daybreak
 
 // DaybreakFaultRow — the Faultline split-corner bar on a top or bottom edge (sandbox .fault-bar): no chassis. Left,
 // the current workspace as a big display numeral with its station name (opens the full-screen index; hover peeks
-// it); right, the launcher with the gamepad and the tool cluster behind hairline rules. Only these three islands take input
+// it); right, the launcher with the gamepad and the radio and the tool cluster behind hairline rules. Only these three islands take input
 // (DaybreakBar's mask). The numeral scales with the thickness (PenBar 48..110); on a bottom bar the islands hang
 // from the bottom edge and the rule under the numeral moves above it.
 Item {
@@ -117,6 +117,23 @@ Item {
                 activeFill: Theme.surface   // the panel's colour: they are one shape
                 onActivated: row.host.toggleGames()
                 onSecondary: row.host.goToGame()
+            }
+            DaybreakButton {
+                visible: DaybreakState.radio
+                height: parent.height
+                icon: "radio"
+                square: true
+                minW: 39
+                padX: 12
+                live: RadioService.on
+                label: RadioService.on && !row.host.tight ? RadioService.freq : ""
+                labelFamily: Theme.fontMono
+                labelSize: Theme.sizeMd
+                labelWeight: Font.Medium
+                accessibleName: row.host.radioName
+                active: Ui.radioOpen
+                onActivated: row.host.toggleRadio()
+                onSecondary: RadioService.toggle()
             }
         }
 

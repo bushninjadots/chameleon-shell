@@ -17,16 +17,26 @@ Scope {
         DisplayService.refresh()
     }
 
-    // the gamepad came later than most saved bars: put it beside the clock once. Taking it off again stays that way
+    // the gamepad and the radio came later than most saved bars: put them beside the clock once. Taking them off again stays that way
     readonly property bool placeGames: ShellState.allDomainsReady && ((ShellState.layout || {}).games || {}).placed !== true
     onPlaceGamesChanged: if (placeGames) Qt.callLater(() => { ShellState.set("layout", "games.placed", true); ShellState.editLayout(L => StateHelpers.putGamesOnBar(L)) })
+
+    readonly property bool placeRadio: ShellState.allDomainsReady && !placeGames && RadioService.enabled && ((ShellState.layout || {}).radio || {}).placed !== true
+    onPlaceRadioChanged: if (placeRadio) Qt.callLater(() => { ShellState.set("layout", "radio.placed", true); ShellState.editLayout(L => StateHelpers.putOnBar(L, "radio")) })
+
+    // switched off in Settings: whatever asks for the panel gets the switch instead
+    Connections {
+        target: Ui
+        function onRadioOpenChanged() { if (Ui.radioOpen && !RadioService.enabled) Qt.callLater(() => { Ui.radioOpen = false; Ui.settingsTab = "panels/radio"; Ui.settingsOpen = true }) }
+    }
+    Connections { target: RadioService; function onEnabledChanged() { if (!RadioService.enabled) Ui.radioOpen = false } }
 
     PolkitOverlay { id: polkit }
     DriveToast {}
 
     LazyLoader { active: Ui.keybindsOpen; source: Qt.resolvedUrl("essentials/KeybindsSheet.qml") }
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
-    LazyLoader { active: Ui.radioOpen; source: Qt.resolvedUrl("radio/RadioPanel.qml") }
+    LazyLoader { active: Ui.radioOpen && RadioService.enabled; source: Qt.resolvedUrl("radio/RadioPanel.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
     LazyLoader { active: Ui.displaysOpen; source: Qt.resolvedUrl("essentials/DisplayPopup.qml") }
     LazyLoader { active: Ui.colorPickerOpen; source: Qt.resolvedUrl("essentials/ColorPickerPopup.qml") }

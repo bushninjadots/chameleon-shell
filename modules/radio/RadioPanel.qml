@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import qs.modules.bento
 import "../../services/radio/RadioLogic.js" as Logic
+import "../PenBar.js" as PenBar
 
 // RadioPanel — Systemma FM on the right edge of the screen: tune it, phone in, read the log. It stays open while you work
 // (Esc, × or the bar button close it) and the station plays on without it.
@@ -19,7 +20,11 @@ PanelWindow {
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8) }
+    readonly property real rightBar: {   // never on top of a bar on the right edge
+        const pen = ["faultline", "relay"].includes(ShellState.layout.barStyle) ? PenBar.resolve(ShellState.layout, ShellState.layout.barStyle) : null
+        return pen ? (pen.edge === "right" ? pen.height + pen.inset : 0) : ShellState.barExclusiveExtent("right", screen?.name ?? "")
+    }
+    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8) }
     implicitWidth: Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
     implicitHeight: root.ready ? Math.min(776, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
@@ -65,11 +70,13 @@ PanelWindow {
                     wrapMode: Text.Wrap
                     font.weight: Font.Medium
                     color: Theme.textSecondary
-                    text: RadioService.link === "missing" ? qsTr("The station is a separate program. Install Systemma FM, then open this panel again.")
-                        : RadioService.link === "old" ? qsTr("This Systemma FM has no remote control yet. Install version 7 or later, then open this panel again.")
-                        : RadioService.link === "failed" ? qsTr("The station did not answer. Run \"systemma-fm serve\" in a terminal to see why.") : qsTr("Looking for the station.")
+                    text: RadioService.link === "setup" ? qsTr("The hosts need their voices first: a 600 MB download, once. After that everything runs on this computer.")
+                        : RadioService.link === "busy" ? RadioService.step + "."
+                        : RadioService.link === "failed" ? RadioService.why || qsTr("The station did not answer.") : qsTr("Looking for the station.")
                 }
+                BentoLabel { Layout.fillWidth: true; visible: RadioService.link === "busy"; text: qsTr("You can close this. It carries on."); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                 BentoPillChip { visible: RadioService.link === "failed"; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
+                BentoPillChip { visible: RadioService.link === "setup"; text: qsTr("GET THE VOICES"); onActivated: RadioService.setUp("setup") }
             }
 
             ColumnLayout {
