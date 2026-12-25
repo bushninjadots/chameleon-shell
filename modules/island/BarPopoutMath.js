@@ -1,34 +1,24 @@
 .pragma library
 .import "../../components/ContinuousCorner.js" as CC
 
-// BarPopoutMath — pure geometry, timing, and hover-intent math for BarPopoutStage (chameleon-x3l).
-// Adapted from quickshell-dots Popouts.qml + Bar.qml, generalized for top + bottom Chameleon bars.
+// BarPopoutMath — the geometry and the small rules behind the panels that grow out of a bar (BarPopoutStage, Bento).
+// Pure functions, no QML. What the pointer means for an open panel is in PopoutIntent.js.
 
-function revealDuration(open, panelHeight, speed, reducedMotion) {
-    if (reducedMotion || !(speed > 0)) return 0
-    const h = Math.max(0, Number(panelHeight) || 0)
-    const base = open ? (240 + 0.45 * h) : (230 + 0.4 * h)
-    return Math.round(base * speed)
+function size(v) { return Math.max(0, Number(v) || 0) }        // a length: never negative, never NaN
+function within(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+// Left edge of a panel centred on `middle` that keeps `pad` px, and room for its flare, clear at both screen ends.
+function clampedCenterX(middle, panelW, screenW, flare, pad) {
+    const margin = size(flare) + (pad === undefined ? 6 : pad), w = size(panelW)
+    const last = Math.max(margin, size(screenW) - w - margin)
+    return Math.round(within((Number(middle) || 0) - w / 2, margin, last))
 }
 
-function clampedCenterX(drawnCenter, panelW, rootW, flare, pad) {
-    const p = pad === undefined ? 6 : pad
-    const f = Math.max(0, Number(flare) || 0)
-    const w = Math.max(0, Number(panelW) || 0)
-    const rw = Math.max(0, Number(rootW) || 0)
-    const lo = f + p
-    const hi = Math.max(lo, rw - w - f - p)
-    return Math.round(Math.max(lo, Math.min(hi, (Number(drawnCenter) || 0) - w / 2)))
-}
-
+// A flare curves along the panel's side, so it is never taller than the straight part of that side that shows.
 function flareRadius(flare, panelY, panelH, corner, edgeY, isBottom) {
-    const f = Math.max(0, Number(flare) || 0)
-    const y = Number(panelY) || 0
-    const h = Math.max(0, Number(panelH) || 0)
-    const c = Math.max(0, Number(corner) || 0)
-    const ey = Number(edgeY) || 0
-    const span = isBottom ? (ey - (y + c)) : (y + h - c - ey)
-    return Math.max(0, Math.min(f, span))
+    const top = Number(panelY) || 0, edge = Number(edgeY) || 0
+    const straight = isBottom ? edge - top : top + size(panelH) - edge
+    return within(straight - size(corner), 0, size(flare))
 }
 
 function shoulderRise(fl) {
@@ -50,130 +40,95 @@ function flushWithHost(x, w, hx1, hx2, reach) {
     return Math.round(x + dl + dr)
 }
 
-function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR, hostCorner) {
-    const r = Math.min(Math.max(0, Number(flare) || 0), Math.max(0, Number(maxR) || 0))
-    const none = { left: 0, right: 0, leftShoulder: null, rightShoulder: null, leftFlush: 0, rightFlush: 0 }
-    if (r <= 0) return none
-    if (continuous) return { left: r, right: r, leftShoulder: null, rightShoulder: null, leftFlush: 0, rightFlush: 0 }
-    const x0 = Number(panelX) || 0
-    const x1 = x0 + (Number(panelW) || 0)
-    const hx1 = Number(hostX1)
-    const hx2 = Number(hostX2)
-    // Floating islands only flare along edges where the host island extends past the panel shoulder;
-    // where the panel overhangs a narrower host, its top steps out from the host wall (concave join + rounded corner)
-    const leftFit = isFinite(hx1) ? Math.max(0, x0 - hx1) : r
-    const rightFit = isFinite(hx2) ? Math.max(0, hx2 - x1) : r
-    const leftOver = isFinite(hx1) ? hx1 - x0 : 0
-    const rightOver = isFinite(hx2) ? x1 - hx2 : 0
-    const ls = leftOver > 2 ? Math.min(r, leftOver / 2) : 0
-    const rs = rightOver > 2 ? Math.min(r, rightOver / 2) : 0
-    const cr = Math.min(Math.max(0, Number(hostCorner) || 0), 20)
-    const lFlush = ls === 0 && isFinite(hx1) && Math.abs(x0 - hx1) <= 2 ? cr : 0
-    const rFlush = rs === 0 && isFinite(hx2) && Math.abs(x1 - hx2) <= 2 ? cr : 0
-    return {
-        left: lFlush > 0 ? 0 : Math.min(r, leftFit),
-        right: rFlush > 0 ? 0 : Math.min(r, rightFit),
-        leftShoulder: ls > 0 ? { hx: hx1, s: ls, rise: Math.max(ls, cr) } : null,
-        rightShoulder: rs > 0 ? { hx: hx2, s: rs, rise: Math.max(rs, cr) } : null,
-        leftFlush: lFlush,
-        rightFlush: rFlush
+// How one side of a panel meets the island it hangs from. `reach` is how far the island goes on past the panel on that
+// side (negative: the panel is the wider one). Returns one of: a flare curving out along the island, a shoulder stepping
+// out of the island's wall, or, with the two walls in line, the height over which the panel fills its rounded corner.
+function sideJoin(reach, wall, r, round) {
+    if (!isFinite(reach)) return { flare: r, shoulder: null, flush: 0 }
+    if (reach < -2) {
+        const step = Math.min(r, -reach / 2)
+        return { flare: 0, shoulder: { hx: wall, s: step, rise: Math.max(step, round) }, flush: 0 }
     }
+    if (reach <= 2 && round > 0) return { flare: 0, shoulder: null, flush: round }
+    return { flare: within(reach, 0, r), shoulder: null, flush: 0 }
 }
 
-// Outline of a popout panel hanging off a bar edge: { fill (closed under the bar), stroke (open, along the panel) }.
-// Built for a top bar and mirrored about barEdge for bottom bars. shoulders: sideFlares() result (optional).
+// Both sides of a panel at panelX on an island from hostX1 to hostX2. A bar that runs on past the panel gets full flares.
+function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR, hostCorner) {
+    const r = Math.min(size(flare), size(maxR)), round = Math.min(size(hostCorner), 20)
+    const x = Number(panelX) || 0, wall1 = Number(hostX1), wall2 = Number(hostX2)
+    let l = { flare: r, shoulder: null, flush: 0 }, e = l
+    if (r > 0 && !continuous) {
+        l = sideJoin(x - wall1, wall1, r, round)
+        e = sideJoin(wall2 - x - (Number(panelW) || 0), wall2, r, round)
+    }
+    return { left: l.flare, right: e.flare, leftShoulder: l.shoulder, rightShoulder: e.shoulder, leftFlush: l.flush, rightFlush: e.flush }
+}
+
+// ── the outline ───────────────────────────────────────────────────────────────────────────────────────────────────
+// Every outline is one side drawn twice: a list of points from the bar's edge down to the middle of the far edge, then
+// the same list mirrored and walked back. Points are in top-bar coordinates (y grows away from the bar) and measured
+// from the panel's own side wall (x grows into the panel). turn: undefined = straight, 0 = round corner, 1 = hollow.
+function sidePoints(join, flare, edge, far, corner) {
+    const step = join.shoulder, pts = []
+    const add = (x, y, turn) => pts.push({ x: x, y: y, turn: turn })
+    if (step) {                                    // out of the island's wall, along its lower edge, round into our side
+        const up = Math.max(step.s, Number(step.rise) || 0), own = within(step.in - step.s, 0, corner)
+        add(step.in, edge - up)
+        if (up > step.s + 0.5) add(step.in, edge - step.s)
+        add(step.in - step.s, edge, 1)
+        add(own > 0.5 ? own : 0, edge)
+        if (own > 0.5) add(0, edge + own, 0)
+    } else if (join.flush > 0) {                   // straight on from the island's wall
+        add(0, edge - join.flush)
+        add(0, edge)
+    } else {                                       // a flare off the bar's edge
+        add(-flare, edge)
+        if (flare > 0.5) add(0, edge + flare, 1)
+    }
+    add(0, far - corner)
+    if (corner > 0.5) add(corner, far, 0)
+    return pts
+}
+
+// Turns points into a path. at(): where a point is on the screen; flip: 1 when that mirrors it, which turns curves round.
+function tracePoints(pts, at, flip, chamfered) {
+    const num = v => Number(v).toFixed(2)
+    let from = at(pts[0]), d = "M" + num(from[0]) + "," + num(from[1])
+    for (let i = 1; i < pts.length; i++) {
+        const p = pts[i], to = at(p)
+        d += p.turn === undefined || chamfered ? " L" + num(to[0]) + "," + num(to[1])
+                                               : CC.arc(from[0], from[1], to[0], to[1], p.turn === flip ? 0 : 1, num)
+        from = to
+    }
+    return d
+}
+
+// The outline of a panel at a bar's edge: { fill: closed under the bar, stroke: open, along the panel only }.
+// shoulders: what sideFlares() returned, or { detached: true } for a panel that floats clear of the bar.
 function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom, shoulders, chamfered) {
     if (!(panelW > 0 && panelH > 0)) return { fill: "", stroke: "" }
-    const e = Number(barEdge) || 0
-    const x0 = panelX, x1 = panelX + panelW
-    const c = Math.max(0, chamfered ? Math.min(corner, panelW * 0.45, panelH * 0.45) : Math.min(corner, panelW / 2, panelH / 2))
-    const f = v => Number(v).toFixed(2)
-    const fy = v => isBottom ? 2 * e - v : v                  // top-bar coordinates -> real
-    const near = isBottom ? 2 * e - (panelY + panelH) : panelY   // panel edge nearest the bar, in top-bar coordinates
-    const far = near + panelH
-    const sweep = v => isBottom ? 1 - v : v                     // mirroring flips arc direction
-    let pen = [0, 0]                                            // current point, top-bar coordinates
-    const P = (x, y) => { pen = [x, y]; return f(x) + "," + f(fy(y)) }
-    // round corners: a continuous (squircle) corner between the arc's end points (components/ContinuousCorner.js)
-    const A = (r, s, x, y) => { const p0 = pen; pen = [x, y]; return CC.arc(p0[0], fy(p0[1]), x, fy(y), sweep(s), f) }
-    const J = (r, s, x, y) => chamfered ? " L" + P(x, y) : A(r, s, x, y)   // shoulders: straight diagonals on chamfered bars
-    if (shoulders && shoulders.detached) {
-        const path = "M" + P(x0 + c, near) + J(c, 0, x0, near + c)
-            + " L" + P(x0, far - c) + J(c, 0, x0 + c, far)
-            + " L" + P(x1 - c, far) + J(c, 0, x1, far - c)
-            + " L" + P(x1, near + c) + J(c, 0, x1 - c, near) + " Z"
-        return { fill: path, stroke: path }
-    }
-    const ls = shoulders && shoulders.leftShoulder, rs = shoulders && shoulders.rightShoulder
-    const lFlush = !ls && shoulders && shoulders.leftFlush > 0 ? shoulders.leftFlush : 0
-    const rFlush = !rs && shoulders && shoulders.rightFlush > 0 ? shoulders.rightFlush : 0
-    let start, arch
-    if (ls) {
-        const lRise = Math.max(ls.s, Number(ls.rise) || 0)
-        const tr = Math.max(0, Math.min(c, ls.hx - x0 - ls.s))
-        start = [ls.hx, e - lRise]
-        pen = start
-        arch = (lRise > ls.s + 0.5 ? " L" + P(ls.hx, e - ls.s) : "") + J(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? J(tr, 0, x0, e + tr) : "")
-    } else if (lFlush > 0) {
-        start = [x0, e - lFlush]
-        pen = start
-        arch = " L" + P(x0, e)
-    } else {
-        start = [x0 - rL, e]
-        pen = start
-        arch = rL > 0.5 ? J(rL, 1, x0, e + rL) : ""
-    }
-    const cut = (x, y) => c > 0.5 ? (chamfered ? " L" + P(x, y) : A(c, 0, x, y)) : ""   // far corners: arc or chamfer like the bar
-    arch += " L" + P(x0, far - c) + cut(x0 + c, far)
-        + " L" + P(x1 - c, far) + cut(x1, far - c)
-    let end
-    if (rs) {
-        const rRise = Math.max(rs.s, Number(rs.rise) || 0)
-        const tr = Math.max(0, Math.min(c, x1 - rs.hx - rs.s))
-        arch += " L" + P(x1, e + tr) + (tr > 0.5 ? J(tr, 0, x1 - tr, e) : "") + " L" + P(rs.hx + rs.s, e) + J(rs.s, 1, rs.hx, e - rs.s)
-            + (rRise > rs.s + 0.5 ? " L" + P(rs.hx, e - rRise) : "")
-        end = [rs.hx, e - rRise]
-    } else if (rFlush > 0) {
-        arch += " L" + P(x1, e - rFlush)
-        end = [x1, e - rFlush]
-    } else {
-        arch += " L" + P(x1, e + rR) + (rR > 0.5 ? J(rR, 1, x1 + rR, e) : "")
-        end = [x1 + rR, e]
-    }
-    // close under the bar: the overlap band (or a 1.5px seam strip) so no wallpaper shows at the join
-    // stepped shoulders (a panel wider than its floating island): rise to the shoulder tops behind the island, so its
-    // cut-away lower corners show the panel, not the wallpaper
-    const rise = shoulderRise(shoulders)
-    // whole pixels: the island's own fill stops on this row (BarPopoutSeam fillTop), and a half-covered row reads as a line
-    const lift = Math.min(near, e) - Math.max(overlap > 0 ? overlap : 1.5, rise), cap = rise > 0 && !isBottom ? Math.floor(lift) : lift
-    const stroke = "M" + P(start[0], start[1]) + arch
-    const fill = stroke + " L" + P(end[0], Math.min(end[1], cap)) + " L" + P(end[0], cap)
-        + " L" + P(start[0], cap) + " L" + P(start[0], Math.min(start[1], cap)) + " Z"
-    return { fill: fill, stroke: stroke }
-}
-
-// Unpinned hover moving to a trigger far from the open panel closes it instead of gliding across the bar;
-// neighbours (e.g. Player next to Clock) glide
-function isFarSwitch(open, pinned, sameName, itemCenterX, currentCenterX, rootW) {
-    if (!open || pinned || sameName) return false
-    const dist = Math.abs((Number(itemCenterX) || 0) - (Number(currentCenterX) || 0))
-    return dist > Math.max(240, (Number(rootW) || 0) * 0.35)
-}
-
-function withinTrigger(itemLeft, itemWidth, pointerX, pad) {
-    const p = pad === undefined ? 4 : pad
-    const w = Number(itemWidth) || 0
-    if (w <= 0) return false
-    const left = (Number(itemLeft) || 0) - p
-    return pointerX >= left && pointerX <= left + w + p * 2
-}
-
-function closeDelayMs(name) {
-    return name === "player" ? 700 : 280
-}
-
-function shouldQueueShow(open, reveal, targetX, drawnCenter) {
-    return !open && (Number(reveal) || 0) > 0 && Math.abs((Number(targetX) || 0) - (Number(drawnCenter) || 0)) > 40
+    const edge = Number(barEdge) || 0, x1 = panelX + panelW, sh = shoulders || {}
+    const flip = isBottom ? 1 : 0, y = v => isBottom ? 2 * edge - v : v
+    const near = isBottom ? 2 * edge - panelY - panelH : panelY, far = near + panelH
+    const most = chamfered ? 0.45 : 0.5, c = Math.max(0, Math.min(corner, panelW * most, panelH * most))
+    const side = (step, flush, flare, inward) => sh.detached
+        ? [{ x: c, y: near }, { x: 0, y: near + c, turn: 0 }, { x: 0, y: far - c }, { x: c, y: far, turn: 0 }]
+        : sidePoints({ shoulder: step ? { in: inward(step.hx), s: step.s, rise: step.rise } : null, flush: step ? 0 : flush || 0 }, flare, edge, far, c)
+    const left = side(sh.leftShoulder, sh.leftFlush, rL, hx => hx - panelX).map(p => ({ x: panelX + p.x, y: p.y, turn: p.turn }))
+    const right = side(sh.rightShoulder, sh.rightFlush, rR, hx => x1 - hx).map(p => ({ x: x1 - p.x, y: p.y, turn: p.turn }))
+    // walked back, a point is reached by the turn that used to lead away from it; mirrored as well, the turn stays itself
+    const back = right.map((p, i) => ({ x: p.x, y: p.y, turn: i + 1 < right.length ? right[i + 1].turn : undefined })).reverse()
+    const stroke = tracePoints(left.concat(back), p => [p.x, y(p.y)], flip, chamfered)
+    if (sh.detached) return { fill: stroke + " Z", stroke: stroke + " Z" }
+    // The fill goes on under the bar: over the overlap, or a 1.5 px strip so no wallpaper shows at the join. Beside a
+    // shoulder it rises behind the island to the shoulder's top, so the island's cut-away corners show panel, not
+    // wallpaper. That top is a whole pixel: the island's own fill stops there (BarPopoutSeam fillTop), and a half-covered
+    // row reads as a line.
+    const rise = shoulderRise(shoulders), under = Math.min(near, edge) - Math.max(overlap > 0 ? overlap : 1.5, rise)
+    const top = rise > 0 && !isBottom ? Math.floor(under) : under, a = left[0], b = back[back.length - 1]
+    const lid = [[b.x, Math.min(b.y, top)], [b.x, top], [a.x, top], [a.x, Math.min(a.y, top)]]
+    return { fill: stroke + lid.map(p => " L" + p[0].toFixed(2) + "," + y(p[1]).toFixed(2)).join("") + " Z", stroke: stroke }
 }
 
 // revealOpacity / revealScale: keep identical to services/Theme.qml revealOpacity / revealScale (same maths, Theme's

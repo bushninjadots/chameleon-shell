@@ -1,60 +1,69 @@
 .pragma library
 
-// Invented agents and an hour of history (port of herdr-notch Demo.swift) for `qs ipc call herdr demo true`:
-// screenshots and QA that show no one's real work. Nothing here touches herdr, and demo history is never saved.
+// HerdrDemo — a made-up afternoon of coding agents, for `qs ipc call herdr demo true`: pictures and checks that show
+// nobody's real work. herdr itself is not asked, and none of this is saved. Times are minutes before now.
 
-const AGENTS = [
-    // id, machine, space, app, state (hc status), title, minutes ago, parent, summary
-    ["t1", "", "checkout-api", "claude-code", "blocked", "Add idempotency keys to refunds", 9, "", "Refund retries must not charge twice"],
-    ["t2", "", "checkout-api", "codex", "done", "Review the webhook retry change", 31, "", ""],
-    ["t3", "", "docs-site", "claude-code", "working", "Rewrite the quickstart", 35, "", ""],
-    ["t4", "build-box", "mobile-app", "claude-code", "working", "Fix the offline sync queue", 22, "", ""],
-    ["t5", "build-box", "mobile-app", "claude-code", "working", "Reproduce the crash on a cold start", 18, "t4", ""],
-    ["t6", "build-box", "mobile-app", "claude-code", "done", "List the queue's failure modes", 12, "t4", ""],
-    ["t7", "build-box", "data-pipeline", "codex", "done", "Backfill last week's events", 12, "", ""],
-    ["t8", "gpu-rig", "search-index", "claude-code", "working", "Rebuild the embeddings", 14, "", ""],
-    ["t9", "gpu-rig", "billing-export", "codex", "idle", "Monthly export", 600, "", ""]
-]
-// state, minutes ago it started, minutes ago it ended (0 = still going)
-const SPANS = {
-    "t1": [["needs", 58, 41], ["needs", 41, 22], ["working", 22, 9], ["needs", 9, 0]],
-    "t2": [["working", 50, 31], ["done", 31, 0]],
-    "t3": [["working", 35, 0]],
-    "build-box/t4": [["needs", 47, 38], ["working", 38, 30], ["done", 30, 22], ["working", 22, 0]],
-    "build-box/t5": [["working", 18, 0]],
-    "build-box/t6": [["working", 20, 12], ["done", 12, 0]],
-    "build-box/t7": [["working", 56, 52], ["done", 52, 44], ["working", 44, 12], ["done", 12, 0]],
-    "gpu-rig/t8": [["working", 14, 0]]
-}
-const VISITS = [["", "docs-site", 57, 44], ["", "checkout-api", 22, 15], ["build-box", "mobile-app", 15, 10], ["", "checkout-api", 2, 0]]
-const TAIL = [
-    "The refund handler now stores an idempotency key per request and returns the first result on a retry. The unit tests pass; I have not run it against the payment sandbox.",
-    "I need a decision before going on: should a retry with the same key but a different amount be rejected, or treated as a new refund?"
-]
-
-function addr(machine, id) { return machine ? machine + "/" + id : id }
-function spaceId(machine, space) { return machine ? machine + "/sp-" + space : "sp-" + space }
-
-// one `hc events --json` snapshot line, so the real parser (HerdrParse.snapshot) builds the model
-function line(nowMs) {
-    const terminals = AGENTS.map(a => ({
-        address: addr(a[1], a[0]), state: "live", title: a[5], cwd: (a[1] ? "/srv/" : "/home/demo/code/") + a[2],
-        parent: a[7] ? addr(a[1], a[7]) : "", status_ms: nowMs - a[6] * 60000,
-        status: { state: a[4], app: a[3] }, labels: { "herdr.space": "sp-" + a[2], "herdr.summary": a[8] }
-    }))
-    return JSON.stringify({ terminals: terminals })
-}
-
-function history(nowMs) {
-    const h = { version: 2, since: nowMs - 3 * 3600000, meta: Object.create(null), spans: Object.create(null), you: [] }
-    for (const a of AGENTS) {
-        const id = addr(a[1], a[0])
-        h.meta[id] = { space: a[2], spaceID: spaceId(a[1], a[2]), machine: a[1], title: a[5], app: a[3], parent: a[7] ? addr(a[1], a[7]) : "" }
+// machine ("" = this one) → space → its agents. past: [state, from, to], to 0 = still so. age: minutes in the state now.
+const DAY = {
+    "": {
+        "bakery-orders": [
+            { id: "a1", app: "claude-code", now: "blocked", age: 7, title: "Let customers change a pick-up time", note: "Changing an order after the oven has started",
+              past: [["working", 55, 40], ["needs", 40, 28], ["working", 28, 7], ["needs", 7, 0]] },
+            { id: "a2", app: "codex", now: "done", age: 25, title: "Check the opening-hours change", past: [["working", 46, 25], ["done", 25, 0]] }
+        ],
+        "star-map": [{ id: "a3", app: "claude-code", now: "working", age: 33, title: "Draw the constellation lines", past: [["working", 33, 0]] }]
+    },
+    "attic": {
+        "trail-app": [
+            { id: "b1", app: "claude-code", now: "working", age: 19, title: "Keep the map usable without a signal",
+              past: [["needs", 52, 44], ["working", 44, 31], ["done", 31, 19], ["working", 19, 0]] },
+            { id: "b2", app: "claude-code", now: "working", age: 13, title: "Measure how big a saved map gets", helps: "b1", past: [["working", 13, 0]] },
+            { id: "b3", app: "claude-code", now: "done", age: 10, title: "List what breaks when the signal drops", helps: "b1", past: [["working", 17, 10], ["done", 10, 0]] }
+        ],
+        "bird-counter": [{ id: "b4", app: "codex", now: "done", age: 15, title: "Count last spring's recordings again",
+            past: [["working", 59, 50], ["done", 50, 39], ["working", 39, 15], ["done", 15, 0]] }]
+    },
+    "workshop": {
+        "photo-sorter": [{ id: "c1", app: "claude-code", now: "working", age: 16, title: "Find near-identical pictures", past: [["working", 16, 0]] }],
+        "seed-library": [{ id: "c2", app: "codex", now: "idle", age: 480, title: "Yearly stock list" }]
     }
-    for (const [id, spans] of Object.entries(SPANS))
-        h.spans[id] = spans.map(s => ({ state: s[0], start: nowMs - s[1] * 60000, end: s[2] === 0 ? null : nowMs - s[2] * 60000 }))
-    h.you = VISITS.map(v => ({ spaceID: spaceId(v[0], v[1]), space: v[1], start: nowMs - v[2] * 60000, end: v[3] === 0 ? null : nowMs - v[3] * 60000 }))
-    return h
+}
+// where you were looking: machine, space, from, to
+const LOOKED = [["", "star-map", 54, 42], ["", "bakery-orders", 27, 18], ["attic", "trail-app", 18, 11], ["", "bakery-orders", 3, 0]]
+const SAID = [
+    "Customers can now move their pick-up time from the order page, and the kitchen list follows. The tests pass. I have only tried it with made-up orders.",
+    "One thing I need from you: when the oven has already started on an order, should the page refuse the change, or let it through and warn the kitchen?"
+]
+
+const MIN = 60000
+function on(machine, name) { return (machine ? machine + "/" : "") + name }
+
+// every agent with the machine and space it is on
+function everyone() {
+    const all = []
+    for (const machine in DAY) for (const space in DAY[machine]) for (const agent of DAY[machine][space])
+        all.push(Object.assign({ machine: machine, space: space, address: on(machine, agent.id), parent: agent.helps ? on(machine, agent.helps) : "" }, agent))
+    return all
+}
+function stretch(from, to, nowMs) { return { start: nowMs - from * MIN, end: to ? nowMs - to * MIN : null } }
+
+// what herdr would send (`hc events --json`), so the demo runs through the real parser
+function line(nowMs) {
+    return JSON.stringify({ terminals: everyone().map(a => ({
+        address: a.address, parent: a.parent, title: a.title, state: "live", cwd: (a.machine ? "/srv/" : "/home/demo/code/") + a.space,
+        status: { app: a.app, state: a.now }, status_ms: nowMs - a.age * MIN, labels: { "herdr.space": "sp-" + a.space, "herdr.summary": a.note || "" }
+    })) })
 }
 
-function tail() { return TAIL.slice() }
+// the hour behind it, as HerdrHistory keeps it
+function history(nowMs) {
+    const spans = {}, meta = {}
+    for (const a of everyone()) {
+        meta[a.address] = { machine: a.machine, space: a.space, spaceID: on(a.machine, "sp-" + a.space), title: a.title, app: a.app, parent: a.parent }
+        if (a.past) spans[a.address] = a.past.map(p => Object.assign({ state: p[0] }, stretch(p[1], p[2], nowMs)))
+    }
+    const you = LOOKED.map(v => Object.assign({ space: v[1], spaceID: on(v[0], "sp-" + v[1]) }, stretch(v[2], v[3], nowMs)))
+    return { version: 2, since: nowMs - 180 * MIN, meta: meta, spans: spans, you: you }
+}
+
+function tail() { return SAID.slice() }

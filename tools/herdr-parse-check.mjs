@@ -84,15 +84,15 @@ eq(H.miniLanes(many, now, "").map(l => l.id), ["t0", "t1", "t2", "t3"]);
 const D = load("HerdrDemo");
 const demoSnap = P.snapshot(D.line(now));
 const demoModel = P.model(demoSnap, null, now, now - 3600000, "", false);
-eq([Object.keys(demoSnap).length, demoModel.needsYouCount, demoModel.workingCount, demoModel.machineIDs], [9, 1, 4, ["", "build-box", "gpu-rig"]]);
+eq([Object.keys(demoSnap).length, demoModel.needsYouCount, demoModel.workingCount, demoModel.machineIDs], [9, 1, 4, ["", "attic", "workshop"]]);
 const demoTrace = H.buildTrace(D.history(now), 3600, now, "", 12);
 eq([demoTrace.lanes.length, demoTrace.you.length, demoTrace.recordingSinceText], [8, 4, ""]);
-eq(demoTrace.lanes[0].segments.at(-1).when.endsWith("now · 9m"), true);
+eq(demoTrace.lanes[0].segments.at(-1).when.endsWith("now · 7m"), true);
 eq(typeof demoTrace.lanes[0].unattendedText, "string");
-eq(H.buildTrace(D.history(now), 3600, now, "build-box", 12).lanes.every(l => l.meta.machine === "build-box"), true);
+eq(H.buildTrace(D.history(now), 3600, now, "attic", 12).lanes.every(l => l.meta.machine === "attic"), true);
 // the local machine ("" id) can be filtered on its own through the "@local" token
 eq(P.model(demoSnap, null, now, now, "@local", false).workingCount, 1);
-eq(P.effectiveFilter(["", "gpu-rig"], "@local"), "@local");
+eq(P.effectiveFilter(["", "workshop"], "@local"), "@local");
 eq(H.buildTrace(D.history(now), 3600, now, "@local", 12).lanes.every(l => l.meta.machine === ""), true);
 // the layout document: spaces by id, every terminal's place, a helper pointing at the terminal it works for
 eq(P.layout("nope"), null);

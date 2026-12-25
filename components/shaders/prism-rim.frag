@@ -1,10 +1,8 @@
 #version 440
-// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2 + liquid-glass chromeedge upgrades).
-// source: the rim stroke rendered as a mask (PrismRim.qml layer). Upgrades:
-//   - OKLab 3-stop Matugen blend (colorA -> colorB -> colorC)
-//   - Aspect-normalized rim tangent/normal so wide bars distribute highlights smoothly
-//   - Far-side specular echo (~180 deg opposite hot spot)
-//   - Optional one-shot pressGlint: one diagonal sweep, top-left to bottom-right (master-spec §2.4; 0 or 1 = rest)
+// prism-rim.frag — the 1–1.5px prismatic chrome rim (design/master-spec.md §2.2). `source` is the rim's stroke as a mask
+// (PrismRim.qml layer). The three theme colours run round the rim in OKLab, it is brightest where it faces the light,
+// answers with a weaker glow on the side opposite the light, and a press sends one glint from the top left to the
+// bottom right (pressGlint, §2.4; 0 or 1 = rest).
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -18,7 +16,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 colorC;       // secondary
     float intensity;   // overall rim strength 0..1
     float baseLevel;   // rim alpha away from the light 0..1
-    float echo;        // far-side specular bounce 0..1
+    float echo;        // strength of the answering glow opposite the light 0..1
     float pressGlint;  // 0..1 one-shot rim sweep; 0 or 1 = off
 };
 layout(binding = 1) uniform sampler2D source;
@@ -54,21 +52,20 @@ void main() {
     if (mask <= 0.001) { fragColor = vec4(0.0); return; }
 
     vec2 size = max(itemSize, vec2(1.0));
-    vec2 half_ = size * 0.5;
     vec2 p = qt_TexCoord0 * size;
-    vec2 q = (p - half_) / half_;
-    vec2 g = sign(q) * pow(abs(q), vec2(5.0)) / half_;
-    vec2 n = length(g) > 1e-6 ? normalize(g) : vec2(0.0, -1.0);
-    // Aspect-normalized vector so long bars keep smooth directional continuity
-    vec2 na = length(q) > 1e-5 ? normalize(q) : vec2(0.0, -1.0);
-    vec2 nBlend = normalize(mix(n, na, 0.35));
+    vec2 q = qt_TexCoord0 * 2.0 - 1.0;                    // -1..1 across the item, whatever its proportions
+    // Which way the rim faces: square to the nearest side, but leaning a third towards the straight line from the centre,
+    // so along a wide bar the light runs on instead of standing still between the corners.
+    vec2 side = q * q * q * q * q * size.yx;
+    vec2 ray = length(q) > 1e-5 ? normalize(q) : vec2(0.0, -1.0);
+    vec2 face = normalize(mix(length(side) > 1e-5 ? normalize(side) : vec2(0.0, -1.0), ray, 0.35));
 
     vec2 toLight = lightLocal - p;
-    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -nBlend;
-
-    float facing = max(dot(nBlend, l), 0.0);
-    float oppFacing = pow(max(dot(-nBlend, l), 0.0), 8.0) * clamp(echo, 0.0, 1.0);
-    float t = clamp(0.5 + 0.5 * (nBlend.x * l.y - nBlend.y * l.x), 0.0, 1.0);
+    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -face;
+    float toward = dot(face, l);
+    float facing = max(toward, 0.0);
+    float answer = clamp(echo, 0.0, 1.0) * pow(max(-toward, 0.0), 8.0);
+    float t = clamp(0.5 + 0.5 * (face.x * l.y - face.y * l.x), 0.0, 1.0);
 
     vec3 a = linearToOklab(srgbToLinear(colorA.rgb));
     vec3 b = linearToOklab(srgbToLinear(colorB.rgb));
@@ -82,11 +79,11 @@ void main() {
         glintHit = exp(-pow((s - band) / 0.07, 2.0)) * 0.85;
     }
 
-    float spec = clamp(pow(facing, 6.0) + oppFacing * 0.35 + glintHit, 0.0, 1.0);
+    float spec = clamp(pow(facing, 6.0) + answer * 0.35 + glintHit, 0.0, 1.0);
     lab = vec3(mix(lab.x, 0.97, spec * 0.55), lab.yz * (1.0 - spec * 0.45));
     vec3 rgb = clamp(linearToSrgb(oklabToLinear(lab)), 0.0, 1.0);
 
-    float lobe = max(facing * facing, oppFacing * 0.45);
+    float lobe = max(facing * facing, answer * 0.45);
     float alpha = mask * clamp(intensity * mix(baseLevel, 1.0, lobe) + glintHit * 0.55, 0.0, 1.0) * qt_Opacity;
     fragColor = vec4(rgb * alpha, alpha);
 }

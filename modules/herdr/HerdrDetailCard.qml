@@ -9,7 +9,7 @@ import "HerdrGeom.js" as Geom
 import "../../services/herdr/HerdrDecision.js" as Decision
 import "../../services/herdr" as HerdrReply
 
-// What is going on inside one workspace (herdr-notch DetailCard): header, every agent in it (hover one to read
+// What is going on inside one workspace: header, every agent in it (hover one to read
 // its screen, click to jump), the latest readable lines from the active agent (live `hc read` tail, 2s poll
 // while visible), and a JUMP action. Content only — the drawer draws the frame (side card) or embeds it (split).
 Item {

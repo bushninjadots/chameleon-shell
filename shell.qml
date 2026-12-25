@@ -54,7 +54,6 @@ ShellRoot {
     LiveBarEditor {}
     PerimeterHost {}
     WallpaperSwitcher {}
-    WallpaperCarouselSwitcher {}
     LazyLoader { active: Ui.wallStudioOpen; source: Qt.resolvedUrl("modules/WallpaperStudio.qml") }   // by URL: a broken panel can't stop the shell (audit CL-1)
     CommandDeck {}
     Launcher {}

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// WORKSPACES tab (herdr-notch list): summary counts · fault / offline notices · urgency-sorted rows grouped by
+// WORKSPACES tab: summary counts · fault / offline notices · urgency-sorted rows grouped by
 // machine. Resting on a row for 160ms inspects it (flyout: the drawer slides the DetailCard out beside the panel;
 // split: the embedded card on the right follows). compact: list only.
 Item {
@@ -55,7 +55,7 @@ Item {
     readonly property real naturalHeight: 48 + (HerdrService.errorMessage ? 20 : 0) + (offline.length ? 20 : 0)
                                           + Math.max(listCol.implicitHeight, 44, split ? detail.implicitHeight - 24 : 0) + 4
     property var pendingWorkspace: null
-    property real hlY: 0                       // the selection glides between rows (herdr-notch matchedGeometry)
+    property real hlY: 0                       // the selection glides between rows
     property real hlH: 0
     function glideTo(item) {
         if (!item || !item.selected) return
@@ -172,7 +172,7 @@ Item {
 
         Flickable {
             id: flick
-            Rectangle {   // more below: the list fades out at the bottom edge (herdr-notch)
+            Rectangle {   // more below: the list fades out at the bottom edge
                 parent: flick
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                 height: 18; z: 5

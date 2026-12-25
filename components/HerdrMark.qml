@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 
-// HerdrMark — one agent / workspace status mark (herdr-notch StatusMark): square = needs you / fault, open ring =
+// HerdrMark — one agent / workspace status mark: square = needs you / fault, open ring =
 // working (a short arc turns), dot = done / idle. "needs" breathes a halo outward so it reads first in a list.
 // Motion only while visible and motion is on; reduced motion leaves the static glyph.
 Item {

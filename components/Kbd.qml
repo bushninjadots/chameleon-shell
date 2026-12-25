@@ -1,33 +1,29 @@
 import QtQuick
 import qs.services
 
-// Kbd — compact shortcut keycap badge with hairline border (adapted from qmlcn).
+// Kbd — a key, or a few pressed together, drawn as a small key cap. As tall as a line of reading text allows, and never
+// narrower than it is tall, so a single letter gets a square key.
 Rectangle {
-    id: kbd
+    id: cap
 
-    property string text: ""
-    property color foregroundColor: Theme.textSecondary
+    property alias text: legend.text
+    property alias foregroundColor: legend.color
     property int pixelSize: Theme.sizeXs
 
-    implicitWidth: Math.max(implicitHeight, lbl.implicitWidth + 8)
-    implicitHeight: Math.round(Theme.sizeRead * 1.75)
+    implicitHeight: Math.round(1.75 * Theme.sizeRead)
+    implicitWidth: Math.max(implicitHeight, legend.implicitWidth + 8)
     radius: Theme.corner(2)
+    color: Qt.alpha(Theme.text, 0.06)
+    border { width: 1; color: Theme.hairline }
+
     Accessible.role: Accessible.StaticText
     Accessible.name: text
-    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-    border.width: 1
-    border.color: Theme.hairline
 
     Text {
-        id: lbl
+        id: legend
         anchors.centerIn: parent
-        text: kbd.text
+        color: Theme.textSecondary
         textFormat: Text.PlainText
-        color: kbd.foregroundColor
-        font {
-            family: Theme.fontMono
-            pixelSize: kbd.pixelSize
-            features: Theme.fontFeatures
-        }
+        font { family: Theme.fontMono; pixelSize: cap.pixelSize; features: Theme.fontFeatures }
     }
 }

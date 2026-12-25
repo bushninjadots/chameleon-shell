@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// TRACE tab as a profiler (herdr-notch TraceView): the finding, a YOU lane, one lane per agent (helpers indented),
+// TRACE tab as a profiler: the finding, a YOU lane, one lane per agent (helpers indented),
 // clock axis + signal NOW rule. Hover → laneHovered (160ms dwell, feeds the side card) · click → jump.
 Item {
     id: trace
