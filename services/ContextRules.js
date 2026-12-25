@@ -39,6 +39,12 @@ function effects(profile, customOverrides, adaptVisuals) {
     }
 }
 
+// a full-screen game holds still what moves, whatever the profile; notifications keep the profile's own rules
+function paused(fx) {
+    return Object.assign({}, fx, { lowMotion: true, suspendInkBackdrop: true, pointerInkOverride: "off", suspendOverlays: true,
+        inkBackdropOverride: "", pollScale: Math.max(2.0, fx.pollScale) })
+}
+
 function summaryTag(profile, fx) {
     var p = String(profile || "normal")
     var f = fx || effects(p)
