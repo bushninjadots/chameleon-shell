@@ -31,7 +31,16 @@ for (const f of [86, 88.1, 101.3, 109]) assert.equal(L.dialF(L.dialX(f, 86, 109,
 assert.equal(L.dialF(-50, 86, 109, 382), 86); assert.equal(L.dialF(999, 86, 109, 382), 109); assert.equal(L.dialF(5, 86, 109, 0), 86, "no width yet")
 assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A", "unfound stations keep their secret"); assert.equal(L.title(null, []), "")
 
+// ── between stations ──
+assert.equal(L.adrift({ on: true, f: 91.4, station: "b" }, st), 0); assert.equal(L.adrift({ on: false, f: 90, station: "" }, st), 0, "a radio that is off has no static")
+assert.equal(L.adrift({ on: true, f: 90, station: "" }, st), 1); assert.equal(L.adrift({ on: true, f: 87, station: "null" }, st), 0, "someone off the list is still someone")
+const near = L.adrift({ on: true, f: 91.0, station: "" }, st); assert.ok(near > 0 && near < 1, "the face comes out of the static as you get closer")
+assert.equal(L.adrift({ on: true, f: 90, station: "" }, undefined), 0, "no stations known yet")
+const zzz = L.asleep({ on: true, f: 91.4, station: "b", met: ["b"], vol: 0.3, phone: { host: "b" }, recording: true })
+assert.deepEqual([zzz.on, zzz.f, zzz.vol, zzz.phone, zzz.recording, plain(zzz.met)], [false, 91.4, 0.3, null, false, ["b"]], "a lost station keeps the dial, not the call")
+
 // ── what it says about itself ──
+assert.equal(L.status({ on: true }, "ok", 0.4), "Static")
 assert.equal(L.status({ on: true }, "missing"), "Not installed"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
 assert.deepEqual([0, 2, 1].map(L.linkAfterStart), ["ok", "old", "failed"])
@@ -53,6 +62,10 @@ assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one soc
 assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
 assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)
 assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel blurs like the others")
+assert.doesNotMatch(service, /\|\| linger\.running/, "restarting the timer must not drop the line")
+assert.match(read("modules/radio/RadioPhone.qml"), /Component\.onDestruction:[^\n]*hold\(false\)/, "a closed panel never leaves the microphone open")
+assert.match(read("modules/radio/RadioStage.qml"), /plain: InkLevel\.plain \|\| GraphicsInfo\.api === GraphicsInfo\.Software/, "the ink setting and less motion get the still portrait")
+assert.match(read("modules/radio/RadioGrains.qml"), /running: grains\.visible && grains\.drift > 0/, "a clear station costs nothing")
 const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))
 for (const [, n] of (panel + read("modules/bar/RadioModule.qml")).matchAll(/(?:iconName|LineIcon \{ name): "(\w+)"/g)) assert.ok(icons.has(n), "icon " + n)
 assert.ok(existsSync(join(root, "modules/bar/RadioModule.qml")))

@@ -12,21 +12,23 @@ Singleton {
     id: root
     property int users: 0
     property int watchers: 0
-    readonly property bool wanted: users > 0 || watchers > 0 || linger.running
+    readonly property bool wanted: users > 0 || watchers > 0 || lingering
+    property bool lingering: false       // not linger.running: a restart would drop the line for a moment
     property string link: ""            // "" connecting | ok | failed | missing | old
     property var st: Logic.EMPTY
     property var hello: null             // { stations, low, high, asks, faces }
     property var log: []
     property real level: 0
     readonly property bool on: st.on === true
+    readonly property real adrift: Logic.adrift(st, hello?.stations)   // 0 a clear station .. 1 only static
     readonly property string freq: Logic.freq(st.f)
-    readonly property string status: Logic.status(st, link)
+    readonly property string status: Logic.status(st, link, adrift)
     property var _waiting: []
     property int _tries: 0
     property bool _asked: false          // a person opened the panel or pressed a key: start the station if it sleeps
 
     function send(order) {
-        linger.restart()
+        linger.restart(); lingering = true
         if (sock.connected) { _write(order); return }
         _waiting = _waiting.concat([order]).slice(-8)
         wake()
@@ -46,7 +48,7 @@ Singleton {
     onWatchersChanged: if (sock.connected) _write({ do: "watch", v: watchers > 0 })
 
     function _lost() {
-        st = Logic.EMPTY; level = 0
+        st = Logic.asleep(st); level = 0
         if (link === "ok") link = ""
         if (!wanted) return
         if (_asked && !starter.running) { _asked = false; starter.running = true; return }
@@ -78,7 +80,7 @@ Singleton {
         }
         onError: { if (!connected) Qt.callLater(root._lost) }
     }
-    Timer { id: linger; interval: 15000 }
+    Timer { id: linger; interval: 15000; onTriggered: root.lingering = false }
     Timer { id: retry; onTriggered: if (root.wanted) sock.connected = true }
 
     // the station sleeps (no background service): its own launcher knows how to start it, without opening a window

@@ -11,7 +11,7 @@ const ok = (name, good) => { console.log((good ? "ok   " : "FAIL ") + name); if 
 
 // ── the shaders ──
 const grainy = ["helix-ink", "ink-grains", "inkform-field", "inkhold", "inkline-hop", "inkline-line", "inkline-pour", "inkseal-clock", "inkseal-ring",
-    "inkwell-stir", "inkwell-turn", "notes-fly", "sleeper-breath", "sleeper-grains"]
+    "inkwell-stir", "inkwell-turn", "notes-fly", "radio-grains", "sleeper-breath", "sleeper-grains"]
 const verts = readdirSync(new URL("../components/shaders/", import.meta.url)).filter(f => f.endsWith(".vert"))
 ok("every shader that numbers its grains by column is listed here", verts.filter(f => /grain|mod\(col/.test(read("components/shaders/" + f)) && /qt_MultiTexCoord0\.x/.test(read("components/shaders/" + f)))
     .every(f => grainy.includes(f.slice(0, -5)) || f === "helix.vert"))
@@ -37,7 +37,7 @@ const level = read("services/InkLevel.qml")
 ok("full unless it says otherwise", /inkLevel: "full"/.test(read("services/state/LayoutState.qml")) && /: "full"\n/.test(level) && /inkLevel: \["full", "light", "off"\]/.test(read("services/state/StateValidator.js")))
 ok("off is the plain way of less motion", /plain: Theme\.reducedMotion \|\| off/.test(level))
 for (const [f, re] of Object.entries({
-    "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
+    "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "modules/radio/RadioStage.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
     "modules/inkwell/InkwellPlayer.qml": /!root\.animate \|\| InkLevel\.off[\s\S]*root\.animate && !InkLevel\.off/, "modules/inkwell/InkwellStir.qml": /!InkLevel\.off/,
     "modules/bar/InklineMount.qml": /on: .*!InkLevel\.off/,     "modules/inkline/InklineState.qml": /on: .*!InkLevel\.off/, "modules/widgets/vis/VisHelixFace.qml": /plain: .*InkLevel\.off/, "modules/WindowInk.qml": /enabled: .*!InkLevel\.plain/,
     "modules/DropInk.qml": /motionAllowed: !InkLevel\.plain/, "modules/launcher/InkformCanvas.qml": /liveMotion: .*!InkLevel\.plain/, "components/SilkField.qml": /suspended: .*InkLevel\.off/,

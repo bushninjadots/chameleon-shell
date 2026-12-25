@@ -31,14 +31,24 @@ function dialF(x, low, high, width) { return width > 0 ? Math.round((low + Math.
 // a station has a name only once you have found it
 function title(station, met) { return !station ? "" : (met || []).indexOf(station.id) >= 0 ? station.name : qsTr("Something is there") }
 
+// how far the dial is from a clear station: 0 on it (or with the radio off), 1 only static
+function adrift(st, stations) {
+    if (!st.on || st.station || !(stations || []).length) return 0
+    return Math.max(0, Math.min(1, (Math.abs(nearest(stations, st.f).f - st.f) - 0.1) / 0.7))
+}
+
+// the station went quiet: the dial, the volume and what you have found stay as they were
+function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears }) }
+
 // the state in a word or two, for the bar's tip and the panel's lamp
-function status(st, link) {
+function status(st, link, loose) {
     if (link === "missing") return qsTr("Not installed")
     if (link === "old") return qsTr("Needs an update")
     if (link !== "ok") return qsTr("Connecting")
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
     if (st.starting) return qsTr("Warming up")
+    if (loose > 0) return qsTr("Static")
     return st.advert ? qsTr("Adverts") : qsTr("On air")
 }
 

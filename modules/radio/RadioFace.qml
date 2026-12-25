@@ -2,13 +2,13 @@ import QtQuick
 import qs.services
 import "../../services/radio/RadioLogic.js" as Logic
 
-// RadioFace — a radio host as printed dots in the theme's own inks, on a dark wall in light themes too. The mouth has three
+// RadioFace — the portrait without moving ink (less motion, ink off, no GPU; else RadioGrains): a radio host as printed dots in the theme's own inks, on a dark wall in light themes too. The mouth has three
 // positions; moving it repaints only the dots that differ, so talking costs little and silence costs nothing.
 Canvas {
     id: face
     property var frames: []              // three prints of the same host: mouth shut, half open, open
     property int cols: 56
-    property int cell: 4
+    property real cell: 4
     property int mouth: 0
     property color ink: Theme.isLight ? Theme.base : Theme.text
     property color edge: Theme.isLight ? Theme.elevated : Theme.muted
@@ -22,6 +22,7 @@ Canvas {
     onSheetChanged: requestPaint()
     onInkChanged: redraw()
     onEdgeChanged: redraw()
+    onCellChanged: redraw()
     onAvailableChanged: redraw()
     onVisibleChanged: if (visible) redraw()
     onPaint: {
