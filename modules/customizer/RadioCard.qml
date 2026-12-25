@@ -16,8 +16,10 @@ CustomizerCard {
     description: qsTr("A radio station that broadcasts from inside this computer. Its button opens the panel; right-click turns the sound on or off.")
     property bool sure: false
     function turn(on) { ShellState.editLayout(L => { (L.radio = L.radio || {}).enabled = on; return on ? StateHelpers.putOnBar(L, "radio") || true : StateHelpers.takeOffBar(L, "radio") || true }) }
-    Component.onCompleted: RadioService.measure()
-    Connections { target: RadioService; function onLinkChanged() { RadioService.measure() } }   // it may just have fetched its voices
+    function look() { if (visible) RadioService.measure() }   // only while someone sees it
+    Component.onCompleted: look()
+    onVisibleChanged: look()
+    Connections { target: RadioService; function onLinkChanged() { card.look() } }   // it may just have fetched its voices
     TacticalToggle {
         settingsRow: true
         label: qsTr("Radio")

@@ -57,7 +57,7 @@ const dir = mkdtempSync(join(tmpdir(), "settings-bar-smoke-"))
 try {
     const shellDir = join(dir, "shell"), runtimeDir = join(dir, "runtime"), stateDir = join(dir, "state")
     for (const d of [shellDir, runtimeDir, stateDir]) mkdirSync(d, { recursive: true })
-    for (const sub of ["services", "components", "modules", "presets", "tools"]) symlinkSync(join(root, sub), join(shellDir, sub))
+    for (const sub of ["services", "components", "modules", "presets", "tools", "integrations"]) symlinkSync(join(root, sub), join(shellDir, sub))
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import QtQuick.Layouts
 import Quickshell
