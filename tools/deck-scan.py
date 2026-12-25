@@ -5,7 +5,7 @@ Prints one JSON array of deck items on stdout. Sources: Hyprland binds (always f
 (services/deck/curated/*.json, the explanation layer), executables on $PATH, ~/.local/bin and ~/.cargo/bin,
 Chameleon tools/, fish functions + abbreviations, zsh aliases, Chameleon IPC and presets.
 The slow half (everything but keys) is cached in ~/.cache/chameleon/deck.json and rebuilt only when a
-PATH directory, an rc file or a curated set changes. Every subprocess is an argument list with a timeout.
+PATH directory, an rc file, one of your scripts or a curated set changes. Every subprocess is an argument list with a timeout.
 """
 import json
 import os
@@ -19,7 +19,8 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "chamel
 CURATED = os.path.join(SHELL, "services", "deck", "curated")
 EXTRA_BIN = [HOME + "/.local/bin", HOME + "/.cargo/bin"]
 RC_FILES = [HOME + "/.zshrc", HOME + "/.config/fish/config.fish", HOME + "/.config/fish/functions"]
-BIN_GROUP = "FISH & BIN"
+SCRIPTS, PROGRAMS, WORDS = "Your scripts", "Other programs in your home folder", "Your functions & aliases"
+SHELL_RUN = SHELL.replace(HOME, "~")
 
 
 def run(cmd, timeout=4):
@@ -50,6 +51,12 @@ def signature():
         parts += ["%s:%d" % (f, os.stat(os.path.join(CURATED, f)).st_mtime_ns) for f in sorted(os.listdir(CURATED))]
     except OSError:
         pass
+    # a script edited in place leaves its folder's time alone, and its first comment is its description
+    for d in EXTRA_BIN[:1] + RC_FILES[2:]:
+        try:
+            parts += ["%s:%d" % (e.name, e.stat().st_mtime_ns) for e in sorted(os.scandir(d), key=lambda e: e.name) if e.is_file()]
+        except OSError:
+            pass
     return "|".join(parts)
 
 
@@ -74,7 +81,8 @@ def item(id_, kind, tab, group, name, blurb="", run_="", tui=False, installed=Tr
     return d
 
 
-def curated(bins):
+def curated_sets():
+    """[(set id, its JSON)] in the order the deck shows them ("order" in each file)."""
     out = []
     try:
         files = sorted(f for f in os.listdir(CURATED) if f.endswith(".json"))
@@ -83,49 +91,86 @@ def curated(bins):
     for f in files:
         try:
             with open(os.path.join(CURATED, f)) as fh:
-                data = json.load(fh)
+                out.append((f[:-5], json.load(fh)))
         except (OSError, ValueError):
             continue
-        set_id = f[:-5]
+    return sorted(out, key=lambda s: s[1].get("order", 99))
+
+
+def curated(bins):
+    out = []
+    for set_id, data in curated_sets():
         for it in data.get("items", []):
-            cmd = it.get("run", it.get("name", ""))
-            binary = it.get("bin") or cmd.split()[0] if cmd else ""
+            cmd = it.get("run", it.get("name", "")).replace("~/.config/quickshell/chameleon", SHELL_RUN)
+            binary = it.get("bin") or cmd.split()[0].split("/")[-1] if cmd else ""
+            # what must be installed for the row to run: "needs" when the row starts one of Chameleon's own scripts
+            needs = it.get("needs") or it.get("bin") or cmd.split()[0] if cmd else ""
             tui = bool(it.get("tui"))
             out.append(item("%s.%s" % (set_id, it.get("slug") or re.sub(r"[^a-z0-9]+", "-", it["name"].lower()).strip("-")),
                             "tui" if tui else it.get("kind", "cmd"), it.get("tab") or ("TOOLS" if tui else "COMMANDS"),
                             data.get("group", set_id.upper()), it["name"], it.get("blurb", ""), cmd, tui,
-                            binary in bins or binary.startswith(("chameleon", "~", "/")), "curated",
-                            anatomy=it.get("anatomy", []), bin=binary))
+                            needs in bins or needs.startswith(("~", "/")), "curated",
+                            anatomy=it.get("anatomy", []), bin=binary, words=data.get("words", "")))
     return out
 
 
 def scripts(bins, taken):
-    out = []
+    """Your own scripts, then everything else that installers put in ~/.local/bin and ~/.cargo/bin."""
+    own, other = [], []
     for d in EXTRA_BIN:
         try:
             names = sorted(os.listdir(d))
         except OSError:
             continue
         for n in names:
-            if n in bins and n not in taken and not n.startswith("."):
-                out.append(item("bin." + n, "script", "TOOLS", BIN_GROUP, n, "Executable in " + d.replace(HOME, "~"), n, bin=n))
-                taken.add(n)
+            if n not in bins or n in taken or n.startswith("."):
+                continue
+            taken.add(n)
+            path = os.path.join(d, n)
+            mine = own_script(path)
+            blurb = (first_comment(path, n) if mine else "") or "%s in %s" % ("Script" if mine else "Program", d.replace(HOME, "~"))
+            (own if mine else other).append(item("bin." + n, "script", "TOOLS", SCRIPTS if mine else PROGRAMS, n, blurb, n, bin=n))
+    return own + other
+
+
+def own_script(path):
+    """True for a script you wrote; false for binaries and for launchers a package manager put there."""
+    real = os.path.realpath(path)
+    if re.search(r"/(\.cargo|\.npm|\.bun|node_modules|site-packages|\.local/(share|lib)|\.local/opt)/", real):
+        return False
+    try:
+        with open(real, "rb") as fh:
+            head = fh.read(600)
+    except OSError:
+        return False
+    # pip, pipx and uv write a small Python launcher: "from pkg import main … sys.exit(main())"
+    return head.startswith(b"#!") and not (b"sys.exit(" in head and re.search(rb"^from \S+ import \S+", head, re.M) and len(head) < 600)
+
+
+def shell_tools():
+    """Chameleon's own tools/: the shell starts these itself, so they are "aside" — listed only when a search finds them."""
+    out = []
     tools = os.path.join(SHELL, "tools")
     for n in sorted(os.listdir(tools)):
         p = os.path.join(tools, n)
         if n.endswith((".sh", ".py", ".mjs")) and os.access(p, os.X_OK):
-            out.append(item("tools." + n, "script", "TOOLS", "CHAMELEON // IPC", "tools/" + n,
-                            first_comment(p), p.replace(HOME, "~"), bin=n))
+            out.append(item("tools." + n, "script", "TOOLS", "Chameleon's own scripts", "tools/" + n,
+                            first_comment(p, n), p.replace(HOME, "~"), bin=n, aside=True))
     return out
 
 
-def first_comment(path):
+def first_comment(path, name):
+    """What a script's first comment line says it does, without its own name in front."""
     try:
-        with open(path) as fh:
-            for line in list(fh)[:6]:
-                m = re.match(r'\s*(?:#|//|""")\s*(?:Chameleon\s*[·—-]\s*)?(?:tools/\S+\s*)?(.+)', line)
-                if m and not line.startswith("#!") and len(m.group(1)) > 8:
-                    return m.group(1).strip()[:90]
+        with open(path, errors="replace") as fh:
+            for line in [next(fh, "") for _ in range(8)]:
+                m = re.match(r'\s*(?:#|//|""")\s*(?:Chameleon[^·]*·\s*)?(.+)', line)
+                if line.startswith("#!") or not m or re.match(r"(shellcheck|-\*-|vim:)", m.group(1)):
+                    continue
+                text = re.sub(r"^(?:tools/)?%s\b" % re.escape(name), "", m.group(1).strip().removesuffix('"""'))
+                text = re.sub(r"^\s*[-—–:·]+\s*", "", text).strip()
+                if len(text) > 8:
+                    return text[0].upper() + text[1:120]
     except OSError:
         pass
     return ""
@@ -134,48 +179,65 @@ def first_comment(path):
 def shell_words():
     out = []
     fdir = HOME + "/.config/fish/functions"
-    names = [f[:-5] for f in sorted(os.listdir(fdir))] if os.path.isdir(fdir) else []
-    try:
-        with open(HOME + "/.config/fish/config.fish") as fh:
-            names += re.findall(r"^\s*function\s+([\w-]+)", fh.read(), re.M)
-    except OSError:
-        pass
+    names = [f[:-5] for f in sorted(os.listdir(fdir)) if f.endswith(".fish")] if os.path.isdir(fdir) else []
+    says = {}   # function name to its --description
+    for path in ["%s/%s.fish" % (fdir, n) for n in names] + [HOME + "/.config/fish/config.fish"]:
+        try:
+            with open(path, errors="replace") as fh:
+                for n, rest in re.findall(r"^\s*function\s+([\w-]+)(.*)", fh.read(), re.M):
+                    if path.endswith("config.fish"):
+                        names.append(n)
+                    m = re.search(r"(?:--description|-d)[ =](['\"])(.+?)\1", rest)
+                    if m:
+                        says[n] = m.group(2)
+        except OSError:
+            pass
     for n in dict.fromkeys(names):
         if re.match(r"^[a-z][a-z0-9_-]{1,30}$", n) and not n.startswith(("fish_", "_")):
-            out.append(item("fn." + n, "fn", "COMMANDS", BIN_GROUP, n, "fish function", n))
+            out.append(item("fn." + n, "fn", "COMMANDS", WORDS, n, says.get(n) or "Fish function", n))
     for line in run(["fish", "-c", "abbr --show"]).splitlines():
         m = re.match(r"abbr -a (?:--\S+ )*(?:-- )?(\S+) (.+)$", line)
         if m:
             exp = m.group(2).strip("'\"")
-            out.append(item("abbr." + m.group(1), "alias", "COMMANDS", BIN_GROUP, m.group(1), "expands to: " + exp, exp))
+            out.append(item("abbr." + m.group(1), "alias", "COMMANDS", WORDS, m.group(1), "Short for: " + exp, exp))
     try:
         with open(HOME + "/.zshrc") as fh:
             for line in fh:
                 m = re.match(r"\s*alias\s+([\w.-]+)=['\"]?(.+?)['\"]?\s*$", line)
                 if m:
-                    out.append(item("alias." + m.group(1), "alias", "COMMANDS", BIN_GROUP, m.group(1), "zsh alias: " + m.group(2), m.group(2)))
+                    out.append(item("alias." + m.group(1), "alias", "COMMANDS", WORDS, m.group(1), "Short for: " + m.group(2), m.group(2)))
     except OSError:
         pass
     return out
 
 
 def ipc():
-    out, target = [], ""
+    """Chameleon's IPC calls. The ones chameleon.json names in plain words are listed; the rest only answer a search."""
+    out, target, calls = [], "", {}
+    named = dict(curated_sets()).get("chameleon", {}).get("ipc", {})
     for line in run(["qs", "ipc", "-p", SHELL, "show"], 5).splitlines():
         if line.startswith("target "):
             target = line.split()[1]
             continue
         m = re.match(r"\s+function (\w+)\((.*?)\)", line)
         if target == "chameleon" and m:
-            args = " ".join("<%s>" % a.split(":")[0].strip() for a in m.group(2).split(",") if a.strip())
-            cmd = ("qs ipc -p %s call chameleon %s %s" % (SHELL.replace(HOME, "~"), m.group(1), args)).strip()
-            out.append(item("ipc." + m.group(1), "ipc", "COMMANDS", "CHAMELEON // IPC", ("chameleon %s %s" % (m.group(1), args)).strip(),
-                            "Shell IPC call", cmd))
+            calls[m.group(1)] = " ".join("<%s>" % a.split(":")[0].strip() for a in m.group(2).split(",") if a.strip())
+    for fn in sorted(calls, key=lambda f: (list(named).index(f) if f in named else len(named), f)):
+        # [name, what it does] and "cmd" when the call prints an answer to read in the terminal
+        name, blurb, kind = (named.get(fn, ["chameleon %s %s" % (fn, calls[fn]), "For scripts and keybinds"]) + ["ipc"])[:3]
+        cmd = ("qs ipc -p %s call chameleon %s %s" % (SHELL_RUN, fn, calls[fn])).strip()
+        out.append(item("ipc." + fn, kind, "COMMANDS", "Open in Chameleon" if fn in named else "Chameleon calls",
+                        name.strip(), blurb, cmd, words="chameleon ipc", aside=fn not in named))
     for f in sorted(os.listdir(os.path.join(SHELL, "presets"))):
         if f.endswith(".json"):
             n = f[:-5]
-            out.append(item("preset." + n, "ipc", "COMMANDS", "CHAMELEON // IPC", "chameleon preset " + n, "Apply this bar preset live",
-                            "qs ipc -p %s call chameleon preset %s" % (SHELL.replace(HOME, "~"), n)))
+            try:
+                with open(os.path.join(SHELL, "presets", f)) as fh:
+                    title = str(json.load(fh).get("name") or n)
+            except (OSError, ValueError, AttributeError):
+                title = n
+            out.append(item("preset." + n, "ipc", "COMMANDS", "Looks", title, "Try this look. It goes back by itself unless you keep it.",
+                            "qs ipc -p %s call chameleon preset %s" % (SHELL_RUN, n), words="chameleon preset " + n))
     return out
 
 
@@ -189,6 +251,8 @@ KEYMAP = {"RETURN": "ENTER", "mouse:272": "LMB", "mouse:273": "RMB", "mouse_down
           "XF86AudioPlay": "PLAY", "XF86AudioPause": "PAUSE", "XF86AudioNext": "NEXT", "XF86AudioPrev": "PREV",
           "XF86AudioStop": "STOP"}
 
+
+KEYNAMES = {k.lower(): v for k, v in KEYMAP.items()}      # configs write Return, return or RETURN
 
 # Enter on these rows refuses: they can't be taken back (log out, panic) or are rescue binds for a frozen session
 RISKY = re.compile(r"no confirmation|panic|not responding|rescue", re.I)
@@ -205,7 +269,7 @@ def keys():
         if not d:
             continue
         k = b.get("key", "")
-        name = KEYMAP.get(k) or (re.sub(r"([a-z])([A-Z])", r"\1 \2", k[4:]).upper() if k.startswith("XF86") else k.upper())
+        name = KEYNAMES.get(k.lower()) or (re.sub(r"([a-z])([A-Z])", r"\1 \2", k[4:]).upper() if k.startswith("XF86") else k.upper())
         combo = "+".join([m for bit, m in MODS if b.get("modmask", 0) & bit] + [name])
         if d not in rows:
             rows[d] = []
@@ -239,8 +303,8 @@ def setups():
         sid = str(s.get("id", "")) if isinstance(s, dict) else ""
         if not re.fullmatch(r"[a-z0-9_-]{1,32}", sid):
             continue
-        out.append(item("setup." + sid, "cmd", "COMMANDS", "SETUPS // WORKSPACES", "Setup: " + str(s.get("name") or sid),
-                        str(s.get("desc", "")), "~/.config/hypr/scripts/setup.py " + sid, source="setups"))
+        out.append(item("setup." + sid, "cmd", "COMMANDS", "Workspace setups", str(s.get("name") or sid),
+                        str(s.get("desc", "")), "~/.config/hypr/scripts/setup.py " + sid, source="setups", words="setup"))
     return out
 
 
@@ -256,7 +320,8 @@ def slow():
     bins = executables(path_dirs())
     cur = curated(bins)
     taken = {i.get("bin", "") for i in cur}
-    items = cur + scripts(bins, taken) + shell_words() + ipc()
+    keep = [i for i in cur if not i["id"].startswith("chameleon.")]      # Chameleon's upkeep commands come after your own things
+    items = keep + scripts(bins, taken) + shell_words() + ipc() + [i for i in cur if i not in keep] + shell_tools()
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     tmp = CACHE + ".tmp"
     with open(tmp, "w") as fh:

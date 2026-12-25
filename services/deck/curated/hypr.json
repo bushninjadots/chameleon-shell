@@ -1,13 +1,13 @@
-{ "group": "HYPR // WAYLAND", "items": [
-  { "name": "hyprctl clients", "blurb": "Every open window with class, title, workspace.", "run": "hyprctl clients" },
-  { "name": "hyprctl monitors", "blurb": "Outputs, modes, scale, focused monitor.", "run": "hyprctl monitors" },
-  { "name": "hyprctl binds", "blurb": "Raw keybind table (the KEYS tab reads this).", "run": "hyprctl binds" },
-  { "name": "hyprctl reload", "blurb": "Reload the Hyprland config.", "run": "hyprctl reload" },
-  { "name": "hyprctl dispatch", "blurb": "Run one dispatcher by hand.", "run": "hyprctl dispatch <dispatcher> <arg>" },
-  { "name": "hyprpicker -a", "blurb": "Pick a colour on screen, copied as hex.", "run": "hyprpicker -a" },
-  { "name": "grim + slurp", "blurb": "Region screenshot to a file.", "run": "grim -g \"$(slurp)\" <file>.png", "bin": "grim",
+{ "group": "Hyprland & screen", "order": 40, "words": "hypr wayland", "items": [
+  { "name": "hyprctl clients", "blurb": "Every open window and its workspace.", "run": "hyprctl clients" },
+  { "name": "hyprctl monitors", "blurb": "Screens, resolution and scale.", "run": "hyprctl monitors" },
+  { "name": "hyprctl binds", "blurb": "Every key binding, as Hyprland stores it.", "run": "hyprctl binds" },
+  { "name": "hyprctl reload", "blurb": "Read the Hyprland settings again.", "run": "hyprctl reload" },
+  { "name": "hyprctl dispatch", "blurb": "Run one Hyprland action by hand.", "run": "hyprctl dispatch <dispatcher> <arg>" },
+  { "name": "hyprpicker -a", "blurb": "Pick a colour on screen and copy it.", "run": "hyprpicker -a" },
+  { "name": "grim + slurp", "blurb": "Screenshot part of the screen to a file.", "run": "grim -g \"$(slurp)\" <file>.png", "bin": "grim",
     "anatomy": [["grim", "screenshot tool"], ["-g", "only this geometry"], ["$(slurp)", "drag to pick a region"], ["<file>.png", "where it goes"]] },
-  { "name": "satty", "blurb": "Annotate an image.", "run": "satty --filename <file>", "tui": false },
-  { "name": "wl-paste", "blurb": "Print the clipboard.", "run": "wl-paste" },
-  { "name": "wev", "blurb": "Show the key names Hyprland sees.", "run": "wev", "tui": true }
+  { "name": "satty", "blurb": "Draw and write on an image.", "run": "satty --filename <file>", "tui": false },
+  { "name": "wl-paste", "blurb": "Print what is on the clipboard.", "run": "wl-paste" },
+  { "name": "wev", "blurb": "Press a key to see its name.", "run": "wev", "tui": true }
 ]}

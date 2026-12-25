@@ -5,7 +5,7 @@ import qs.modules.bar
 
 // UpdatesModule — pending package updates ("UPDATES 14"; "UPD" on the rails) inside BarWell. Quiet muted 0 when up to date; amber "[!] UPDATES"
 // with hazard stripes (and the well's fault border) only when the check itself fails. Left-click / Enter / Space opens the
-// Command Deck on the ARCH // UPD commands (UPGRADE is one ENTER away); right-click checks again. Checks run only while
+// Command Deck on the update commands (UPDATE ALL is one ENTER away); right-click checks again. Checks run only while
 // this module is shown. Stacks into one column on the left / right rails.
 Module {
     id: root

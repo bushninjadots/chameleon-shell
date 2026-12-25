@@ -78,6 +78,7 @@ Singleton {
         function publish(code) {
                 let j = null
                 try { j = JSON.parse(payload) } catch (e) {}
+                root.checked = true      // a failed check is a result too: say so instead of "checking" for ever
                 if (code !== 0) { root.ok = false; root.error = (j && j.error) || qsTr("Update check failed (%1)").arg(code); return }
                 if (!j) { root.ok = false; root.error = "unreadable result"; return }
                 root.ok = j.ok === true
@@ -87,7 +88,6 @@ Singleton {
                 root.aur = Math.max(0, Number(j.aur) || 0)
                 root.list = Array.isArray(j.list) ? j.list : []
                 root.lastMs = Date.now()
-                root.checked = true
         }
         onExited: code => {
             publish(code)

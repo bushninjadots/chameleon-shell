@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckList — grouped 34px rows: status dot (nominal = installed, muted = missing; keys have none), the name with the
+// DeckList — grouped 34px rows: status dot (nominal = installed, muted = missing; keys have none; missing ones sit last), the name with the
 // query's letters in ink colour, the blurb after it, and on the right key combos as caps or a kind tag. Selected row:
 // 12% signal tint + 1px signal outline. selY is the selected row's centre in list coordinates (-1 when out of view):
 // DeckInk lands its tendril there.
@@ -85,7 +85,7 @@ ListView {
         Mono {
             id: hdrT
             x: 42; y: 12
-            text: hdr.section === "FRECENT" ? qsTr("RECENT") : hdr.section
+            text: DeckService.sectLabel(hdr.section, list.deckWin.query !== "")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
         }
         Mono {
@@ -94,6 +94,19 @@ ListView {
             text: hdr.count; color: Theme.muted; font.pixelSize: Theme.sizeXs
         }
         Rectangle { x: hdrN.x + hdrN.implicitWidth + 10; y: Math.round(hdrT.y + hdrT.height / 2); width: Math.max(0, parent.width - x - 10); height: 1; color: Theme.hairline }
+    }
+
+    // the shell's own scripts are left out of the list: say so, and how to reach them
+    footer: Item {
+        readonly property int aside: list.deckWin.query === "" && !DeckService.scanning ? DeckService.asideCount(Ui.deckTab) : 0
+        width: list.width; height: aside > 0 ? asideT.implicitHeight + 24 : 0
+        Mono {
+            id: asideT
+            visible: parent.aside > 0
+            x: 42; y: 14; width: parent.width - x - 12; wrapMode: Text.WordWrap
+            text: qsTr("%1 of Chameleon's own helpers are not listed. Search to find them.").arg(parent.aside)
+            color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+        }
     }
 
     delegate: Item {
@@ -164,7 +177,7 @@ ListView {
             Mono {
                 visible: DeckService.isPinned(row.it.id)
                 anchors.verticalCenter: parent.verticalCenter
-                text: "PIN"; color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs
+                text: qsTr("PINNED"); color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs
             }
             Repeater {
                 model: row.caps
@@ -183,9 +196,9 @@ ListView {
                 text: "+" + more; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
             }
             Mono {
-                visible: !row.isKey
+                visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: row.it.tui ? "TUI" : row.it.kind.toUpperCase()
+                text: DeckService.tag(row.it)
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
             }
         }

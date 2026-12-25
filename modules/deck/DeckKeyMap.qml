@@ -41,7 +41,7 @@ Item {
     readonly property var caps: {
         const rows = [
             [["VOL DOWN"], ["VOL UP"], ["MUTE"], ["MIC MUTE"], ["BRIGHT DOWN"], ["BRIGHT UP"], ["PREV"], ["PLAY"], ["PAUSE"], ["NEXT"]].map(k => [k[0], 1.5]),
-            [["GRAVE", 1, "`"]].concat("1234567890".split("").map(k => [k, 1]), [["MINUS", 1, "-"], ["EQUAL", 1, "="], ["BACKSPACE", 2, "BKSP"]]),
+            [["`", 1]].concat("1234567890".split("").map(k => [k, 1]), [["MINUS", 1, "-"], ["EQUAL", 1, "="], ["BACKSPACE", 2, "BKSP"]]),
             [["TAB", 1.5]].concat("QWERTYUIOP".split("").map(k => [k, 1]), [["BRACKETLEFT", 1, "["], ["BRACKETRIGHT", 1, "]"], ["BACKSLASH", 1.5, "\\"]]),
             [["ESCAPE", 1.75, "ESC"]].concat("ASDFGHJKL".split("").map(k => [k, 1]), [["SEMICOLON", 1, ";"], ["APOSTROPHE", 1, "'"], ["ENTER", 2.25]]),
             [["SHIFT", 2.25, "", true]].concat("ZXCVBNM".split("").map(k => [k, 1]), [["COMMA", 1, ","], ["PERIOD", 1, "."], ["SLASH", 1, "/"], ["SHIFT", 2.75, "", true]]),
@@ -59,7 +59,7 @@ Item {
     readonly property var others: Object.keys(bound).filter(k => placed.indexOf(k) < 0).map(k => ({ key: k, item: bound[k] }))
     readonly property var shown: hovered || selected
 
-    function layerLabel(id) { return id === "" ? qsTr("NO MOD") : id }
+    function layerLabel(id) { return id === "" ? qsTr("NO MODIFIER") : id }
     function cycleLayer(d) {
         if (!layerIds.length) return
         activeLayer = layerIds[(Math.max(0, layerIds.indexOf(activeLayer)) + d + layerIds.length) % layerIds.length]

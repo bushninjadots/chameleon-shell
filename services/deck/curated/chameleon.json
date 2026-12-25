@@ -1,8 +1,36 @@
-{ "group": "CHAMELEON // IPC", "items": [
-  { "name": "smoke test", "blurb": "Open every surface; fail on any warning. Restarts the shell.", "run": "~/.config/quickshell/chameleon/tools/smoke.sh", "bin": "~" },
-  { "name": "shell log", "blurb": "Last 40 lines of the shell's journal.", "run": "journalctl --user -u chameleon.service -n 40 --no-pager" },
-  { "name": "restart shell", "blurb": "Restart chameleon.service.", "run": "systemctl --user restart chameleon.service" },
-  { "name": "geometry check", "blurb": "Node test of the bar cutout geometry.", "run": "node ~/.config/quickshell/chameleon/tools/geometry-check.mjs" },
-  { "name": "deck check", "blurb": "Node test of the deck ranking.", "run": "node ~/.config/quickshell/chameleon/tools/deck-check.mjs" },
-  { "name": "matugen image", "blurb": "Regenerate the theme from a wallpaper.", "run": "matugen image <file>" }
+{ "group": "Chameleon upkeep", "order": 80, "words": "chameleon ipc",
+  "ipc": {
+    "launcher": ["Launcher", "Find and open apps."],
+    "clipboard": ["Clipboard history", "Things you copied earlier."],
+    "notifications": ["Notifications", "Open the notification list."],
+    "notes": ["Notes", "Your notes, beside the focused window."],
+    "noteCapture": ["Quick note", "Write one note without leaving your window."],
+    "stash": ["Stash", "Files and snippets you put aside."],
+    "music": ["Music", "The full-screen player."],
+    "inkwell": ["Inkwell", "The small music player."],
+    "wallpaper": ["Wallpaper switcher", "Choose another wallpaper."],
+    "setups": ["Workspace setups", "Open a saved set of windows."],
+    "overviewFull": ["Workspace overview", "See every workspace at once."],
+    "connections": ["Wi-Fi", "The Wi-Fi page of the Control Center."],
+    "mixer": ["Sound", "The sound page of the Control Center."],
+    "bento": ["Control Center page", "Type home, wifi, bt, audio, agenda, power or media."],
+    "edit": ["Edit the bar", "Move, add and remove bar modules. Run it again to stop."],
+    "privacy": ["Privacy panel", "What is using the microphone, camera and screen."],
+    "power": ["Power menu", "Lock, sleep, restart or shut down."],
+    "capture": ["Screenshot", "Type region, window or screen."],
+    "record": ["Record the screen", "Type screen or region. Run it again to stop."],
+    "lens": ["Lens", "Copy, read or search part of the screen."],
+    "songid": ["Name this song", "Listens for a few seconds and names it."],
+    "dnd": ["Do Not Disturb", "Type on, off or toggle."],
+    "pet": ["Desk pet", "Show or hide Cham."],
+    "frameMusic": ["Frame moves with music", "Turn it on or off."],
+    "doctor": ["Check my settings", "Lists anything wrong with the saved settings.", "cmd"],
+    "snapshot": ["Save my settings now", "Keeps a copy you can go back to."]
+  }, "items": [
+  { "name": "smoke test", "blurb": "Opens every panel and looks for errors. Restarts the shell.", "run": "~/.config/quickshell/chameleon/tools/smoke.sh", "bin": "~" },
+  { "name": "shell log", "blurb": "The last 40 lines the shell wrote.", "run": "journalctl --user -u chameleon.service -n 40 --no-pager" },
+  { "name": "restart shell", "blurb": "Close and start Chameleon again.", "run": "systemctl --user restart chameleon.service" },
+  { "name": "geometry check", "blurb": "Developer test of the bar shapes.", "run": "node ~/.config/quickshell/chameleon/tools/geometry-check.mjs" },
+  { "name": "deck check", "blurb": "Developer test of this deck.", "run": "node ~/.config/quickshell/chameleon/tools/deck-check.mjs" },
+  { "name": "matugen image", "blurb": "Take the colours from a picture.", "run": "matugen image <file>" }
 ]}

@@ -1,15 +1,15 @@
-{ "group": "ARCH // UPD", "items": [
-  { "name": "yay -Syu", "blurb": "Upgrade repo + AUR packages.", "run": "yay -Syu", "tui": true,
+{ "group": "Updates & packages", "order": 30, "words": "arch upd", "items": [
+  { "name": "yay -Syu", "blurb": "Update everything, AUR included.", "run": "yay -Syu", "tui": true,
     "anatomy": [["yay", "AUR helper, wraps pacman"], ["-S", "sync (install)"], ["-y", "refresh package lists"], ["-u", "upgrade everything outdated"]] },
-  { "name": "checkupdates", "blurb": "List repo updates without touching the system.", "run": "checkupdates" },
-  { "name": "yay -Qua", "blurb": "List AUR updates.", "run": "yay -Qua" },
+  { "name": "checkupdates", "blurb": "See what can be updated, without changing anything.", "run": "checkupdates" },
+  { "name": "yay -Qua", "blurb": "See which AUR packages can be updated.", "run": "yay -Qua" },
   { "name": "pacman -Qe", "blurb": "Packages you installed on purpose.", "run": "pacman -Qe" },
-  { "name": "pacman -Qdtq", "blurb": "Orphans: dependencies nothing needs any more.", "run": "pacman -Qdtq" },
+  { "name": "pacman -Qdtq", "blurb": "Leftover packages nothing needs any more.", "run": "pacman -Qdtq" },
   { "name": "pacman -Qi", "blurb": "Everything about one installed package.", "run": "pacman -Qi <package>" },
-  { "name": "pacman -F", "blurb": "Which package owns a file name.", "run": "pacman -F <file>" },
-  { "name": "paccache -rk2", "blurb": "Prune the package cache, keep two versions.", "run": "sudo paccache -rk2",
+  { "name": "pacman -F", "blurb": "Which package a file comes from.", "run": "pacman -F <file>" },
+  { "name": "paccache -rk2", "blurb": "Free space: keep only two versions of each package.", "run": "sudo paccache -rk2", "bin": "paccache",
     "anatomy": [["sudo", "as root"], ["paccache", "cache cleaner"], ["-r", "remove"], ["-k2", "keep the newest 2"]] },
-  { "name": "yay -Yc", "blurb": "Remove unneeded dependencies.", "run": "yay -Yc", "tui": true },
-  { "name": "paru -Syu", "blurb": "Alternative AUR helper.", "run": "paru -Syu", "tui": true },
+  { "name": "yay -Yc", "blurb": "Remove packages nothing needs any more.", "run": "yay -Yc", "tui": true },
+  { "name": "paru -Syu", "blurb": "Update everything with paru instead of yay.", "run": "paru -Syu", "tui": true },
   { "name": "flatpak update", "blurb": "Update Flatpak apps.", "run": "flatpak update" }
 ]}

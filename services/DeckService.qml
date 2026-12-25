@@ -32,7 +32,10 @@ Singleton {
     function nowSec() { return Math.floor(Date.now() / 1000) }
     function rank(query, tab) { return Rank.rank(items, query, tab, usage, nowSec()) }
     function anchors(rows) { return Rank.anchors(rows) }
-    function count(tab) { return items.reduce((n, it) => n + (it.tab === tab ? 1 : 0), 0) }
+    function count(tab) { return rank("", tab).length }
+    function asideCount(tab) { return Rank.asideCount(items, tab) }      // the shell's own scripts: found by searching only
+    function sectLabel(sect, searching) { return Rank.sectLabel(sect, searching) }
+    function tag(item) { return Rank.tag(item) }
     function isPinned(id) { return (usage.pins || []).indexOf(id) >= 0 }
 
     function scan() {
@@ -73,18 +76,18 @@ Singleton {
     // ENTER / SHIFT+ENTER (background) / ALT+ENTER (background === "split": a split pane in the dropdown). Returns "" when started, or a reason the deck shows instead (placeholders left, key row).
     function run(item, values, background) {
         keepOpen = false
-        if (!item) return "nothing selected"
+        if (!item) return qsTr("Nothing is selected.")
         if (item.kind === "key") {
             // Enter runs the bind by its description (tools/deck-bind.sh → chameleon_run_bind in hyprland.lua)
-            if (!item.runnable || !item.desc) return qsTr("This bind only runs from its keys (it can't be undone).")
+            if (!item.runnable || !item.desc) return qsTr("This one only works from its keys, because it can't be undone.")
             Quickshell.execDetached([toolDir + "/deck-bind.sh", item.desc])
             saveUsage(Rank.bump(usage, item.id, nowSec()))
             return ""
         }
         const call = Rank.invocation(item.run, values)
-        if (call.missing.length) return qsTr("Fill in the required fields first (Right Arrow).")
+        if (call.missing.length) return qsTr("Fill in the fields first (right arrow key).")
         if (call.args.some(value => value.indexOf("\0") !== -1)) return qsTr("Command fields cannot contain a NUL character.")
-        if (!item.installed) return item.name + " is not installed"
+        if (!item.installed) return qsTr("%1 is not installed.").arg(item.name)
         let mode = Rank.runMode(item, background === true)
         if (background === "split" && mode === "term") mode = "split"
         if (mode === "bg") {
@@ -168,17 +171,19 @@ Singleton {
         return out.slice(0, 40).join("\n").trim()
     }
 
-    // ? — help for the item's program (cached tldr page, else --help)
-    function loadHelp(item) {
+    // help for the item's program (cached tldr page, else --help). auto = the row was only selected: then a program the
+    // deck does not know is never started ("peek"), and finding nothing says nothing.
+    function loadHelp(item, auto) {
         if (!item || item.kind === "key" || item.kind === "ipc") return
+        const how = !auto ? "ask" : item.source === "curated" ? "auto" : "peek"
         const bin = String(item.bin || (item.run || "").split(/\s+/)[0] || "")
-        if (!/^[A-Za-z0-9._+-]+$/.test(bin)) { helpFor = item.id; helpText = "No help for this row."; return }
-        if (helpProc.running) { pendingHelp = item; return }    // fast scrolling: run the latest one when this ends
+        if (!/^[A-Za-z0-9._+-]+$/.test(bin)) { if (!auto) { helpFor = item.id; helpText = qsTr("No help for this one.") } return }
+        if (helpProc.running) { pendingHelp = { item: item, auto: auto === true }; return }    // fast scrolling: run the latest one when this ends
         pendingHelp = null
         helpFor = item.id
         helpText = ""
         helpLoading = true
-        helpProc.command = [toolDir + "/deck-help.sh", bin]
+        helpProc.command = [toolDir + "/deck-help.sh", bin, how]
         helpProc.running = true
     }
     Process {
@@ -187,11 +192,12 @@ Singleton {
             onStreamFinished: {
                 root.helpText = root.plainHelp(text)
                 root.helpLoading = false
+                if (!root.helpText) root.helpFor = ""
             }
         }
         onExited: code => {
             root.helpLoading = false
-            if (root.pendingHelp) { const p = root.pendingHelp; root.pendingHelp = null; Qt.callLater(() => root.loadHelp(p)) }
+            if (root.pendingHelp) { const p = root.pendingHelp; root.pendingHelp = null; Qt.callLater(() => root.loadHelp(p.item, p.auto)) }
         }
     }
 }
