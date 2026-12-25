@@ -36,7 +36,7 @@ CustomizerCard {
     CustomizerLabel {
         visible: card.wantsGirl && !AshFigure.girlInstalled
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("Her picture is not part of the shell. Download cybergirl-figure.png and run tools/cybergirl-install.sh once; until then the demon stays.")
+        text: qsTr("Her picture is not here yet. Put cybergirl-figure.png in Downloads and run tools/cybergirl-install.sh once; until then the demon stays.")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
     }
     CustomizerLabel {

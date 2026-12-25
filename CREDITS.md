@@ -17,6 +17,9 @@ Something missing or wrong? Please open an issue.
 
 The licence texts are beside the files.
 
+**The cybergirl** (`modules/sleeper/cybergirl-figure.png`, the smoking figure on the desktop) is made from an illustration whose artist
+we do not know, so the MIT licence does not cover it. If it is yours, tell us: we will credit you as you like, or take it out.
+
 ## Downloaded only when you ask for it
 
 - **Pirate radio:** the voices of Kokoro (Apache-2.0), Moonshine (MIT) and sherpa-onnx (Apache-2.0) to hear you, and Qwen3 (Apache-2.0) with llama.cpp (MIT) to answer. More in [integrations/radio](integrations/radio/README.md).
