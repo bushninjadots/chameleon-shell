@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import "essentials"
+import "radio"
 import "../services/state/StateHelpers.js" as StateHelpers
 
 // EssentialsHost — lazy Wayland hosts and `essentials` IPC handler for desktop utilities.
@@ -25,6 +26,7 @@ Scope {
 
     LazyLoader { active: Ui.keybindsOpen; source: Qt.resolvedUrl("essentials/KeybindsSheet.qml") }
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
+    LazyLoader { active: Ui.radioOpen; source: Qt.resolvedUrl("radio/RadioPanel.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
     LazyLoader { active: Ui.displaysOpen; source: Qt.resolvedUrl("essentials/DisplayPopup.qml") }
     LazyLoader { active: Ui.colorPickerOpen; source: Qt.resolvedUrl("essentials/ColorPickerPopup.qml") }
@@ -36,6 +38,15 @@ Scope {
         target: "timeline"
         function toggle(): void { Ui.timelineOpen = !Ui.timelineOpen }
         function open(q: string): void { Ui.timelineQuery = q || ""; Ui.timelineOpen = true }
+    }
+    // Systemma FM (services/RadioService.qml): `radio toggle` is the panel, `radio power` the sound
+    IpcHandler {
+        target: "radio"
+        function toggle(): void { Ui.radioOpen = !Ui.radioOpen }
+        function power(): void { RadioService.toggle() }
+        function next(): void { RadioService.step(1) }
+        function prev(): void { RadioService.step(-1) }
+        function state(): string { return RadioService.status + " " + RadioService.freq + " " + (RadioService.st.station || "-") }
     }
     IpcHandler {
         target: "essentials"
