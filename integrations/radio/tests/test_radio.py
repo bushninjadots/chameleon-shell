@@ -191,7 +191,7 @@ class Radio(unittest.TestCase):
         d = tempfile.mkdtemp(); os.makedirs(d + '/node/bin'); n = d + '/node/bin/node'
         with open(n, 'w') as f: f.write(f'#!{sys.executable}\nimport json, sys\nif sys.argv[1] == "-p": print(22); sys.exit()\n{script}')
         os.chmod(n, 0o700); lib = NS(files=['a']); ph = NS(ears=NS(available=lambda: True))
-        st = NS(state_file=d + '/state/log.json', library=lib, phone=ph, voice=NS(available=lambda: False), log=[dict(id=1, at='10:00', ts=1, host='gail', text='x', fact='y', secret=1)], lock=threading.Lock(), test_alert=lambda: {})
+        st = NS(state_file=d + '/state/log.json', library=lib, phone=ph, log=[dict(id=1, at='10:00', ts=1, host='gail', text='x', fact='y', secret=1)], lock=threading.Lock(), test_alert=lambda: {})
         r = Remote(st, 1, d + '/r.sock', d + '/node'); self.addCleanup(r.close); self.assertEqual(stat.S_IMODE(os.stat(d + '/r.sock').st_mode), 0o600)
         def join():
             c = socket.socket(socket.AF_UNIX); c.settimeout(10); c.connect(d + '/r.sock'); self.addCleanup(c.close); f = c.makefile('rb'); self.addCleanup(f.close)
@@ -214,13 +214,14 @@ class Radio(unittest.TestCase):
         say(do='on'); self.assertEqual(until(lambda m: m.get('state', {}).get('got', {}).get('do') == 'set')['state']['f'], 94.7)
         say(do='ask', q='why?'); s = until(lambda m: m.get('state', {}).get('got', {}).get('do') == 'ask')['state']; self.assertEqual((s['got']['q'], s['on'], s['starting']), ('why?', True, False))
         other, seen, _ = join(); other(do='log'); self.assertEqual(seen(lambda m: 'log' in m)['log'][0], dict(id=1, at='10:00', ts=1, host='gail', text='x', fact='y'))
-        other(do='hello'); h = seen(lambda m: 'hello' in m)['hello']; self.assertEqual([s['f'] for s in h['stations']], [88.1, 91.4, 94.7, 98.0, 101.3, 104.4, 107.5]); self.assertTrue(h['fresh'], 'started from the files that are there now')
+        other(do='hello'); h = seen(lambda m: 'hello' in m)['hello']; self.assertGreaterEqual(h['version'], 8); self.assertEqual([s['f'] for s in h['stations']], [88.1, 91.4, 94.7, 98.0, 101.3, 104.4, 107.5]); self.assertEqual(set(h['faces']['hosts']), {s['id'] for s in h['stations']} | {'null'})
+        self.assertTrue(all(len(p) == h['faces']['w'] * h['faces']['h'] for f in h['faces']['hosts'].values() for p in f))
         p = r.p; other(do='toggle'); self.assertFalse(until(lambda m: 'state' in m and not m['state']['on'])['state']['error']); p.wait(5); self.assertIsNone(r.p)
         with open(d + '/state/remote.json') as f: self.assertEqual(json.load(f)['met'], ['gail'])
 
     def test_remote_when_the_sound_breaks(self):
         r, join, d = self.remote('sys.exit(1)'); say, until, _ = join(); say(do='on')
         self.assertIn('speakers', until(lambda m: m.get('state', {}).get('error'))['state']['error']); self.assertFalse(r.on)
-        r.find_node = lambda: None; say(do='on'); self.assertIn('voices and sound', until(lambda m: 'voices and sound' in m.get('state', {}).get('error', ''))['state']['error'])
+        r.find_node = lambda: None; say(do='on'); self.assertIn('Node', until(lambda m: 'Node' in m.get('state', {}).get('error', ''))['state']['error'])
 
 if __name__ == '__main__': unittest.main()

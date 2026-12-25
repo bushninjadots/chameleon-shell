@@ -2,7 +2,7 @@
 // RadioLogic — what RadioService and the radio panel work out from Systemma FM's remote control (JSON lines).
 
 var EMPTY = { on: false, starting: false, error: "", f: 88.1, station: "", name: "", line: "", fact: "", speaking: false, advert: false,
-    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, met: [], voices: true, player: true }
+    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, met: [] }
 
 // one line from the socket: { kind: "state" | "level" | "hello" | "log", data } or null for anything else
 function parse(line) {
@@ -40,11 +40,14 @@ function adrift(st, stations) {
 }
 
 // the station went quiet: the dial, the volume and what you have found stay as they were
-function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears, voices: st.voices, player: st.player }) }
+function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears }) }
 
 // the state in a word or two, for the bar's tip and the panel's lamp
 function status(st, link, loose) {
-    if (link === "missing") return qsTr("Needs Python")
+    if (link === "off") return qsTr("Switched off")
+    if (link === "busy") return qsTr("Setting up")
+    if (link === "setup") return qsTr("First time")
+    if (link === "failed") return qsTr("No answer")
     if (link !== "ok") return qsTr("Connecting")
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
@@ -53,8 +56,11 @@ function status(st, link, loose) {
     return st.advert ? qsTr("Adverts") : qsTr("On air")
 }
 
-// what the exit code of `tools/radio.sh start` means. 3 is no Python that can run it
-function linkAfterStart(code) { return code === 0 ? "ok" : code === 3 ? "missing" : "failed" }
+// ── setting up (integrations/radio/station.sh) ──
+var VERSION = 8      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+function stale(hello) { return (hello.version || 0) < VERSION }
+function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
+function linkAfter(code) { return code === 3 ? "setup" : "failed" }
 
 // waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }

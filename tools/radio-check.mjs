@@ -2,10 +2,13 @@
 // radio-check — what the radio panel reads from Systemma FM (services/radio/RadioLogic.js) and how it is wired up:
 // socket lines, the dial's arithmetic, the portraits' dots, and that no colour, poll or browser slips in.
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createContext, runInContext } from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFileSync(join(root, p), "utf8")
 const L = createContext({ qsTr: s => s })
@@ -42,9 +45,12 @@ assert.deepEqual([zzz.on, zzz.f, zzz.vol, zzz.phone, zzz.recording, plain(zzz.me
 
 // ── what it says about itself ──
 assert.equal(L.status({ on: true }, "ok", 0.4), "Static")
-assert.equal(L.status({ on: true }, "missing"), "Needs Python"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+for (const [k, v] of [["off", "Switched off"], ["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
-assert.deepEqual([0, 3, 1].map(L.linkAfterStart), ["ok", "missing", "failed"])
+assert.deepEqual([3, 1, 2].map(L.linkAfter), ["setup", "failed", "failed"])
+assert.equal(L.step("STEP Fetching the voices, 4%"), "Fetching the voices, 4%"); assert.equal(L.step("pip says hello"), "")
+assert.equal(Number(/^VERSION = (\d+)/m.exec(read("integrations/radio/systemma_fm/__init__.py"))[1]), L.VERSION, "the shell and its station agree on the version")
+assert.ok(L.stale({}) && L.stale({ version: L.VERSION - 1 }) && !L.stale({ version: L.VERSION }) && !L.stale({ version: L.VERSION + 1 }))
 let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(tries < 20, "it stops trying"); total += L.retryMs(tries) }
 assert.ok(total > 60000, "long enough for a login where the shell comes up first")
 
@@ -57,22 +63,37 @@ for (const id of L.HOSTS) {
 }
 
 // ── wiring ──
+const station = join(root, "integrations/radio/station.sh")
+assert.equal(spawnSync("bash", ["-n", station]).status, 0); assert.ok(statSync(station).mode & 0o100, "station.sh can be run"); assert.equal(spawnSync(station, ["dance"]).status, 2)
+{   // a computer without the voices: nothing is fetched before a yes
+    const home = mkdtempSync(join(tmpdir(), "radio-")), curl = join(home, "curl"), env = { ...process.env, HOME: home, PATH: home + ":" + process.env.PATH, XDG_RUNTIME_DIR: home }
+    for (const k of ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"]) delete env[k]
+    writeFileSync(curl, "#!/bin/sh\necho used >> " + join(home, "log") + "\nexit 1\n", { mode: 0o755 })
+    try {
+        if (process.arch === "x64") assert.equal(spawnSync(station, ["start"], { env }).status, 3)
+        assert.ok(!existsSync(join(home, "log")) && !existsSync(join(home, ".local/bin")), "nothing fetched, nothing put in place")
+    } finally { rmSync(home, { recursive: true, force: true }) }
+}
+const H = createContext({}); runInContext(read("services/state/StateHelpers.js").replace(/^\.(pragma|import).*$/gm, ""), H)
+const lay = { bars: { top: { left: [], center: ["clock"], right: ["net"] } }, radio: {}, games: {} }
+assert.ok(H.putGamesOnBar(lay) && H.putOnBar(lay, "radio") && !H.putOnBar(lay, "radio"))
+const pen = { barStyle: "faultline", bars: { top: { enabled: false, left: [], center: ["clock"], right: [] } }, radio: {}, games: {} }; H.carryGames(pen, lay)
+assert.ok(H.onPen(pen, "radio") && H.onPen(pen, "games"), "Faultline draws both itself")
+const back = { bars: { top: { left: [], center: ["clock"], right: [] } }, radio: { away: true }, games: { away: true } }; H.carryGames(back, pen)
+assert.deepEqual(plain(back.bars.top.center), ["clock", "games", "radio"]); assert.ok(H.takeOffBar(back, "radio") && H.gamesOnBar(back) && !H.onBar(back, "radio"))
+const V = createContext({}); runInContext(validatorSource().replace(/^\.(pragma|import).*$/gm, ""), V)
+assert.equal(V.checkValue("layout", "radio.enabled", false), ""); assert.notEqual(V.checkValue("layout", "radio.enabled", 0), "")
 const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).filter(f => f.endsWith(".qml")).map(f => read("modules/radio/" + f)).join("\n")
 assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
-assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
+assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen && RadioService\.enabled; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
 assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)
 assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel blurs like the others")
 assert.doesNotMatch(service, /\|\| linger\.running/, "restarting the timer must not drop the line")
 assert.match(read("modules/radio/RadioPhone.qml"), /Component\.onDestruction:[^\n]*hold\(false\)/, "a closed panel never leaves the microphone open")
 assert.match(read("modules/radio/RadioStage.qml"), /plain: InkLevel\.plain \|\| GraphicsInfo\.api === GraphicsInfo\.Software/, "the ink setting and less motion get the still portrait")
 assert.match(read("modules/radio/RadioHost.qml"), /running: host\.visible && \(host\.drift > 0/, "a clear station costs nothing")
-// ── the station ships with the shell ──
-assert.doesNotMatch(service, /\.local\/bin/, "no copy installed apart"); assert.match(service, /shellDir \+ "\/tools\/radio\.sh", "start"/)
-for (const f of ["__main__.py", "server.py", "remote.py", "web/stations.js", "web/music.js", "player/player.mjs", "player/node_modules/node-web-audio-api/node-web-audio-api.linux-x64-gnu.node"]) assert.ok(existsSync(join(root, "tools/systemma-fm/systemma_fm", f)), f)
-const onAir = [...read("tools/systemma-fm/systemma_fm/web/stations.js").matchAll(/\{id:'(\w+)',f:/g)].map(m => m[1])
+const onAir = [...read("integrations/radio/systemma_fm/web/stations.js").matchAll(/\{id:'(\w+)',f:/g)].map(m => m[1])
 assert.deepEqual([...onAir, "null"].sort(), [...L.HOSTS].sort(), "every station has its creature")
-assert.ok(readdirSync(join(root, "tools/systemma-fm/systemma_fm/spoken")).filter(f => f.endsWith(".mp3")).length > 50, "the adverts and jingles come spoken")
-
 const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))
 for (const [, n] of (panel + read("modules/bar/RadioModule.qml")).matchAll(/(?:iconName|LineIcon \{ name): "(\w+)"/g)) assert.ok(icons.has(n), "icon " + n)
 assert.ok(existsSync(join(root, "modules/bar/RadioModule.qml")))

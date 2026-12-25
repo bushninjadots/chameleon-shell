@@ -7,14 +7,6 @@ import json, os, shutil, socket, subprocess, sys, threading, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORDERS = {'tune', 'step', 'volume', 'records', 'call', 'ask', 'hold', 'release', 'hang', 'ok', 'again'}
-
-
-def code_age():      # the newest change to the station's own files, so the shell can swap a station that an update left behind
-    try: return max(os.stat(os.path.join(d, f)).st_mtime_ns for d in (HERE, os.path.join(HERE, 'web'), os.path.join(HERE, 'player')) for f in os.listdir(d) if f.endswith(('.py', '.js', '.mjs', '.txt')))
-    except (OSError, ValueError): return 0      # in the middle of an update
-
-
-BORN = code_age()
 KEPT = {'f': 88.1, 'vol': .8, 'records': False, 'met': []}
 
 
@@ -22,7 +14,7 @@ class Remote:
     def __init__(self, st, port, path, node=None):
         self.st, self.port, self.path, self.node = st, port, path, node
         self.file = os.path.join(os.path.dirname(st.state_file), 'remote.json')
-        self.found, self.p, self.air, self.error, self.on, self.clients, self.lock, self.keep = None, None, {}, '', False, {}, threading.RLock(), dict(KEPT)
+        self.p, self.air, self.error, self.on, self.clients, self.lock, self.keep = None, {}, '', False, {}, threading.RLock(), dict(KEPT)
         try:
             with open(self.file) as f: self.keep.update({k: v for k, v in json.load(f).items() if k in KEPT and isinstance(v, (int, float) if k in ('f', 'vol') else type(KEPT[k]))})
         except (OSError, ValueError, AttributeError): pass
@@ -68,14 +60,14 @@ class Remote:
                 if w or not watchers: self._send(c, o)
 
     def state(self):
-        with self.lock: return {'state': {'on': self.on, 'starting': self.on and not self.air, 'error': self.error, 'vol': self.keep['vol'], 'songs': len(self.st.library.files), 'ears': self.st.phone.ears.available(), 'voices': self.st.voice.available(), 'player': bool(self.found or self.find_node()), **(self.air or {k: self.keep[k] for k in ('f', 'records', 'met')})}}
+        with self.lock: return {'state': {'on': self.on, 'starting': self.on and not self.air, 'error': self.error, 'vol': self.keep['vol'], 'songs': len(self.st.library.files), 'ears': self.st.phone.ears.available(), **(self.air or {k: self.keep[k] for k in ('f', 'records', 'met')})}}
 
     # ---- orders
     def order(self, c, m):
         do = m.get('do')
         if do == 'hello':
-            from . import stations
-            return self._send(c, {'hello': {'api': 1, 'fresh': code_age() == BORN, **stations.read()}})
+            from . import stations, VERSION
+            return self._send(c, {'hello': {'api': 1, 'version': VERSION, **stations.read(), 'faces': stations.faces()}})
         if do == 'log':
             with self.st.lock: log = list(self.st.log)[-60:][::-1]
             return self._send(c, {'log': [{k: it.get(k) for k in ('id', 'at', 'ts', 'host', 'text', 'fact')} for it in log]})
@@ -112,14 +104,14 @@ class Remote:
         for n in (self.node and os.path.join(self.node, 'bin', 'node'), shutil.which('node')):
             if n and os.access(n, os.X_OK):
                 try:
-                    if int(subprocess.run([n, '-p', 'process.versions.node.split(".")[0]'], capture_output=True, timeout=10, text=True).stdout) >= 20: self.found = n; return n
+                    if int(subprocess.run([n, '-p', 'process.versions.node.split(".")[0]'], capture_output=True, timeout=10, text=True).stdout) >= 20: return n
                 except (OSError, ValueError, subprocess.SubprocessError): pass
 
     def turn_on(self):
         with self.lock:
             if self.on: return
             node = self.find_node()
-            if not node: self.error = 'The part that makes the sound is missing. Fetch the voices and sound to add it.'; return self._tell(self.state())
+            if not node: self.error = 'Node.js is missing. Run integrations/radio/station.sh setup, then turn it on again.'; return self._tell(self.state())
             self.on, self.air, self.error = True, {}, ''
             self.p = p = subprocess.Popen([node, os.path.join(HERE, 'player', 'player.mjs'), f'http://127.0.0.1:{self.port}'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                           env={'PIPEWIRE_PROPS': '{ application.name = "Systemma FM" node.name = "systemma-fm" node.description = "Systemma FM" }', **os.environ})      # its name in the volume mixer

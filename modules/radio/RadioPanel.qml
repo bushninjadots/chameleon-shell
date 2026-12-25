@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import qs.modules.bento
 import qs.modules.island
+import "../PenBar.js" as PenBar
 
 // RadioPanel — Systemma FM on the right edge of the screen: tune it, phone in, read the log. It stays open while you work
 // (Esc, × or the bar button close it) and the station plays on without it.
@@ -21,7 +22,11 @@ PanelWindow {
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8) }
+    readonly property real rightBar: {   // never on top of a bar on the right edge
+        const pen = ["faultline", "relay"].includes(ShellState.layout.barStyle) ? PenBar.resolve(ShellState.layout, ShellState.layout.barStyle) : null
+        return pen ? (pen.edge === "right" ? pen.height + pen.inset : 0) : ShellState.barExclusiveExtent("right", screen?.name ?? "")
+    }
+    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8) }
     implicitWidth: Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
     implicitHeight: root.ready ? Math.min(844, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
@@ -74,10 +79,13 @@ PanelWindow {
                     wrapMode: Text.Wrap
                     font.weight: Font.Medium
                     color: Theme.textSecondary
-                    text: RadioService.link === "missing" ? qsTr("The station runs on Python 3.11 or later. Install python, then open this panel again.")
-                        : RadioService.link === "failed" ? qsTr("The station did not answer. Run \"tools/radio.sh serve\" in the shell's folder to see why.") : qsTr("Looking for the station.")
+                    text: RadioService.link === "setup" ? qsTr("The hosts need their voices first: a 600 MB download, once. After that everything runs on this computer.")
+                        : RadioService.link === "busy" ? RadioService.step + "."
+                        : RadioService.link === "failed" ? RadioService.why || qsTr("The station did not answer.") : qsTr("Looking for the station.")
                 }
+                BentoLabel { Layout.fillWidth: true; visible: RadioService.link === "busy"; text: qsTr("You can close this. It carries on."); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                 IslandButton { visible: RadioService.link === "failed"; implicitHeight: 28; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
+                IslandButton { visible: RadioService.link === "setup"; implicitHeight: 28; text: qsTr("GET THE VOICES"); onActivated: RadioService.setUp("setup") }
             }
 
             ColumnLayout {
@@ -86,7 +94,7 @@ PanelWindow {
                 spacing: 8
 
                 PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
-                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480 - (voices.visible ? voices.implicitHeight + 8 : 0))) }
+                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480)) }
                 RadioDial {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
@@ -105,7 +113,6 @@ PanelWindow {
                     ParametricSlider { id: volume; Layout.fillWidth: true; label: qsTr("Volume"); showHeader: false; trackTouched: false; value: root.st.vol; onMoved: v => RadioService.send({ do: "volume", v: v }) }
                     BentoLabel { Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight; text: volume.displayValue; color: Theme.textSecondary }
                 }
-                RadioVoices { id: voices; Layout.fillWidth: true; visible: RadioService.mute || RadioService.fetching || RadioService.fetched.startsWith("[!]") }
                 RowLayout {
                     visible: !root.st.phone
                     Layout.fillWidth: true

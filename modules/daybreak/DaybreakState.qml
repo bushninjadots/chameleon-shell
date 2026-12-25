@@ -29,6 +29,7 @@ Singleton {
     }
     // the gamepad (StateHelpers.gamesOnPen) and its panel, DaybreakGames: one at a time, like every popup of a bar
     readonly property bool gamepad: StateHelpers.gamesOnPen(ShellState.layout)
+    readonly property bool radio: RadioService.enabled && StateHelpers.onPen(ShellState.layout, "radio")   // its panel is modules/radio/RadioPanel
     function gamesId(screenName) { return "faultline/" + screenName + "/games" }
     function gamesOpen(screenName) { return root.gamepad && Ui.islandPopup === root.gamesId(screenName) }
     function closeGames() { if (Ui.islandPopup.startsWith("faultline/")) Ui.islandPopup = "" }

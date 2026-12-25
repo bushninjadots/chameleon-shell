@@ -19,8 +19,6 @@ class Voice:
 
     def available(self): return os.path.exists(self.model) and os.path.exists(self.voices)
 
-    def can(self, item): return self.available() or bool((f := self._shelf(item)) and self._fetch(f))      # adverts and jingles need no voice engine
-
     # Speaking is the heaviest thing this radio does. A line that will come round again is spoken once and kept.
     def _shelf(self, item):
         if item['kind'] not in KEEP or not self.shelf: return None

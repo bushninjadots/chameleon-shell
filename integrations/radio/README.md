@@ -2,15 +2,18 @@
 
 An unlicensed radio station that broadcasts from inside your computer. Everything runs locally and nothing is sent anywhere. Only this computer can open the page; on a shared computer, that includes its other user accounts.
 
-It is part of Chameleon Shell: nothing to install. The shell's radio button starts it (`tools/radio.sh start`), and it plays on when the panel closes or the shell restarts.
+## Setting it up
 
-## What comes with the shell, and what is fetched
+There is nothing to install: this folder is part of Chameleon Shell, and the shell sets the radio up the first time you open its panel. It needs a 64-bit Intel or AMD computer with `curl`. Everything goes in your home folder, without root. The first time it fetches about 600 MB, the voices and the speech recogniser, after asking in the panel; a computer that already has them fetches nothing. A small background service keeps listening so the log fills up while you are away.
 
-The program, the music, the adverts and the jingles are in this folder. It needs Python 3.11 or later, and Node.js 20 or later for the sound.
+After a pull that brings a newer radio, the shell puts it in place by itself, once the radio is off. `station.sh` does the work:
 
-Git cannot carry the voices the hosts speak their own lines with. **Fetch voices** in the panel, or `tools/radio.sh voices`, downloads them once, about 600 MB, into `~/.local/share/systemma-fm`: the voice engine, its voices, the speech recogniser for phone-ins, and Node.js if the system has none. No root. Until then the hosts' lines are written but not spoken. If the station was installed on its own before, its voices are found there and used.
+    integrations/radio/station.sh setup        # what the panel does, in a terminal
+    integrations/radio/station.sh setup --ai   # also a small AI model for open questions on the phone: 2.5 GB, about 4 GB of memory during a call
+    integrations/radio/station.sh stop         # what the switch in Settings › Panels › Radio does: nothing of it runs, also after a new login
+    integrations/radio/station.sh remove       # take it all away again, voices included
 
-`tools/radio.sh voices --with-ai` adds a small AI model for open questions on the phone: 2.5 GB more, and about 4 GB of memory during a call.
+The radio also works in a browser: run `systemma-fm`.
 
 ## What is on
 
@@ -43,7 +46,7 @@ Press **Phone in**, hold the button and talk, or type. The host of the station y
 
 The radio can play with no page open, controlled by another program on your desktop, such as the radio panel in Chameleon Shell. It then uses about 160 MB of memory and a fraction of one processor core, and nothing at all while it is off. Playing your own records this way needs `ffmpeg`; talking on the phone needs `pw-record`, which comes with PipeWire.
 
-The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`. It answers with `{"state": …}` whenever something changes. `tools/radio.sh start` starts the transmitter if it is not running.
+The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`. It answers with `{"state": …}` whenever something changes. `systemma-fm start` starts the transmitter if it is not running.
 
 ## Adverts
 
@@ -60,7 +63,7 @@ The voices, kinds of music and sounds you can use are listed at the top of `syst
 
 ## Settings
 
-`~/.config/systemma-fm/config.json`, all optional. Restart it with `tools/radio.sh adopt`.
+`~/.config/systemma-fm/config.json`, all optional. Restart with `systemctl --user restart systemma-fm`.
 
     {"port": 8893, "music": "/home/you/Music", "ignore": ["name-of-a-program"]}
 
@@ -72,13 +75,15 @@ To use an AI server you already run, such as Ollama, add `"ai": {"url": "http://
 
 ## Change it
 
+Raise `VERSION` in `systemma_fm/__init__.py` and in `services/radio/RadioLogic.js` with every change, or running copies stay as they are.
+
 - `systemma_fm/writer.py`: every line the hosts can say. Add sentences to the lists.
 - `systemma_fm/shows.py`: the DJs, jingles and callers.
 - `systemma_fm/adverts.txt` and `adverts.py`: the adverts, and the code that makes their music and sound effects.
 - `systemma_fm/machine.py`: what counts as an event.
 - `systemma_fm/web/music.js`: the band.
-- `systemma_fm/web/hosts.js`: the portraits on the page in the browser. The panel has its own, in `modules/radio/hosts`.
+- `systemma_fm/web/hosts.js`: the portraits. Run `node make_faces.js` afterwards, which prints them for the panel.
 - `systemma_fm/remote.py` and `player/player.mjs`: the radio without a browser.
-- Tests, from this folder: `python3 -m unittest tests.test_radio`
+- Tests: `python3 -m unittest tests.test_radio`, run in this folder
 
-Voices: Kokoro (Apache 2.0). Speech recognition: Moonshine (MIT) through sherpa-onnx (Apache 2.0). AI: Qwen3 4B (Apache 2.0) through llama.cpp (MIT). Sound without a browser: node-web-audio-api (BSD 3-Clause). Fonts: Big Shoulders Stencil and Familjen Grotesk (Open Font License). `tools/radio.sh remove` deletes everything that was fetched, and the log.
+Voices: Kokoro (Apache 2.0). Speech recognition: Moonshine (MIT) through sherpa-onnx (Apache 2.0). AI: Qwen3 4B (Apache 2.0) through llama.cpp (MIT). Sound without a browser: node-web-audio-api (BSD 3-Clause). Fonts: Big Shoulders Stencil and Familjen Grotesk (Open Font License).

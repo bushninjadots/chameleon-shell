@@ -175,7 +175,7 @@ def handler(st, port):
             if m := re.fullmatch(r'/api/voice/(\d+)\.wav', p):
                 it = st.items.get(int(m[1]))
                 if not it: return self.send({'error': 'gone'}, code=404)
-                if not st.voice.can(it): return self.send({'error': 'the voices are not installed'}, code=503)
+                if not st.voice.available(): return self.send({'error': 'the voices are not installed'}, code=503)
                 w = st.voice.wav(it); return self.send(w, 'audio/wav' if w[:4] == b'RIFF' else 'audio/mpeg', extra=[('X-Cues', ','.join(map(str, it.get('cues', []))))])
             if m := re.fullmatch(r'/api/record/([0-9a-f]{12}|first)', p):
                 t = st.library.pick()
