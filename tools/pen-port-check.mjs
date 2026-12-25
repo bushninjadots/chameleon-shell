@@ -58,7 +58,7 @@ ShellRoot {
         Timer {
             interval: 400; running: true
             onTriggered: {
-                for (const p of ["faultline", "neon-noir"]) {
+                for (const p of ["neon-noir"]) {
                     const r = ShellState.applyPreset(p)
                     if (r !== "OK") { root.fail("preset " + p + ": " + r); return }
                 }

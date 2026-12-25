@@ -6,7 +6,7 @@ import qs.components
 import "../PenBar.js" as PenBar
 import "../../services/state/StateHelpers.js" as StateHelpers
 
-// BarSurfaceCard — BAR › LAYOUT: which bar is on screen (classic, or one of the themed rails) and, for a themed rail,
+// BarSurfaceCard — BAR › LAYOUT: which bar is on screen (classic, or the themed RELAY) and, for a themed rail,
 // its geometry (layout.penBar via modules/PenBar.js). The skin follows the style; STYLE keeps an advanced override.
 // Every write is risky: the 10 s auto-revert catches a style that hides the bar.
 CustomizerCard {
@@ -33,13 +33,13 @@ CustomizerCard {
     badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "CLASSIC"
     description: card.themedBar
         ? "This bar comes with its own modules. You can change its edge, thickness, distance and length. Pick CLASSIC to go back to your own bar."
-        : "CLASSIC is the bar you set up yourself below. RELAY and FAULTLINE are finished bars that take its place."
+        : "CLASSIC is the bar you set up yourself below. RELAY is a finished bar that takes its place."
 
     CustomizerPicker {
         showLabel: true
         label: qsTr("Bar style")
         settingFile: "layout"; settingPath: "barStyle"
-        options: [ { v: "classic", t: "CLASSIC" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
+        options: [ { v: "classic", t: "CLASSIC" }, { v: "relay", t: "RELAY" } ]
         current: card.barStyle
         onChose: v => card.setStyle(v)
         // the style is one unit (barStyle + skin + bars.top.enabled): reset through setStyle so the ↺ cannot leave a

@@ -6,7 +6,7 @@ import qs.modules.customizer
 import "../../wallpaper/ProceduralCatalog.js" as Catalog
 
 // PenWallCard — the procedural wallpapers, stored as layout.wallProcedural and layout.wallProceduralParams.
-// FAULTLINE DOTS: static dot field from a seed (seed, hue, spread, saturation, scale).
+// DOT FIELD (style "faultline"): static dots from a seed (seed, hue, spread, saturation, scale).
 // SILK WAVES: the live SilkField ribbons in a colour set you choose (Matugen, a preset palette, or three custom hues),
 // with vividness and drift speed. KOI POND: koi drawn in text characters (modules/wallpaper/koi), with how many, their
 // colours and their swim speed. ASCII: character-cell looks (modules/wallpaper/ascii) with their colours, characters, speed and
@@ -16,7 +16,7 @@ CustomizerCard {
     required property var ctx
     readonly property string style: (ShellState.layout || {}).wallProcedural || ""
     readonly property var params: (ShellState.layout || {}).wallProceduralParams || ({})
-    // the Faultline entry's defaults (ProceduralCatalog); a preset only lists what it changes
+    // the dot field's defaults (ProceduralCatalog); a preset only lists what it changes
     readonly property var fallback: ({ seed: 39, hue: 13, hueSpread: 60, saturation: 0.86, scale: 1 })
     function param(k) { const v = Number(card.params[k]); return Number.isFinite(v) ? v : card.fallback[k] }
     function put(label, path, v) { card.ctx.risky(label, () => ShellState.set("layout", path, v)) }
@@ -43,15 +43,15 @@ CustomizerCard {
     badge: card.style === "ascii" ? "ASCII · " + card.ascii.look.toUpperCase() + " · " + card.ascii.palette.toUpperCase()
          : card.style === "koi" ? "KOI · " + card.koi.count + " · " + card.koi.palette.toUpperCase()
          : card.style === "silk" ? "SILK · " + card.silk.look.toUpperCase() + " · " + card.silk.palette.toUpperCase()
-         : card.style ? card.style.toUpperCase() + " · SEED " + card.param("seed") : "IMAGE"
-    description: "Draw the desktop instead of using an image. Faultline is a still dot field from a seed. Koi is a live pond of text-drawn koi: they come to look at the pointer, a left click sends in a cat paw, a right click feeds them. ASCII draws a scene in text characters (aurora, night sea, rain, galaxy and more) that the pointer stirs. Silk is live: a particle sea, flowing threads or ribbons of dots drift slowly, part around the pointer, glide when you switch workspace and move with your music (Music 0 turns that off). It pauses under a fullscreen window and with reduced motion."
+         : card.style ? "DOT FIELD · SEED " + card.param("seed") : "IMAGE"
+    description: "Draw the desktop instead of using an image. Dot field is a still pattern of dots from a seed. Koi is a live pond of text-drawn koi: they come to look at the pointer, a left click sends in a cat paw, a right click feeds them. ASCII draws a scene in text characters (aurora, night sea, rain, galaxy and more) that the pointer stirs. Silk is live: a particle sea, flowing threads or ribbons of dots drift slowly, part around the pointer, glide when you switch workspace and move with your music (Music 0 turns that off). It pauses under a fullscreen window and with reduced motion."
 
     CustomizerPicker {
         showLabel: true
         label: qsTr("Procedural wallpaper")
-        options: [ { v: "", t: "IMAGE" }, { v: "faultline", t: "FAULTLINE DOTS" }, { v: "silk", t: "SILK WAVES" }, { v: "koi", t: "KOI POND" }, { v: "ascii", t: "ASCII" } ]
+        options: [ { v: "", t: "IMAGE" }, { v: "faultline", t: "DOT FIELD" }, { v: "silk", t: "SILK WAVES" }, { v: "koi", t: "KOI POND" }, { v: "ascii", t: "ASCII" } ]
         current: card.style
-        onChose: v => card.put(v ? "Wallpaper " + String(v).toUpperCase() : "Image wallpaper", "wallProcedural", v)
+        onChose: v => card.put(v ? "Wallpaper " + (v === "faultline" ? "DOT FIELD" : String(v).toUpperCase()) : "Image wallpaper", "wallProcedural", v)
     }
 
     ColumnLayout {

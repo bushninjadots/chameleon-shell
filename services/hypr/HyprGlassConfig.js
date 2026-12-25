@@ -1,6 +1,6 @@
 .pragma library
 
-var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|radio|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox|widgets)$"
+var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|radio|updates|corner-[a-z]+|(left|right)-rail|relay-bar|widgets)$"
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
 

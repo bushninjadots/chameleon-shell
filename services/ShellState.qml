@@ -138,7 +138,7 @@ Singleton {
 
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
     readonly property real topBarReservedHeight: {
-        if (layout.barStyle === "faultline" || layout.barStyle === "relay") {
+        if (layout.barStyle === "relay") {
             const pb = PenBar.resolve(layout, layout.barStyle)
             return pb.edge === "top" ? Math.round(pb.height + pb.inset) : 0
         }
@@ -156,7 +156,7 @@ Singleton {
         return Math.round(topG + h + nd + floatRim("top"))
     }
     readonly property real bottomBarReservedHeight: {
-        const penH = (layout.barStyle === "faultline" || layout.barStyle === "relay")
+        const penH = (layout.barStyle === "relay")
             ? (() => { const pb = PenBar.resolve(layout, layout.barStyle); return pb.edge === "bottom" ? Math.round(pb.height + pb.inset) : 0 })()
             : 0
         const b = bar("bottom")

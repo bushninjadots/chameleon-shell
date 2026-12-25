@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // pen-mounts-check — the pen.dev inspector (modules/customizer/pen) only works if every surface it switches on is
-// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle relay/faultline,
+// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle relay,
 // Inkwell while it is wanted), each hosted window takes Variants' modelData, and the inkwell IPC exists. Smoke part: mounts
 // DotMatrixText (the Relay dot-matrix clock) offscreen and fails on any QML warning / TypeError / ReferenceError / "is not a type".
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
@@ -15,14 +15,14 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 
 const shell = readFileSync(join(root, "modules/PenSurfaces.qml"), "utf8")
 const shellQml = readFileSync(join(root, "shell.qml"), "utf8")
+ok(/^\s*RemovedLooksGuard \{\}/m.test(shell), "PenSurfaces does not host RemovedLooksGuard")
 ok(/\bPenSurfaces \{/.test(readFileSync(join(root, "shell.qml"), "utf8")), "shell.qml does not host PenSurfaces")
 const hosts = [
     ["ProceduralWallpaper", /ShellState\.layout\.wallProcedural/, "modules/wallpaper/ProceduralWallpaper.qml"],
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
     ["InkwellWindow", /active: InkwellState\.wanted/, "modules/inkwell/InkwellWindow.qml"],
-    ["DaybreakBar", /active: ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
 ]
-ok(!shell.includes("DaybreakInbox"), "PenSurfaces still hosts the removed Daybreak inbox")
+ok(!/Daybreak|FaultlineBorders/.test(shell), "PenSurfaces still hosts the removed Faultline bar")
 // single-window surfaces (no Variants): hosted and gated
 ok(/^\s*WorkspaceOverview \{\}/m.test(shell), "PenSurfaces does not host WorkspaceOverview")
 for (const gone of ["CrtOverlay", "RelayDesk {", "DeskWidgets", "WorkspaceIndex"]) ok(!shell.includes(gone), "PenSurfaces still hosts removed " + gone)

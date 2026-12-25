@@ -78,9 +78,7 @@ Item {
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "stepped" ? "stepped"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit"
-                    ? ((ShellState.layout.skin === "faultline" && ShellState.barValue(root.srcBar, "border") === "none")
-                        ? "none"
-                        : G.panelBorder(ShellState.barValue(root.srcBar, "border")))   // one border language with Bento / SYS.CFG (FR-12)
+                    ? G.panelBorder(ShellState.barValue(root.srcBar, "border"))   // one border language with Bento / SYS.CFG (FR-12)
                   : "none"
         strokeColor: root.isAlert ? Theme.warning : (root.resolvedBorderColor ? Theme.namedColor(root.resolvedBorderColor, Theme.rimLine) : Theme.rimLine)
         panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.98, ShellState.barValue(root.srcBar, "opacity") || 0.92)   // floating panels sit over text: keep what is behind from reading through

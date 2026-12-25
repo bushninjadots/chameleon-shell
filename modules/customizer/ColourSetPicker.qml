@@ -26,7 +26,7 @@ ColumnLayout {
             const s = picker.sets[id]
             if (s && s.tokens && s.tokens.accentSignal === t.accentSignal && s.tokens.chassisBase === t.chassisBase) return id
         }
-        return "look"                           // a themed preset's own palette (Neon Noir, Faultline)
+        return "look"                           // a themed preset's own palette (Neon Noir)
     }
 
     function keepTheme() {

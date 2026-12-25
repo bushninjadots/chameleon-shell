@@ -2,8 +2,7 @@
 // wall-faultline.frag — procedural wallpaper (port of the pen.dev sandbox wallpaper.js 'faultline' style).
 // A dot grid on Theme.base; only the dots near a bent diagonal fault light up, sized and graded by a standing wave
 // across the fault, with one accent seam (hue/saturation at 65% lightness) along part of it. Drifts with time.
-// imprint (binding 1): window blocks from modules/wallpaper/WallImprint.qml (alpha = pressure); the dots sink, shrink and
-// lose the seam under windows, like the sandbox's imprints. lens / pulse (sandbox wallpaper.js interaction): the dots near
+// lens / pulse (sandbox wallpaper.js interaction): the dots near
 // the pointer bend toward it (exp(-d²) * strength), and a sine pulse runs along the fault after a workspace switch or a
 // new notification; ProceduralWallpaperContent.qml smooths both and leaves them at 0 when idle or in reduced motion.
 // Drawn by modules/wallpaper/ProceduralWallpaperContent.qml; every wall-*.frag shares this uniform block.
@@ -65,7 +64,6 @@ vec3 ramp(float i) {
     float l = light > 0.5 ? 0.92 - i * 0.07 : 0.07 + i * 0.075;
     return hsl(hue + (i / 5.0) * hueSpread, saturation * (0.5 + i / 10.0), l);
 }
-layout(binding = 1) uniform sampler2D imprint;
 
 void main() {
     vec2 px = qt_TexCoord0 * res;
@@ -78,18 +76,17 @@ void main() {
     float along = u * 0.88 - v * 0.48;
     float across = u * 0.48 + v * 0.88;
     float bend = sin(along * 7.0 - phase) * 0.12 + along * along * 0.17;
-    float pressure = texture(imprint, g / res).a;
     float radius = max(1.0, min(res.x, res.y) * 0.18);
     vec2 local = (g - lens.xy * res) / radius;
     float dist = dot(local, local);
     float lensK = (lens.z > 0.0 && dist < 6.0) ? exp(-dist) * lens.z : 0.0;
     float rx = (g.x - pulse.x * res.x) / (radius * 0.7);
     float ripple = (pulse.y > 0.0 && abs(rx) < 3.0) ? sin(rx * 5.0) * exp(-rx * rx) * pulse.y : 0.0;
-    float offset = across - bend - lensK * (local.y * 0.10 + local.x * 0.05 + 0.045) - ripple * 0.035 + pressure * 0.024;
+    float offset = across - bend - lensK * (local.y * 0.10 + local.x * 0.05 + 0.045) - ripple * 0.035;
     float edge = exp(-3.2 * (along * along + offset * offset * 5.0));
     float wave = 0.5 + 0.5 * sin(offset * 83.0 + sin(along * 12.0 + phase) * 6.0);
-    float intensity = min(1.0, edge * (0.32 + wave * 0.68) * (1.0 + lensK * 0.17) * (1.0 - pressure * 0.58));
-    bool red = pressure < 0.55 && abs(offset - 0.07) < 0.016 && along > -0.33 && along < 0.51;
+    float intensity = min(1.0, edge * (0.32 + wave * 0.68) * (1.0 + lensK * 0.17));
+    bool red = abs(offset - 0.07) < 0.016 && along > -0.33 && along < 0.51;
     vec3 col = ink.rgb;
     if (intensity >= 0.25) {
         vec3 dot = red ? hsl(hue, saturation, 0.65)

@@ -39,7 +39,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 - **Strict Semantic Separation:** `Theme.signal` (`#FF4D29`) indicates focus/selection; `Theme.nominal` (`#B8FF2C`) indicates healthy/active state; `Theme.warning` (`#FFB800` + stripes + `[!]`) is reserved exclusively for faults.
 
 ## Capabilities and Constraints
-- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Seven bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Faultline and Neon Noir.
+- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Eight bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Prism Wings, Cutout Prism and Neon Noir.
 - Frame modes inside the bezel: each bar sits `fused`, as `tabs` or `floating`, and each island can attach to the frame on its own (CHAM-27).
 - Code rules live in `ARCHITECTURE.md`: file size ceilings, no `sh -c` (argument arrays only), all colour and type from `services/Theme.qml`, GPU-first static geometry (`QtQuick.Shapes`), `Canvas` only for live visualisers and the radial dial.
 - External tools are optional and must degrade gracefully when missing (`nmcli`, `bluetoothctl`, `cava`, `brightnessctl`, `matugen`, `herdr-app`, `hc`). Quickshell may start without `~/.local/bin` on `PATH`; launch user-installed tools PATH-safely.
@@ -50,7 +50,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 ## Evidence on Hand
 - Figma source of truth: `https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP` (pages 01–04 original design, 05 tokens, 06 live components, 07 live screens, 08 Herdr monitor, 09 frame modes, now built); local copy `design/chameleon.fig`, layer tree `design/figma-layer-tree.txt`.
 - Rendered references: `design/screens/` (6-step flow slices, module renders); concept mood board `design/concepts/` (inspiration only, not spec).
-- Presets: `presets/*.json` (7). Real usage only — there are no users, testimonials, metrics or benchmarks yet; do not invent any.
+- Presets: `presets/*.json` (8). Real usage only — there are no users, testimonials, metrics or benchmarks yet; do not invent any.
 
 ## Product Principles
 1. **The shape is the setting.** Every look comes from one parametric engine; new features must work across every bar shape and density, not just the one they were designed in.

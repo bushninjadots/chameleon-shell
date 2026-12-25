@@ -184,10 +184,7 @@ ShellRoot {
         ProceduralWallpaperContent { id: tinted; x: 392; width: 384; height: 216; choice: "Faultline"; params: ({ hue: "signal" }) }
         ProceduralWallpaperContent { id: off; x: 0; y: 440; width: 100; height: 60; choice: "" }
         ProceduralWallpaperContent { id: removed; x: 110; y: 440; width: 100; height: 60; choice: "grid" }
-        // Faultline skin imprint: a fake window block pressed into the dot field
-        Item { id: fakeWins; width: 256; height: 120; visible: false
-               Rectangle { x: 120; y: 10; width: 110; height: 90; radius: 8; color: "white" } }
-        ProceduralWallpaperContent { id: imp; x: 220; y: 440; width: 256; height: 120; choice: "faultline"; imprintItem: fakeWins }
+        ProceduralWallpaperContent { id: imp; x: 220; y: 440; width: 256; height: 120; choice: "faultline" }
         // Silk: live drift in a palette, and a custom set with the pointer on it
         ProceduralWallpaperContent { id: silkA; x: 392; y: 230; width: 384; height: 216; choice: "silk"; params: ({ palette: "lagoon" }) }
         ProceduralWallpaperContent { id: silkB; x: 486; y: 452; width: 288; height: 120; choice: "Silk"; params: ({ palette: "custom", crestHue: 40, bodyHue: 330, glowHue: 200 })

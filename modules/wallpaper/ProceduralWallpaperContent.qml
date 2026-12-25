@@ -24,7 +24,6 @@ Item {
     property string choice: ""          // layout.wallProcedural: style or entry name ("" = nothing drawn)
     property var params: null           // layout.wallProceduralParams
     property bool active: true          // host: false while a fullscreen window covers the screen
-    property Item imprintItem: null     // Faultline skin: window blocks (WallImprint), read as dot "pressure"
     property bool idle: false           // host: windows cover this screen's workspace (Koi drops to its idleFps)
     property string tag: "pond"         // host: the screen's name (Koi's glyph atlas file is per screen)
     readonly property var config: Catalog.resolve(root.choice, root.params)
@@ -110,17 +109,6 @@ Item {
     }
 
     // the imprint texture: soft because it is rendered at 1/8 size and sampled linearly; an empty 1 px item when unused
-    Item { id: noImprint; width: 1; height: 1 }
-    ShaderEffectSource {
-        id: imprintTex
-        visible: false
-        sourceItem: root.imprintItem || noImprint
-        hideSource: root.imprintItem !== null
-        live: root.imprintItem !== null && root.active
-        smooth: true
-        textureSize: root.imprintItem ? Qt.size(Math.max(1, Math.round(root.width / 8)), Math.max(1, Math.round(root.height / 8))) : Qt.size(1, 1)
-    }
-
     // a Loader, so "off" builds no ShaderEffect at all (its default shader would look for a 'source' texture)
     Loader {
         id: fx
@@ -192,7 +180,6 @@ Item {
             property color ink: Theme.base
             property vector4d lens: Qt.vector4d(root.lensX, root.lensY, root.interactive ? root.lensStrength : 0, 0)
             property vector4d pulse: Qt.vector4d(root.pulseDir === -1 ? 1 - root.pulsePhase : root.pulsePhase, root.pulseStrength, 0, 0)
-            property var imprint: imprintTex                            // only wall-faultline.frag samples it
             fragmentShader: root.config ? Qt.resolvedUrl("../../components/shaders/wall-faultline.frag.qsb") : ""
         }
     }

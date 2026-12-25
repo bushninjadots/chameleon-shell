@@ -273,13 +273,10 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
     })
     return out
 }
-// The Faultline bar has fixed contents, so it cannot hold a module: it draws its own button while <key>.away is set.
 // `key` is the module and its layout settings alike: "games" (the gamepad) or "radio"
-function onPen(L, key) { return L.barStyle === "faultline" && (L[key] || {}).away === true }
-function onBar(L, key) { return onPen(L, key) || _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf(key) >= 0 }) }
+function onBar(L, key) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf(key) >= 0 }) }
 function putOnBar(L, key) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
     if (onBar(L, key)) return false
-    if (L.barStyle === "faultline") { (L[key] = L[key] || {}).away = true; return true }
     var all = _moduleLists(L).filter(function (l) { return l.bar.enabled !== false })
     all = all.filter(function (l) { return all.some(function (o) { return o.bar === l.bar && o.holder[o.key].length > 0 }) })   // an empty bar is not drawn: never wake it up
     var home = all.find(function (l) { return l.holder[l.key].indexOf("clock") >= 0 }), last = all.filter(function (l) { return l.key === "right" || l.key === "bottom" })[0]
@@ -300,7 +297,6 @@ function carry(next, cur, key) {
     delete next[key].away
     if (!onBar(next, key) && !putOnBar(next, key)) next[key].away = true
 }
-function gamesOnPen(L) { return onPen(L, "games") }
 function gamesOnBar(L) { return onBar(L, "games") }
 function putGamesOnBar(L) { return putOnBar(L, "games") }
 function takeGamesOffBar(L) { return takeOffBar(L, "games") }

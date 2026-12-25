@@ -35,7 +35,7 @@ var enums = {
     workspaceStyle: ["pills", "chevrons", "sectors"],
     notchStyle: ["cells", "pins"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
-    barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
+    barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak, faultline: retired, read only to migrate (RemovedLooksGuard)
     launcherStyle: ["classic", "inkform"],
     inkBackdrop: ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"],
     inkLevel: ["full", "light", "off"],
