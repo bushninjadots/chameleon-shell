@@ -17,7 +17,7 @@ const ID = ["-c", "user.name=check", "-c", "user.email=check@localhost", "-c", "
 // a small repository with what the installer touches
 const origin = join(box, "origin")
 mkdirSync(origin)
-for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh"]) { mkdirSync(dirname(join(origin, f)), { recursive: true }); cpSync(join(root, f), join(origin, f)) }
+for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh", "tools/starter.py", "presets/rounded-islands.json", "presets/wallpapers"]) { mkdirSync(dirname(join(origin, f)), { recursive: true }); cpSync(join(root, f), join(origin, f), { recursive: true }) }
 put(join(origin, "shell.qml"), "// shell\n"); put(join(origin, "modules/a.qml"), "// a\n"); put(join(origin, ".gitignore"), "state/*.json\n__pycache__/\n")
 put(join(origin, "integrations/radio/station.sh"), '#!/bin/sh\necho "STEP radio"; echo "radio $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/subject-helper.sh"), '#!/bin/sh\necho "subject" >> "$LOG"\n', 0o755)
@@ -66,12 +66,19 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.doesNotMatch(read(h, "log"), /^(radio|subject|viewer)/m, "large extras are opt-in")
     assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*radio=n/)
 
+    // the look somebody new starts with: a bar with ways in, and a wallpaper waiting for the first login
+    const top = JSON.parse(read(h, join(shell, "state/layout.json"))).bars.top
+    assert.ok(top.left.includes("launcher") && top.right.includes("settings"))
+    assert.match(read(h, ".local/state/chameleon/first-wallpaper"), /chameleon-ember\.jpg$/)
+    assert.ok(existsSync(join(h, "Pictures/Wallpapers/chameleon-tide.jpg")) && read(h, own).includes("starter.py wallpaper"))
+
     // again: nothing is added twice, and a key file changed by hand stays
-    put(join(h, own), read(h, own) + "-- mine\n")
+    put(join(h, own), read(h, own) + "-- mine\n"); put(join(h, shell, "state/layout.json"), "{}")
     const before = [lua, own, unit, matugen].map(f => read(h, f))
     r = install(h, "--yes")
     assert.equal(r.code, 0, r.out); assert.match(r.out, /Already up to date/)
     assert.deepEqual([lua, own, unit, matugen].map(f => read(h, f)), before)
+    assert.equal(read(h, join(shell, "state/layout.json")), "{}", "the starting look is only for a new download")
 
     // an update, with settings and an edit of the user's own in another file
     put(join(h, shell, "state/theme.json"), "{}"); put(join(h, shell, "modules/a.qml"), "// a, mine\n")
@@ -109,7 +116,7 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
         assert.equal(r.code, 0, r.out)
         for (const f in files) assert.equal(read(h, f), files[f], f + " after " + args)
     }
-    assert.ok(!existsSync(join(h, own)))
+    assert.ok(!existsSync(join(h, own)) && !existsSync(join(h, shell, "state")) && !existsSync(join(h, ".local/state/chameleon/first-wallpaper")))
     sh("git", ["-C", join(h, shell), "checkout", "-qb", "mine"])
     assert.match(install(h, "--yes").out, /it is on mine, not on main/)
 }
