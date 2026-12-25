@@ -9,7 +9,8 @@ QtObject {
                music: true,           // bops while music plays
                messenger: true,       // wakes with a bubble when a herdr agent needs you (polls herdr while he is on)
                memory: { affection: 0, lastDay: 0, todayGain: 0 } },   // petting builds affection (PetVitals.js)
-        sleeper: { desktop: true, lock: true, themed: true },   // themed: in the wallpaper's colours, else pale; the figure of ash (lock/SleeperFigure.qml). Nothing shows until tools/sleeper-install.sh has put him in place
+        // who rises on the desktop: "demon" or "cybergirl" (services/AshFigure.qml); girlThemed: she wears the wallpaper's colours, stay: she never sinks back
+        sleeper: { desktop: true, lock: true, themed: true, who: "demon", girlThemed: false, stay: false },   // themed: in the wallpaper's colours, else pale; the figure of ash (lock/SleeperFigure.qml). Nothing shows until tools/sleeper-install.sh has put him in place
         desktopWidgets: ({}),
         codingWidgets: ({}),
         codingWidgetsAuto: true
