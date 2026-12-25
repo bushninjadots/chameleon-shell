@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../components/FileUrl.js" as FileUrl
 
 // AppCatalog — one adapter over DesktopEntries for the bar, the dashboard and any other surface that needs an
 // application's name, icon or launcher. One map, one icon-path rule, one launch fallback.
@@ -57,7 +58,7 @@ Singleton {
         if (!e) return ""
         const ic = e.icon ? String(e.icon) : ""
         if (ic) {
-            if (ic.charAt(0) === "/") return "file://" + ic
+            if (ic.charAt(0) === "/") return FileUrl.of(ic)
             const p = Quickshell.iconPath(ic, true)
             if (p) return p
         }
@@ -66,7 +67,7 @@ Singleton {
             for (const sib of (root.iconsByStartupClass[sc] || [])) {
                 if (!sib || sib === e || !sib.icon) continue
                 const sic = String(sib.icon)
-                const sp = sic.charAt(0) === "/" ? "file://" + sic : Quickshell.iconPath(sic, true)
+                const sp = sic.charAt(0) === "/" ? FileUrl.of(sic) : Quickshell.iconPath(sic, true)
                 if (sp) return sp
             }
         }

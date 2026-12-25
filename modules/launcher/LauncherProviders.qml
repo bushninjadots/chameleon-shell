@@ -24,6 +24,7 @@ Scope {
         Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (wantWindows ? 1 : -1))
     }
     Component.onDestruction: if (_winHeld) Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1)
+    UsersDemand { service: HerdrService; active: Ui.launcherOpen && root.prefix !== null && root.prefix.mode === "agents" }
 
     function rows(rawQuery) {
         if (launcher.clipMode) return null
@@ -90,7 +91,7 @@ Scope {
             const txt = item.palette === "emoji" ? String(item.payload?.glyph || "") : String(item.payload?.copy || "")
             if (!txt) return
             Ui.launcherOpen = false
-            Quickshell.execDetached(["wl-copy", txt])
+            Quickshell.execDetached(["wl-copy", "--", txt])
             InputWatchService.osdRequested("COPY", 1, true, txt)
             return
         }
@@ -98,6 +99,7 @@ Scope {
             if (!item.value) return
             const r = NotesService.capture(item.value, "line")
             if (r && r.ok) Ui.launcherOpen = false
+            else InputWatchService.osdRequested("NOTE", 0, false, qsTr("NOT SAVED"))
             return
         }
         Ui.launcherOpen = false

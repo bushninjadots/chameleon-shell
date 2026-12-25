@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.services
+import "../../components/FileUrl.js" as FileUrl
 
 // LauncherLensPreview — the still Lens just captured, shown above its QR/OCR rows.
 // Visible from the moment the region is lifted ("READING THE CAPTURE…") so the launcher opens with the image
@@ -33,7 +34,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 2
                 visible: !root.imgFailed
-                source: CaptureService.lensFile ? "file://" + CaptureService.lensFile : ""
+                source: FileUrl.of(CaptureService.lensFile)
                 sourceSize: Qt.size(264, 156)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true

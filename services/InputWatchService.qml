@@ -23,6 +23,15 @@ Singleton {
     property string _numPath: ""
     property bool armed: false
 
+    // the lights' files send no change event, so read them again now; each reading that changed shows its popup itself
+    function peekLeds() { if (root._capsPath) capsFile.reload(); if (root._numPath) numFile.reload() }
+    property string _askLed: ""
+    function showLed(kind) { root._askLed = kind; probeLeds() }
+    function _sayLed(kind) {
+        const on = kind === "CAPS" ? root.capsOn : root.numOn
+        root.osdRequested(kind, on ? 1 : 0, on, on ? qsTr("LOCK ON") : qsTr("LOCK OFF"))
+    }
+
     signal osdRequested(string kind, real value, bool active, string text)
 
     function refreshDevices() {
@@ -78,6 +87,7 @@ Singleton {
                 if (r.capsPath !== "") root.capsOn = r.capsVal > 0
                 root._numPath = r.numPath
                 if (r.numPath !== "") root.numOn = r.numVal > 0
+                if (root._askLed) { const k = root._askLed; root._askLed = ""; root._sayLed(k) }
             }
         }
     }
@@ -142,7 +152,7 @@ Singleton {
             const on = v > 0
             const changed = on !== root.capsOn
             root.capsOn = on
-            if (root.armed && changed) root.osdRequested("CAPS", on ? 1 : 0, on, on ? qsTr("LOCK ON") : qsTr("LOCK OFF"))
+            if (root.armed && changed) root._sayLed("CAPS")
         }
     }
 
@@ -158,7 +168,7 @@ Singleton {
             const on = v > 0
             const changed = on !== root.numOn
             root.numOn = on
-            if (root.armed && changed) root.osdRequested("NUM", on ? 1 : 0, on, on ? qsTr("LOCK ON") : qsTr("LOCK OFF"))
+            if (root.armed && changed) root._sayLed("NUM")
         }
     }
 }

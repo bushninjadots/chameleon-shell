@@ -162,6 +162,8 @@ function runServiceTest() {
         mkdirSync(join(shellDir, "tools"), { recursive: true })
 
         symlinkSync(join(root, "services/ControlCenterService.qml"), join(shellDir, "services/ControlCenterService.qml"))
+        mkdirSync(join(shellDir, "components"), { recursive: true })
+        symlinkSync(join(root, "components/FileUrl.js"), join(shellDir, "components/FileUrl.js"))
         symlinkSync(join(root, "modules/bento/ControlCenterLayout.js"), join(shellDir, "modules/bento/ControlCenterLayout.js"))
         symlinkSync(join(root, "tools/pick-image.sh"), join(shellDir, "tools/pick-image.sh"))
 

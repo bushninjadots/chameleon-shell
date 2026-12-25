@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.components
 import qs.services
 import "../../services/theme/Contrast.js" as Contrast
+import "../../components/FileUrl.js" as FileUrl
 
 // Both samples use the same material and wallpaper coordinates. Only the edge changes.
 Item {
@@ -26,7 +27,7 @@ Item {
     Image {
         anchors.fill: parent
         sourceSize: Qt.size(preview.width, preview.height)
-        source: preview.visible && WallpaperService.current ? "file://" + WallpaperService.current : ""
+        source: preview.visible ? FileUrl.of(WallpaperService.current) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }

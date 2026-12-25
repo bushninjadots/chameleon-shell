@@ -43,6 +43,14 @@ AdaptiveContainer {
     signal launch(int index)
     signal choose(string mode)
     signal saveSessionRequested()
+    signal removeRequested(string id)
+    property string notice: ""        // what saving, restoring or removing said last
+    property string armed: ""         // the saved session a second Del (or click) removes
+    function askRemove() {
+        const s = profiles ? null : setups[workspaceIndex]
+        if (!s || !s.userSaved) return
+        if (armed === s.id) { armed = ""; removeRequested(s.id) } else armed = s.id
+    }
     signal dismiss()
     implicitWidth: 424
     implicitHeight: body.implicitHeight + 20
@@ -59,8 +67,7 @@ AdaptiveContainer {
     }
 
     function reset() {
-        profiles = false
-        workspaceIndex = 0
+        profiles = false; workspaceIndex = 0
         profileId = ContextProfile.selection
         list.positionViewAtBeginning()
     }
@@ -88,12 +95,13 @@ AdaptiveContainer {
         if (profiles) choose(profileId)
         else launch(workspaceIndex)
     }
-    onCursorChanged: list.reveal()
+    onCursorChanged: { armed = ""; list.reveal() }
     onSetupsChanged: if (workspaceIndex >= setups.length) workspaceIndex = 0
     Keys.onPressed: e => {
         if (e.key === Qt.Key_P) { switchPage(!profiles); e.accepted = true; return }
         if (e.key === Qt.Key_Left) { switchPage(false); e.accepted = true; return }
         if (e.key === Qt.Key_Right) { switchPage(true); e.accepted = true; return }
+        if (e.key === Qt.Key_Delete) { askRemove(); e.accepted = true; return }
         if (e.key === Qt.Key_Tab) { step(1); e.accepted = true; return }
         if (e.key === Qt.Key_Backtab) { step(-1); e.accepted = true; return }
         const act = KeyNav.action(e.key, e.modifiers, { inTextInput: false })
@@ -169,8 +177,7 @@ AdaptiveContainer {
                     Layout.fillWidth: true
                     implicitHeight: 32
                     color: active ? Theme.surface : tabMouse.containsMouse ? Theme.elevated : Theme.base
-                    Accessible.role: Accessible.PageTab
-                    Accessible.name: modelData
+                    Accessible.role: Accessible.PageTab; Accessible.name: modelData
                     Accessible.selected: active
                     Accessible.onPressAction: root.switchPage(index === 1)
                     ChamLabel {
@@ -253,14 +260,23 @@ AdaptiveContainer {
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     readonly property string adaptBadge: root.profiles ? ContextProfile.profileTag(row.modelData.id) : ""
                     text: root.profiles ? (row.applied ? qsTr("ACTIVE") : adaptBadge)
+                        : row.modelData.userSaved ? (root.armed === row.modelData.id ? qsTr("[!] REMOVE?") : row.picked ? "×" : qsTr("SAVED"))
                         : (row.modelData.modes || []).filter(m => m !== "game" || row.modelData.id !== "gaming").join(" + ").toUpperCase()
                     width: Math.min(164, implicitWidth); elide: Text.ElideRight
-                    color: row.applied ? Theme.nominal : Theme.textSecondary
+                    color: row.applied ? Theme.nominal : !root.profiles && root.armed && root.armed === row.modelData.id ? Theme.warning : Theme.textSecondary
                 }
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onPositionChanged: root.point(row.index)
                     onClicked: { root.point(row.index); root.accept() }
+                }
+                MouseArea {
+                    visible: !root.profiles && row.modelData.userSaved === true
+                    anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                    width: tag.width + 20; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onEntered: root.point(row.index); onClicked: root.askRemove()
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Remove %1").arg(row.title)
+                    Accessible.onPressAction: { root.point(row.index); root.askRemove() }
                 }
             }
         }
@@ -272,13 +288,6 @@ AdaptiveContainer {
             width: parent.width
             height: Math.max(0, (7 - root.setups.length) * 44 - body.spacing)
             spacing: 4
-            SetupsProfileBar {
-            visible: root.profiles
-            width: parent.width
-            profileId: root.profileId
-            edge: root.edge
-        }
-        Rectangle { width: parent.width; height: 1; color: root.edge }
             ChamLabel {
                 height: 24; verticalAlignment: Text.AlignVCenter
                 text: qsTr("WINDOW LAYOUT")
@@ -311,13 +320,17 @@ AdaptiveContainer {
             profileId: root.profileId
             edge: root.edge
         }
+        ChamLabel {
+            visible: !!root.notice && !root.profiles; width: parent.width; elide: Text.ElideRight
+            text: root.notice; color: text.startsWith("[!]") ? Theme.warning : Theme.textSecondary
+        }
         Rectangle { width: parent.width; height: 1; color: root.edge }
         RowLayout {
             width: parent.width; spacing: 8
             KeyHints {
                 Layout.fillWidth: true
-                hints: [{ k: "↑↓", t: qsTr("choose") }, { k: "←→ / P", t: qsTr("switch") },
-                    { k: "⏎", t: root.profiles ? qsTr("apply") : qsTr("launch") }, { k: "Esc", t: qsTr("close") }]
+                hints: (!root.profiles && root.setups[root.workspaceIndex]?.userSaved ? [{ k: "Del", t: qsTr("remove") }] : [{ k: "↑↓", t: qsTr("choose") }]).concat([{ k: "←→ / P", t: qsTr("switch") },
+                    { k: "⏎", t: root.profiles ? qsTr("apply") : qsTr("launch") }, { k: "Esc", t: qsTr("close") }])
             }
             Rectangle {
                 visible: !root.profiles

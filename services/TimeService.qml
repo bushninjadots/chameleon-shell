@@ -90,13 +90,19 @@ Singleton {
         onTriggered: root._fireDue()
     }
 
-    // one shot to the next reminder (re-aimed whenever the notes change); capped so very far dates re-check daily
+    // one shot to the next reminder, re-aimed whenever it changes. A timer stands still while the computer sleeps, so it
+    // looks at the clock at least once a minute: a reminder that came due during sleep fires right after waking.
+    onNextReminderChanged: _aim()
+    on_LoadedChanged: _aim()
+    function _aim() {
+        if (!_loaded || !nextReminder) { reminderShot.stop(); return }
+        reminderShot.interval = Math.max(200, Math.min(60000, nextReminder.at - Date.now()))
+        reminderShot.restart()
+    }
     Timer {
         id: reminderShot
         repeat: false
-        interval: root.nextReminder ? Math.max(200, Math.min(86400000, root.nextReminder.at - Date.now())) : 86400000
-        running: root._loaded && root.nextReminder !== null
-        onTriggered: { root._fireDue(); reminderShot.restart() }
+        onTriggered: { root._fireDue(); root._aim() }
     }
 
     Timer { id: saveTimer; interval: 200; onTriggered: root._save() }

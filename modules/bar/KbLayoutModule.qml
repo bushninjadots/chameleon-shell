@@ -12,6 +12,8 @@ Module {
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
+    // the Caps Lock light sends no event of its own
+    Timer { interval: 1000; repeat: true; running: root.visible; onTriggered: InputWatchService.peekLeds() }
     Accessible.name: qsTr("Keyboard layout %1. Activate to switch layout").arg(InputWatchService.layoutName)
     Accessible.onPressAction: InputWatchService.cycleLayout()
     Keys.onSpacePressed: InputWatchService.cycleLayout()

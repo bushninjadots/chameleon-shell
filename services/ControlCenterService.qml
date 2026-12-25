@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../modules/bento/ControlCenterLayout.js" as LayoutMath
+import "../components/FileUrl.js" as FileUrl
 
 // ControlCenterService — owns 3-bay card layout, profile/banner preferences and image-picker Process state
 // (~/.local/state/chameleon/control-center.json). Notes live in NotesService (notes.json).
@@ -44,9 +45,7 @@ Singleton {
     readonly property string effectiveBannerUrl: toFileUrl(bannerPath)
 
     function toFileUrl(raw) {
-        const s = String(raw || "").trim()
-        if (!s) return ""
-        return s.indexOf("file://") === 0 ? s : ("file://" + s)
+        return FileUrl.of(String(raw || "").trim())
     }
 
     function applyLayoutState(st) {

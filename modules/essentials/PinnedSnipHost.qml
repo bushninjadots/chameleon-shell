@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import "../stash/StashPlacement.js" as Placement
+import "../../components/FileUrl.js" as FileUrl
 import qs.components
 
 // PinnedSnipHost — Up to 4 floating, draggable, zoomable, opacity-adjustable pinned screenshot snips.
@@ -68,7 +69,7 @@ Scope {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         cache: false
-                        source: "file://" + snipWin.modelData.path
+                        source: FileUrl.of(snipWin.modelData.path)
                     }
 
                     MouseArea {
@@ -124,7 +125,7 @@ Scope {
                                 width: cLbl.implicitWidth + 10; height: 19; radius: Theme.corner(4)
                                 color: cMa.containsMouse ? Theme.surface : "transparent"
                                 Text { id: cLbl; anchors.centerIn: parent; text: qsTr("COPY"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                                MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy path"); onClicked: Quickshell.execDetached(["wl-copy", "--", snipWin.modelData.path]) }
+                                MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy picture"); onClicked: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", snipWin.modelData.path]); InputWatchService.osdRequested("COPY", 1, true, qsTr("PICTURE")) } }
                             }
                             Rectangle {
                                 width: 19; height: 19; radius: Theme.corner(4)

@@ -43,6 +43,9 @@ PanelWindow {
     function iconName() {
         if (win.kind === "LUM") return "sun"
         if (win.kind === "FOCUS") return "bell"
+        if (win.kind === "COPY") return "check"
+        if (win.kind === "SAFE") return "shield"
+        if (win.kind === "NOTE") return "pen"
         if (win.kind === "MIC") return win.messageOn ? "mic" : "micOff"
         if (win.kind === "KBD" || win.kind === "CAPS" || win.kind === "NUM" || win.kind === "KEYMAP") return "keyboard"
         return win.muted ? "volMute" : "vol"

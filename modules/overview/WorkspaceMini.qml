@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "OverviewMath.js" as OM
+import "../../components/FileUrl.js" as FileUrl
 
 // WorkspaceMini — a scaled-down screen for one workspace (sandbox miniLayout): the wallpaper under a 35 % base wash,
 // the work area as a dashed zone, and every real Hyprland client at its real position and size.
@@ -37,7 +38,7 @@ Item {
     Image {
         anchors.fill: parent
         visible: mini.wallpaper !== ""
-        source: mini.wallpaper ? "file://" + mini.wallpaper : ""
+        source: FileUrl.of(mini.wallpaper)
         sourceSize.width: 960
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

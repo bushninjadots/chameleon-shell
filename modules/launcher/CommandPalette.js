@@ -33,10 +33,11 @@ function parsePrefix(rawQuery) {
     if (trimmed.indexOf(">") === 0) return { mode: "actions", term: trimmed.slice(1).trim() }
     if (trimmed.toLowerCase().indexOf("cmd:") === 0) return { mode: "actions", term: trimmed.slice(4).trim() }
     if (/^n\+\s+/i.test(trimmed)) return { mode: "noteAdd", term: trimmed.replace(/^n\+\s+/i, "").trim() }
-    if (/^n\s+/i.test(trimmed) || trimmed.toLowerCase() === "n") return { mode: "notes", term: trimmed.slice(1).trim() }
-    if (/^w\s+/i.test(trimmed) || trimmed.toLowerCase() === "w") return { mode: "windows", term: trimmed.slice(1).trim() }
-    if (/^a\s+/i.test(trimmed) || trimmed.toLowerCase() === "a") return { mode: "agents", term: trimmed.slice(1).trim() }
-    if (/^t\s+/i.test(trimmed) || trimmed.toLowerCase() === "t") return { mode: "timeline", term: trimmed.slice(1).trim() }
+    // the space matters: a bare letter is still the start of an app's name
+    if (/^n\s+/i.test(trimmed)) return { mode: "notes", term: trimmed.slice(1).trim() }
+    if (/^w\s+/i.test(trimmed)) return { mode: "windows", term: trimmed.slice(1).trim() }
+    if (/^a\s+/i.test(trimmed)) return { mode: "agents", term: trimmed.slice(1).trim() }
+    if (/^t\s+/i.test(trimmed)) return { mode: "timeline", term: trimmed.slice(1).trim() }
     return null
 }
 

@@ -78,6 +78,9 @@ Item {
                             const outcome = NetworkService.wifiConnectOutcome
                             netEntry.result = MT.connectOutcomeResult(outcome, netEntry.requestId, netEntry.modelData.ssid)
                             if (netEntry.result) resultClear.restart()
+                            // the saved password no longer works: ask for the new one right here
+                            if (netEntry.result === "fail" && netEntry.modelData.secured && /secret|password|802-1x|psk/i.test(outcome.error))
+                                wifiList.drawer.pwTargetSsid = netEntry.modelData.ssid
                         }
                     }
                     Timer { id: resultClear; interval: netEntry.result === "fail" ? 2500 : 1200; onTriggered: netEntry.result = "" }

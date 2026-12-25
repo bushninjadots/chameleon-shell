@@ -4,6 +4,7 @@ import qs.services
 import qs.components
 import qs.modules.wallpaper
 import "./InkplateEngine.js" as IE
+import "../../components/FileUrl.js" as FileUrl
 
 Item {
     id: root
@@ -106,7 +107,7 @@ Item {
                     width: parent.width + 40
                     height: parent.height
                     transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -root.dynSkew, 0, root.dynSkew * card.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-                    source: card.modelData === "horizon" ? "" : card.remote ? (card.modelData.thumb || "") : card.thumbMissing ? "file://" + card.modelData : WallpaperService.thumbFor(card.modelData)
+                    source: card.modelData === "horizon" ? "" : card.remote ? (card.modelData.thumb || "") : card.thumbMissing ? FileUrl.of(card.modelData) : WallpaperService.thumbFor(card.modelData)
                     sourceSize.width: card.remote ? 320 : (card.thumbMissing ? 192 : 0)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true

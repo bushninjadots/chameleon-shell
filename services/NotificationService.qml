@@ -119,6 +119,13 @@ Singleton {
         )
     }
 
+    // a click on a popup: the sender's own "open" when it has one, otherwise the popup just goes away
+    function openToast(id) {
+        const e = root.notifications.find(n => n.id === id)
+        if (e && e.actions.some(a => a.id === "default")) invokeAction(id, "default")
+        else dismissToast(id)
+    }
+
     function invokeAction(id, actionId) {
         const live = root._liveMap[String(id)]
         if (live && live.actions) {
@@ -164,7 +171,7 @@ Singleton {
             if (n.actions) {
                 for (let i = 0; i < n.actions.length; i++) {
                     const a = n.actions[i]
-                    if (a) acts.push({ id: String(a.identifier || ""), label: String(a.text || a.identifier || "ACTION") })
+                    if (a) acts.push({ id: String(a.identifier || ""), label: String(a.text || (a.identifier === "default" ? qsTr("Open") : a.identifier) || "ACTION") })
                 }
             }
 

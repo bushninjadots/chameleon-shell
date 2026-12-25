@@ -99,10 +99,14 @@ Scope {
         }
     }
 
-    Process { id: clipDeleteProc }
-    function deleteRaw(raw) {
-        clipDeleteProc.running = false
-        clipDeleteProc.command = [src.toolDir + "/clip-action.sh", "delete", String(raw)]
+    // one at a time: starting the next deletion must not stop the one still working
+    property var _deletes: []
+    Process { id: clipDeleteProc; onExited: Qt.callLater(src._nextDelete) }
+    function deleteRaw(raw) { src._deletes = src._deletes.concat([String(raw)]); _nextDelete() }
+    function _nextDelete() {
+        if (clipDeleteProc.running || !src._deletes.length) return
+        clipDeleteProc.command = [src.toolDir + "/clip-action.sh", "delete", src._deletes[0]]
+        src._deletes = src._deletes.slice(1)
         clipDeleteProc.running = true
     }
 
