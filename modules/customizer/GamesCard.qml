@@ -27,7 +27,7 @@ CustomizerCard {
 
     TacticalToggle {
         settingsRow: true
-        label: qsTr("Gamepad on the bar, beside the clock")
+        label: ShellState.layout.barStyle === "faultline" ? qsTr("Gamepad on the bar") : qsTr("Gamepad on the bar, beside the clock")
         checked: card.onBar
         onToggled: on => ShellState.editLayout(L => on ? StateHelpers.putGamesOnBar(L) : StateHelpers.takeGamesOffBar(L))
     }

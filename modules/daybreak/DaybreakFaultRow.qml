@@ -5,7 +5,7 @@ import qs.modules.daybreak
 
 // DaybreakFaultRow — the Faultline split-corner bar on a top or bottom edge (sandbox .fault-bar): no chassis. Left,
 // the current workspace as a big display numeral with its station name (opens the full-screen index; hover peeks
-// it); right, the launcher and the tool cluster behind hairline rules. Only these three islands take input
+// it); right, the launcher with the gamepad and the tool cluster behind hairline rules. Only these three islands take input
 // (DaybreakBar's mask). The numeral scales with the thickness (PenBar 48..110); on a bottom bar the islands hang
 // from the bottom edge and the rule under the numeral moves above it.
 Item {
@@ -15,8 +15,9 @@ Item {
     readonly property Item wsHit: wsBlock
     readonly property Item launchHit: launch
     readonly property Item toolsHit: tools
+    readonly property Item gamesHit: pad      // DaybreakGames opens out of it
     readonly property bool flip: row.host.atBottom
-    readonly property real islandH: Math.min(38, row.height)
+    readonly property real islandH: row.host.islandH
 
     Item {
         id: wsBlock
@@ -82,17 +83,41 @@ Item {
         y: row.flip ? row.height - row.islandH : 0
         spacing: 8
 
-        DaybreakButton {
+        Row {   // what starts something: apps, and your games
             id: launch
             height: row.islandH
-            icon: "search"
-            square: true
-            minW: 39
-            padX: 12
-            accessibleName: "Open apps"
-            active: Ui.launcherOpen && Ui.launcherMode === "apps"
-            onActivated: row.host.toggleLauncher()
-            Rectangle { width: 1; height: parent.height; color: Theme.hairline }
+            DaybreakButton {
+                height: parent.height
+                icon: "search"
+                square: true
+                minW: 39
+                padX: 12
+                accessibleName: "Open apps"
+                active: Ui.launcherOpen && Ui.launcherMode === "apps"
+                onActivated: row.host.toggleLauncher()
+                Rectangle { width: 1; height: parent.height; color: Theme.hairline }
+            }
+            DaybreakButton {
+                id: pad
+                visible: DaybreakState.gamepad
+                height: parent.height
+                icon: "gamepad"
+                square: true
+                minW: 39
+                padX: 12
+                picture: row.host.gamesArt
+                live: row.host.playing
+                waiting: !live && GameLibrary.starting !== ""
+                label: row.host.playing && !row.host.tight ? GameLibrary.runTime : ""
+                labelFamily: Theme.fontMono
+                labelSize: Theme.sizeMd
+                labelWeight: Font.Medium
+                accessibleName: row.host.gamesName
+                active: row.host.gamesOpen
+                activeFill: Theme.surface   // the panel's colour: they are one shape
+                onActivated: row.host.toggleGames()
+                onSecondary: row.host.goToGame()
+            }
         }
 
         Item {
