@@ -168,6 +168,7 @@ Scope {
             else if (act === "power") Ui.powerOpen = true
             else if (act === "drives") Ui.drivesOpen = true
             else if (act === "kbLayout") InputWatchService.cycleLayout()
+            else if (act === "radio") Ui.radioOpen = true
             else if (act === "tasks") Ui.tasksOpen = true
             else if (act === "displays") Ui.displaysOpen = true
             else if (act === "colorpick") ColorPickService.pick()

@@ -144,6 +144,7 @@ Singleton {
     }
     property bool notificationsOpen: false
     property bool timelineOpen: false
+    property bool radioOpen: false               // Systemma FM panel (modules/radio/RadioPanel)
     property string timelineQuery: ""
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
@@ -284,7 +285,7 @@ Singleton {
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are
     // work surfaces the overlays are opened from.
     readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen",
-        "privacyOpen", "notificationsOpen", "timelineOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "notesSideOpen", "noteCaptureOpen"]
+        "privacyOpen", "notificationsOpen", "timelineOpen", "radioOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "notesSideOpen", "noteCaptureOpen"]
     function _only(name) { for (const k of ui.exclusiveOverlays) if (k !== name && ui[k]) ui[k] = false }
     onPowerOpenChanged: if (powerOpen) _only("powerOpen")
     onLauncherOpenChanged: if (launcherOpen) _only("launcherOpen")
@@ -292,6 +293,7 @@ Singleton {
     onPrivacyOpenChanged: if (privacyOpen) _only("privacyOpen")
     onNotificationsOpenChanged: if (notificationsOpen) _only("notificationsOpen")
     onTimelineOpenChanged: if (timelineOpen) _only("timelineOpen")
+    onRadioOpenChanged: if (radioOpen) _only("radioOpen")
     onDeckOpenChanged: if (deckOpen) _only("deckOpen")
     onWorkspaceOverviewOpenChanged: if (workspaceOverviewOpen) _only("workspaceOverviewOpen")
     onWallpaperOpenChanged: if (wallpaperOpen) _only("wallpaperOpen")

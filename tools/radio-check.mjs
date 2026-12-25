@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// radio-check — what the radio panel reads from Systemma FM (services/radio/RadioLogic.js) and how it is wired up:
+// socket lines, the dial's arithmetic, the portraits' dots, and that no colour, poll or browser slips in.
+import assert from "node:assert/strict"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { createContext, runInContext } from "node:vm"
+
+const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFileSync(join(root, p), "utf8")
+const L = createContext({ qsTr: s => s })
+runInContext(read("services/radio/RadioLogic.js").replace(/^\.pragma.*$/m, ""), L)
+const plain = v => JSON.parse(JSON.stringify(v))
+
+// ── the wire ──
+assert.equal(L.parse("not json"), null)
+assert.equal(L.parse("[1]"), null)
+assert.equal(L.parse('{"state":5}'), null)
+assert.equal(L.parse('{"other":1}'), null)
+const s = L.parse('{"state":{"on":true,"f":91.4,"station":"dub"}}')
+assert.equal(s.kind, "state"); assert.equal(s.data.on, true); assert.equal(s.data.vol, 0.8, "what is not sent keeps its default"); assert.deepEqual(plain(s.data.met), [])
+assert.equal(L.parse('{"level":3}').data, 1, "a level is 0 to 1")
+assert.equal(L.parse('{"hello":{}}'), null, "a greeting without stations is not one")
+assert.equal(L.parse('{"log":[]}').kind, "log")
+
+// ── the dial ──
+const st = [{ id: "a", f: 88.1, name: "A" }, { id: "b", f: 91.4, name: "B" }]
+assert.equal(L.freq(98), "98.0")
+assert.equal(L.nearest(st, 90).id, "b"); assert.equal(L.nearest([], 90), null); assert.equal(L.nearest(undefined, 90), null)
+for (const f of [86, 88.1, 101.3, 109]) assert.equal(L.dialF(L.dialX(f, 86, 109, 382), 86, 109, 382), f, "there and back")
+assert.equal(L.dialF(-50, 86, 109, 382), 86); assert.equal(L.dialF(999, 86, 109, 382), 109); assert.equal(L.dialF(5, 86, 109, 0), 86, "no width yet")
+assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A", "unfound stations keep their secret"); assert.equal(L.title(null, []), "")
+
+// ── what it says about itself ──
+assert.equal(L.status({ on: true }, "missing"), "Not installed"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
+assert.deepEqual([0, 2, 1].map(L.linkAfterStart), ["ok", "old", "failed"])
+let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(tries < 20, "it stops trying"); total += L.retryMs(tries) }
+assert.ok(total > 60000, "long enough for a login where the shell comes up first")
+
+// ── portraits ──
+assert.deepEqual([0, 0.3, 0.9].map(L.mouth), [0, 1, 2])
+assert.equal(L.dots("", "0f0n", 2).length, 4, "a new print draws every dot")
+assert.equal(L.dots("0f0n", "0f0n", 2).length, 0, "the same print draws none")
+const blank = "0".repeat(100), one = blank.slice(0, 55) + "f" + blank.slice(56)
+assert.equal(L.dots(blank, one, 10).length, 9, "a change redraws itself and the ring around it")
+assert.equal(L.dots(blank, "f" + blank.slice(1), 10).length, 4, "and stays inside at a corner")
+assert.deepEqual(plain(L.dots("", "f", 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots("", "n", 1)[0].second, true)
+
+// ── wiring ──
+const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).map(f => read("modules/radio/" + f)).join("\n")
+assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
+assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
+assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)
+assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel blurs like the others")
+const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))
+for (const [, n] of (panel + read("modules/bar/RadioModule.qml")).matchAll(/(?:iconName|LineIcon \{ name): "(\w+)"/g)) assert.ok(icons.has(n), "icon " + n)
+assert.ok(existsSync(join(root, "modules/bar/RadioModule.qml")))
+console.log("radio-check passed")

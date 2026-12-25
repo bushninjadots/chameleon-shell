@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NETWORK", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "TILING LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "CONTROL CENTER", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER", games: "GAMES"
+    tray: "SYSTEM TRAY", layout: "TILING LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "CONTROL CENTER", expander: "FOLDING GROUP", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER", kblayout: "KEYBOARD LAYOUT", drives: "USB DRIVES", tasks: "TASK MANAGER", displays: "DISPLAYS", colorpick: "COLOR PICKER", power: "POWER", games: "GAMES", radio: "PIRATE RADIO"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -74,7 +74,7 @@ var registry = {
     notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml", context: "bar/ContextModule.qml",
     weather: "bar/WeatherModule.qml", kblayout: "bar/KbLayoutModule.qml", drives: "bar/DrivesModule.qml",
     tasks: "bar/TasksModule.qml", displays: "bar/DisplayModule.qml", colorpick: "bar/ColorPickModule.qml",
-    power: "bar/PowerModule.qml", games: "bar/GamesModule.qml"
+    power: "bar/PowerModule.qml", games: "bar/GamesModule.qml", radio: "bar/RadioModule.qml"
 }
 
 // Default launchers shown by the pinned module until the person edits the list in the customizer.
