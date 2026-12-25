@@ -36,7 +36,7 @@ On Arch Linux and its relatives, as your own user:
 curl -fsSL https://raw.githubusercontent.com/bushninjadots/chameleon-shell/main/install.sh | bash
 ```
 
-It installs the programs the shell needs, sets up a bar with your own browser, files and terminal on it and a wallpaper to start with, asks which extras you want (Wi-Fi and Bluetooth controls, capture tools, clipboard history, picture viewer, subject finder, Pirate radio with its voices), starts the shell with Hyprland and gives it keys. A key you already use stays yours, and a file it adds a line to is copied to `….before-chameleon` first.
+It installs the programs the shell needs, sets up a bar (search, workspaces and your own apps on the left, date and music in the middle, the state of the computer on the right) and a wallpaper to start with, tells you the three keys to know, asks which extras you want (Wi-Fi and Bluetooth controls, capture tools, clipboard history, picture viewer, subject finder, Pirate radio with its voices), starts the shell with Hyprland and gives it keys. A key you already use stays yours, and a file it adds a line to is copied to `….before-chameleon` first.
 
 - **Update:** `~/.config/quickshell/chameleon/install.sh`. It pulls the newest shell and restarts it, without asking again. Your settings stay, and so do your own edits: when an update would touch one, the update is left out and it says so.
 - **Change the extras:** `install.sh --ask`. **See first what it would do:** `install.sh --dry-run`. **No questions:** `--yes`, or `--all` for every extra.

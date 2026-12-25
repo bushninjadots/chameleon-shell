@@ -39,7 +39,7 @@ declare -A ASK=(
     [subject]="Subject finder for photos in Wallpaper Studio? (up to 150 MB)"
     [radio]="Pirate radio, with the hosts' voices? (600 MB)")
 declare -A WANT=() KEPT=()      # KEPT: an earlier answer, not one of this run
-notes=(); dry=0; ask=0; auto=""; changed=0; hypr=""
+notes=(); dry=0; ask=0; auto=""; changed=0; fresh=0; hypr=""
 
 if [[ -t 1 ]]; then B=$'\e[1m' D=$'\e[2m' N=$'\e[0m'; else B="" D="" N=""; fi
 say() { printf '%s\n' "$*"; }
@@ -149,7 +149,7 @@ get_shell() {
         run git clone --quiet "$REPO" "$DEST" || die "The shell could not be downloaded. Check the internet connection, then try again."
         (( dry )) || say "Downloaded to $DEST"
         (( dry )) || python3 -I "$DEST/tools/starter.py" setup || note "The starting layout could not be set up, so the shell starts with its plain one."
-        changed=1; return 0
+        changed=1 fresh=1; return 0
     fi
     is_ours || die "$DEST exists, but it is not a copy of Chameleon Shell that git can update. Move it away first; nothing was changed."
     local g=(git -C "$DEST") branch before after
@@ -206,6 +206,7 @@ extras() {
             if [[ -t 1 ]]; then printf '\r\e[K%s' "$line"; elif [[ "$line" != *% ]]; then say "$line"; fi
         done || note "The radio is not set up; its panel in the shell offers it again."
         [[ ! -t 1 ]] || say ""
+        (( ! fresh )) || [[ ! -f "$DEST/state/layout.json" ]] || python3 -I "$DEST/tools/starter.py" radio || true
     fi
 }
 start() {
@@ -222,6 +223,7 @@ start() {
     fi
     python3 -I "$DEST/tools/starter.py" wallpaper || true
     "$DEST/tools/rescue.sh" restart || note "The shell did not start. Try: chameleon-rescue safe"
+    python3 -I "$DEST/tools/starter.py" welcome || true
 }
 
 remove() {

@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """starter.py — what somebody who just installed the shell sees first. install.sh runs it, once, on a new download only.
 
-  starter.py setup       the bar (Rounded Islands with a launcher, the battery and the user's own browser, files and
-                         terminal pinned) and the shell's three wallpapers in ~/Pictures/Wallpapers
+  starter.py setup       the bar and the shell's three wallpapers in ~/Pictures/Wallpapers. The bar reads from left to right:
+                         where to go (search, workspaces, the user's own browser, files and terminal), what is on
+                         (control centre, date and time, music), how the computer is (network, sound, battery, messages)
+  starter.py radio       the pirate radio was installed as well, so its button goes on the bar
   starter.py wallpaper   show the first wallpaper and take the colours from it, once: later calls do nothing
+  starter.py welcome     once the shell runs, say which keys open what; once, like the wallpaper
+  starter.py first       wallpaper, then welcome: what Hyprland's start runs
 
 Neither touches settings, pictures or a wallpaper that are already there.
 """
 import json
+import locale
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -20,10 +26,12 @@ SHELL = Path(__file__).resolve().parent.parent
 STATE = HOME / ".local/state/chameleon"
 WALLS = HOME / "Pictures/Wallpapers"
 FIRST = STATE / "first-wallpaper"          # there until the first wallpaper has been shown
+WELCOME = STATE / "welcome"                # there until the keys have been shown
 PRESET = "rounded-islands"
 TERMINALS = ("kitty", "foot", "com.mitchellh.ghostty", "Alacritty", "org.wezfurlong.wezterm", "org.gnome.Ptyxis", "org.kde.konsole")
 FILES = ("org.kde.dolphin", "org.gnome.Nautilus", "thunar", "nemo", "pcmanfm-qt", "pcmanfm")
 BROWSERS = ("firefox", "zen", "zen-browser", "chromium", "google-chrome", "brave-browser", "librewolf", "vivaldi-stable")
+GAMES = ("steam", "com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl", "heroic", "org.prismlauncher.PrismLauncher")
 
 
 def installed(app):
@@ -48,17 +56,32 @@ def pins():
     return [app for app in dict.fromkeys(found) if app]
 
 
+def clock():
+    """The day and the time, in 12 or 24 hours as the user's language has it."""
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+        twelve = any(code in locale.nl_langinfo(locale.T_FMT) for code in ("%r", "%I", "%l", "%p"))
+    except locale.Error:
+        twelve = False
+    return "ddd d MMM  h:mm AP" if twelve else "ddd d MMM  HH:mm"
+
+
 def setup():
     state = SHELL / "state"
     if not any(state.glob("*.json")):
         preset = json.loads((SHELL / "presets" / f"{PRESET}.json").read_text())
         bar = preset["layout"]["bars"]["top"]
-        bar["left"] = ["launcher", "workspaces", "pinned"]
+        bar["left"] = ["launcher", "workspaces", "pinned"] + ["games"] * any(map(installed, GAMES))
+        bar["center"] = ["bento", "clock", "player"]
         bar["right"] = ["tray", "net", "volume", "battery", "notifications", "settings"]
-        preset["layout"]["pinnedApps"] = pins()
+        # the shell puts a gamepad and a radio on the bar by itself; here they come only with something to open
+        preset["layout"].update(pinnedApps=pins(), clockFormat=clock(), games={"placed": True}, radio={"placed": True},
+                                moduleOverrides={"top.center.bento": {"density": "icon"}, "top.center.player": {"density": "icon"}})
         state.mkdir(exist_ok=True)
         for name in ("layout", "geometry"):
             (state / f"{name}.json").write_text(json.dumps(preset[name], indent=2) + "\n")
+        STATE.mkdir(parents=True, exist_ok=True)
+        WELCOME.touch()
     WALLS.mkdir(parents=True, exist_ok=True)
     empty = not any(WALLS.iterdir())
     for picture in sorted((SHELL / "presets/wallpapers").glob("*.jpg")):
@@ -69,6 +92,13 @@ def setup():
     if empty and not (STATE / "wallpaper").exists():
         STATE.mkdir(parents=True, exist_ok=True)
         FIRST.write_text(str(WALLS / "chameleon-ember.jpg"))
+
+
+def radio():
+    path = SHELL / "state/layout.json"
+    layout = json.loads(path.read_text())
+    layout["radio"] = {**layout.get("radio", {}), "placed": False}      # the shell places it when it starts
+    path.write_text(json.dumps(layout, indent=2) + "\n")
 
 
 def wallpaper():
@@ -88,8 +118,34 @@ def wallpaper():
     FIRST.unlink()
 
 
+def welcome():
+    if not WELCOME.is_file():
+        return
+    try:
+        rows = re.findall(r'\{ "([^"]+)", "Shell: ([^"]+)"', (HOME / ".config/hypr/chameleon.lua").read_text())
+    except OSError:
+        rows = []
+    keys = {name: key.replace(" ", "").title() for key, name in rows}
+    says = (("Launcher", "finds apps and files"), ("Control centre", "opens the control centre"), ("All keys", "shows every key"))
+    lines = [f"{keys[name]} {what}" for name, what in says if name in keys] or ["The magnifier on the bar finds apps and files"]
+    for _ in range(30):      # the shell shows the message itself, so it has to be up
+        if subprocess.run(["qs", "ipc", "-p", str(SHELL), "show"], capture_output=True).returncode == 0:
+            break
+        time.sleep(0.5)
+    else:
+        return
+    time.sleep(2)
+    subprocess.run(["notify-send", "-a", "Chameleon", "-t", "20000", "Welcome to Chameleon Shell", "\n".join(lines)], check=True)
+    WELCOME.unlink()
+
+
+def first():
+    wallpaper()
+    welcome()
+
+
 if __name__ == "__main__":
-    action = {"setup": setup, "wallpaper": wallpaper}.get(" ".join(sys.argv[1:]))
+    action = {f.__name__: f for f in (setup, radio, wallpaper, welcome, first)}.get(" ".join(sys.argv[1:]))
     if not action:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
