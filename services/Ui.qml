@@ -158,10 +158,7 @@ Singleton {
     property bool keybindsOpen: false
     property bool drivesOpen: false
     property bool tasksOpen: false
-    property bool altTabOpen: false
     property bool displaysOpen: false
-    property int altTabStepSeq: 0
-    property int altTabStepDir: 1
     property bool colorPickerOpen: false
     property var pinnedSnips: []
     function pinSnip(path, at) {     // at: { screen, rect, from }: flows from `from` to `rect` on that screen

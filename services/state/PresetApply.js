@@ -10,7 +10,7 @@
 var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
     // privacy and behaviour, the ink and launcher choices, desktop extras
     "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "inkLevel", "inkBackdrop", "inkGlyph", "pointerInk",
-    "arrivalMode", "arrivalIntensity", "overviewInk", "switcherStyle", "profile", "deskWidgets", "deskHud", "inkline", "textSize"]
+    "arrivalMode", "arrivalIntensity", "overviewInk", "switcherStyle", "profile", "deskWidgets", "deskHud", "inkline", "textSize", "recording"]
 
 // The music player (layout.inkwell) is personal, but some looks turn it on or move it. Only the keys a look names change;
 // lookInkwell remembers what they were, and the next look puts them back unless you changed them since.

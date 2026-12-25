@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // service-queue-check — work that must not get lost while a command is still running: ejecting a stick with several
 // mounted partitions, undoing a display change that is still being applied, and deleting clipboard entries quickly.
+// Also: a power mode picked by hand stays, although the context sets one by itself.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -24,6 +25,9 @@ try {
     replace("drives-query.sh", `echo '{"blockdevices":[]}'`)
     replace("drives-watch.sh", "sleep 20")
     stub(join(dir, "bin/udisksctl"), `sleep 0.1; echo "disk $1 $3" >>${log}`)
+    writeFileSync(join(dir, "mode"), "performance")
+    stub(join(dir, "bin/powerprofilesctl"), `if [ "$1" = set ]; then echo "power $2" >>${log}; printf %s "$2" >${dir}/mode; exit; fi
+for m in performance balanced power-saver; do [ "$(cat ${dir}/mode)" = $m ] && echo "* $m:" || echo "  $m:"; done`)
     writeFileSync(join(dir, "shell.qml"), `import QtQuick
 import Quickshell
 import qs.services
@@ -44,6 +48,8 @@ ShellRoot {
             DisplayService.revertNow()          // while "new" is still being applied
         }
     }
+    Timer { interval: 300; running: true; onTriggered: { ContextProfile.current; ShellState.set("layout", "contextAutoPower", true) } }
+    Timer { interval: 1500; running: true; onTriggered: BentoPowerService.select("power-saver") }
     Timer { interval: 2600; running: true; onTriggered: Qt.quit() }
 }
 `)
@@ -55,5 +61,6 @@ ShellRoot {
     assert.deepEqual(of("disk"), ["unmount /dev/sdb1", "unmount /dev/sdb2", "power-off /dev/sdb"], tail)
     assert.deepEqual(of("clip"), ["a", "b", "c"], tail)
     assert.deepEqual(of("display"), ["new", "old"], tail)
+    assert.deepEqual(of("power"), ["balanced", "power-saver"], tail)
     console.log("PASS nothing is lost while a command is still running")
 } finally { rmSync(dir, { recursive: true, force: true }) }

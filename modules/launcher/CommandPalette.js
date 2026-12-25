@@ -113,7 +113,6 @@ function shellActions() {
         { id: "act-drives", name: "USB & Removable Drives", sub: "Mount, open or safely eject removable disks", keywords: "usb drives mount eject disk storage", action: "drives", arg: "" },
         { id: "act-kblayout", name: "Cycle Keyboard Layout", sub: "Switch active keyboard layout", keywords: "keyboard layout keymap xkb language", action: "kbLayout", arg: "" },
         { id: "act-tasks", name: "Open Task Manager", sub: "Inspect processes, CPU/RAM usage and end or kill apps", keywords: "task manager processes kill cpu ram htop btop", action: "tasks", arg: "" },
-        { id: "act-alttab", name: "Visual Window Switcher", sub: "Cycle recent windows with live previews", keywords: "alt tab window switcher focus preview", action: "alttab", arg: "" },
         { id: "act-displays", name: "Display & Monitor Switcher", sub: "Extend, mirror, external only, resolution & refresh rate", keywords: "displays monitors screens extend mirror hz scale", action: "displays", arg: "" },
         { id: "act-colorpick", name: "Color Picker (Eyedropper)", sub: "Sample screen pixel to HEX, RGB, HSL & OKLCH", keywords: "color picker eyedropper hex oklch rgb hyprpicker", action: "colorpick", arg: "" },
         { id: "act-appdock", name: "Toggle Floating App Dock", sub: "Show or hide bottom pinned & running app dock", keywords: "app dock launcher bottom panel", action: "appDock", arg: "" },

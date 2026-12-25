@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chameleon · tools/record.sh start [screen|region] | stop | status — screen recording with gpu-screen-recorder.
+# Chameleon · tools/record.sh start [screen|region] [--no-sound] [--mic] [--no-cursor] [--fps N] | stop | status — screen recording with gpu-screen-recorder.
 # status prints one line: "rec <startEpoch> <file>" | "idle" | "missing". stop prints the saved file.
 # State: $XDG_RUNTIME_DIR/chameleon-record (epoch, file, PID, process start time).
 set -uo pipefail
@@ -42,7 +42,26 @@ case "${1:-status}" in
     rm -f "$STATE"
     mkdir -p "$DIR" || exit 2
     FILE="$DIR/rec-$(date +%Y-%m-%d_%H-%M-%S-%N).mp4"
-    if [[ "${2:-screen}" == region ]]; then
+    MODE="${2:-screen}" SOUND=1 MIC=0 CURSOR=yes FPS=60
+    shift; [[ $# -eq 0 ]] || shift
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --no-sound) SOUND=0 ;;
+        --mic) MIC=1 ;;
+        --no-cursor) CURSOR=no ;;
+        --fps) shift; FPS="${1:-}"; [[ $FPS =~ ^[1-9][0-9]{0,2}$ ]] || { echo "bad --fps" >&2; exit 2; } ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+      esac
+      shift
+    done
+    # both at once go into one track, so every player plays them together
+    AUDIO=()
+    case "$SOUND$MIC" in
+      11) AUDIO=(-a "default_output|default_input") ;;
+      10) AUDIO=(-a default_output) ;;
+      01) AUDIO=(-a default_input) ;;
+    esac
+    if [[ "$MODE" == region ]]; then
       # slurp waits for stdin EOF before mapping its overlay: never give it an open pipe
       G="$(slurp -f '%wx%h+%x+%y' </dev/null 2>/dev/null)" || exit 1
       TARGET=(-w region -region "$G")
@@ -51,7 +70,7 @@ case "${1:-status}" in
       TARGET=(-w "${MON:-screen}")
     fi
     # Reset the SIGINT disposition inherited by an asynchronous Bash command.
-    env --default-signal=INT setsid gpu-screen-recorder "${TARGET[@]}" -f 60 -a default_output -o "$FILE" </dev/null >/dev/null 2>&1 9>&- &
+    env --default-signal=INT setsid gpu-screen-recorder "${TARGET[@]}" -f "$FPS" -cursor "$CURSOR" "${AUDIO[@]}" -o "$FILE" </dev/null >/dev/null 2>&1 9>&- &
     PID=$!
     START=$(process_start "$PID")
     sleep 0.5
@@ -69,5 +88,5 @@ case "${1:-status}" in
     rm -f "$STATE"
     [[ -s $FILE ]] || exit 2
     echo "$FILE" ;;
-  *) echo "usage: record.sh start [screen|region] | stop | status" >&2; exit 2 ;;
+  *) echo "usage: record.sh start [screen|region] [--no-sound] [--mic] [--no-cursor] [--fps N] | stop | status" >&2; exit 2 ;;
 esac

@@ -26,7 +26,7 @@ var TAB_ALIAS = {
     lab: "system/about", reset: "system/history", launcher: "panels/launcher", music: "panels/music",
     widgets: "desktop/widgets", wallpaper: "desktop/wallpaper", inkline: "bar/style#Ink line",
     hide: "bar/layout#Auto-hide", clock: "bar/modules#Clock", visualiser: "bar/modules#Audio visualiser",
-    backdrops: "look/ink", privacy: "system/screen#Activity privacy"
+    backdrops: "look/ink", privacy: "system/screen#Activity privacy", recording: "system/screen#Screen recording"
 }
 // old tab/section -> new tab/section[#card]
 var SECTION_ALIAS = {

@@ -170,6 +170,7 @@ QtObject {
         inkwell: { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" },   // Inkwell, the music player. place: a corner, top or bottom; closed: well | drop | hidden; size / openSize: its circle (px); cover: sharp | ink | theme
         inkline: { enabled: false, line: "song", sound: true, pictures: true, news: true, search: "bar" },   // Inkline, the ink line along the bar. line: song | day | none; search: bar (the Inkform launcher hangs from the bar) | own
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
+        recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

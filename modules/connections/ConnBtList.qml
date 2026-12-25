@@ -13,6 +13,8 @@ Item {
     Layout.fillWidth: true
     readonly property bool hasAny: NetworkService.btDevices.length > 0 || NetworkService.btNearby.length > 0
     property bool scanInEmptyState: false
+    property string armedMac: ""         // forgetting asks once more: a forgotten device has to be paired again
+    Timer { interval: 4000; running: root.armedMac !== ""; onTriggered: root.armedMac = "" }
     readonly property bool emptyScanVisible: scanInEmptyState && NetworkService.btOn && !hasAny
     implicitHeight: NetworkService.btOn && hasAny ? listCol.implicitHeight + 8 : 32
 
@@ -85,6 +87,7 @@ Item {
                 id: pairedRow
                 required property var modelData
                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
+                readonly property bool armed: root.armedMac === modelData.mac
                 width: listCol.width
                 height: 24
                 radius: Theme.corner(5)
@@ -97,7 +100,7 @@ Item {
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 6
-                    anchors.rightMargin: 24
+                    anchors.rightMargin: forgetBox.width + 4
                     spacing: 6
                     Rectangle {
                         Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 2
@@ -121,7 +124,7 @@ Item {
                 PanelAction {
                     id: pairedMouse
                     anchors.fill: parent
-                    anchors.rightMargin: 24
+                    anchors.rightMargin: forgetBox.width + 4
                     label: pairedRow.modelData.connected
                            ? qsTr("Disconnect from %1").arg(pairedRow.modelData.name)
                            : qsTr("Connect to %1").arg(pairedRow.modelData.name)
@@ -134,24 +137,30 @@ Item {
                 }
 
                 Item {
+                    id: forgetBox
                     anchors.right: parent.right; anchors.rightMargin: 2
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 20; height: 24
+                    width: pairedRow.armed ? forgetText.implicitWidth + 8 : 20; height: 24
                     ConnLabel {
+                        id: forgetText
                         anchors.centerIn: parent
-                        text: "×"
-                        color: forgetAction.containsMouse ? Theme.warning : Theme.muted
-                        font.pixelSize: Theme.sizeMd
+                        text: pairedRow.armed ? qsTr("[!] FORGET?") : "×"
+                        color: pairedRow.armed || forgetAction.containsMouse ? Theme.warning : Theme.muted
+                        font.pixelSize: pairedRow.armed ? Theme.sizeXs : Theme.sizeMd
                         font.weight: Font.Bold
                     }
                     PanelAction {
                         id: forgetAction
                         anchors.fill: parent
-                        label: qsTr("Forget %1").arg(pairedRow.modelData.name)
+                        label: (pairedRow.armed ? qsTr("Press again to forget %1") : qsTr("Forget %1")).arg(pairedRow.modelData.name)
                         hoverEnabled: true
                         enabled: !pairedRow.isBusy
                         cursorShape: Qt.PointingHandCursor
-                        onActivated: NetworkService.btForget(pairedRow.modelData.mac)
+                        onActivated: {
+                            if (!pairedRow.armed) { root.armedMac = pairedRow.modelData.mac; return }
+                            root.armedMac = ""
+                            NetworkService.btForget(pairedRow.modelData.mac)
+                        }
                     }
                 }
             }

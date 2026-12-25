@@ -169,7 +169,6 @@ Scope {
             else if (act === "drives") Ui.drivesOpen = true
             else if (act === "kbLayout") InputWatchService.cycleLayout()
             else if (act === "tasks") Ui.tasksOpen = true
-            else if (act === "alttab") Ui.altTabOpen = true
             else if (act === "displays") Ui.displaysOpen = true
             else if (act === "colorpick") ColorPickService.pick()
             else if (act === "appDock") ShellState.set("layout", "appDock.enabled", !((ShellState.layout.appDock || {}).enabled === true))

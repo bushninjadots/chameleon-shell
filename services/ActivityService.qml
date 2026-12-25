@@ -130,7 +130,7 @@ Singleton {
     function activateCurrent() {
         if (recording && (!transientKind || transientKind === "recording")) { CaptureService.recordToggle("screen"); return true }
         if (transientKind === "herdr") { HerdrService.toggleRequested(HerdrService.ipcOwner); return true }
-        if (transientKind === "notify") { Ui.notificationsOpen = true; return true }
+        if (transientKind === "notify") { NotificationService.open(_lastNotifId, () => Ui.notificationsOpen = true); clearTransient(); return true }
         return false
     }
 

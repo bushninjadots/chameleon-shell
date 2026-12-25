@@ -2,11 +2,13 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "notify"
+import "notify/NotifTarget.js" as Target
 
 // NotificationService — native freedesktop.org NotificationServer singleton (Quickshell.Services.Notifications).
 // Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd;
 // critical ones still pop up), floating toast state, a read flag (markRead / markAllRead; an updated notification is unread again),
-// and click-to-dismiss / action invocation.
+// and click-to-open / action invocation (notify/NotifJump.qml goes to the sender's window).
 Singleton {
     id: root
 
@@ -14,7 +16,7 @@ Singleton {
     readonly property bool dnd: (ShellState.layout || {}).dnd === true
 
     // Array of plain snapshots (newest first):
-    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, dismissed, toastActive, read }
+    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, desktopEntry, pid, dismissed, toastActive, read }
     property var notifications: []
     property var _liveMap: ({})
 
@@ -119,14 +121,22 @@ Singleton {
         )
     }
 
-    // a click on a popup: the sender's own "open" when it has one, otherwise the popup just goes away
-    function openToast(id) {
+    NotifJump { id: jump; onJumped: Ui.notificationsOpen = false }
+
+    // a click on a notification: the sender's own "open" when it has one, and its window or app either way.
+    // none(): it belongs to nothing that can be opened
+    function open(id, none) {
         const e = root.notifications.find(n => n.id === id)
-        if (e && e.actions.some(a => a.id === "default")) invokeAction(id, "default")
-        else dismissToast(id)
+        if (!e) return
+        markRead(id)
+        if (root._liveMap[String(id)] && e.actions.some(a => a.id === "default")) invokeAction(id, "default")
+        else { dismissToast(id); jump.go(e, false, none) }
     }
+    // the same from the list, where a click also takes the notification away
+    function openAndClear(id) { open(id); dismiss(id) }
 
     function invokeAction(id, actionId) {
+        const e = root.notifications.find(n => n.id === id), a = e ? e.actions.find(x => x.id === actionId) : null
         const live = root._liveMap[String(id)]
         if (live && live.actions) {
             for (let i = 0; i < live.actions.length; i++) {
@@ -137,6 +147,7 @@ Singleton {
                 }
             }
         }
+        if (a && Target.opens(a.id, a.label)) jump.go(e, true)
         dismissToast(id)
     }
 
@@ -185,6 +196,8 @@ Singleton {
                 actions: acts,
                 image: String(n.image || ""),
                 appIcon: String(n.appIcon || ""),
+                desktopEntry: String(n.desktopEntry || ""),
+                pid: Number((n.hints || {})["sender-pid"]) || 0,
                 hasInlineReply: Boolean(n.hasInlineReply),
                 inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
                 dismissed: false,
