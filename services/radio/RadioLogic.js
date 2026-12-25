@@ -48,6 +48,7 @@ function status(st, link, loose) {
     if (link === "busy") return qsTr("Setting up")
     if (link === "setup") return qsTr("First time")
     if (link === "failed") return qsTr("No answer")
+    if (link === "asleep") return qsTr("Off")
     if (link !== "ok") return qsTr("Connecting")
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
@@ -57,12 +58,17 @@ function status(st, link, loose) {
 }
 
 // ── setting up (integrations/radio/station.sh) ──
-var VERSION = 8      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+var VERSION = 10      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
 function stale(hello) { return (hello.version || 0) < VERSION }
 function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
 function linkAfter(code) { return code === 3 ? "setup" : "failed" }
 
-// waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
+// "station.sh size": bytes on the disk, and which parts are here
+function files(text) { var p = String(text).trim().split(/\s+/); return { bytes: Number(p[0]) || 0, voices: p[1] === "1", ears: p[2] === "1", ai: p[3] === "1" } }
+// how much the radio takes on the disk, in words; "" for next to nothing
+function size(bytes) { return bytes >= 1e9 ? qsTr("%1 GB").arg((bytes / 1e9).toFixed(1)) : bytes >= 1e6 ? qsTr("%1 MB").arg(Math.round(bytes / 1e6)) : "" }
+
+// waits between tries to reach a transmitter that fell over while it played, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }
 
 // ── the hosts: modules/radio/hosts/<id>.png, three pictures under each other, mouth shut to open ──

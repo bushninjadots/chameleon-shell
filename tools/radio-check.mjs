@@ -3,7 +3,7 @@
 // socket lines, the dial's arithmetic, the portraits' dots, and that no colour, poll or browser slips in.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -12,6 +12,7 @@ import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFileSync(join(root, p), "utf8")
 const L = createContext({ qsTr: s => s })
+runInContext("String.prototype.arg = function (v) { return this.replace(\"%1\", v) }", L)
 runInContext(read("services/radio/RadioLogic.js").replace(/^\.pragma.*$/m, ""), L)
 const plain = v => JSON.parse(JSON.stringify(v))
 
@@ -46,6 +47,8 @@ assert.deepEqual([zzz.on, zzz.f, zzz.vol, zzz.phone, zzz.recording, plain(zzz.me
 // ── what it says about itself ──
 assert.equal(L.status({ on: true }, "ok", 0.4), "Static")
 for (const [k, v] of [["off", "Switched off"], ["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+assert.equal(L.status({ on: false }, "asleep"), "Off", "a station nobody asked for is off, not lost")
+assert.deepEqual([0, 5e5, 6.1e8, 3.44e9].map(b => L.size(b)), ["", "", "610 MB", "3.4 GB"])
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
 assert.deepEqual([3, 1, 2].map(L.linkAfter), ["setup", "failed", "failed"])
 assert.equal(L.step("STEP Fetching the voices, 4%"), "Fetching the voices, 4%"); assert.equal(L.step("pip says hello"), "")
@@ -53,6 +56,9 @@ assert.equal(Number(/^VERSION = (\d+)/m.exec(read("integrations/radio/systemma_f
 assert.ok(L.stale({}) && L.stale({ version: L.VERSION - 1 }) && !L.stale({ version: L.VERSION }) && !L.stale({ version: L.VERSION + 1 }))
 let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(tries < 20, "it stops trying"); total += L.retryMs(tries) }
 assert.ok(total > 60000, "long enough for a login where the shell comes up first")
+
+assert.deepEqual(plain(L.files("836000000 1 1 0\n")), { bytes: 836000000, voices: true, ears: true, ai: false }); assert.deepEqual(plain(L.files("")), { bytes: 0, voices: false, ears: false, ai: false })
+assert.match(read("modules/radio/RadioPanel.qml"), /setUp\("setup"\)[\s\S]*setUp\("setup --ai"\)/, "the first time, the AI model is a choice")
 
 // ── portraits ──
 assert.deepEqual([0, 0.3, 0.9].map(L.mouth), [0, 1, 2])
@@ -71,6 +77,13 @@ assert.equal(spawnSync("bash", ["-n", station]).status, 0); assert.ok(statSync(s
     writeFileSync(curl, "#!/bin/sh\necho used >> " + join(home, "log") + "\nexit 1\n", { mode: 0o755 })
     try {
         if (process.arch === "x64") assert.equal(spawnSync(station, ["start"], { env }).status, 3)
+        assert.equal(spawnSync(station, ["size"], { env, encoding: "utf8" }).stdout.trim().split(" ").slice(1).join(" "), "0 0 0", "nothing here")
+        const models = join(home, ".local/share/systemma-fm/models"); mkdirSync(join(models, "llama"), { recursive: true }); mkdirSync(join(models, "ears"))
+        writeFileSync(join(models, "brain.gguf"), "x"); writeFileSync(join(models, "llama/llama-server"), "x", { mode: 0o755 }); writeFileSync(join(models, "ears/tokens.txt"), "x")
+        const parts = () => spawnSync(station, ["size"], { env, encoding: "utf8" }).stdout.trim().split(" ").slice(1).join(" ")
+        assert.equal(parts(), "0 1 1"); assert.equal(spawnSync(station, ["drop", "ai"], { env }).status, 0); assert.equal(parts(), "0 1 0", "only the AI goes")
+        assert.equal(spawnSync(station, ["drop", "ears"], { env }).status, 0); assert.equal(parts(), "0 0 0"); assert.equal(spawnSync(station, ["drop", "voices"], { env }).status, 2)
+        rmSync(join(home, ".local"), { recursive: true })
         assert.ok(!existsSync(join(home, "log")) && !existsSync(join(home, ".local/bin")), "nothing fetched, nothing put in place")
     } finally { rmSync(home, { recursive: true, force: true }) }
 }

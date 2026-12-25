@@ -96,7 +96,9 @@ Flickable {
             StudioChoice {
                 label: qsTr("What kind of picture is it?")
                 options: [ { k: "realesrgan-x4plus", t: qsTr("Photo"), hint: qsTr("Photos and anything realistic") },
+                    { k: "4xNomos8kSC", t: qsTr("Photo, best"), hint: qsTr("Sharper photo and wallpaper detail") },
                     { k: "realesrgan-x4plus-anime", t: qsTr("Drawing"), hint: qsTr("Anime, drawings and flat colours") },
+                    { k: "4xHFA2k", t: qsTr("Drawing, best"), hint: qsTr("Crisper line art and flat colours") },
                     { k: "realesr-animevideov3", t: qsTr("Drawing, fast"), hint: qsTr("Quicker, with a little less detail") } ]
                 current: root.studio.upscaleModel
                 onPicked: key => root.studio.upscaleModel = key
@@ -104,18 +106,39 @@ Flickable {
             StudioChoice {
                 visible: root.studio.upscaleScales.length > 1
                 label: qsTr("How much larger?")
-                options: root.studio.upscaleScales.map(n => ({ k: n, t: n + "×" }))
-                current: upscale.times
-                onPicked: key => root.studio.upscaleScale = key
+                options: root.studio.upscaleScales.map(n => ({ k: String(n), t: n + "×" })).concat([
+                    { k: "fit", t: qsTr("Fit display"), hint: qsTr("Scales down to fit %1 × %2 after upscaling").arg(root.studio.minW).arg(root.studio.minH) }
+                ])
+                current: root.studio.upscaleFitDisplay ? "fit" : String(upscale.times)
+                onPicked: key => {
+                    if (key === "fit") { root.studio.upscaleFitDisplay = true }
+                    else { root.studio.upscaleFitDisplay = false; root.studio.upscaleScale = Number(key) }
+                }
+            }
+            StudioChoice {
+                label: qsTr("Clean JPEG noise first?")
+                options: [
+                    { k: "off", t: qsTr("Off"), hint: qsTr("Keep the original pixels as they are") },
+                    { k: "on", t: qsTr("Light"), hint: qsTr("Gentle pre-denoise before upscaling") }
+                ]
+                current: root.studio.upscaleClean ? "on" : "off"
+                onPicked: key => root.studio.upscaleClean = (key === "on")
             }
             StudioNote {
                 text: !root.entry ? qsTr("Click a picture first.")
-                    : !(root.entry.w > 0) ? "" : upscale.tooLarge ? qsTr("This picture is already large (%1 × %2), so it does not need it.").arg(root.entry.w).arg(root.entry.h)
-                    : qsTr("Now %1 × %2, after %3 × %4").arg(root.entry.w).arg(root.entry.h).arg(root.entry.w * upscale.times).arg(root.entry.h * upscale.times)
+                    : !(root.entry.w > 0) ? ""
+                    : upscale.tooLarge ? (root.studio.upscaleFitDisplay
+                        ? qsTr("This picture already fills %1 × %2 (%3 × %4).").arg(root.studio.minW).arg(root.studio.minH).arg(root.entry.w).arg(root.entry.h)
+                        : qsTr("This picture is already large (%1 × %2), so it does not need it.").arg(root.entry.w).arg(root.entry.h))
+                    : root.studio.upscaleFitDisplay
+                        ? qsTr("Now %1 × %2, fitted within %3 × %4").arg(root.entry.w).arg(root.entry.h).arg(root.studio.minW).arg(root.studio.minH)
+                        : qsTr("Now %1 × %2, after %3 × %4").arg(root.entry.w).arg(root.entry.h).arg(root.entry.w * upscale.times).arg(root.entry.h * upscale.times)
             }
             StudioBtn {
                 Layout.fillWidth: true; primary: true
-                text: root.studio.busyAction === "upscale" ? qsTr("Upscaling… %1%").arg(Math.round(root.studio.progress * 100)) : qsTr("Make it %1× larger").arg(upscale.times)
+                text: root.studio.busyAction === "upscale" ? qsTr("Upscaling… %1%").arg(Math.round(root.studio.progress * 100))
+                    : root.studio.upscaleFitDisplay ? qsTr("Upscale to fit %1 × %2").arg(root.studio.minW).arg(root.studio.minH)
+                    : qsTr("Make it %1× larger").arg(upscale.times)
                 enabledBtn: !root.studio.busy && Boolean(root.entry) && !upscale.tooLarge
                 onClicked: root.studio.runUpscale(root.studio.selectedPath)
             }

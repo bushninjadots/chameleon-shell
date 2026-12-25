@@ -67,6 +67,7 @@ class Station:
         self.machine = Machine(self.happened, root, ignore)
 
     def start(self):
+        self.machine.prime()
         threading.Thread(target=self.machine.run, args=(lambda: bool(self.clients),), daemon=True).start()
         threading.Thread(target=self._save, daemon=True).start()
         threading.Thread(target=self.library.watch, daemon=True).start()
@@ -76,15 +77,17 @@ class Station:
         while True: time.sleep(60); self.phone.tidy()
 
     def _save(self):
-        while True:
-            time.sleep(20)
-            if self.dirty:
-                with self.lock: data, self.dirty = list(self.log), False
-                try:
-                    os.makedirs(os.path.dirname(self.state_file), mode=0o700, exist_ok=True)
-                    with open(os.open(self.state_file + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f: json.dump(data, f)      # nobody else's business
-                    os.replace(self.state_file + '.new', self.state_file)
-                except OSError: traceback.print_exc()
+        while True: time.sleep(20); self.save()
+
+    def save(self):
+        with self.lock:
+            if not self.dirty: return
+            data, self.dirty = list(self.log), False
+            try:
+                os.makedirs(os.path.dirname(self.state_file), mode=0o700, exist_ok=True)
+                with open(os.open(self.state_file + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f: json.dump(data, f)      # nobody else's business
+                os.replace(self.state_file + '.new', self.state_file)
+            except OSError: traceback.print_exc()
 
     def add(self, it):
         with self.lock:
@@ -236,11 +239,22 @@ def handler(st, port):
     return H
 
 
-def serve(st, port, sock=None, node=None):
+REST = 180      # seconds without a listener before the transmitter leaves by itself. The shell starts it again when someone wants it
+
+
+def serve(st, port, sock=None, node=None, rest=REST):
     class S(ThreadingHTTPServer): daemon_threads = True
     s = S(('127.0.0.1', port), handler(st, port)); st.start()
     remote = Remote(st, port, sock, node) if sock else None
+
+    def quiet():
+        last = time.monotonic()
+        while True:
+            time.sleep(min(10, rest / 4)); now = time.monotonic()
+            if st.clients: last = now      # a browser, or the player
+            if now - last >= rest and (not remote or remote.leave(rest)): return s.shutdown()
+    threading.Thread(target=quiet, daemon=True).start()
     try: s.serve_forever()
     finally:
         if remote: remote.close()
-        st.phone.brain.tidy(force=True)
+        st.save(); st.phone.brain.tidy(force=True)
