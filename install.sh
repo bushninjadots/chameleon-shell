@@ -22,7 +22,9 @@ MARK="# Written by Chameleon's install.sh"
 # package, or package=command when the command alone will do (built by hand, or from another package)
 CORE=(quickshell=qs hyprland=Hyprland git=git curl=curl jq=jq python=python3 imagemagick=magick ttf-jetbrains-mono qt6-svg
     qt6-imageformats kimageformats matugen=matugen awww=awww grim=grim slurp=slurp wl-clipboard=wl-copy libnotify=notify-send
-    xdg-utils=xdg-open xdg-user-dirs=xdg-user-dir hyprlock=hyprlock pipewire wireplumber=wpctl cava=cava zenity=zenity kitty=kitty)
+    xdg-utils=xdg-open xdg-user-dirs=xdg-user-dir hyprlock=hyprlock pipewire wireplumber=wpctl cava=cava zenity=zenity kitty=kitty
+    python-gobject python-pillow python-requests xdg-desktop-portal-hyprland diffutils=cmp hyprpicker=hyprpicker fastfetch=fastfetch
+    pacman-contrib=checkupdates)
 CONTROLS=(networkmanager=nmcli bluez-utils=bluetoothctl bluez brightnessctl=brightnessctl power-profiles-daemon=powerprofilesctl)
 CAPTURE=(satty=satty gpu-screen-recorder=gpu-screen-recorder tesseract=tesseract tesseract-data-eng zbar=zbarimg songrec=songrec)
 CLIPBOARD=(cliphist=cliphist)
@@ -224,7 +226,7 @@ remove() {
     [[ -f "$tool" ]] || die "There is no Chameleon Shell in $DEST."
     if (( dry )); then say "Would stop the shell and take it out of Hyprland and Matugen."; return 0; fi
     if [[ -f "$UNIT_FILE" ]] && grep -qF "$MARK" "$UNIT_FILE"; then sc stop "$UNIT" 2>/dev/null; rm -f -- "$UNIT_FILE"; sc daemon-reload 2>/dev/null
-    else say "Your own $UNIT stays: systemctl --user disable --now $UNIT"; fi
+    elif sc cat "$UNIT" >/dev/null 2>&1; then say "Your own $UNIT stays: systemctl --user disable --now $UNIT"; fi
     python3 -I "$tool" hypr remove; python3 -I "$tool" matugen remove
     [[ "$(readlink -f "$HOME/.local/bin/chameleon-rescue" 2>/dev/null)" != "$(readlink -f "$DEST")/tools/rescue.sh" ]] || rm -f -- "$HOME/.local/bin/chameleon-rescue"
     say "The shell is out of the way. Still there, for you to delete if you want: $DEST (with your settings), $STATE"
