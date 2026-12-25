@@ -34,7 +34,17 @@ for (const f of [86, 88.1, 101.3, 109]) assert.equal(L.dialF(L.dialX(f, 86, 109,
 assert.equal(L.dialF(-50, 86, 109, 382), 86); assert.equal(L.dialF(999, 86, 109, 382), 109); assert.equal(L.dialF(5, 86, 109, 0), 86, "no width yet")
 assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A", "unfound stations keep their secret"); assert.equal(L.title(null, []), "")
 
+// ── between stations ──
+assert.equal(L.adrift({ on: true, f: 91.4, station: "b" }, st), 0); assert.equal(L.adrift({ on: false, f: 90, station: "" }, st), 0, "a radio that is off has no static")
+assert.equal(L.adrift({ on: true, f: 91.25, station: "b" }, st), 0, "a little off is still clear, as it sounds")
+assert.equal(L.adrift({ on: true, f: 90, station: "" }, st), 1); const nobody = L.adrift({ on: true, f: 90, station: "null" }, st); assert.ok(nobody > 0 && nobody < 0.5, "someone sits in the static")
+const near = L.adrift({ on: true, f: 90.9, station: "b" }, st); assert.ok(near > 0 && near < 1, "the host comes out of the static as you get closer")
+assert.equal(L.adrift({ on: true, f: 90, station: "" }, undefined), 0, "no stations known yet")
+const zzz = L.asleep({ on: true, f: 91.4, station: "b", met: ["b"], vol: 0.3, phone: { host: "b" }, recording: true })
+assert.deepEqual([zzz.on, zzz.f, zzz.vol, zzz.phone, zzz.recording, plain(zzz.met)], [false, 91.4, 0.3, null, false, ["b"]], "a lost station keeps the dial, not the call")
+
 // ── what it says about itself ──
+assert.equal(L.status({ on: true }, "ok", 0.4), "Static")
 for (const [k, v] of [["off", "Switched off"], ["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
 assert.deepEqual([3, 1, 2].map(L.linkAfter), ["setup", "failed", "failed"])
@@ -46,12 +56,11 @@ assert.ok(total > 60000, "long enough for a login where the shell comes up first
 
 // ── portraits ──
 assert.deepEqual([0, 0.3, 0.9].map(L.mouth), [0, 1, 2])
-assert.equal(L.dots("", "0f0n", 2).length, 4, "a new print draws every dot")
-assert.equal(L.dots("0f0n", "0f0n", 2).length, 0, "the same print draws none")
-const blank = "0".repeat(100), one = blank.slice(0, 55) + "f" + blank.slice(56)
-assert.equal(L.dots(blank, one, 10).length, 9, "a change redraws itself and the ring around it")
-assert.equal(L.dots(blank, "f" + blank.slice(1), 10).length, 4, "and stays inside at a corner")
-assert.deepEqual(plain(L.dots("", "f", 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots("", "n", 1)[0].second, true)
+assert.equal(L.portrait("dub"), "dub"); assert.equal(L.portrait("someone new"), "null")
+for (const id of L.HOSTS) {
+    const png = readFileSync(join(root, "modules/radio/hosts", id + ".png"))
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [432, 1200], id + ": three pictures of 432 by 400")
+}
 
 // ── wiring ──
 const station = join(root, "integrations/radio/station.sh")
@@ -74,11 +83,17 @@ const back = { bars: { top: { left: [], center: ["clock"], right: [] } }, radio:
 assert.deepEqual(plain(back.bars.top.center), ["clock", "games", "radio"]); assert.ok(H.takeOffBar(back, "radio") && H.gamesOnBar(back) && !H.onBar(back, "radio"))
 const V = createContext({}); runInContext(validatorSource().replace(/^\.(pragma|import).*$/gm, ""), V)
 assert.equal(V.checkValue("layout", "radio.enabled", false), ""); assert.notEqual(V.checkValue("layout", "radio.enabled", 0), "")
-const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).map(f => read("modules/radio/" + f)).join("\n")
+const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).filter(f => f.endsWith(".qml")).map(f => read("modules/radio/" + f)).join("\n")
 assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
 assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen && RadioService\.enabled; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
 assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)
 assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel blurs like the others")
+assert.doesNotMatch(service, /\|\| linger\.running/, "restarting the timer must not drop the line")
+assert.match(read("modules/radio/RadioPhone.qml"), /Component\.onDestruction:[^\n]*hold\(false\)/, "a closed panel never leaves the microphone open")
+assert.match(read("modules/radio/RadioStage.qml"), /plain: InkLevel\.plain \|\| GraphicsInfo\.api === GraphicsInfo\.Software/, "the ink setting and less motion get the still portrait")
+assert.match(read("modules/radio/RadioHost.qml"), /running: host\.visible && \(host\.drift > 0/, "a clear station costs nothing")
+const onAir = [...read("integrations/radio/systemma_fm/web/stations.js").matchAll(/\{id:'(\w+)',f:/g)].map(m => m[1])
+assert.deepEqual([...onAir, "null"].sort(), [...L.HOSTS].sort(), "every station has its creature")
 const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))
 for (const [, n] of (panel + read("modules/bar/RadioModule.qml")).matchAll(/(?:iconName|LineIcon \{ name): "(\w+)"/g)) assert.ok(icons.has(n), "icon " + n)
 assert.ok(existsSync(join(root, "modules/bar/RadioModule.qml")))

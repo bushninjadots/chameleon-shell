@@ -11,23 +11,22 @@ ColumnLayout {
     id: phone
     readonly property var st: RadioService.st
     spacing: 8
-    function take() { ask.forceActiveFocus() }
+    function take() { ask.takeFocus() }
     function hold(v) { RadioService.send({ do: v ? "hold" : "release" }) }
+    Component.onDestruction: if (talk.action.pressed || phone.st.recording) phone.hold(false)   // never leave the microphone open
 
-    Rectangle {
+    RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: said.implicitHeight + 16
-        radius: Theme.corner(7)
-        color: Theme.base
-        border.width: 1
-        border.color: phone.st.recording ? Theme.nominal : Theme.hairline
+        Layout.topMargin: 4
+        spacing: 8
+        Rectangle { Layout.alignment: Qt.AlignTop; Layout.topMargin: 4; implicitWidth: 7; implicitHeight: 7; radius: width / 2; color: phone.st.recording ? Theme.nominal : "transparent"; border.width: phone.st.recording ? 0 : 1; border.color: Theme.textSecondary }
         ChamLabel {
-            id: said
-            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }
-            text: phone.st.note
+            Layout.fillWidth: true
+            text: phone.st.note || qsTr("You are on the air.")
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight
+            font.pixelSize: Theme.sizeMd
             font.weight: Font.Medium
             Accessible.role: Accessible.StaticText
             Accessible.name: text
@@ -39,36 +38,50 @@ ColumnLayout {
         IslandField {
             id: ask
             Layout.fillWidth: true
+            implicitHeight: 28
             placeholder: qsTr("Ask anything")
             maximumLength: 300
             onAccepted: { const q = text.trim(); if (q) { RadioService.send({ do: "ask", q: q }); clear() } }
         }
         BentoPillChip {
             id: talk
+            property bool byHand: false          // this press came from the pointer, which lets go by itself
             visible: phone.st.ears === true
-            Layout.minimumWidth: 112             // the same under the pointer when its words change
-            compact: true
+            Layout.preferredHeight: 28
+            Layout.minimumWidth: 128             // the same under the pointer when its words change
             iconName: "mic"
             text: phone.st.recording ? qsTr("LET GO") : qsTr("HOLD TO TALK")
             active: phone.st.recording === true
             nominal: true
             // the pointer holds it down; from the keyboard one press starts and the next one stops
-            onActivated: if (!talk.action.containsMouse) phone.hold(!phone.st.recording)
+            onActivated: if (!byHand) phone.hold(!phone.st.recording)
             Connections {
                 target: talk.action
-                function onPressedChanged() { phone.hold(talk.action.pressed) }
+                function onPressedChanged() {
+                    phone.hold(talk.action.pressed)
+                    if (talk.action.pressed) talk.byHand = true
+                    else Qt.callLater(() => { talk.byHand = false })
+                }
             }
         }
-        BentoPillChip { compact: true; text: qsTr("HANG UP"); onActivated: RadioService.send({ do: "hang" }) }
     }
-    Repeater {
-        model: RadioService.hello?.asks ?? []
-        BentoPillChip {
-            id: ready
-            required property var modelData
-            Layout.fillWidth: true
-            text: modelData
-            onActivated: RadioService.send({ do: "ask", q: ready.modelData })
+    Column {
+        Layout.fillWidth: true
+        Repeater {
+            model: RadioService.hello?.asks ?? []
+            Rectangle {
+                id: ready
+                required property var modelData
+                required property int index
+                width: parent.width
+                height: question.implicitHeight + 16
+                radius: Theme.corner(4)
+                color: hit.containsMouse ? Theme.elevated : "transparent"
+                Rectangle { visible: ready.index > 0; width: parent.width; height: 1; color: Theme.hairline; opacity: 0.6 }
+                BentoLabel { id: question; anchors { left: parent.left; right: arrow.left; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 8 } text: ready.modelData; font.pixelSize: Theme.sizeMd; font.weight: Font.Medium }
+                LineIcon { id: arrow; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 11; height: 11; rotation: -90; name: "chevron"; color: Theme.textSecondary }
+                PanelAction { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: ready.modelData; onActivated: RadioService.send({ do: "ask", q: ready.modelData }) }
+            }
         }
     }
     Item { Layout.fillHeight: true }

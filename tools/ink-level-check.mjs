@@ -37,7 +37,7 @@ const level = read("services/InkLevel.qml")
 ok("full unless it says otherwise", /inkLevel: "full"/.test(read("services/state/LayoutState.qml")) && /: "full"\n/.test(level) && /inkLevel: \["full", "light", "off"\]/.test(read("services/state/StateValidator.js")))
 ok("off is the plain way of less motion", /plain: Theme\.reducedMotion \|\| off/.test(level))
 for (const [f, re] of Object.entries({
-    "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
+    "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "modules/radio/RadioStage.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
     "modules/inkwell/InkwellPlayer.qml": /!root\.animate \|\| InkLevel\.off[\s\S]*root\.animate && !InkLevel\.off/, "modules/inkwell/InkwellStir.qml": /!InkLevel\.off/,
     "modules/bar/InklineMount.qml": /on: .*!InkLevel\.off/,     "modules/inkline/InklineState.qml": /on: .*!InkLevel\.off/, "modules/widgets/vis/VisHelixFace.qml": /plain: .*InkLevel\.off/, "modules/WindowInk.qml": /enabled: .*!InkLevel\.plain/,
     "modules/DropInk.qml": /motionAllowed: !InkLevel\.plain/, "modules/launcher/InkformCanvas.qml": /liveMotion: .*!InkLevel\.plain/, "components/SilkField.qml": /suspended: .*InkLevel\.off/,

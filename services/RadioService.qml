@@ -13,7 +13,8 @@ Singleton {
     property int users: 0
     property int watchers: 0
     readonly property bool enabled: ((ShellState.layout || {}).radio || {}).enabled !== false   // the switch in Settings: off = no process of the station is left
-    readonly property bool wanted: enabled && (users > 0 || watchers > 0 || linger.running)
+    readonly property bool wanted: enabled && (users > 0 || watchers > 0 || lingering)
+    property bool lingering: false       // not linger.running: a restart would drop the line for a moment
     property string link: ""            // "" connecting | busy setting up (step) | setup: the voices must be fetched first | ok | failed (why) | off
     property string step: ""
     property string why: ""
@@ -23,15 +24,16 @@ Singleton {
     property var log: []
     property real level: 0
     readonly property bool on: st.on === true
+    readonly property real adrift: Logic.adrift(st, hello?.stations)   // 0 a clear station .. 1 only static
     readonly property string freq: Logic.freq(st.f)
-    readonly property string status: Logic.status(st, link)
+    readonly property string status: Logic.status(st, link, adrift)
     property var _waiting: []
     property int _tries: 0
     property bool _asked: false          // a person opened the panel or pressed a key: start the station if it sleeps
 
     function send(order) {
         if (!enabled) return
-        linger.restart()
+        linger.restart(); lingering = true
         if (sock.connected) { _write(order); return }
         _waiting = _waiting.concat([order]).slice(-8)
         wake()
@@ -51,7 +53,7 @@ Singleton {
     Component.onCompleted: if (!enabled) link = "off"
     onEnabledChanged: {
         if (enabled) { link = ""; if (ShellState.allDomainsReady) setUp("start"); return }
-        _waiting = []; _asked = false; linger.stop(); retry.stop(); starter.running = false; link = "off"
+        _waiting = []; _asked = false; linger.stop(); lingering = false; retry.stop(); starter.running = false; link = "off"
         if (ShellState.allDomainsReady) Quickshell.execDetached([starter.tool, "stop"])
     }
     onWantedChanged: {
@@ -61,7 +63,7 @@ Singleton {
     onWatchersChanged: if (sock.connected) _write({ do: "watch", v: watchers > 0 })
 
     function _lost() {
-        st = Logic.EMPTY; level = 0
+        st = Logic.asleep(st); level = 0
         if (!enabled) return
         if (link === "ok") link = ""
         if (starter.running || !wanted) return
@@ -94,7 +96,7 @@ Singleton {
         }
         onError: { if (!connected) Qt.callLater(root._lost) }
     }
-    Timer { id: linger; interval: 15000 }
+    Timer { id: linger; interval: 15000; onTriggered: root.lingering = false }
     Timer { id: retry; onTriggered: if (root.wanted) sock.connected = true }
 
     // station.sh does nothing when the station is up to date and on the air, so it can always be asked

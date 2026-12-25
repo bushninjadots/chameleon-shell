@@ -12,6 +12,7 @@ Rectangle {
     readonly property bool acceptable: input.acceptableInput && input.text.length > 0
     signal accepted()
     function clear() { input.text = "" }
+    function takeFocus() { input.forceActiveFocus() }
     implicitHeight: 24
     implicitWidth: 80
     radius: Theme.corner(6)

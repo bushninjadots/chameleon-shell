@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.bento
-import "../../services/radio/RadioLogic.js" as Logic
+import qs.modules.island
 import "../PenBar.js" as PenBar
 
 // RadioPanel — Systemma FM on the right edge of the screen: tune it, phone in, read the log. It stays open while you work
@@ -15,7 +15,9 @@ import "../PenBar.js" as PenBar
 PanelWindow {
     id: root
     readonly property var st: RadioService.st
-    readonly property bool ready: RadioService.link === "ok" && RadioService.hello !== null
+    readonly property bool ready: RadioService.hello !== null && (RadioService.link === "ok" || RadioService.link === "")   // "": a moment, on the way back
+    readonly property bool settled: ready || RadioService.link !== "" || patience.done   // no flash of the notice before the first answer
+    readonly property string words: st.line
     property bool showLog: false
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
@@ -26,7 +28,7 @@ PanelWindow {
     }
     margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8) }
     implicitWidth: Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
-    implicitHeight: root.ready ? Math.min(776, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
+    implicitHeight: root.ready ? Math.min(844, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "chameleon-radio"
@@ -34,14 +36,17 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     CornerClaim { name: "radio"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.margins.right - root.implicitWidth : 0; x2: x1 + root.implicitWidth }
 
-    Component.onCompleted: { RadioService.watchers += 1; RadioService.wake(); Qt.callLater(() => body.forceActiveFocus()); slide.start() }
+    Component.onCompleted: { RadioService.watchers += 1; RadioService.wake(); Qt.callLater(() => body.forceActiveFocus()); if (settled) slide.start() }
+    onSettledChanged: if (settled) slide.start()
+    onWordsChanged: if (showLog) RadioService.readLog()          // the log grows while you read it
+    Timer { id: patience; property bool done: false; interval: 400; running: true; onTriggered: done = true }
     Component.onDestruction: RadioService.watchers -= 1
     onShowLogChanged: if (showLog) RadioService.readLog()
 
     Item {
         id: sheet
         anchors.fill: parent
-        opacity: Theme.reducedMotion ? 1 : 0
+        opacity: 0
         transform: Translate { id: shift; x: Theme.reducedMotion ? 0 : 24 }
         ParallelAnimation {
             id: slide
@@ -58,6 +63,10 @@ PanelWindow {
             Keys.onEscapePressed: { if (root.st.phone) RadioService.send({ do: "hang" }); else Ui.radioOpen = false }
             Keys.onLeftPressed: RadioService.step(-1)
             Keys.onRightPressed: RadioService.step(1)
+            Keys.onUpPressed: louder(0.05)
+            Keys.onDownPressed: louder(-0.05)
+            Keys.onSpacePressed: e => { if (!e.isAutoRepeat) RadioService.toggle() }
+            function louder(d) { if (root.ready) RadioService.send({ do: "volume", v: Math.max(0, Math.min(1, Math.round((root.st.vol + d) * 100) / 100)) }) }
 
             ColumnLayout {
                 id: notice
@@ -75,8 +84,8 @@ PanelWindow {
                         : RadioService.link === "failed" ? RadioService.why || qsTr("The station did not answer.") : qsTr("Looking for the station.")
                 }
                 BentoLabel { Layout.fillWidth: true; visible: RadioService.link === "busy"; text: qsTr("You can close this. It carries on."); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
-                BentoPillChip { visible: RadioService.link === "failed"; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
-                BentoPillChip { visible: RadioService.link === "setup"; text: qsTr("GET THE VOICES"); onActivated: RadioService.setUp("setup") }
+                IslandButton { visible: RadioService.link === "failed"; implicitHeight: 28; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
+                IslandButton { visible: RadioService.link === "setup"; implicitHeight: 28; text: qsTr("GET THE VOICES"); onActivated: RadioService.setUp("setup") }
             }
 
             ColumnLayout {
@@ -84,35 +93,11 @@ PanelWindow {
                 anchors.fill: parent
                 spacing: 8
 
-                PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: root.st.alert ? root.st.alert.title : qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
-                RadioStage { Layout.fillWidth: true }
-
-                ColumnLayout {   // the words being said; always the same height, so nothing below jumps
-                    Layout.fillWidth: true
-                    Layout.fillHeight: false
-                    Layout.preferredHeight: 88
-                    spacing: 4
-                    ChamLabel {
-                        Layout.fillWidth: true
-                        text: root.st.alert ? root.st.alert.more : root.st.error ? root.st.error : root.st.on ? root.st.line : qsTr("Turn it on. Keep it down.")
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 5
-                        elide: Text.ElideRight
-                        font.pixelSize: Theme.sizeSm
-                        font.weight: Font.Medium
-                    }
-                    RowLayout {
-                        visible: Boolean(root.st.alert)
-                        spacing: 6
-                        BentoPillChip { compact: true; text: qsTr("GOT IT"); onActivated: RadioService.send({ do: "ok" }) }
-                        BentoPillChip { compact: true; text: qsTr("SAY IT AGAIN"); onActivated: RadioService.send({ do: "again" }) }
-                    }
-                    BentoLabel { Layout.fillWidth: true; visible: !root.st.alert && text !== ""; text: root.st.on ? root.st.fact : ""; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
-                    Item { Layout.fillHeight: true }
-                }
-
+                PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
+                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480)) }
                 RadioDial {
                     Layout.fillWidth: true
+                    Layout.topMargin: 4
                     stations: RadioService.hello?.stations ?? []
                     met: root.st.met
                     low: RadioService.hello?.low ?? 86
@@ -120,23 +105,22 @@ PanelWindow {
                     value: root.st.f
                     onTuned: f => RadioService.tune(f)
                 }
+                RadioKeys { Layout.fillWidth: true }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
-                    BentoPillChip { iconName: "prev"; label: qsTr("Previous station"); onActivated: RadioService.step(-1) }
-                    BentoPillChip { Layout.fillWidth: true; iconName: "power"; text: root.st.on ? qsTr("TURN OFF") : qsTr("TURN ON"); active: root.st.on; nominal: true; checkable: true; onActivated: RadioService.toggle() }
-                    BentoPillChip { iconName: "next"; label: qsTr("Next station"); onActivated: RadioService.step(1) }
-                    BentoPillChip { Layout.fillWidth: true; iconName: "mic"; text: qsTr("PHONE IN"); active: Boolean(root.st.phone); onActivated: { RadioService.send({ do: root.st.phone ? "hang" : "call" }) } }
+                    spacing: 10
+                    LineIcon { Layout.preferredWidth: 14; Layout.preferredHeight: 14; name: root.st.vol > 0 ? "vol" : "volMute"; color: Theme.textSecondary }
+                    ParametricSlider { id: volume; Layout.fillWidth: true; label: qsTr("Volume"); showHeader: false; trackTouched: false; value: root.st.vol; onMoved: v => RadioService.send({ do: "volume", v: v }) }
+                    BentoLabel { Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight; text: volume.displayValue; color: Theme.textSecondary }
                 }
-                ParametricSlider { Layout.fillWidth: true; label: qsTr("VOLUME"); trackTouched: false; value: root.st.vol; onMoved: v => RadioService.send({ do: "volume", v: v }) }
                 RowLayout {
                     visible: !root.st.phone
                     Layout.fillWidth: true
                     spacing: 6
-                    BentoPillChip { compact: true; checkable: true; text: qsTr("STATIONS"); active: !root.showLog; onActivated: root.showLog = false }
-                    BentoPillChip { compact: true; checkable: true; text: qsTr("THE LOG"); active: root.showLog; onActivated: root.showLog = true }
+                    IslandButton { implicitHeight: 28; text: qsTr("STATIONS"); selected: !root.showLog; onActivated: root.showLog = false }
+                    IslandButton { implicitHeight: 28; text: qsTr("THE LOG"); selected: root.showLog; onActivated: root.showLog = true }
                     Item { Layout.fillWidth: true }
-                    BentoPillChip { visible: root.st.songs > 0; compact: true; checkable: true; text: qsTr("MY MUSIC ON 101.3"); label: qsTr("Play your own %1 songs on 101.3 instead of the machine's jungle").arg(root.st.songs); active: root.st.records === true; onActivated: RadioService.send({ do: "records", v: !root.st.records }) }
+                    IslandButton { visible: root.st.songs > 0; implicitHeight: 28; text: qsTr("MY MUSIC ON 101.3"); label: qsTr("Play your own %1 songs on 101.3 instead of the machine's jungle").arg(root.st.songs); on: root.st.records === true; onActivated: RadioService.send({ do: "records", v: !root.st.records }) }
                 }
                 Loader {
                     Layout.fillWidth: true
@@ -145,7 +129,7 @@ PanelWindow {
                     Component { id: listView; RadioList { showLog: root.showLog } }
                     Component { id: phoneView; RadioPhone { Component.onCompleted: Qt.callLater(take) } }
                 }
-                KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("station") }, { k: "Tab", t: qsTr("controls") }, { k: "Esc", t: root.st.phone ? qsTr("hang up") : qsTr("close") }] }
+                KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("station") }, { k: "↑↓", t: qsTr("volume") }, { k: "Space", t: qsTr("on/off") }, { k: "Esc", t: root.st.phone ? qsTr("hang up") : qsTr("close") }] }
             }
         }
     }

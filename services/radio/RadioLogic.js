@@ -31,8 +31,19 @@ function dialF(x, low, high, width) { return width > 0 ? Math.round((low + Math.
 // a station has a name only once you have found it
 function title(station, met) { return !station ? "" : (met || []).indexOf(station.id) >= 0 ? station.name : qsTr("Something is there") }
 
+// how far the picture has come apart: 0 on a clear station (or with the radio off), 1 only static. In the middle of the static
+// there is someone after all, "null", who is never quite clear
+function adrift(st, stations) {
+    if (!st.on || !(stations || []).length) return 0
+    if (st.station === "null") return 0.3
+    return Math.max(0, Math.min(1, (Math.abs(nearest(stations, st.f).f - st.f) - 0.18) / 0.7))
+}
+
+// the station went quiet: the dial, the volume and what you have found stay as they were
+function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears }) }
+
 // the state in a word or two, for the bar's tip and the panel's lamp
-function status(st, link) {
+function status(st, link, loose) {
     if (link === "off") return qsTr("Switched off")
     if (link === "busy") return qsTr("Setting up")
     if (link === "setup") return qsTr("First time")
@@ -41,6 +52,7 @@ function status(st, link) {
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
     if (st.starting) return qsTr("Warming up")
+    if (loose > 0) return qsTr("Static")
     return st.advert ? qsTr("Adverts") : qsTr("On air")
 }
 
@@ -53,23 +65,7 @@ function linkAfter(code) { return code === 3 ? "setup" : "failed" }
 // waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }
 
-// ── portraits: one character per dot. 0-f is a dot in the first ink, g-n in the second (the lit edge) ──
+// ── the hosts: modules/radio/hosts/<id>.png, three pictures under each other, mouth shut to open ──
+var HOSTS = ["colonel", "dub", "gail", "hop", "engine", "talk", "synth", "null"]
+function portrait(who) { return HOSTS.indexOf(who) >= 0 ? who : "null" }
 function mouth(level) { return level > 0.55 ? 2 : level > 0.12 ? 1 : 0 }
-// the dots to draw to get from one print to another: [{ x, y, r (0..1 of half a cell), second }]. A big dot spills over its
-// neighbours, so the ring of cells around a change is drawn again too
-function dots(from, to, w) {
-    var out = [], n = (to || "").length
-    function same(i) {
-        for (var y = -1; y <= 1; y++) for (var x = -1; x <= 1; x++) {
-            var col = i % w + x, j = i + y * w + x
-            if (col >= 0 && col < w && j >= 0 && j < n && from[j] !== to[j]) return false
-        }
-        return true
-    }
-    for (var i = 0; i < n; i++) {
-        if (from && same(i)) continue
-        var v = parseInt(to[i], 36), second = v > 15
-        out.push({ x: i % w, y: Math.floor(i / w), r: Math.sqrt(second ? Math.min(1, (v - 15) / 8) : (v || 0) / 15), second: second })
-    }
-    return out
-}
