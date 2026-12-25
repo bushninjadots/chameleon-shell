@@ -26,17 +26,24 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **AppImage registration**: optional in SYS.CFG → PANELS → LAUNCHER; off by default. Only already-executable images in application folders are registered. Downloads and Desktop are excluded.
 - **7 presets**: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Faultline, Neon Noir.
 
-## Requirements
+## Install
 
-- [Quickshell](https://quickshell.outfoxxed.me/) (`qs` / `quickshell` 0.3+)
-- Hyprland
-- JetBrains Mono font
-- Optional runtime tools: `nmcli` (NetworkManager), `bluetoothctl`, `cava`, `brightnessctl`, `matugen`
-- Works with classic `hyprland.conf` and Lua (`hyprland.lua`) Hyprland configs — dispatch/option calls go through `services/Hypr.qml`.
+On Arch Linux and its relatives, as your own user:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bushninjadots/chameleon-shell/main/install.sh | bash
+```
+
+It installs the programs the shell needs, asks which extras you want (Wi-Fi and Bluetooth controls, capture tools, clipboard history, picture viewer, subject finder, Pirate radio with its voices), starts the shell with Hyprland and gives it keys. A key you already use stays yours, and a file it adds a line to is copied to `….before-chameleon` first.
+
+- **Update:** `~/.config/quickshell/chameleon/install.sh`. It pulls the newest shell and restarts it, without asking again. Your settings stay, and so do your own edits: when an update would touch one, the update is left out and it says so.
+- **Change the extras:** `install.sh --ask`. **See first what it would do:** `install.sh --dry-run`. **No questions:** `--yes`, or `--all` for every extra.
+- **Take it out:** `install.sh remove` stops the shell and undoes the lines in Hyprland and Matugen. Your settings and files stay.
+- The keys are in `~/.config/hypr/chameleon.lua`, written once and then yours to change. If you wired the shell into Hyprland yourself, the installer leaves that alone, and also a `chameleon.service` of your own.
+
+On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or later, Hyprland 0.55 or later with a `hyprland.lua`, git, jq, Python 3.11 or later, ImageMagick 7, JetBrains Mono, `matugen` and `awww` yourself; the same command then does the rest. The lists at the top of `install.sh` name every program, with its Arch package.
 
 ## Usage
-
-Clone or place this directory at `~/.config/quickshell/chameleon`, then run:
 
 ```bash
 qs -p ~/.config/quickshell/chameleon
@@ -48,7 +55,7 @@ node ~/.config/quickshell/chameleon/tools/chameleon-doctor.mjs [--fix|--restore|
 qs ipc -p ~/.config/quickshell/chameleon call chameleon restoreGood   # back to the last good settings snapshot
 ```
 
-Or as a systemd user service (`chameleon.service`, `ExecStart=/usr/bin/quickshell -n -p %h/.config/quickshell/chameleon`).
+The installer runs it as a systemd user service (`chameleon.service`, `ExecStart=/usr/bin/quickshell -n -p %h/.config/quickshell/chameleon`).
 Keybind suggestion: `Super+Shift+E` → `qs ipc -p ~/.config/quickshell/chameleon call chameleon edit`.
 
 ### IPC Commands
