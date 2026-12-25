@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../PenBar.js" as PenBar
+import "../../services/state/StateHelpers.js" as StateHelpers
 
 // BarSurfaceCard — BAR › LAYOUT: which bar is on screen (classic, or one of the themed rails) and, for a themed rail,
 // its geometry (layout.penBar via modules/PenBar.js). The skin follows the style; STYLE keeps an advanced override.
@@ -20,9 +21,11 @@ CustomizerCard {
     // the themed rails replace the classic top bar, so the two never stack; the skin follows the style
     function setStyle(v) {
         card.ctx.risky("Bar style " + String(v).toUpperCase(), () => {
+            const was = ShellState.clone(ShellState.layout)
             ShellState.set("layout", "barStyle", v)
             ShellState.set("layout", "skin", v === "classic" ? "none" : v)
             ShellState.set("layout", "bars.top.enabled", v === "classic")
+            ShellState.editLayout(L => StateHelpers.carryGames(L, was))   // the gamepad comes along
         })
     }
 

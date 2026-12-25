@@ -136,6 +136,12 @@ ShellRoot {
                 if (DaybreakState.unread !== 2) { root.fail("markRead " + DaybreakState.unread); return }
                 fault.toggleInbox()
                 if (!Ui.notificationsOpen) { root.fail("bell did not open the inbox"); return }
+                ShellState.set("layout", "barStyle", "faultline"); ShellState.set("layout", "games.away", true)
+                fault.toggleGames()
+                if (!fault.gamesOpen || Ui.notificationsOpen) { root.fail("the gamepad did not open the games alone"); return }
+                fault.toggleGames(); if (fault.gamesOpen) { root.fail("the gamepad did not close the games"); return }
+                fault.toggleGames(); fault.toggleHub(); Ui.settingsOpen = false; if (fault.gamesOpen) { root.fail("another action left the games open"); return }
+                Ui.notificationsOpen = true
                 DaybreakState.closeInbox()
                 fault.toggleInbox()
                 if (Ui.notificationsOpen) { root.fail("bell reopened the inbox on the closing press"); return }
@@ -147,6 +153,7 @@ ShellRoot {
             onTriggered: {
                 if (fault.peekWs !== -1 || Hypr.windowUsers !== 0) { root.fail("peek did not let go: " + fault.peekWs + " users " + Hypr.windowUsers); return }
                 if ("${shot}") stage.grabToImage(r => r.saveToFile("${shot}"))
+                if (fault.hitB.width < 78) { root.fail("no gamepad beside the search " + fault.hitB.width); return }
                 step3.start()
             }
         }

@@ -172,7 +172,7 @@ ShellRoot {
         function prismRoll(side: string, dir: int): string { const ps = shell.prisms(side), d = dir >= 0 ? 1 : -1; if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach((p, i) => p.rollWave ? p.rollWave(d, ps.length > 1 ? (d > 0 ? i : ps.length - 1 - i) * 45 : 0) : p.roll(d)); return "OK" }
         function prismFace(side: string, idx: string): string { const ps = shell.prisms(side); if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach(p => idx === "home" ? p.pickFace(p.home) : p.pickFace(Number(idx) || 0)); return "OK" }
         function prismPin(side: string): string { const ps = shell.prisms(side); if (!ps.length) return "ERR: no prism '" + side + "'"; ps.forEach(p => { p.facePinned = !p.facePinned }); return ps[0].facePinned ? "PINNED" : "UNPINNED" }
-        function popout(name: string): string { const b = shell.focusedBar(); if (!b || !b.popouts) return "ERR: no bar"; b.popouts.toggleNamed(name, false); return "OK" }
+        function popout(name: string): string { if (pen.popout(name)) return "OK"; const b = shell.focusedBar(); if (!b || !b.popouts) return "ERR: no bar"; b.popouts.toggleNamed(name, false); return "OK" }
         function petCamo(): string { Ui.petCamoAsked(); return "OK" }
         function frameMusic(): string { const on = (ShellState.geometry.frameMusic || {}).enabled !== true; return ShellState.set("geometry", "frameMusic.enabled", on) || (on ? "ON" : "OFF") }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }

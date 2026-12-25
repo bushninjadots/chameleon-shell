@@ -273,9 +273,12 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
     })
     return out
 }
-function gamesOnBar(L) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf("games") >= 0 }) }
+// The Faultline bar has fixed contents, so it cannot hold a module: it draws its own gamepad while games.away is set
+function gamesOnPen(L) { return L.barStyle === "faultline" && (L.games || {}).away === true }
+function gamesOnBar(L) { return gamesOnPen(L) || _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf("games") >= 0 }) }
 function putGamesOnBar(L) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
     if (gamesOnBar(L)) return false
+    if (L.barStyle === "faultline") { (L.games = L.games || {}).away = true; return true }
     var all = _moduleLists(L).filter(function (l) { return l.bar.enabled !== false })
     all = all.filter(function (l) { return all.some(function (o) { return o.bar === l.bar && o.holder[o.key].length > 0 }) })   // an empty bar is not drawn: never wake it up
     var home = all.find(function (l) { return l.holder[l.key].indexOf("clock") >= 0 }), last = all.filter(function (l) { return l.key === "right" || l.key === "bottom" })[0]
@@ -286,12 +289,13 @@ function putGamesOnBar(L) {   // beside the clock, else at the start of the firs
 }
 function takeGamesOffBar(L) {
     if (!gamesOnBar(L)) return false
+    if (L.games) delete L.games.away
     _moduleLists(L).forEach(function (l) { l.holder[l.key] = l.holder[l.key].filter(function (k) { return k !== "games" }) })
     return true
 }
-// a look change: `next` keeps the gamepad `cur` had. A look with no bar for it (Faultline) remembers that, for the look after
+// a look change: `next` keeps the gamepad `cur` had. A look with no module bar remembers that (games.away)
 function carryGames(next, cur) {
     if (!next.games || !(gamesOnBar(cur) || (cur.games || {}).away === true)) return
-    if (gamesOnBar(next) || putGamesOnBar(next)) delete next.games.away
-    else next.games.away = true
+    delete next.games.away
+    if (!gamesOnBar(next) && !putGamesOnBar(next)) next.games.away = true
 }

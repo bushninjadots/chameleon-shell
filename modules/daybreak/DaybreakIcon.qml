@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 
-// DaybreakIcon — the Daybreak / Faultline glyphs (sandbox icons search, layers, image, bell, wifi, wave, x, check) as
+// DaybreakIcon — the Daybreak / Faultline glyphs (sandbox icons search, layers, image, bell, wifi, wave, x, check, and the gamepad) as
 // stroked GPU paths on LineIcon's 14x14 grid, so they read as one family with the rest of the shell.
 Shape {
     id: icon
@@ -16,6 +16,7 @@ Shape {
         wifi: "M 1 5.5 C 4.5 2.5 9.5 2.5 13 5.5 M 3.5 8.5 C 5.5 6.8 8.5 6.8 10.5 8.5 M 6.4 11.5 L 7.6 11.5",
         wave: "M 1.5 6 L 1.5 8 M 4 4 L 4 10 M 6.5 2.5 L 6.5 11.5 M 9 4 L 9 10 M 11.5 6 L 11.5 8",
         close: "M 3 3 L 11 11 M 11 3 L 3 11",
+        gamepad: "M 4 4 L 10 4 C 12.2 4 13 6.2 13 9 C 13 11.2 10.9 11.2 9.7 9.4 L 4.3 9.4 C 3.1 11.2 1 11.2 1 9 C 1 6.2 1.8 4 4 4 Z M 4.6 5.6 L 4.6 7.8 M 3.5 6.7 L 5.7 6.7 M 9 6.2 L 9 6.2 M 10.2 7.4 L 10.2 7.4",
         check: "M 2.5 7.4 L 5.6 10.4 L 11.5 3.8"
     })
     property real size: 16
