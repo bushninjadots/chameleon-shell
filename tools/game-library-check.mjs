@@ -190,7 +190,3 @@ const bare = { bars: { top: { enabled: false, left: [], center: ["clock"], right
 const a = step({ games: {}, ...bar({ center: ["clock", "games"] }) }, bar({})), b = step(a, structuredClone(bare)), c = step(b, bar({}))
 assert.ok(H.gamesOnBar(a) && !H.gamesOnBar(b) && b.games.away === true && H.gamesOnBar(c) && c.games.away === undefined)
 assert.ok(!H.gamesOnBar(step({ games: {}, ...bar({}) }, bar({}))))
-// Faultline's bar has fixed contents and draws its own gamepad
-const f = step(a, { ...structuredClone(bare), barStyle: "faultline" })
-assert.ok(H.gamesOnPen(f) && H.gamesOnBar(f) && !H.gamesOnPen(b)); assert.ok(H.gamesOnBar(step(f, bar({}))) && !step(f, bar({})).games.away)
-assert.ok(H.takeGamesOffBar(f) && !H.gamesOnBar(f) && !H.gamesOnBar(step(f, bar({})))); assert.ok(H.putGamesOnBar(f) && H.gamesOnPen(f) && !H.putGamesOnBar(f))

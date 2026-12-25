@@ -90,8 +90,8 @@ assert.equal(spawnSync("bash", ["-n", station]).status, 0); assert.ok(statSync(s
 const H = createContext({}); runInContext(read("services/state/StateHelpers.js").replace(/^\.(pragma|import).*$/gm, ""), H)
 const lay = { bars: { top: { left: [], center: ["clock"], right: ["net"] } }, radio: {}, games: {} }
 assert.ok(H.putGamesOnBar(lay) && H.putOnBar(lay, "radio") && !H.putOnBar(lay, "radio"))
-const pen = { barStyle: "faultline", bars: { top: { enabled: false, left: [], center: ["clock"], right: [] } }, radio: {}, games: {} }; H.carryGames(pen, lay)
-assert.ok(H.onPen(pen, "radio") && H.onPen(pen, "games"), "Faultline draws both itself")
+const pen = { barStyle: "relay", bars: { top: { enabled: false, left: [], center: ["clock"], right: [] } }, radio: {}, games: {} }; H.carryGames(pen, lay)
+assert.ok(pen.radio.away && pen.games.away && !H.onBar(pen, "radio"), "a look with no place for them remembers both")
 const back = { bars: { top: { left: [], center: ["clock"], right: [] } }, radio: { away: true }, games: { away: true } }; H.carryGames(back, pen)
 assert.deepEqual(plain(back.bars.top.center), ["clock", "games", "radio"]); assert.ok(H.takeOffBar(back, "radio") && H.gamesOnBar(back) && !H.onBar(back, "radio"))
 const V = createContext({}); runInContext(validatorSource().replace(/^\.(pragma|import).*$/gm, ""), V)

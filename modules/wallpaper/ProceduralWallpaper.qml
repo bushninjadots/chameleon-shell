@@ -30,16 +30,6 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-procwall"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // Faultline skin: windows press into the dot field (WallImprint -> wall-faultline.frag "imprint" texture)
-    readonly property bool imprinting: ShellState.layout.skin === "faultline" && (ShellState.layout.wallProcedural || "") === "faultline"
-    Loader {
-        id: imprint
-        active: win.imprinting
-        width: win.width; height: win.height
-        visible: false
-        sourceComponent: WallImprint { screen: win.screen; width: imprint.width; height: imprint.height }
-    }
-
     ProceduralWallpaperContent {
         id: wall
         anchors.fill: parent
@@ -70,7 +60,6 @@ PanelWindow {
             onTapped: (point, button) => button === Qt.RightButton ? wall.feed(point.position.x, point.position.y) : wall.paw(point.position.x, point.position.y)
         }
 
-        imprintItem: imprint.item
         choice: ShellState.layout.wallProcedural || ""
         params: ShellState.layout.wallProceduralParams ?? null
         active: !win.covered

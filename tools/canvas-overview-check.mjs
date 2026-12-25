@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // canvas-overview-check — verifies modules/overview/canvas/ (CanvasMath pure math + offscreen QML runtime
-// across Neon Noir canvas, Edit mode, HUD open, Search filter, Faultline preset, and transient state reset).
+// across Neon Noir canvas, Edit mode, HUD open, Search filter, borders off, and transient state reset).
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -214,7 +214,7 @@ const shotPath = process.env.CANVAS_SHOT || ""
 const searchShotPath = process.env.CANVAS_SEARCH_SHOT || ""
 const dragShotPath = process.env.CANVAS_DRAG_SHOT || ""
 const selectedShotPath = process.env.CANVAS_SELECTED_SHOT || ""
-const faultShotPath = process.env.CANVAS_FAULTLINE_SHOT || ""
+const borderlessShotPath = process.env.CANVAS_BORDERLESS_SHOT || ""
 const editShotPath = process.env.CANVAS_EDIT_SHOT || ""
 try {
     const shellDir = join(dir, "shell"), rt = join(dir, "rt"), st = join(dir, "st")
@@ -458,21 +458,21 @@ ShellRoot {
                 if (!ov.hudOpen || ov.editMode) { root.fail("hud mode failed"); return }
                 ov.query = "kit"
                 if (ov.matches.length < 2) { root.fail("search matches expected >= 2, got " + ov.matches.length); return }
-                if (ShellState.applyPreset("faultline") !== "OK") { root.fail("apply faultline"); return }
+                if (ShellState.set("geometry", "global.border", "none") !== "") { root.fail("borders off"); return }
                 s2.start()
             }
         }
         Timer {
             id: s2; interval: 460
             onTriggered: {
-                if (!ov.faultline || ov.hudP < 0.99) {
-                    root.fail("faultline or hudP not settled: " + JSON.stringify({ faultline: ov.faultline, hudP: ov.hudP }))
+                if (!ov.borderless || ov.hudP < 0.99) {
+                    root.fail("borders off or hudP not settled: " + JSON.stringify({ borderless: ov.borderless, hudP: ov.hudP }))
                     return
                 }
                 if (testKeys.focusables(ov.hudRef).length < 9) { root.fail("HUD sliders, toggles, captures and transport must be in the Tab chain: " + testKeys.focusables(ov.hudRef).length); return }
                 ov.query = ""
-                if ("${faultShotPath}") {
-                    ov.grabToImage(r => { r.saveToFile("${faultShotPath}"); ov.open = false; s3.start() })
+                if ("${borderlessShotPath}") {
+                    ov.grabToImage(r => { r.saveToFile("${borderlessShotPath}"); ov.open = false; s3.start() })
                 } else { ov.open = false; s3.start() }
             }
         }

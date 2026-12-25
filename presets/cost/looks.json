@@ -13,13 +13,6 @@
     "tier": "light",
     "notIdle": []
   },
-  "faultline": {
-    "cpuPct": 0.07,
-    "wakeups": 10,
-    "rssMb": 323,
-    "tier": "light",
-    "notIdle": []
-  },
   "glass-pills": {
     "cpuPct": 0.6,
     "wakeups": 70,

@@ -82,7 +82,8 @@ for (const name of Object.keys(presets)) {
 // a look's music player and fonts leave with the look, through any chain of looks
 const step = (cur, name) => Object.assign({}, cur, go(name, cur))
 const off = Object.assign({}, start, { layout: H.merge(mine, { inkwell: { enabled: false } }) })
-let s = step(off, "faultline")
+presets.corner = { layout: { inkwell: { enabled: true, place: "bottom-right", size: 154 } }, theme: { lockPalette: true, fonts: { ui: "Inter" } } }   // a look with its own player and fonts
+let s = step(off, "corner")
 assert.deepEqual([s.layout.inkwell.enabled, s.layout.inkwell.place, s.layout.inkwell.closed, s.theme.fonts.ui], [true, "bottom-right", "drop", "Inter"])
 s = step(s, "neon-noir")
 assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.size, s.theme.fonts.ui], ["bottom-left", 150, "Mine"])

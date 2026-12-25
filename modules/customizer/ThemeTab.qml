@@ -10,7 +10,7 @@ ColumnLayout {
     required property var ctx
     readonly property string settingsTab: "look"
     readonly property bool locked: ShellState.theme.lockPalette === true
-    // Wallpaper colours on/off. A themed look (Neon Noir, Faultline) locks its own palette; choosing a source here is
+    // Wallpaper colours on/off. A themed look (Neon Noir) locks its own palette; choosing a source here is
     // an explicit choice, so it also lifts that lock (your own colours come back as the static fallback), otherwise
     // the next preset would restore the look's saved source and flip the switch back.
     function useSource(src) {

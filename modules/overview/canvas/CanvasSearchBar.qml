@@ -23,7 +23,7 @@ Item {
     property string toolHint: ""                // the hovered or focused tool's one-line explanation
     readonly property var activeMatch: visibleMatches.length > 0
         ? visibleMatches[selRow] : null
-    readonly property color accentTint: bar.host.faultline ? Theme.signal : Theme.prismPrimary
+    readonly property color accentTint: bar.host.borderless ? Theme.signal : Theme.prismPrimary
     readonly property string modeLabel: host.editMode ? qsTr("Workspaces in one row")
                                       : host.hudOpen ? qsTr("Controls") : qsTr("Workspaces")
     function focusInput() { searchInput.forceActiveFocus(); searchInput.cursorPosition = searchInput.text.length }
@@ -41,32 +41,32 @@ Item {
     MouseArea { anchors.fill: parent; z: -1 }
     Rectangle {
         anchors.fill: parent
-        radius: bar.host.faultline ? 0 : Theme.corner(10)
+        radius: bar.host.borderless ? 0 : Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.68, Math.min(0.84, Theme.glassFloor * 0.92)))
-        border.width: bar.host.faultline ? 0 : 1
+        border.width: bar.host.borderless ? 0 : 1
         border.color: searchInput.activeFocus || bar.resultsOpen
             ? Qt.rgba(bar.accentTint.r, bar.accentTint.g, bar.accentTint.b, 0.36)
             : Qt.rgba(bar.accentTint.r, bar.accentTint.g, bar.accentTint.b, 0.18)
 
         Rectangle {
-            visible: bar.host.faultline
+            visible: bar.host.borderless
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 2; color: Theme.signal
         }
         Rectangle {
-            visible: !bar.host.faultline
+            visible: !bar.host.borderless
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
             height: 1; opacity: 0.55
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
         }
         Rectangle {
-            visible: !bar.host.faultline
+            visible: !bar.host.borderless
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
             height: 1; opacity: 0.55
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
         }
-        Text { visible: !bar.host.faultline; x: -4; y: -8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
-        Text { visible: !bar.host.faultline; x: -4; y: parent.height - 8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+        Text { visible: !bar.host.borderless; x: -4; y: -8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+        Text { visible: !bar.host.borderless; x: -4; y: parent.height - 8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
     }
 
     // Living-ink C-ring orb, icon morph, typed-letter bursts, and result tendrils
@@ -167,9 +167,9 @@ Item {
             // Clear button when query non-empty
             Rectangle {
                 visible: host.query.length > 0
-                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: bar.host.faultline ? 0 : Theme.corner(3)
+                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: bar.host.borderless ? 0 : Theme.corner(3)
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
-                border.width: bar.host.faultline ? 0 : 1; border.color: Theme.hairline
+                border.width: bar.host.borderless ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
                 MouseArea {
                     id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -190,9 +190,9 @@ Item {
                     required property var modelData
                     readonly property bool on: bar.host.searchTab === modelData.id
                     Layout.preferredWidth: tabTxt.implicitWidth + 14; Layout.preferredHeight: 24
-                    radius: bar.host.faultline ? 0 : Theme.corner(3)
+                    radius: bar.host.borderless ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
-                    border.width: bar.host.faultline ? 0 : 1
+                    border.width: bar.host.borderless ? 0 : 1
                     border.color: on ? bar.accentTint : Theme.hairline
                     Text {
                         id: tabTxt; anchors.centerIn: parent; text: tabBtn.modelData.label
@@ -228,9 +228,9 @@ Item {
                     readonly property bool on: modelData.id === "hud" ? bar.host.hudOpen
                         : modelData.id === "edit" ? bar.host.editMode
                         : modelData.id === "fold" ? bar.host.folded : false
-                    Layout.preferredWidth: Math.max(44, toolTxt.implicitWidth + 14); Layout.preferredHeight: 20 + toolTxt.implicitHeight; radius: bar.host.faultline ? 0 : Theme.corner(3)
+                    Layout.preferredWidth: Math.max(44, toolTxt.implicitWidth + 14); Layout.preferredHeight: 20 + toolTxt.implicitHeight; radius: bar.host.borderless ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
-                    border.width: bar.host.faultline ? 0 : 1
+                    border.width: bar.host.borderless ? 0 : 1
                     border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.hairline
                     Column {
                         anchors.centerIn: parent; spacing: 1

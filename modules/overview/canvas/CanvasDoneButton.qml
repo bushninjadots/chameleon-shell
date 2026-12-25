@@ -10,7 +10,7 @@ Rectangle {
 
     width: 70; height: 26
     color: doneMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-    border.width: done.host.faultline ? 0 : 1; border.color: Theme.signal
+    border.width: done.host.borderless ? 0 : 1; border.color: Theme.signal
     Text {
         anchors.centerIn: parent; text: qsTr("Done")
         font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold

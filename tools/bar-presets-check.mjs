@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bar-presets-check — validates the 9 bar presets (8 classic-bar looks + Faultline), LineIcon coverage,
+// bar-presets-check — validates the 8 bar presets, LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -18,7 +18,7 @@ const ok = (cond, name, extra) => {
 
 // 1. Preset matrix checks across every preset file
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 9, "9 preset JSON files exist", files.length)
+ok(files.length === 8, "8 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {
@@ -27,7 +27,7 @@ for (const f of files) {
     const bot = p.layout?.bars?.bottom || {}
     const g = p.geometry?.global || {}
     const ov = p.layout?.moduleOverrides || {}
-    const themed = (p.layout?.barStyle || "classic") !== "classic"   // Faultline draws its own bar
+    const themed = (p.layout?.barStyle || "classic") !== "classic"   // a look that draws its own bar
     if (themed) ok(top.enabled === false && p.theme?.lockPalette === true, f + " themed: classic top bar off, palette locked")
     else {
         ok(top.height >= 30 && top.height <= 36, f + " height in 30..36", top.height)
