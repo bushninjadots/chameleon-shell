@@ -2,6 +2,7 @@
 # station.sh — puts the radio (this folder) on the air for the current user, without root. The shell runs it by itself.
 #   station.sh start         install or update what is missing and start the station; 3 = the voices must be fetched first (600 MB)
 #   station.sh setup [--ai]  the same, and fetch the voices. --ai also fetches the model for open questions (2.5 GB)
+#   station.sh stop          switch it off, also for the next login. start brings it back
 #   station.sh remove        take everything away again, voices included. Your settings file stays
 # "STEP words" on stdout says what is happening. Exit: 0 on the air, 1 failed (stderr says why), 2 usage, 3 see above.
 set -euo pipefail
@@ -25,13 +26,18 @@ mode="${1:-}"; ai=0
 case "$mode ${2:-}" in
     "start "|"setup ") ;;
     "setup --ai") ai=1 ;;
+    "stop ")
+        [[ -d "$app" ]] || exit 0
+        exec 9>"$app/.lock"; flock 9      # after a set-up that was cut short
+        if has_systemd; then systemctl --user disable --quiet systemma-fm.service 2>/dev/null || true; fi
+        stop_station; exit 0 ;;
     "remove ")
         if has_systemd; then systemctl --user disable systemma-fm.service 2>/dev/null || true; fi
         stop_station
         rm -f -- "$unit" "$bin" "$desktop" "$icon"
         rm -rf -- "$app" "${XDG_CACHE_HOME:-$HOME/.cache}/systemma-fm" "${XDG_STATE_HOME:-$HOME/.local/state}/systemma-fm"
         echo "Systemma FM is off the air."; exit 0 ;;
-    *) sed -n '2,6s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *) sed -n '2,7s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
 
 mkdir -p "$app/models"

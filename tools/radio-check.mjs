@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createContext, runInContext } from "node:vm"
+import { validatorSource } from "./validator-source.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFileSync(join(root, p), "utf8")
 const L = createContext({ qsTr: s => s })
@@ -34,7 +35,7 @@ assert.equal(L.dialF(-50, 86, 109, 382), 86); assert.equal(L.dialF(999, 86, 109,
 assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A", "unfound stations keep their secret"); assert.equal(L.title(null, []), "")
 
 // ── what it says about itself ──
-for (const [k, v] of [["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+for (const [k, v] of [["off", "Switched off"], ["busy", "Setting up"], ["setup", "First time"], ["failed", "No answer"]]) assert.equal(L.status({ on: true }, k), v); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
 assert.deepEqual([3, 1, 2].map(L.linkAfter), ["setup", "failed", "failed"])
 assert.equal(L.step("STEP Fetching the voices, 4%"), "Fetching the voices, 4%"); assert.equal(L.step("pip says hello"), "")
@@ -71,9 +72,11 @@ const pen = { barStyle: "faultline", bars: { top: { enabled: false, left: [], ce
 assert.ok(H.onPen(pen, "radio") && H.onPen(pen, "games"), "Faultline draws both itself")
 const back = { bars: { top: { left: [], center: ["clock"], right: [] } }, radio: { away: true }, games: { away: true } }; H.carryGames(back, pen)
 assert.deepEqual(plain(back.bars.top.center), ["clock", "games", "radio"]); assert.ok(H.takeOffBar(back, "radio") && H.gamesOnBar(back) && !H.onBar(back, "radio"))
+const V = createContext({}); runInContext(validatorSource().replace(/^\.(pragma|import).*$/gm, ""), V)
+assert.equal(V.checkValue("layout", "radio.enabled", false), ""); assert.notEqual(V.checkValue("layout", "radio.enabled", 0), "")
 const service = read("services/RadioService.qml"), panel = readdirSync(join(root, "modules/radio")).map(f => read("modules/radio/" + f)).join("\n")
 assert.doesNotMatch(service, /repeat:\s*true|WebEngine|XMLHttpRequest/, "one socket, no polling, no browser")
-assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
+assert.match(read("modules/EssentialsHost.qml"), /LazyLoader \{ active: Ui\.radioOpen && RadioService\.enabled; source: Qt\.resolvedUrl\("radio\/RadioPanel\.qml"\)/)
 assert.match(read("services/Ui.qml"), /exclusiveOverlays:[^\]]*"radioOpen"/s)
 assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel blurs like the others")
 const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))

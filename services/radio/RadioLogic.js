@@ -33,6 +33,7 @@ function title(station, met) { return !station ? "" : (met || []).indexOf(statio
 
 // the state in a word or two, for the bar's tip and the panel's lamp
 function status(st, link) {
+    if (link === "off") return qsTr("Switched off")
     if (link === "busy") return qsTr("Setting up")
     if (link === "setup") return qsTr("First time")
     if (link === "failed") return qsTr("No answer")

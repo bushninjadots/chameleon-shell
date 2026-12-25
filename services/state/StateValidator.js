@@ -110,7 +110,7 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
-    if (file === "layout" && (where === "games.pause" || where === "games.placed" || where === "games.away" || where === "radio.placed" || where === "radio.away") && typeof value !== "boolean") return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && (where === "games.pause" || where === "games.placed" || where === "games.away" || where === "radio.enabled" || where === "radio.placed" || where === "radio.away") && typeof value !== "boolean") return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "games.apps" && !(Array.isArray(value) && value.length <= 100 && value.every(function (v) { return typeof v === "string" && v.length > 0 && v.length <= 128 })))
         return "ERR: " + where + " must be a list of at most 100 window classes"
     if (file === "layout" && where === "games.pins" && !(Array.isArray(value) && value.length <= 100 && value.every(function (v) { return typeof v === "string" && v.length > 0 && v.length <= 4096 })))

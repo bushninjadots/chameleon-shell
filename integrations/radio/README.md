@@ -10,6 +10,7 @@ After a pull that brings a newer radio, the shell puts it in place by itself, on
 
     integrations/radio/station.sh setup        # what the panel does, in a terminal
     integrations/radio/station.sh setup --ai   # also a small AI model for open questions on the phone: 2.5 GB, about 4 GB of memory during a call
+    integrations/radio/station.sh stop         # what the switch in Settings › Panels › Radio does: nothing of it runs, also after a new login
     integrations/radio/station.sh remove       # take it all away again, voices included
 
 The radio also works in a browser: run `systemma-fm`.
