@@ -74,9 +74,8 @@ PanelWindow {
                     wrapMode: Text.Wrap
                     font.weight: Font.Medium
                     color: Theme.textSecondary
-                    text: RadioService.link === "missing" ? qsTr("The station is a separate program. Install Systemma FM, then open this panel again.")
-                        : RadioService.link === "old" ? qsTr("This Systemma FM has no remote control yet. Install version 7 or later, then open this panel again.")
-                        : RadioService.link === "failed" ? qsTr("The station did not answer. Run \"systemma-fm serve\" in a terminal to see why.") : qsTr("Looking for the station.")
+                    text: RadioService.link === "missing" ? qsTr("The station runs on Python 3.11 or later. Install python, then open this panel again.")
+                        : RadioService.link === "failed" ? qsTr("The station did not answer. Run \"tools/radio.sh serve\" in the shell's folder to see why.") : qsTr("Looking for the station.")
                 }
                 IslandButton { visible: RadioService.link === "failed"; implicitHeight: 28; text: qsTr("TRY AGAIN"); onActivated: RadioService.wake() }
             }
@@ -87,7 +86,7 @@ PanelWindow {
                 spacing: 8
 
                 PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
-                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480)) }
+                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480 - (voices.visible ? voices.implicitHeight + 8 : 0))) }
                 RadioDial {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
@@ -106,6 +105,7 @@ PanelWindow {
                     ParametricSlider { id: volume; Layout.fillWidth: true; label: qsTr("Volume"); showHeader: false; trackTouched: false; value: root.st.vol; onMoved: v => RadioService.send({ do: "volume", v: v }) }
                     BentoLabel { Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight; text: volume.displayValue; color: Theme.textSecondary }
                 }
+                RadioVoices { id: voices; Layout.fillWidth: true; visible: RadioService.mute || RadioService.fetching || RadioService.fetched.startsWith("[!]") }
                 RowLayout {
                     visible: !root.st.phone
                     Layout.fillWidth: true

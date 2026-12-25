@@ -17,14 +17,14 @@ Rectangle {
     readonly property var station: (hello?.stations ?? []).find(s => s.id === (st.station || Logic.nearest(hello?.stations, st.f)?.id)) ?? null
     readonly property string who: st.on && st.station ? st.station : station?.id ?? "null"
     readonly property bool live: st.on && !st.starting
-    readonly property bool lost: RadioService.adrift > 0
+    readonly property bool lost: live && !st.station
     readonly property color wall: Theme.isLight ? Theme.text : Theme.base
     readonly property color paint: Theme.isLight ? Theme.base : Theme.text
     readonly property color soft: Qt.rgba(paint.r, paint.g, paint.b, 0.72)
     readonly property color accent: { const c = Contrast.floorColor(Theme.prismPrimary, [wall], 4.5); return Qt.rgba(c.r, c.g, c.b, 1) }   // the second ink, light enough for a dark wall in light themes too
     readonly property bool plain: InkLevel.plain || GraphicsInfo.api === GraphicsInfo.Software
     readonly property url sheet: Qt.resolvedUrl("hosts/" + Logic.portrait(who) + ".png")
-    readonly property real cell: Math.min((height - 64) / 100, (width - 88) / 108)
+    readonly property real span: Math.min((height - 64) * 1.08, width - 84)          // as large as the words below allow
     implicitHeight: 364
     radius: Theme.corner(8)
     color: wall
@@ -38,11 +38,11 @@ Rectangle {
         sourceComponent: stage.plain ? printed : inked
         Component {
             id: printed
-            RadioFace { ink: stage.paint; edge: stage.accent; cell: stage.cell; sheet: stage.sheet; mouth: Logic.mouth(RadioService.level); opacity: 1 - 0.75 * RadioService.adrift }
+            RadioFace { width: stage.span; height: stage.span / 1.08; sheet: stage.sheet; mouth: Logic.mouth(RadioService.level); opacity: 1 - 0.75 * RadioService.adrift }
         }
         Component {
             id: inked
-            RadioGrains { cell: stage.cell; sheet: stage.sheet; level: RadioService.level; loose: stage.st.starting ? 0.8 : RadioService.adrift; ink: stage.paint; edge: stage.accent }
+            RadioHost { width: stage.span; height: stage.span / 1.08; sheet: stage.sheet; level: RadioService.level; loose: stage.st.starting ? 0.8 : RadioService.adrift; ink: stage.paint; glow: stage.accent }
         }
     }
     Rectangle {   // the words stay readable on any face
@@ -65,7 +65,7 @@ Rectangle {
         Row {
             spacing: 6
             Rectangle {
-                readonly property bool lit: stage.live && !stage.lost
+                readonly property bool lit: stage.live && RadioService.adrift === 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 7; height: 7; radius: width / 2
                 color: lit ? Theme.nominal : "transparent"

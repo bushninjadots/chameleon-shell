@@ -2,7 +2,7 @@
 // RadioLogic — what RadioService and the radio panel work out from Systemma FM's remote control (JSON lines).
 
 var EMPTY = { on: false, starting: false, error: "", f: 88.1, station: "", name: "", line: "", fact: "", speaking: false, advert: false,
-    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, met: [] }
+    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, met: [], voices: true, player: true }
 
 // one line from the socket: { kind: "state" | "level" | "hello" | "log", data } or null for anything else
 function parse(line) {
@@ -31,19 +31,20 @@ function dialF(x, low, high, width) { return width > 0 ? Math.round((low + Math.
 // a station has a name only once you have found it
 function title(station, met) { return !station ? "" : (met || []).indexOf(station.id) >= 0 ? station.name : qsTr("Something is there") }
 
-// how far the dial is from a clear station: 0 on it (or with the radio off), 1 only static
+// how far the picture has come apart: 0 on a clear station (or with the radio off), 1 only static. In the middle of the static
+// there is someone after all, "null", who is never quite clear
 function adrift(st, stations) {
-    if (!st.on || st.station || !(stations || []).length) return 0
-    return Math.max(0, Math.min(1, (Math.abs(nearest(stations, st.f).f - st.f) - 0.1) / 0.7))
+    if (!st.on || !(stations || []).length) return 0
+    if (st.station === "null") return 0.3
+    return Math.max(0, Math.min(1, (Math.abs(nearest(stations, st.f).f - st.f) - 0.18) / 0.7))
 }
 
 // the station went quiet: the dial, the volume and what you have found stay as they were
-function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears }) }
+function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears, voices: st.voices, player: st.player }) }
 
 // the state in a word or two, for the bar's tip and the panel's lamp
 function status(st, link, loose) {
-    if (link === "missing") return qsTr("Not installed")
-    if (link === "old") return qsTr("Needs an update")
+    if (link === "missing") return qsTr("Needs Python")
     if (link !== "ok") return qsTr("Connecting")
     if (st.error) return qsTr("No sound")
     if (!st.on) return qsTr("Off")
@@ -52,36 +53,13 @@ function status(st, link, loose) {
     return st.advert ? qsTr("Adverts") : qsTr("On air")
 }
 
-// what the exit code of `systemma-fm start` means. 2 is argparse not knowing the word: a version from before the remote
-function linkAfterStart(code) { return code === 0 ? "ok" : code === 2 ? "old" : "failed" }
+// what the exit code of `tools/radio.sh start` means. 3 is no Python that can run it
+function linkAfterStart(code) { return code === 0 ? "ok" : code === 3 ? "missing" : "failed" }
 
 // waits between tries to reach a transmitter that is not there yet, then no more until someone asks again
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }
 
-// ── portraits: modules/radio/hosts/<id>.png, three prints of 108 by 100 dots under each other ──
+// ── the hosts: modules/radio/hosts/<id>.png, three pictures under each other, mouth shut to open ──
 var HOSTS = ["colonel", "dub", "gail", "hop", "engine", "talk", "synth", "null"]
-function portrait(who) { return HOSTS.indexOf(who) >= 0 ? who : "null" }     // nobody we know: the empty hood
+function portrait(who) { return HOSTS.indexOf(who) >= 0 ? who : "null" }
 function mouth(level) { return level > 0.55 ? 2 : level > 0.12 ? 1 : 0 }
-// an image's bytes as its prints: one number a dot, its size 0-255, and 256 more in the second ink
-function pages(rgba, each) {
-    var out = [[], [], []]
-    for (var i = 0; i < each * 3; i++) out[Math.floor(i / each)].push(rgba[i * 4] + (rgba[i * 4 + 1] > 127 ? 256 : 0))
-    return out
-}
-// the dots to draw to get from one print to another: [{ x, y, r (0..1 of half a cell), second }]. A big dot spills over its
-// neighbours, so the ring of cells around a change is drawn again too
-function dots(from, to, w) {
-    var out = [], n = (to || []).length
-    function same(i) {
-        for (var y = -1; y <= 1; y++) for (var x = -1; x <= 1; x++) {
-            var col = i % w + x, j = i + y * w + x
-            if (col >= 0 && col < w && j >= 0 && j < n && from[j] !== to[j]) return false
-        }
-        return true
-    }
-    for (var i = 0; i < n; i++) {
-        if (from && same(i)) continue
-        out.push({ x: i % w, y: Math.floor(i / w), r: Math.sqrt((to[i] & 255) / 255), second: to[i] > 255 })
-    }
-    return out
-}

@@ -30,7 +30,7 @@ ListView {
         required property int index
         readonly property bool here: !list.showLog && RadioService.on && RadioService.st.station === modelData.id
         readonly property bool found: list.showLog || RadioService.st.met.indexOf(modelData.id) >= 0
-        readonly property string title: list.showLog ? String(modelData.text || "").replace(/\.? ?\.\.\. ?/g, "… ") : Logic.title(modelData, RadioService.st.met)
+        readonly property string title: list.showLog ? String(modelData.text || "").replace(/\.? ?\.\.\. ?/g, "… ") : found ? modelData.name : modelData.kind || Logic.title(modelData, RadioService.st.met)   // until you find it, only what it plays
         readonly property var home: list.showLog ? list.stations.find(s => s.id === modelData.host) : modelData
         function pick() { if (!home) return; if (!RadioService.on) RadioService.send({ do: "on" }); RadioService.tune(home.f) }
         width: list.width - (list.contentHeight > list.height ? 6 : 0)
@@ -67,7 +67,6 @@ ListView {
                 }
                 BentoLabel { Layout.fillWidth: true; visible: list.showLog; text: [row.home?.short, row.modelData.fact].filter(t => t).join("  "); font.weight: Font.Medium; color: Theme.textSecondary }
             }
-            BentoLabel { visible: !row.found; text: visible ? row.modelData.kind || "" : "";   /* a hint, until you have found it */ font.weight: Font.Medium; color: Theme.textSecondary }
         }
         PanelAction { id: hit; anchors.fill: parent; hoverEnabled: true; enabled: Boolean(row.home); cursorShape: Qt.PointingHandCursor; label: row.title; onActivated: row.pick() }
     }

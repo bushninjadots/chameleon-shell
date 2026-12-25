@@ -33,33 +33,27 @@ assert.equal(L.title(st[0], ["a"]), "A"); assert.notEqual(L.title(st[0], []), "A
 
 // ── between stations ──
 assert.equal(L.adrift({ on: true, f: 91.4, station: "b" }, st), 0); assert.equal(L.adrift({ on: false, f: 90, station: "" }, st), 0, "a radio that is off has no static")
-assert.equal(L.adrift({ on: true, f: 90, station: "" }, st), 1); assert.equal(L.adrift({ on: true, f: 87, station: "null" }, st), 0, "someone off the list is still someone")
-const near = L.adrift({ on: true, f: 91.0, station: "" }, st); assert.ok(near > 0 && near < 1, "the face comes out of the static as you get closer")
+assert.equal(L.adrift({ on: true, f: 91.25, station: "b" }, st), 0, "a little off is still clear, as it sounds")
+assert.equal(L.adrift({ on: true, f: 90, station: "" }, st), 1); const nobody = L.adrift({ on: true, f: 90, station: "null" }, st); assert.ok(nobody > 0 && nobody < 0.5, "someone sits in the static")
+const near = L.adrift({ on: true, f: 90.9, station: "b" }, st); assert.ok(near > 0 && near < 1, "the host comes out of the static as you get closer")
 assert.equal(L.adrift({ on: true, f: 90, station: "" }, undefined), 0, "no stations known yet")
 const zzz = L.asleep({ on: true, f: 91.4, station: "b", met: ["b"], vol: 0.3, phone: { host: "b" }, recording: true })
 assert.deepEqual([zzz.on, zzz.f, zzz.vol, zzz.phone, zzz.recording, plain(zzz.met)], [false, 91.4, 0.3, null, false, ["b"]], "a lost station keeps the dial, not the call")
 
 // ── what it says about itself ──
 assert.equal(L.status({ on: true }, "ok", 0.4), "Static")
-assert.equal(L.status({ on: true }, "missing"), "Not installed"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
+assert.equal(L.status({ on: true }, "missing"), "Needs Python"); assert.equal(L.status({ on: true }, "ok"), "On air"); assert.equal(L.status({ on: true }, ""), "Connecting")
 assert.equal(L.status({ on: true, starting: true }, "ok"), "Warming up"); assert.equal(L.status({ on: false, error: "x" }, "ok"), "No sound")
-assert.deepEqual([0, 2, 1].map(L.linkAfterStart), ["ok", "old", "failed"])
+assert.deepEqual([0, 3, 1].map(L.linkAfterStart), ["ok", "missing", "failed"])
 let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(tries < 20, "it stops trying"); total += L.retryMs(tries) }
 assert.ok(total > 60000, "long enough for a login where the shell comes up first")
 
 // ── portraits ──
 assert.deepEqual([0, 0.3, 0.9].map(L.mouth), [0, 1, 2])
-assert.equal(L.dots(undefined, [0, 255, 0, 511], 2).length, 4, "a new print draws every dot")
-assert.equal(L.dots([0, 255, 0, 511], [0, 255, 0, 511], 2).length, 0, "the same print draws none")
-const blank = Array(100).fill(0), dotAt = i => blank.map((v, j) => j === i ? 255 : v)
-assert.equal(L.dots(blank, dotAt(55), 10).length, 9, "a change redraws itself and the ring around it")
-assert.equal(L.dots(blank, dotAt(0), 10).length, 4, "and stays inside at a corner")
-assert.deepEqual(plain(L.dots(undefined, [255], 1)), [{ x: 0, y: 0, r: 1, second: false }]); assert.equal(L.dots(undefined, [300], 1)[0].second, true)
-assert.deepEqual(plain(L.pages([9, 0, 0, 255, 8, 255, 0, 255, 7, 0, 0, 255], 1)), [[9], [264], [7]])
 assert.equal(L.portrait("dub"), "dub"); assert.equal(L.portrait("someone new"), "null")
 for (const id of L.HOSTS) {
     const png = readFileSync(join(root, "modules/radio/hosts", id + ".png"))
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [108, 300], id + ": three prints of 108 by 100 dots")
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [432, 1200], id + ": three pictures of 432 by 400")
 }
 
 // ── wiring ──
@@ -71,7 +65,14 @@ assert.match(read("services/hypr/HyprGlassConfig.js"), /\|radio\|/, "the panel b
 assert.doesNotMatch(service, /\|\| linger\.running/, "restarting the timer must not drop the line")
 assert.match(read("modules/radio/RadioPhone.qml"), /Component\.onDestruction:[^\n]*hold\(false\)/, "a closed panel never leaves the microphone open")
 assert.match(read("modules/radio/RadioStage.qml"), /plain: InkLevel\.plain \|\| GraphicsInfo\.api === GraphicsInfo\.Software/, "the ink setting and less motion get the still portrait")
-assert.match(read("modules/radio/RadioGrains.qml"), /running: grains\.visible && grains\.drift > 0/, "a clear station costs nothing")
+assert.match(read("modules/radio/RadioHost.qml"), /running: host\.visible && \(host\.drift > 0/, "a clear station costs nothing")
+// ── the station ships with the shell ──
+assert.doesNotMatch(service, /\.local\/bin/, "no copy installed apart"); assert.match(service, /shellDir \+ "\/tools\/radio\.sh", "start"/)
+for (const f of ["__main__.py", "server.py", "remote.py", "web/stations.js", "web/music.js", "player/player.mjs", "player/node_modules/node-web-audio-api/node-web-audio-api.linux-x64-gnu.node"]) assert.ok(existsSync(join(root, "tools/systemma-fm/systemma_fm", f)), f)
+const onAir = [...read("tools/systemma-fm/systemma_fm/web/stations.js").matchAll(/\{id:'(\w+)',f:/g)].map(m => m[1])
+assert.deepEqual([...onAir, "null"].sort(), [...L.HOSTS].sort(), "every station has its creature")
+assert.ok(readdirSync(join(root, "tools/systemma-fm/systemma_fm/spoken")).filter(f => f.endsWith(".mp3")).length > 50, "the adverts and jingles come spoken")
+
 const icons = new Set([...read("components/LineIcon.qml").matchAll(/^\s+(\w+): "M/gm)].map(m => m[1]))
 for (const [, n] of (panel + read("modules/bar/RadioModule.qml")).matchAll(/(?:iconName|LineIcon \{ name): "(\w+)"/g)) assert.ok(icons.has(n), "icon " + n)
 assert.ok(existsSync(join(root, "modules/bar/RadioModule.qml")))
