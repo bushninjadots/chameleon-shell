@@ -67,10 +67,14 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*radio=n/)
 
     // the look somebody new starts with: a bar with ways in, and a wallpaper waiting for the first login
-    const top = JSON.parse(read(h, join(shell, "state/layout.json"))).bars.top
+    const start = JSON.parse(read(h, join(shell, "state/layout.json"))), top = start.bars.top
     assert.ok(top.left.includes("launcher") && top.right.includes("settings"))
+    assert.deepEqual(top.center, ["bento", "clock", "player"])
+    assert.ok(start.radio.placed && start.games.placed, "no buttons for a radio and games that are not there")
+    assert.match(start.clockFormat, /^ddd d MMM  (HH:mm|h:mm AP)$/)
+    assert.ok(existsSync(join(h, ".local/state/chameleon/welcome")), "the keys are shown at the first login")
     assert.match(read(h, ".local/state/chameleon/first-wallpaper"), /chameleon-ember\.jpg$/)
-    assert.ok(existsSync(join(h, "Pictures/Wallpapers/chameleon-tide.jpg")) && read(h, own).includes("starter.py wallpaper"))
+    assert.ok(existsSync(join(h, "Pictures/Wallpapers/chameleon-tide.jpg")) && read(h, own).includes("starter.py first"))
 
     // again: nothing is added twice, and a key file changed by hand stays
     put(join(h, own), read(h, own) + "-- mine\n"); put(join(h, shell, "state/layout.json"), "{}")

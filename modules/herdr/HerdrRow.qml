@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// One workspace row (38px, herdr-notch Row): 2px state accent · status mark · name over what its top agent is
+// One workspace row (38px): 2px state accent · status mark · name over what its top agent is
 // doing · agent dots (when >1 agent) · age. Hover → hovered(ws), click → activated(ws).
 Item {
     id: row

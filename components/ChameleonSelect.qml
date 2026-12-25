@@ -4,7 +4,8 @@ import QtQuick.Shapes
 import QtQuick.Templates as T
 import qs.services
 
-// ChameleonSelect — Matugen-themed ComboBox dropdown with vector chevron, checkmark & FocusRing (adapted from qmlcn).
+// ChameleonSelect — a drop-down in the theme's colours: the chosen entry with an up-and-down mark; the list opens below
+// it, with a tick at the chosen entry.
 T.ComboBox {
     id: control
 
@@ -13,135 +14,113 @@ T.ComboBox {
     property color foregroundColor: Theme.text
     property color borderColor: Theme.hairline
     property color popupColor: Theme.elevated
-    property color highlightColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+    property color highlightColor: Qt.alpha(Theme.signal, 0.16)
     property color highlightedTextColor: Theme.text
 
+    readonly property bool listOpen: popup.visible
+    readonly property int rowHeight: 26
+
+    // one line of text, as in the field and in every row of the list
+    component Entry: Text {
+        font: control.font
+        color: control.foregroundColor
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        verticalAlignment: Text.AlignVCenter
+    }
+    // a small drawing of thin strokes, given as an SVG path
+    component Mark: Shape {
+        id: mark
+        property alias path: lines.path
+        property alias weight: pen.strokeWidth
+        property alias ink: pen.strokeColor
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            id: pen
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { id: lines }
+        }
+    }
+
     implicitWidth: 180
-    implicitHeight: 26
+    implicitHeight: rowHeight
     leftPadding: 8
     rightPadding: 24
     hoverEnabled: true
     opacity: enabled ? 1 : 0.5
-    font {
-        family: Theme.font
-        pixelSize: Theme.sizeMd
-        features: Theme.fontFeatures
-    }
-
-    contentItem: Text {
-        text: control.displayText
-        textFormat: Text.PlainText
-        font: control.font
-        color: control.foregroundColor
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
-
-    indicator: Item {
-        width: 10
-        height: 14
-        x: control.width - width - 7
-        y: Math.round((control.height - height) / 2)
-        Shape {
-            width: 10
-            height: 14
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: Theme.muted
-                strokeWidth: 1.4
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                startX: 2; startY: 5
-                PathLine { x: 5; y: 2.2 }
-                PathLine { x: 8; y: 5 }
-                PathMove { x: 2; y: 9 }
-                PathLine { x: 5; y: 11.8 }
-                PathLine { x: 8; y: 9 }
-            }
-        }
-    }
+    font { family: Theme.font; pixelSize: Theme.sizeMd; features: Theme.fontFeatures }
 
     background: Rectangle {
         radius: control.radius
-        color: (control.down || control.popup.visible)
-            ? Qt.rgba(control.backgroundColor.r, control.backgroundColor.g, control.backgroundColor.b, 0.92)
-            : control.hovered
-                ? Theme.elevated
-                : control.backgroundColor
-        border.width: 1
-        border.color: control.popup.visible ? Theme.signal : control.borderColor
-
-        FocusRing { shown: control.visualFocus; controlRadius: parent.radius }
+        color: control.down || control.listOpen ? Qt.alpha(control.backgroundColor, 0.92) : control.hovered ? Theme.elevated : control.backgroundColor
+        border { width: 1; color: control.listOpen ? Theme.signal : control.borderColor }
+        FocusRing { shown: control.visualFocus; controlRadius: control.radius }
+    }
+    contentItem: Entry { text: control.displayText }
+    indicator: Mark {
+        width: 10; height: 14
+        x: control.width - 17
+        y: Math.round((control.height - height) / 2)
+        path: "M2 5L5 2.2L8 5M2 9L5 11.8L8 9"
+        weight: 1.4
+        ink: Theme.muted
     }
 
     delegate: T.ItemDelegate {
-        id: item
+        id: row
         required property var model
         required property int index
+        // a list of plain values has modelData; a list of objects is read through textRole
+        readonly property var entry: {
+            if (!model) return ""
+            const named = control.textRole ? model[control.textRole] : undefined
+            return named !== undefined ? named : model.modelData !== undefined ? model.modelData : model
+        }
 
         width: ListView.view ? ListView.view.width : control.width - 8
-        implicitHeight: 26
-        leftPadding: 8
-        rightPadding: 24
+        implicitHeight: control.rowHeight
+        leftPadding: control.leftPadding
+        rightPadding: control.rightPadding
         hoverEnabled: true
-        highlighted: control.highlightedIndex === index
-
-        contentItem: Text {
-            text: (control.textRole && item.model && item.model[control.textRole] !== undefined)
-                ? String(item.model[control.textRole])
-                : (item.model && item.model.modelData !== undefined ? String(item.model.modelData) : String(item.model || ""))
-            textFormat: Text.PlainText
-            font: control.font
-            color: item.highlighted ? control.highlightedTextColor : control.foregroundColor
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
+        highlighted: index === control.highlightedIndex
 
         background: Rectangle {
             radius: Math.max(0, control.radius - 1)
-            color: item.highlighted ? control.highlightColor : "transparent"
+            color: row.highlighted ? control.highlightColor : "transparent"
         }
-
-        Shape {
-            x: item.width - width - 8
-            anchors.verticalCenter: parent.verticalCenter
-            width: 10
-            height: 10
-            visible: control.currentIndex === item.index
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: Theme.signal
-                strokeWidth: 1.5
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                startX: 1.5; startY: 5.5
-                PathLine { x: 4; y: 8 }
-                PathLine { x: 8.5; y: 2.5 }
-            }
+        contentItem: Entry {
+            text: String(row.entry)
+            color: row.highlighted ? control.highlightedTextColor : control.foregroundColor
+        }
+        Mark {
+            visible: row.index === control.currentIndex
+            width: 10; height: 10
+            anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            path: "M1.5 5.5L4 8L8.5 2.5"
+            weight: 1.5
+            ink: Theme.signal
         }
     }
 
     popup: T.Popup {
-        y: control.height + 4
+        y: control.height + padding
         width: control.width
-        implicitHeight: Math.min(contentItem.implicitHeight + padding * 2, 240)
         padding: 4
-
-        contentItem: ListView {
-            clip: true
-            implicitHeight: contentHeight
-            model: control.popup.visible ? control.delegateModel : null
-            currentIndex: control.highlightedIndex
-            boundsBehavior: Flickable.StopAtBounds
-        }
+        implicitHeight: Math.min(240, topPadding + contentItem.implicitHeight + bottomPadding)
 
         background: Rectangle {
-            radius: control.radius
             color: control.popupColor
-            border.width: 1
-            border.color: Theme.hairline
+            radius: control.radius
+            border { width: 1; color: Theme.hairline }
+        }
+        contentItem: ListView {
+            model: control.listOpen ? control.delegateModel : null
+            currentIndex: control.highlightedIndex
+            implicitHeight: contentHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
         }
 
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.animMs(120) } }

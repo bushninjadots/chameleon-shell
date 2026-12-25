@@ -1,7 +1,7 @@
 #version 440
-// droplet-bevel.frag — optical-glass droplet-lens bevel (design/master-spec.md §2.3 + liquid-glass caustic optics).
-// No backdrop sampling: shades an inner bevelWidth band with dome normal, RGB prism-split entry highlight,
-// opposite-edge exit caustic (warm core + cool inner fringe), subtle edge darkening, and one-shot diagonal glint.
+// droplet-bevel.frag — the rounded inner edge of the glass, like the lip of a drop (design/master-spec.md §2.3).
+// It reads nothing behind it: a band `bevelWidth` wide is shaded as a dome. Light goes in on the side facing it, where it
+// parts into colours, and comes out focused on the far side, warm with a cool fringe. One glint can cross it diagonally.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -20,16 +20,18 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D source;
 
-float sdShape(vec2 p, vec2 b, float r, float c) {
-    vec2 q = abs(p) - b + vec2(r);
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-    if (c > 0.0) d = max(d, (abs(p.x) + abs(p.y) - (b.x + b.y - c)) * 0.70710678);
-    return d;
+// px from the outline: below 0 inside, above 0 outside (as in glass-refract.frag)
+float outline(vec2 fromCentre, vec2 halfSize, float round_, float cut) {
+    vec2 corner = halfSize - abs(fromCentre);
+    vec2 past = vec2(round_) - corner;
+    float d = max(past.x, past.y) > 0.0 ? length(max(past, 0.0)) - round_ : -min(corner.x, corner.y);
+    return cut > 0.0 ? max(d, (cut - corner.x - corner.y) * 0.70710678) : d;
 }
 
-float ringBand(float depth, float at, float width) {
-    float z = (depth - at) / max(width, 0.2);
-    return exp(-z * z);
+// soft lines that follow the outline: how bright each is at this depth, for lines lying `at` px in
+vec3 lines(float depth, vec3 at, vec3 width) {
+    vec3 off = (depth - at) / max(width, vec3(0.2));
+    return exp(-off * off);
 }
 
 void main() {
@@ -44,15 +46,15 @@ void main() {
     float c = r > 0.0 ? 0.0 : clamp(chamfer, 0.0, 0.9 * m);
     float bw = clamp(bevelWidth, 1.0, max(1.0, m * 0.8));
 
-    float d = sdShape(p, b, r, c);
+    float d = outline(p, b, r, c);
     float inside = 1.0 - smoothstep(-0.5, 0.5, d);
     float depth = -d;
     float t = clamp(depth / bw, 0.0, 1.0);          // 0 at the edge -> 1 at the inner end of the band
     if (t >= 1.0 || inside <= 0.0) { fragColor = vec4(0.0); return; }
 
     vec2 ex = vec2(0.5, 0.0), ey = vec2(0.0, 0.5);
-    vec2 g = vec2(sdShape(p + ex, b, r, c) - sdShape(p - ex, b, r, c),
-                  sdShape(p + ey, b, r, c) - sdShape(p - ey, b, r, c));
+    vec2 g = vec2(outline(p + ex, b, r, c) - outline(p - ex, b, r, c),
+                  outline(p + ey, b, r, c) - outline(p - ey, b, r, c));
     vec2 n2 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, -1.0);
 
     float u = 1.0 - t;
@@ -66,22 +68,19 @@ void main() {
     float sweep = (glint > 0.0 && glint < 1.0) ? exp(-pow((diag - (glint * 1.4 - 0.2)) * 9.0, 2.0)) : 0.0;
 
     float scale = clamp(bw / 6.0, 0.55, 1.35);
-    // Entry prism-split along the lit meniscus (R outward, B inward)
-    float litFace = clamp(max(ndl, 0.0) * 1.35, 0.0, 1.0);
-    vec3 entrySplit = vec3(ringBand(depth, 1.0 * scale, 0.85 * scale),
-                           ringBand(depth, 1.35 * scale, 0.85 * scale),
-                           ringBand(depth, 1.75 * scale, 0.85 * scale)) * litFace * 0.22;
-    // Far-side focused exit caustic: warm core + cool inner fringe
-    float farFace = clamp(max(-ndl, 0.0) * 1.35, 0.0, 1.0);
-    vec3 exitCaustic = (vec3(1.0, 0.84, 0.62) * ringBand(depth, 2.4 * scale, 1.25 * scale) * 0.24
-                      + vec3(0.55, 0.72, 1.0) * ringBand(depth, 4.1 * scale, 1.45 * scale) * 0.14) * farFace;
+    // Red, green and blue enter at slightly different depths; the light leaves opposite, a warm line and a cool one behind it.
+    float inSide = clamp(ndl * 1.35, 0.0, 1.0), outSide = clamp(-ndl * 1.35, 0.0, 1.0);
+    vec3 entering = 0.22 * inSide * lines(depth, vec3(1.0, 1.35, 1.75) * scale, vec3(0.85 * scale));
+    vec3 leaving = lines(depth, vec3(2.4, 4.1, 0.0) * scale, vec3(1.25, 1.45, 1.0) * scale) * vec3(0.24, 0.14, 0.0) * outSide;
+    vec3 colours = entering + leaving.x * vec3(1.0, 0.84, 0.62) + leaving.y * vec3(0.55, 0.72, 1.0);
 
     float hi = clamp((max(ndl, 0.0) * 1.55 + fres * 0.22 + sweep * 0.9) * u, 0.0, 1.0) * strength;
-    vec3 hiRgb = clamp(tint.rgb * hi + (entrySplit + exitCaustic) * strength, vec3(0.0), vec3(1.0));
+    vec3 hiRgb = clamp(tint.rgb * hi + colours * strength, vec3(0.0), vec3(1.0));
     float hiA = max(hi, max(hiRgb.r, max(hiRgb.g, hiRgb.b)));
 
-    float lensDark = 0.08 * exp(-depth / max(3.0, 10.0 * scale)) * (1.0 - clamp(hiA, 0.0, 1.0));
-    float lo = clamp(max(-ndl, 0.0) * 1.15 * u * 0.55 + lensDark, 0.0, 1.0) * strength;
+    // thick glass swallows a little light near its edge, wherever no highlight covers it
+    float thick = 0.08 * (1.0 - clamp(hiA, 0.0, 1.0)) * exp(-depth / max(3.0, 10.0 * scale));
+    float lo = strength * clamp(thick + 0.6325 * u * max(-ndl, 0.0), 0.0, 1.0);
 
     float k = mask * inside * qt_Opacity;
     vec4 hiC = vec4(hiRgb * hiA, hiA);

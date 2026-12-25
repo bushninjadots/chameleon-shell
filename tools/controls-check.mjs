@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// qmlcn-components-check — verifies FocusRing, Kbd, ChameleonTooltip, ChameleonScrollBar, ChameleonSelect
+// controls-check — verifies FocusRing, Kbd, ChameleonTooltip, ChameleonScrollBar, ChameleonSelect
 // hygiene, stock control replacements across Chameleon, Tab path completion, and offscreen instantiation.
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -15,7 +15,7 @@ function ok(name, cond, detail) {
     pass++
 }
 
-// 1. Static hygiene for the 5 qmlcn-adapted components
+// 1. Static hygiene for the 5 controls
 for (const rel of [
     "components/FocusRing.qml",
     "components/Kbd.qml",
@@ -55,7 +55,7 @@ ok("InkformStage.qml calls completeActivePath & renders Kbd chips",
 ok("LauncherWindow.qml calls completeActivePath", readFileSync(join(root, "modules/launcher/LauncherWindow.qml"), "utf8").includes("completeActivePath"))
 
 // 4. Offscreen Quickshell smoke test instantiating all 5 components + popup open
-const dir = mkdtempSync(join(tmpdir(), "qmlcn-check-"))
+const dir = mkdtempSync(join(tmpdir(), "controls-check-"))
 try {
     const shellDir = join(dir, "shell")
     const rt = join(dir, "rt")
@@ -115,7 +115,7 @@ ShellRoot {
                     if (sel.count !== 3 || kbd.text !== "ALT+↵" || !sel.popup.visible) {
                         console.log("CHECK_FAIL invalid component state")
                     } else {
-                        console.log("CHECK_OK qmlcn-components")
+                        console.log("CHECK_OK controls")
                     }
                     Qt.quit()
                 })
@@ -141,11 +141,11 @@ ShellRoot {
         !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|WARN scene:/i.test(l)
     )
-    ok("offscreen qmlcn components smoke exits 0 with CHECK_OK and zero warnings",
-        res.status === 0 && out.includes("CHECK_OK qmlcn-components") && !out.includes("CHECK_FAIL") && bad.length === 0,
+    ok("offscreen controls smoke exits 0 with CHECK_OK and zero warnings",
+        res.status === 0 && out.includes("CHECK_OK controls") && !out.includes("CHECK_FAIL") && bad.length === 0,
         { status: res.status, bad, tail: out.split("\n").slice(-20) })
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
 
-console.log(`qmlcn-components-check: ${pass}/${pass} checks passed`)
+console.log(`controls-check: ${pass}/${pass} checks passed`)

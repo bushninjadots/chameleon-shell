@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// Herdr agent monitor in the bar (herdr-notch closed notch, adapted). Three bar styles × three densities:
+// Herdr agent monitor in the bar. Three bar styles × three densities:
 //   icon        reticle + [NN] (+ amber ● when a machine is offline)
 //   quiet       reticle · [!] NN · wait | AGT NN · +N unseen · (full) 1h mini-trace + machine tag
 //   notch-ears  left ear (needs · RUN) | reticle | right ear (+N · mini-trace · [!] offline), ears kept symmetric
@@ -42,7 +42,7 @@ Module {
     property int _seen: -1   // set in onCompleted; a plain binding would already equal the new count inside the handler
     onUnseenChanged: { if (_seen >= 0 && unseen > _seen) lapTrail.play(); _seen = unseen }
     LapTrail { id: lapTrail; anchors.fill: parent; anchors.margins: -2 }
-    // herdr-notch bump: the module nudges once when something new asks for attention (scale only; instant w/ reduced motion)
+    // the module nudges once when something new asks for attention (scale only; instant w/ reduced motion)
     Connections { target: HerdrService; function onAnnouncementChanged() { if (HerdrService.announcement && !root.isOpen) bump.restart() } }
     SequentialAnimation {
         id: bump

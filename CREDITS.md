@@ -17,20 +17,8 @@ Something missing or wrong? Please open an issue.
 
 The licence texts are beside the files.
 
-## Adapted, rewritten for this shell
-
-These parts were written after somebody else's code. Their authors have not published a licence, or we did not note down
-where the code came from, so the MIT licence of this repository should not be read as covering what is theirs. If one of
-these is yours, tell us: we will credit you as you like, or take it out.
-
-| What | After | Licence | Where |
-|---|---|---|---|
-| Panels that grow out of the bar, and their motion | [quickshell-dots](https://github.com/alexsh-coder/quickshell-dots) by alexsh-coder | none published | `modules/island/BarPopoutMath.js`, `BarPopoutStage.qml`, the curves in `services/Theme.qml` |
-| The control centre's columns, and theme packs | [rice](https://github.com/ForeverAlkash/rice) by ForeverAlkash, a fork of prism-shell by Jack02134x | none published | `modules/bento/DashboardBoardMath.js`, `services/theme/ThemePack.js` |
-| Glass that bends what is behind it | a project called liquid-glass | source not recorded | `components/GlassRefraction.qml`, `LiquidSpan.qml`, `shaders/glass-refract.frag` |
-| Focus ring, key caps, tooltip, scroll bar, drop-down | a project called qmlcn | source not recorded | `components/FocusRing.qml`, `Kbd.qml`, `Chameleon{Tooltip,ScrollBar,Select}.qml` |
-| The view of coding agents in the bar | herdr-notch, an app for macOS | source not recorded | `modules/herdr`, `modules/bar/HerdrModule.qml`, `services/herdr` |
-| The cybergirl, the smoking figure on the desktop | an illustration whose artist we do not know | source not recorded | `modules/sleeper/cybergirl-figure.png` |
+**The cybergirl** (`modules/sleeper/cybergirl-figure.png`, the smoking figure on the desktop) is made from an illustration whose artist
+we do not know, so the MIT licence does not cover it. If it is yours, tell us: we will credit you as you like, or take it out.
 
 ## Downloaded only when you ask for it
 
@@ -47,4 +35,4 @@ Online, and only when the feature is used: Open-Meteo (weather), LRCLIB (lyrics)
 
 Caelestia, Noctalia, end-4's dotfiles, Ryoku, tacto, [yet-another-dynamic-island](https://github.com/psycocodes/yet-another-dynamic-island), oasis-dots, skwd-wall and [LiquidGlass](https://github.com/ALEXalesha/LiquidGlass) showed what a desktop like this can be.
 
-The three wallpapers in `presets/wallpapers`, the radio's hosts (Blender, on MakeHuman base bodies) and the visualiser
+The three wallpapers in `presets/wallpapers`, the radio's hosts (Blender, on MakeHuman base bodies) and the helix visualiser were made for this shell.
