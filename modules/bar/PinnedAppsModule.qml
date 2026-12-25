@@ -6,12 +6,13 @@ import "ModuleCatalog.js" as Catalog
 
 // PinnedAppsModule — 4–5 launchers in one BarWell, using each app's real .desktop icon.
 // The list lives in ShellState.layout.pinnedApps; legacy moduleOverrides["<key>"].apps still works.
-// Absent means Catalog.defaultPinnedApps; [] hides the module. Edited in SYS.CFG → BAR → MODULES → PINNED APPS;
+// Absent means Catalog.defaultPinnedApps; [] hides the module, and an app that is not installed gets no button. Edited in SYS.CFG → BAR → MODULES → PINNED APPS;
 // right-clicking a pin (or Menu on the focused pin) opens that editor.
 Module {
     id: root
 
-    readonly property var pins: {
+    readonly property var pins: root.chosen.filter(id => AppCatalog.entryFor(id) !== null)
+    readonly property var chosen: {
         if (!root.moduleKey) return []
         const shared = ShellState.layout.pinnedApps
         if (Array.isArray(shared)) return Catalog.pinnedApps({ apps: shared })

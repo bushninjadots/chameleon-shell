@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // bar-presets-check — validates the 9 bar presets (8 classic-bar looks + Faultline), LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -195,10 +195,14 @@ ShellRoot {
 }
 `)
 
+    const dataDir = join(dir, "data")
+    mkdirSync(join(dataDir, "applications"), { recursive: true })
+    writeFileSync(join(dataDir, "applications/kitty.desktop"), "[Desktop Entry]\nType=Application\nName=kitty\nExec=true\n")
     const env = Object.assign({}, process.env, {
         QT_QPA_PLATFORM: "offscreen",
         XDG_RUNTIME_DIR: runtimeDir,
         XDG_STATE_HOME: stateDir,
+        XDG_DATA_HOME: dataDir,     // one of the default pins is installed: a pin without its app has no button
         HOME: dir
     })
     delete env.WAYLAND_DISPLAY

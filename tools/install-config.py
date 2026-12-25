@@ -48,6 +48,7 @@ KEYS = [
 START = [
     "dbus-update-activation-environment --systemd PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP; systemctl --user restart chameleon.service",
     "pgrep -x awww-daemon || awww-daemon",
+    f"{SHELL}/tools/starter.py wallpaper",      # shows the first wallpaper after a new install; does nothing later
     "command -v cliphist && wl-paste --watch cliphist store",
 ]
 MODS = {"SUPER", "SHIFT", "ALT", "CTRL"}
