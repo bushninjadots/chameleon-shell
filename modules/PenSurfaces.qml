@@ -14,6 +14,12 @@ import "wallpaper/ProceduralCatalog.js" as Catalog
 Scope {
     id: root
     function toggleInkwell() { InkwellState.toggle(Hyprland.focusedMonitor?.name || "") }   // `inkwell` IPC (and `reactor`, its old name)
+    // `popout games` on the Faultline bar, which has its own gamepad; false = the classic bar answers
+    function popout(name) {
+        if (name !== "games" || !DaybreakState.gamepad) return false
+        DaybreakState.toggleGames(Hyprland.focusedMonitor?.name || Quickshell.screens[0]?.name || "")
+        return true
+    }
     // an image picked in the wallpaper switcher replaces a look's procedural background (otherwise it would never show)
     property string _lastWall: ""
     Connections {

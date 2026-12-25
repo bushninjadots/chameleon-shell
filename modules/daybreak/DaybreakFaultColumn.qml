@@ -5,7 +5,7 @@ import qs.modules.daybreak
 
 // DaybreakFaultColumn — the Faultline bar on a left or right edge (sandbox .fault-bar.vertical): still no chassis,
 // three islands stacked from the top — the current workspace numeral alone (glyph and station name drop, as in the
-// sandbox), the launcher, then the tools as a column of square cells. Every island spans the bar's thickness
+// sandbox), the launcher with the gamepad, then the tools as a column of square cells. Every island spans the bar's thickness
 // (PenBar 48..110); only they take input (DaybreakBar's mask).
 Item {
     id: col
@@ -14,6 +14,7 @@ Item {
     readonly property Item wsHit: wsBlock
     readonly property Item launchHit: launch
     readonly property Item toolsHit: tools
+    readonly property Item gamesHit: pad      // DaybreakGames opens out of it
     readonly property real cellH: 38
 
     Column {
@@ -64,15 +65,39 @@ Item {
 
         Rectangle { width: Math.max(0, col.width - 10); height: 1; anchors.horizontalCenter: parent.horizontalCenter; color: Theme.hairline; opacity: 0.7 }
 
-        DaybreakButton {
+        Column {
             id: launch
-            width: col.width; height: col.cellH
-            icon: "search"
-            square: true
-            minW: 0; padX: 0
-            accessibleName: "Open apps"
-            active: Ui.launcherOpen && Ui.launcherMode === "apps"
-            onActivated: col.host.toggleLauncher()
+            width: col.width
+            DaybreakButton {
+                width: col.width; height: col.cellH
+                icon: "search"
+                square: true
+                minW: 0; padX: 0
+                accessibleName: "Open apps"
+                active: Ui.launcherOpen && Ui.launcherMode === "apps"
+                onActivated: col.host.toggleLauncher()
+            }
+            DaybreakButton {
+                id: pad
+                visible: DaybreakState.gamepad
+                width: col.width; height: col.cellH
+                icon: "gamepad"
+                square: true
+                minW: 0
+                padX: 0
+                picture: col.host.gamesArt
+                live: col.host.playing
+                waiting: !live && GameLibrary.starting !== ""
+                label: col.host.playing && col.width >= 76 ? GameLibrary.runTime : ""
+                labelFamily: Theme.fontMono
+                labelSize: Theme.sizeSm
+                labelWeight: Font.Medium
+                accessibleName: col.host.gamesName
+                active: col.host.gamesOpen
+                activeFill: Theme.surface   // the panel's colour: they are one shape
+                onActivated: col.host.toggleGames()
+                onSecondary: col.host.goToGame()
+            }
         }
 
         Column {

@@ -6,9 +6,10 @@ import qs.services
 import qs.modules.inkwell
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
+import "../../components/FileUrl.js" as FileUrl
 
 // DaybreakBarContent — the Faultline bar (pen sandbox daybreak.js), a plain Item so DaybreakBar's PanelWindow hosts it
-// and tools/pen-daybreak-check.mjs can mount it offscreen. No chassis: a big workspace number, launcher + tools hung in
+// and tools/pen-daybreak-check.mjs can mount it offscreen. No chassis: a big workspace number, launcher, gamepad + tools hung in
 // the far corner. (The Daybreak paper-strip variant was removed with the pen trim; the module keeps its daybreak/ name.)
 // Geometry follows PenBar.resolve(layout, variant): edge top | bottom | left | right, thickness = the short side.
 // Vertical bars stack everything in a column (DaybreakFaultColumn); the sandbox forces
@@ -27,6 +28,7 @@ Item {
     readonly property bool atBottom: root.edge === "bottom"
     readonly property real barH: root.thickness
     readonly property real length: root.vertical ? root.height : root.width
+    readonly property real islandH: Math.min(38, root.thickness)
     readonly property bool compact: root.vertical || root.length < 850
     readonly property bool tight: root.vertical || root.length < 495
 
@@ -82,6 +84,15 @@ Item {
     readonly property bool inkwellOn: InkwellState.enabled
     readonly property bool hubActive: Ui.settingsOpen     // the system chip opens SYS.CFG
     readonly property bool musicActive: root.inkwellOn ? InkwellState.openOn(root.screen ? root.screen.name : "") : Ui.musicOpen
+
+    // ── the gamepad: a game that runs shows its picture and your time ──
+    readonly property bool playing: GameLibrary.runId !== ""
+    readonly property bool gamesOpen: DaybreakState.gamesOpen(root.screen ? root.screen.name : "")
+    readonly property string gamesName: root.playing ? qsTr("Playing %1 for %2").arg(GameLibrary.current ? GameLibrary.current.name : qsTr("a game")).arg(GameLibrary.runTime)
+        : GameLibrary.starting !== "" ? qsTr("Starting %1").arg((GameLibrary.byId(GameLibrary.starting) || {}).name || "") : qsTr("Your games")
+    readonly property string gamesArt: root.playing && GameLibrary.current && GameLibrary.current.cover ? FileUrl.of(GameLibrary.current.cover) : ""
+    function toggleGames() { root.peekWs = -1; DaybreakState.toggleGames(root.screen ? root.screen.name : "") }
+    function goToGame() { if (!root.playing || !GameLibrary.goTo()) root.toggleGames() }
 
     // ── actions (sandbox: every bar action closes the rail first) ──
     function toggleLauncher() {

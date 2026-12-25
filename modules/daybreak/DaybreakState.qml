@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import "../../services/state/StateHelpers.js" as StateHelpers
 
 // DaybreakState — what the Faultline bar and its event rail share across screens (pen sandbox daybreak.js).
 // The inbox's read/unread split is NotificationService's read flag (chameleon-x3j); these pass through. The bell toggles Ui.notificationsOpen; a click that closed the
@@ -20,12 +21,24 @@ Singleton {
 
     function openInbox() {
         // sandbox show(true): the rail replaces the other transient surfaces
+        root.closeGames()
         Ui.launcherOpen = false
         Ui.workspaceOverviewOpen = false
         Ui.wallpaperOpen = false
         Ui.notificationsOpen = true
     }
-    function closeInbox() {
+    // the gamepad (StateHelpers.gamesOnPen) and its panel, DaybreakGames: one at a time, like every popup of a bar
+    readonly property bool gamepad: StateHelpers.gamesOnPen(ShellState.layout)
+    function gamesId(screenName) { return "faultline/" + screenName + "/games" }
+    function gamesOpen(screenName) { return root.gamepad && Ui.islandPopup === root.gamesId(screenName) }
+    function closeGames() { if (Ui.islandPopup.startsWith("faultline/")) Ui.islandPopup = "" }
+    function toggleGames(screenName) {
+        const was = root.gamesOpen(screenName)
+        root.closeInbox()
+        if (!was && root.gamepad && !Ui.editMode) Ui.islandPopup = root.gamesId(screenName)
+    }
+    function closeInbox() {   // every action of the bar comes through here first
+        root.closeGames()
         if (!Ui.notificationsOpen) return
         Ui.notificationsOpen = false
         root.closedAt = Date.now()
