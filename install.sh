@@ -38,7 +38,7 @@ declare -A ASK=(
     [viewer]="Open pictures in Chameleon by default?"
     [subject]="Subject finder for photos in Wallpaper Studio? (up to 150 MB)"
     [radio]="Pirate radio, with the hosts' voices? (600 MB)")
-declare -A WANT=()
+declare -A WANT=() KEPT=()      # KEPT: an earlier answer, not one of this run
 notes=(); dry=0; ask=0; auto=""; changed=0; hypr=""
 
 if [[ -t 1 ]]; then B=$'\e[1m' D=$'\e[2m' N=$'\e[0m'; else B="" D="" N=""; fi
@@ -67,7 +67,7 @@ installed_already() {   # an extra that is there needs no question
     case "$1" in
         viewer) [[ "$(xdg-mime query default image/png 2>/dev/null)" == chameleon-wallpaper-studio.desktop ]] ;;
         subject) [[ -f "$data/chameleon/subject/u2netp.onnx" ]] ;;
-        radio) [[ -f "$data/systemma-fm/models/ears/tokens.txt" ]] ;;
+        radio) [[ -f "$data/systemma-fm/models/voices-v1.0.bin" ]] ;;
         *) return 1 ;;
     esac
 }
@@ -77,7 +77,7 @@ choose_extras() {
         saved="$(sed -n "s/^$x=\([yn]\)$/\1/p" "$CHOICES" 2>/dev/null | tail -n1)"
         if [[ "$auto" == all ]]; then WANT[$x]=y
         elif installed_already "$x"; then WANT[$x]=y
-        elif [[ -n "$saved" ]] && (( ! ask )); then WANT[$x]="$saved"
+        elif [[ -n "$saved" ]] && (( ! ask )); then WANT[$x]="$saved"; KEPT[$x]=1
         elif [[ -n "$auto" ]]; then WANT[$x]="${saved:-${USUAL[$x]}}"
         else
             (( head++ )) || step "What would you like with it?"
@@ -193,11 +193,12 @@ service() {
     fi
     [[ -e "$HOME/.local/bin/chameleon-rescue" ]] || "$DEST/tools/rescue.sh" install >/dev/null 2>&1 || true
 }
+fetch() { wants "$1" && [[ -z "${KEPT[$1]:-}" ]] && ! installed_already "$1"; }   # what was taken away since is not fetched again by an update
 extras() {
     local line
-    if wants viewer && ! installed_already viewer; then step "Pictures"; "$DEST/tools/register-image-viewer.sh" || note "Chameleon is not the default for pictures yet: tools/register-image-viewer.sh"; fi
-    if wants subject && ! installed_already subject; then step "Subject finder"; "$DEST/tools/subject-helper.sh" || note "The subject finder is not installed; Wallpaper Studio offers it too."; fi
-    if wants radio && ! installed_already radio; then
+    if fetch viewer; then step "Pictures"; "$DEST/tools/register-image-viewer.sh" || note "Chameleon is not the default for pictures yet: tools/register-image-viewer.sh"; fi
+    if fetch subject; then step "Subject finder"; "$DEST/tools/subject-helper.sh" || note "The subject finder is not installed; Wallpaper Studio offers it too."; fi
+    if fetch radio; then
         step "Pirate radio"
         "$DEST/integrations/radio/station.sh" setup | while IFS= read -r line; do
             line="${line#STEP }"

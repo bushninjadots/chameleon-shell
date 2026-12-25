@@ -82,6 +82,10 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.equal(read(h, join(shell, "modules/a.qml")), "// a, mine\n"); assert.equal(read(h, join(shell, "state/theme.json")), "{}")
     for (const x of ["radio setup", "subject", "viewer"]) assert.ok(read(h, "log").includes(x + "\n"), x)
 
+    const log = read(h, "log").match(/^(radio|subject|viewer)/gm).length
+    assert.equal(install(h).code, 1); assert.equal(install(h, "--yes").code, 0)
+    assert.equal(read(h, "log").match(/^(radio|subject|viewer)/gm).length, log, "an update does not fetch an extra the user took away")
+
     // an update that would touch that edit is left out, and said
     put(join(origin, "modules/a.qml"), "// a 3\n"); commit("three")
     r = install(h, "--yes")
