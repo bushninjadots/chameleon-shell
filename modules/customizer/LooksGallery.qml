@@ -22,7 +22,6 @@ CustomizerCard {
         { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar" },
         { v: "cutout-prism", t: "CUTOUT PRISM", h: "Beveled cutout bar with centre rolling prism" } ]
     readonly property var themed: [
-        { v: "faultline", t: "Faultline", d: "Split corner controls, full-height event rail, windows pressed into a dot-field fault line" },
         { v: "neon-noir", t: "Neon Noir", d: "Letter-flip window title, glitch clock, slanted workspace tabs, neon colours, glow borders" } ]
     // measured idle cost per look (tools/perf-baseline.py writes presets/cost/looks.json); data, not a fault: no amber
     property var cost: ({})

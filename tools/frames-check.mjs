@@ -25,7 +25,7 @@ const intent = {
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
     "whisper-minimal": ["hairline", "none"],
     // ported from the pen.dev sandbox (their own presets/*.json frame block)
-    "neon-noir": ["glow", "none"], "faultline": ["none", "none"]
+    "neon-noir": ["glow", "none"]
 }
 const quiet = new Set(["classic-island", "cutout-prism", "prism-wings", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {

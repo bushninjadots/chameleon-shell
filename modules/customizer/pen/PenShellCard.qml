@@ -21,7 +21,7 @@ CustomizerCard {
 
     CustomizerPicker {
         label: qsTr("Skin override")
-        options: [ { v: "none", t: "NONE" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
+        options: [ { v: "none", t: "NONE" }, { v: "relay", t: "RELAY" } ]
         current: card.lay.skin || "none"
         onChose: v => card.put("Skin " + String(v).toUpperCase(), "skin", v)
     }

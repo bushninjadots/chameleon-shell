@@ -12,7 +12,7 @@ A desktop shell for [Hyprland](https://hyprland.org/) that takes its colours fro
 ## What it does
 
 - **Colours from your wallpaper.** Change the picture and everything follows, through Matugen.
-- **A bar you shape yourself.** Nine looks to start from. Then drag parts around, and change corners, borders and glass while you watch; a risky change undoes itself unless you keep it.
+- **A bar you shape yourself.** Eight looks to start from. Then drag parts around, and change corners, borders and glass while you watch; a risky change undoes itself unless you keep it.
 - **One launcher** for programs, files, sums, units, emoji, translation and the clipboard.
 - **Capture:** screenshots, recording, text and picture search on the screen, and the Stash, a shelf for files and pictures you want at hand.
 - **Notes and reminders** that you write as you say them: "gym every monday 07:00".
@@ -26,7 +26,7 @@ Everything in detail, with all the commands: [docs/GUIDE.md](docs/GUIDE.md).
 
 ![The same desktop with two other wallpapers](docs/images/colours.jpg)
 
-![Six of the nine looks](docs/images/bars.jpg)
+![Six of the eight looks](docs/images/bars.jpg)
 
 ## Install
 
@@ -57,7 +57,7 @@ On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or 
 | `Super+Shift+E` | Edit the bar |
 | `Super+H` | All keys |
 
-Settings opens on **Home**, where the nine looks are.
+Settings opens on **Home**, where the eight looks are.
 
 ![Settings](docs/images/settings.jpg)
 

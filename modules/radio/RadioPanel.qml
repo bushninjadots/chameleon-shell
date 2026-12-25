@@ -23,7 +23,7 @@ PanelWindow {
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; right: true }
     readonly property real rightBar: {   // never on top of a bar on the right edge
-        const pen = ["faultline", "relay"].includes(ShellState.layout.barStyle) ? PenBar.resolve(ShellState.layout, ShellState.layout.barStyle) : null
+        const pen = ShellState.layout.barStyle === "relay" ? PenBar.resolve(ShellState.layout, ShellState.layout.barStyle) : null
         return pen ? (pen.edge === "right" ? pen.height + pen.inset : 0) : ShellState.barExclusiveExtent("right", screen?.name ?? "")
     }
     margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8) }

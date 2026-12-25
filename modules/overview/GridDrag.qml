@@ -18,7 +18,7 @@ Item {
     property string dragTitle: ""
     property string dragClass: ""
     property string dragMode: "split"
-    readonly property bool faultline: ShellState.layout.skin === "faultline" || (ShellState.geometry.global || {}).border === "none"
+    readonly property bool borderless: (ShellState.geometry.global || {}).border === "none"
     function cardScreenRect(wsId) {
         for (let i = 0; i < view.activeRep.count; i++) {
             const c = view.activeRep.itemAt(i)

@@ -37,7 +37,7 @@ Item {
 
     // Preset geometry awareness
     readonly property var globalGeo: ShellState.geometry.global || ({})
-    readonly property bool faultline: ShellState.layout.skin === "faultline" || globalGeo.border === "none"
+    readonly property bool borderless: globalGeo.border === "none"
     readonly property string outputMeta: (outputName || "DP-1") + " · " + Math.round(screenRect.w || 1920) + "×" + Math.round(screenRect.h || 1080)
 
     // Choreography State

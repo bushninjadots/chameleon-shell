@@ -39,6 +39,6 @@ const nn = JSON.parse(src("presets/neon-noir.json"))
 ok("Neon Noir is a classic-bar look with the parts", nn.layout.barStyle === "classic" && nn.layout.bars.top.enabled === true
    && nn.layout.bars.top.left.includes("title") && nn.layout.moduleOverrides["top.left.workspaces"].workspaceStyle === "sectors"
    && nn.layout.moduleOverrides["top.center.clock"].clockStyle === "glitch" && !nn.theme.fonts && nn.theme.lockPalette === true)
-ok("saved cyber state migrates to the Neon Noir look", /L\.barStyle === "cyber"\) \{ ShellState\.applyPreset\("neon-noir"\)/.test(src("modules/PenSurfaces.qml")))
+ok("saved cyber state migrates to the Neon Noir look", /L\.barStyle === "cyber"\) \{ ShellState\.applyPreset\("neon-noir"\)/.test(src("modules/RemovedLooksGuard.qml")))
 ok("Inkwell sits under windows while closed, 150 px", /player\.raised \? WlrLayer\.Top : WlrLayer\.Bottom/.test(src("modules/inkwell/InkwellWindow.qml")) && /restRadius\(size\) \{ return clamp\(Number\(size\) \|\| 150/.test(src("modules/inkwell/Inkwell.js")))
 process.exit(failed ? 1 : 0)
