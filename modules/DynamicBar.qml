@@ -299,7 +299,7 @@ PanelWindow {
     readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === keyTarget
     property bool keyboardGrabArmed: false
     property var keyboardShelfOwner: null
-    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: keyMode || (barPopouts.pinned && barPopouts.current === "games") ? WlrKeyboardFocus.Exclusive   /* you type to find a game */ : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     onKeyModeChanged: {
         keyboardGrabArmed = false
         if (keyMode) {

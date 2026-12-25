@@ -12,7 +12,7 @@ const load = (rel, names, ctx) => {
     vm.runInNewContext(src + "\n;Object.assign(out, { " + names + " })", Object.assign({ out, JSON, Object, Array }, ctx))
     return out
 }
-const H = load("StateHelpers.js", "clone, merge, mergePresetTheme, stripRetiredGeometry, findPinned, carryPinned, normalizeLayout, toggleExpanderChild, toggleNotchChild")
+const H = load("StateHelpers.js", "clone, merge, mergePresetTheme, stripRetiredGeometry, findPinned, carryPinned, carryGames, normalizeLayout, toggleExpanderChild, toggleNotchChild")
 const LE = load("LayoutEdits.js", "patchModule, clearModule, splitAll, addExpander, isExpanderKey", { H })
 const PA = load("PresetApply.js", "apply, unknownHyprKeys, HYPR_KEYS", { H })
 

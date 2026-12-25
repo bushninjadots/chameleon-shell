@@ -90,6 +90,10 @@ Shape {
         eyedropper: "M 9.2 2.4 L 11.6 4.8 L 10.2 6.2 L 7.8 3.8 Z M 8.4 4.4 L 3.2 9.6 L 2.4 11.6 L 4.4 10.8 L 9.6 5.6 M 6.8 3.6 L 10.4 7.2",
         pin: "M 5 2 L 9 2 L 8.4 5.6 L 10.6 7.4 L 3.4 7.4 L 5.6 5.6 Z M 7 7.4 L 7 12.6",
 
+        // games: the gamepad on the bar, a pinned game
+        gamepad: "M 4 4 L 10 4 C 12.2 4 13 6.2 13 9 C 13 11.2 10.9 11.2 9.7 9.4 L 4.3 9.4 C 3.1 11.2 1 11.2 1 9 C 1 6.2 1.8 4 4 4 Z M 4.6 5.6 L 4.6 7.8 M 3.5 6.7 L 5.7 6.7 M 9 6.2 L 9 6.2 M 10.2 7.4 L 10.2 7.4",
+        star: "M 7 1.8 L 8.6 5.2 L 12.2 5.6 L 9.5 8.1 L 10.3 11.8 L 7 9.9 L 3.7 11.8 L 4.5 8.1 L 1.8 5.6 L 5.4 5.2 Z",
+
         // notes: a line kept, a to-do open and done, delete, a wide page and a narrow one
         pen: "M 2.4 11.6 L 3.2 8.6 L 9.6 2.2 L 11.8 4.4 L 5.4 10.8 Z M 8.2 3.6 L 10.4 5.8",
         lines: "M 3 4 L 11 4 M 3 7 L 11 7 M 3 10 L 7.5 10",

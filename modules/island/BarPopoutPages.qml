@@ -1,15 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import qs.modules.games
 
-// BarPopoutPages — the six lazy popout bodies and their components, extracted from BarPopoutStage (ceiling trim).
+// BarPopoutPages — the lazy popout bodies and their components, extracted from BarPopoutStage (ceiling trim).
 // The host is the stage; the pages stay inside its panel FocusScope so focus/escape behave exactly as before.
 Item {
     id: pages
     required property var host
     anchors.fill: parent
 
-    readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage, notifications: notificationsPage, power: powerPage, record: recordPage })
+    readonly property var _pages: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage, notifications: notificationsPage, power: powerPage, record: recordPage, games: gamesPage })
     function pageFor(name) { return _pages[name] || null }   // built once: trackPointer calls this on every pointer move
 
     // build the pages this bar can open one at a time while nothing moves, so the first opening does not wait for one
@@ -36,6 +37,9 @@ Item {
 
     BarPopoutPage { id: recordPage; name: "record"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: recordComp }
 
+    BarPopoutPage { id: gamesPage; name: "games"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: gamesComp }
+
+    Component { id: gamesComp; GamesBody { popouts: pages.host; active: gamesPage.here; cockpit: pages.host.cockpit } }
     Component { id: recordComp; RecordBody { popouts: pages.host; active: recordPage.here; cockpit: pages.host.cockpit } }
     Component { id: notificationsComp; NotificationsBody { popouts: pages.host; active: notificationsPage.here; cockpit: pages.host.cockpit } }
     Component { id: powerComp; PowerBody { popouts: pages.host; active: powerPage.here; cockpit: pages.host.cockpit } }

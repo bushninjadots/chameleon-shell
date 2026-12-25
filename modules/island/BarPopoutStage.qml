@@ -159,7 +159,7 @@ Item {
         if (!bar || bar.isRuler || Ui.editMode) return
         if (panelHover.hovered || (hovered && pos && inPanelZone(pos.x, pos.y))) { pending = null; return stay() }
         if (!hovered || !pos) { pending = null; return leave() }
-        const t = raw && raw.name !== "overview" && M.hoverOpens(notchFor(raw.item)) && !M.inPrism(raw.item) ? raw : null   // docked bay / prism / workspace overview: click only
+        const t = raw && raw.name !== "overview" && raw.name !== "games" && M.hoverOpens(notchFor(raw.item)) && !M.inPrism(raw.item) ? raw : null   // docked bay / prism / workspace overview / games: click only
         if (!t) {
             pending = null
             if (neutralGapContains(pos.x, pos.y)) return stay()

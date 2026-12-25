@@ -21,6 +21,7 @@
     "record": ["Record the screen", "Type screen or region. Run it again to stop."],
     "lens": ["Lens", "Copy, read or search part of the screen."],
     "songid": ["Name this song", "Listens for a few seconds and names it."],
+    "popout": ["Open from the bar", "Type games, time, volume, net, player or weather."],
     "dnd": ["Do Not Disturb", "Type on, off or toggle."],
     "pet": ["Desk pet", "Show or hide Cham."],
     "frameMusic": ["Frame moves with music", "Turn it on or off."],

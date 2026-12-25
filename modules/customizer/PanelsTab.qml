@@ -6,7 +6,7 @@ import qs.components
 import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
-// PanelsTab — SYS.CFG › PANELS: LAUNCHER · CONTROL CENTER · MUSIC. The pop-up surfaces you open on demand.
+// PanelsTab — SYS.CFG › PANELS: LAUNCHER · CONTROL CENTER · MUSIC · GAMES. The pop-up surfaces you open on demand.
 // The sections come from SettingsNav.js; every write keeps its ctx.risky path.
 ColumnLayout {
     id: panelsTab
@@ -35,5 +35,10 @@ ColumnLayout {
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "music"; chips: chips
         InkwellCard { ctx: panelsTab.ctx }
+    }
+
+    SettingsSection {
+        ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "games"; chips: chips
+        GamesCard {}
     }
 }

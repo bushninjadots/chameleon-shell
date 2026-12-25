@@ -142,7 +142,7 @@ ok("StateValidator rejects bad activity event", Boolean(SV.checkValue("layout", 
 ok("StateValidator checkKey guards undefined where", typeof SV.checkKey("layout", "magneticLean", "bad") === "string")
 
 const SH = {}
-vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/StateHelpers.js"), "utf8")) + "\n;Object.assign(SH, { clone, merge, findPinned, carryPinned, normalizeLayout })", { SH, Math, String, Number, Array, Object, Boolean })
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/StateHelpers.js"), "utf8")) + "\n;Object.assign(SH, { clone, merge, findPinned, carryPinned, carryGames, normalizeLayout })", { SH, Math, String, Number, Array, Object, Boolean })
 const PA = {}
 vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/PresetApply.js"), "utf8")) + "\n;Object.assign(PA, { layoutFor })", { PA, H: SH, Math, String, Number, Array, Object, Boolean, JSON })
 const preservedLayout = PA.layoutFor({ bars: { top: { shape: "notch" } } }, { contextProfile: "coding", activityPill: { enabled: true, events: ["herdr"] } }, { bars: { top: { shape: "islands" } }, contextProfile: "off", activityPill: { enabled: false, events: ["music"] } })
