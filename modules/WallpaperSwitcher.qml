@@ -49,6 +49,6 @@ Loader {
     }
     Component {
         id: classicComp
-        WallpaperPickerHost { opened: Ui.wallpaperOpen; carouselMode: false }
+        WallpaperPickerHost { opened: Ui.wallpaperOpen }
     }
 }

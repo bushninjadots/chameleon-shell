@@ -9,7 +9,6 @@ import qs.modules.wallpaper
 PanelWindow {
     id: root
     required property bool opened
-    required property bool carouselMode
     visible: opened
     screen: {
         const m = Hyprland.focusedMonitor
@@ -18,7 +17,7 @@ PanelWindow {
     anchors { top: true; left: true; right: true; bottom: true }
     margins.bottom: ShellState.bottomBarReservedHeight + 4
     readonly property bool colorControlsVisible: !WallhavenService.active && WallpaperService.sortMode === "color"
-    readonly property int barHeight: (carouselMode ? 42 : 148) + (colorControlsVisible ? 34 : WallhavenService.active ? (WallhavenService.keyPanelOpen ? 50 : 26) : 0)
+    readonly property int barHeight: 148 + (colorControlsVisible ? 34 : WallhavenService.active ? (WallhavenService.keyPanelOpen ? 50 : 26) : 0)
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-wallpaper"
@@ -36,7 +35,7 @@ PanelWindow {
         if (root._swapping) return
         const item = root.items[root.currentIndex]
         root.selectedPath = root.itemPath(item)
-        if (item && !root.carouselMode && !WallhavenService.active) WallpaperService.requestSwatch(item)
+        if (item && !WallhavenService.active) WallpaperService.requestSwatch(item)
         if (root.currentIndex >= 0 && WallhavenService.active && root.currentIndex >= root.items.length - 4
                 && WallhavenService.hasMore && !WallhavenService.loading) WallhavenService.loadMore()
     }
@@ -56,31 +55,21 @@ PanelWindow {
         if (mode === "newest" || (mode === "color" && WallpaperService.colorChoice >= 0)) selectPath("")
         if (mode === "newest") WallpaperService.scan(true)
     }
-    function focusCarousel() { if (ring.item) ring.item.forceActiveFocus() }
     function focusFilmstrip() { if (filmstrip.item) filmstrip.item.focusStrip() }
-    function toggleWallhaven() { if (WallhavenService.active) WallhavenService.active = false; else WallhavenService.activate(); syncItems(); carouselMode ? focusCarousel() : focusFilmstrip() }
-    function closePicker() {
-        if (carouselMode) Ui.wallpaperCarouselOpen = false
-        else Ui.wallpaperOpen = false
-    }
-    function openCarousel() {
-        Ui.wallpaperOpen = false
-        Ui.wallpaperCarouselOpen = true
-    }
+    function toggleWallhaven() { if (WallhavenService.active) WallhavenService.active = false; else WallhavenService.activate(); syncItems(); focusFilmstrip() }
+    function closePicker() { Ui.wallpaperOpen = false }
     function openStudio() { const p = selectedPath; closePicker(); WallpaperStudioService.openWith("", p) }
-    function chooseColor(index) { WallhavenService.active = false; WallpaperService.colorChoice = index; selectPath(""); carouselMode ? focusCarousel() : focusFilmstrip() }
+    function chooseColor(index) { WallhavenService.active = false; WallpaperService.colorChoice = index; selectPath(""); focusFilmstrip() }
     function jumpRandom() { selectPath(WallhavenService.active ? (items.length ? items[Math.floor(Math.random() * items.length)] : "") : WallpaperService.randomPath()) }
     function refreshWallpapers() { if (!WallhavenService.active) WallpaperService.refresh() }
     onVisibleChanged: if (visible) {
-        if (carouselMode) Ui.wallpaperOpen = false
-        else Ui.wallpaperCarouselOpen = false
         selectPath(followsFirstResult() ? "" : WallpaperService.current)
         const selected = items[currentIndex]
-        if (!carouselMode && selected && !isRemote(selected)) WallpaperService.requestSwatch(selected)
+        if (selected && !isRemote(selected)) WallpaperService.requestSwatch(selected)
         if (!WallhavenService.active) WallpaperService.scan(root.items.length > 0)
-        Qt.callLater(() => root.carouselMode ? root.focusCarousel() : root.focusFilmstrip())
+        Qt.callLater(() => root.focusFilmstrip())
     }
-    Timer { interval: 15000; repeat: true; running: root.visible && (root.carouselMode ? !ring.item?.moving : !filmstrip.item?.moving) && !WallhavenService.active; onTriggered: WallpaperService.scan(true) }
+    Timer { interval: 15000; repeat: true; running: root.visible && !filmstrip.item?.moving && !WallhavenService.active; onTriggered: WallpaperService.scan(true) }
     Connections {
         target: WallpaperService
         function onFilesChanged() {
@@ -102,7 +91,7 @@ PanelWindow {
         root.selectPath(keep)
     }
     Component.onCompleted: syncItems()
-    function handleCarouselShortcut(key, modifiers) {
+    function handleShortcut(key, modifiers) {
         if (key === Qt.Key_Escape) closePicker()
         else if (key === Qt.Key_1) chooseSort("name")
         else if (key === Qt.Key_2) chooseSort("newest")
@@ -113,19 +102,6 @@ PanelWindow {
         else if (key === Qt.Key_R) {
             if (!WallhavenService.active && (modifiers & Qt.ShiftModifier)) WallpaperService.applyRandom()
             else jumpRandom()
-        }
-    }
-
-    Loader {
-        id: ring
-        active: root.visible && root.carouselMode
-        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: pickerPanel.top }
-        sourceComponent: WallpaperCarousel {
-            items: root.items
-            currentIndex: root.currentIndex
-            onSelected: index => root.currentIndex = index
-            onApplied: index => root.applyEntry(root.items[index])
-            onShortcutRequested: (key, modifiers) => root.handleCarouselShortcut(key, modifiers)
         }
     }
 
@@ -155,26 +131,6 @@ PanelWindow {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 10; y: 3
             spacing: 4
-            Rectangle {
-                visible: !root.carouselMode
-                width: visible ? handText.implicitWidth + 10 : 0
-                height: 13
-                color: handMouse.containsMouse ? Theme.elevated : "transparent"
-                border.width: 1
-                border.color: Theme.hairline
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Open hand carousel")
-                Text {
-                    id: handText
-                    anchors.centerIn: parent
-                    text: qsTr("Hand carousel")
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.sizeXs
-                    font.weight: Font.Bold
-                }
-                MouseArea { id: handMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.openCarousel() }
-            }
             Text {
                 visible: WallpaperService.sortMode === "color" && WallpaperService.indexing
                 anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
@@ -253,29 +209,18 @@ PanelWindow {
                             onClicked: e => (!WallhavenService.active && (e.button === Qt.RightButton || (e.modifiers & Qt.ShiftModifier))) ? WallpaperService.applyRandom() : root.jumpRandom() }
             }
         }
-        WallhavenBar { id: whBar; visible: root.carouselMode && WallhavenService.active; x: 10; y: 21; onReturnFocus: root.focusCarousel() }
-        WallColorRow {
-            id: colorRow
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 20
-            visible: root.carouselMode && root.colorControlsVisible
-            onPicked: choice => root.chooseColor(choice)
-            onEscapePressed: root.closePicker()
-        }
         Loader {
             id: filmstrip
-            active: root.visible && !root.carouselMode
+            active: root.visible
             anchors.fill: parent
             sourceComponent: WallpaperFilmstrip {
                 items: root.items
                 currentIndex: root.currentIndex
                 onSelected: index => root.currentIndex = index
                 onApplied: index => root.applyEntry(root.items[index])
-                onShortcutRequested: (key, modifiers) => root.handleCarouselShortcut(key, modifiers)
+                onShortcutRequested: (key, modifiers) => root.handleShortcut(key, modifiers)
                 onColorPicked: index => root.chooseColor(index)
             }
         }
-
-
     }
 }

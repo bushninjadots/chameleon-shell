@@ -64,7 +64,7 @@ Singleton {
         keyReturnTarget = bar.keyTarget !== undefined ? bar.keyTarget : (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")   // rails too (89x)
         keyReturnTimer.restart()
     }
-    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: if (!editMode && !launcherOpen && !deckOpen && !wallpaperOpen && !wallpaperCarouselOpen && !wallStudioOpen) barKeys = keyReturnTarget }
+    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: if (!editMode && !launcherOpen && !deckOpen && !wallpaperOpen && !wallStudioOpen) barKeys = keyReturnTarget }
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
@@ -115,7 +115,6 @@ Singleton {
         const next = Object.assign({}, cornerSizes); next[key] = { w: w, h: h }; cornerSizes = next
     }
     property bool wallpaperOpen: false
-    property bool wallpaperCarouselOpen: false
     property bool wallStudioOpen: false
     property string wallStudioPage: ""      // the page open beside the preview: upscale, batch, compose, folder, download, figure
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
