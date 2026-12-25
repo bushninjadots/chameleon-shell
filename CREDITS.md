@@ -30,6 +30,7 @@ these is yours, tell us: we will credit you as you like, or take it out.
 | Glass that bends what is behind it | a project called liquid-glass | source not recorded | `components/GlassRefraction.qml`, `LiquidSpan.qml`, `shaders/glass-refract.frag` |
 | Focus ring, key caps, tooltip, scroll bar, drop-down | a project called qmlcn | source not recorded | `components/FocusRing.qml`, `Kbd.qml`, `Chameleon{Tooltip,ScrollBar,Select}.qml` |
 | The view of coding agents in the bar | herdr-notch, an app for macOS | source not recorded | `modules/herdr`, `modules/bar/HerdrModule.qml`, `services/herdr` |
+| The cybergirl, the smoking figure on the desktop | an illustration whose artist we do not know | source not recorded | `modules/sleeper/cybergirl-figure.png` |
 
 ## Downloaded only when you ask for it
 

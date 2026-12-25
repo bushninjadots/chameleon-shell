@@ -34,12 +34,6 @@ CustomizerCard {
         CustomizerChoice { text: qsTr("CYBERGIRL"); hint: qsTr("She smokes a cigarette and blows the smoke at the screen"); active: card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "cybergirl") }
     }
     CustomizerLabel {
-        visible: card.wantsGirl && !AshFigure.girlInstalled
-        Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("Her picture is not part of the shell. Download cybergirl-figure.png and run tools/cybergirl-install.sh once; until then the demon stays.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-    }
-    CustomizerLabel {
         visible: !card.installed && !AshFigure.girl
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("There is no figure yet. Make one from any picture in the Wallpaper Studio. The Sleeper's own picture is not part of the shell; whoever has sleeper-figure.png puts it in place with tools/sleeper-install.sh.")
