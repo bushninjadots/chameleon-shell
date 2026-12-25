@@ -11,7 +11,8 @@ Singleton {
     id: root
     readonly property bool light: Theme.isLight
     readonly property int unread: NotificationService.unreadCount
-    readonly property var sleeperTones: (ShellState.hud.sleeper || {}).themed === false ? [] : [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary]
+    readonly property var ashTones: [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary]
+    readonly property var sleeperTones: (ShellState.hud.sleeper || {}).themed === false ? [] : root.ashTones
     readonly property bool _ready: Theme.settled
     property string _written: ""
     function _write() {
