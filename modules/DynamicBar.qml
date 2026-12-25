@@ -294,12 +294,14 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
-    // Explicit keyboard mode. The focus grab releases on outside click and popup handoff.
     readonly property string keyTarget: BarKeys.target(outputName, isBottom ? "bottom" : "top")
     readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === keyTarget
     property bool keyboardGrabArmed: false
     property var keyboardShelfOwner: null
-    WlrLayershell.keyboardFocus: keyMode || (barPopouts.pinned && barPopouts.current === "games") ? WlrKeyboardFocus.Exclusive   /* you type to find a game */ : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    // Outside clicks and popup handoffs end the focus grab. The games panel (you type to find a game) takes the keyboard at once, which ends any grab already there and would close it: arm the grab after, as in keyMode
+    readonly property bool typeMode: barPopouts.pinned && barPopouts.current === "games"; property bool typeGrabArmed: false; onTypeModeChanged: typeGrabArmed = false
+    Timer { interval: 100; running: win.typeMode && !win.typeGrabArmed; onTriggered: win.typeGrabArmed = true }
+    WlrLayershell.keyboardFocus: keyMode || typeMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     onKeyModeChanged: {
         keyboardGrabArmed = false
         if (keyMode) {
@@ -314,7 +316,7 @@ PanelWindow {
     }
     HyprlandFocusGrab {
         windows: [win]
-        active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || barPopouts.pinned
+        active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || (barPopouts.pinned && barPopouts.current !== "" && (barPopouts.current !== "games" || win.typeGrabArmed))
         onCleared: { if (win.keyMode) Ui.barKeys = ""; if (barPopouts.pinned) barPopouts.close() }
     }
     function focusFirstModule() {
