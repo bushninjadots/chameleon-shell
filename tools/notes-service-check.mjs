@@ -16,10 +16,11 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 
 // start: QML run once NotesService has loaded; then wait ms and run verify (QML; call root.fail(msg) on a problem)
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
-// prep(stateDir): runs before the shell starts (make files unreadable, folders read-only)
+// prep(stateDir): runs before the shell starts (make files unreadable)
+// readOnly: the state folder refuses writes. Root ignores folder permissions, so as root the shell starts without that privilege
 // notify: what the mock notify-send does when it gets -A actions: "dismiss" (default: prints nothing, exit 0), "done" / "snooze"
 // (prints that action name), "late-done" / "late-snooze" (the same after 1.2 s), "legacy" (an old notify-send without -A: exits 1 at once), "hang" (waits 30 s, then fails). Every call is logged to notify.log.
-function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow, notify = "dismiss" }) {
+function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, readOnly = false, allow, notify = "dismiss" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
         const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run")
@@ -28,6 +29,7 @@ function runShell(name, { notesJson, padText, start, verify, wait = 700, early =
         if (notesJson !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes.json"), notesJson) }
         if (padText !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes-pad.txt"), padText) }
         if (prep) prep(stateDir)
+        if (readOnly) chmodSync(stateDir, 0o555)
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
         const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify.startsWith("late-") ? "sleep 1.2; echo " + notify.slice(5) : notify === "legacy" ? "exit 1" : notify === "hang" ? "sleep 30; exit 1" : "true"
@@ -69,11 +71,14 @@ ShellRoot {
             XDG_RUNTIME_DIR: runDir, QT_QPA_PLATFORM: "offscreen", CHAMELEON_STATE_DIR: stateDir, PATH: binDir + ":" + (process.env.PATH || "") }
         delete env.WAYLAND_DISPLAY
         delete env.DBUS_SESSION_BUS_ADDRESS
-        const proc = spawn(qsBin, ["--no-color", "-p", shellDir], { env })
+        const cmd = [qsBin, "--no-color", "-p", shellDir]
+        if (readOnly && process.getuid?.() === 0) cmd.unshift("setpriv", "--bounding-set", "-dac_override")
+        const proc = spawn(cmd[0], cmd.slice(1), { env })
         let out = ""
         proc.stdout.on("data", d => { out += d })
         proc.stderr.on("data", d => { out += d })
         const timer = setTimeout(() => proc.kill("SIGKILL"), 10000)
+        proc.on("error", reject)
         proc.on("close", code => {
             clearTimeout(timer)
             const lines = out.split(/\r?\n/); if (process.env.DBG) console.log(out)
@@ -483,7 +488,7 @@ await check("pad-unreadable-sets-padError", {
 await check("pad-save-failed-sets-padError", {
     notesJson: OLD, padText: "old",
     allow: /Write of .*notes-pad\.txt failed/,   // the expected failure, logged by FileView
-    prep: d => chmodSync(d, 0o555),   // the folder is read-only: the atomic write fails
+    readOnly: true,   // the atomic write fails
     start: `
         if (NotesService.padError !== "") root.fail("padError before a write: " + NotesService.padError)
         NotesService.setPad("cannot land")
