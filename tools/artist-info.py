@@ -56,13 +56,13 @@ def localize(out):
         if hit:
             return hit
         return _cover.resolve_cover(artist_name, al.get("title", "")) or ""
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=12) as ex:
         paths = list(ex.map(resolve_album, jobs))
     for (al, _, _), p in zip(jobs, paths):
         al["cover"] = p
     for al in out["albums"][40:]:
         al["cover"] = ""
-    if out.get("image"):
+    if out.get("image") and not os.path.exists(out["image"]):
         out["image"] = fetch_file(out["image"], os.path.join(covers, out["mbid"] + "-photo"), timeout=8) or ""
     return out
 
@@ -162,7 +162,47 @@ def origin(a):
     return ", ".join(names)
 
 
-def lookup(name):
+def _fetch_wiki(rels, mbid):
+    """Fetch Wikipedia title, summary, article text, and artist photo concurrently where possible."""
+    res = {"bio": "", "story": [], "image": "", "wiki": ""}
+    try:
+        title = wiki_title(rels)
+        if not title:
+            return res
+        summary_url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
+        extract_url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+            {"action": "query", "prop": "extracts", "explaintext": 1, "exsectionformat": "wiki", "redirects": 1, "titles": title, "format": "json"})
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            fs = ex.submit(get, summary_url)
+            fd = ex.submit(get, extract_url)
+            s = fs.result()
+            res["bio"] = s.get("extract") or ""
+            res["wiki"] = ((s.get("content_urls") or {}).get("desktop") or {}).get("page", "")
+            thumb = ((s.get("thumbnail") or {}).get("source")) or ""
+            if thumb:
+                covers = os.path.join(CACHE, "covers")
+                os.makedirs(covers, exist_ok=True)
+                res["image"] = fetch_file(thumb, os.path.join(covers, mbid + "-photo"), timeout=6) or ""
+            d = fd.result()
+            res["story"] = sections(next(iter(((d.get("query") or {}).get("pages") or {}).values()), {}).get("extract"))
+    except Exception:
+        pass                                 # the bio is optional; MusicBrainz data still shows
+    return res
+
+
+def _fetch_albums(mbid):
+    groups = mb("release-group", artist=mbid, type="album|ep", limit=100).get("release-groups") or []
+    albums = []
+    for g in groups:
+        if g.get("secondary-types"):        # skip live albums, compilations, remixes
+            continue
+        albums.append({"title": g.get("title", ""), "year": (g.get("first-release-date") or "")[:4],
+                       "type": g.get("primary-type") or "", "mbid": g["id"],
+                       "cover": "https://coverartarchive.org/release-group/%s/front-250" % g["id"]})
+    return sorted(albums, key=lambda x: x["year"] or "9999")
+
+
+def lookup(name, on_early=None):
     found = mb("artist/", query='artist:"%s"' % name.replace('"', ""), limit=5).get("artists") or []
     # an exact (case-insensitive) name match first, then MusicBrainz's best score
     exact = [a for a in found if a.get("name", "").lower() == name.lower()]
@@ -177,27 +217,14 @@ def lookup(name):
         "tags": [t["name"] for t in sorted(a.get("tags") or [], key=lambda t: -t.get("count", 0))[:4]],
         "bio": "", "story": [], "members": members(a.get("relations")), "image": "", "wiki": "", "albums": [],
     }
-    groups = mb("release-group", artist=a["id"], type="album|ep", limit=100).get("release-groups") or []
-    albums = []
-    for g in groups:
-        if g.get("secondary-types"):        # skip live albums, compilations, remixes
-            continue
-        albums.append({"title": g.get("title", ""), "year": (g.get("first-release-date") or "")[:4],
-                       "type": g.get("primary-type") or "", "mbid": g["id"],
-                       "cover": "https://coverartarchive.org/release-group/%s/front-250" % g["id"]})
-    out["albums"] = sorted(albums, key=lambda x: x["year"] or "9999")
-    try:
-        title = wiki_title(a.get("relations"))
-        if title:
-            s = get("https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_")))
-            out["bio"] = s.get("extract") or ""
-            out["image"] = ((s.get("thumbnail") or {}).get("source")) or ""
-            out["wiki"] = ((s.get("content_urls") or {}).get("desktop") or {}).get("page", "")
-            d = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
-                {"action": "query", "prop": "extracts", "explaintext": 1, "exsectionformat": "wiki", "redirects": 1, "titles": title, "format": "json"}))
-            out["story"] = sections(next(iter(((d.get("query") or {}).get("pages") or {}).values()), {}).get("extract"))
-    except Exception:
-        pass                                 # the bio is optional; MusicBrainz data still shows
+    # Run MusicBrainz discography in parallel with Wikipedia summary, article text, and artist photo.
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        f_albums = ex.submit(_fetch_albums, a["id"])
+        w = _fetch_wiki(a.get("relations"), a["id"])
+        out.update(w)
+        if on_early:
+            on_early(dict(out, early=True, albums=[]))
+        out["albums"] = f_albums.result()
     return out
 
 
@@ -221,10 +248,9 @@ def main():
     except (OSError, ValueError):
         pass
     try:
-        data = lookup(name)
+        emit_early = (lambda d: print(json.dumps(d, separators=(",", ":")), flush=True)) if early else None
+        data = lookup(name, on_early=emit_early)
         if not data.get("none"):
-            if early:
-                print(json.dumps(dict(data, early=True, image="", albums=[dict(al, cover="") for al in data["albums"]]), separators=(",", ":")), flush=True)
             data = localize(data)
         data["v"] = VERSION
     except Exception as e:
