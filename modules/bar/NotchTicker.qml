@@ -14,12 +14,13 @@ Item {
     id: tk
     required property var bar
     required property Item hostBox
+    property var activity: null            // NotchActivity: takes alerts and songs over while the activity pill is on
     anchors.fill: parent
 
     readonly property var cfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
-    readonly property bool onNotif: cfg.notifications !== false
-    readonly property bool onMusic: cfg.music !== false && ContextProfile.allows("music", "")
-    readonly property bool onLyrics: cfg.lyrics === true && !ContextProfile.lowMotion && ContextProfile.allows("music", "")
+    readonly property bool onNotif: cfg.notifications !== false && !(activity && activity.handles("notifications"))
+    readonly property bool onMusic: cfg.music !== false && !(activity && activity.handles("music")) && ContextProfile.allows("music", "")
+    readonly property bool onLyrics: (cfg.lyrics === true || Boolean(activity && activity.armed && ActivityService.lyricsEnabled)) && !ContextProfile.lowMotion && ContextProfile.allows("music", "")
     readonly property string style: ["fade", "type", "roll"].indexOf(cfg.style) >= 0 ? cfg.style : "fade"
     readonly property bool hasBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
     readonly property bool armed: hasBay && (onNotif || onMusic || onLyrics)
@@ -195,7 +196,7 @@ Item {
     readonly property var liveBay: hasBay && bar.notchList.length > 0 ? NotchFit.bay(bar.notchList[0], hostBox.width) : null
     readonly property var band: NotchFit.tickerBand(liveBay, occDepth, lineH, bar ? bar.barH : 34, sidePad, Boolean(bar && bar.isBottom))
     readonly property real coverFade: 1
-    readonly property bool covered: false
+    readonly property bool covered: Boolean(activity && activity.p > 0.02)
 
     function activateBox() {
         if (tk.kind === "notifications") Ui.notificationsOpen = true

@@ -34,7 +34,7 @@ Item {
 
     readonly property string profile: ContextProfile.current
     onProfileChanged: {
-        if (!active || profile === "off" || Date.now() - born < 1000 || event?.kind === "power") return
+        if (!active || profile === "off" || Date.now() - born < 1000 || event?.kind === "power" || ActivityService.enabled) return
         event = { kind: "profile", text: profile.toUpperCase() }
         eventTimer.restart()
     }
@@ -44,7 +44,7 @@ Item {
         // UPower settles its first state at start-up; only a real plug / unplug after that is an event
         function onDischargingChanged() {
             if (!src.active || !BatteryWatch.present || Date.now() - src.born < 4000) return
-            if (!BatteryWatch.discharging && src.bar?.pillMode && !src.bar.prismPillOn && ActivityService.hasEvent("charging")) return
+            if (!BatteryWatch.discharging && (src.bar?.pillMode ? !src.bar.prismPillOn : ActivityService.enabled) && ActivityService.hasEvent("charging")) return
             src.event = Activity.powerEvent(BatteryWatch.discharging, BatteryWatch.pct)
             eventTimer.restart()
         }

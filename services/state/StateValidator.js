@@ -39,6 +39,7 @@ var enums = {
     launcherStyle: ["classic", "inkform"],
     inkBackdrop: ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"],
     inkLevel: ["full", "light", "off"],
+    visualiser: ["off", "bars", "dots", "wave"],   // = layout.activityPill.visualiser
     pointerInk: ["off", "subtle", "lively"],
     inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral", "fracture", "bloom", "vortex", "binary", "logogram", "nebula"],
     arrivalMode: ["ambient", "reactive", "conscious", "hybrid"],
@@ -100,7 +101,7 @@ function checkKey(file, key, value, where) {
     }
     if (file === "layout" && /^contextOverrides\.[^.]+\.[^.]+$/.test(String(where || "")))
         return "ERR: unsupported contextOverrides key " + where
-    if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
+    if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics" || key === "visualiserStays") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "activityPill.events") {
         if (!Array.isArray(value)) return "ERR: " + where + " must be a list"

@@ -44,7 +44,7 @@ ok("ContextRules normal keeps defaults", !CR.effects("normal").lowMotion && !CR.
 const AL = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "services/ActivityLogic.js"), "utf8"))
-    + "\n;Object.assign(AL, { ALL_EVENTS, clamp, eventKeyForKind, toRoman, fmtTime, resolveState, pillSize, islandPath })",
+    + "\n;Object.assign(AL, { ALL_EVENTS, clamp, eventKeyForKind, toRoman, fmtTime, resolveState, phaseOf, modeOfKind, comesBack, spanText, pillSize, islandPath })",
     { AL, Math, String, Number, Array, Object, Boolean }
 )
 
@@ -69,6 +69,19 @@ ok("resolveState: unfocused monitor suppresses routine events",
     && AL.resolveState({ transientKind: "volume", isFocused: false, hovered: false }) === "idle")
 ok("pillSize expanded is 410x152", AL.pillSize("expanded", 36).w === 410 && AL.pillSize("expanded", 36).h === 152)
 ok("pillSize new modes", AL.pillSize("herdr", 36).w === 360 && AL.pillSize("recording", 36).w === 236 && AL.pillSize("timer", 36).w === 248 && AL.pillSize("transfer", 36).w === 300)
+
+// how much of the pop-up is shown, and what may cover what
+ok("phaseOf: news is whole, nothing is nothing", AL.phaseOf("volume", true, false, true) === "full" && AL.phaseOf("idle", false, false, false) === "none" && AL.phaseOf("", false, true, false) === "none")
+ok("phaseOf: a timer is announced, then left to the clock", AL.phaseOf("timer", false, true, true) === "full" && AL.phaseOf("timer", false, false, true) === "none")
+ok("phaseOf: without a clock it stays as one line", AL.phaseOf("timer", false, false, false) === "slim" && AL.phaseOf("recording", false, false, false) === "slim")
+ok("phaseOf: a transfer keeps its line even with a clock", AL.phaseOf("transfer", false, false, true) === "slim")
+ok("comesBack: an unread alert survives the volume, not a newer alert",
+    AL.comesBack("notify", "volume") && AL.comesBack("herdr", "charging") && !AL.comesBack("notify", "notify") && !AL.comesBack("volume", "charging"))
+ok("resolveState: the visualiser stays on the focused screen, behind news",
+    AL.resolveState({ visualiser: true, events: [] }) === "media" && AL.resolveState({ visualiser: true, isFocused: false }) === "idle"
+    && AL.resolveState({ visualiser: true, transientKind: "volume" }) === "volume" && AL.resolveState({ visualiser: true, recording: true }) === "recording")
+ok("modeOfKind", AL.modeOfKind("music") === "media" && AL.modeOfKind("notify") === "notify" && AL.modeOfKind(undefined) === "")
+ok("spanText", AL.spanText(4800, "h", "min") === "1 h 20 min" && AL.spanText(2100, "h", "min") === "35 min" && AL.spanText(7200, "h", "min") === "2 h" && AL.spanText(0, "h", "min") === "" && AL.spanText(undefined, "h", "min") === "")
 
 // 2. Geometry cutout path safety (wide/medium/narrow, top + bottom)
 const G = {}
@@ -134,6 +147,8 @@ ok("StateValidator rejects bad shape", Boolean(SV.checkValue("layout", "bars.top
 ok("StateValidator rejects holdMs=900", Boolean(SV.checkValue("layout", "activityPill.holdMs", 900)))
 ok("StateValidator rejects holdMs=9000", Boolean(SV.checkValue("layout", "activityPill.holdMs", 9000)))
 ok("StateValidator accepts holdMs=3000", !SV.checkValue("layout", "activityPill.holdMs", 3000))
+ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "wave") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
+    && !SV.checkValue("layout", "activityPill.visualiserStays", false) && Boolean(SV.checkValue("layout", "activityPill.visualiserStays", "yes")))
 ok("StateValidator accepts new events and presentation profile",
     !SV.checkValue("layout", "contextProfile", "presentation")
     && !SV.checkValue("layout", "activityPill.enabled", true)

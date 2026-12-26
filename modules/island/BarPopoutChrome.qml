@@ -79,7 +79,8 @@ Item {
         width: Math.max(0, root.panel.width - 2); height: Math.max(0, root.panel.height - 2)
         clip: true
         // kept until the close has finished, so the silk leaves with the panel's own fade/slide instead of before it
-        readonly property bool want: root.showDots && root.popouts.reveal > 0
+        // an activity pop-up is too small for it: behind two lines of text the silk only reads as a smudge
+        readonly property bool want: root.showDots && root.popouts.reveal > 0 && root.popouts.shownName !== "activity"
         onWantChanged: want ? setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
         Component.onCompleted: if (want) setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false })
         onLoaded: {

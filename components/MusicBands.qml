@@ -13,7 +13,7 @@ QtObject {
     readonly property bool own: on && !(swell && swell.active)
     readonly property bool listening: own && (AudioService.playbackStreamRunning || MprisService.playing)
     readonly property var bands: !on ? null : own ? FM.bands(AudioService.spectrum) : swell.bands
-    property real amount: on && (own ? listening : swell.playing) ? 1 : 0
+    property real amount: on && (own ? listening : swell?.playing === true) ? 1 : 0
     Behavior on amount { NumberAnimation { duration: Theme.animMs(400); easing.type: Easing.OutCubic } }
 
     property bool _watching: false

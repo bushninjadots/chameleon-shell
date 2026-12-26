@@ -47,11 +47,37 @@ function resolveState(input) {
     }
     if (inp.recording && has("recording") && (inp.isFocused !== false || inp.hovered)) return "recording"
     if (inp.activeTransfer && has("transfer") && (inp.isFocused !== false || inp.hovered)) return "transfer"
+    if (inp.visualiser && inp.isFocused !== false) return "media"      // the visualiser stays while music plays, whatever the events list says
     if ((inp.hovered || inp.expandMedia || (inp.lyricsEnabled && inp.hasLyric)) && inp.hasPlayer && inp.playing && has("music")) {
         return "media"
     }
     if (inp.activeTimerText && has("timer") && (inp.isFocused !== false || inp.hovered)) return "timer"
     return "idle"
+}
+
+// How much of the pop-up a mode gets. News (a transient) is shown whole. What goes on for a while (a recording, a timer, a
+// transfer, a song in the music profile) is announced whole while `fresh`, then shrinks to one quiet line, and leaves
+// altogether when the bar's own clock already shows it: a 25 minute timer never hangs over the windows.
+function phaseOf(mode, isNews, fresh, clockShows) {
+    if (!mode || mode === "idle") return "none"
+    if (isNews || fresh || mode === "expanded") return "full"
+    if (clockShows && (mode === "recording" || mode === "timer")) return "none"
+    return "slim"
+}
+// the state a transient kind resolves to ("music" shows as media)
+function modeOfKind(kind) { return kind === "music" ? "media" : (kind || "") }
+
+// a short event (volume, a cable) must not swallow an alert nobody has read yet: that one comes back afterwards
+function comesBack(shown, next) {
+    return (shown === "notify" || shown === "herdr") && next !== shown && ["volume", "charging", "context", "music"].indexOf(next) >= 0
+}
+
+// "1 h 20 min", "35 min"; "" for nothing worth saying
+function spanText(sec, hour, minute) {
+    const m = Math.round((Number(sec) || 0) / 60)
+    if (m < 1) return ""
+    const h = Math.floor(m / 60), r = m % 60
+    return h > 0 ? h + " " + hour + (r > 0 ? " " + r + " " + minute : "") : m + " " + minute
 }
 
 function pillSize(mode, barH, hasLyric, lyricsEnabled) {
