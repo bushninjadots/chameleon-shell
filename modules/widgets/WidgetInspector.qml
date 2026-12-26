@@ -19,7 +19,9 @@ Item {
     readonly property bool isLyrics: wd.type === "lyrics"
     readonly property bool isGames: wd.type === "games"
     readonly property bool isWeek: wd.type === "week"
-    readonly property bool plainFace: isLyrics || isGames || isWeek      // words, covers and dots have no Visual: they are plain at every size
+    readonly property bool isSongs: wd.type === "songs"
+    readonly property bool isWiki: wd.type === "wiki"
+    readonly property bool plainFace: isLyrics || isGames || isWeek || isSongs || isWiki      // words, covers and dots have no Visual: they are plain at every size
     readonly property bool isFull: isVis && Math.abs(host.width - host.bounds.w) <= WM.GRID
     width: 320
     height: col.implicitHeight + 24
@@ -131,9 +133,10 @@ Item {
             onPicked: v => insp.put({ count: v })
         }
         EditorOptionRow {
-            visible: insp.isWeek && insp.wd.count !== "games"
+            visible: insp.isWeek && insp.wd.count !== "games" || insp.isSongs || insp.isWiki
             title: qsTr("BROWSER")
-            choices: [{ v: "skip", t: qsTr("LEAVE OUT"), hint: qsTr("Only music players count") }, { v: "count", t: qsTr("COUNT IT"), hint: qsTr("Music in a browser counts too, and so do its videos") }]
+            choices: insp.isWiki ? [{ v: "skip", t: qsTr("LEAVE OUT"), hint: qsTr("Only music players turn the page") }, { v: "count", t: qsTr("INCLUDE"), hint: qsTr("Looks up what a browser plays too, which can be a channel's name") }]
+                : [{ v: "skip", t: qsTr("LEAVE OUT"), hint: qsTr("Only music players count") }, { v: "count", t: qsTr("COUNT IT"), hint: qsTr("Music in a browser counts too, and so do its videos") }]
             current: insp.wd.browsers === "count" ? "count" : "skip"
             onPicked: v => insp.put({ browsers: v })
         }

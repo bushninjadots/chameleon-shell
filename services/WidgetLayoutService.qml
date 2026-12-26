@@ -133,6 +133,8 @@ Singleton {
     function setFocusedLyricsStyle(style) { return setWidgetStyle(focusedOutput, "lyrics", style, focusedBounds) }
     function setFocusedGamesStyle(style) { return setWidgetStyle(focusedOutput, "games", style, focusedBounds) }
     function setFocusedWeekStyle(style) { return setWidgetStyle(focusedOutput, "week", style, focusedBounds) }
+    function setFocusedSongsStyle(style) { return setWidgetStyle(focusedOutput, "songs", style, focusedBounds) }
+    function setFocusedWikiStyle(style) { return setWidgetStyle(focusedOutput, "wiki", style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
     function setVisFullWidth(output, on, bounds) {
         if (!output) return false

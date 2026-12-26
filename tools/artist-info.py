@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""artist-info.py — artist bio, photo and discography for Inkform Music's Artist tab.
+"""artist-info.py — artist bio, photo and discography for Inkform Music's Artist tab and the Artist wiki widget.
 
-Usage: artist-info.py <artist name>
+Usage: artist-info.py [--early] <artist name>
 Sources (no API key): MusicBrainz (artist, release groups, Wikidata link), Wikidata (the English Wikipedia
-title), Wikipedia REST summary (bio + photo). Album covers are Cover Art Archive URLs the QML loads itself.
+title), Wikipedia REST summary (bio + photo) and the article's own words, without its lists and references. Album covers are Cover Art Archive URLs the QML loads itself.
 Only the artist name leaves the machine. Results are cached in ~/.cache/chameleon/artist/ for 30 days
 (a miss for 7), so each artist is looked up once.
 
-Prints one JSON line: {name, mbid, type, country, begin, end, disambiguation, tags, bio, image, wiki,
-albums: [{title, year, type, mbid, cover}]} or {"none": true}. Exit 2 = network failure ([!] on stderr).
+Prints one JSON line: {name, mbid, type, country, from, begin, end, disambiguation, tags, bio, story: [[heading, text]],
+members: [{name, does, begin, end, ended}], image, wiki, albums: [{title, year, type, mbid, cover}]} or {"none": true}.
+With --early a first line comes before the pictures are fetched, with "early": true and none of them. Exit 2 = network failure ([!] on stderr).
 """
-import hashlib, importlib.util, json, os, sys, time, urllib.parse, urllib.request
+import hashlib, importlib.util, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,7 +22,7 @@ _spec.loader.exec_module(_cover)
 UA = "chameleon-shell-inkform-music/1.0 (desktop music player)"
 CACHE = os.path.join(os.path.expanduser("~/.cache/chameleon/artist"))
 TTL_HIT, TTL_MISS = 30 * 86400, 7 * 86400
-VERSION = 3                     # bump when the output changes, so old cache entries refresh
+VERSION = 4                     # bump when the output changes, so old cache entries refresh
 _last_mb = [0.0]
 
 
@@ -99,6 +100,61 @@ def wiki_title(rels):
     return ""
 
 
+# what an article ends with, or what the widget shows in its own way
+SKIP = re.compile(r"^(references|external links|see also|notes|footnotes|citations|sources|further reading|bibliography|filmography|videography|"
+                  r"discography|(selected |studio )?(albums|singles|discography)|awards.*|accolades|(band |current |former )*(members|line-?up).*|personnel|tours.*|concert tours|timeline)$", re.I)
+
+
+def sections(text, limit=24000):
+    """The plain text of an article -> [[heading, words]]; the first one has no heading."""
+    out, head, skip, size = [], "", 0, 0
+    parts = re.split(r"^(={2,6})\s*(.*?)\s*\1\s*$", text or "", flags=re.M)
+    for i in range(0, len(parts), 3):
+        if i:
+            depth, head = len(parts[i - 2]), parts[i - 1]
+            if skip and depth > skip:
+                continue
+            skip = depth if SKIP.match(head) else 0
+            if skip:
+                continue
+        words = re.sub(r"\n{2,}", "\n", re.sub(r"[ \t]+", " ", parts[i])).strip()
+        if not words:
+            continue
+        if size + len(words) > limit:
+            break
+        size += len(words)
+        out.append([head, words])
+    return out
+
+
+NOT_PLAYED = {"original", "additional", "guest", "minor", "founder", "eponymous", "solo", "live"}
+
+
+def members(rels):
+    """Who is or was in a band (MusicBrainz), those still in it first."""
+    who = {}
+    for r in rels or []:
+        if r.get("type") != "member of band" or r.get("direction") != "backward" or not (r.get("artist") or {}).get("name"):
+            continue
+        a, begin, end = r["artist"], (r.get("begin") or "")[:4], (r.get("end") or "")[:4]
+        m = who.setdefault(a.get("id") or a["name"], {"name": a["name"], "does": [], "begin": begin, "end": "", "ended": True})
+        m["does"] += [x for x in r.get("attributes") or [] if x not in NOT_PLAYED and x not in m["does"]]
+        m["begin"] = min(filter(None, (m["begin"], begin)), default="")
+        m["end"] = max(m["end"], end)
+        m["ended"] = m["ended"] and bool(r.get("ended"))
+    out = [dict(m, does=m["does"][:4], end=m["end"] if m["ended"] else "") for m in who.values()]
+    return sorted(out, key=lambda m: (m["ended"], m["begin"] or "9999"))[:40]
+
+
+def origin(a):
+    names = []
+    for k in ("begin-area", "area"):
+        n = (a.get(k) or {}).get("name")
+        if n and n not in names:
+            names.append(n)
+    return ", ".join(names)
+
+
 def lookup(name):
     found = mb("artist/", query='artist:"%s"' % name.replace('"', ""), limit=5).get("artists") or []
     # an exact (case-insensitive) name match first, then MusicBrainz's best score
@@ -106,13 +162,13 @@ def lookup(name):
     pick = (exact or found or [None])[0]
     if not pick or (not exact and int(pick.get("score", 0)) < 90):
         return {"none": True}
-    a = mb("artist/" + pick["id"], inc="url-rels+tags")
+    a = mb("artist/" + pick["id"], inc="url-rels+artist-rels+tags")
     out = {
         "name": a.get("name", name), "mbid": a["id"], "type": a.get("type") or "",
-        "country": a.get("country") or "", "disambiguation": a.get("disambiguation") or "",
+        "country": a.get("country") or "", "from": origin(a), "disambiguation": a.get("disambiguation") or "",
         "begin": (a.get("life-span") or {}).get("begin") or "", "end": (a.get("life-span") or {}).get("end") or "",
         "tags": [t["name"] for t in sorted(a.get("tags") or [], key=lambda t: -t.get("count", 0))[:4]],
-        "bio": "", "image": "", "wiki": "", "albums": [],
+        "bio": "", "story": [], "members": members(a.get("relations")), "image": "", "wiki": "", "albums": [],
     }
     groups = mb("release-group", artist=a["id"], type="album|ep", limit=100).get("release-groups") or []
     albums = []
@@ -130,12 +186,18 @@ def lookup(name):
             out["bio"] = s.get("extract") or ""
             out["image"] = ((s.get("thumbnail") or {}).get("source")) or ""
             out["wiki"] = ((s.get("content_urls") or {}).get("desktop") or {}).get("page", "")
+            d = get("https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+                {"action": "query", "prop": "extracts", "explaintext": 1, "exsectionformat": "wiki", "redirects": 1, "titles": title, "format": "json"}))
+            out["story"] = sections(next(iter(((d.get("query") or {}).get("pages") or {}).values()), {}).get("extract"))
     except Exception:
         pass                                 # the bio is optional; MusicBrainz data still shows
     return out
 
 
 def main():
+    early = "--early" in sys.argv[1:2]
+    if early:
+        del sys.argv[1]
     if len(sys.argv) < 2 or not sys.argv[1].strip():
         print("[!] artist-info: no artist name", file=sys.stderr)
         return 2
@@ -154,6 +216,8 @@ def main():
     try:
         data = lookup(name)
         if not data.get("none"):
+            if early:
+                print(json.dumps(dict(data, early=True, image="", albums=[dict(al, cover="") for al in data["albums"]]), separators=(",", ":")), flush=True)
             data = localize(data)
         data["v"] = VERSION
     except Exception as e:

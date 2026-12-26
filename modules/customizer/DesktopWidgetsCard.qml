@@ -32,8 +32,8 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
-    searchWords: "matugen tone edit widgets clock layout lyrics words song karaoke continue playing games cover your week hours played history artists"
-    description: "Clocks, a visualiser, live lyrics, your last game, your week and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
+    searchWords: "matugen tone edit widgets clock layout lyrics words song karaoke continue playing games cover your week hours played history artists songs plays most played stats count wiki artist band wikipedia members records biography"
+    description: "Clocks, a visualiser, live lyrics, your last game, your week, your songs, an artist wiki and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true
         // units-check: allow transient edit-mode toggle
@@ -124,6 +124,24 @@ CustomizerCard {
         options: [ { v: "days", t: "DAYS" }, { v: "cover", t: "MOST PLAYED" }, { v: "strip", t: "STRIP" } ]
         current: desktopCard.shared("style", "days", "week")
         onChose: v => WidgetLayoutService.setFocusedWeekStyle(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: desktopCard.widgets.some(w => w && w.type === "songs") ? qsTr("Your songs layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Your songs (pick one to count what you play)")
+        options: [ { v: "top", t: "MOST PLAYED" }, { v: "song", t: "THIS SONG" }, { v: "strip", t: "STRIP" } ]
+        current: desktopCard.shared("style", "top", "songs")
+        onChose: v => WidgetLayoutService.setFocusedSongsStyle(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: desktopCard.widgets.some(w => w && w.type === "wiki") ? qsTr("Artist wiki layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Artist wiki (pick one to read about who is playing)")
+        options: [ { v: "page", t: "PAGE" }, { v: "short", t: "SHORT" }, { v: "records", t: "RECORDS" } ]
+        current: desktopCard.shared("style", "page", "wiki")
+        onChose: v => WidgetLayoutService.setFocusedWikiStyle(v)
     }
     CustomizerMore {
         text: qsTr("Visualiser shape")
