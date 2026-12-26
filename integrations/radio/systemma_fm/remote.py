@@ -10,6 +10,20 @@ ORDERS = {'tune', 'step', 'volume', 'records', 'call', 'ask', 'hold', 'release',
 KEPT = {'f': 88.1, 'vol': .8, 'records': False, 'met': []}
 
 
+def put_first(pid, root='/proc'):
+    """The thread that makes the sound becomes a real-time one and the others get an ordinary place, as far as the system lets us."""
+    try: tasks = os.listdir(f'{root}/{pid}/task')
+    except OSError: return
+    for t in tasks:
+        try:
+            with open(f'{root}/{pid}/task/{t}/comm') as f: name = f.read().strip()
+            if name.startswith(('pw_out', 'cpal')):
+                try: os.sched_setscheduler(int(t), os.SCHED_RR | os.SCHED_RESET_ON_FORK, os.sched_param(5))
+                except PermissionError: os.setpriority(os.PRIO_PROCESS, int(t), -10)
+            elif os.getpriority(os.PRIO_PROCESS, int(t)) > 0: os.setpriority(os.PRIO_PROCESS, int(t), 0)
+        except OSError: pass      # it has ended, or this user may not
+
+
 class Remote:
     def __init__(self, st, port, path, node=None):
         self.st, self.port, self.path, self.node = st, port, path, node
@@ -116,7 +130,13 @@ class Remote:
             self.p = p = subprocess.Popen([node, os.path.join(HERE, 'player', 'player.mjs'), f'http://127.0.0.1:{self.port}'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                           env={'PIPEWIRE_PROPS': '{ application.name = "Systemma FM" node.name = "systemma-fm" node.description = "Systemma FM" }', **os.environ})      # its name in the volume mixer
             self._player({'do': 'set', **self.keep}); self._watch(); self._tell(self.state())
-        threading.Thread(target=self._listen, args=(p,), daemon=True).start()
+        threading.Thread(target=self._listen, args=(p,), daemon=True).start(); threading.Thread(target=self._first, args=(p,), daemon=True).start()
+
+    def _first(self, p):
+        """Sound that comes late is heard as a crackle, so the player goes before everything else. Some systems put every
+        program called "node" last (ananicy), and may do so again, which is why this is looked after while it plays."""
+        waits = iter((.3, .7, 1, 2, 4))
+        while self.p is p and p.poll() is None: put_first(p.pid); time.sleep(next(waits, 10))
 
     def _listen(self, p):
         for line in p.stdout:

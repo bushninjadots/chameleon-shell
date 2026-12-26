@@ -167,7 +167,7 @@ go_on_air() {
     if has_systemd; then
         systemctl --user disable --quiet systemma-fm.service 2>/dev/null || true      # it used to start at every login; now it runs while someone listens
         mkdir -p "$(dirname "$unit")"
-        printf '%s\n' '[Unit]' 'Description=Systemma FM transmitter' '' '[Service]' "ExecStart=\"$bin\" serve" Restart=on-failure RestartSec=5 Nice=10 > "$unit"
+        printf '%s\n' '[Unit]' 'Description=Systemma FM transmitter' '' '[Service]' "ExecStart=\"$bin\" serve" Restart=on-failure RestartSec=5 > "$unit"
         systemctl --user daemon-reload; systemctl --user restart systemma-fm.service
     else setsid "$bin" serve >/dev/null 2>&1 < /dev/null 9>&- &
     fi

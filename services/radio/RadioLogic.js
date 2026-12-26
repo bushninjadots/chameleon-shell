@@ -66,7 +66,7 @@ function status(st, link, loose) {
 }
 
 // ── setting up (integrations/radio/station.sh) ──
-var VERSION = 10      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+var VERSION = 11      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
 function stale(hello) { return (hello.version || 0) < VERSION }
 function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
 function linkAfter(code) { return code === 3 ? "setup" : "failed" }

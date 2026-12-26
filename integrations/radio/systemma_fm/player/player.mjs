@@ -1,7 +1,7 @@
 // The radio without a window. The transmitter (remote.py) starts this when someone turns the radio on from outside the
 // browser, and stops it when they turn it off. Orders come in as JSON lines, what is on air goes out as JSON lines.
 import { AudioContext } from 'node-web-audio-api';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -114,11 +114,13 @@ function hold() {
   if (rec || !phone.host) return; const h = phone.host, dir = mkdtempSync(join(process.env.XDG_RUNTIME_DIR || tmpdir(), 'systemma-fm-')), file = join(dir, 'call.wav'), at = Date.now(); hush(h);
   dirs.add(dir); const p = spawn('pw-record', ['--rate', '16000', '--channels', '1', '--format', 's16', file], { stdio: 'ignore' }), me = rec = { p, drop: false }; let failed = false;
   for (const i in bed) ramp(bed[i].gain, .12, AC.currentTime, .05); note('Talk now. Let go when you are done.'); const max = setTimeout(() => p.kill('SIGINT'), 36000);
+  let muted = false; execFile('wpctl', ['get-volume', '@DEFAULT_AUDIO_SOURCE@'], { timeout: 2000 }, (e, o) => { if (!e && /MUTED/.test(o)) { muted = true; if (rec === me) p.kill('SIGINT') } });      // said at once, not after a question into nothing
   p.on('error', () => { failed = true; done() }); p.on('close', () => failed || done());
   async function done() { clearTimeout(max); if (rec === me) rec = null; for (const i in bed) ramp(bed[i].gain, 1, AC.currentTime, .3); let w = null; try { if (existsSync(file)) w = readFileSync(file) } catch {} wipe(dir);
-    if (me.drop || phone.host !== h) return; if (failed) return note('No microphone. Type your question instead.'); if (Date.now() - at < 500) return note('Hold the button while you talk.');
-    const i = w ? w.indexOf('data') : -1, pcm = i > 0 ? w.subarray(i + 8) : Buffer.alloc(0); if (pcm.length < 8000) return note('No sound from the microphone. Check that it is plugged in, or type your question.'); const turn = ++phone.turn; note('Putting you on air.');
-    try { const n = pcm.length >> 1, x = AC.createBuffer(1, n, 16000), d = new Float32Array(n); for (let j = 0; j < n; j++) d[j] = pcm.readInt16LE(j * 2) / 32768; x.copyToChannel(d, 0); play(x, mic.caller, AC.currentTime + .05); const { text } = await post('/api/hear', pcm);
+    if (me.drop || phone.host !== h) return; if (muted) return note('Your microphone is muted. Unmute it and hold the button again, or type your question.'); if (failed) return note('No microphone. Type your question instead.'); if (Date.now() - at < 500) return note('Hold the button while you talk.');
+    const i = w ? w.indexOf('data') : -1, pcm = i > 0 ? w.subarray(i + 8) : Buffer.alloc(0); if (pcm.length < 8000) return note('No sound from the microphone. Check that it is plugged in, or type your question.'); const n = pcm.length >> 1, d = new Float32Array(n); let peak = 0; for (let j = 0; j < n; j++) { d[j] = pcm.readInt16LE(j * 2) / 32768; peak = Math.max(peak, Math.abs(d[j])) }
+    if (peak < .01) return note('The microphone hears nothing. Check that it is the right one and turned up, or type your question.'); const turn = ++phone.turn; note('Putting you on air.');
+    try { const x = AC.createBuffer(1, n, 16000); x.copyToChannel(d, 0); play(x, mic.caller, AC.currentTime + .05); const { text } = await post('/api/hear', pcm);
       if (turn !== phone.turn || phone.host !== h) return; if (text) ask(text); else note("Didn't catch that. Hold the button and try again.") } catch { if (turn === phone.turn) note('The line went dead. Try again, or type it.') } } }
 
 // ---- what is on air, told only when it changes

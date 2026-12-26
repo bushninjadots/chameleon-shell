@@ -1,6 +1,14 @@
 // The band. Nothing here is recorded: every note is made as it plays, and the machine decides which.
 // cpu = how hard the band plays, cores = the tune, network = how busy the tune is, disk = hats and clicks, heat = tape wobble and dirt.
-function Band(ac) {
+function Band(desk) {
+  // Every note is a handful of parts. Once its last sound has ended they are all unplugged: parts left in place are worked
+  // out for ever, and a station that has played for ten minutes would need a whole processor core.
+  let note = null, wob = null;
+  const part = make => (...a) => { const n = desk[make](...a); if (note) note.parts.push(n); return n };
+  const source = make => (...a) => { const n = desk[make](...a), own = note; if (own) { own.parts.push(n); own.left++; n.addEventListener('ended', () => { if (!--own.left) unplug(own) }) } return n };
+  const unplug = own => { for (const p of own.bent) wob.disconnect(p); for (const n of own.parts) n.disconnect(); own.parts = own.bent = [] };
+  const ac = { sampleRate: desk.sampleRate, get currentTime() { return desk.currentTime }, createOscillator: source('createOscillator'), createBufferSource: source('createBufferSource') };
+  for (const k of ['createGain', 'createBiquadFilter', 'createWaveShaper', 'createStereoPanner', 'createConvolver', 'createDelay', 'createBuffer']) ac[k] = k === 'createBuffer' ? (...a) => desk.createBuffer(...a) : part(k);
   const SR = ac.sampleRate, hz = n => 440 * 2 ** ((n - 69) / 12), rnd = Math.random, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const m = { cpu: .1, cores: [.1, .2, .1, .3], net: 0, disk: 0, heat: 0 };            // smoothed readings
   const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; to && g.connect(to); return g };
@@ -30,8 +38,8 @@ function Band(ac) {
   const P = { engine: mk(), colonel: mk(), gail: mk(), null: mk(), dub: mk(), hop: mk(), talk: mk(), synth: mk() }; P.dub.out.gain.value = .72;
   const hit = (p, b, t, v, rate = 1, pan = 0, send = 0) => { if (v < .004) return; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const g = G(v), q = ac.createStereoPanner(); q.pan.value = pan; s.connect(g).connect(q).connect(p.dry); if (send) { const w = G(send, p.wet); g.connect(w) } s.start(t) };
   const duck = (p, t, d) => { const g = p.pump.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1 - d, t, .004); g.setTargetAtTime(1, t + .05, .075) };
-  const wobble = ac.createOscillator(), wob = G(0); wobble.frequency.value = .7; wobble.connect(wob); wobble.start();
-  const osc = (type, f, t, end, to, det = 0) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; wob.connect(o.detune); o.connect(to); o.start(t); o.stop(end); o.onended = () => o.disconnect(); return o };
+  const wobble = ac.createOscillator(); wob = G(0); wobble.frequency.value = .7; wobble.connect(wob); wobble.start();
+  const osc = (type, f, t, end, to, det = 0) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; wob.connect(o.detune); if (note) note.bent.push(o.detune); o.connect(to); o.start(t); o.stop(end); return o };
 
   function pad(p, notes, t, len, bright, vol) { const lo = F('lowpass', 300, .5), g = G(0, p.pump), s = G(.5, p.wet); lo.connect(g); g.connect(s); lo.frequency.setValueAtTime(240, t); lo.frequency.linearRampToValueAtTime(bright, t + len * .55); lo.frequency.linearRampToValueAtTime(bright * .5, t + len + .8);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.9, len * .3)); g.gain.setValueAtTime(vol, t + len); g.gain.linearRampToValueAtTime(0, t + len + 1);
@@ -146,5 +154,5 @@ function Band(ac) {
   return { out: Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.out])), get level() { return level }, get rising() { return dropAt > 0 }, m,
     feel(r) { const a = (k, v, up, dn) => m[k] += (v - m[k]) * (v > m[k] ? up : dn); a('cpu', r.cpu, .3, .12); a('net', clamp(Math.log10(1 + (r.rx + r.tx) / 3e4) / 3), .5, .2); a('disk', clamp(Math.log10(1 + (r.read + r.write) / 3e5) / 2.6), .5, .25); a('heat', clamp(((r.temp ?? 45 + 35 * r.cpu) - 55) / 38), .1, .1); m.cores = r.cores; wob.gain.setTargetAtTime(2 + 26 * m.heat ** 2, ac.currentTime, .5) },
     // call often; books notes a little ahead of time, only for programmes that can be heard
-    tick(heard, ahead = .16) { for (const k in P) { const p = P[k]; if (!heard[k]) { p.on = false; continue } if (!p.on) { p.on = true; p.next = ac.currentTime + .05; if (k !== 'engine') p.step = 0; else p.step = Math.ceil(p.step / 64) * 64 } if (p.next < ac.currentTime - .3) p.next = ac.currentTime + .03; let guard = 0; while (p.next < ac.currentTime + ahead && guard++ < 4000) p.next += PLAY[k](p, p.step++, p.next) } } };
+    tick(heard, ahead = .16) { for (const k in P) { const p = P[k]; if (!heard[k]) { p.on = false; continue } if (!p.on) { p.on = true; p.next = ac.currentTime + .05; if (k !== 'engine') p.step = 0; else p.step = Math.ceil(p.step / 64) * 64 } if (p.next < ac.currentTime - .3) p.next = ac.currentTime + .03; let guard = 0; while (p.next < ac.currentTime + ahead && guard++ < 4000) { note = { parts: [], bent: [], left: 0 }; try { p.next += PLAY[k](p, p.step++, p.next) } finally { if (!note.left) unplug(note); note = null } } } } };
 }

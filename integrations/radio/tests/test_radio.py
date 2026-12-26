@@ -236,6 +236,20 @@ class Radio(unittest.TestCase):
         t = threading.Thread(target=server.serve, args=(st, 0), kwargs=dict(rest=.2), daemon=True); t.start(); t.join(1); self.assertTrue(t.is_alive())      # a browser is listening
         st.clients.clear(); t.join(5); self.assertFalse(t.is_alive()); self.assertEqual(saved, [1])
 
+    def test_played_notes_are_unplugged(self):      # parts left in place are worked out for ever: the sound breaks up after some minutes
+        import shutil, subprocess
+        node = shutil.which('node')
+        if not node: self.skipTest('needs node')
+        got = json.loads(subprocess.run([node, os.path.join(os.path.dirname(__file__), 'band_check.mjs')], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual((got['left'], got['bent']), (0, 0)); self.assertLess(max(got['most'][5:]), 2 * max(got['most'][1:5]) + 100)
+
+    def test_the_sound_goes_first(self):
+        from systemma_fm import remote
+        root = tree({'7/task/7/comm': 'node-MainThread\n', '7/task/8/comm': 'pw_out\n', '7/task/9/comm': 'worker\n'})
+        with mock.patch.object(remote.os, 'sched_setscheduler') as rt, mock.patch.object(remote.os, 'setpriority') as pri, mock.patch.object(remote.os, 'getpriority', side_effect=lambda w, t: 16 if t == 7 else 0):
+            remote.put_first(7, root); self.assertEqual([c.args[0] for c in rt.call_args_list], [8]); self.assertEqual([c.args[1:] for c in pri.call_args_list], [(7, 0)])
+            rt.side_effect = PermissionError; remote.put_first(7, root); self.assertIn((8, -10), [c.args[1:] for c in pri.call_args_list]); remote.put_first(99, root)
+
     def test_remote_when_the_sound_breaks(self):
         r, join, d = self.remote('sys.exit(1)'); say, until, _ = join(); say(do='on')
         self.assertIn('speakers', until(lambda m: m.get('state', {}).get('error'))['state']['error']); self.assertFalse(r.on)

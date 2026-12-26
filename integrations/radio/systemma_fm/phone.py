@@ -40,7 +40,7 @@ class Brain:
         if self.cfg.get('url'): return self.cfg['url'].rstrip('/')
         if self.p is None or self.p.poll() is not None:
             with socket.socket() as s: s.bind(('127.0.0.1', 0)); self.port = s.getsockname()[1]
-            self.p = subprocess.Popen([self.exe, '-m', self.model, '--host', '127.0.0.1', '--port', str(self.port), '-c', '3072', '-np', '1', '-t', str(max(1, min(8, (os.cpu_count() or 2) // 2)))],
+            self.p = subprocess.Popen(['nice', '-n', '15', self.exe, '-m', self.model, '--host', '127.0.0.1', '--port', str(self.port), '-c', '3072', '-np', '1', '-t', str(max(1, min(8, (os.cpu_count() or 2) // 2)))],
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, 'LLAMA_API_KEY': self.key})
         for _ in range(600):      # the first load can be slow, from a slow disk
             if self.p.poll() is not None: raise RuntimeError('the AI model did not start')

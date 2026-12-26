@@ -10,6 +10,12 @@ SHELF = 200e6      # bytes
 READY = os.path.join(os.path.dirname(__file__), 'spoken')      # the adverts and jingles come already spoken, see make_spoken.py
 
 
+def behind():
+    """This thread, and the model's own that it starts, let everything else go first: the music, a game, the desktop."""
+    try: os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 15)
+    except OSError: pass
+
+
 class Voice:
     def __init__(self, folder, shelf=None):
         self.shelf = shelf
@@ -76,7 +82,7 @@ class Voice:
 
     def wav(self, item):
         with self.lock:
-            self.last = time.monotonic()
+            self.last = time.monotonic(); behind()
             if item['id'] in self.cache: self.cache.move_to_end(item['id']); return self.cache[item['id']]
             shelf = self._shelf(item)
             if shelf and (kept := self._fetch(shelf)): self.cache[item['id']], item['cues'] = kept; return kept[0]
@@ -84,7 +90,7 @@ class Voice:
             if self.k is None:
                 import onnxruntime as ort
                 from kokoro_onnx import Kokoro
-                o = ort.SessionOptions(); o.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 2) // 2)); o.inter_op_num_threads = 1
+                o = ort.SessionOptions(); o.intra_op_num_threads = max(1, min(4, (os.cpu_count() or 2) // 2)); o.inter_op_num_threads = 1; o.add_session_config_entry('session.intra_op.allow_spinning', '0')      # its threads sleep while they wait
                 self.k = Kokoro.from_session(ort.InferenceSession(self.model, o, providers=['CPUExecutionProvider']), self.voices)
             sr, bits, cues, at = 24000, [], [], 0
             if item['kind'] == 'advert':
