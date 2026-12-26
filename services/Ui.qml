@@ -123,7 +123,7 @@ Singleton {
     property string deckQuery: ""
     // the desk pet's floor (modules/DeskPet.qml, 120px): bottom-right neighbours lift only while he is near that corner
     property bool petNearCorner: true                // DeskPet writes it when he settles (not per frame)
-    property bool frameMusicPreview: false           // the swell's preview beat (FrameMusicCard); never persisted
+    property bool frameMusicPreview: false           // the swell's preview beat (FrameMusicSection); never persisted
     property bool petPreview: false                  // transient preview (tools/smoke.sh); never persisted
     readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true && petNearCorner ? 128 : 0
     // right-hand floating panels share one gap: below the bar's reserved strip and from the screen edge
@@ -254,13 +254,14 @@ Singleton {
     // The screen frame while it moves with music (see FrameMusicLayer): "<output>" → true, and that screen's ScreenBezelLayer
     // leaves the line to it. frameLinks: "<output>:<barId>" → { part: { x0, x1, amount } | { x0, x1, depth, slope } }, what the
     // frame joins there: "popout" / "bento" = an open panel's mouth, "bar" = a bar that floats off the frame.
+    readonly property bool frameMoves: ShellState.bezelWidth > 0 && (ShellState.geometry.frameMusic || {}).enabled === true   // the swell is the frame: no frame, no swell
     property var frameSwell: ({})
     function setFrameSwell(output, on) { if ((frameSwell[output] === true) !== on) frameSwell = Object.assign({}, frameSwell, { [output]: on }) }
     // frameSwells: output → its FrameMusicSwell, so an open panel's outline can move with it (components/PanelSwell.qml).
     property var frameSwells: ({})
     function setFrameSwellItem(output, item) { frameSwells = Object.assign({}, frameSwells, { [output]: item }) }
     // px a panel's outline may swell outward; popups keep this much of their window free round the panel
-    readonly property real swellRoom: (ShellState.geometry.frameMusic || {}).enabled === true && !Theme.reducedMotion ? Math.min(18, Number(ShellState.geometry.frameMusic.depth ?? 142) * 0.45) : 0
+    readonly property real swellRoom: frameMoves && !Theme.reducedMotion ? Math.min(18, Number(ShellState.geometry.frameMusic.depth ?? 142) * 0.45) : 0
     // where the frame and a panel growing out of it meet, px off the bar's edge (a bar in the frame only)
     readonly property real swellMouth: swellRoom * 0.75
     // x: the outline item's left edge on the screen; amount: how far the panel is open, 0..1

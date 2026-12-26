@@ -72,7 +72,7 @@ ok("a panel at rest is drawn without the extra layer", /layer\.enabled: swelling
 
 
 // audit of 2026-12-26
-const field = src("components/shaders/frame-music-swell.frag"), panel = src("components/shaders/panel-swell.frag"), card = src("modules/customizer/FrameMusicCard.qml")
+const field = src("components/shaders/frame-music-swell.frag"), panel = src("components/shaders/panel-swell.frag"), card = src("modules/customizer/FrameMusicSection.qml")
 ok("static colours close the loop without a seam, on the frame and on panels", /still = 0\.08 - 0\.08 \* cos\(theta\)/.test(field) && /hue = 0\.08 - 0\.08 \* cos\(theta\)/.test(panel) && !/hue = local \* 0\.16/.test(field + panel))
 ok("no crack between two cells", !/sqrt\(abs\(sin/.test(field + panel))
 ok("ribbon has its own waves, on panels too", /u\.effects\.w < 1\.5\) wave = 1\.1 \* sin/.test(field) && /u\.wave\.y < 1\.5\) ripple = 1\.1 \* sin/.test(panel))
@@ -83,7 +83,13 @@ ok("a slowed-down swell tries full speed again with the next song", /if \(runnin
 
 const layer = src("modules/FrameMusicLayer.qml")
 ok("it listens only while something plays", /listening: wantAudio && \(AudioService\.playbackStreamRunning \|\| MprisService\.playing\)/.test(layer))
-ok("the preview beat is never saved", !/frameMusic\.demo|cfg\.demo/.test(layer + src("modules/customizer/FrameMusicCard.qml")))
+ok("the preview beat is never saved", !/frameMusic\.demo|cfg\.demo/.test(layer + card))
+
+// one frame (Bryce, 2026-12-26: "the swell is the frame")
+ok("no frame, no swell", /frameMoves: ShellState\.bezelWidth > 0 && /.test(src("services/Ui.qml")) && /active: Ui\.frameMoves &&/.test(src("shell.qml")) && /on: Ui\.frameMoves &&/.test(layer))
+ok("no setting makes a second frame", !/respectBars|audioReactive/.test(layer + card + src("services/state/GeometryState.qml")))
+ok("one card holds the frame and its movement", /FrameMusicSection \{/.test(src("modules/customizer/ScreenFrameCard.qml")) && !/FrameMusic/.test(src("modules/customizer/BarDecalsTab.qml")))
+ok("switching it on by shortcut brings the frame", /if \(on && !\(ShellState\.bezelWidth > 0\)\) customizer\.setScreenFrame\(true\)/.test(src("shell.qml")))
 
 const bezel = src("modules/ScreenBezelLayer.qml"), swell = src("components/FrameMusicSwell.qml")
 ok("one line: the resting frame drops its rim while the swell draws it", /!swelling && finish\.border/.test(bezel) && /Ui\.setFrameSwell\(outputName, drawsFrame\)/.test(layer))

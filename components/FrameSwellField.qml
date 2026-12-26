@@ -31,7 +31,7 @@ ShaderEffect {
     property vector4d motion: Qt.vector4d(swell.phase, swell.idleMotion, swell.colorSpeed, swell.flow === "counterclockwise" ? -1 : 1)
     property vector4d activity: Qt.vector4d(swell.energy, swell.pulse, swell.onset, swell.presence)
     property vector4d line: Qt.vector4d(swell.lineWidth, swell.keyline.width, swell.keyline.alpha, swell.lineGlow ? 0.18 : 0)
-    property vector4d frame: Qt.vector4d(swell.framed ? 1 : 0, swell.strength, swell.mouth, swell.holdBottomReach)
+    property vector4d frame: Qt.vector4d(0, swell.strength, swell.mouth, swell.holdBottomReach)
     property vector4d hold: Qt.vector4d(swell.holdTop[0], swell.holdTop[1], swell.holdBottom[0], swell.holdBottom[1])
     property vector4d holdAmount: Qt.vector4d(swell.holdTopAmount, swell.holdBottomAmount, room(swell.topBays), room(swell.bottomBays))
     property vector4d cover: Qt.vector4d(swell.holdTopFrom, swell.holdBottomFrom, swell.barBeside, 0)

@@ -186,6 +186,5 @@ ColumnLayout {
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "frame"; chips: chips
         ScreenFrameCard { ctx: barTab.ctx }
-        FrameMusicCard {}
     }
 }

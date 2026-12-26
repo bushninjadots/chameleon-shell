@@ -24,7 +24,7 @@
     "popout": ["Open from the bar", "Type games, time, volume, net, player or weather."],
     "dnd": ["Do Not Disturb", "Type on, off or toggle."],
     "pet": ["Desk pet", "Show or hide Cham."],
-    "frameMusic": ["Frame moves with music", "Turn it on or off."],
+    "frameMusic": ["Screen frame swells with music", "Turn it on or off. The frame comes on with it."],
     "doctor": ["Check my settings", "Lists anything wrong with the saved settings.", "cmd"],
     "snapshot": ["Save my settings now", "Keeps a copy you can go back to."]
   }, "items": [

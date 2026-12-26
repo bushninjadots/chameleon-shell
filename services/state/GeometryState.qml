@@ -59,7 +59,7 @@ QtObject {
             lockAcrossPresets: false        // true: loading a preset keeps this whole bezel block
         },
         frameMusic: {
-            enabled: false,                 // screen-edge organic audio swell (modules/FrameMusicLayer.qml)
+            enabled: false,                 // the screen frame moves with music (modules/FrameMusicLayer.qml); needs the bezel
             edges: ["top", "right", "bottom", "left"],
             depth: 142,                     // px inward reach per edge (24..600)
             span: 1.0,                      // 0..1 fraction of each edge covered
@@ -88,7 +88,7 @@ QtObject {
             compression: 0.12,
             sensitivity: 1.0,
             idleMotion: 0.14,
-            idleMode: "ambient",            // ambient (a still glow once the sound has faded) | hidden
+            idleMode: "ambient",            // ambient (still, a little raised) | hidden
             restPresence: 0.58,
             motionSpeed: 1.0,
             attack: 1.05,
@@ -97,8 +97,6 @@ QtObject {
             profile: "flat",                // flat | bass | warm | vocal | treble | smile
             accentStrength: 0.7,
             opacity: 0.92,
-            audioReactive: true,
-            respectBars: true,              // start on the screen frame's outline, or on the bars' inner edges without a frame
             layer: "bottom"                 // bottom | top
         }
     })

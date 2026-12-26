@@ -6,39 +6,33 @@ import qs.services
 import qs.components
 
 // FrameMusicLayer — the screen frame moving with music, one per monitor, click-through.
-// With a screen frame on, this draws the frame's own fill and line (BezelContour + BezelPaint: corners, bar tabs, notches, every
+// It is the screen frame, not a second one: this draws the frame's own fill and line (BezelContour + BezelPaint: corners, bar tabs, notches, every
 // finish) at an edge the sound pushes inward, and ScreenBezelLayer leaves its line out meanwhile (Ui.frameSwell). One frame, one
 // line. A bar in the frame moves with it; a floating bar is wrapped while it plays; an open panel grows out of it (PanelSwell).
-// Without a frame, or with respectBars off, the edge appears and leaves with the sound.
+// Without a frame there is nothing to move and this window does not exist (Ui.frameMoves).
 // Listens (AudioService.spectrumUsers) only while something plays and reads ShellState.geometry.frameMusic.
 PanelWindow {
     id: win
 
     readonly property string outputName: win.screen?.name ?? ""
     readonly property var cfg: (ShellState.geometry && ShellState.geometry.frameMusic) || ({})
-    readonly property bool on: cfg.enabled === true && !ContextProfile.suspendOverlays
-    readonly property bool respectBars: cfg.respectBars !== false
-    readonly property bool wantAudio: on && cfg.audioReactive !== false && !Theme.reducedMotion
+    readonly property bool on: Ui.frameMoves && !ContextProfile.suspendOverlays
+    readonly property bool wantAudio: on && !Theme.reducedMotion
     readonly property bool listening: wantAudio && (AudioService.playbackStreamRunning || MprisService.playing)
     property bool _counted: false
     property bool _watching: false
 
-    readonly property bool framed: respectBars && ShellState.bezelWidth > 0
     BezelContour { id: contour; width: win.width; height: win.height; outputName: win.outputName }
     BezelPaint { id: paint; contour: contour }
-    readonly property var bays: framed && win.width > 0 && win.height > 0 ? contour.bays() : null
+    readonly property var bays: win.width > 0 && win.height > 0 ? contour.bays() : null
     readonly property var topLinks: Ui.frameLinks[outputName + ":top"] || ({})
     readonly property var bottomLinks: Ui.frameLinks[outputName + ":bottom"] || ({})
-    // no frame: the screen's edge, past any bar that does not report its own box (side rails, the pen.dev bars)
-    readonly property var opening: framed ? [contour.x0, contour.y0, contour.x1, contour.y1]
-        : !respectBars ? [0, 0, width, height]
-        : [ShellState.barExclusiveExtent("left", outputName), topLinks.bar ? 0 : ShellState.topBarReservedHeight,
-           width - ShellState.barExclusiveExtent("right", outputName), height - (bottomLinks.bar ? 0 : ShellState.bottomBarReservedHeight)]
+    readonly property var opening: [contour.x0, contour.y0, contour.x1, contour.y1]
     function local(list, from) { return (list || []).map(b => Object.assign({}, b, { x0: b.x0 - from, x1: b.x1 - from })) }
     // a bar off the frame, measured from the opening's edge (rim = how far the frame already reaches)
     function barBay(links, rim) {
         const deep = links.bar ? links.bar.depth - (links.notch?.grown || 0) : 0
-        return respectBars && links.bar && deep > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: deep - rim }) : null
+        return links.bar && deep > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: deep - rim }) : null
     }
     // the frame's height at what it holds: a panel's mouth; at a grown notch only a little, so the notch keeps its round
     // shoulders; none over a window. A panel opening over a notch takes it from one to the other.
@@ -54,7 +48,7 @@ PanelWindow {
     }
     readonly property var heldTop: heldSpan(topLinks, opening[1])
     readonly property var heldBottom: heldSpan(bottomLinks, height - opening[3])
-    readonly property bool drawsFrame: on && framed && swell.presence > 0.002
+    readonly property bool drawsFrame: on && swell.presence > 0.002
     onDrawsFrameChanged: Ui.setFrameSwell(outputName, drawsFrame)
 
     function _syncWatch() {
@@ -92,16 +86,14 @@ PanelWindow {
         anchors.fill: parent
         active: win.on
         levels: AudioService.spectrum
-        audioReactive: win.cfg.audioReactive !== false
         demo: Ui.frameMusicPreview
         edges: Array.isArray(win.cfg.edges) && win.cfg.edges.length > 0 ? win.cfg.edges : ["top", "right", "bottom", "left"]
         depth: Number(win.cfg.depth ?? 142)
         span: Number(win.cfg.span ?? 1.0)
         position: Number(win.cfg.position ?? 0.5)
         taper: Number(win.cfg.taper ?? 0.0)
-        framed: win.framed
         opening: win.opening
-        cornerRadius: win.bays ? win.bays.corner.radius : win.respectBars ? 8 : 24
+        cornerRadius: win.bays ? win.bays.corner.radius : 0
         cornerChamfer: win.bays ? win.bays.corner.chamfer : 0
         topBays: win.bays ? win.local(win.bays.top, contour.x0) : []
         bottomBays: win.bays ? win.local(win.bays.bot, contour.x0) : []
@@ -112,12 +104,12 @@ PanelWindow {
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
         holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach; holdTopFrom: win.heldTop.from
         holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; holdBottomFrom: win.heldBottom.from; mouthDepth: win.mouthDepth
-        lineColor: win.framed ? paint.rimColor : Theme.windowLine
-        lineWidth: win.framed ? paint.finish.borderWidth : ShellState.windowLineWidth
-        lineGlow: win.framed && paint.finish.border === "glow"
-        keyline: win.framed ? paint.keyline : ({ width: 0, alpha: 0 })
-        plateTop: win.framed ? paint.plateTop : "transparent"
-        plateBottom: win.framed ? paint.plateBottom : "transparent"
+        lineColor: paint.rimColor
+        lineWidth: paint.finish.borderWidth
+        lineGlow: paint.finish.border === "glow"
+        keyline: paint.keyline
+        plateTop: paint.plateTop
+        plateBottom: paint.plateBottom
         join: String(win.cfg.join || "auto")
         cornerBlend: Number(win.cfg.cornerBlend ?? 0.62)
         flow: String(win.cfg.flow || "clockwise")

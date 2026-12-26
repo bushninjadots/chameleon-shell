@@ -22,7 +22,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 motion;         // phase, idleMotion, colorSpeed, direction
     vec4 activity;       // energy, pulse, onset, presence (0 = resting frame)
     vec4 line;           // width, keyline width, keyline alpha, halo alpha
-    vec4 frame;          // framed (0 = no frame: everything fades with presence), swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
+    vec4 frame;          // unused, swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
     vec4 hold;           // spans an open panel grows out of: top x0, x1, bottom x0, x1
     vec4 holdAmount;     // top, bottom, corner radius at the top, at the bottom (a tab near a corner leaves it less room)
     vec4 cover;          // where an open panel starts, px off the opening: top, bottom (it hangs from a bay's floor)
@@ -205,7 +205,7 @@ void main() {
     float kt = fill * u.edges.x, kb = fill * u.edges.z;
     float top = p.y, bottom = q.y, left = p.x, right = q.x;
     vec4 barT = u.barTop, barB = u.barBottom;
-    float lift = mix(1.0, smoothstep(0.0, 0.7, presence), u.frame.x);
+    float lift = smoothstep(0.0, 0.7, presence);
     barT.z *= lift;
     barB.z *= lift;
     top = soft(top, bay(barT, p.x, p.y, 0.0), kt);
@@ -304,7 +304,6 @@ void main() {
     float s = over_ / slope;
 
     // ── paint: the frame's fill, light inside it, glow off it, its line on top ──────────────────
-    float show = mix(presence, 1.0, u.frame.x);
     float inside = clamp(0.5 - s, 0.0, 1.0) * clamp(root + 0.5, 0.0, 1.0);
     // how deep in the swell, 0 where the resting frame begins; it turns a corner as widely as the line does
     float deep = min(soft(min(l2.x, r2.x), min(t2.x, b2.x), round), root);
@@ -318,7 +317,7 @@ void main() {
     else if (u.effects.z >= 2.5) hue = still;                                                     // static
 
     vec4 plate = mix(u.plateColor, u.plateColorEnd, clamp(qt_TexCoord0.y, 0.0, 1.0));
-    vec4 c = over(vec4(0.0), plate.rgb, plate.a * inside * show);
+    vec4 c = over(vec4(0.0), plate.rgb, plate.a * inside);
 
     // light: gathers at the moving edge and is gone where the resting frame begins, so no seam shows between the two
     float body = rel * rel;
@@ -361,9 +360,9 @@ void main() {
     float wake = clamp(lit * u.appearance.y * (0.35 + level * 0.75 + u.activity.y * 0.2) + spark * lit, 0.0, 1.0);
     glowInk = mix(glowInk, vec3(1.0), spark * 0.6);
     vec4 ink = mix(u.lineColor, vec4(glowInk, max(u.lineColor.a, 0.92)), wake * step(0.001, u.lineColor.a));
-    if (u.line.w > 0.0) c = over(c, u.lineColor.rgb, u.line.w * clamp((u.line.x + 3.0) * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
-    if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
-    c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
+    if (u.line.w > 0.0) c = over(c, u.lineColor.rgb, u.line.w * clamp((u.line.x + 3.0) * 0.5 + 0.5 - mid, 0.0, 1.0));
+    if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0));
+    c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0));
 
     float barDeep = u.cover.z > 0.0 ? u.cover.z + 12.0 : 0.0;     // nor through the notch of a floating bar
     c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.cover.x - barDeep, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.cover.y - barDeep, u.frame.w, u.holdAmount.y));
