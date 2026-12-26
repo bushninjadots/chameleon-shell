@@ -36,9 +36,20 @@ PanelWindow {
            width - ShellState.barExclusiveExtent("right", outputName), height - (bottomLinks.bar ? 0 : ShellState.bottomBarReservedHeight)]
     function local(list, from) { return (list || []).map(b => Object.assign({}, b, { x0: b.x0 - from, x1: b.x1 - from })) }
     // a bar off the frame, measured from the opening's edge (rim = how far the frame already reaches)
-    function barBay(links, rim) { return respectBars && links.bar && links.bar.depth > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: links.bar.depth - rim }) : null }
+    function barBay(links, rim) {
+        const deep = links.bar ? links.bar.depth - (links.notch?.grown || 0) : 0
+        return respectBars && links.bar && deep > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: deep - rim }) : null
+    }
+    // the frame's height at what it holds: a panel's mouth; at a grown notch only a little, so the notch keeps its round
+    // shoulders; none over a window. A panel opening over a notch takes it from one to the other.
+    readonly property real mouthDepth: {
+        const all = [topLinks, bottomLinks], notch = all.map(l => l.notch).find(Boolean)
+        const rest = !notch || notch.grown !== undefined ? Ui.swellMouth : notch.still ? 0 : Math.min(3, Ui.swellMouth)
+        const open = Math.max(0, ...all.map(l => Math.max(l.popout?.amount || 0, l.bento?.amount || 0)))
+        return rest + (Ui.swellMouth - rest) * Math.min(1, open)
+    }
     function heldSpan(links, rim) {
-        const on = [links.popout, links.bento, links.popup].filter(Boolean)
+        const on = [links.popout, links.bento, links.notch].filter(Boolean)
         return on.length ? { x: [Math.min(...on.map(l => l.x0)) - opening[0], Math.max(...on.map(l => l.x1)) - opening[0]], amount: Math.max(...on.map(l => l.amount)), from: Math.max(0, Math.min(...on.map(l => (l.edge || rim) - rim))), reach: Math.max(...on.map(l => Math.max(0, (l.edge || rim) - rim) + l.reach * l.amount)) } : { x: [0, 0], amount: 0, from: 0, reach: 0 }
     }
     readonly property var heldTop: heldSpan(topLinks, opening[1])
@@ -99,7 +110,7 @@ PanelWindow {
         barTop: win.barBay(win.topLinks, win.opening[1])
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
         holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach; holdTopFrom: win.heldTop.from
-        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; holdBottomFrom: win.heldBottom.from; mouthDepth: Ui.swellMouth
+        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; holdBottomFrom: win.heldBottom.from; mouthDepth: win.mouthDepth
         lineColor: win.framed ? paint.rimColor : Theme.windowLine
         lineWidth: win.framed ? paint.finish.borderWidth : ShellState.windowLineWidth
         lineGlow: win.framed && paint.finish.border === "glow"

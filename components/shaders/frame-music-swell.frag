@@ -109,7 +109,11 @@ float bay(vec4 b, float at, float outward, float r) {
     float dx = (abs(at - b.x) - b.y - max(b.z - outward, 0.0) * b.w) / sqrt(1.0 + b.w * b.w);
     float dy = outward - b.z;
     float k = max(r / sqrt(1.0 + b.w * b.w), 0.001), h = max(k - abs(dx - dy), 0.0);
-    return length(max(vec2(dx, dy), vec2(0.0))) + min(max(dx, dy), 0.0) + h * h / (4.0 * k) * (1.0 - smoothstep(0.0, k * 1.5, max(dx, dy)));
+    float rest = length(max(vec2(dx, dy), vec2(0.0))) + min(max(dx, dy), 0.0) + h * h / (4.0 * k) * (1.0 - smoothstep(0.0, k * 1.5, max(dx, dy)));
+    // further out a plain round corner: the curve above creases there
+    vec2 q = vec2(dx, dy) + r;
+    float out_ = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+    return mix(rest, out_, smoothstep(1.0, 9.0, out_));
 }
 
 // min of two distances with the crease between them filled over k px
@@ -130,8 +134,9 @@ vec2 withBay(vec2 edge, vec4 b, float at, float outward, float r, float k) {
 float cornerEdge(vec2 near, float r) {
     if (u.corner.y > 0.0) return (near.x + near.y - u.corner.y) * 0.70710678;
     if (r <= 0.0 || near.x >= r || near.y >= r) return FAR;
-    vec2 n = max(near, vec2(0.01));
-    return (sqrt(n.x) + sqrt(n.y) - sqrt(r)) * 2.0 * sqrt(n.x * n.y / (n.x + n.y));
+    // over the slope, for px. The slope is endless on the two edges: held there, or the line would run on into a square corner
+    vec2 n = max(near, vec2(0.0)), g = max(near, vec2(r * 0.06));
+    return (sqrt(n.x) + sqrt(n.y) - sqrt(r)) * 2.0 * sqrt(g.x * g.y / (g.x + g.y));
 }
 
 vec3 palette(float t) {
@@ -277,7 +282,7 @@ void main() {
                + wave * (0.016 + detail * 0.02 + u.motion.y * 0.05 + level * 0.09)
                + u.activity.y * (0.025 + 0.05 * bass)
                + (jump * 0.07 + u.activity.z * 0.03) * u.response.z;
-    float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z * step(0.5, env), mouth);   // PanelSwell lowers the panel's shoulders as far
+    float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z, mouth);   // PanelSwell lowers the panel's shoulders as far
 
     // rounded where two swollen edges meet, by as much as they are swollen
     float round = 2.0 * u.corner.z * height;

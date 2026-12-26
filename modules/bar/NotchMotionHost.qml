@@ -84,8 +84,8 @@ Item {
     // one-line notification / song note in bay 0 (DynamicBar feeds tick into NotchFit.effectiveBay)
     NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox; activity: act }
     // the activity pop-up: volume, alerts, songs, timers … (layout.activityPill)
-    NotchActivity { id: act; bar: host.bar; hostBox: host.hostBox; ticker: ticker }
-    NotchFrameBack { bar: host.bar; hostBox: host.hostBox }
+    NotchActivity { id: act; bar: host.bar; hostBox: host.hostBox; ticker: ticker; overWindows: back.overWindows }
+    NotchFrameBack { id: back; bar: host.bar; hostBox: host.hostBox }
     readonly property alias activity: act
     // A popout (BarPopoutStage's module islands, Bento) whose mouth touches a notch hangs from that notch's floor
     // (BarPopoutMath.notchJoin*); here the notch widens with the panel until the whole mouth sits on its floor, any

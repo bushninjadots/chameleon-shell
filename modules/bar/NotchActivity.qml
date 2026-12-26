@@ -58,6 +58,20 @@ Item {
     readonly property var liveBay: armed && bar.notchList.length > 0 ? NotchFit.bay(bar.notchList[0], hostBox.width) : null
     readonly property var band: NotchFit.tickerBand(liveBay, ticker.occDepth, Math.ceil(face.implicitHeight), bar ? bar.barH : 34, sidePad, Boolean(bar && bar.isBottom))
 
+    // the moving screen frame keeps close to the grown notch, so its line is the pop-up's outline (NotchFrameBack). Over a window
+    // it lies still there, right under the outline drawn above the window. A bar off the frame hangs its pop-up like a panel.
+    property bool overWindows: false
+    FrameLinkReporter {
+        bar: na.bar; part: "notch"
+        value: {
+            if (na.p <= 0.001 || !na.liveBay || !na.restBay) return null
+            const b = na.bar, l = na.liveBay, c = na.hostBox.x + l.cx, fused = b.frameMode === "fused"
+            if (fused) return { x0: c - l.width / 2, x1: c + l.width / 2, reach: 0, amount: na.p, still: na.overWindows }
+            const grown = Math.max(0, b.notchDepth - na.restBay.depth), off = b.isBottom ? b.height - na.hostBox.y - na.hostBox.height : na.hostBox.y
+            return { x0: c - l.width / 2 - 8, x1: c + l.width / 2 + 8, edge: off + b.barH + na.restBay.depth, reach: grown / na.p, grown: grown, amount: na.p }
+        }
+    }
+
     // the parts of the grown surface beside the notch: DynamicBar lets clicks there through to the windows
     readonly property bool cut: p > 0.001 && armed
     readonly property real cutY: bar && !bar.isBottom ? bar.barH + restBay_depth : 0

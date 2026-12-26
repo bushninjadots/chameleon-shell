@@ -7,7 +7,7 @@ import qs.services
 QtObject {
     id: rep
     required property var bar
-    required property string part       // "popout" | "bento": { x0, x1, edge, reach, amount }, edge = how far from the screen's edge the panel hangs | "bar"
+    required property string part       // "popout" | "bento": { x0, x1, edge, reach, amount }, edge = how far from the screen's edge the panel hangs | "notch" = a pop-up the notch grew into (reach 0: the frame itself is its ground; still: the frame does not swell there; grown: px a floating bar grew by) | "bar"
     property var value: null
     readonly property bool wanted: Boolean(bar && bar.outputName && ((ShellState.geometry.frameMusic || {}).enabled === true || part !== "bar" && bar.bezelMerged === true))
     readonly property string barKey: bar ? (bar.outputName || "") + ":" + (bar.barId || "") : ""
