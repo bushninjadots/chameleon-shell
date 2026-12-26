@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "plan": "docs/superpowers/plans/2026-12-19-widget-visuals.md",
-  "baselineLayoutCount": 60,
-  "baselineCombinationCount": 7920,
+  "baselineLayoutCount": 63,
+  "baselineCombinationCount": 8316,
   "retainedLayouts": {
     "clock": [
       "orb",
@@ -69,6 +69,11 @@
     "games": [
       "cover",
       "picture",
+      "strip"
+    ],
+    "week": [
+      "days",
+      "cover",
       "strip"
     ],
     "notes": [

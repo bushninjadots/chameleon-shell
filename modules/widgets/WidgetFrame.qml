@@ -87,6 +87,7 @@ Item {
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "lyrics" ? Qt.resolvedUrl("LyricsWidget.qml")
         : root.widgetData.type === "games" ? Qt.resolvedUrl("GamesWidget.qml")
+        : root.widgetData.type === "week" ? Qt.resolvedUrl("WeekWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
         : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml")

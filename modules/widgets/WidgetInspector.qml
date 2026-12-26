@@ -18,7 +18,8 @@ Item {
     readonly property bool isVis: wd.type === "visualizer"
     readonly property bool isLyrics: wd.type === "lyrics"
     readonly property bool isGames: wd.type === "games"
-    readonly property bool plainFace: isLyrics || isGames      // words and covers have no Visual: they are plain at every size
+    readonly property bool isWeek: wd.type === "week"
+    readonly property bool plainFace: isLyrics || isGames || isWeek      // words, covers and dots have no Visual: they are plain at every size
     readonly property bool isFull: isVis && Math.abs(host.width - host.bounds.w) <= WM.GRID
     width: 320
     height: col.implicitHeight + 24
@@ -121,6 +122,20 @@ Item {
                       { v: "none", t: qsTr("NOTHING"), hint: qsTr("Only your last game") }]
             current: ["pinned", "none"].includes(insp.wd.beside) ? insp.wd.beside : "recent"
             onPicked: v => insp.put({ beside: v })
+        }
+        EditorOptionRow {
+            visible: insp.isWeek
+            title: qsTr("COUNT")
+            choices: [{ v: "both", t: qsTr("BOTH"), hint: qsTr("Games above the days, music below") }, { v: "games", t: qsTr("GAMES"), hint: qsTr("Only what you played") }, { v: "music", t: qsTr("MUSIC"), hint: qsTr("Only what you listened to") }]
+            current: ["games", "music"].includes(insp.wd.count) ? insp.wd.count : "both"
+            onPicked: v => insp.put({ count: v })
+        }
+        EditorOptionRow {
+            visible: insp.isWeek && insp.wd.count !== "games"
+            title: qsTr("BROWSER")
+            choices: [{ v: "skip", t: qsTr("LEAVE OUT"), hint: qsTr("Only music players count") }, { v: "count", t: qsTr("COUNT IT"), hint: qsTr("Music in a browser counts too, and so do its videos") }]
+            current: insp.wd.browsers === "count" ? "count" : "skip"
+            onPicked: v => insp.put({ browsers: v })
         }
         Rectangle { width: parent.width; height: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
         Row {
