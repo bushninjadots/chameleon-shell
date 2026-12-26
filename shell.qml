@@ -74,6 +74,7 @@ ShellRoot {
     LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; source: Qt.resolvedUrl("modules/DeskPet.qml") }
     LazyLoader { active: StashService.opened; source: Qt.resolvedUrl("modules/stash/StashDrawer.qml") }
     LazyLoader { active: (ShellState.hud.sleeper || {}).desktop !== false && !InkLevel.off && !ContextProfile.suspendOverlays; AshHost {} }
+    LazyLoader { active: AlbumInk.on; Variants { model: Quickshell.screens; AlbumInkLayer { required property var modelData; screen: modelData } } }
     LazyLoader { active: WidgetLayoutService.editMode || WidgetLayoutService.hasAny; Variants { model: Quickshell.screens; DesktopWidgetsLayer { required property var modelData; screen: modelData } } }
     NotesHost {}                // Inkform Notes: quick capture (and the stage) loaded by URL
     EssentialsHost {}           // Polkit, USB drives, hardware OSDs & everyday desktop overlays
