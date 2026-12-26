@@ -15,13 +15,23 @@ QtObject {
     property bool hovered: false             // pill bars: the pointer brings the song up
     property bool expanded: false
     property bool lyrics: ActivityService.lyricsEnabled      // the line being sung stays up
+    property bool over: false                // a notch: under the pointer the visualiser opens to the whole song
+    property bool visual: false              // a notch: the visualiser keeps it open while music plays
+    property string away: ""                 // the song it was sent away for
+    readonly property bool _plays: visual && MprisService.hasPlayer && MprisService.playing
+    property bool _live: false
+    property Timer _lull: Timer { interval: 1500; onTriggered: root._live = false }      // a skip is not the end of the music
+    function _follow() { if (_plays) { _live = true; _lull.stop() } else if (_live) _lull.restart() }
+    on_PlaysChanged: _follow()
+    Component.onCompleted: _follow()
+    readonly property bool staying: visual && _live && away !== String(MprisService.title)
     // the clock on this bar already shows a running timer or recording beside the time
     property bool clockShows: Boolean(bar && bar.popouts && (bar.popouts.triggers || []).some(t => t.name === "time" && t.item && t.item.visible))
 
     readonly property var _facts: ({
         events: ActivityService.events, transientUrgency: ActivityService.transientUrgency,
         isFocused: root.focusedScreen, hovered: root.hovered || (root.focusedScreen && ContextProfile.expandMedia), expandMedia: ContextProfile.expandMedia,
-        lyricsEnabled: root.lyrics, hasLyric: Boolean(LyricsService.current),
+        lyricsEnabled: root.lyrics, visualiser: root.staying, hasLyric: Boolean(LyricsService.current),
         hasPlayer: MprisService.hasPlayer, playing: MprisService.playing,
         recording: ActivityService.recording, herdrWaiting: ActivityService.herdrWaiting,
         activeTransfer: Boolean(ActivityService.transferState), activeTimerText: ActivityService.activeTimer ? "on" : ""
@@ -31,7 +41,7 @@ QtObject {
     readonly property string mode: !on ? "idle" : AL.resolveState(Object.assign({}, _facts, { expanded: expanded, transientKind: ActivityService.transientKind }))
     readonly property bool isNews: news !== "" && mode === news
     property bool fresh: false
-    readonly property string phase: AL.phaseOf(mode, isNews, fresh, clockShows)
+    readonly property string phase: AL.phaseOf(mode, isNews, fresh || (staying && over && mode === "media"), clockShows)
     readonly property var view: phase === "none" || mode === "expanded" ? null : _view(mode, isNews)
     property var shown: null
     onViewChanged: if (view) shown = view
@@ -73,7 +83,7 @@ QtObject {
                 title: (urgent && !/^\[!\]/.test(title) ? "[!] " : "") + (title || a.transientApp), app: a.transientApp, sub: body || (title ? a.transientApp : ""), more: a.transientMore })
         }
         if (m === "media") {
-            const sung = root.lyrics && !isNews ? LyricsService.current : ""
+            const sung = root.lyrics && !isNews ? LyricsService.current || (root.staying && LyricsService.synced.length > 0 ? "♪" : "") : ""
             return _base({ mode: m, icon: "note", image: String(MprisService.hasPlayer ? MprisService.artUrl : ""), playing: MprisService.hasPlayer ? MprisService.playing : true,
                 title: sung || (MprisService.hasPlayer && MprisService.title) || title || qsTr("Now playing"),
                 sub: sung ? (MprisService.title || "") : ((MprisService.hasPlayer && MprisService.artist) || body), sung: sung !== "" })

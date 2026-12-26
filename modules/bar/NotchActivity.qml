@@ -27,7 +27,8 @@ Item {
 
     ActivityPresence {
         id: presence
-        on: na.armed; bar: na.bar; lyrics: false
+        on: na.armed; bar: na.bar; over: over.hovered
+        visual: na.armed && ActivityService.visualiserStays && ContextProfile.allows("music", ""); lyrics: visual && ActivityService.lyricsEnabled
         focusedScreen: !na.bar || !na.bar.screen || !Hyprland.focusedMonitor || na.bar.screen.name === Hyprland.focusedMonitor.name
     }
 
@@ -64,15 +65,18 @@ Item {
     readonly property real half: Math.max(restBay ? restBay.width : 0, wantW) / 2 + 4
     readonly property alias leftOf: leftGap
     readonly property alias rightOf: rightGap
-    Item { id: leftGap; y: na.cutY; width: na.cut ? Math.max(0, na.restBay.cx - na.half) : 0; height: na.cut ? Math.max(0, na.wantDepth - na.restBay_depth) : 0 }
-    Item { id: rightGap; y: na.cutY; x: na.cut ? na.restBay.cx + na.half : 0; width: na.cut ? Math.max(0, na.hostBox.width - x) : 0; height: leftGap.height }
+    Item { id: leftGap; y: na.cutY; width: na.cut && na.restBay ? Math.max(0, na.restBay.cx - na.half) : 0; height: na.cut ? Math.max(0, na.wantDepth - na.restBay_depth) : 0 }
+    Item { id: rightGap; y: na.cutY; x: na.cut && na.restBay ? na.restBay.cx + na.half : 0; width: na.cut ? Math.max(0, na.hostBox.width - x) : 0; height: leftGap.height }
 
     readonly property var _panelOf: ({ volume: "volume", charging: "battery", timer: "time", recording: "record" })
     function activate() {
         if (ActivityService.activateCurrent()) return
+        if (presence.mode === "media") { Ui.musicOpen = true; return }
         const name = _panelOf[presence.mode] || ""
         if (name && bar.popouts && bar.popouts.triggers.some(t => t.name === name)) { ActivityService.clearTransient(); bar.popouts.toggleNamed(name) }
     }
+
+    function sendAway() { if (presence.mode === "media" && !presence.isNews) presence.away = String(MprisService.title); ActivityService.clearTransient() }
 
     Item {
         id: box
@@ -88,15 +92,15 @@ Item {
         Accessible.onPressAction: na.activate()
         Keys.onReturnPressed: na.activate()
         Keys.onSpacePressed: na.activate()
-        Keys.onEscapePressed: ActivityService.clearTransient()
+        Keys.onEscapePressed: na.sendAway()
 
         HoverHandler { id: over; blocking: false }
         TapHandler { onTapped: na.activate() }
-        TapHandler { acceptedButtons: Qt.RightButton; onTapped: ActivityService.clearTransient() }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: na.sendAway() }
         ActivityFace {
             id: face
             width: parent.width; height: implicitHeight
-            view: presence.shown; slim: na._slim; hovered: over.hovered
+            view: presence.shown; slim: na._slim; strip: true; output: na.bar ? na.bar.outputName : ""; hovered: over.hovered
             maxW: Math.max(160, Math.min(400, na.hostBox.width * 0.5 - 2 * na.shoulder))
             onStopped: CaptureService.recordToggle("screen")
             onJumped: address => { HerdrService.jumpToAgent(address, true); ActivityService.clearTransient() }

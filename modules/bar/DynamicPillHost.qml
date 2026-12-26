@@ -185,7 +185,7 @@ FocusScope {
             anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
             height: implicitHeight
             visible: root.mode !== "idle" && root.mode !== "expanded"
-            view: presence.shown; slim: !alert; hovered: pillHover.hovered; maxW: root.sz.w - 24
+            view: presence.shown; slim: !alert; output: root.bar ? String(root.bar.outputName || "") : ""; hovered: pillHover.hovered; maxW: root.sz.w - 24
             onStopped: CaptureService.recordToggle("screen")
             onJumped: address => { HerdrService.jumpToAgent(address, true); ActivityService.clearTransient() }
             onDismissed: ActivityService.clearTransient()

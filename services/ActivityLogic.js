@@ -47,6 +47,7 @@ function resolveState(input) {
     }
     if (inp.recording && has("recording") && (inp.isFocused !== false || inp.hovered)) return "recording"
     if (inp.activeTransfer && has("transfer") && (inp.isFocused !== false || inp.hovered)) return "transfer"
+    if (inp.visualiser && inp.isFocused !== false) return "media"      // the visualiser stays while music plays, whatever the events list says
     if ((inp.hovered || inp.expandMedia || (inp.lyricsEnabled && inp.hasLyric)) && inp.hasPlayer && inp.playing && has("music")) {
         return "media"
     }

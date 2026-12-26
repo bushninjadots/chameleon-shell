@@ -14,7 +14,11 @@ Item {
     readonly property string mode: presence.mode
     readonly property string title: ""
     readonly property string meta: ""
-    readonly property real panelW: Math.ceil(face.implicitWidth) + 24
+    // as wide as the island it hangs from, or clearly wider: a few px more leave no room for the shoulders between them
+    readonly property var hangs: root.popouts ? root.popouts.hostBounds : null
+    readonly property real hostW: hangs && !root.popouts.continuousBar ? Math.max(0, hangs.x2 - hangs.x1) : 0
+    readonly property real wantW: Math.ceil(face.implicitWidth) + 24
+    readonly property real panelW: hostW < 200 || hostW > 440 || wantW > hostW + 40 ? wantW : wantW <= hostW ? hostW : hostW + 40
     implicitHeight: face.implicitHeight
 
     UsersDemand { service: MprisService; active: root.active && root.mode === "media" }
@@ -42,7 +46,7 @@ Item {
     ActivityFace {
         id: face
         width: root.width; height: implicitHeight
-        view: presence.shown; slim: presence.phase === "slim"; hovered: over.hovered; maxW: 400
+        view: presence.shown; slim: presence.phase === "slim"; output: String((root.popouts && root.popouts.bar && root.popouts.bar.outputName) || ""); hovered: over.hovered; maxW: 400
         onStopped: CaptureService.recordToggle("screen")
         onJumped: address => { HerdrService.jumpToAgent(address, true); root.popouts.close(); ActivityService.clearTransient() }
         onDismissed: { root.popouts.close(); ActivityService.clearTransient() }

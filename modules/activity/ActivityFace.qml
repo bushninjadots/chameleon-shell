@@ -15,6 +15,12 @@ Item {
     property bool slim: false
     property real maxW: 420
     property bool hovered: false
+    property bool strip: false             // slim music is the visualiser alone, or under the line being sung (a notch)
+    property string output: ""
+    readonly property bool visual: v.mode === "media" && ActivityService.visualiser !== "off"
+    readonly property bool bare: visual && slim && strip && !v.sung
+    readonly property real visualH: !visual || (slim && !strip) ? 0 : slim && v.sung ? 12 : 20
+    readonly property real wordsH: bare ? 0 : slim ? Math.max(18, titleT.implicitHeight) : Math.max(36, words.implicitHeight)
     signal stopped(); signal jumped(string address); signal dismissed()
 
     readonly property var v: view || ({ mode: "", icon: "bell", image: "", tone: "", title: "", sub: "", trail: "", meter: -1, ring: -1, level: -1, more: 0, note: null, playing: false, dim: false })
@@ -31,8 +37,8 @@ Item {
     readonly property bool twoLines: !slim && v.mode === "notify" && subM.advanceWidth > textMax
     // with a meter the number stands at the end of the title, over the end of the bar; otherwise it is large, on its own
     readonly property bool inlineTrail: hasMeter && !slim
-    implicitWidth: leadW + gap + sideW + Math.min(textMax, Math.max(textMin, titleW, slim || hasMeter ? 0 : Math.ceil(subM.advanceWidth) + 2))
-    implicitHeight: slim ? Math.max(18, titleT.implicitHeight) : Math.max(36, words.implicitHeight)
+    implicitWidth: bare ? Math.min(maxW, 240) : visual && slim && strip ? maxW : leadW + gap + sideW + Math.min(textMax, Math.max(textMin, titleW, slim || hasMeter ? 0 : Math.ceil(subM.advanceWidth) + 2))
+    implicitHeight: wordsH + visualH + (wordsH > 0 && visualH > 0 ? 6 : 0)
 
     TextMetrics { id: titleM; font: titleT.font; text: face.v.title }
     TextMetrics { id: subM; font: subT.font; text: face.v.sub }
@@ -49,7 +55,8 @@ Item {
 
     Item {
         id: body
-        anchors.fill: parent
+        visible: !face.bare
+        width: parent.width; height: face.visualH > 0 ? face.wordsH : parent.height
         transform: Translate { id: rise }
 
         ActivitySign { id: sign; view: face.v; slim: face.slim; tone: face.toneColor; width: face.leadW; height: width; anchors.verticalCenter: parent.verticalCenter }
@@ -126,8 +133,9 @@ Item {
             Item {     // music: it plays; under the pointer, its buttons
                 visible: face.v.mode === "media"
                 anchors.verticalCenter: parent.verticalCenter
-                width: face.slim ? 14 : 80; height: face.slim ? 14 : 24
-                Bar.EqBars { anchors { right: parent.right; rightMargin: face.slim ? 0 : 6; verticalCenter: parent.verticalCenter } playing: Boolean(face.v.playing); color: Theme.nominal; visible: !transport.visible }
+                width: face.slim ? (face.visual && !face.strip ? 64 : face.visual ? 0 : 14) : 80; height: face.slim ? 14 : 24
+                Bar.EqBars { anchors { right: parent.right; rightMargin: face.slim ? 0 : 6; verticalCenter: parent.verticalCenter } playing: Boolean(face.v.playing); color: Theme.nominal; visible: !transport.visible && !face.visual }
+                Loader { active: face.visual && face.slim && !face.strip; anchors.fill: parent; sourceComponent: ActivityVisual { output: face.output } }
                 Row {
                     id: transport
                     visible: !face.slim && face.hovered && MprisService.hasPlayer
@@ -139,5 +147,12 @@ Item {
             }
             ActivityIconButton { visible: face.v.mode === "notify" && !face.slim; opacity: face.hovered ? 1 : 0.6; anchors.verticalCenter: parent.verticalCenter; name: "close"; label: qsTr("Hide this alert"); onActivated: face.dismissed() }
         }
+    }
+
+    Loader {
+        active: face.visualH > 0
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: face.visualH
+        sourceComponent: ActivityVisual { output: face.output }
     }
 }

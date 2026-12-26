@@ -77,6 +77,9 @@ ok("phaseOf: without a clock it stays as one line", AL.phaseOf("timer", false, f
 ok("phaseOf: a transfer keeps its line even with a clock", AL.phaseOf("transfer", false, false, true) === "slim")
 ok("comesBack: an unread alert survives the volume, not a newer alert",
     AL.comesBack("notify", "volume") && AL.comesBack("herdr", "charging") && !AL.comesBack("notify", "notify") && !AL.comesBack("volume", "charging"))
+ok("resolveState: the visualiser stays on the focused screen, behind news",
+    AL.resolveState({ visualiser: true, events: [] }) === "media" && AL.resolveState({ visualiser: true, isFocused: false }) === "idle"
+    && AL.resolveState({ visualiser: true, transientKind: "volume" }) === "volume" && AL.resolveState({ visualiser: true, recording: true }) === "recording")
 ok("modeOfKind", AL.modeOfKind("music") === "media" && AL.modeOfKind("notify") === "notify" && AL.modeOfKind(undefined) === "")
 ok("spanText", AL.spanText(4800, "h", "min") === "1 h 20 min" && AL.spanText(2100, "h", "min") === "35 min" && AL.spanText(7200, "h", "min") === "2 h" && AL.spanText(0, "h", "min") === "" && AL.spanText(undefined, "h", "min") === "")
 
@@ -144,6 +147,8 @@ ok("StateValidator rejects bad shape", Boolean(SV.checkValue("layout", "bars.top
 ok("StateValidator rejects holdMs=900", Boolean(SV.checkValue("layout", "activityPill.holdMs", 900)))
 ok("StateValidator rejects holdMs=9000", Boolean(SV.checkValue("layout", "activityPill.holdMs", 9000)))
 ok("StateValidator accepts holdMs=3000", !SV.checkValue("layout", "activityPill.holdMs", 3000))
+ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "wave") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
+    && !SV.checkValue("layout", "activityPill.visualiserStays", false) && Boolean(SV.checkValue("layout", "activityPill.visualiserStays", "yes")))
 ok("StateValidator accepts new events and presentation profile",
     !SV.checkValue("layout", "contextProfile", "presentation")
     && !SV.checkValue("layout", "activityPill.enabled", true)

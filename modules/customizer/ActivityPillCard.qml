@@ -11,6 +11,9 @@ CustomizerCard {
     readonly property bool isPillShape: barShape === "cutout" || barShape === "pill-only"
     readonly property bool live: isPillShape || ActivityService.enabled
 
+    readonly property string visualiser: (ShellState.layout.activityPill || {}).visualiser || "off"
+    readonly property bool hasNotch: !isPillShape && ["top", "bottom"].some(id => (ShellState.barNotches(id) || []).length > 0)
+
     title: qsTr("Activity pill")
     open: card.live
     badge: card.isPillShape ? qsTr("ALWAYS ON") : ActivityService.enabled ? qsTr("ON") : qsTr("OFF")
@@ -37,6 +40,24 @@ CustomizerCard {
         checked: (ShellState.layout.activityPill || {}).lyrics === true
         onToggled: v => ShellState.set("layout", "activityPill.lyrics", v)
     }
+    CustomizerLabel { visible: card.live; text: qsTr("Music visualiser"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerPicker {
+        visible: card.live
+        Layout.fillWidth: true
+        label: qsTr("Music visualiser")
+        settingFile: "layout"; settingPath: "activityPill.visualiser"
+        options: [{ v: "off", t: "OFF" }, { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "wave", t: "WAVES" }]
+        current: card.visualiser
+        onChose: v => ShellState.set("layout", "activityPill.visualiser", v)
+    }
+    TacticalToggle {
+        settingsRow: true
+        visible: card.live && card.hasNotch && card.visualiser !== "off"     // only a notch can stay open without covering the bar
+        label: qsTr("Keep the notch open while music plays")
+        checked: (ShellState.layout.activityPill || {}).visualiserStays !== false
+        onToggled: v => ShellState.set("layout", "activityPill.visualiserStays", v)
+    }
+    CustomizerNote { visible: card.live && card.visualiser !== "off" && Theme.reducedMotion; text: qsTr("Resting while reduced motion is on.") }
     CustomizerLabel { visible: card.live; text: qsTr("Show it for"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Flow {
         visible: card.live
