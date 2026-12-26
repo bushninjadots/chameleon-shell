@@ -14,13 +14,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 box;          // the target: x, y, width, height
     vec4 mouth;        // where it comes from: x, the line's y, spread, +1/-1 away from the bar
     vec4 lineCol;
+    vec4 clip;         // no ink outside left .. right, nor past z (the panel's far edge) while the panel grows
     vec2 grid;         // grains across and down
     vec2 ptr;          // the pointer, px
     float qt_Opacity;
     float cols;
     float pour;
     float run;         // 1: starts at the mouth's x; 0: straight above its place
-    float clip;        // no ink past this y (the panel's far edge while it grows)
     float ptrK;
     float grain;
     float light;       // 1: a light theme
@@ -70,7 +70,7 @@ void main() {
         if (dd < 1000.0) { float f = 1.0 - dd / 1000.0; pos += normalize(d + 1e-3) * 13.0 * f * f * ptrK * (0.7 + 0.6 * s3); }
     }
     float alpha = smoothstep(0.0, 0.06, e) * min(1.0, t.a * 1.2);
-    if (mouth.w * (pos.y - clip) > 0.0) alpha = 0.0;
+    if (mouth.w * (pos.y - clip.z) > 0.0 || pos.x < clip.x || pos.x > clip.y) alpha = 0.0;
     if (alpha < 0.012) return;
     c = mix(lineCol.rgb, c, smoothstep(0.3, 0.9, e));
     float rd = grain * (0.94 + s3 * 0.2) * 0.5;

@@ -11,7 +11,9 @@ Item {
     property vector4d mouth: Qt.vector4d(0, 0, 60, 1)
     property real cell: 1.65                    // px between grains
     property real gather: 0
-    property real clipAt: 1e6
+    property real clipAt: 1e6                   // no ink past this y, nor outside clipL .. clipR
+    property real clipL: -1e6
+    property real clipR: 1e6
     property bool live: false                   // the face keeps changing: read it every frame it does
     property int limit: 8100
     property point ptr: Qt.point(-999, -999)
@@ -84,7 +86,7 @@ Item {
         readonly property real cols: 3 * root.limit
         readonly property real pour: root.amount
         readonly property real run: root.run
-        readonly property real clip: root.clipAt
+        readonly property vector4d clip: Qt.vector4d(root.clipL, root.clipR, root.clipAt, 0)
         readonly property real ptrK: root.ptrK
         readonly property real grain: step * 1.12
         readonly property real light: Theme.base.hslLightness > 0.5 ? 1 : 0

@@ -231,14 +231,14 @@ Singleton {
         const prop = k => key && ov.popoutFill !== "bar" ? ShellState.resolve(id, key, k) : ShellState.barValue(id, k)
         const chassis = bar?.chassis
         const group = ov.popoutFill !== "bar" && !ov.split && (!ov.attach || ov.attach === "inherit") && cfg.islandFills?.[key.split(".")[1]]
-        const mode = custom ? choice : chassis?.fillMode || finish?.fill || group || prop("fill") || "solid"
+        const mode = custom ? choice : finish ? finish.fill || "solid" : chassis?.fillMode || group || prop("fill") || "solid"   // a bar in the frame has no fill of its own: the frame's
         const op = Number(finish?.opacity ?? prop("opacity") ?? 0.92)
         const ink = finish ? namedColor(finish.fillColor, base) : base
         const mix = (a, b, t, alpha) => Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, alpha)
         const spec = (start, end) => ({ mode, custom, origin: bar?.windowOrigin, gradient: !!end, start, end: end || start,
             liquid: ShellState.theme.glassOptics === "liquid" && (mode === "glass" || mode === "tinted") })
-        if (!custom && chassis && mode !== "gradient" && mode !== "none") return spec(chassis.fillColor)
-        if (mode === "none") return spec(mix(ink, ink, 0, Math.max(finish ? 0 : 0.5, glassFloor)))
+        if (!custom && !finish && chassis && mode !== "gradient" && mode !== "none") return spec(chassis.fillColor)
+        if (mode === "none") return spec(mix(ink, ink, 0, Math.max(0.5, glassFloor)))
         if (mode === "glass") return spec(finish ? fill("glass", op, ink) : popupFill("glass", op, ink))
         if (mode === "tinted") return spec(mix(ink, custom ? rim : namedColor(finish?.accent || prop("accent"), decor), 0.14, op))
         if (mode === "gradient") {

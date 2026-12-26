@@ -24,7 +24,7 @@ Item {
     // ── where the line runs ──
     readonly property var box: host.bar.chassis
     readonly property var pieces: {
-        const b = host.bar, out = host.outward, c = host.box
+        const b = host.bar, out = host.outward, c = host.box, framed = b.bezelMerged && b.frameMode === "fused"      // the frame's edge is the bar's
         let o = []
         if (b.isRuler || b.revealFrac < 0.02) return o
         if (b.pillMode && b.pillHost.visible) {
@@ -38,7 +38,7 @@ Item {
                 return M.notchInfo(n, pos > 1 ? c.x + pos : c.x + (isFinite(pos) ? pos : 0.5) * c.width, Number(n.width) || 0)
             })
             const half = cut ? cut.w / 2 + (cut.gap || 0) + 12 : 0
-            o = o.concat(I.edge(c.x + r, c.x + c.width - r, (b.isBottom ? c.y + c.topDepth : c.y + b.barH) - out, out, bays, cut ? [{ a: c.x + cut.cx - half, b: c.x + cut.cx + half }] : []))
+            o = o.concat(I.edge(c.x + r, c.x + c.width - r, (framed ? (b.isBottom ? b.height - b.frameRim : b.frameRim) : b.isBottom ? c.y + c.topDepth : c.y + b.barH) - out, out, bays, cut ? [{ a: c.x + cut.cx - half, b: c.x + cut.cx + half }] : []))
         } else for (const n of ["left", "center", "right"]) {
             const s = b.sectionItem(n)
             if (!s || !s.edgeSpans || !s.visible) continue
@@ -82,10 +82,19 @@ Item {
     Timer { id: droppedTimer; interval: 5000; onTriggered: host.dropped = false }
     readonly property bool faulty: (host.low || host.dropped) && host.level < 0
 
+    // A bar in the moving screen frame: the ink rides on the frame's edge while that idles. While music plays the frame's own
+    // line is the one that moves, and the ink steps aside unless it has something to say or the pointer is on the bar.
+    readonly property var frameSwell: { const s = host.bar.bezelMerged ? Ui.frameSwells[host.output] || null : null; return s && s.active && s.edges.indexOf(host.bar.edge) >= 0 ? s : null }
+    readonly property real ride: host.frameSwell ? host.outward * host.frameSwell.depth * host.frameSwell.presence * (0.04 + host.frameSwell.thickness * 0.2) : 0
+    readonly property bool aside: Boolean(host.frameSwell && host.frameSwell.playing) && host.level < 0 && !host.faulty && !host.near && !host.searched
+    property real shown: host.aside ? 0 : 1
+    Behavior on shown { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+
     InklineLine {
         id: line
         anchors.fill: parent
-        opacity: host.awake ? Math.min(1, host.bar.revealFrac) : 0
+        transform: Translate { y: host.ride }
+        opacity: host.awake ? Math.min(1, host.bar.revealFrac) * host.shown : 0
         visible: opacity > 0
         pieces: host.pieces
         outward: host.outward
@@ -104,7 +113,7 @@ Item {
     }
     // where a panel hangs from the bar the line opens with it, as the bar's own border does: from, to, how far
     readonly property vector4d opening: {
-        const b = host.bar.bentoPanel || null, s = host.stage, k = v => Math.min(1, v / 0.12)
+        const b = host.bar.bentoPanel || null, s = host.stage, k = v => Math.min(1, v / 0.03)
         if (host.searched && host.joins) return Qt.vector4d((host.bar.width - host.searchW) / 2 - 16, (host.bar.width + host.searchW) / 2 + 16, 1, 0)
         if (b && b.morph && b.openT > 0) {
             const g = M.grownSpan(b.openT < 1 ? b.notchJoin : null, b.dx1, b.dx1 + b.panelW, b.st.s, M.growth(b.openT))
@@ -112,7 +121,9 @@ Item {
         }
         if (!s || !(s.reveal > 0) || s.detached && host.bar.shape !== "frameless") return Qt.vector4d(0, 0, 0, 0)
         const g = s.growItem, f = s.detached ? null : g.flares
-        return Qt.vector4d(g.x - (f?.left || 0), g.x + g.width + (f?.right || 0), k(s.reveal), 0)
+        // a scrap of line between the panel and the bar's end says nothing
+        const l = g.x - (f?.left || 0), r = g.x + g.width + (f?.right || 0)
+        return Qt.vector4d(l - host.x0 < 60 ? host.x0 - 12 : l, host.x1 - r < 60 ? host.x1 + 12 : r, k(s.reveal), 0)
     }
     // on the window's own item: over the bar it would keep the pointer from every module and the day ribbon beneath
     HoverHandler { id: hover; parent: host.bar.contentItem || host.parent; enabled: host.awake }
@@ -185,7 +196,7 @@ Item {
         property rect kept: Qt.rect(0, 0, 0, 0)
         readonly property rect here: {
             const s = host.stage, g = s ? s.panelItem : null, page = s ? s.page : null
-            return g && page ? Qt.rect(g.x + (g.width - page.width) / 2 + 12, g.y + (s.isBottom ? g.height - page.height : 0) + 12 + page.notchPad, host.size, host.size) : p.kept
+            return g && page ? Qt.rect(g.x + (g.width - page.width) / 2 + 12, g.y + (s.isBottom ? g.height - page.height : 0) + 12 + page.notchPad + host.outward * s.growItem.over, host.size, host.size) : p.kept
         }
         anchors.fill: parent
         box: p.wanted ? p.here : p.kept
@@ -193,6 +204,7 @@ Item {
         onWantedChanged: if (p.wanted) p.kept = p.here
         mouth: Qt.vector4d(host.stage ? host.stage.center : 0, host.stage ? I.yAt(host.pieces, host.stage.center, host.stage.hostBounds.T) : 0, 90, host.outward)
         clipAt: host.stage ? (host.stage.isBottom ? host.stage.growItem.y : host.stage.growItem.y + host.stage.growItem.height) : 1e6
+        clipL: host.stage ? host.stage.growItem.x + 1 : -1e6; clipR: host.stage ? host.stage.growItem.x + host.stage.growItem.width - 1 : 1e6
         ptr: host.stir
         ptrK: p.wanted && host.stir.x > -900 && !Theme.reducedMotion ? 1 : 0
     }

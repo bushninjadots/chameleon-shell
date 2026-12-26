@@ -54,25 +54,15 @@ PanelWindow {
             strokeColor: "transparent"
             PathSvg { path: bezelWin.plateSvg }
         }
-        ShapePath {                                     // glow halo under the rim
-            fillColor: "transparent"
-            strokeColor: bezelWin.finish.border === "glow" ? Qt.rgba(bezelWin.rimColor.r, bezelWin.rimColor.g, bezelWin.rimColor.b, 0.18) : "transparent"
-            strokeWidth: bezelWin.finish.borderWidth + 3
-            PathSvg { path: bezelWin.finish.border === "glow" ? bezelWin.rimSvg : "" }
-        }
-        ShapePath {                                     // dark edge each side of a thin line, as on every other outline
-            fillColor: "transparent"
-            strokeColor: bezelWin.keyline.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, bezelWin.keyline.alpha * bezelWin.rimColor.a) : "transparent"
-            strokeWidth: Math.max(0.01, bezelWin.keyline.width)
-            PathSvg { path: bezelWin.keyline.width > 0 ? bezelWin.rimSvg : "" }
-        }
-        ShapePath {                                     // rim
-            fillColor: "transparent"
-            strokeColor: bezelWin.rimColor
-            strokeWidth: bezelWin.finish.borderWidth
-            PathSvg { path: bezelWin.rimSvg }
-        }
     }
+
+    BezelRim {
+        anchors.fill: parent
+        finish: bezelWin.finish; rimColor: bezelWin.rimColor; keyline: bezelWin.keyline; svg: bezelWin.rimSvg
+        topMouth: bezelWin.mouth("top"); bottomMouth: bezelWin.mouth("bottom")
+    }
+    // an open panel's mouth on a bar that is part of the frame
+    function mouth(id) { const l = ShellState.barInFrame(id) ? Ui.frameLinks[bezelWin.outputName + ":" + id] : null; return l ? l.popout || l.bento || null : null }
 
     LinearGradient {
         id: plateGrad

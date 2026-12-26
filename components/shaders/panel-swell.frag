@@ -104,7 +104,8 @@ void main() {
     float drop = u.joint.x * (1.0 - smoothstep(u.joint.x + 20.0, u.joint.x * 3.0 + 40.0, y));
     float from = max(y - drop, u.joint.x > 0.0 ? -1.0 : y);
     vec4 c = texture(source, (vec2(p.x, u.box.y + from * dir) - out_ * height * carry) / u.resolution);
-    vec4 plain = texture(source, vec2((u.box.x + u.box.z) * 0.5, u.box.y + 3.0 * dir) / u.resolution);
+    // the fill right below, not the middle's: a glass panel is brightest there
+    vec4 plain = texture(source, vec2(clamp(p.x, u.box.x + 4.0, u.box.z - 4.0), u.box.y + 3.0 * dir) / u.resolution);
     if (u.joint.x > 0.0 && y - drop < 0.5) {
         c = mix(plain * smoothstep(0.0, 0.3, texture(source, vec2(p.x, u.box.y - dir) / u.resolution).a), c, clamp(y - drop + 0.5, 0.0, 1.0));
     }
