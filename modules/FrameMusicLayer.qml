@@ -107,6 +107,7 @@ PanelWindow {
         bottomBays: win.bays ? win.local(win.bays.bot, contour.x0) : []
         leftBays: win.bays ? win.local(win.bays.left, contour.y0) : []
         rightBays: win.bays ? win.local(win.bays.right, contour.y0) : []
+        barBeside: Math.max(0, ...[win.topLinks, win.bottomLinks].map(l => l.bar ? (l.bar.notch || 0) - (l.notch?.grown || 0) : 0))
         barTop: win.barBay(win.topLinks, win.opening[1])
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
         holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach; holdTopFrom: win.heldTop.from

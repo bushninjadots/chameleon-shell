@@ -70,6 +70,17 @@ for (const f of ["modules/island/BarPopoutStage.qml", "modules/BentoControlCente
     ok(f + " swells with the frame", /Ui\.panelSwell\(/.test(src(f)) && /PopoutOutline \{[\s\S]{0,400}swell: /.test(f.endsWith("BarPopoutStage.qml") ? src("modules/island/BarPopoutOutline.qml") : src(f)))
 ok("a panel at rest is drawn without the extra layer", /layer\.enabled: swelling/.test(src("components/PopoutOutline.qml")) && /presence > 0\.002/.test(src("components/PopoutOutline.qml")))
 
+
+// audit of 2026-12-26
+const field = src("components/shaders/frame-music-swell.frag"), panel = src("components/shaders/panel-swell.frag"), card = src("modules/customizer/FrameMusicCard.qml")
+ok("static colours close the loop without a seam, on the frame and on panels", /still = 0\.08 - 0\.08 \* cos\(theta\)/.test(field) && /hue = 0\.08 - 0\.08 \* cos\(theta\)/.test(panel) && !/hue = local \* 0\.16/.test(field + panel))
+ok("no crack between two cells", !/sqrt\(abs\(sin/.test(field + panel))
+ok("ribbon has its own waves, on panels too", /u\.effects\.w < 1\.5\) wave = 1\.1 \* sin/.test(field) && /u\.wave\.y < 1\.5\) ripple = 1\.1 \* sin/.test(panel))
+ok("a panel's corner light follows the corner it draws", /pow\(r - side, 2\.5\)/.test(panel))
+ok("the light reaches up to a floating bar beside its notch", /-10\.0 - u\.cover\.z/.test(field) && /barBeside/.test(src("components/FrameSwellField.qml")))
+ok("a ready style is one change, and none silences the effects", /set\("geometry", "frameMusic", Object\.assign/.test(card) && !/effectStrength: 0\.0,/.test(card))
+ok("a slowed-down swell tries full speed again with the next song", /if \(running\) root\._half = false/.test(src("components/FrameMusicSwell.qml")))
+
 const layer = src("modules/FrameMusicLayer.qml")
 ok("it listens only while something plays", /listening: wantAudio && \(AudioService\.playbackStreamRunning \|\| MprisService\.playing\)/.test(layer))
 ok("the preview beat is never saved", !/frameMusic\.demo|cfg\.demo/.test(layer + src("modules/customizer/FrameMusicCard.qml")))

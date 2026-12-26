@@ -29,15 +29,18 @@ CustomizerCard {
         card.setKey("edges", cur)
     }
     function applyPreset(p) {
-        Object.keys(p).forEach(k => card.setKey(k, p[k]))
+        ShellState.set("geometry", "frameMusic", Object.assign({}, card.cfg, p))   // one change, one undo
     }
 
+    // the ready style in use, if every setting it chose is still as it left it
+    readonly property string style: (card.presets.find(p => Object.keys(p.set).every(k => JSON.stringify(card.cfg[k]) === JSON.stringify(p.set[k]))) || { v: "" }).v
+
     readonly property var presets: [
-        { t: qsTr("FULL"), v: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 142, taper: 0.0, join: "auto", material: "silk", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.32, crestStrength: 0.9, glow: 0.52 } },
-        { t: qsTr("OPEN"), v: { edges: ["left", "bottom", "right"], span: 1.0, depth: 164, taper: 0.0, join: "auto", material: "liquid", shape: "flow", effect: "caustic", effectStrength: 0.48, bodyOpacity: 0.34, crestStrength: 0.94, glow: 0.58 } },
-        { t: qsTr("RAILS"), v: { edges: ["left", "right"], span: 0.86, depth: 190, taper: 0.2, join: "separate", material: "aurora", shape: "filament", effect: "afterglow", effectStrength: 0.44, bodyOpacity: 0.1, crestStrength: 1.12, glow: 0.74 } },
-        { t: qsTr("HORIZON"), v: { edges: ["bottom"], span: 0.88, depth: 188, taper: 0.18, join: "auto", material: "silk", shape: "ribbon", effect: "shimmer", effectStrength: 0.28, bodyOpacity: 0.2, crestStrength: 0.88, glow: 0.42 } },
-        { t: qsTr("CONTOUR"), v: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 128, taper: 0.0, join: "auto", material: "contour", shape: "flow", effect: "clean", effectStrength: 0.0, bodyOpacity: 0.03, crestStrength: 1.06, glow: 0.24 } }
+        { v: "full", t: qsTr("FULL"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 142, taper: 0.0, join: "auto", material: "silk", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.32, crestStrength: 0.9, glow: 0.52 } },
+        { v: "open", t: qsTr("OPEN"), set: { edges: ["left", "bottom", "right"], span: 1.0, depth: 164, taper: 0.0, join: "auto", material: "liquid", shape: "flow", effect: "caustic", effectStrength: 0.48, bodyOpacity: 0.34, crestStrength: 0.94, glow: 0.58 } },
+        { v: "rails", t: qsTr("RAILS"), set: { edges: ["left", "right"], span: 0.86, depth: 190, taper: 0.2, join: "separate", material: "aurora", shape: "filament", effect: "afterglow", effectStrength: 0.44, bodyOpacity: 0.1, crestStrength: 1.12, glow: 0.74 } },
+        { v: "horizon", t: qsTr("HORIZON"), set: { edges: ["bottom"], span: 0.88, depth: 188, taper: 0.18, join: "auto", material: "silk", shape: "ribbon", effect: "shimmer", effectStrength: 0.28, bodyOpacity: 0.2, crestStrength: 0.88, glow: 0.42 } },
+        { v: "contour", t: qsTr("CONTOUR"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 128, taper: 0.0, join: "auto", material: "contour", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.03, crestStrength: 1.06, glow: 0.24 } }
     ]
 
     TacticalToggle {
@@ -55,6 +58,11 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 8
 
+        CustomizerLabel {
+            visible: Theme.reducedMotion
+            text: qsTr("Reduced motion is on, so the frame stays still.")
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
+        }
         TacticalToggle {
             Layout.fillWidth: true
             settingsRow: true
@@ -87,8 +95,10 @@ CustomizerCard {
             label: qsTr("Ready styles")
             showLabel: true
             options: card.presets
-            current: null
-            onChose: v => card.applyPreset(v)
+            current: card.style
+            settingFile: "geometry"; settingPath: "frameMusic.depth"   // every style has its own; the reset is FULL, not "off"
+            resetAction: () => card.applyPreset(card.presets[0].set)
+            onChose: v => card.applyPreset(card.presets.find(p => p.v === v).set)
         }
 
         ColumnLayout {
@@ -243,6 +253,7 @@ CustomizerCard {
             text: qsTr("Fine-tune the movement and light")
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("How far it reaches in"); settingFile: "geometry"; settingPath: "frameMusic.depth"; from: 24; to: 420; step: 2; displayScale: 1; unit: "px"; value: Number(card.cfg.depth ?? 142); onMoved: v => card.setKey("depth", Math.round(v)) }
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("Length along the edge"); settingFile: "geometry"; settingPath: "frameMusic.span"; from: 0.1; to: 1.0; step: 0.02; value: Number(card.cfg.span ?? 1.0); onMoved: v => card.setKey("span", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: qsTr("Place along the edge"); enabled: Number(card.cfg.span ?? 1.0) < 1; settingFile: "geometry"; settingPath: "frameMusic.position"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.position ?? 0.5); onMoved: v => card.setKey("position", v) }
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("Fade at the ends"); settingFile: "geometry"; settingPath: "frameMusic.taper"; from: 0; to: 0.5; step: 0.02; value: Number(card.cfg.taper ?? 0.0); onMoved: v => card.setKey("taper", v) }
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("Corner softness"); settingFile: "geometry"; settingPath: "frameMusic.cornerBlend"; from: 0; to: 1; step: 0.02; value: Number(card.cfg.cornerBlend ?? 0.62); onMoved: v => card.setKey("cornerBlend", v) }
             CustomizerSlider { Layout.fillWidth: true; label: qsTr("Thickness"); settingFile: "geometry"; settingPath: "frameMusic.thickness"; from: 0.05; to: 0.7; step: 0.01; value: Number(card.cfg.thickness ?? 0.22); onMoved: v => card.setKey("thickness", v) }
