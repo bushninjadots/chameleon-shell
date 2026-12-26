@@ -12,7 +12,7 @@ AshLayer {
     implicitHeight: Math.round((screen ? screen.height : 1080) * 0.78)
     visible: body.installed
     WlrLayershell.namespace: "chameleon-sleeper"
-    reach: body.pose.form > 0.15 ? Qt.rect(body.centreX - body.size, body.centreY - body.size * 0.62, body.size * 2, body.size * 1.2) : Qt.rect(0, 0, 0, 0)
+    reach: body.pose.form > 0.15 && !aside ? Qt.rect(body.centreX - body.size, body.centreY - body.size * 0.62, body.size * 2, body.size * 1.2) : Qt.rect(0, 0, 0, 0)
 
     SleeperFigure {
         id: body

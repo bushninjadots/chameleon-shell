@@ -21,7 +21,7 @@ set), and the finest controls sit behind a line inside their card (`CustomizerMo
 | HOME | Looks · Quick switches · Wallpaper · Context profile |
 | THEME (id look) | COLOURS & TEXT (colours): Colours, Text size and font, Colour finish, Borders & outlines, Panel contrast, Colour tweaks · CORNERS & GLASS (shape): Corners, Shell borders, Shell glass, Warning stripes · MOTION: Motion · INK (ink): Ink, Window ink, Ink backdrop, Ink ring |
 | BAR (id bar) | LAYOUT: Bar style, Top bar, Bottom bar, Auto-hide, Monitors · STYLE: Bar and island style, Island and popout backgrounds, Module text and extras, Ink line, Skin · MODULES: Bar modules, Clock, Audio visualiser · NOTCH & PILL: Notches, Notch motion, Notch text, Activity pill, Prism · SCREEN FRAME (frame): Screen frame, Frame moves with music |
-| DESKTOP (id desktop) | WALLPAPER: Wallpaper picker, Procedural wallpaper · WIDGETS: Desktop widgets · DOCK, PET & ASH (dock): App dock, Desk pet, Ash figure |
+| DESKTOP (id desktop) | WALLPAPER: Wallpaper picker, Procedural wallpaper · WIDGETS: Desktop widgets · DOCK, PET & ASH (dock): App dock, Desk pet, Ash figure, Album art in ink |
 | WINDOWS (id windows) | LAYOUT: Window layout, Scrolling layout, Dwindle and master, Per-workspace layouts · LOOK: Window effects, Liquid glass for apps, Window animations · BORDERS (frames): Window frames, Lit window edge, Window borders |
 | PANELS (id panels) | LAUNCHER · CONTROL CENTER · MUSIC |
 | SYSTEM (id system) | LOCK & PRIVACY (screen): Screen & lock, Activity privacy · UNDO & RESET (history): Edit history, Reset · ABOUT: About settings, Tokens JSON, Events, State folder |

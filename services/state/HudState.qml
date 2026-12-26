@@ -11,6 +11,10 @@ QtObject {
                memory: { affection: 0, lastDay: 0, todayGain: 0 } },   // petting builds affection (PetVitals.js)
         // who rises on the desktop: "demon" or "cybergirl" (services/AshFigure.qml); girlThemed: she wears the wallpaper's colours, stay: she never sinks back
         sleeper: { desktop: true, lock: true, themed: true, who: "demon", girlThemed: false, stay: false },   // themed: in the wallpaper's colours, else pale; the figure of ash (lock/SleeperFigure.qml). Nothing shows until tools/sleeper-install.sh has put him in place
+        // the album cover of the song that plays, in grains of ink on the desktop (services/media/AlbumInk.js: tidy). stay: song | while | wear | call;
+        // from: player | ash | smoke; shape: cover | record | torn; size, x, y: parts of the screen; alone: the ash figure steps aside for it
+        albumInk: { enabled: false, stay: "song", secs: 10, swap: "turn", from: "player", shape: "cover", size: 0.46, grain: 1.6, loose: 0.35, power: 1,
+                    beat: true, themed: false, named: false, rest: false, alone: false, x: 0.3, y: 0.45 },
         desktopWidgets: ({}),
         lyricNudges: ({}),            // { "artist · title": seconds } for songs whose words run early or late (LyricsService)
         codingWidgets: ({}),

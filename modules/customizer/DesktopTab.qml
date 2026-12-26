@@ -38,5 +38,6 @@ ColumnLayout {
         AppDockCard {}
         DeskPetCard {}
         SleeperCard {}
+        AlbumInkCard {}
     }
 }
