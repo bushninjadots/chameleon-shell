@@ -105,8 +105,8 @@ Item {
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Seek to lyric: %1").arg(line.modelData.text || "")
-                            Accessible.onPressAction: if (enabled) lv.host.seekTo(line.modelData.t)
-                            onClicked: lv.host.seekTo(line.modelData.t)
+                            Accessible.onPressAction: if (enabled) lv.host.seekTo(lv.lyr.playFrom(line.modelData.t))
+                            onClicked: lv.host.seekTo(lv.lyr.playFrom(line.modelData.t))
                         }
                     }
                 }

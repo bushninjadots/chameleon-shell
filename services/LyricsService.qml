@@ -7,6 +7,7 @@ import "media/LyricsParse.js" as LP
 // LyricsService — time-synced lyrics for the active player (MprisService) from LRCLIB (tools/lyrics-fetch.py, cached
 // on disk). Works only while someone shows lyrics (`users`: the Media popup, the player pill's lyric line): it fetches
 // on a track change and reads the position 4x a second while playing. Unsynced lyrics come through as `plain`.
+// `nudge` moves the words of one song that run early or late, everywhere they are shown (hud.lyricNudges).
 Singleton {
     id: root
     property int users: 0
@@ -17,16 +18,25 @@ Singleton {
     property var plain: []
     property bool none: false
     property bool loading: false
+    property bool failed: false             // the library could not be reached; it is asked again by itself
     property int index: -1
     property string _loadedKey: ""
     readonly property string current: index >= 0 && index < synced.length ? synced[index].text : ""
 
-    onKeyChanged: { _loadedKey = ""; synced = []; plain = []; none = false; index = -1; if (wanted) debounce.restart() }
+    readonly property string song: player ? [MprisService.artist, MprisService.title].join(" · ") : ""
+    readonly property real nudge: Number((ShellState.hud.lyricNudges || {})[song]) || 0       // seconds; + is later
+    onNudgeChanged: tick()
+    function setNudge(seconds) { if (song) ShellState.set("hud", "lyricNudges", LP.nudged(ShellState.hud.lyricNudges, song, seconds, 200)) }
+    // where the song is in the lyrics' own time, and the way back: play from the line stamped t
+    function now() { return (Number(root.player?.position) || 0) - root.nudge }
+    function playFrom(t) { return Math.max(0, t + root.nudge) }
+
+    onKeyChanged: { failed = false; _loadedKey = ""; synced = []; plain = []; none = false; index = -1; if (wanted) debounce.restart() }
     onWantedChanged: if (wanted) { tick(); if (key !== _loadedKey) debounce.restart() } else debounce.stop()
 
     function tick() {
         if (!root.player || !root.synced.length) return
-        root.index = LP.lineAt(root.synced, Number(root.player.position) || 0)
+        root.index = LP.lineAt(root.synced, root.now())
     }
 
     Timer {
@@ -50,7 +60,8 @@ Singleton {
                 if (fetch.forKey !== root.key) return
                 let payload
                 try { payload = JSON.parse(text) } catch (e) { return }
-                if (!payload || payload.error) return
+                if (!payload || payload.error) { root.failed = true; return }
+                root.failed = false
                 const r = LP.parseFetch(text)
                 root.synced = r.synced
                 root.plain = r.plain

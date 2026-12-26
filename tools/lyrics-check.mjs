@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const L = {}
 vm.runInNewContext(readFileSync(root + "services/media/LyricsParse.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(L, { parseLrc, lineAt, parseFetch })", { L, JSON, Math, Number, String })
+    + "\n;Object.assign(L, { parseLrc, lineAt, parseFetch, steps, through, nudged })", { L, JSON, Math, Number, String })
 const j = v => JSON.parse(JSON.stringify(v))
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
@@ -30,6 +30,29 @@ check("lineAt-binary-search", () => {
     assert.equal(L.lineAt(lines, 10), 1)
     assert.equal(L.lineAt(lines, 999), 2)
     assert.equal(L.lineAt([], 3), -1)
+})
+
+check("steps-rests", () => {
+    const S = (lrc, len) => j(L.steps(L.parseLrc(lrc), len, 4).map(s => [s.t, s.text, s.from]))
+    assert.deepEqual(S("[00:05.00]a\n[00:08.00]\n[00:10.00]b", 60), [[0, "", -1], [5, "a", 0], [10, "b", 2]])          // a short blank keeps the words up
+    assert.deepEqual(S("[00:01.00]a\n[00:03.00]\n[00:04.00]\n[00:12.00]b", 60), [[1, "a", 0], [3, "", 1], [12, "b", 3]])  // blanks in a row are one rest
+    assert.deepEqual(S("[00:01.00]a\n[00:50.00]", 52), [[1, "a", 0]])
+    assert.deepEqual(S("[00:01.00]a\n[00:50.00]", 60), [[1, "a", 0], [50, "", 1]])
+    assert.deepEqual(S("[00:06.00]\n[00:12.00]a", 60), [[0, "", -1], [12, "a", 1]])
+    assert.deepEqual(j(L.steps([], 60, 4)), [])
+})
+
+check("through-a-step", () => {
+    const s = L.steps(L.parseLrc("[00:01.00]a\n[00:05.00]b"), 9, 4)
+    assert.deepEqual([L.through(s, 0, 3, 9), L.through(s, 1, 7, 9), L.through(s, 1, 99, 9), L.through(s, -1, 0, 9), L.through(s, 1, 5.5, 0)], [0.5, 0.5, 1, 0, 0.5])
+})
+
+check("nudged-songs", () => {
+    assert.deepEqual(j(L.nudged(undefined, "a", 0.25, 3)), { a: 0.25 })
+    assert.deepEqual(j(L.nudged({ a: 0.5, b: 1 }, "a", 0, 3)), { b: 1 })                 // on time again: forgotten
+    assert.deepEqual(Object.keys(L.nudged({ a: 1, b: 1, c: 1 }, "d", -0.25, 3)), ["b", "c", "d"])
+    assert.equal(L.nudged({}, "a", 99, 3).a, 5)
+    assert.deepEqual(j(L.nudged({ a: 1 }, "", 1, 3)), { a: 1 })
 })
 
 check("parseFetch-states", () => {

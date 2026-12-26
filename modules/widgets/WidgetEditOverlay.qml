@@ -36,7 +36,7 @@ Item {
         restore()
         WidgetLayoutService.update(host.outputName, host.widgetData.id, patch, host.bounds)
     }
-    function openVisuals() { shapePanel.close(); visPicker.show() }
+    function openVisuals() { if (host.widgetData.type === "lyrics") return; shapePanel.close(); visPicker.show() }
     function openShape() { visPicker.discard(); shapePanel.show() }
     // closing a panel hands the keyboard back to the canvas, so Escape and the arrows keep working
     onPreviewOpenChanged: if (!previewOpen && host.selected && host.parent) host.parent.forceActiveFocus()

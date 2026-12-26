@@ -12,6 +12,7 @@ QtObject {
         // who rises on the desktop: "demon" or "cybergirl" (services/AshFigure.qml); girlThemed: she wears the wallpaper's colours, stay: she never sinks back
         sleeper: { desktop: true, lock: true, themed: true, who: "demon", girlThemed: false, stay: false },   // themed: in the wallpaper's colours, else pale; the figure of ash (lock/SleeperFigure.qml). Nothing shows until tools/sleeper-install.sh has put him in place
         desktopWidgets: ({}),
+        lyricNudges: ({}),            // { "artist · title": seconds } for songs whose words run early or late (LyricsService)
         codingWidgets: ({}),
         codingWidgetsAuto: true
     })

@@ -32,8 +32,8 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
-    searchWords: "matugen tone edit widgets clock layout"
-    description: "Clocks, a visualiser and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
+    searchWords: "matugen tone edit widgets clock layout lyrics words song karaoke"
+    description: "Clocks, a visualiser, live lyrics and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true
         // units-check: allow transient edit-mode toggle
@@ -97,6 +97,15 @@ CustomizerCard {
         ]
         current: desktopCard.shared("style", "horizon", "visualizer")
         onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: desktopCard.widgets.some(w => w && w.type === "lyrics") ? qsTr("Lyrics layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Live lyrics (pick one to add them)")
+        options: [ { v: "sheet", t: "SONG SHEET" }, { v: "line", t: "ONE LINE" }, { v: "poster", t: "POSTER" } ]
+        current: desktopCard.shared("style", "sheet", "lyrics")
+        onChose: v => WidgetLayoutService.setFocusedLyricsStyle(v)
     }
     CustomizerMore {
         text: qsTr("Visualiser shape")

@@ -14,7 +14,7 @@ function ok(name, cond, detail) { assert.ok(cond, name + (detail !== undefined ?
 const WM = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "services/widgets/WidgetLayoutMath.js"), "utf8"))
-    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, WEATHER_STYLES, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, freeSpot, duplicateWidget, raiseWidget, resizeRect, placePanel, dockAtTop, addWidget, updateWidget, removeWidget, applyPreset })",
+    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, WEATHER_STYLES, restyled, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, freeSpot, duplicateWidget, raiseWidget, resizeRect, placePanel, dockAtTop, addWidget, updateWidget, removeWidget, applyPreset })",
     { WM, Math, String, Number, Array, Object, Date, NaN, isFinite }
 )
 
@@ -66,6 +66,13 @@ const wSpec = WM.CATALOG.weather
 const wDef = WM.addWidget([], "weather", bounds)[0]
 ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "forecast" && wDef.w === 368 && wDef.h === 176
     && WM.suggestedSizeFor("weather", "compact").w === 256 && WM.suggestedSizeFor("weather", "compact").h === 128)
+{
+    const add = style => WM.addWidget([], "lyrics", { x: 24, y: 56, w: 1872, h: 980 }, "l", style ? { style } : undefined)[0]
+    const s = add(), l = add("line")
+    ok("lyrics start as a song sheet, words straight on the wallpaper", s.style === "sheet" && s.w === 560 && s.h === 432 && s.fill === "frameless" && WM.stylesFor("lyrics").join() === "sheet,line,poster")
+    ok("one line of lyrics starts at the bottom centre", Math.abs(l.x + l.w / 2 - 960) <= 16 && l.y > 700, l)
+    ok("another lyrics layout brings its own size, a chosen size stays", WM.restyled(s, "poster").w === 640 && WM.restyled({ ...s, w: 600 }, "poster").w === undefined && WM.restyled({ type: "clock", w: 256, h: 116, style: "orb" }, "split").w === undefined)
+}
 const coding = WM.applyPreset("coding", { x: 24, y: 56, w: 1872, h: 1000 })
 ok("coding preset lineup", coding.map(w => w.type).join() === "clock,github,sysactivity,gitinfo,herdr,notes")
 ok("coding styles", coding.slice(0, 4).map(w => w.style).join() === "split,heatmap,heatmap,focus")
@@ -125,6 +132,11 @@ for (const [rel, max] of [
     ["modules/widgets/ClockOrbWidget.qml", 350],
     ["modules/widgets/MediaOrbWidget.qml", 350],
     ["modules/widgets/NotesWidget.qml", 350],
+    ["modules/widgets/LyricsWidget.qml", 350],
+    ["modules/widgets/lyrics/LyricsSheet.qml", 350],
+    ["modules/widgets/lyrics/LyricsBig.qml", 350],
+    ["modules/widgets/lyrics/LyricsInk.qml", 350],
+    ["modules/widgets/lyrics/LyricsCloud.qml", 350],
     ["modules/widgets/HerdrWidget.qml", 350],
     ["modules/widgets/clocks/ClockOrbFace.qml", 350],
     ["modules/widgets/clocks/ClockEditorialFace.qml", 350],

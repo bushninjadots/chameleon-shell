@@ -45,3 +45,41 @@ function parseFetch(json) {
     var plain = String(j.plain || "").split(/\r?\n/)
     return { synced: synced, plain: plain, none: synced.length === 0 && !String(j.plain || "").trim() }
 }
+
+// What a display of the lyrics steps through: [{ t, text, from }], from = the line's place in `lines`. A blank line is a
+// rest only when it lasts `rest` seconds or more, otherwise the words before it stay up; a late first line gets one too.
+function steps(lines, length, rest) {
+    var out = []
+    var list = lines || []
+    var min = rest || 4
+    if (list.length && list[0].t >= min) out.push({ t: 0, text: "", from: -1 })
+    for (var i = 0; i < list.length; i++) {
+        var blank = !String(list[i].text || "").trim()
+        if (blank) {
+            var end = i
+            while (end + 1 < list.length && !String(list[end + 1].text || "").trim()) end++
+            var until = end + 1 < list.length ? list[end + 1].t : (length || list[i].t + min)
+            if (until - list[i].t >= min && !(out.length && out[out.length - 1].text === "")) out.push({ t: list[i].t, text: "", from: i })
+            i = end
+        } else out.push({ t: list[i].t, text: list[i].text, from: i })
+    }
+    return out
+}
+
+// how far (0..1) step `i` has run at `pos`
+function through(list, i, pos, length) {
+    if (!list || i < 0 || i >= list.length) return 0
+    var end = i + 1 < list.length ? list[i + 1].t : Math.max(length || 0, list[i].t + 1)
+    return end > list[i].t ? Math.max(0, Math.min(1, (pos - list[i].t) / (end - list[i].t))) : 1
+}
+
+// Songs whose words run early or late: { song: seconds }, positive = the words come later. Only songs that were moved are
+// kept, the newest `max` of them; back at 0 a song is forgotten.
+function nudged(map, song, seconds, max) {
+    var out = {}
+    var keys = Object.keys(map || {}).filter(function (k) { return k !== song && isFinite(Number(map[k])) })
+    keys.slice(-Math.max(0, (max || 200) - 1)).forEach(function (k) { out[k] = Number(map[k]) })
+    var v = Math.round(Math.max(-5, Math.min(5, Number(seconds) || 0)) * 4) / 4
+    if (song && v) out[song] = v
+    return out
+}

@@ -120,7 +120,7 @@ Singleton {
         const list = savedWidgets(output)
         const next = list.some(it => it && it.type === type)
             ? list.map(it => it && it.type === type
-                ? Object.assign({}, it, { style: st }) : it)
+                ? Object.assign({}, it, WM.restyled(it, st)) : it)
             : WM.addWidget(list, type, area, "", { style: st })
         _write(output, next)
         if (!selectedId) select(output, next.find(it => it && it.type === type).id)
@@ -130,6 +130,7 @@ Singleton {
     function setClockStyle(output, style, bounds) { return setWidgetStyle(output, "clock", style, bounds) }
     function setVisStyle(output, style, bounds) { return setWidgetStyle(output, "visualizer", style, bounds) }
     function setFocusedClockStyle(style) { return setClockStyle(focusedOutput, style, focusedBounds) }
+    function setFocusedLyricsStyle(style) { return setWidgetStyle(focusedOutput, "lyrics", style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
     function setVisFullWidth(output, on, bounds) {
         if (!output) return false

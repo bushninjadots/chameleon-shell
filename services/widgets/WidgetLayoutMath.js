@@ -14,12 +14,14 @@ var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "le
 var TELEMETRY_STYLES = ["arc", "gauges", "helix", "rings"]
 var NOTES_STYLES = ["list", "floating", "handwritten", "terminal"]
 var MEDIA_STYLES = ["orb", "vinyl", "tape", "spectrum", "liquid"]
+var LYRICS_STYLES = ["sheet", "line", "poster"]
 var TONES = ["prism", "signal", "mono"]
 var FILLS = ["glass", "tinted", "solid", "frameless"]
 
 var CATALOG = {
     clock:      { label: "Clock",      w: 260, h: 120, minW: 130, minH: 80,  maxW: 680, maxH: 380, card: "" },
     media:      { label: "Media",      w: 300, h: 170, minW: 240, minH: 130, maxW: 460, maxH: 280, card: "MediaCard.qml" },
+    lyrics:     { label: "Lyrics",     w: 560, h: 432, minW: 240, minH: 96,  maxW: 1920, maxH: 1080, card: "" },
     notes:      { label: "Notes",      w: 280, h: 190, minW: 220, minH: 140, maxW: 460, maxH: 360, card: "NotesCard.qml" },
     telemetry:  { label: "Telemetry",  w: 280, h: 190, minW: 220, minH: 150, maxW: 460, maxH: 340, card: "TelemetryCard.qml" },
     calendar:   { label: "Calendar",   w: 280, h: 240, minW: 240, minH: 200, maxW: 420, maxH: 340, card: "CalendarCard.qml" },
@@ -66,6 +68,7 @@ function stylesFor(type) {
     case "telemetry": return TELEMETRY_STYLES
     case "notes": return NOTES_STYLES
     case "media": return MEDIA_STYLES
+    case "lyrics": return LYRICS_STYLES
     default: return []
     }
 }
@@ -95,8 +98,19 @@ function suggestedSizeFor(type, style) {
     if (type === "telemetry" && style === "rings") return { w: 240, h: 240 }
     if (type === "weather" && style === "orbit") return { w: 320, h: 208 }
     if (type === "media" && (style === "vinyl" || style === "tape")) return { w: 320, h: 176 }
+    if (type === "lyrics" && style === "line") return { w: 832, h: 144 }
+    if (type === "lyrics" && style === "poster") return { w: 640, h: 448 }
     var spec = specFor(type)
     return { w: spec.w, h: spec.h }
+}
+
+// What changes on a widget when it gets another layout. The lyrics' three layouts need very different room, so one that
+// still has its layout's own size takes the new one's; a size somebody chose stays.
+function restyled(item, style) {
+    var patch = { style: style }
+    if (item.type !== "lyrics") return patch
+    var was = suggestedSizeFor(item.type, displayStyle(item.type, item.style))
+    return item.w === was.w && item.h === was.h ? Object.assign(patch, suggestedSizeFor(item.type, style)) : patch
 }
 
 function snap(val, step) {
@@ -242,8 +256,9 @@ function addWidget(list, type, bounds, id, extra) {
     var defSz = suggestedSizeFor(t, st)
     var b = bounds || { x: 24, y: 56, w: 1872, h: 980 }
     var offset = (arr.length % 11) * 32
-    var defX = t === "visualizer" ? snap(b.x + Math.round((b.w - defSz.w) / 2), GRID) : snap(b.x + 24 + offset, GRID)
-    var defY = t === "visualizer" ? snap(b.y + b.h - defSz.h - 72, GRID) : snap(b.y + 24 + offset, GRID)
+    var low = t === "visualizer" || (t === "lyrics" && st === "line")      // these two belong at the bottom centre
+    var defX = low ? snap(b.x + Math.round((b.w - defSz.w) / 2), GRID) : snap(b.x + 24 + offset, GRID)
+    var defY = low ? snap(b.y + b.h - defSz.h - 72, GRID) : snap(b.y + 24 + offset, GRID)
     var placed = extra && (extra.x !== undefined || extra.y !== undefined)
     var free = !placed && arr.some(function (it) { return it && _overlaps({ x: defX, y: defY, w: defSz.w, h: defSz.h }, it, GRID - 1) })
         ? freeSpot(arr, defSz.w, defSz.h, b) : null
@@ -255,7 +270,7 @@ function addWidget(list, type, bounds, id, extra) {
         style: st,
         tone: (extra && extra.tone) || "prism",
         x: rect.x, y: rect.y, w: rect.w, h: rect.h,
-        fill: (extra && extra.fill) || "tinted",
+        fill: (extra && extra.fill) || (t === "lyrics" ? "frameless" : "tinted"),
         opacity: Number((extra && extra.opacity) ?? 0.88)
     })
     for (var field of ["visual", "typeScale", "motion", "detail"]) {
