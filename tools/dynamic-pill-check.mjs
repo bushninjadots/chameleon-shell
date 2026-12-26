@@ -147,7 +147,7 @@ ok("StateValidator rejects bad shape", Boolean(SV.checkValue("layout", "bars.top
 ok("StateValidator rejects holdMs=900", Boolean(SV.checkValue("layout", "activityPill.holdMs", 900)))
 ok("StateValidator rejects holdMs=9000", Boolean(SV.checkValue("layout", "activityPill.holdMs", 9000)))
 ok("StateValidator accepts holdMs=3000", !SV.checkValue("layout", "activityPill.holdMs", 3000))
-ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "wave") && !SV.checkValue("layout", "activityPill.visualiser", "tracker") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
+ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "wave") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
     && !SV.checkValue("layout", "activityPill.visualiserStays", false) && Boolean(SV.checkValue("layout", "activityPill.visualiserStays", "yes")))
 ok("StateValidator accepts new events and presentation profile",
     !SV.checkValue("layout", "contextProfile", "presentation")

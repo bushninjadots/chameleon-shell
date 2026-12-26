@@ -46,7 +46,7 @@ CustomizerCard {
         Layout.fillWidth: true
         label: qsTr("Music visualiser")
         settingFile: "layout"; settingPath: "activityPill.visualiser"
-        options: [{ v: "off", t: "OFF" }, { v: "tracker", t: "TRACKER" }, { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "wave", t: "WAVES" }]
+        options: [{ v: "off", t: "OFF" }, { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "wave", t: "WAVES" }]
         current: card.visualiser
         onChose: v => ShellState.set("layout", "activityPill.visualiser", v)
     }
