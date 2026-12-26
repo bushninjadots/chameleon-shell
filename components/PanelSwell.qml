@@ -35,7 +35,7 @@ ShaderEffect {
     property vector4d bandsA: slot(src ? src.bands : null, 0)
     property vector4d bandsB: slot(src ? src.bands : null, 4)
     property vector4d bandsC: slot(src ? src.bands : null, 8)
-    property vector4d primaryColor: rgba(Theme.prismPrimary)
-    property vector4d secondaryColor: rgba(Theme.prismSecondary)
-    property vector4d tertiaryColor: rgba(Theme.prismTertiary)
+    property vector4d primaryColor: rgba(src?.fx.inks ? src.fx.inks[0] : Theme.prismPrimary)
+    property vector4d secondaryColor: rgba(src?.fx.inks ? src.fx.inks[1] : Theme.prismSecondary)
+    property vector4d tertiaryColor: rgba(src?.fx.inks ? src.fx.inks[2] : Theme.prismTertiary)
 }

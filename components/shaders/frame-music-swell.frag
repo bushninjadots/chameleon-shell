@@ -22,10 +22,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 motion;         // phase, idleMotion, colorSpeed, direction
     vec4 activity;       // energy, pulse, onset, presence (0 = resting frame)
     vec4 line;           // width, keyline width, keyline alpha, halo alpha
-    vec4 frame;          // unused, swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
+    vec4 frame;          // how far a resting line takes the music's colours, swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
     vec4 hold;           // spans an open panel grows out of: top x0, x1, bottom x0, x1
     vec4 holdAmount;     // top, bottom, corner radius at the top, at the bottom (a tab near a corner leaves it less room)
-    vec4 cover;          // where an open panel starts, px off the opening: top, bottom (it hangs from a bay's floor)
+    vec4 cover;          // where an open panel starts, px off the opening: top, bottom (it hangs from a bay's floor); room beside a floating bar's notch; how deep the plate is filled here, for the line
     vec4 barTop;         // a floating bar the frame flows round while it plays (same layout as a bay)
     vec4 barBottom;
     vec4 fillet;         // rounding of the bays' shoulders on the top, bottom, left and right edge
@@ -58,6 +58,23 @@ layout(std140, binding = 0) uniform buf {
     vec4 primaryColor;
     vec4 secondaryColor;
     vec4 tertiaryColor;
+    vec4 drop0;          // broken-off drops: x, y, radius, stretch along the way they fly
+    vec4 drop1;
+    vec4 drop2;
+    vec4 drop3;
+    vec4 drop4;
+    vec4 drop5;
+    vec4 pull0;          // the edge raised round a point of it: x, y, half width, height
+    vec4 pull1;
+    vec4 bolt0;          // lightning from one point of the frame to another
+    vec4 bolt1;
+    vec4 bolt2;
+    vec4 boltGlow;       // strength of each
+    vec4 boltSeed;
+    vec4 spark;          // the song: place on the loop, strength (0 = off), and that place as a point: x, y
+    vec4 crest;          // an alert: place on the loop, how far off it its two crests are (loop), height px, urgent
+    vec4 drain;          // battery: how much of the frame is lit from the bottom up, on; seconds
+    vec4 alertColor;
 } u;
 
 const float TAU = 6.28318530718;
@@ -180,6 +197,49 @@ float covered(float x, float outward, float x0, float x1, float from, float reac
          * (1.0 - smoothstep(reach - 14.0, reach - 2.0, outward));
 }
 
+// a drop as a distance: round, longer the way it flies, its skin never quite still
+float blob(vec4 d, vec2 p, vec2 size) {
+    if (d.z <= 0.1) return FAR;
+    vec2 v = p - d.xy, e = min(d.xy, size - d.xy);
+    v *= min(e.x, e.y) == e.y ? vec2(1.0 + d.w, 1.0 - d.w) : vec2(1.0 - d.w, 1.0 + d.w);
+    float a = atan(v.y, v.x);
+    return length(v) - d.z * (1.0 + 0.05 * sin(a * 2.0 + u.drain.z * 7.0 + d.z) + 0.04 * sin(a * 3.0 - u.drain.z * 5.0));
+}
+
+// the nearest drop: its distance, and which one it is
+void nearer(vec4 d, vec2 p, vec2 size, inout float drop, inout vec4 which) {
+    float at = blob(d, p, size);
+    if (at < drop) { drop = at; which = d; }
+}
+
+// a raised point: h in e = h * exp(-(x*x + e*e) / (w*w)) is "height" at x = 0
+float raised(vec4 b, vec2 p) {
+    if (b.w <= 0.1) return 0.0;
+    vec2 v = p - b.xy;
+    float w = max(b.z, b.w * 1.15);
+    return b.w * exp(b.w * b.w / (w * w)) * exp(-dot(v, v) / (w * w));
+}
+
+// lightning between two points: how near its thread is (x), and its glow (y)
+vec2 strike(vec4 ends, float power, float seed, vec2 p, vec2 size) {
+    if (power <= 0.01) return vec2(0.0);
+    vec2 a = ends.xy, d = ends.zw - a;
+    float len = max(length(d), 1.0);
+    d /= len;
+    float x = dot(p - a, d) / len, y = dot(p - a, vec2(-d.y, d.x));
+    if (x < -0.02 || x > 1.02 || abs(y) > len * 0.35) return vec2(0.0);
+    vec2 inward = size * 0.5 - (a + ends.zw) * 0.5;
+    float lean = sign(dot(inward, vec2(-d.y, d.x)));               // it bows into the screen
+    float arch = 4.0 * x * (1.0 - x), at = 0.0, w = 0.5, f = 5.0;
+    for (int i = 0; i < 6; i++) { at += (noise(vec2(x * f + seed, float(i) * 3.1 + seed)) - 0.5) * w; w *= 0.58; f *= 2.05; }
+    float off = abs(y - arch * len * (0.05 * lean + at * 0.24));
+    float fork = abs(y - arch * len * (0.05 * lean + at * 0.24) - lean * max(x - 0.45, 0.0) * len * (0.32 + at * 0.6)) + step(x, 0.45) * FAR + smoothstep(0.62, 0.86, x) * 60.0;
+    float ends_ = smoothstep(-0.02, 0.02, x) * smoothstep(1.02, 0.98, x);
+    float core = max(smoothstep(1.9, 0.5, off), 0.6 * smoothstep(1.4, 0.3, fork));
+    float halo = 9.0 / (off + 7.0) - 0.12 + 0.5 * max(6.0 / (fork + 7.0) - 0.12, 0.0);
+    return vec2(core, max(halo, 0.0) * (1.0 - smoothstep(60.0, 150.0, off))) * ends_ * power;
+}
+
 // source-over, premultiplied
 vec4 over(vec4 below, vec3 color, float alpha) {
     alpha = clamp(alpha, 0.0, 1.0);
@@ -198,7 +258,21 @@ void main() {
     float reachMax = depth * 0.74 + 12.0 + spread * (u.effects.x >= 3.5 && u.effects.x < 4.5 ? 9.0 : 5.0);   // the glow's tail
     float deepest = max(max(max(deepOf(u.top0, u.top1, u.top2), deepOf(u.top3, u.top4, u.top5)), max(deepOf(u.bottom0, u.bottom1, u.bottom2), deepOf(u.bottom3, u.bottom4, u.bottom5))),
                         max(max(deepOf(u.left0, u.left1, u.right0), u.right1.z), max(u.barTop.z, u.barBottom.z)));
-    if (min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
+    // the effects reach further in, each only where it is
+    float drop = FAR;
+    vec4 which = vec4(0.0);
+    nearer(u.drop0, p, size, drop, which);
+    nearer(u.drop1, p, size, drop, which);
+    nearer(u.drop2, p, size, drop, which);
+    nearer(u.drop3, p, size, drop, which);
+    nearer(u.drop4, p, size, drop, which);
+    nearer(u.drop5, p, size, drop, which);
+    vec2 flash = strike(u.bolt0, u.boltGlow.x, u.boltSeed.x, p, size);
+    flash = max(flash, strike(u.bolt1, u.boltGlow.y, u.boltSeed.y, p, size));
+    flash = max(flash, strike(u.bolt2, u.boltGlow.z, u.boltSeed.z, p, size));
+    bool alone = drop > reachMax - depth * 0.74 && flash.y < 0.004;
+    reachMax += max(u.pull0.w, u.pull1.w) + u.crest.z;
+    if (alone && min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
 
     // ── the frame's edge ────────────────────────────────────────────────────────────────────────
     float fill = u.corner.z * depth * 0.22 * presence;          // how far valleys between tabs fill up
@@ -232,7 +306,7 @@ void main() {
     float corner = cornerEdge(min(p, q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
     float edge = min(min(min(top, bottom), min(left, right)), corner);
     float root = min(min(min(t2.x, b2.x), min(l2.x, r2.x)), corner);   // the edge as the resting frame draws it
-    if (edge > reachMax || edge < -10.0 - u.cover.z) { fragColor = vec4(0.0); return; }
+    if (alone && edge > reachMax || edge < -10.0 - u.cover.z) { fragColor = vec4(0.0); return; }
 
     // ── where on the loop: clockwise from the top left corner. Across a corner's diagonal both edges give one value ──
     float loop = 2.0 * (size.x + size.y);
@@ -295,20 +369,37 @@ void main() {
                + (jump * 0.07 + u.activity.z * 0.03) * u.response.z;
     float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z, mouth);   // PanelSwell lowers the panel's shoulders as far
 
+    // the frame's own movements, on top of the sound's: reaching for the pointer, and an alert's crests running to its card
+    float lap = (start + at) / loop, away = abs(fract(lap - u.crest.x + 0.5) - 0.5);
+    float pull = raised(u.pull0, p) + raised(u.pull1, p);
+    float crest = u.crest.z * exp(-pow((away - u.crest.y) * loop / 120.0, 2.0));
+    float own = (pull + crest) * (1.0 - mouth);
+    height += own;
+
     // rounded where two swollen edges meet, by as much as they are swollen
     float round = 2.0 * u.corner.z * height;
     edge = min(soft(nx, ny, round), corner);
     if (corner < FAR) edge = soft(soft(nx, ny, round), corner, round * 0.6);
     float over_ = edge - height;                                  // < 0 inside the swollen frame
+    float free = smoothstep(-10.0, 16.0, over_ - drop);           // 1 on a drop, 0 on the frame
+    over_ = soft(over_, drop, 34.0);                              // a neck holds the drop until it tears
     float slope = clamp(length(vec2(dFdx(over_), dFdy(over_))), 0.75, 2.2);
     float s = over_ / slope;
 
     // ── paint: the frame's fill, light inside it, glow off it, its line on top ──────────────────
-    float inside = clamp(0.5 - s, 0.0, 1.0) * clamp(root + 0.5, 0.0, 1.0);
+    float inside = clamp(0.5 - s, 0.0, 1.0) * clamp(root + 0.5 + u.cover.w, 0.0, 1.0);
     // how deep in the swell, 0 where the resting frame begins; it turns a corner as widely as the line does
     float deep = min(soft(min(l2.x, r2.x), min(t2.x, b2.x), round), root);
     float rel = height > 0.5 ? clamp(deep / height, 0.0, 1.0) : 1.0;
-    float lit = presence * env * u.frame.y * smoothstep(0.5, 4.0, height);
+    float lit = u.frame.y * max(presence * env, smoothstep(1.0, 14.0, own)) * smoothstep(0.5, 4.0, height);
+    if (free > 0.0) {                                             // a drop is lit at its skin and dark in the middle
+        rel = mix(rel, clamp(1.0 + s / 16.0, 0.0, 1.0), free);
+        lit = mix(lit, u.frame.y, free);
+    }
+    // the battery's level: light stands in the frame up to there
+    float level_ = size.y * (1.0 - u.drain.x) + 5.0 * sin(p.x * 0.012 + p.y * 0.02);
+    float charged = u.drain.y > 0.5 ? smoothstep(-26.0, 26.0, p.y - level_) : 1.0;
+    lit *= mix(0.12, 1.0, charged);
     float eff = u.effects.y, kind = u.effects.x;
 
     float hue = flow + grain * 0.06 + sin(t) * u.motion.z * 0.16;
@@ -337,7 +428,7 @@ void main() {
         light = light * 1.15 + u.appearance.x * gloss * 0.22;
     }
     // the glow rounds a corner widely: measured from the plain distance it showed a crease along the diagonal
-    float off = max(min(s, soft(nx, ny, round + spread * 1.5) - height), 0.0);
+    float off = max(min(s, min(soft(nx, ny, round + spread * 1.5) - height, drop)), 0.0);
     float halo = u.material.z * exp(-off / spread) * (1.0 - clamp(0.5 - s, 0.0, 1.0))
                * (0.07 + level * 0.20 + u.activity.y * u.response.w * 0.14);
     float spark = 0.0;
@@ -352,17 +443,55 @@ void main() {
     else if (kind >= 5.5) halo += eff * exp(-pow((s - 3.0 - jump * depth * 0.30) / 4.0, 2.0)) * (0.05 + jump * 0.6);
 
     vec3 glowInk = palette(hue);
+    if (own > 0.5) glowInk = mix(glowInk, u.alertColor.rgb, u.crest.w * smoothstep(0.0, 12.0, crest));
     c = over(c, glowInk, light * inside * lit);
     c = over(c, glowInk, halo * lit);
+
+    if (free > 0.0) {                                             // liquid metal: light from above on a round skin, the glow back from below
+        vec2 n = clamp((p - which.xy) / max(which.z, 1.0), vec2(-1.0), vec2(1.0));
+        float tall = sqrt(max(1.0 - dot(n, n), 0.0)), wet = free * inside * u.frame.y;
+        float shine = pow(max(dot(vec3(n, tall), normalize(vec3(-0.45, -0.62, 0.64))), 0.0), 26.0);
+        float sweep = smoothstep(0.25, 0.75, n.y + 0.25 * sin(n.x * 3.0 + u.drain.z * 3.0)) * smoothstep(0.0, 0.5, tall);
+        c = over(c, glowInk, wet * (0.55 * sweep + 0.22 * smoothstep(0.1, -0.7, n.y) * (1.0 - tall)));
+        c = over(c, mix(glowInk, vec3(1.0), 0.8), wet * shine * 0.9);
+    }
 
     // the frame's line, half its width into the frame like the resting one; it takes the music's colour as it lifts
     float mid = abs(s + u.line.x * 0.5);
     float wake = clamp(lit * u.appearance.y * (0.35 + level * 0.75 + u.activity.y * 0.2) + spark * lit, 0.0, 1.0);
-    glowInk = mix(glowInk, vec3(1.0), spark * 0.6);
+    wake = max(wake, u.frame.x * mix(0.25, 1.0, charged));
+
+    // the song: a hot spark where it is, a tail behind it, and the part already played stays faintly lit
+    float head = 0.0;
+    if (u.spark.y > 0.0) {
+        float ahead = (lap - u.spark.x) * loop, behind = max(-ahead, 0.0);
+        ahead = min(abs(ahead), loop - abs(ahead));
+        head = u.spark.y * exp(-ahead * ahead / 180.0);
+        float tail = u.spark.y * step(lap, u.spark.x) * exp(-behind / 260.0);
+        float bright = head + tail * 0.55;
+        vec2 to = abs(p - u.spark.zw);                            // round the spark, wherever the edge stands
+        bool flat_ = min(u.spark.w, size.y - u.spark.w) < 0.5;
+        float round_ = length(vec2(flat_ ? to.x : to.y, off)) + step(depth * 0.74 + deepest + 90.0, flat_ ? to.y : to.x) * FAR;
+        vec3 ember = palette(0.0);
+        c = over(c, mix(ember, vec3(1.0), head * 0.6), (u.spark.y * (0.75 * exp(-round_ / 9.0) + 0.3 * exp(-round_ / 24.0)) + tail * 0.3 * exp(-off / 6.0)) * (1.0 - clamp(0.5 - s, 0.0, 1.0)));
+        glowInk = mix(glowInk, ember, max(bright, step(lap, u.spark.x) * (1.0 - wake)));
+        wake = clamp(max(wake, max(bright, 0.5 * u.spark.y * step(lap, u.spark.x))), 0.0, 1.0);
+    }
+    glowInk = mix(glowInk, vec3(1.0), max(spark * 0.6, clamp(head, 0.0, 1.0) * 0.8));
     vec4 ink = mix(u.lineColor, vec4(glowInk, max(u.lineColor.a, 0.92)), wake * step(0.001, u.lineColor.a));
+    if (u.drain.y > 0.5) {
+        ink.a *= mix(0.3, 1.0, charged);
+        c = over(c, glowInk, 0.5 * exp(-pow((p.y - level_) / 7.0, 2.0)) * exp(-abs(s) / 7.0));          // the surface it stands at
+    }
     if (u.line.w > 0.0) c = over(c, u.lineColor.rgb, u.line.w * clamp((u.line.x + 3.0) * 0.5 + 0.5 - mid, 0.0, 1.0));
     if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0));
     c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0));
+
+    if (flash.y > 0.0) {                                          // lightning leaves the edge, never the frame's middle
+        float out_ = smoothstep(-6.0, 2.0, s);
+        c = over(c, mix(u.primaryColor.rgb, u.secondaryColor.rgb, 0.35), (1.0 - exp(-flash.y * 1.1)) * out_ * 0.8);
+        c = over(c, mix(u.primaryColor.rgb, vec3(1.0), 0.85), flash.x * out_);
+    }
 
     float barDeep = u.cover.z > 0.0 ? u.cover.z + 12.0 : 0.0;     // nor through the notch of a floating bar
     c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.cover.x - barDeep, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.cover.y - barDeep, u.frame.w, u.holdAmount.y));

@@ -29,7 +29,7 @@ PanelWindow {
     BezelPaint { id: paint; contour: contour }
 
     readonly property string plateSvg: (width > 0 && height > 0 && active)
-        ? "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + contour.cut(0) : ""
+        ? "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + contour.cut(swelling ? paint.lineDepth : 0) : ""
 
     visible: active && ShellState.barGeometryReady !== false
     anchors { top: true; bottom: true; left: true; right: true }

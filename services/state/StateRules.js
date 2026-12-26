@@ -35,7 +35,8 @@ function frameMusicError(where, key, value) {
             return "ERR: " + where + " must be one of " + fmEnums[key].join("|") + ", got " + JSON.stringify(value)
         return ""
     }
-    if (["enabled", "audioReactive", "respectBars", "demo"].indexOf(key) >= 0)   // demo, audioReactive, respectBars: saved by earlier builds, unused
+    if (["enabled", "audioReactive", "respectBars", "demo",
+         "drops", "living", "lightning", "songSpark", "coverColors", "alerts", "batteryDrain"].indexOf(key) >= 0)   // demo, audioReactive, respectBars: saved by earlier builds, unused
         return typeof value === "boolean" ? "" : "ERR: " + where + " must be a boolean"
     if (typeof value !== "number" || !isFinite(value))
         return "ERR: " + where + " must be a finite number"

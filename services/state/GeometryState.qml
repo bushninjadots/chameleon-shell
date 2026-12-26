@@ -97,7 +97,15 @@ QtObject {
             profile: "flat",                // flat | bass | warm | vocal | treble | smile
             accentStrength: 0.7,
             opacity: 0.92,
-            layer: "bottom"                 // bottom | top
+            layer: "bottom",                // bottom | top
+            // the frame's own effects, with or without the swell (components/FrameFx.qml); strengths are 0..1
+            drops: false, dropsAmount: 0.5, dropsSize: 0.5,         // drops break off on a heavy beat
+            living: false, livingStrength: 0.6,                     // the edge reaches for the pointer and a floating window
+            lightning: false, lightningStrength: 0.6,
+            songSpark: false, songSparkStrength: 0.7,               // a spark walks once round the frame per song
+            coverColors: false,                                     // the album cover's colours in place of the theme's
+            alerts: false, alertsStrength: 0.6,                     // a notification runs through the frame to its card
+            batteryDrain: false, batteryFrom: 0.3                   // on battery, the light sinks from this charge down
         }
     })
 

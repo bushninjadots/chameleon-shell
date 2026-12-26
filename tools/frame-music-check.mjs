@@ -86,7 +86,7 @@ ok("it listens only while something plays", /listening: wantAudio && \(AudioServ
 ok("the preview beat is never saved", !/frameMusic\.demo|cfg\.demo/.test(layer + card))
 
 // one frame (Bryce, 2026-12-26: "the swell is the frame")
-ok("no frame, no swell", /frameMoves: ShellState\.bezelWidth > 0 && /.test(src("services/Ui.qml")) && /active: Ui\.frameMoves &&/.test(src("shell.qml")) && /on: Ui\.frameMoves &&/.test(layer))
+ok("no frame, no swell", /frameMoves: ShellState\.bezelWidth > 0 && /.test(src("services/Ui.qml")) && /active: Ui\.frameLives &&/.test(src("shell.qml")) && /on: Ui\.frameLives &&/.test(layer) && /swells: Ui\.frameMoves/.test(layer))
 ok("no setting makes a second frame", !/respectBars|audioReactive/.test(layer + card + src("services/state/GeometryState.qml")))
 ok("one card holds the frame and its movement", /FrameMusicSection \{/.test(src("modules/customizer/ScreenFrameCard.qml")) && !/FrameMusic/.test(src("modules/customizer/BarDecalsTab.qml")))
 ok("switching it on by shortcut brings the frame", /if \(on && !\(ShellState\.bezelWidth > 0\)\) customizer\.setScreenFrame\(true\)/.test(src("shell.qml")))

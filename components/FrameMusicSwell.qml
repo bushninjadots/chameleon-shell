@@ -12,6 +12,19 @@ Item {
     property var levels: []
     property bool active: true
     property bool demo: false
+    property bool swells: true                // false: the music does not push the edge, only the effects below change the frame
+    property alias fx: fx                     // the frame's own effects (drops, reach, lightning, spark, alerts, battery)
+    readonly property bool drawn: root.presence > 0.002 || fx.shown
+    // the edge's height at a place on the loop (0..1), close to what the shader draws, and whether that edge may move
+    function heightAt(place) {
+        const at = ((place - root.phase * (root.flow === "counterclockwise" ? -1 : 1)) % 1 + 1) % 1 * FM.BANDS, i = Math.floor(at) % FM.BANDS
+        const level = Math.pow(Math.max(0, root.bands[i] + (root.bands[(i + 1) % FM.BANDS] - root.bands[i]) * (at - Math.floor(at))), 0.8)
+        return root.depth * root.presence * Math.min(0.74, 0.04 + root.thickness * 0.2 + level * 0.44 * (0.4 + 0.7 * root.audioRange))
+    }
+    function raises(place) {
+        const w = opening[2] - opening[0], h = opening[3] - opening[1], d = place * 2 * (w + h)
+        return (root.edges || []).indexOf(d < w ? "top" : d < w + h ? "right" : d < 2 * w + h ? "bottom" : "left") >= 0
+    }
 
     // Edge composition
     property var edges: ["top", "right", "bottom", "left"]
@@ -44,6 +57,7 @@ Item {
     property color lineColor: Theme.windowLine
     property real lineWidth: 1
     property bool lineGlow: false
+    property real lineDepth: 0                // px of the plate beside the opening that are filled here (BezelPaint.lineDepth)
     property var keyline: ({ width: 0, alpha: 0 })
     property color plateTop: "transparent"
     property color plateBottom: "transparent"
@@ -100,7 +114,7 @@ Item {
     property real _demoTime: 0
     readonly property bool _playing: root.active && (root.demo || (root.levels || []).some(v => v > 0.008))
     readonly property bool playing: _playing
-    readonly property real _presenceGoal: root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
+    readonly property real _presenceGoal: !root.swells ? 0 : root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
     readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0
 
     // Every frame costs a full-screen repaint. A machine that cannot keep 60 a second gets 30, evenly, until the
@@ -110,8 +124,8 @@ Item {
         id: ticker
         property real last: 0
         property real late: 0                 // smoothed share of ticks that came more than half a tick late
-        interval: root._half || !root._playing ? 33 : 16
-        running: root.active && root.visible && !Theme.reducedMotion && (root._playing || !root._still)
+        interval: root._half ? 33 : root._playing && root.swells || fx.lively ? 16 : root._playing || !root._still ? 33 : 50
+        running: root.active && root.visible && !Theme.reducedMotion && (root._playing && (root.swells || fx.hears) || !root._still || fx.busy)
         repeat: true
         onRunningChanged: { last = 0; late = 0; if (running) root._half = false; if (!running && Theme.reducedMotion) root.reset() }
         onTriggered: {
@@ -127,7 +141,7 @@ Item {
 
     function reset() {
         bands = _zero; peaks = _zero; _eased = _zero
-        energy = 0; pulse = 0; onset = 0; presence = 0; _usual = 0; _motion = 0; _half = false
+        energy = 0; pulse = 0; onset = 0; presence = 0; _usual = 0; _motion = 0; _half = false; fx.reset()
     }
     onActiveChanged: if (!active) reset()
 
@@ -160,11 +174,14 @@ Item {
         root._motion = root.glide(root._motion, root._playing ? 1 : 0, dt, 0.2, 0.9)
         // one trip round the frame takes about 15 s in quiet music and about 6 s in loud
         root.phase = (root.phase + dt * root.motionSpeed * root._motion * (0.065 + root.energy * 0.1)) % 1
+        fx.step(dt)
     }
+
+    FrameFx { id: fx; anchors.fill: parent; swell: root; awake: root.active }
 
     FrameSwellField {
         swell: root
         anchors.fill: parent
-        visible: root.active && root.presence > 0.002 && root.width > 1 && root.height > 1
+        visible: root.active && root.drawn && root.width > 1 && root.height > 1
     }
 }

@@ -15,6 +15,11 @@ ShaderEffect {
     function slot(src, base) { return Qt.vector4d(src[base] || 0, src[base + 1] || 0, src[base + 2] || 0, src[base + 3] || 0) }
     function has(name) { return (swell.edges || []).indexOf(name) >= 0 ? 1 : 0 }
 
+    readonly property var own: swell.fx
+    function local(a) { return a ? Qt.vector4d(a[0] - swell.opening[0], a[1] - swell.opening[1], a[2], a[3]) : Qt.vector4d(0, 0, 0, 0) }
+    function bolt(i) { const a = own.bolts[i], o = swell.opening; return a ? Qt.vector4d(a[0] - o[0], a[1] - o[1], a[2] - o[0], a[3] - o[1]) : Qt.vector4d(0, 0, 0, 0) }
+    function boltPower(k) { return Qt.vector4d(own.bolts[0]?.[k] ?? 0, own.bolts[1]?.[k] ?? 0, own.bolts[2]?.[k] ?? 0, 0) }
+
     blending: true
     fragmentShader: Qt.resolvedUrl("shaders/frame-music-swell.frag.qsb")
 
@@ -31,10 +36,10 @@ ShaderEffect {
     property vector4d motion: Qt.vector4d(swell.phase, swell.idleMotion, swell.colorSpeed, swell.flow === "counterclockwise" ? -1 : 1)
     property vector4d activity: Qt.vector4d(swell.energy, swell.pulse, swell.onset, swell.presence)
     property vector4d line: Qt.vector4d(swell.lineWidth, swell.keyline.width, swell.keyline.alpha, swell.lineGlow ? 0.18 : 0)
-    property vector4d frame: Qt.vector4d(0, swell.strength, swell.mouth, swell.holdBottomReach)
+    property vector4d frame: Qt.vector4d(own.tint, swell.strength, swell.mouth, swell.holdBottomReach)
     property vector4d hold: Qt.vector4d(swell.holdTop[0], swell.holdTop[1], swell.holdBottom[0], swell.holdBottom[1])
     property vector4d holdAmount: Qt.vector4d(swell.holdTopAmount, swell.holdBottomAmount, room(swell.topBays), room(swell.bottomBays))
-    property vector4d cover: Qt.vector4d(swell.holdTopFrom, swell.holdBottomFrom, swell.barBeside, 0)
+    property vector4d cover: Qt.vector4d(swell.holdTopFrom, swell.holdBottomFrom, swell.barBeside, swell.lineDepth)
     property vector4d barTop: v4(FM.bayUniforms(swell.barTop ? [swell.barTop] : [], 1)[0])
     property vector4d barBottom: v4(FM.bayUniforms(swell.barBottom ? [swell.barBottom] : [], 1)[0])
     property vector4d fillet: Qt.vector4d(FM.filletOf(swell.topBays), FM.filletOf(swell.bottomBays), FM.filletOf(swell.leftBays), FM.filletOf(swell.rightBays))
@@ -64,7 +69,24 @@ ShaderEffect {
     property vector4d peaksA: slot(swell.peaks, 0)
     property vector4d peaksB: slot(swell.peaks, 4)
     property vector4d peaksC: slot(swell.peaks, 8)
-    property vector4d primaryColor: rgba(Theme.prismPrimary)
-    property vector4d secondaryColor: rgba(Theme.prismSecondary)
-    property vector4d tertiaryColor: rgba(Theme.prismTertiary)
+    property vector4d primaryColor: rgba(own.inks ? own.inks[0] : Theme.prismPrimary)
+    property vector4d secondaryColor: rgba(own.inks ? own.inks[1] : Theme.prismSecondary)
+    property vector4d tertiaryColor: rgba(own.inks ? own.inks[2] : Theme.prismTertiary)
+    property vector4d drop0: local(own.spots[0])
+    property vector4d drop1: local(own.spots[1])
+    property vector4d drop2: local(own.spots[2])
+    property vector4d drop3: local(own.spots[3])
+    property vector4d drop4: local(own.spots[4])
+    property vector4d drop5: local(own.spots[5])
+    property vector4d pull0: local(own.pulls[0])
+    property vector4d pull1: local(own.pulls[1])
+    property vector4d bolt0: bolt(0)
+    property vector4d bolt1: bolt(1)
+    property vector4d bolt2: bolt(2)
+    property vector4d boltGlow: boltPower(4)
+    property vector4d boltSeed: boltPower(5)
+    property vector4d spark: own.spark
+    property vector4d crest: Qt.vector4d(own.crest[0], own.crest[1], own.crest[2], own.crest[3])
+    property vector4d drain: Qt.vector4d(own.shownLife, own.shownLife < 1 ? 1 : 0, own.clock, 0)
+    property vector4d alertColor: rgba(Theme.warning)
 }

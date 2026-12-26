@@ -255,6 +255,8 @@ Singleton {
     // leaves the line to it. frameLinks: "<output>:<barId>" → { part: { x0, x1, amount } | { x0, x1, depth, slope } }, what the
     // frame joins there: "popout" / "bento" = an open panel's mouth, "bar" = a bar that floats off the frame.
     readonly property bool frameMoves: ShellState.bezelWidth > 0 && (ShellState.geometry.frameMusic || {}).enabled === true   // the swell is the frame: no frame, no swell
+    // the frame's own effects, with or without the swell (components/FrameFx.qml): any of them needs the moving frame's window
+    readonly property bool frameLives: frameMoves || ShellState.bezelWidth > 0 && ["drops", "living", "lightning", "songSpark", "coverColors", "alerts", "batteryDrain"].some(k => (ShellState.geometry.frameMusic || {})[k] === true)
     property var frameSwell: ({})
     function setFrameSwell(output, on) { if ((frameSwell[output] === true) !== on) frameSwell = Object.assign({}, frameSwell, { [output]: on }) }
     // frameSwells: output → its FrameMusicSwell, so an open panel's outline can move with it (components/PanelSwell.qml).
