@@ -86,6 +86,7 @@ Item {
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "lyrics" ? Qt.resolvedUrl("LyricsWidget.qml")
+        : root.widgetData.type === "games" ? Qt.resolvedUrl("GamesWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
         : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml")
@@ -174,6 +175,7 @@ Item {
                     if (!item) return
                     if (item.hasOwnProperty("widgetInk")) item.widgetInk = ink
                     if (item.hasOwnProperty("widgetVisual")) item.widgetVisual = vctx
+                    if (item.hasOwnProperty("outputName")) item.outputName = root.outputName
                     if (item.hasOwnProperty("framePointer")) item.framePointer = frameHover
                     if (item.hasOwnProperty("widgetData")) item.widgetData = Qt.binding(() => root.widgetData)
                     if (item.hasOwnProperty("accentPrimary")) item.accentPrimary = Qt.binding(() => root.accentPrimary)

@@ -17,6 +17,15 @@ Module {
         : starting ? qsTr("Starting %1").arg((GameLibrary.byId(GameLibrary.starting) || {}).name || "") : qsTr("Your games")
     function openPanel() { popupHost.toggle() }
 
+    Connections {
+        target: GameLibrary
+        function onPanelAsked(output) {
+            if (GameLibrary.panelTaken || !root.bar || root.effectiveVisible === false || (root.bar.outputName || "") !== output) return
+            GameLibrary.panelTaken = true
+            if (!root.open) root.openPanel()
+        }
+    }
+
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode

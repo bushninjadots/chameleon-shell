@@ -95,6 +95,7 @@ function shellActions() {
         { id: "act-widgetAdd-clock", name: "Widget: Add Clock Orb", sub: "Add to the focused monitor", keywords: "widget desktop add clock orb monolith", action: "widgetAdd", arg: "clock" },
         { id: "act-widgetAdd-media", name: "Widget: Add Media Orb", sub: "Add to the focused monitor", keywords: "widget desktop add media music orb", action: "widgetAdd", arg: "media" },
         { id: "act-widgetAdd-lyrics", name: "Widget: Add Live Lyrics", sub: "The words of the song that plays, in time", keywords: "widget desktop add lyrics words song music karaoke", action: "widgetAdd", arg: "lyrics" },
+        { id: "act-widgetAdd-games", name: "Widget: Add Continue Playing", sub: "Your last game, one click away", keywords: "widget desktop add games continue playing last cover launcher", action: "widgetAdd", arg: "games" },
         { id: "act-widgetAdd-telemetry", name: "Widget: Add Vitals Arc", sub: "Add to the focused monitor", keywords: "widget desktop add vitals cpu ram telemetry", action: "widgetAdd", arg: "telemetry" },
         { id: "act-widgetAdd-herdr", name: "Widget: Add Herdr Agents", sub: "Add to the focused monitor", keywords: "widget desktop add herdr agents pulse", action: "widgetAdd", arg: "herdr" },
         { id: "act-widgetAdd-gitinfo", name: "Widget: Add Git Info", sub: "Show repository status", keywords: "widget git info repository branch", action: "widgetAdd", arg: "gitinfo" },

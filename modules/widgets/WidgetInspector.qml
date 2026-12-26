@@ -16,7 +16,9 @@ Item {
     signal shapeAsked()
     readonly property var wd: host.widgetData
     readonly property bool isVis: wd.type === "visualizer"
-    readonly property bool isLyrics: wd.type === "lyrics"      // its words have no Visual: they are plain at every size
+    readonly property bool isLyrics: wd.type === "lyrics"
+    readonly property bool isGames: wd.type === "games"
+    readonly property bool plainFace: isLyrics || isGames      // words and covers have no Visual: they are plain at every size
     readonly property bool isFull: isVis && Math.abs(host.width - host.bounds.w) <= WM.GRID
     width: 320
     height: col.implicitHeight + 24
@@ -58,7 +60,7 @@ Item {
             onPicked: v => insp.put(WM.restyled(insp.wd, v))
         }
         EditorOptionRow {
-            visible: !insp.isLyrics
+            visible: !insp.plainFace
             title: qsTr("VISUAL")
             choices: [{ v: "open", t: WV.normalize("visual", insp.wd.visual).toUpperCase() + " ▸", hint: qsTr("Preview and choose a visual (or double-click the widget)") }]
                 .concat(insp.isVis ? [{ v: "shape", t: qsTr("SHAPE") + " ▸", hint: qsTr("Bars, thickness, lean, bend and caps") }] : [])
@@ -111,6 +113,14 @@ Item {
             choices: [{ v: "show", t: qsTr("SHOW NAME"), hint: qsTr("Cover, title and artist above the words") }, { v: "hide", t: qsTr("ONLY WORDS") }]
             current: insp.wd.songName === "hide" ? "hide" : "show"
             onPicked: v => insp.put({ songName: v })
+        }
+        EditorOptionRow {
+            visible: insp.isGames
+            title: qsTr("BESIDE")
+            choices: [{ v: "recent", t: qsTr("RECENT"), hint: qsTr("The games you played before this one") }, { v: "pinned", t: qsTr("PINNED"), hint: qsTr("The games with a star in your games panel") },
+                      { v: "none", t: qsTr("NOTHING"), hint: qsTr("Only your last game") }]
+            current: ["pinned", "none"].includes(insp.wd.beside) ? insp.wd.beside : "recent"
+            onPicked: v => insp.put({ beside: v })
         }
         Rectangle { width: parent.width; height: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
         Row {

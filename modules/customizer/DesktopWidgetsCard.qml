@@ -32,8 +32,8 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
-    searchWords: "matugen tone edit widgets clock layout lyrics words song karaoke"
-    description: "Clocks, a visualiser, live lyrics and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
+    searchWords: "matugen tone edit widgets clock layout lyrics words song karaoke continue playing games cover"
+    description: "Clocks, a visualiser, live lyrics, your last game and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true
         // units-check: allow transient edit-mode toggle
@@ -106,6 +106,15 @@ CustomizerCard {
         options: [ { v: "sheet", t: "SONG SHEET" }, { v: "line", t: "ONE LINE" }, { v: "poster", t: "POSTER" } ]
         current: desktopCard.shared("style", "sheet", "lyrics")
         onChose: v => WidgetLayoutService.setFocusedLyricsStyle(v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        label: desktopCard.widgets.some(w => w && w.type === "games") ? qsTr("Continue playing layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Continue playing (pick one to add your last game)")
+        options: [ { v: "cover", t: "COVER" }, { v: "picture", t: "PICTURE" }, { v: "strip", t: "STRIP" } ]
+        current: desktopCard.shared("style", "cover", "games")
+        onChose: v => WidgetLayoutService.setFocusedGamesStyle(v)
     }
     CustomizerMore {
         text: qsTr("Visualiser shape")

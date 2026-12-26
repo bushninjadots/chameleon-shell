@@ -41,6 +41,17 @@ Singleton {
         for (const f of folders) argv.push("--folder", f)
         lister.command = argv; lister.running = true
     }
+    // the desktop widget stands there all day: it looks again now and then instead of holding a `users` count
+    function freshen(ms) { if (!lister.running && Date.now() - lookedMs > ms) refresh() }
+
+    // the panel hangs from the bar's gamepad: the one on this display opens it. Without a gamepad: the page with its settings
+    signal panelAsked(string output)
+    property bool panelTaken: false
+    function openPanel(output) {
+        panelTaken = false; panelAsked(output)
+        if (!panelTaken) { Ui.settingsTab = "panels/games"; Ui.settingsOpen = true }
+    }
+
     function take(text) {
         let d = null
         try { d = JSON.parse(text) } catch (e) { return false }
