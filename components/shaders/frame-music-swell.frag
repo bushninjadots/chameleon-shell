@@ -139,6 +139,11 @@ float cornerEdge(vec2 near, float r) {
     return (sqrt(n.x) + sqrt(n.y) - sqrt(r)) * 2.0 * sqrt(g.x * g.y / (g.x + g.y));
 }
 
+// one cell: round, its joint a narrow valley (a plain sqrt is a crack there, and the glow showed it as a ray)
+float scallop(float s) { return sqrt(sqrt(s * s + 0.02)); }
+
+float deepOf(vec4 a, vec4 b, vec4 c) { return max(a.z, max(b.z, c.z)); }
+
 vec3 palette(float t) {
     t = fract(t) * 3.0;
     float f = smoothstep(0.0, 1.0, fract(t));
@@ -171,7 +176,7 @@ float heldAt(float x, vec2 at, float amount, float width) {
 
 // where an open panel covers the frame: nothing of the frame may shine through it
 float covered(float x, float outward, float x0, float x1, float from, float reach, float amount) {
-    return amount * step(from, outward) * smoothstep(x0 + 10.0, x0 + 24.0, x) * (1.0 - smoothstep(x1 - 24.0, x1 - 10.0, x))
+    return amount * step(from, outward) * smoothstep(x0 + 8.0, x0 + 16.0, x) * (1.0 - smoothstep(x1 - 16.0, x1 - 8.0, x))
          * (1.0 - smoothstep(reach - 14.0, reach - 2.0, outward));
 }
 
@@ -187,6 +192,13 @@ void main() {
     vec2 q = size - p;
     float presence = clamp(u.activity.w, 0.0, 1.0);
     float depth = u.geometry.x;
+
+    // most of the screen is the empty middle: out before any of the work, past the deepest tab and the glow's tail
+    float spread = mix(5.0, 26.0, u.appearance.z);
+    float reachMax = depth * 0.74 + 12.0 + spread * (u.effects.x >= 3.5 && u.effects.x < 4.5 ? 9.0 : 5.0);   // the glow's tail
+    float deepest = max(max(max(deepOf(u.top0, u.top1, u.top2), deepOf(u.top3, u.top4, u.top5)), max(deepOf(u.bottom0, u.bottom1, u.bottom2), deepOf(u.bottom3, u.bottom4, u.bottom5))),
+                        max(max(deepOf(u.left0, u.left1, u.right0), u.right1.z), max(u.barTop.z, u.barBottom.z)));
+    if (min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
 
     // ── the frame's edge ────────────────────────────────────────────────────────────────────────
     float fill = u.corner.z * depth * 0.22 * presence;          // how far valleys between tabs fill up
@@ -220,9 +232,7 @@ void main() {
     float corner = cornerEdge(min(p, q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
     float edge = min(min(min(top, bottom), min(left, right)), corner);
     float root = min(min(min(t2.x, b2.x), min(l2.x, r2.x)), corner);   // the edge as the resting frame draws it
-    float spread = mix(5.0, 26.0, u.appearance.z);
-    float reachMax = depth * 0.74 + 12.0 + spread * (u.effects.x >= 3.5 && u.effects.x < 4.5 ? 9.0 : 5.0);   // the glow's tail
-    if (edge > reachMax || edge < -10.0) { fragColor = vec4(0.0); return; }
+    if (edge > reachMax || edge < -10.0 - u.cover.z) { fragColor = vec4(0.0); return; }
 
     // ── where on the loop: clockwise from the top left corner. Across a corner's diagonal both edges give one value ──
     float loop = 2.0 * (size.x + size.y);
@@ -258,7 +268,7 @@ void main() {
     // ── how far the sound pushes it ─────────────────────────────────────────────────────────────
     float t = u.motion.x * TAU;
     float flow = local - u.motion.x * u.motion.w;                // the spectrum travels round the frame
-    float theta = local * TAU;
+    float theta = (start + at) / loop * TAU;                     // waves are one size, joined or not
     float live = spectrum(u.bandsA, u.bandsB, u.bandsC, flow);
     float peak = spectrum(u.peaksA, u.peaksB, u.peaksC, flow);
     float level = pow(mix(live, peak, 0.15), 0.8);
@@ -266,20 +276,21 @@ void main() {
     float bass = max(u.bandsA.x, u.bandsA.y) * u.response.x;
     float treble = (u.bandsC.x + u.bandsC.y + u.bandsC.z + u.bandsC.w) * 0.25 * u.response.y;
     float detail = u.material.y;
+    float still = 0.08 - 0.08 * cos(theta);                       // "static" colours: they meet where the loop closes
     vec2 ring = vec2(cos(theta), sin(theta)), drift = vec2(cos(t), sin(t));
     float grain = noise(ring * (2.0 + detail * 7.0) + drift * 0.8 + 11.0) * 0.65
                 + noise(ring * (5.0 + detail * 15.0) - drift * 0.5 + 37.0) * 0.35 - 0.5;
 
     float wave;
     if (u.effects.w < 0.5) wave = grain * 1.5;                                                   // flow
-    else if (u.effects.w < 1.5) wave = 0.6 * sin(theta * 5.0 - 2.0 * t) + 0.4 * sin(theta * 3.0 + t) + grain * 0.4;   // ribbon
-    else if (u.effects.w < 2.5) wave = 2.0 * sqrt(abs(sin(theta * 14.0 - t))) - 1.2 + grain * 0.3;                   // cells
+    else if (u.effects.w < 1.5) wave = 1.1 * sin(theta * 13.0 - 2.0 * t) + 0.5 * sin(theta * 5.0 + t) + grain * 0.3;   // ribbon: long even folds
+    else if (u.effects.w < 2.5) wave = 2.0 * scallop(sin(theta * 14.0 - t)) - 1.3 + grain * 0.3;                     // cells
     else wave = sin(theta * 34.0 + 2.0 * t) * sin(theta * 13.0 - t) * (0.7 + treble) + grain * 0.6;                  // filament
 
     float gain = mix(0.4, 1.1, u.appearance.w);
     float push = 0.04 + u.material.x * 0.20
                + level * 0.44 * gain
-               + wave * (0.016 + detail * 0.02 + u.motion.y * 0.05 + level * 0.09)
+               + wave * min(1.0, 220.0 / depth) * (0.016 + detail * 0.02 + u.motion.y * 0.05 + level * 0.09)
                + u.activity.y * (0.025 + 0.05 * bass)
                + (jump * 0.07 + u.activity.z * 0.03) * u.response.z;
     float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z, mouth);   // PanelSwell lowers the panel's shoulders as far
@@ -295,14 +306,16 @@ void main() {
     // ── paint: the frame's fill, light inside it, glow off it, its line on top ──────────────────
     float show = mix(presence, 1.0, u.frame.x);
     float inside = clamp(0.5 - s, 0.0, 1.0) * clamp(root + 0.5, 0.0, 1.0);
-    float rel = height > 0.5 ? clamp(root / height, 0.0, 1.0) : 1.0;
+    // how deep in the swell, 0 where the resting frame begins; it turns a corner as widely as the line does
+    float deep = min(soft(min(l2.x, r2.x), min(t2.x, b2.x), round), root);
+    float rel = height > 0.5 ? clamp(deep / height, 0.0, 1.0) : 1.0;
     float lit = presence * env * u.frame.y * smoothstep(0.5, 4.0, height);
     float eff = u.effects.y, kind = u.effects.x;
 
     float hue = flow + grain * 0.06 + sin(t) * u.motion.z * 0.16;
     if (u.effects.z > 0.5 && u.effects.z < 1.5) hue = local + level * 0.08;                       // spectrum
     else if (u.effects.z >= 1.5 && u.effects.z < 2.5) hue = local + u.activity.y * 0.24 + u.activity.z * 0.18;   // pulse
-    else if (u.effects.z >= 2.5) hue = local * 0.16;                                              // static
+    else if (u.effects.z >= 2.5) hue = still;                                                     // static
 
     vec4 plate = mix(u.plateColor, u.plateColorEnd, clamp(qt_TexCoord0.y, 0.0, 1.0));
     vec4 c = over(vec4(0.0), plate.rgb, plate.a * inside * show);
@@ -329,11 +342,14 @@ void main() {
     float halo = u.material.z * exp(-off / spread) * (1.0 - clamp(0.5 - s, 0.0, 1.0))
                * (0.07 + level * 0.20 + u.activity.y * u.response.w * 0.14);
     float spark = 0.0;
-    if (kind > 0.5 && kind < 1.5) spark = eff * pow(0.5 + 0.5 * sin(theta * 60.0 - 3.0 * t + grain * 9.0), 10.0) * (0.3 + treble);
+    if (kind > 0.5 && kind < 1.5) {                                                          // shimmer: glints that run along the line
+        spark = clamp(eff * 1.8 * pow(0.5 + 0.5 * sin(theta * 60.0 - 3.0 * t + grain * 9.0), 8.0) * (0.55 + treble), 0.0, 1.0);
+        halo += spark * exp(-off / 5.0) * 0.45 * step(0.0, s);
+    }
     else if (kind >= 1.5 && kind < 2.5) halo += eff * exp(-pow((s - 9.0 - u.activity.y * 7.0) / 1.6, 2.0)) * (0.12 + level * 0.30);
     else if (kind >= 2.5 && kind < 3.5) hue += eff * 0.22 * sin(theta * 8.0 - t + rel * 3.0);
-    else if (kind >= 3.5 && kind < 4.5) halo += eff * u.material.z * exp(-off / (spread * 2.2)) * (0.04 + 0.22 * u.activity.y) * step(0.0, s);
-    else if (kind >= 4.5 && kind < 5.5) light += eff * pow(0.5 + 0.5 * sin(rel * 17.0 + theta * 20.0 - t + grain * 8.0), 6.0) * (0.10 + level * 0.34);
+    else if (kind >= 3.5 && kind < 4.5) halo += eff * u.material.z * exp(-off / (spread * 2.2)) * (0.10 + 0.45 * u.activity.y) * step(0.0, s);
+    else if (kind >= 4.5 && kind < 5.5) light += eff * smoothstep(0.0, 0.3, rel) * pow(0.5 + 0.5 * sin(rel * 17.0 + theta * 20.0 - t + grain * 8.0), 6.0) * (0.10 + level * 0.34);
     else if (kind >= 5.5) halo += eff * exp(-pow((s - 3.0 - jump * depth * 0.30) / 4.0, 2.0)) * (0.05 + jump * 0.6);
 
     vec3 glowInk = palette(hue);
@@ -343,11 +359,13 @@ void main() {
     // the frame's line, half its width into the frame like the resting one; it takes the music's colour as it lifts
     float mid = abs(s + u.line.x * 0.5);
     float wake = clamp(lit * u.appearance.y * (0.35 + level * 0.75 + u.activity.y * 0.2) + spark * lit, 0.0, 1.0);
+    glowInk = mix(glowInk, vec3(1.0), spark * 0.6);
     vec4 ink = mix(u.lineColor, vec4(glowInk, max(u.lineColor.a, 0.92)), wake * step(0.001, u.lineColor.a));
     if (u.line.w > 0.0) c = over(c, u.lineColor.rgb, u.line.w * clamp((u.line.x + 3.0) * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
     if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
     c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
 
-    c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.cover.x, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.cover.y, u.frame.w, u.holdAmount.y));
+    float barDeep = u.cover.z > 0.0 ? u.cover.z + 12.0 : 0.0;     // nor through the notch of a floating bar
+    c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.cover.x - barDeep, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.cover.y - barDeep, u.frame.w, u.holdAmount.y));
     fragColor = c * u.qt_Opacity;
 }
