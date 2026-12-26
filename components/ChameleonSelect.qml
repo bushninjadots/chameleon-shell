@@ -1,11 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Templates as T
 import qs.services
 
 // ChameleonSelect — a drop-down in the theme's colours: the chosen entry with an up-and-down mark; the list opens below
-// it, with a tick at the chosen entry.
+// it, with a tick at the chosen entry. Its text line and strokes are SelectEntry and StrokeMark.
 T.ComboBox {
     id: control
 
@@ -19,30 +18,6 @@ T.ComboBox {
 
     readonly property bool listOpen: popup.visible
     readonly property int rowHeight: 26
-
-    // one line of text, as in the field and in every row of the list
-    component Entry: Text {
-        font: control.font
-        color: control.foregroundColor
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
-    }
-    // a small drawing of thin strokes, given as an SVG path
-    component Mark: Shape {
-        id: mark
-        property alias path: lines.path
-        property alias weight: pen.strokeWidth
-        property alias ink: pen.strokeColor
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            id: pen
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { id: lines }
-        }
-    }
 
     implicitWidth: 180
     implicitHeight: rowHeight
@@ -58,8 +33,8 @@ T.ComboBox {
         border { width: 1; color: control.listOpen ? Theme.signal : control.borderColor }
         FocusRing { shown: control.visualFocus; controlRadius: control.radius }
     }
-    contentItem: Entry { text: control.displayText }
-    indicator: Mark {
+    contentItem: SelectEntry { text: control.displayText; font: control.font; color: control.foregroundColor }
+    indicator: StrokeMark {
         width: 10; height: 14
         x: control.width - 17
         y: Math.round((control.height - height) / 2)
@@ -90,11 +65,12 @@ T.ComboBox {
             radius: Math.max(0, control.radius - 1)
             color: row.highlighted ? control.highlightColor : "transparent"
         }
-        contentItem: Entry {
+        contentItem: SelectEntry {
+            font: control.font
             text: String(row.entry)
             color: row.highlighted ? control.highlightedTextColor : control.foregroundColor
         }
-        Mark {
+        StrokeMark {
             visible: row.index === control.currentIndex
             width: 10; height: 10
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
