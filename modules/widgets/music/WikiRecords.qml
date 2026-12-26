@@ -12,6 +12,7 @@ GridView {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     interactive: !host.still
+    Connections { target: view.host; function onArtistChanged() { view.positionViewAtBeginning() } }
     delegate: WikiRecord {
         required property var modelData
         host: view.host

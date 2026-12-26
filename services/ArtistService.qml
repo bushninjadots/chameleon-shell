@@ -25,7 +25,7 @@ Singleton {
         if (get(n) || (loading === n && !proc.dropped)) { _want = ""; return }      // back at an artist that is known or on its way: nothing else is waited for
         _want = n
         if (!proc.running) _start()
-        else if (early) { proc.dropped = true; proc.running = false }      // its words were shown; the next artist need not wait for its covers
+        else { proc.dropped = true; proc.running = false }      // next artist wins immediately: drop the stale lookup
     }
     function _start() {
         if (!_want) return
@@ -40,6 +40,7 @@ Singleton {
         property bool dropped: false
         stdout: SplitParser {
             onRead: line => {
+                if (proc.dropped) return
                 let d = null
                 try { d = JSON.parse(line) } catch (e) { return }
                 if (d && d.early) {
@@ -51,7 +52,7 @@ Singleton {
         }
         onExited: code => {
             const n = root.loading
-            if (code === 0 && result) { const m = Object.assign({}, root.info); m[n.toLowerCase()] = result; root.info = m }
+            if (!dropped && code === 0 && result) { const m = Object.assign({}, root.info); m[n.toLowerCase()] = result; root.info = m }
             else if (!dropped) root.failed = n
             root.loading = ""; root.early = null
             if (root._want && !root.get(root._want)) root._start()

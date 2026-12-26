@@ -12,6 +12,7 @@ ListView {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     interactive: !host.still
+    Connections { target: view.host; function onArtistChanged() { view.positionViewAtBeginning() } }
     delegate: Item {
         id: who
         required property var modelData
