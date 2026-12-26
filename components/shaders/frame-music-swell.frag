@@ -471,7 +471,7 @@ void main() {
         float bright = head + tail * 0.55;
         vec2 to = abs(p - u.spark.zw);                            // round the spark, wherever the edge stands
         bool flat_ = min(u.spark.w, size.y - u.spark.w) < 0.5;
-        float round_ = length(vec2(flat_ ? to.x : to.y, off)) + step(depth * 0.74 + deepest + 90.0, flat_ ? to.y : to.x) * FAR;
+        float round_ = length(vec2(flat_ ? to.x : to.y, max(off, (flat_ ? to.y : to.x) - height - deepest)));
         vec3 ember = palette(0.0);
         c = over(c, mix(ember, vec3(1.0), head * 0.6), (u.spark.y * (0.75 * exp(-round_ / 9.0) + 0.3 * exp(-round_ / 24.0)) + tail * 0.3 * exp(-off / 6.0)) * (1.0 - clamp(0.5 - s, 0.0, 1.0)));
         glowInk = mix(glowInk, ember, max(bright, step(lap, u.spark.x) * (1.0 - wake)));
