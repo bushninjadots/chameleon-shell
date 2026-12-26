@@ -4,6 +4,8 @@ import qs.services
 // BarWheel — the wheel over an empty stretch of the bar nudges a level: the left half brightness, the right half the
 // volume, 5 % a notch (touchpads accumulate). Any spot over a module is left alone, so a module's own wheel
 // (workspaces, volume…) keeps working, and so is everything outside the bar strip (open popouts, notch bays).
+// The panels hang behind the bar in the same window (BarPopoutStage, z -1), so this handler gets their wheel first too:
+// it must not block there, or nothing in a panel can be scrolled.
 // Off with the bar setting wheelLevels: false.
 WheelHandler {
     id: root
@@ -12,6 +14,8 @@ WheelHandler {
     readonly property real strip: bar ? (bar.barSurfaceH !== undefined ? bar.barSurfaceH : bar.barH) : 0
     enabled: Boolean(bar) && !bar.isRuler && !bar.vertical && !Ui.editMode && ShellState.barValue(bar.barId, "wheelLevels") !== false
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+    readonly property var stage: bar?.popouts ?? null
+    blocking: !(stage && stage.lastPointer && stage.inPanelZone(stage.lastPointer.x, stage.lastPointer.y))
     onWheel: event => {
         const p = root.parent.mapToItem(null, root.point.position.x, root.point.position.y)
         // the prism island rolls with the wheel: this window-level handler sees the event first, so hand it over

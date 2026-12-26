@@ -57,6 +57,7 @@ ColumnLayout {
     UsersDemand { service: GameLibrary; active: root.active }
 
     spacing: 8
+    WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.roll(e) }   // anywhere on the panel
 
     GameHero {
         id: hero
@@ -65,7 +66,6 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Math.max(150, Math.min(236, root.maxH - 226))
         onDone: root.done()
-        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.roll(e) }
     }
     ColumnLayout {   // nothing to show: say why, and what to do
         visible: !root.game
@@ -152,7 +152,6 @@ ColumnLayout {
         }
         onMovementStarted: glide.stop()
         NumberAnimation { id: glide; target: shelf; property: "contentX"; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
-        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.roll(e) }
     }
     KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("or wheel: choose") }, { k: "Enter", t: qsTr("play") }, { k: "Esc", t: qsTr("close") }] }
 }
