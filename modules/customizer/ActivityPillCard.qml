@@ -46,9 +46,23 @@ CustomizerCard {
         Layout.fillWidth: true
         label: qsTr("Music visualiser")
         settingFile: "layout"; settingPath: "activityPill.visualiser"
-        options: [{ v: "off", t: "OFF" }, { v: "bars", t: "BARS" }, { v: "dots", t: "DOTS" }, { v: "wave", t: "WAVES" }]
+        options: [{ v: "off", t: "OFF" }, { v: "lightning", t: "LIGHTNING" }, { v: "storm", t: "GRAIN STORM" },
+            // the desktop visualiser's own, under the names they have there (DesktopWidgetsCard)
+            { v: "helix", t: "HELIX" }, { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" }, { v: "liquid", t: "LIQUID" },
+            { v: "strands", t: "STRANDS" }, { v: "waves", t: "WAVES" }, { v: "bars", t: "BARS" }, { v: "mirror", t: "MIRROR" },
+            { v: "led", t: "LED" }, { v: "spikes", t: "SPIKES" }, { v: "dots", t: "DOTS" }, { v: "scope", t: "SCOPE" }]
         current: card.visualiser
         onChose: v => ShellState.set("layout", "activityPill.visualiser", v)
+    }
+    CustomizerPicker {
+        visible: card.live && !card.isPillShape && card.visualiser !== "off"     // a pill bar is as high as the bar
+        Layout.fillWidth: true
+        showLabel: true
+        label: qsTr("Visualiser size")
+        settingFile: "layout"; settingPath: "activityPill.visualiserSize"
+        options: [{ v: "small", t: "SMALL" }, { v: "medium", t: "MEDIUM" }, { v: "large", t: "LARGE" }]
+        current: (ShellState.layout.activityPill || {}).visualiserSize || "medium"
+        onChose: v => ShellState.set("layout", "activityPill.visualiserSize", v)
     }
     TacticalToggle {
         settingsRow: true

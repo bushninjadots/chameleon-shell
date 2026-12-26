@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "ActivityLogic.js" as AL
+import "state/StateValidator.js" as Validator
 
 // ActivityService — demand-gated event broker for DynamicPillHost & ActivityStageBridge.
 // Runs zero idle timers or polling when users === 0.
@@ -17,8 +18,9 @@ Singleton {
     readonly property bool enabled: cfg.enabled === true
     readonly property bool magneticLean: cfg.magneticLean !== false
     readonly property bool lyricsEnabled: cfg.lyrics === true && ContextProfile.allows("music", "") && !ContextProfile.lowMotion
-    // the music visualiser in the song's pop-up: off | bars | dots | wave; with stays it keeps a notch open while music plays
-    readonly property string visualiser: ["bars", "dots", "wave"].includes(cfg.visualiser) && !Theme.reducedMotion ? cfg.visualiser : "off"
+    // the music visualiser in the song's pop-up (activity/ActivityVisual); with stays it keeps a notch open while music plays
+    readonly property string visualiser: Validator.enums.visualiser.includes(cfg.visualiser) && !Theme.reducedMotion ? cfg.visualiser : "off"
+    readonly property int visualiserHeight: cfg.visualiserSize === "small" ? 24 : cfg.visualiserSize === "large" ? 88 : 48
     readonly property bool visualiserStays: visualiser !== "off" && cfg.visualiserStays !== false
     readonly property int holdMs: Math.max(1000, Math.min(8000, Number(cfg.holdMs) || 3000))
     readonly property var events: Array.isArray(cfg.events) ? cfg.events : AL.ALL_EVENTS

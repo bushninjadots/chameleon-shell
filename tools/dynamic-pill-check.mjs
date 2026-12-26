@@ -147,7 +147,11 @@ ok("StateValidator rejects bad shape", Boolean(SV.checkValue("layout", "bars.top
 ok("StateValidator rejects holdMs=900", Boolean(SV.checkValue("layout", "activityPill.holdMs", 900)))
 ok("StateValidator rejects holdMs=9000", Boolean(SV.checkValue("layout", "activityPill.holdMs", 9000)))
 ok("StateValidator accepts holdMs=3000", !SV.checkValue("layout", "activityPill.holdMs", 3000))
-ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "wave") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
+const WM = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/widgets/WidgetLayoutMath.js"), "utf8")) + "\n;Object.assign(WM, { VIS_STYLES })", { WM })
+ok("StateValidator checks the visualiser", !SV.checkValue("layout", "activityPill.visualiser", "storm") && Boolean(SV.checkValue("layout", "activityPill.visualiser", "disco"))
+    && !SV.checkValue("layout", "activityPill.visualiserSize", "large") && Boolean(SV.checkValue("layout", "activityPill.visualiserSize", "huge"))
+    && WM.VIS_STYLES.every(s => !SV.checkValue("layout", "activityPill.visualiser", s))
     && !SV.checkValue("layout", "activityPill.visualiserStays", false) && Boolean(SV.checkValue("layout", "activityPill.visualiserStays", "yes")))
 ok("StateValidator accepts new events and presentation profile",
     !SV.checkValue("layout", "contextProfile", "presentation")
