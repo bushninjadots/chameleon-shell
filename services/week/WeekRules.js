@@ -2,7 +2,7 @@
 
 // WeekRules — the history behind the Your week widget (services/WeekService.qml): how long each game ran and each artist
 // played, day by day. Pure: tools/week-check.mjs.
-//   days: { "2026-12-26": { g: [[game id, name, seconds]], m: [[artist, seconds, cover]], s: [[song, artist, seconds]] } }
+//   days: { "2026-12-26": { g: [[game id, name, seconds]], m: [[artist, seconds, cover]], s: [[song, artist, seconds, album, plays]] } }
 
 var KEEP = 27 * 7                        // days
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -34,7 +34,7 @@ function parse(raw) {
         out[k] = {
             g: (Array.isArray(day.g) ? day.g : []).filter(function (r) { return Array.isArray(r) && _text(r[0]) && _secs(r[2]) }).map(function (r) { return [_text(r[0]), _text(r[1]) || _text(r[0]), _secs(r[2])] }),
             m: (Array.isArray(day.m) ? day.m : []).filter(function (r) { return Array.isArray(r) && _text(r[0]) && _secs(r[1]) }).map(function (r) { return [_text(r[0]), _secs(r[1]), typeof r[2] === "string" && r[2].length < 2000 ? r[2] : ""] }),
-            s: (Array.isArray(day.s) ? day.s : []).filter(function (r) { return Array.isArray(r) && _text(r[0]) && _secs(r[2]) }).map(function (r) { return [_text(r[0]), _text(r[1]), _secs(r[2])] })
+            s: (Array.isArray(day.s) ? day.s : []).filter(function (r) { return Array.isArray(r) && _text(r[0]) && _secs(r[2]) }).map(function (r) { return [_text(r[0]), _text(r[1]), _secs(r[2]), _text(r[3]), Math.floor(_secs(r[4]))] })
         }
     })
     return out
@@ -56,9 +56,17 @@ function addMusic(days, k, artist, art, secs) {
     return _changed(days, k, "m", found ? list : list.concat([[artist, secs, art || ""]]))
 }
 // the songs of a day, for what may be told about them later; a day keeps its first 400
-function addSong(days, k, title, artist, secs) {
-    var found = false, had = (days[k] || {}).s || [], list = had.map(function (r) { if (r[0] !== title || r[1] !== artist) return r; found = true; return [title, artist, r[2] + secs] })
-    return !found && had.length >= 400 ? days : _changed(days, k, "s", found ? list : list.concat([[title, artist, secs]]))
+function addSong(days, k, title, artist, secs, album, plays) {
+    var found = false, had = (days[k] || {}).s || [], list = had.map(function (r) { if (r[0] !== title || r[1] !== artist) return r; found = true; return [title, artist, r[2] + secs, album || r[3], r[4] + plays] })
+    return !found && had.length >= 400 ? days : _changed(days, k, "s", found ? list : list.concat([[title, artist, secs, album || "", plays]]))
+}
+// a song counts as played once half of it was heard; on repeat, once more for every length of it. A pause changes nothing
+//   turn: { id, heard } of the song so far, or null · length: seconds, 0 when the player gives none (then four minutes)
+//   -> { turn, plays: how many the new seconds add }
+function playing(turn, id, secs, length) {
+    var before = turn && turn.id === id ? turn.heard : 0, whole = length > 0 ? length : 240
+    var count = function (heard) { return Math.floor(heard / whole + 0.5) }
+    return { turn: { id: id, heard: before + secs }, plays: count(before + secs) - count(before) }
 }
 function prune(days, today) {
     var last = key(new Date(today.getFullYear(), today.getMonth(), today.getDate() - KEEP, 12)), out = {}
