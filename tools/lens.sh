@@ -34,11 +34,11 @@ upload_and_open() { # FILE — Google replies 303 with the results URL for this 
     if [[ "$url" != https://*.google.com/* ]]; then
         # upload refused or offline: paste route, nothing leaves the machine until the user pastes
         wl-copy --type image/png <"$1"
-        setsid -f xdg-open "https://lens.google.com/" >/dev/null 2>&1
+        setsid -f "$(dirname "$0")/app-run.sh" xdg-open "https://lens.google.com/" >/dev/null 2>&1
         echo "LENS UPLOAD FAILED: copied the crop, paste it into Google Lens" >&2
         return 4
     fi
-    setsid -f xdg-open "$url" >/dev/null 2>&1
+    setsid -f "$(dirname "$0")/app-run.sh" xdg-open "$url" >/dev/null 2>&1
     printf '%s\n' "$url"
 }
 
@@ -46,7 +46,7 @@ case "${1:-region}" in
   web)
     [[ -f "${2:-}" ]] || exit 2
     wl-copy --type image/png <"$2"
-    exec setsid -f xdg-open "https://lens.google.com/" >/dev/null 2>&1 ;;
+    exec setsid -f "$(dirname "$0")/app-run.sh" xdg-open "https://lens.google.com/" >/dev/null 2>&1 ;;
   google)
     [[ -f "${2:-}" ]] || exit 2
     upload_and_open "$2" ;;

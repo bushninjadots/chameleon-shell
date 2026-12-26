@@ -74,7 +74,7 @@ Singleton {
 
     function open(mountPoint) {
         if (!mountPoint) return
-        Quickshell.execDetached(["xdg-open", mountPoint])
+        AppCatalog.open(mountPoint)
     }
 
     Timer { interval: 2200; running: true; onTriggered: root.armed = true }

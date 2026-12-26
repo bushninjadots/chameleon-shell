@@ -22,6 +22,7 @@ Singleton {
     property bool checked: false              // looked at least once since the shell started
     property double lookedMs: 0
     property string error: ""
+    readonly property string unread: qsTr("Your games could not be read.")
 
     function byId(id) { return games.find(g => g.id === id) || null }
     function shown(tab, query) { return Rules.shown(games, tab, query, pins) }
@@ -65,8 +66,8 @@ Singleton {
         stdout: StdioCollector { id: listOut }
         stderr: StdioCollector { id: listErr }
         onExited: code => {
-            if (code !== 0 || !root.take(listOut.text)) { console.warn("chameleon: games.py list:", listErr.text); root.error = qsTr("Your games could not be read.") }
-            else if (listErr.text) console.warn("chameleon: games.py:", listErr.text)
+            if (code !== 0 || !root.take(listOut.text)) { console.warn("chameleon: games.py list:", listErr.text); root.error = root.unread }
+            else { if (root.error === root.unread) root.error = ""; if (listErr.text) console.warn("chameleon: games.py:", listErr.text) }
             root.checked = true; root.lookedMs = Date.now()
             if (root.again) { root.again = false; root.refresh() }
         }

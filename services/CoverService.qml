@@ -10,6 +10,8 @@ Singleton {
     id: root
 
     readonly property string cachePath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/chameleon/covers/index.json"
+    // Settings › Activity privacy: off = nothing about what plays leaves the machine; covers fetched before still show
+    readonly property bool online: (ShellState.layout || {}).mediaOnline !== false
     property var paths: ({})          // key → cached file path, "" for a recent miss
     property var _pending: ({})
     property var _outbox: []
@@ -29,12 +31,13 @@ Singleton {
         if (!artist || (!album && !title)) return ""
         const k = _key(artist, album, title)
         if (k in paths) return paths[k] ? "file://" + paths[k] : ""
+        if (!online) return ""
         Qt.callLater(root.request, String(artist), String(album || ""), String(title || ""))
         return ""
     }
 
     function request(artist, album, title) {
-        if (!artist || (!album && !title)) return
+        if (!online || !artist || (!album && !title)) return
         const k = _key(artist, album, title)
         if (k in paths || _pending[k]) return
         const p = Object.assign({}, _pending)

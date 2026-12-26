@@ -90,7 +90,7 @@ Singleton {
     Component.onCompleted: root.noteP()
     function reopen() {
         const e = root.lostEntry ? DesktopEntries.heuristicLookup(root.lostEntry) : null
-        if (e) e.execute()
+        if (e) AppCatalog.start(e)
         root.lostName = ""
     }
     readonly property bool canReopen: root.lostEntry !== "" && !!DesktopEntries.heuristicLookup(root.lostEntry)
