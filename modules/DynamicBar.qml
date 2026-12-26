@@ -380,7 +380,7 @@ PanelWindow {
     property Region normalMask: Region {
         Region { item: win.isRuler ? rulerBar : null }
         Region { item: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge" ? edgeHotspot : null }
-        Region { item: !win.isRuler && win.single ? singleBox : null }
+        Region { item: !win.isRuler && win.single ? singleBox : null; Region { item: notchMotionHost.activity.leftOf; intersection: Intersection.Subtract } Region { item: notchMotionHost.activity.rightOf; intersection: Intersection.Subtract } }
         Region { item: !win.isRuler && win.pillMode && dynPill.visible ? dynPill : null }
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && win.focusFrac < 0.95 && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
@@ -572,7 +572,7 @@ PanelWindow {
         BarSection {
             barWin: win; parent: singleBody
             id: secC; name: "center"; inSingleBar: true; grouped: singleBox.groupCenter; x: win.notchDepth > 0 ? Math.round((singleBox.width - width) / 2) : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
-            y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
+            y: visible ? BarGeometry.centerSeat(win.motionNotchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.motionNotchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
             visible: (pinned || win.revealFrac > 0.01) && !win.isCutout
