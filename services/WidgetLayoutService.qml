@@ -131,6 +131,7 @@ Singleton {
     function setVisStyle(output, style, bounds) { return setWidgetStyle(output, "visualizer", style, bounds) }
     function setFocusedClockStyle(style) { return setClockStyle(focusedOutput, style, focusedBounds) }
     function setFocusedLyricsStyle(style) { return setWidgetStyle(focusedOutput, "lyrics", style, focusedBounds) }
+    function setFocusedGamesStyle(style) { return setWidgetStyle(focusedOutput, "games", style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
     function setVisFullWidth(output, on, bounds) {
         if (!output) return false

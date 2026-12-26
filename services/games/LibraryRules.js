@@ -40,6 +40,19 @@ function shown(games, tab, query, pins) {
     return games.slice(0, 24)
 }
 
+// ── Continue playing (the desktop widget) ──
+function _ready(g) { return g.installed !== false || g.progress >= 0 }
+// the game that stands first: the one that starts, the one that runs, the last one played, or simply the first there is
+function lead(games, startId, runId) {
+    var byId = function (id) { return id ? games.find(function (g) { return g.id === id }) : null }
+    return byId(startId) || byId(runId) || games.find(function (g) { return _ready(g) && g.last > 0 }) || games.find(_ready) || null
+}
+// and those beside it: recent | pinned | none
+function beside(games, leadId, kind, pins) {
+    var list = kind === "none" ? [] : kind === "pinned" ? shown(games, "pinned", "", pins) : games
+    return list.filter(function (g) { return _ready(g) && g.id !== leadId }).slice(0, 24)
+}
+
 function tidyPins(list) { return (Array.isArray(list) ? list : []).filter(function (p, i, a) { return typeof p === "string" && p && a.indexOf(p) === i }).slice(0, 100) }
 
 // ── words ──
