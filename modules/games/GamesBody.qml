@@ -7,7 +7,7 @@ import qs.modules.bento
 import qs.modules.island
 
 // GamesBody — the game launcher that opens from the bar's gamepad (BarPopoutStage and the standalone GamesPopup): the chosen
-// game large on top, a shelf of covers below. Typing searches at once; ← → choose, Enter plays.
+// game large on top, a shelf of covers below. Typing searches at once; ← → or the mouse wheel choose, Enter plays.
 ColumnLayout {
     id: root
     property var popouts: null
@@ -24,17 +24,33 @@ ColumnLayout {
     property string chosenId: ""
     readonly property int at: Math.max(0, list.findIndex(g => g.id === chosenId))
     readonly property var game: list.length ? list[at] : null
-    function choose(i) { if (list.length) { chosenId = list[Math.max(0, Math.min(list.length - 1, i))].id; shelf.positionViewAtIndex(at, ListView.Contain) } }
+    function choose(i) {
+        if (!list.length) return
+        chosenId = list[Math.max(0, Math.min(list.length - 1, i))].id
+        glide.stop()
+        const from = shelf.contentX
+        shelf.positionViewAtIndex(at, ListView.Contain)
+        if (shelf.contentX === from) return
+        glide.to = shelf.contentX; shelf.contentX = from; glide.start()
+    }
+    property real rolled: 0                      // a touchpad sends a notch (120) in small parts
+    function roll(e) {
+        const d = e.angleDelta.y || e.angleDelta.x
+        rolled = rolled * d < 0 ? d : rolled + d
+        const n = Math.trunc(rolled / 120)
+        if (n) { rolled -= n * 120; choose(at - n) }
+    }
     function opened() {
         field.text = ""; GameLibrary.error = ""
         tab = GameLibrary.pins.length && !GameLibrary.games.some(g => g.last > 0) ? "pinned" : "recent"
         chosenId = GameLibrary.runId || ""
+        glide.stop(); rolled = 0
         shelf.positionViewAtBeginning()
         focusSoon.restart()
     }
     onActiveChanged: if (active) opened()
     Component.onCompleted: if (active) opened()
-    onListChanged: Qt.callLater(() => shelf.positionViewAtIndex(root.at, ListView.Contain))
+    onListChanged: Qt.callLater(() => { glide.stop(); shelf.positionViewAtIndex(root.at, ListView.Contain) })
     Timer { id: focusSoon; interval: 60; onTriggered: if (root.active) field.forceActiveFocus() }
     Connections { target: GameLibrary; function onLaunched() { if (root.active) leave.restart() } }
     Timer { id: leave; interval: 1200; onTriggered: if (root.active) root.done() }   // it is on its way: leave the screen to it, the gamepad shows the rest
@@ -49,6 +65,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Math.max(150, Math.min(236, root.maxH - 226))
         onDone: root.done()
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.roll(e) }
     }
     ColumnLayout {   // nothing to show: say why, and what to do
         visible: !root.game
@@ -133,10 +150,9 @@ ColumnLayout {
             onPicked: { root.chosenId = modelData.id; field.forceActiveFocus() }
             onPlayed: { root.chosenId = modelData.id; hero.play() }
         }
-        WheelHandler {
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            onWheel: e => { const d = e.angleDelta.y || e.angleDelta.x; shelf.contentX = Math.max(0, Math.min(Math.max(0, shelf.contentWidth - shelf.width), shelf.contentX - d)) }
-        }
+        onMovementStarted: glide.stop()
+        NumberAnimation { id: glide; target: shelf; property: "contentX"; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => root.roll(e) }
     }
-    KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("choose") }, { k: "Enter", t: qsTr("play") }, { k: "Esc", t: qsTr("close") }] }
+    KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("or wheel: choose") }, { k: "Enter", t: qsTr("play") }, { k: "Esc", t: qsTr("close") }] }
 }
