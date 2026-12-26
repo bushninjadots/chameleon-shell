@@ -80,6 +80,12 @@ ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "fore
     ok("its strip starts at the bottom centre", Math.abs(s.x + s.w / 2 - 960) <= 16 && s.y > 700, s)
     ok("another layout brings its own size, a chosen size stays", WM.restyled(c, "picture").h === 352 && WM.restyled({ ...c, w: 600 }, "strip").w === undefined)
 }
+{
+    const add = style => WM.addWidget([], "week", { x: 24, y: 56, w: 1872, h: 980 }, "k", style ? { style } : undefined)[0]
+    const d = add(), s = add("strip")
+    ok("your week starts with its days, straight on the wallpaper", d.style === "days" && d.w === 704 && d.h === 304 && d.fill === "frameless" && WM.stylesFor("week").join() === "days,cover,strip")
+    ok("its strip starts at the bottom centre, a chosen size stays", Math.abs(s.x + s.w / 2 - 960) <= 16 && s.y > 700 && WM.restyled(d, "cover").w === 608 && WM.restyled({ ...d, w: 720 }, "cover").w === undefined, s)
+}
 const coding = WM.applyPreset("coding", { x: 24, y: 56, w: 1872, h: 1000 })
 ok("coding preset lineup", coding.map(w => w.type).join() === "clock,github,sysactivity,gitinfo,herdr,notes")
 ok("coding styles", coding.slice(0, 4).map(w => w.style).join() === "split,heatmap,heatmap,focus")
@@ -145,6 +151,7 @@ for (const [rel, max] of [
     ["modules/widgets/lyrics/LyricsInk.qml", 350],
     ["modules/widgets/lyrics/LyricsCloud.qml", 350],
     ["modules/widgets/GamesWidget.qml", 350],
+    ["modules/widgets/WeekWidget.qml", 350],
     ["modules/widgets/games/GamesTile.qml", 350],
     ["modules/widgets/games/GamesInk.qml", 350],
     ["modules/widgets/HerdrWidget.qml", 350],
