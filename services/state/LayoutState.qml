@@ -159,7 +159,7 @@ QtObject {
             enabled: false,
             magneticLean: true,
             lyrics: false,
-            visualiser: "off",          // off | bars | dots | wave
+            visualiser: "off",          // off | tracker | bars | dots | wave
             visualiserStays: true,      // keeps a notch open while music plays
             holdMs: 3000,
             events: ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer"]

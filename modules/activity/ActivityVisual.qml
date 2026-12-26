@@ -2,8 +2,8 @@ import QtQuick
 import qs.services
 import qs.components
 
-// ActivityVisual — the music visualiser of the activity pop-up (layout.activityPill.visualiser): bars, dots or waves in the
-// wallpaper's colours. It listens and moves only while it is seen and something plays.
+// ActivityVisual — the music visualiser of the activity pop-up (layout.activityPill.visualiser): a motion tracker, bars,
+// dots or waves in the wallpaper's colours. It listens and moves only while it is seen and something plays.
 Item {
     id: root
     property string look: ActivityService.visualiser
@@ -15,9 +15,10 @@ Item {
     property real phase: 0
     FrameAnimation { running: root.visible && root.look === "wave" && heard.amount > 0.01; onTriggered: root.phase = (root.phase + Math.min(0.1, frameTime)) % 628.3185 }
 
+    Loader { anchors.fill: parent; active: root.look === "tracker"; sourceComponent: ActivityTracker { music: heard } }
     ShaderEffect {
         anchors.fill: parent
-        visible: root.look !== "off" && root.width > 8 && root.height > 4
+        visible: root.look !== "off" && root.look !== "tracker" && root.width > 8 && root.height > 4
         blending: true
         fragmentShader: Qt.resolvedUrl("../../components/shaders/notch-visual.frag.qsb")
 

@@ -19,7 +19,7 @@ Item {
     property string output: ""
     readonly property bool visual: v.mode === "media" && ActivityService.visualiser !== "off"
     readonly property bool bare: visual && slim && strip && !v.sung
-    readonly property real visualH: !visual || (slim && !strip) ? 0 : slim && v.sung ? 12 : 20
+    readonly property real visualH: !visual || (slim && !strip) ? 0 : (slim && v.sung ? 12 : 20) + (ActivityService.visualiser !== "tracker" ? 0 : slim ? 8 : 24)     // the tracker's fan needs height
     readonly property real wordsH: bare ? 0 : slim ? Math.max(18, titleT.implicitHeight) : Math.max(36, words.implicitHeight)
     signal stopped(); signal jumped(string address); signal dismissed()
 
