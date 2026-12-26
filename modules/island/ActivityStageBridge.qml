@@ -3,10 +3,10 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.services
 import qs.components
-import "../../services/ActivityLogic.js" as AL
+import qs.modules.activity
 
 // ActivityStageBridge — connects ActivityService to BarPopoutStage for standard bars
-// (islands, pill, notch, full) without expanding BarPopoutStage.qml or DynamicBar.qml.
+// without a notch (islands, pill, full, frameless), without expanding BarPopoutStage.qml or DynamicBar.qml.
 Item {
     id: bridge
     property var host: null
@@ -15,35 +15,16 @@ Item {
     readonly property var bar: host ? host.bar : null
     readonly property bool eligibleBar: Boolean(bar && bar.activeBar && !bar.isRuler && !bar.pillMode)
     readonly property bool onFocusedScreen: !bar || !bar.screen || !Hyprland.focusedMonitor || bar.screen.name === Hyprland.focusedMonitor.name
-    readonly property bool enabledHere: eligibleBar && ActivityService.enabled && onFocusedScreen
-
+    // a bar with a notch grows the notch instead (bar/NotchActivity)
     readonly property bool hasNotchBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
-    readonly property var tkCfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
-    readonly property bool notchHandlesNotif: hasNotchBay && tkCfg.notifications !== false
-    readonly property bool notchHandlesMusic: hasNotchBay && tkCfg.music !== false
-    readonly property bool notchHandlesLyrics: hasNotchBay && (tkCfg.lyrics === true || tkCfg.music !== false)
-    readonly property var bridgeEvents: ActivityService.events.filter(k =>
-        !(k === "notifications" && notchHandlesNotif) && !(k === "music" && notchHandlesMusic))
+    // the bottom bar stays quiet while the top one tells the news: one event, one pop-up
+    readonly property bool topTells: Boolean(bar && bar.isBottom && ShellState.bar("top").enabled !== false && ShellState.bar("top").mode !== "off")
+    readonly property bool enabledHere: eligibleBar && ActivityService.enabled && !hasNotchBay && !topTells
 
-    UsersDemand { service: ActivityService; active: bridge.eligibleBar && ActivityService.enabled }
+    UsersDemand { service: ActivityService; active: bridge.eligibleBar && ActivityService.enabled && !bridge.hasNotchBay }
 
-    readonly property string wantMode: enabledHere ? AL.resolveState({
-        expanded: false,
-        events: bridge.bridgeEvents,
-        transientKind: ActivityService.transientKind,
-        transientUrgency: ActivityService.transientUrgency,
-        isFocused: bridge.onFocusedScreen,
-        hovered: false,
-        expandMedia: ContextProfile.expandMedia,
-        lyricsEnabled: ActivityService.lyricsEnabled && !bridge.notchHandlesLyrics,
-        hasLyric: Boolean(LyricsService.current),
-        hasPlayer: MprisService.hasPlayer,
-        playing: MprisService.playing,
-        recording: ActivityService.recording,
-        herdrWaiting: ActivityService.herdrWaiting,
-        activeTransfer: Boolean(ActivityService.transferState),
-        activeTimerText: ActivityService.activeTimerText
-    }) : "idle"
+    property ActivityPresence presence: ActivityPresence { on: bridge.enabledHere; bar: bridge.bar; focusedScreen: bridge.onFocusedScreen }
+    readonly property string wantMode: enabledHere && presence.phase !== "none" ? presence.mode : "idle"
 
     function resolveAnchor() {
         const list = (host && host.triggers) || []

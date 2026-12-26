@@ -66,7 +66,9 @@ function withReach(r, reach) {
     return Object.assign({}, r, out)
 }
 
+// tick.also: a second one on the same bay (the activity pop-up beside the ticker's line); the bay holds both
 function withTick(r, n, tick) {
+    if (tick && tick.also) return withTick(withTick(r, n, tick.also), n, Object.assign({}, tick, { also: null }))
     if (tick && tick.reach) return withReach(withTick(r, n, Object.assign({}, tick, { reach: null })), tick.reach)
     const p = tick ? clamp(Number(tick.p) || 0, 0, 1) : 0
     if (p <= 0.001) return r
@@ -77,8 +79,10 @@ function withTick(r, n, tick) {
         : Math.max(r.depth, baseD + Math.max(0, Number(tick.depth) || 0))
     const wantW = Math.max(r.width, Number(tick.width) || 0)
     const wantS = Math.max(r.slope, baseS)
-    return Object.assign({}, r, { depth: r.depth + (wantD - r.depth) * p, width: r.width + (wantW - r.width) * p,
-                                  slope: r.slope + (wantS - r.slope) * p })
+    const out = { depth: r.depth + (wantD - r.depth) * p, width: r.width + (wantW - r.width) * p, slope: r.slope + (wantS - r.slope) * p }
+    const rad = Math.max(0, Number(r.radius) || 0)
+    if (tick.radius > rad && rad > 0) out.radius = rad + (Number(tick.radius) - rad) * p   // a square or chamfered look stays one
+    return Object.assign({}, r, out)
 }
 
 // Per-notch conditional geometry: auto-fits bay modules when a bay carries modules and respects per-bay behavior.

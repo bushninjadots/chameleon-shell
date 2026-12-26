@@ -157,5 +157,12 @@ const botShift = tStackedBay.depth - deepRest.depth;
 ok(tbBot.visible && tbBot.y + tbBot.height <= botShift + 0.01, "bottom stacked tickerBand sits strictly above shifted resting modules", JSON.stringify({ botShift, tick: tbBot }));
 ok(tbBot.x >= tStackedBay.x0 + tStackedBay.slope + tStackedBay.radius && tbBot.x + tbBot.width <= tStackedBay.x1 - tStackedBay.slope - tStackedBay.radius, "bottom tickerBand clears shoulders + fillet", JSON.stringify(tbBot));
 
+// the activity pop-up: a second tick on the same bay, with its own rounder corners
+const tPair = F.withTick(shallowRest, shallowRest, { p: 1, depth: 0, totalDepth: 60, width: 400, radius: 17, also: { p: 1, depth: 28, totalDepth: 28, width: 460 } });
+ok(near(tPair.depth, 60) && tPair.width === 460 && near(tPair.radius, 17), "a bay holds the ticker's line and the activity pop-up", JSON.stringify(tPair));
+ok(near(F.withTick(shallowRest, shallowRest, { p: .5, totalDepth: 60, width: 400, radius: 18 }).radius, 14), "the corners round with the growth");
+const square = Object.assign({}, shallowRest, { radius: 0 });
+ok(!F.withTick(square, square, { p: 1, totalDepth: 60, width: 400, radius: 17 }).radius, "a chamfered notch stays chamfered");
+
 console.log(failed === 0 ? "\nnotch-fit: PASS" : "\nnotch-fit: " + failed + " failure(s)");
 process.exit(failed === 0 ? 0 : 1);

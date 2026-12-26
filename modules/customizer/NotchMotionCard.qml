@@ -87,10 +87,11 @@ CustomizerCard {
                 // Notch text shows these as a small line instead, so the full open is skipped
                 readonly property bool byText: (modelData.v === "notifications" && (nmCard.nm.ticker || {}).notifications !== false)
                     || (modelData.v === "music" && (nmCard.nm.ticker || {}).music !== false)
-                text: byText ? modelData.t + " (AS TEXT)" : modelData.t; implicitHeight: 24
-                interactive: !byText
-                hint: byText ? "Shown as a line by Notch text below. Turn it off there to open the notch fully." : ""
-                active: !byText && nmCard.nmEvents.indexOf(modelData.v) >= 0
+                readonly property bool byPill: ActivityService.enabled && ActivityService.hasEvent(modelData.v)
+                text: byPill ? modelData.t + " (PILL)" : byText ? modelData.t + " (AS TEXT)" : modelData.t; implicitHeight: 24
+                interactive: !byText && !byPill
+                hint: byPill ? "The activity pill shows this in the notch. Turn it off under Activity pill to open the notch fully." : byText ? "Shown as a line by Notch text below. Turn it off there to open the notch fully." : ""
+                active: !byText && !byPill && nmCard.nmEvents.indexOf(modelData.v) >= 0
                 onPicked: nmCard.tab.toggleMotionEvent("notchMotion", modelData.v)
             }
         }

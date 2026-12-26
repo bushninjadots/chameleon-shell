@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.activity
 import "../../services/ActivityLogic.js" as AL
 
 // DynamicPillHost — unified center floating pill inside DynamicBar.
@@ -19,23 +20,15 @@ FocusScope {
     readonly property alias chassis: pillBox
     readonly property bool popoutOpen: Boolean(root.active && bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
     readonly property bool onFocusedScreen: !bar || !bar.screen || !Hyprland.focusedMonitor || bar.screen.name === Hyprland.focusedMonitor.name
-    readonly property string rawMode: AL.resolveState({
-        expanded: root.expanded,
-        events: ActivityService.events,
-        transientKind: ActivityService.transientKind,
-        transientUrgency: ActivityService.transientUrgency,
-        isFocused: root.onFocusedScreen,
-        hovered: pillHover.hovered || ContextProfile.expandMedia,
-        expandMedia: ContextProfile.expandMedia,
-        lyricsEnabled: ActivityService.lyricsEnabled,
-        hasLyric: Boolean(LyricsService.current),
-        hasPlayer: MprisService.hasPlayer,
-        playing: MprisService.playing,
-        recording: ActivityService.recording,
-        herdrWaiting: ActivityService.herdrWaiting,
-        activeTransfer: Boolean(ActivityService.transferState),
-        activeTimerText: ActivityService.activeTimerText
-    })
+    ActivityPresence {
+        id: presence
+        on: root.active; bar: root.bar; focusedScreen: root.onFocusedScreen
+        hovered: pillHover.hovered || ContextProfile.expandMedia; expanded: root.expanded
+        // by the bar's list, not by what is on screen: the pop-up itself hides the clock in the pill
+        clockShows: Boolean(root.bar && root.bar.cfg && (root.bar.shape === "pill-only" ? ["center"] : ["left", "center", "right"]).some(s => (root.bar.cfg[s] || []).includes("clock")))
+    }
+    // a timer or recording the clock already shows leaves again after its announcement: the modules come back
+    readonly property string rawMode: root.expanded ? "expanded" : presence.phase === "none" ? "idle" : presence.mode
     readonly property string mode: popoutOpen ? "idle" : rawMode
     readonly property var sz: AL.pillSize(mode, bar ? bar.barH : 36, Boolean(LyricsService.current), ActivityService.lyricsEnabled)
     readonly property real idleW: Math.max(sz.w, centerSec.shown > 0 ? Math.ceil(centerSec.width + 20) : 168)
@@ -183,107 +176,19 @@ FocusScope {
         }
 
         // Compact activity click overlay (active only on transient overlays)
-        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr" || root.mode === "notify") ActivityService.activateCurrent(); else root.toggleExpanded() } } }
+        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr" || root.mode === "notify") ActivityService.activateCurrent(); else root.toggleExpanded() } } TapHandler { acceptedButtons: Qt.RightButton; onTapped: ActivityService.clearTransient() } }
 
-        // 2. MEDIA (compact / lyrics)
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "media"
-            EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing || root.mode === "media"; color: Theme.signal }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : ((MprisService.hasPlayer && MprisService.title ? MprisService.title : ActivityService.transientTitle) || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
-            Text { textFormat: Text.PlainText; text: (MprisService.hasPlayer && MprisService.length > 0) ? AL.fmtTime(MprisService.position) : ((MprisService.hasPlayer && MprisService.artist ? MprisService.artist : ActivityService.transientBody) || ""); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures; elide: Text.ElideRight; Layout.maximumWidth: 92 }
-        }
-
-        // 3. VOLUME
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "volume"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.textSecondary : Theme.signal } }
-            Rectangle {
-                Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
-                Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: 2; color: ActivityService.transientMuted ? Theme.muted : Theme.signal }
-            }
-            Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.textSecondary : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
-        }
-
-        // 4. CHARGING
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "charging"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "wave"; color: Theme.nominal } }
-            Text { Layout.fillWidth: true; text: qsTr("CHARGING"); color: Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { text: Math.round(ActivityService.transientValue) + "%"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
-        }
-
-        // 5. WORKSPACE
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "workspace"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "panels"; color: Theme.signal } }
-            Text { Layout.fillWidth: true; text: qsTr("WORKSPACE %1").arg(AL.toRoman(ActivityService.transientWs)); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.features: Theme.fontFeatures }
-        }
-
-        // 6. NOTIFY
-        ColumnLayout {
-            anchors.fill: parent; anchors.margins: 10; spacing: 2; visible: root.mode === "notify"
-            RowLayout {
-                Layout.fillWidth: true; spacing: 6
-                Item { Layout.preferredWidth: 12; Layout.preferredHeight: 12; LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal } }
-                Text { textFormat: Text.PlainText; text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
-            }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; visible: text !== "" }
-        }
-
-        // 6b. HERDR AGENT
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "herdr"
-            Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.signal }
-            Text { text: qsTr("HERDR"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("%1 waiting").arg(ActivityService.herdrWaiting); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
-        }
-
-        // 6c. RECORDING
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10; spacing: 8; visible: root.mode === "recording"
-            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
-            Text { text: qsTr("REC"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { Layout.fillWidth: true; text: AL.fmtTime(ActivityService.recordingSec); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
-            Rectangle {
-                z: 4; Layout.preferredWidth: 42; Layout.preferredHeight: 20; radius: Theme.corner(3)
-                color: recStopHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.signal
-                Accessible.role: Accessible.Button; Accessible.name: qsTr("Stop recording")
-                HoverHandler { id: recStopHover; blocking: false }
-                TapHandler { onTapped: CaptureService.recordToggle("screen") }
-                Text { anchors.centerIn: parent; text: qsTr("STOP"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            }
-        }
-
-        // 6d. TIMER
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "timer"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "clock"; color: Theme.signal } }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("TIMER"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
-            Text { text: ActivityService.activeTimerText || "0:00"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
-        }
-
-        // 6e. TRANSFER
-        RowLayout {
-            id: txRow
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "transfer"
-            readonly property var tx: ActivityService.transferState
-            readonly property real pct: tx ? AL.clamp(tx.progress, 0, 1) : AL.clamp(ActivityService.transientValue, 0, 1)
-            Text { text: "TX"; color: ActivityService.transientValue < 0 ? Theme.warning : Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: txRow.tx ? txRow.tx.title : (ActivityService.transientTitle || qsTr("Transfer")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
-            Rectangle {
-                visible: Boolean(txRow.tx)
-                Layout.preferredWidth: 58; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
-                Rectangle { width: Math.round(parent.width * txRow.pct); height: parent.height; radius: 2; color: Theme.nominal }
-            }
-        }
-
-        // 6f. CONTEXT
-        RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "context"
-            Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.nominal }
-            Text { textFormat: Text.PlainText; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight }
+        // 2. ACTIVITY: the same face as in a notch (activity/ActivityFace), one line high; an alert gets its text
+        ActivityFace {
+            z: 4
+            readonly property bool alert: root.mode === "notify"
+            anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            height: implicitHeight
+            visible: root.mode !== "idle" && root.mode !== "expanded"
+            view: presence.shown; slim: !alert; hovered: pillHover.hovered; maxW: root.sz.w - 24
+            onStopped: CaptureService.recordToggle("screen")
+            onJumped: address => { HerdrService.jumpToAgent(address, true); ActivityService.clearTransient() }
+            onDismissed: ActivityService.clearTransient()
         }
 
         // 7. EXPANDED card

@@ -29,13 +29,21 @@ CustomizerCard {
         text: "This bar has no notch. Give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT."
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
     }
+    readonly property bool pillAlerts: ActivityService.enabled && ActivityService.hasEvent("notifications")
+    readonly property bool pillSongs: ActivityService.enabled && ActivityService.hasEvent("music")
+    CustomizerLabel {
+        visible: textCard.pillAlerts || textCard.pillSongs
+        Layout.fillWidth: true; wrapMode: Text.Wrap
+        text: qsTr("The activity pill is on and shows %1 larger, in the same notch. Lyrics stay here.").arg(textCard.pillAlerts && textCard.pillSongs ? qsTr("alerts and songs") : textCard.pillAlerts ? qsTr("alerts") : qsTr("songs"))
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+    }
     CustomizerNote { text: qsTr("Show") }
     RowLayout {
         Layout.fillWidth: true; spacing: 3
         enabled: textCard.tab.motionCanMorph
-        CustomizerChoice { text: "NOTIFICATIONS"; implicitHeight: 24; hint: "New notifications as one line. Click it to open the drawer."
+        CustomizerChoice { visible: !textCard.pillAlerts; text: "NOTIFICATIONS"; implicitHeight: 24; hint: "New notifications as one line. Click it to open the drawer."
                            active: textCard.tk.notifications !== false; onPicked: textCard.setTk("notifications", !active) }
-        CustomizerChoice { text: "SONG CHANGE"; implicitHeight: 24; hint: "Artist and title when the song changes"
+        CustomizerChoice { visible: !textCard.pillSongs; text: "SONG CHANGE"; implicitHeight: 24; hint: "Artist and title when the song changes"
                            active: textCard.tk.music !== false; onPicked: textCard.setTk("music", !active) }
         CustomizerChoice { text: "LYRICS"; implicitHeight: 24; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
                            active: textCard.tk.lyrics === true; onPicked: textCard.setTk("lyrics", !active) }

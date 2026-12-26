@@ -82,7 +82,11 @@ Item {
     }
 
     // one-line notification / song note in bay 0 (DynamicBar feeds tick into NotchFit.effectiveBay)
-    NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox }
+    NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox; activity: act }
+    // the activity pop-up: volume, alerts, songs, timers … (layout.activityPill)
+    NotchActivity { id: act; bar: host.bar; hostBox: host.hostBox; ticker: ticker }
+    NotchFrameBack { bar: host.bar; hostBox: host.hostBox }
+    readonly property alias activity: act
     // A popout (BarPopoutStage's module islands, Bento) whose mouth touches a notch hangs from that notch's floor
     // (BarPopoutMath.notchJoin*); here the notch widens with the panel until the whole mouth sits on its floor, any
     // notch, either side, scaled by the panel's open progress so both open and close together.
@@ -103,12 +107,12 @@ Item {
         return out
     }
     function tickFor(i) {
-        const rc = host.reaches[i] || null, tk = i === 0 ? ticker.tick : null
+        const rc = host.reaches[i] || null, tk = i === 0 ? (act.tick ? Object.assign({}, act.tick, { also: ticker.tick }) : ticker.tick) : null
         return rc ? Object.assign({}, tk || {}, { reach: rc }) : tk
     }
-    readonly property bool reshaping: ticker.tick !== null || host.reaches.length > 0
-    readonly property bool tickerArmed: ticker.armed
-    readonly property real tickerDepth: ticker.maxExtraDepth
+    readonly property bool reshaping: ticker.tick !== null || act.tick !== null || host.reaches.length > 0
+    readonly property bool tickerArmed: ticker.armed || act.armed
+    readonly property real tickerDepth: Math.max(ticker.maxExtraDepth, act.maxDepth)
 
     signal barEvent(string kind)
     Connections {
@@ -228,7 +232,7 @@ Item {
                     if (!baySlot.isDyn || !baySlot.canExpand || Ui.editMode || !host._ready) return
                     if (!ContextProfile.allows(kind, "")) return
                     if (baySlot.events.indexOf(kind) < 0) return
-                    if (baySlot.index === 0 && ticker.handles(kind)) return   // the ticker shows it, a few px instead of fully open
+                    if (baySlot.index === 0 && (ticker.handles(kind) || act.handles(kind))) return   // the ticker shows it, a few px instead of fully open
                     baySlot.eventPeek = true
                     peekTimer.restart()
                 }
@@ -262,7 +266,7 @@ Item {
                 id: lipPill
                 objectName: "notchMotionLip"
                 // hidden while the notch text, empty non-foldaway bay, or occupied docked bay modules cover the bay
-                visible: baySlot.isDyn && baySlot.canExpand && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && ticker.open)
+                visible: baySlot.isDyn && baySlot.canExpand && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && (ticker.open || act.open))
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
                 y: (host.bar && host.bar.isBottom)
                     ? Math.round(host.hostBox.height - host.bar.barH - Math.max(0, baySlot.liveBay.depth) + 2)

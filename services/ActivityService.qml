@@ -40,6 +40,9 @@ Singleton {
     property real transientValue: 0
     property bool transientMuted: false
     property int transientWs: 1
+    property var transientNote: null         // the notification behind a "notify": its id, picture, icon and actions
+    property int transientMore: 0            // how many more came in while it was up
+    property var _parked: null               // an alert a short event covered; shown again after it
     property int holdPauseUsers: 0
     readonly property bool holdPaused: holdPauseUsers > 0
 
@@ -89,11 +92,12 @@ Singleton {
 
     function showProfile(toProfile) {
         if (!active || !_armed || ContextProfile.hideAllToasts || toProfile !== ContextProfile.current) return
-        const hints = { battery: qsTr("Eco FX active"), gaming: qsTr("FX suspended · Quiet alerts"),
-            coding: qsTr("Herdr elevated"), music: qsTr("Media focus"), focus: qsTr("Quiet alerts") }
+        const hints = { battery: qsTr("Effects paused to save power"), gaming: qsTr("Effects paused, alerts quiet"),
+            coding: qsTr("Agent alerts first"), music: qsTr("The song stays in view"), focus: qsTr("Alerts quiet") }
+        const names = { battery: qsTr("On battery"), gaming: qsTr("Gaming"), coding: qsTr("Coding"), music: qsTr("Music"), focus: qsTr("Focus") }
         flash("context", {
-            title: (ContextProfile.automatic ? qsTr("AUTO · ") : "") + toProfile.toUpperCase(),
-            body: hints[toProfile] || qsTr("Standard FX"), force: true
+            app: toProfile, title: ["off", "normal"].includes(toProfile) ? qsTr("Back to normal") : names[toProfile] || toProfile,
+            body: hints[toProfile] || qsTr("Your own settings"), force: true
         }, 2200)
     }
 
@@ -103,6 +107,10 @@ Singleton {
         const p = payload || {}
         if (!p.force && !ContextProfile.allows(kind, p.urgency)) return
         if (transientKind === "notify" && transientUrgency === "critical" && !(kind === "notify" && p.urgency === "critical")) return
+        if (AL.comesBack(transientKind, kind)) _parked = _snapshot()
+        else if (kind === "notify" || kind === "herdr") _parked = null
+        transientMore = kind === "notify" && transientKind === "notify" && p.note && transientNote?.id !== p.note.id ? transientMore + 1 : 0
+        transientNote = p.note || null
         transientKind = kind
         transientApp = String(p.app || "")
         transientTitle = String(p.title || "")
@@ -116,8 +124,24 @@ Singleton {
         if (!holdPaused) holdTimer.restart()
     }
 
+    function _snapshot() {
+        return { kind: transientKind, app: transientApp, title: transientTitle, body: transientBody, urgency: transientUrgency,
+                 action: transientAction, value: transientValue, note: transientNote, more: transientMore }
+    }
+    // the time is up: an alert that was covered gets its turn again
+    function _next() {
+        const p = _parked
+        clearTransient()
+        if (!p || (p.note && !NotificationService.notifications.some(n => n.id === p.note.id && !n.dismissed))) return
+        flash(p.kind, p, Math.min(holdMs, 2500))
+        transientMore = p.more
+    }
+
     function clearTransient() {
         holdTimer.stop()
+        _parked = null
+        transientNote = null
+        transientMore = 0
         transientKind = ""
         transientTitle = ""
         transientBody = ""
@@ -132,7 +156,8 @@ Singleton {
     function activateCurrent() {
         if (recording && (!transientKind || transientKind === "recording")) { CaptureService.recordToggle("screen"); return true }
         if (transientKind === "herdr") { HerdrService.toggleRequested(HerdrService.ipcOwner); return true }
-        if (transientKind === "notify") { NotificationService.open(_lastNotifId, () => Ui.notificationsOpen = true); clearTransient(); return true }
+        if (transientKind === "notify") { NotificationService.open(transientNote ? transientNote.id : _lastNotifId, () => Ui.notificationsOpen = true); clearTransient(); return true }
+        if (transientKind === "music") { Ui.musicOpen = true; clearTransient(); return true }
         return false
     }
 
@@ -157,7 +182,7 @@ Singleton {
         id: holdTimer
         onTriggered: {
             if (root.holdPaused) { restart(); return }
-            root.clearTransient()
+            root._next()
         }
     }
 
@@ -195,12 +220,16 @@ Singleton {
         enabled: root.active && root._armed
         function onNotificationsChanged() {
             const list = NotificationService.notifications || []
+            const up = root.transientNote   // read in the drawer, or taken back by its sender: it leaves here too
+            if (up && !list.some(n => n.id === up.id && !n.dismissed)) root.clearTransient()
             if (list.length === 0) return
             const head = list[0]
             if (!head || head.dismissed || (head.id === root._lastNotifId && head.timestamp === root._lastNotifAt)) return
             root._lastNotifId = head.id; root._lastNotifAt = head.timestamp
-            if (!head.toastActive) return
-            root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal" }, root.holdMs)
+            if (!head.toastActive || Ui.notificationsOpen) return
+            // a critical alert keeps its card in the corner, which stays until it is answered: not shown twice
+            if (root.enabled && head.urgency === "critical") return
+            root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal", note: head }, root.holdMs)
         }
     }
 
@@ -221,8 +250,11 @@ Singleton {
         target: PhoneSendService
         enabled: root.active && root._armed
         function onStatusChanged() {
-            if (!PhoneSendService.status) return
-            root.flash("transfer", { title: PhoneSendService.status, value: PhoneSendService.statusFault ? -1 : 1 }, 2600)
+            const st = PhoneSendService.status, to = PhoneSendService.target
+            if (!st) return
+            if (PhoneSendService.sending && !PhoneSendService.statusFault) { root.flash("transfer", { title: qsTr("Sending to %1").arg(to), value: 0 }, 2600); return }
+            if (PhoneSendService.statusFault) root.flash("transfer", { title: to ? qsTr("Not sent to %1").arg(to) : qsTr("Not sent"), body: st.charAt(0) + st.slice(1).toLowerCase(), value: -1 }, 4000)
+            else root.flash("transfer", { title: qsTr("Sent to %1").arg(to), value: 1 }, 2600)
         }
     }
 }
