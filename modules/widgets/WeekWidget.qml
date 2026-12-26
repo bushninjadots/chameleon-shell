@@ -75,7 +75,8 @@ Item {
     }
     property string shown: ""
     readonly property string scene: [keys[0], style, games, music].join(" ")
-    onPointsChanged: Qt.callLater(lay)
+    onPointsChanged: settle.restart()
+    Timer { id: settle; interval: 0; onTriggered: root.lay() }      // several things change at once
     function lay() { const s = scene; field.show(points, s !== shown); shown = s }      // ink between weeks; a resize only moves them
 
     // ── words ──
