@@ -160,7 +160,10 @@ ShellRoot {
                 id: stage
                 bar: mockBar
                 anchors.fill: parent
+                z: -1                       // as in DynamicBar: the bar's own handlers come first
+                Item { id: wheelTarget; property int seen: 0; x: 1000; y: 60; width: 270; height: 100; WheelHandler { onWheel: wheelTarget.seen++ } }
             }
+            Bar.BarWheel { id: barWheel; bar: mockBar }
         }
     }
 
@@ -195,6 +198,13 @@ ShellRoot {
         if (!stage.detached || stage.barEdge !== 42 || stage.hostCoversPanel || stage.panelSpec.start.a < 0.93) fail("borderless bar must open a detached legible panel")
         if (!stage.inPanelZone(1190, 40)) fail("crossing the detached gap must retain the panel")
         Services.ShellState.geometry = original
+
+        // the bar's own wheel handler lets a panel have its wheel, and keeps it everywhere else
+        stage.trackPointer(true, Qt.point(1190, 100))
+        pointer.mouseWheel(mockBar, 1190, 100, Qt.NoButton, Qt.NoModifier, 0, -120, 0)
+        if (barWheel.blocking || wheelTarget.seen !== 1) fail("the bar swallowed the wheel over an open panel: " + wheelTarget.seen)
+        stage.trackPointer(true, Qt.point(1190, 15))
+        if (!barWheel.blocking) fail("the bar must keep the wheel over its own strip")
 
         const revision = stage._hostRev
         stage.trackPointer(true, Qt.point(1191, 15))
