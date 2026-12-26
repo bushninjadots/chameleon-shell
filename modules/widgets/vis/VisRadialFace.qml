@@ -136,6 +136,7 @@ Item {
 
     // Core jewel + status readout
     Rectangle {
+        visible: !face.host?.bare          // in the activity pop-up: the ring alone
         x: face.cx - width / 2; y: face.cy - height / 2
         width: face.innerR * 1.48; height: width; radius: width / 2
         color: face.host && face.host.isFrameless ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)   // frameless: no plate

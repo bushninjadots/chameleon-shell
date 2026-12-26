@@ -11,7 +11,7 @@ const ok = (name, good) => { console.log((good ? "ok   " : "FAIL ") + name); if 
 
 // ── the shaders ──
 const grainy = ["album-ink", "cybergirl-grains", "cybergirl-smoke", "helix-ink", "games-ink", "ink-grains", "inkform-field", "inkhold", "inkline-hop", "inkline-line", "inkline-pour", "inkseal-clock", "inkseal-ring",
-    "inkwell-stir", "inkwell-turn", "notes-fly", "sleeper-breath", "sleeper-grains"]
+    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "sleeper-breath", "sleeper-grains"]
 const verts = readdirSync(new URL("../components/shaders/", import.meta.url)).filter(f => f.endsWith(".vert"))
 ok("every shader that numbers its grains by column is listed here", verts.filter(f => /grain|mod\(col/.test(read("components/shaders/" + f)) && /qt_MultiTexCoord0\.x/.test(read("components/shaders/" + f)))
     .every(f => grainy.includes(f.slice(0, -5)) || f === "helix.vert"))
@@ -41,12 +41,12 @@ for (const [f, re] of Object.entries({
     "modules/widgets/LyricsWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/GamesWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/WeekWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/week/WeekDots.qml": /InkLevel\.share/,
     "modules/widgets/SongsWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/WikiWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/music/InkPicture.qml": /InkLevel\.share/,
     "modules/inkwell/InkwellPlayer.qml": /!root\.animate \|\| InkLevel\.off[\s\S]*root\.animate && !InkLevel\.off/, "modules/inkwell/InkwellStir.qml": /!InkLevel\.off/,
-    "modules/bar/InklineMount.qml": /on: .*!InkLevel\.off/,     "modules/inkline/InklineState.qml": /on: .*!InkLevel\.off/, "modules/widgets/vis/VisHelixFace.qml": /plain: .*InkLevel\.off/, "modules/WindowInk.qml": /enabled: .*!InkLevel\.plain/,
+    "modules/bar/InklineMount.qml": /on: .*!InkLevel\.off/,     "modules/inkline/InklineState.qml": /on: .*!InkLevel\.off/, "modules/widgets/vis/VisHelixFace.qml": /plain: .*InkLevel\.off/, "modules/activity/ActivityVisual.qml": /storm: .*!InkLevel\.off/, "modules/WindowInk.qml": /enabled: .*!InkLevel\.plain/,
     "modules/DropInk.qml": /motionAllowed: !InkLevel\.plain/, "modules/launcher/InkformCanvas.qml": /liveMotion: .*!InkLevel\.plain/, "components/SilkField.qml": /suspended: .*InkLevel\.off/,
     "services/ContextProfile.qml": /pointerInkOverride: .*InkLevel\.off/, "modules/overview/canvas/CanvasOverview.qml": /overviewInkMode: .*InkLevel\.off/, "shell.qml": /!InkLevel\.off.*AshHost/, "services/AlbumInk.qml": /on: .*!InkLevel\.off/,
     "lock/InkSeal.qml": /inked: gpu && inkLevel !== "off"[\s\S]*still: reducedMotion \|\| !inked/, "lock/LockAuth.qml": /auth\.inkLevel = layout\.inkLevel/, "lock/shell.qml": /inkLevel: pamAuth\.inkLevel[\s\S]*pamAuth\.ready\(\)/
 })) ok(`${f} follows it`, re.test(read(f)))
-for (const f of ["modules/notes/NotesTurn.qml", "modules/notes/NotesFly.qml", "modules/widgets/lyrics/LyricsCloud.qml", "modules/widgets/games/GamesFlow.qml", "modules/inkwell/InkwellTurn.qml", "modules/inkfx/InkFlightItem.qml", "modules/sleeper/SleeperLayer.qml", "modules/sleeper/CybergirlLayer.qml", "modules/sleeper/AlbumInkLayer.qml"])
+for (const f of ["modules/notes/NotesTurn.qml", "modules/notes/NotesFly.qml", "modules/widgets/lyrics/LyricsCloud.qml", "modules/widgets/games/GamesFlow.qml", "modules/inkwell/InkwellTurn.qml", "modules/inkfx/InkFlightItem.qml", "modules/sleeper/SleeperLayer.qml", "modules/sleeper/CybergirlLayer.qml", "modules/sleeper/AlbumInkLayer.qml", "modules/activity/ActivityVisual.qml"])
     ok(`${f} draws fewer grains when light`, /InkLevel\.share/.test(read(f)))
 ok("a drawn wallpaper stays without ink", /standing: true/.test(read("modules/wallpaper/ProceduralWallpaperContent.qml")))
 console.log(fails ? `${fails} failed` : "ink-level-check: ok")

@@ -19,7 +19,7 @@ Item {
     property string output: ""
     readonly property bool visual: v.mode === "media" && ActivityService.visualiser !== "off"
     readonly property bool bare: visual && slim && strip && !v.sung
-    readonly property real visualH: !visual || (slim && !strip) ? 0 : slim && v.sung ? 12 : 20
+    readonly property real visualH: !visual || (slim && !strip) ? 0 : ActivityService.visualiserHeight
     readonly property real wordsH: bare ? 0 : slim ? Math.max(18, titleT.implicitHeight) : Math.max(36, words.implicitHeight)
     signal stopped(); signal jumped(string address); signal dismissed()
 
@@ -37,7 +37,7 @@ Item {
     readonly property bool twoLines: !slim && v.mode === "notify" && subM.advanceWidth > textMax
     // with a meter the number stands at the end of the title, over the end of the bar; otherwise it is large, on its own
     readonly property bool inlineTrail: hasMeter && !slim
-    implicitWidth: bare ? Math.min(maxW, 240) : visual && slim && strip ? maxW : leadW + gap + sideW + Math.min(textMax, Math.max(textMin, titleW, slim || hasMeter ? 0 : Math.ceil(subM.advanceWidth) + 2))
+    implicitWidth: bare ? Math.min(maxW, ActivityService.visualiser === "radial" ? 240 : 224 + 2 * visualH) : visual && slim && strip ? maxW : leadW + gap + sideW + Math.min(textMax, Math.max(textMin, titleW, slim || hasMeter ? 0 : Math.ceil(subM.advanceWidth) + 2))
     implicitHeight: wordsH + visualH + (wordsH > 0 && visualH > 0 ? 6 : 0)
 
     TextMetrics { id: titleM; font: titleT.font; text: face.v.title }

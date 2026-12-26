@@ -19,6 +19,7 @@ Item {
         anchors.fill: parent
         spacing: 6
         RowLayout {
+            visible: !face.host?.bare      // in the activity pop-up: the drawing alone
             Layout.fillWidth: true
             spacing: 6
             VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9; color: face.isLive ? (face.host ? face.host.accentPrimary : Theme.prismPrimary) : face.widgetInk.muted }

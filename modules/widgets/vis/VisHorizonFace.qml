@@ -46,6 +46,7 @@ Item {
         spacing: 6
 
         RowLayout {
+            visible: !face.host?.bare      // in the activity pop-up: the drawing alone
             Layout.fillWidth: true
             spacing: 6
             VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9
