@@ -9,7 +9,7 @@ AshLayer {
     figure: body
     implicitHeight: screen ? screen.height : 1080
     WlrLayershell.namespace: "chameleon-cybergirl"
-    reach: body.form > 0.15 ? body.zone : Qt.rect(0, 0, 0, 0)
+    reach: body.form > 0.15 && !aside ? body.zone : Qt.rect(0, 0, 0, 0)
 
     CybergirlFigure {
         id: body
