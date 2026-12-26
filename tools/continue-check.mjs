@@ -36,6 +36,8 @@ check("every layout holds at every size", () => {
         if (shelf.length && look === "cover") assert.ok(p.base <= shelf[0].y && p.top + p.text.px * 1.2 * p.text.lines + p.text.meta * 2.6 + 10 + p.button.h <= p.base + 8, at + " words on the shelf")
         const block = p.text.px * 1.15 * p.text.lines + p.text.meta * (p.text.second ? 2.6 : 1.3)
         assert.ok(block + (look !== "strip" && p.button.h ? p.button.h + 10 : 0) <= H + 2, at + " words too tall")
+        if (p.text.wrap) assert.ok(p.text.px * 2.3 + p.text.meta * 1.3 <= H + 2, at + " wrapped name too tall")
+        if (look === "picture") assert.ok(p.shade > 0 && p.shade * H <= p.base - p.text.px * 1.15 * p.text.lines - p.text.meta * (p.text.second ? 2.6 : 1.3) + 0.03 * H, at + " words above the shade")
         assert.ok(p.button.x + (p.button.w || 100) <= W + 1 && p.button.y + p.button.h <= H + 1, at + " button")
     }
 })

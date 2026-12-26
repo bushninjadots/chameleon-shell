@@ -20,6 +20,7 @@ for (const c of ["steam_app_1086940", "gamescope", "Minecraft* 1.21.4", "minecra
 for (const c of ["", "firefox", "notepad.exe", "steam", "minecraft-launcher"]) assert.ok(!G.isGame(c, [], null), c)
 assert.ok(G.isGame("supertuxkart", [], game), "an installed game")
 assert.ok(!G.isGame("steam", [], game), "Steam itself is filed under Games but is a launcher")
+for (const c of ["com.vysp3r.ProtonPlus", "io.github.Faugus.faugus-launcher", "ludusavi"]) assert.ok(G.isLauncher(c) && !G.isGame(c, [], game), c + " looks after games, but is none")
 assert.ok(G.isGame("MyGame", ["mygame"], null), "added by hand")
 const win = (o, mine = [], e = null) => G.isFullGame({ class: "eldenring.exe", fullscreen: 2, ...o }, mine, e)
 assert.ok(win({}) && win({ fullscreen: 3 }))

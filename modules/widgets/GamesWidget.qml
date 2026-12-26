@@ -69,29 +69,31 @@ Item {
     // ── playing ──
     property string over: ""                     // the small one pointed at: the words are about it
     property string refused: ""                  // the one that could not be started, while that is being said
-    readonly property var subject: GameLibrary.byId(over) || GameLibrary.byId(say ? refused : failed ? asked : "") || lead
+    readonly property var subject: GameLibrary.byId(say ? refused : "") || GameLibrary.byId(over) || lead
+    readonly property var aim: GameLibrary.byId(say && failed ? refused : "") || lead      // what the button is about: a failed start can be tried again
     onOverChanged: if (over && over !== refused) say = ""
     readonly property bool runs: !!subject && GameLibrary.runId === subject.id
     readonly property bool starts: !!subject && !runs && GameLibrary.starting === subject.id
-    readonly property bool leadRuns: !!lead && GameLibrary.runId === leadId
-    property string asked: ""                    // the one this widget started: what goes wrong with it is said here, for a while
-    readonly property bool failed: asked !== "" && GameLibrary.starting === "" && GameLibrary.error !== ""
-    onFailedChanged: if (failed) forget.restart()
+    readonly property bool aimRuns: !!aim && GameLibrary.runId === aim.id
+    property string asked: ""                    // the game this widget is starting: what goes wrong with it is said here
     property string say: ""
-    readonly property string fault: failed && subject?.id === asked ? GameLibrary.error : ""
-    function play(id) {
-        if (!canPlay || !GameLibrary.byId(id)) return
-        if (GameLibrary.runId && GameLibrary.runId !== id) { say = qsTr("%1 is still running. Close it first.").arg(GameLibrary.current ? GameLibrary.current.name : qsTr("A game")); refused = id; hush.restart(); return }
-        say = ""; asked = id; over = ""
-        GameLibrary.play(id)
-    }
-    Timer { id: hush; interval: 5000; onTriggered: root.say = "" }
-    Timer { id: forget; interval: 20000; onTriggered: if (root.failed) root.asked = "" }
+    property bool failed: false                  // `say` is a fault, not a refusal
+    function tell(id, words, fault) { refused = id; failed = fault; say = words; hush.interval = fault ? 12000 : 5000; hush.restart() }
     Connections {
         target: GameLibrary
         function onLaunched() { root.asked = "" }
-        function onStartingChanged() { if (GameLibrary.starting && GameLibrary.starting !== root.asked) root.asked = "" }
+        function onErrorChanged() {
+            if (!root.asked || !GameLibrary.error || GameLibrary.starting !== "") return
+            root.tell(root.asked, "[!] " + GameLibrary.error, true); root.asked = ""
+        }
     }
+    function play(id) {
+        if (!canPlay || !GameLibrary.byId(id)) return
+        if (GameLibrary.runId && GameLibrary.runId !== id) { tell(id, qsTr("%1 is still running. Close it first.").arg(GameLibrary.current ? GameLibrary.current.name : qsTr("A game")), false); return }
+        say = ""; asked = id; over = ""
+        GameLibrary.play(id)
+    }
+    Timer { id: hush; onTriggered: root.say = "" }
     SystemClock { id: today; precision: SystemClock.Hours; enabled: root.visible }
 
     // ── looking again: when it is pointed at, and now and then while a game downloads ──
@@ -99,10 +101,19 @@ Item {
     onPointedChanged: if (pointed) GameLibrary.freshen(60000)
     Timer { interval: 30000; repeat: true; running: root.visible && root.ids.some(id => (GameLibrary.byId(id)?.progress ?? -1) >= 0); onTriggered: GameLibrary.freshen(20000) }
 
-    readonly property string line: say ? say : fault ? "[!] " + fault : !subject ? (GameLibrary.checked ? qsTr("Games from Steam, Heroic, Lutris and Anker Launcher show up by themselves.") : "")
+    readonly property string line: say ? say : !subject ? (GameLibrary.checked ? qsTr("Games from Steam, Heroic, Lutris and Anker Launcher show up by themselves.") : "")
         : runs ? qsTr("Playing for %1").arg(GameLibrary.runTime) : starts ? qsTr("Starting") : subject.progress >= 0 ? qsTr("Downloading, %1 % done").arg(Math.round(subject.progress * 100))
         : subject.installed === false ? qsTr("Not fully installed yet") : Rules.ago(subject.last, today.date.getTime() / 1000)
-    readonly property string line2: say || fault || !subject ? "" : starts ? qsTr("The first start can take a while") : [Rules.total(subject.secs), Rules.sourceWord(subject)].filter(Boolean).join(" · ")
+    readonly property var facts: subject ? [Rules.total(subject.secs), Rules.sourceWord(subject)].filter(Boolean) : []
+    readonly property string line2: say || !subject ? "" : starts ? qsTr("The first start can take a while") : factsWide.advanceWidth <= plan.text.w ? factsWide.text : facts[0] || ""
+
+    // ── words that fit: a long name gets a little smaller, then a second line where there is one, and only then is it cut ──
+    readonly property string title: subject ? subject.name : GameLibrary.checked ? qsTr("No games yet") : qsTr("Looking for your games")
+    readonly property real squeeze: plan.text.lines > 1 ? 1 : Math.min(1, (plan.text.w - 2) / Math.max(1, titleWide.advanceWidth))
+    readonly property bool wraps: squeeze < 0.75 && plan.text.wrap
+    readonly property int titlePx: squeeze < 0.75 ? plan.text.px : Math.floor(plan.text.px * squeeze)
+    TextMetrics { id: titleWide; text: root.title; font { family: Theme.fontDisplay; weight: Font.ExtraBold; pixelSize: root.plan.text.px; letterSpacing: -root.plan.text.px * 0.02 } }
+    TextMetrics { id: factsWide; text: root.facts.join(" · "); font { family: Theme.font; weight: Font.Medium; pixelSize: root.plan.text.meta } }
 
     Repeater {
         model: ScriptModel { values: root.ids }
@@ -128,8 +139,8 @@ Item {
         anchors.fill: parent
         radius: Theme.corner(6)
         gradient: Gradient {
-            GradientStop { position: 0.08; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0) }
-            GradientStop { position: 0.55; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72) }
+            GradientStop { position: root.plan.shade * 0.15; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0) }
+            GradientStop { position: root.plan.shade; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72) }
             GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94) }
         }
     }
@@ -145,23 +156,23 @@ Item {
         GamesLabel {
             host: root; strong: true
             width: parent.width
-            text: root.subject ? root.subject.name : GameLibrary.checked ? qsTr("No games yet") : qsTr("Looking for your games")
-            maximumLineCount: root.plan.text.lines
+            text: root.title
+            maximumLineCount: root.wraps ? 2 : root.plan.text.lines
             lineHeight: 0.95
-            font { pixelSize: root.plan.text.px; letterSpacing: -root.plan.text.px * 0.02 }
+            font { pixelSize: root.titlePx; letterSpacing: -root.titlePx * 0.02 }
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
         Row {
             visible: root.line !== ""
             spacing: 8
-            Rectangle { id: dot; visible: root.runs && !root.say && !root.fault; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: width / 2; color: root.onPicture ? Theme.nominal : root.widgetInk.nominal }
+            Rectangle { id: dot; visible: root.runs && !root.say; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: width / 2; color: root.onPicture ? Theme.nominal : root.widgetInk.nominal }
             GamesLabel {
                 host: root
                 width: about.width - (dot.visible ? 16 : 0)
                 text: root.line
                 maximumLineCount: root.line2 ? 1 : 2
-                color: root.fault && !root.say ? (root.onPicture ? Theme.warning : root.widgetInk.warning) : root.words
+                color: root.say && root.failed ? (root.onPicture ? Theme.warning : root.widgetInk.warning) : root.words
                 font.pixelSize: root.plan.text.meta
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
@@ -169,7 +180,7 @@ Item {
         }
         GamesLabel {
             host: root
-            visible: root.plan.text.second && root.line2 !== ""
+            visible: root.plan.text.second && !root.wraps && root.line2 !== ""
             width: parent.width
             text: root.line2
             maximumLineCount: 1
@@ -180,16 +191,16 @@ Item {
     Rectangle {
         id: go
         z: 4
-        readonly property bool on: !root.lead ? GameLibrary.checked && !WidgetLayoutService.editMode : root.canPlay && (root.lead.installed !== false || root.leadRuns)
+        readonly property bool on: !root.aim ? GameLibrary.checked && !WidgetLayoutService.editMode : root.canPlay && (root.aim.installed !== false || root.aimRuns)
         readonly property bool narrow: root.plan.button.w > 0 && root.plan.button.w < 60
-        readonly property bool icon: on && root.lead !== null && !root.leadRuns
+        readonly property bool icon: on && root.aim !== null && !root.aimRuns
         readonly property color paper: on ? (act.containsMouse ? Qt.alpha(root.words, 0.86) : root.words) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         readonly property color type: {
             if (!on) return Theme.text
             const c = Contrast.floorColor(root.onPicture ? Theme.base : root.contourColor, [root.words], 4.5)
             return Qt.rgba(c.r, c.g, c.b, 1)
         }
-        visible: height > 0 && (root.lead !== null || GameLibrary.checked)
+        visible: height > 0 && (root.aim !== null || GameLibrary.checked)
         x: root.plan.button.x
         y: root.style !== "cover" ? root.plan.button.y : root.plan.at === "top" ? Math.min(about.y + about.height + 10, root.plan.base - height) : about.y + about.height + 10
         width: root.plan.button.w || Math.max(112, label.width + 40); height: root.plan.button.h
@@ -204,8 +215,8 @@ Item {
             Text {
                 visible: !go.narrow
                 textFormat: Text.PlainText
-                text: !root.lead ? qsTr("ADD A FOLDER") : root.leadRuns ? qsTr("GO TO GAME") : GameLibrary.starting === root.leadId ? qsTr("STARTING")
-                    : root.lead.progress >= 0 && !go.on ? Math.round(root.lead.progress * 100) + " %" : qsTr("PLAY")
+                text: !root.aim ? qsTr("ADD A FOLDER") : root.aimRuns ? qsTr("GO TO GAME") : GameLibrary.starting === root.aim.id ? qsTr("STARTING")
+                    : root.aim.progress >= 0 && !go.on ? Math.round(root.aim.progress * 100) + " %" : qsTr("PLAY")
                 color: go.type
                 font { family: Theme.font; pixelSize: Theme.sizeLg; weight: Font.Bold; features: Theme.fontFeatures }
             }
@@ -216,8 +227,8 @@ Item {
             enabled: go.on
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            label: !root.lead ? qsTr("Add a folder of games") : root.leadRuns ? qsTr("Go to %1").arg(root.lead.name) : qsTr("Play %1").arg(root.lead.name)
-            onActivated: { if (root.lead) root.play(root.leadId); else { Ui.settingsTab = "panels/games"; Ui.settingsOpen = true } }
+            label: !root.aim ? qsTr("Add a folder of games") : root.aimRuns ? qsTr("Go to %1").arg(root.aim.name) : qsTr("Play %1").arg(root.aim.name)
+            onActivated: { if (root.aim) root.play(root.aim.id); else { Ui.settingsTab = "panels/games"; Ui.settingsOpen = true } }
         }
     }
     Rectangle {
