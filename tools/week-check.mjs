@@ -27,8 +27,11 @@ check("time adds up per game and per artist", () => {
     assert.deepEqual(t.games, [{ id: "steam:1", name: "Cinder Keep", secs: 900 }, { id: "steam:2", name: "Saltglass", secs: 700 }])
     assert.equal(t.artists[0].secs, 120); assert.equal(t.artists[0].art, "file:///a.jpg"); assert.equal(t.artists[1].name, "__proto__")
     assert.equal(t.game, 1600); assert.equal(t.music, 150); assert.equal(R.peak(d, "g"), 900)
-    d = R.addSong(R.addSong(R.addSong(d, "2026-12-26", "Tail", "Paper Comets", 30), "2026-12-26", "Tail", "Paper Comets", 30), "2026-12-26", "Tail", "Low Orchard", 5)
-    assert.deepEqual(plain(d["2026-12-26"].s), [["Tail", "Paper Comets", 60], ["Tail", "Low Orchard", 5]])
+    d = R.addSong(R.addSong(R.addSong(d, "2026-12-26", "Tail", "Paper Comets", 30, "", 0), "2026-12-26", "Tail", "Paper Comets", 30, "Comets", 1), "2026-12-26", "Tail", "Low Orchard", 5, "", 0)
+    assert.deepEqual(plain(d["2026-12-26"].s), [["Tail", "Paper Comets", 60, "Comets", 1], ["Tail", "Low Orchard", 5, "", 0]])
+    let turn = null, plays = []
+    for (const [id, secs] of [["a", 60], ["a", 45], ["a", 95], ["a", 100], ["b", 20], ["a", 20]]) { const p = R.playing(turn, id, secs, 200); turn = p.turn; plays.push(p.plays) }
+    assert.deepEqual(plays, [0, 1, 0, 1, 0, 0])      // half of it, then on repeat half of the next round; a short listen is none
     assert.deepEqual(plain(R.parse(JSON.stringify({ days: d }))), plain(d))
 })
 check("a file that is no history is not taken for an empty one", () => {

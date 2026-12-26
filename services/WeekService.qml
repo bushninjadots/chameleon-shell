@@ -28,7 +28,8 @@ Singleton {
     readonly property string artist: on && MprisService.playing && (browsers || !MprisService.browser) ? MprisService.primaryArtist : ""
     readonly property string song: artist !== "" && MprisService.title !== "Unknown track" ? MprisService.title : ""
     readonly property bool counting: loaded && (gameId !== "" || artist !== "")
-    property var held: ({ game: "", artist: "", song: "", at: 0 })      // what has been counting, and since when
+    property var held: ({ game: "", artist: "", song: "", album: "", length: 0, at: 0 })      // what has been counting, and since when
+    property var turn: null                      // how much of the song was heard so far
     onGameIdChanged: Qt.callLater(note)
     onArtistChanged: Qt.callLater(note)
     onSongChanged: Qt.callLater(note)
@@ -39,10 +40,14 @@ Singleton {
             let d = days
             if (held.game) d = Rules.addGame(d, key, held.game, GameLibrary.byId(held.game)?.name ?? "", secs)
             if (held.artist) d = Rules.addMusic(d, key, held.artist, held.artist === artist ? String(MprisService.artUrl) : "", secs)
-            if (held.artist && held.song) d = Rules.addSong(d, key, held.song, held.artist, secs)
+            if (held.artist && held.song) {
+                const p = Rules.playing(turn, held.song + "\n" + held.artist, secs, held.length)
+                turn = p.turn
+                d = Rules.addSong(d, key, held.song, held.artist, secs, held.album, p.plays)
+            }
             days = d; dirty = true
         }
-        held = { game: gameId, artist: artist, song: song, at: now }
+        held = { game: gameId, artist: artist, song: song, album: song ? MprisService.album : "", length: song ? MprisService.length : 0, at: now }
         if (dirty && (!counting || now - wrote > 60000)) save()
     }
     Timer { interval: 20000; repeat: true; running: root.counting; onTriggered: root.note() }
