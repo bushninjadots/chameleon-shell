@@ -31,6 +31,7 @@ Item {
     property var rightBays: []
     property var barTop: null                 // a floating bar { x0, x1, depth, slope } the frame flows round while it plays
     property var barBottom: null
+    property real barBeside: 0                // how deep the room beside a floating bar's notch is: the light fills it up to the bar
     // an open panel's mouth: the frame meets the panel's shoulders at one height, which PanelSwell lowers them to
     property real mouthDepth: 0
     readonly property real mouth: mouthDepth * presence
@@ -104,7 +105,8 @@ Item {
     readonly property real _presenceGoal: root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
     readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0
 
-    // Every frame costs a full-screen repaint. A machine that cannot keep 60 a second gets 30, evenly.
+    // Every frame costs a full-screen repaint. A machine that cannot keep 60 a second gets 30, evenly, until the
+    // music starts again: one busy moment does not slow it for good.
     property bool _half: false
     Timer {
         id: ticker
@@ -113,7 +115,7 @@ Item {
         interval: root._half || !root._playing ? 33 : 16
         running: root.active && root.visible && !Theme.reducedMotion && (root._playing || !root._still)
         repeat: true
-        onRunningChanged: { last = 0; late = 0; if (!running && Theme.reducedMotion) root.reset() }
+        onRunningChanged: { last = 0; late = 0; if (running) root._half = false; if (!running && Theme.reducedMotion) root.reset() }
         onTriggered: {
             const now = Date.now(), dt = last > 0 ? (now - last) / 1000 : interval / 1000
             last = now

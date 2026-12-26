@@ -55,7 +55,7 @@ QtObject {
             tabShoulder: "chamfer",         // chamfer | round | square — default tab shape in TABS mode
             tabDepth: 0,                    // 0 = the bar's height; px a tab hangs from the rim
             tabExtendTo: 0,                 // 0 = tabDepth + 22; depth a tab grows to on hover / event
-            innerGap: 6,                    // 0..32 px between the inner cutout and tiled windows
+            innerGap: 7,                    // 0..32 px between the inner cutout and tiled windows
             lockAcrossPresets: false        // true: loading a preset keeps this whole bezel block
         },
         frameMusic: {

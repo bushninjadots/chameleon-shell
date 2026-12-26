@@ -92,7 +92,8 @@ Item {
         const box = b.pillMode && b.pillHost && b.pillHost.visible ? b.pillHost : b.chassis || null
         const gap = b.attach === "flush" ? 0 : 6, far = b.inset + b.floatRimY + b.barH
         const depth = (box === b.chassis && box ? (p.isBottom ? b.height - box.y : box.y + box.height) : far) + gap
-        return { x0: (box ? box.x : b.stripInset) - gap, x1: (box ? box.x + box.width : b.width - b.stripInset) + gap, depth: depth, slope: gap > 0 ? depth * 0.35 : 0 }
+        return { x0: (box ? box.x : b.stripInset) - gap, x1: (box ? box.x + box.width : b.width - b.stripInset) + gap, depth: depth, slope: gap > 0 ? depth * 0.35 : 0,
+            notch: box === b.chassis && box ? Math.max(0, b.notchDepth || 0) : 0 }
     }
     FrameLinkReporter { bar: seam.p.bar; part: "bar"; value: seam.barBox }
     FrameLinkReporter {
