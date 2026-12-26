@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property bool isPillShape: barShape === "cutout" || barShape === "pill-only"
     readonly property bool live: isPillShape || ActivityService.enabled
 
-    readonly property string visualiser: (ShellState.layout.activityPill || {}).visualiser || "off"
+    readonly property string visualiser: ActivityService.visualiserChosen
     readonly property bool hasNotch: !isPillShape && ["top", "bottom"].some(id => (ShellState.barNotches(id) || []).length > 0)
 
     title: qsTr("Activity pill")

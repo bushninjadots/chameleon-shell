@@ -19,7 +19,9 @@ Singleton {
     readonly property bool magneticLean: cfg.magneticLean !== false
     readonly property bool lyricsEnabled: cfg.lyrics === true && ContextProfile.allows("music", "") && !ContextProfile.lowMotion
     // the music visualiser in the song's pop-up (activity/ActivityVisual); with stays it keeps a notch open while music plays
-    readonly property string visualiser: Validator.enums.visualiser.includes(cfg.visualiser) && !Theme.reducedMotion ? cfg.visualiser : "off"
+    readonly property string visualiserChosen: cfg.visualiser === "wave" ? "waves"      // its name on 2026-12-26
+        : Validator.enums.visualiser.includes(cfg.visualiser) ? cfg.visualiser : "off"
+    readonly property string visualiser: Theme.reducedMotion ? "off" : visualiserChosen
     readonly property int visualiserHeight: cfg.visualiserSize === "small" ? 24 : cfg.visualiserSize === "large" ? 88 : 48
     readonly property bool visualiserStays: visualiser !== "off" && cfg.visualiserStays !== false
     readonly property int holdMs: Math.max(1000, Math.min(8000, Number(cfg.holdMs) || 3000))
