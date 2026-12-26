@@ -85,6 +85,7 @@ Item {
     }
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
+        : root.widgetData.type === "lyrics" ? Qt.resolvedUrl("LyricsWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
         : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml")

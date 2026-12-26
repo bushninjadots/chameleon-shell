@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "plan": "docs/superpowers/plans/2026-12-19-widget-visuals.md",
-  "baselineLayoutCount": 54,
-  "baselineCombinationCount": 7128,
+  "baselineLayoutCount": 57,
+  "baselineCombinationCount": 7524,
   "retainedLayouts": {
     "clock": [
       "orb",
@@ -60,6 +60,11 @@
       "tape",
       "spectrum",
       "liquid"
+    ],
+    "lyrics": [
+      "sheet",
+      "line",
+      "poster"
     ],
     "notes": [
       "list",

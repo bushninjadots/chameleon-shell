@@ -121,7 +121,7 @@ QtObject {
     function act(it, a) {
         if (!it) return
         const what = a || "play"
-        if (it.kind === "line") { if (it.at >= 0 && list.host.media.seekable) list.host.media.seekTo(it.at); return }
+        if (it.kind === "line") { if (it.at >= 0 && list.host.media.seekable) list.host.media.seekTo(LyricsService.playFrom(it.at)); return }
         if (what === "remove") { MpdService.remove(it.id); return }
         if (what === "next") { if (list.tab === "queue") MpdService.moveNext(it.id); else MpdService.queueNext(it.file); return }
         if (it.kind === "now" || list.playing(it)) { list.host.togglePlay(); return }

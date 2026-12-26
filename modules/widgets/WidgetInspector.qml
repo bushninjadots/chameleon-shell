@@ -16,6 +16,7 @@ Item {
     signal shapeAsked()
     readonly property var wd: host.widgetData
     readonly property bool isVis: wd.type === "visualizer"
+    readonly property bool isLyrics: wd.type === "lyrics"      // its words have no Visual: they are plain at every size
     readonly property bool isFull: isVis && Math.abs(host.width - host.bounds.w) <= WM.GRID
     width: 320
     height: col.implicitHeight + 24
@@ -54,9 +55,10 @@ Item {
             title: qsTr("LAYOUT")
             choices: styles.map(s => ({ v: s, t: s.toUpperCase() }))
             current: WM.displayStyle(insp.wd.type, insp.wd.style)
-            onPicked: v => insp.put({ style: v })
+            onPicked: v => insp.put(WM.restyled(insp.wd, v))
         }
         EditorOptionRow {
+            visible: !insp.isLyrics
             title: qsTr("VISUAL")
             choices: [{ v: "open", t: WV.normalize("visual", insp.wd.visual).toUpperCase() + " ▸", hint: qsTr("Preview and choose a visual (or double-click the widget)") }]
                 .concat(insp.isVis ? [{ v: "shape", t: qsTr("SHAPE") + " ▸", hint: qsTr("Bars, thickness, lean, bend and caps") }] : [])
@@ -102,6 +104,13 @@ Item {
             choices: [{ v: "own", t: qsTr("FREE") }, { v: "full", t: qsTr("FULL DISPLAY") }]
             current: insp.isFull ? "full" : "own"
             onPicked: v => { if ((v === "full") !== insp.isFull) WidgetLayoutService.setVisFullWidth(insp.host.outputName, v === "full", insp.host.bounds) }
+        }
+        EditorOptionRow {
+            visible: insp.isLyrics
+            title: qsTr("SONG")
+            choices: [{ v: "show", t: qsTr("SHOW NAME"), hint: qsTr("Cover, title and artist above the words") }, { v: "hide", t: qsTr("ONLY WORDS") }]
+            current: insp.wd.songName === "hide" ? "hide" : "show"
+            onPicked: v => insp.put({ songName: v })
         }
         Rectangle { width: parent.width; height: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
         Row {
