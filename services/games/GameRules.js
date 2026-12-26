@@ -4,7 +4,8 @@
 
 // launchers sit in the desktop's "Game" category too, but are no games
 var LAUNCHERS = ["steam", "steamwebhelper", "lutris", "net.lutris.lutris", "heroic", "com.heroicgameslauncher.hgl", "bottles", "com.usebottles.bottles",
-    "prismlauncher", "org.prismlauncher.prismlauncher", "minecraft-launcher", "protontricks", "protonup-qt", "net.davidotek.pupgui2", "gamemode", "mangohud"]
+    "prismlauncher", "org.prismlauncher.prismlauncher", "minecraft-launcher", "protontricks", "protonup-qt", "net.davidotek.pupgui2", "protonplus", "com.vysp3r.protonplus",
+    "faugus-launcher", "io.github.faugus.faugus-launcher", "ludusavi", "com.github.mtkennerly.ludusavi", "gamemode", "mangohud"]
 
 function key(cls) { return String(cls || "").trim().toLowerCase().replace(/\.desktop$/, "") }
 function isLauncher(cls) { return LAUNCHERS.indexOf(key(cls)) >= 0 }

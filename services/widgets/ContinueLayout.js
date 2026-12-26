@@ -11,10 +11,12 @@ function fits(room, w, gap, count) { return Math.min(count, Math.floor((room + g
 
 // look: cover | picture | strip · count: how many games want to stand beside the first · row: whether there is a row at all
 // -> { big, small: [], all: rect | null, text: { x, w, px, meta, lines, second }, at: "top" | "bottom" | "middle", base, button }
+//    text.wrap: a name too long for its one line may take a second, in place of the last line of words
+//    shade: how far down (0-1) the wide picture's shade is full: where the words begin
 //    base: where the words end (bottom) or the button must end (top) · button: { x, y, w, h }, w 0 = as wide as its words, h 0 = no room for it
 //    (the picture itself plays too)
 function plan(look, W, H, count, row, metaPx) {
-    var out = { big: rect(0, 0, 1, 1), small: [], all: null, text: { x: 0, w: 1, px: 16, meta: metaPx, lines: 1, second: true }, at: "top", base: H, button: { x: 0, y: 0, w: 0, h: 32 } }
+    var out = { big: rect(0, 0, 1, 1), small: [], all: null, text: { x: 0, w: 1, px: 16, meta: metaPx, lines: 1, second: true, wrap: false }, shade: 0.55, at: "top", base: H, button: { x: 0, y: 0, w: 0, h: 32 } }
     if (!(W > 0 && H > 0)) return out
     if (look === "picture") _picture(out, W, H, count, row, metaPx)
     else if (look === "strip") _strip(out, W, H, count, row, metaPx)
@@ -55,6 +57,7 @@ function _picture(out, W, H, count, row, metaPx) {
     out.text = { x: pad, w: Math.max(1, Math.round(W - 2 * pad - (n >= 0 ? shelfW + 16 : 0))), px: Math.round(px), meta: Math.round(meta), lines: free >= px * 2.3 ? 2 : 1, second: free >= px * 1.2 }
     out.at = "bottom"
     out.base = Math.round(H - pad - (bh ? bh + 10 : 0))
+    out.shade = clamp((out.base - px * 1.2 * out.text.lines - meta * (out.text.second ? 2.9 : 1.4)) / H, 0.02, 0.55)
     out.button = { x: pad, y: Math.round(H - pad - bh), w: 0, h: Math.round(bh) }
     if (n >= 0) _shelf(out, W - pad - shelfW, H - pad - sh, sh, n)
 }
@@ -64,7 +67,7 @@ function _strip(out, W, H, count, row, metaPx) {
     var x = cw + 14, tw = narrow ? W - x - bw - 10 : Math.min(320, W * 0.34), px = clamp(Math.min(tw * 0.11, H * 0.27), 15, 40), meta = Math.max(metaPx, px * 0.42)
     var sh = Math.round(ch), sw = Math.round(sh * 2 / 3), gap = sh > 70 ? 10 : 8, bx = x + tw + 10, n = row ? fits(W - bx - bw - 20, sw, gap, count) : -1
     out.big = rect(0, top, cw, ch)
-    out.text = { x: Math.round(x), w: Math.max(1, Math.round(tw)), px: Math.round(px), meta: Math.round(meta), lines: 1, second: H >= px * 1.2 + meta * 2.9 }
+    out.text = { x: Math.round(x), w: Math.max(1, Math.round(tw)), px: Math.round(px), meta: Math.round(meta), lines: 1, second: H >= px * 1.2 + meta * 2.9, wrap: H >= px * 2.4 + meta * 1.5 }
     out.at = "middle"
     out.top = 0
     out.base = H
