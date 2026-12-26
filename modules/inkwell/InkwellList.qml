@@ -125,8 +125,8 @@ QtObject {
         if (what === "remove") { MpdService.remove(it.id); return }
         if (what === "next") { if (list.tab === "queue") MpdService.moveNext(it.id); else MpdService.queueNext(it.file); return }
         if (it.kind === "now" || list.playing(it)) { list.host.togglePlay(); return }
-        if (it.kind === "bio") { if (it.wiki) Qt.openUrlExternally(it.wiki); return }
-        if (it.kind === "release") { if (it.mbid) Qt.openUrlExternally("https://musicbrainz.org/release-group/" + it.mbid); return }
+        if (it.kind === "bio") { if (it.wiki) AppCatalog.open(it.wiki); return }
+        if (it.kind === "release") { if (it.mbid) AppCatalog.open("https://musicbrainz.org/release-group/" + it.mbid); return }
         list.host.awaitSong()
         if (it.kind === "list") MpdService.loadPlay(it.title)
         else if (it.kind === "album") MpdService.replaceWith(it.files || [], 0)
@@ -135,11 +135,11 @@ QtObject {
     }
 
     readonly property string emptyText: {
+        const t = list.tab, mpd = list.hasMpd, song = list.songKey   // first: they can fill the list the moment they are read
         if (list.items.length) return ""
-        const t = list.tab
         if (t === "lyrics") return !MprisService.hasPlayer ? qsTr("Nothing is playing.") : MprisService.live ? qsTr("Live radio has no lyrics.") : LyricsService.loading ? qsTr("Looking for the lyrics…") : !MprisService.online ? qsTr("Online lyrics are turned off in Privacy.") : LyricsService.none ? qsTr("No lyrics for this song.") : qsTr("Looking for the lyrics…")
         if (t === "artist") return MprisService.hasPlayer ? qsTr("This song doesn’t say who made it.") : qsTr("Nothing is playing.")
-        if (!list.hasMpd) return t === "queue" ? qsTr("Nothing is playing. Start something in any music app.") : qsTr("Your own music shows here while MPD plays it.")
+        if (!mpd) return t === "queue" ? qsTr("Nothing is playing. Start something in any music app.") : qsTr("Your own music shows here while MPD plays it.")
         if (list.loading) return qsTr("Loading…")
         return t === "find" ? (list.host.query.trim() ? qsTr("Nothing called that. Try an artist or an album.") : qsTr("Type a song, an artist or an album."))
             : t === "favs" ? qsTr("No favourites yet. Press the heart while a song plays.") : t === "lists" ? qsTr("No saved playlists yet.") : t === "queue" ? qsTr("The queue is empty. Pick a playlist or a song.") : qsTr("No songs found in your library.")
