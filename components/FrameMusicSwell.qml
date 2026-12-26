@@ -11,7 +11,6 @@ Item {
 
     property var levels: []
     property bool active: true
-    property bool audioReactive: true
     property bool demo: false
 
     // Edge composition
@@ -22,7 +21,6 @@ Item {
     property real taper: 0.0
     // the frame it is: opening, corners, bays (Geometry.cutoutBays, along each edge from the opening's corner), line and fill
     property var opening: [0, 0, width, height]
-    property bool framed: false               // false: no screen frame, so the whole edge appears and leaves with the sound
     property real cornerRadius: 0             // px on screen, from the layer
     property real cornerChamfer: 0            // > 0: cut corners (wins over the radius)
     property var topBays: []
@@ -100,7 +98,7 @@ Item {
     property real _usual: 0                   // loudness over the last second or so, what a sudden rise is measured against
     property real _motion: 0                  // 1 while sound plays, then runs down, and the travel round the frame with it
     property real _demoTime: 0
-    readonly property bool _playing: root.active && (root.demo || (root.audioReactive && (root.levels || []).some(v => v > 0.008)))
+    readonly property bool _playing: root.active && (root.demo || (root.levels || []).some(v => v > 0.008))
     readonly property bool playing: _playing
     readonly property real _presenceGoal: root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
     readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0

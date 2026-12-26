@@ -48,6 +48,8 @@ check("preset geometry merges over defaults, not the current values", out.geomet
 check("hyprBorder and a locked bezel survive a preset", out.geometry.hyprBorder.active === "signal" && out.geometry.bezel.width === 9, out.geometry)
 check("layout preferences survive a preset", out.layout.clockFormat === "HH:mm" && out.layout.barStyle === "relay", out.layout)
 check("domains the preset does not name are untouched", out.theme === undefined && out.hud === undefined, Object.keys(out))
+const swell = lock => PA.apply({ geometry: { frameMusic: { enabled: false } } }, { geometry: { bezel: { lockAcrossPresets: lock }, frameMusic: { enabled: true, depth: 90 } } }, def).geometry.frameMusic
+check("keeping the frame across looks keeps it swelling with music", eq(swell(true), { enabled: true, depth: 90 }) && swell(false).enabled === false, swell(true))
 const locked = PA.apply({ theme: { lockPalette: true, tokens: { a: "#ff0000" } } }, cur, def)
 check("a locking preset saves the old palette in restore", locked.theme.source === "static" && locked.theme.restore.source === "matugen", locked.theme)
 // window options (hypr.decoration) from looks: a value the user set wins

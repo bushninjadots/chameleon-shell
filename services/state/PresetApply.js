@@ -28,12 +28,12 @@ function inkwellFor(next, p, cur) {
 }
 
 function geometryFor(p, cur, def) {
-    const keep = (cur.bezel || {}).lockAcrossPresets === true ? H.clone(cur.bezel) : null
+    const keep = (cur.bezel || {}).lockAcrossPresets === true ? H.clone(cur) : null
     const prefs = {}
     if (cur.hyprPersist !== undefined) prefs.hyprPersist = H.clone(cur.hyprPersist)
     if (cur.hyprBorder !== undefined) prefs.hyprBorder = H.clone(cur.hyprBorder)
     const g = H.merge(def, Object.assign(prefs, { dotVisualizer: cur.dotVisualizer }, p))
-    if (keep) g.bezel = keep
+    if (keep) { g.bezel = keep.bezel; if (keep.frameMusic) g.frameMusic = keep.frameMusic }   // moving with music is part of the frame
     H.stripRetiredGeometry(g)
     return g
 }

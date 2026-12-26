@@ -4,14 +4,12 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// FrameMusicCard — BAR › SCREEN FRAME: readable, wrapping controls & presets for the screen-edge audio swell.
-CustomizerCard {
+// FrameMusicSection — the part of the Screen frame card (ScreenFrameCard) that lets the frame move with music. There is one
+// frame: without it there is nothing to move, so this is only shown while the frame is on.
+ColumnLayout {
     id: card
-    title: qsTr("Frame moves with music")
-    badge: on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("The screen frame itself moves with your music: its fill, its line and the bar that is part of it, as one piece. With the frame off, a separate edge appears while music plays.")
-    open: card.on
-
+    Layout.fillWidth: true
+    spacing: 8
     readonly property var cfg: (ShellState.geometry && ShellState.geometry.frameMusic) || ({})
     readonly property bool on: cfg.enabled === true
     readonly property var edges: Array.isArray(cfg.edges) && cfg.edges.length > 0 ? cfg.edges : ["top", "right", "bottom", "left"]
@@ -46,7 +44,7 @@ CustomizerCard {
     TacticalToggle {
         Layout.fillWidth: true
         settingsRow: true
-        label: qsTr("Frame moves with music")
+        label: qsTr("Swell with music")
         checked: card.on
         settingFile: "geometry"
         settingPath: "frameMusic.enabled"
@@ -66,28 +64,10 @@ CustomizerCard {
         TacticalToggle {
             Layout.fillWidth: true
             settingsRow: true
-            label: qsTr("Join the bar and the screen frame")
-            checked: card.cfg.respectBars !== false
-            settingFile: "geometry"
-            settingPath: "frameMusic.respectBars"
-            onToggled: next => card.setKey("respectBars", next)
-        }
-        TacticalToggle {
-            Layout.fillWidth: true
-            settingsRow: true
             label: qsTr("Preview without music")
             checked: Ui.frameMusicPreview          // lasts until this page closes; never saved
             onToggled: next => Ui.frameMusicPreview = next
             Component.onDestruction: Ui.frameMusicPreview = false
-        }
-        TacticalToggle {
-            Layout.fillWidth: true
-            settingsRow: true
-            label: qsTr("React to the sound")
-            checked: card.cfg.audioReactive !== false
-            settingFile: "geometry"
-            settingPath: "frameMusic.audioReactive"
-            onToggled: next => card.setKey("audioReactive", next)
         }
 
         CustomizerFlowPicker {
@@ -175,7 +155,7 @@ CustomizerCard {
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.idleMode"
-            options: [{ v: "ambient", t: qsTr("GENTLE WAVE") }, { v: "hidden", t: qsTr("PLAIN FRAME") }]
+            options: [{ v: "ambient", t: qsTr("SLIGHTLY RAISED") }, { v: "hidden", t: qsTr("PLAIN FRAME") }]
             current: String(card.cfg.idleMode || "ambient")
             onChose: v => card.setKey("idleMode", v)
         }

@@ -4,14 +4,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// ScreenFrameCard — BAR › SCREEN FRAME: the screen frame plate, corners, window gaps and the gap gauge.
+// ScreenFrameCard — BAR › SCREEN FRAME: the screen frame plate, corners, window gaps, the gap gauge and moving with music.
 CustomizerCard {
     id: bezelCard
     required property var ctx
     readonly property string frameMode: ShellState.windowFrameMode
     title: "Screen frame"
-    searchWords: "bezel thickness"
-    description: qsTr("A solid frame around the whole screen. The bars can join it.")
+    searchWords: "bezel thickness frame moves with music swell"
+    description: qsTr("One frame around the whole screen. The bars can be part of it, and it can swell with your music.")
     badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property bool housed: ShellState.bezelWidth > 0
@@ -154,6 +154,8 @@ CustomizerCard {
             resetAction: () => bezelCard.setCorner("round", 10)
         }
     }
+
+    FrameMusicSection { visible: bezelCard.housed }
 
     TacticalToggle { settingsRow: true;
         label: qsTr("Keep my screen frame when I pick a look")
