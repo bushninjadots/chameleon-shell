@@ -18,7 +18,8 @@ function plan(look, W, H, o) {
     } else if (look === "records") {
         pic = clamp(Math.min(W * 0.34, H * 0.46), Math.min(64, H), 380)
         var words = out.line * 3 + 14, room = H - pic - 18, size = Math.floor(Math.min(room - words, W * 0.24, 260))
-        if (size >= 44) out.records = { y: Math.round(H - size - words), h: size + words, size: size }
+        if (size >= 44) size = Math.floor((W + 14) / Math.ceil((W + 14) / (size + 14))) - 14      // whole covers, 14 apart, none cut off
+        if (size >= 30) out.records = { y: Math.round(H - size - words), h: size + words, size: size }
         else pic = Math.min(H, W * 0.34)
     } else pic = Math.min(H, W * (H < 150 ? 0.3 : 0.34))
     out.pic = Math.round(pic)

@@ -19,9 +19,14 @@ ListView {
         now: index === view.host.record
         line: true
         side: view.host.plan.records?.size ?? 60
-        width: side + 14
+        width: side + (index === view.count - 1 ? 0 : 14)
     }
-    function aim() { positionViewAtIndex(host.record >= 0 ? host.record : count - 1, ListView.Center) }
+    function aim() {
+        positionViewAtIndex(host.record >= 0 ? host.record : count - 1, ListView.Center)
+        const cell = (host.plan.records?.size ?? 60) + 14      // whole covers
+        contentX = originX + Math.max(0, Math.min(contentWidth - width, Math.round((contentX - originX) / cell) * cell))
+    }
+    onWidthChanged: Qt.callLater(aim)
     onCountChanged: Qt.callLater(aim)
     readonly property int record: host.record
     onRecordChanged: Qt.callLater(aim)
