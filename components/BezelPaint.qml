@@ -14,6 +14,9 @@ QtObject {
         : finish.borderColor ? Theme.namedColor(finish.borderColor, Theme.rimLine)
         : (finish.border === "accent" || finish.border === "glow") ? accentInk : Theme.rimLine
     readonly property var keyline: G.keyline(finish.border, finish.borderWidth, false)
+    // how deep the line lies in the plate, whole px. While FrameMusicSwell draws the line, ScreenBezelLayer leaves this strip of the
+    // plate to it as well: either window may be the upper one, and the plate would cover the line
+    readonly property real lineDepth: finish.border === "none" ? 0 : Math.ceil(finish.borderWidth + (finish.border === "glow" ? 3 : 0) + Math.max(0, (keyline.width - finish.borderWidth) / 2))
     readonly property color fillInk: Theme.namedColor(finish.fillColor, Theme.base)
     readonly property color plateColor: finish.fill === "none" ? "transparent"
         : finish.fill === "tinted" ? Qt.rgba(fillInk.r * 0.86 + accentInk.r * 0.14, fillInk.g * 0.86 + accentInk.g * 0.14, fillInk.b * 0.86 + accentInk.b * 0.14, finish.opacity)

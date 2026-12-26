@@ -197,16 +197,6 @@ ColumnLayout {
             }
             CustomizerPicker {
                 Layout.fillWidth: true
-                label: qsTr("Drawn")
-                showLabel: true
-                settingFile: "geometry"
-                settingPath: "frameMusic.layer"
-                options: [{ v: "bottom", t: qsTr("BELOW WINDOWS") }, { v: "top", t: qsTr("ABOVE WINDOWS") }]
-                current: String(card.cfg.layer || "bottom")
-                onChose: v => card.setKey("layer", v)
-            }
-            CustomizerPicker {
-                Layout.fillWidth: true
                 label: qsTr("Flow direction")
                 showLabel: true
                 settingFile: "geometry"
