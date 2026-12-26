@@ -76,7 +76,11 @@ Singleton {
         onLoaded: {
             try {
                 const parsed = JSON.parse(text())
-                if (parsed && typeof parsed === "object") root.paths = Object.assign({}, parsed, root.paths)
+                if (parsed && typeof parsed === "object") {      // a miss from before the index was read doesn't hide a cover that is in it
+                    const m = Object.assign({}, parsed)
+                    for (const k in root.paths) if (root.paths[k] || !m[k]) m[k] = root.paths[k]
+                    root.paths = m
+                }
             } catch (e) {}
         }
     }
@@ -105,7 +109,7 @@ Singleton {
                     const res = JSON.parse(s)
                     if (!res || typeof res.k !== "string") return
                     const m = Object.assign({}, root.paths)
-                    m[res.k] = res.path || ""
+                    m[res.k] = res.path || m[res.k] || ""
                     root.paths = m
                     const p = Object.assign({}, root._pending)
                     delete p[res.k]

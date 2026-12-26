@@ -38,14 +38,15 @@ Item {
             readonly property real x1: b ? b.x : a ? a.x + (r1 - 0.5) * 90 : 0
             readonly property real y1: b ? b.y : a ? a.y + 60 + r2 * 70 : 0
             readonly property int tone: step < 0.5 && a ? a.tone : spot ? spot.tone : 0
-            readonly property color ink: tone === 3 ? field.host.words : field.host.tones[tone]
+            readonly property bool ring: tone >= 3      // 4: a ring in the first colour (the Your songs widget)
+            readonly property color ink: tone === 4 ? field.host.tones[0] : tone === 3 ? field.host.words : field.host.tones[tone]
             width: spot ? (a && b ? a.size + (b.size - a.size) * step : spot.size) * (1 - away * 0.3) : 0
             height: width; radius: width / 2
             x: x0 + (x1 - x0) * step + Math.sin(r1 * 6.3 + step * 4) * 34 * away - width / 2
             y: y0 + (y1 - y0) * step + ((r2 - 0.5) * 70 - 12) * away - height / 2
             opacity: (a ? 1 : step) * (b ? 1 : 1 - step) * (field.host.over >= 0 && spot && spot.day !== field.host.over ? 0.35 : 1)
-            color: tone === 3 ? "transparent" : ink
-            border { width: tone === 3 ? Math.max(1.3, width * 0.2) : 0; color: ink }
+            color: ring ? "transparent" : ink
+            border { width: ring ? Math.max(1.3, width * 0.2) : 0; color: ink }
             antialiasing: true
             Rectangle {   // on a mixed wallpaper: a rim that keeps it apart
                 visible: field.host.contour

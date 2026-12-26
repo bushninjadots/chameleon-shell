@@ -4,16 +4,16 @@ import Quickshell
 import Quickshell.Io
 import "week/WeekRules.js" as Rules
 
-// WeekService — how long you played and listened, day by day, for the Your week widget. It counts only while that widget is
-// on a display, into one file on this computer ($XDG_STATE_HOME/chameleon/week.json); nothing is sent anywhere. A game
+// WeekService — how long you played and listened, day by day, for the Your week and Your songs widgets. It counts only while
+// one of them is on a display, into one file on this computer ($XDG_STATE_HOME/chameleon/week.json); nothing is sent anywhere. A game
 // counts while it runs (GameLibrary, however it was started), music while a player plays a song with an artist. Browsers
 // are left out unless the widget asks for them: a video there looks like a song. No timer runs while nothing counts.
 Singleton {
     id: root
-    // the everyday widgets and the ones of the coding profile, on every display
+    // the widgets that read this history: the everyday ones and the ones of the coding profile, on every display
     readonly property var widgets: {
         const out = [], hud = ShellState.hud || {}
-        for (const map of [hud.desktopWidgets, hud.codingWidgets]) for (const list of Object.values(map || {})) if (Array.isArray(list)) out.push(...list.filter(w => w && w.type === "week"))
+        for (const map of [hud.desktopWidgets, hud.codingWidgets]) for (const list of Object.values(map || {})) if (Array.isArray(list)) out.push(...list.filter(w => w && (w.type === "week" || w.type === "songs")))
         return out
     }
     readonly property bool on: ShellState.allDomainsReady && widgets.length > 0
