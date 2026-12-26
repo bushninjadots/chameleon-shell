@@ -34,6 +34,7 @@ ShaderEffect {
     property vector4d frame: Qt.vector4d(swell.framed ? 1 : 0, swell.strength, swell.mouth, swell.holdBottomReach)
     property vector4d hold: Qt.vector4d(swell.holdTop[0], swell.holdTop[1], swell.holdBottom[0], swell.holdBottom[1])
     property vector4d holdAmount: Qt.vector4d(swell.holdTopAmount, swell.holdBottomAmount, room(swell.topBays), room(swell.bottomBays))
+    property vector4d cover: Qt.vector4d(swell.holdTopFrom, swell.holdBottomFrom, 0, 0)
     property vector4d barTop: v4(FM.bayUniforms(swell.barTop ? [swell.barTop] : [], 1)[0])
     property vector4d barBottom: v4(FM.bayUniforms(swell.barBottom ? [swell.barBottom] : [], 1)[0])
     property vector4d fillet: Qt.vector4d(FM.filletOf(swell.topBays), FM.filletOf(swell.bottomBays), FM.filletOf(swell.leftBays), FM.filletOf(swell.rightBays))

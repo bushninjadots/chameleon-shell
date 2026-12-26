@@ -22,6 +22,8 @@ Item {
 
     // Unified host chassis (single bar OR floating island) stacked under modules at z: 0.5.
     readonly property Item hostChassis: p.detached ? null : p.bar && p.bar.chassis ? p.bar.chassis : (p.hostBounds && p.hostBounds.item ? p.hostBounds.item : null)
+    // while the screen frame swells, the panel's shoulders hang lower (PanelSwell): up here there is nothing left to join
+    readonly property bool lowered: Boolean(p.swell && p.swell.mouth > 0 && p.swell.source.presence > 0.002)
     readonly property bool islandMode: Boolean(hostChassis && !(p.bar && p.bar.chassis) && !p.hostCoversPanel)
     readonly property real rise: islandMode ? M.shoulderRise(panel.flares) : 0
     readonly property point hostOff: {
@@ -56,7 +58,8 @@ Item {
         const fl = seam.panel.flares, i = seam.p.barBevel
         const k = M.revealScale(seam.p.revealRaw, Theme.motionStyle, Theme.reducedMotion), half = seam.panel.width / 2 * k      // pop / zoom: the drawn mouth is scaled
         const mid = seam.panel.x + seam.panel.width / 2 - cx, x0 = mid - half, x1 = mid + half, fL = Math.max(0, fl.left) * k, fR = Math.max(0, fl.right) * k
-        return { x1: x0 - fL, x2: x1 + fR, fillTop: T, edgeTop: Math.floor(T - seam.bw - 1.5),
+        return { x1: x0 - fL, x2: x1 + fR, fillTop: Math.round(T - seam.p.strokeHalf - seam.p.effOverlap),      // the panel's own fill starts here: two would show as a dark line
+                 edgeTop: Math.floor(T - seam.bw - 1.5),
                  ix1: i > 0 ? x0 + i + 0.5 : x0 - fL, ix2: i > 0 ? x1 - i - 0.5 : x1 + fR,
                  lineTop: i > 0 ? Math.floor(T - i - 1) : Math.floor(T - seam.bw - 1.5) }
     }
@@ -94,8 +97,9 @@ Item {
     FrameLinkReporter { bar: seam.p.bar; part: "bar"; value: seam.barBox }
     FrameLinkReporter {
         bar: seam.p.bar; part: "popout"
-        value: seam.p.bar && seam.p.bar.bezelMerged && seam.p.hitbox && seam.p.hitbox.width > 0
-            ? { x0: seam.p.hitbox.x - seam.p.flare, x1: seam.p.hitbox.x + seam.p.hitbox.width + seam.p.flare, reach: seam.p.hitbox.height, amount: seam.p.reveal } : null
+        value: seam.p.bar && seam.p.hitbox && seam.panel.width > 0
+            ? { x0: seam.panel.x - Math.max(0, seam.panel.flares.left), x1: seam.panel.x + seam.panel.width + Math.max(0, seam.panel.flares.right),
+                edge: seam.p.isBottom ? seam.p.height - seam.p.edgeLine : seam.p.edgeLine, reach: seam.p.hitbox.height, amount: seam.p.reveal } : null
     }
 
     Item {
@@ -119,7 +123,7 @@ Item {
             line: seam.p.line; fillSpec: seam.p.seamSpec; solidFill: seam.p.seamSpec.start
             swell: seam.p.swell; swellNear: seam.p.edgeLine
             fillPath: seam.cutOpen ? "" : seam.panel.svg.fill
-            strokePath: seam.bw > 0 ? seam.panel.svg.stroke : ""
+            strokePath: seam.bw > 0 && !seam.lowered ? seam.panel.svg.stroke : ""
             innerX1: seam.panel.x; innerX2: seam.panel.x + seam.panel.width
             innerNear: seam.p.isBottom ? seam.p.edgeLine + seam.p.barBevel : seam.p.edgeLine - seam.p.barBevel
             innerFar: seam.p.isBottom ? seam.panel.y : seam.panel.y + seam.panel.height

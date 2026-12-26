@@ -37,12 +37,12 @@ PanelWindow {
     function local(list, from) { return (list || []).map(b => Object.assign({}, b, { x0: b.x0 - from, x1: b.x1 - from })) }
     // a bar off the frame, measured from the opening's edge (rim = how far the frame already reaches)
     function barBay(links, rim) { return respectBars && links.bar && links.bar.depth > rim ? Object.assign(local([links.bar], opening[0])[0], { depth: links.bar.depth - rim }) : null }
-    function heldSpan(links) {
+    function heldSpan(links, rim) {
         const on = [links.popout, links.bento, links.popup].filter(Boolean)
-        return on.length ? { x: [Math.min(...on.map(l => l.x0)) - opening[0], Math.max(...on.map(l => l.x1)) - opening[0]], amount: Math.max(...on.map(l => l.amount)), reach: Math.max(...on.map(l => l.reach * l.amount)) } : { x: [0, 0], amount: 0, reach: 0 }
+        return on.length ? { x: [Math.min(...on.map(l => l.x0)) - opening[0], Math.max(...on.map(l => l.x1)) - opening[0]], amount: Math.max(...on.map(l => l.amount)), from: Math.max(0, Math.min(...on.map(l => (l.edge || rim) - rim))), reach: Math.max(...on.map(l => Math.max(0, (l.edge || rim) - rim) + l.reach * l.amount)) } : { x: [0, 0], amount: 0, from: 0, reach: 0 }
     }
-    readonly property var heldTop: heldSpan(topLinks)
-    readonly property var heldBottom: heldSpan(bottomLinks)
+    readonly property var heldTop: heldSpan(topLinks, opening[1])
+    readonly property var heldBottom: heldSpan(bottomLinks, height - opening[3])
     readonly property bool drawsFrame: on && framed && swell.presence > 0.002
     onDrawsFrameChanged: Ui.setFrameSwell(outputName, drawsFrame)
 
@@ -98,8 +98,8 @@ PanelWindow {
         rightBays: win.bays ? win.local(win.bays.right, contour.y0) : []
         barTop: win.barBay(win.topLinks, win.opening[1])
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
-        holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach
-        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; mouthDepth: Ui.swellMouth
+        holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach; holdTopFrom: win.heldTop.from
+        holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; holdBottomFrom: win.heldBottom.from; mouthDepth: Ui.swellMouth
         lineColor: win.framed ? paint.rimColor : Theme.windowLine
         lineWidth: win.framed ? paint.finish.borderWidth : ShellState.windowLineWidth
         lineGlow: win.framed && paint.finish.border === "glow"

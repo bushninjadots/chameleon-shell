@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# cybergirl-install.sh — keep a copy of the smoking girl (the places and colours of her grains, one PNG) in your own files, where
-# the shell reads her. The shell runs this by itself at start (services/AshFigure.qml), so she stays when a later pull no
-# longer has the picture: she is made from an illustration whose artist we do not know.
-#   tools/cybergirl-install.sh [file.png]   default: the one in this repository, else the newest ~/Downloads/cybergirl-figure*.png
+# cybergirl-install.sh — put the smoking girl (the places and colours of her grains, one PNG) in your own files, where the shell
+# reads her. She is made from somebody's artwork, so she is not in this repo.
+#   tools/cybergirl-install.sh [file.png]   default: the newest ~/Downloads/cybergirl-figure*.png
 # Exit: 0 ok, 1 no usable file, 2 usage.
 set -euo pipefail
 dir="${XDG_DATA_HOME:-$HOME/.local/share}/chameleon"
@@ -11,8 +10,6 @@ case "${1:-}" in
     -*) echo "usage: $0 [file.png]" >&2; exit 2 ;;
 esac
 src="${1:-}"
-ours="$(cd "$(dirname "$0")/.." && pwd)/modules/sleeper/cybergirl-figure.png"
-[[ -n "$src" || ! -f "$ours" ]] || src="$ours"
 if [[ -z "$src" ]]; then
     downloads="$(xdg-user-dir DOWNLOAD 2>/dev/null || true)"
     [[ -d "$downloads" ]] || downloads="$HOME/Downloads"

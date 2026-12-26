@@ -36,6 +36,8 @@ Item {
     readonly property real mouth: mouthDepth * presence
     property real holdTopReach: 0             // how far the panel reaches: the frame does not shine through it
     property real holdBottomReach: 0
+    property real holdTopFrom: 0              // and where it starts
+    property real holdBottomFrom: 0
     property var holdTop: [0, 0]
     property var holdBottom: [0, 0]
     property real holdTopAmount: 0

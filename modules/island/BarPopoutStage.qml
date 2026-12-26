@@ -27,6 +27,7 @@ Item {
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
     readonly property alias outlineSvg: grow.svg; readonly property alias panelItem: panel; readonly property alias growItem: grow   // Inkline
+    readonly property real frameClear: bar && bar.bezelMerged ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + (Ui.swellRoom > 0 ? 16 : 8) : 0   // and the frame's side, which swells
     readonly property real maxBodyH: Math.max(160, (bar && bar.screen ? bar.screen.height : 900) * 0.62 - 60)
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
     // the bar's double-bevel inner line inset (AdaptiveContainer.bevelInset); 0 when the bar draws no inner line
@@ -313,7 +314,7 @@ Item {
                     Accessible.name: root.page ? root.page.titleText : ""
                     width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
                     height: root.page ? root.page.implicitHeight : 0
-                    readonly property real seat: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
+                    readonly property real seat: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel + root.frameClear)   // clear the bar's chamfered end and its inner line
                     x: root.detached || root.continuousBar || !root.hostBounds.item ? seat : M.flushWithHost(seat, width, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
                     y: root.isBottom ? root.barEdge - height : root.barEdge
                     clip: true

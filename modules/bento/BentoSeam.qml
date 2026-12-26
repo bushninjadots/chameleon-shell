@@ -14,8 +14,9 @@ Item {
     required property QtObject grow          // the drawn box (BentoGrow)
     FrameLinkReporter {
         bar: seam.pop.bar; part: "bento"
-        value: seam.pop.bar && seam.pop.bar.bezelMerged && seam.pop.visible && seam.pop.openT > 0.01
-            ? { x0: seam.pop.mouthX1, x1: seam.pop.mouthX2, reach: seam.slab.height, amount: Math.min(1, seam.pop.openT) } : null
+        value: seam.pop.bar && seam.pop.morph && seam.pop.visible && seam.pop.openT > 0.01
+            ? { x0: seam.winX + seam.grow.x - seam.grow.s, x1: seam.winX + seam.grow.x + seam.grow.width + seam.grow.s,
+                edge: seam.pop.opensUp ? seam.pop.bar.height - seam.pop.hostT : seam.pop.hostT, reach: seam.slab.height, amount: Math.min(1, seam.pop.openT) } : null
     }
     readonly property Item hostChassis: pop.bar && pop.bar.chassis ? pop.bar.chassis : (pop.host && pop.host.item ? pop.host.item : null)
     readonly property bool islandMode: Boolean(hostChassis && !(pop.bar && pop.bar.chassis))
@@ -68,6 +69,8 @@ Item {
     // the bar's double-bevel inner line (AdaptiveContainer.bevelInset): lifted out of the mouth, met by the slab's own
     readonly property real bevel: hostChassis && pop.line.on && pop.line.doubleBevel ? Math.max(1, pop.line.width) + (((pop.bar.barSurfaceH ?? pop.bar.barH ?? 34)) < 32 ? 1.5 : 3.5) : 0
     readonly property real lift: Math.max(bw, bevel) + 1
+    // while the screen frame swells, the slab's shoulders hang lower (PanelSwell): up here there is nothing left to join
+    readonly property bool lowered: Boolean(pop.swell && pop.swell.mouth > 0 && pop.swell.source.presence > 0.002)
     readonly property real bandLift: islandMode ? Math.max(lift, rise + 2) : lift
     readonly property real dip: Math.max(0, Number(pop.bar ? pop.bar.notchDepth : 0) || 0)
     readonly property real winX: Math.round(pop.x0)
@@ -102,7 +105,7 @@ Item {
             anchors.fill: parent
             line: pop.line; fillSpec: seam.islandMode ? pop.fillSpec : seam.seamSpec
             fillPath: (seam.islandMode || !seam.cutOpen) && pop.outline ? pop.outline.fill : ""
-            strokePath: seam.bw > 0 && pop.outline ? pop.outline.stroke : ""
+            strokePath: seam.bw > 0 && !seam.lowered && pop.outline ? pop.outline.stroke : ""
             swell: seam.bevel > 0 ? pop.swell : null; swellNear: pop.topPad - pop.strokeHalf
             innerX1: seam.bevel > 0 ? seam.grow.x : NaN; innerX2: seam.grow.x + seam.grow.width
             innerNear: pop.topPad - seam.bevel; innerFar: pop.topPad + seam.grow.height
@@ -110,7 +113,7 @@ Item {
             gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + seam.grow.height
         }
         PrismRim {
-            visible: Boolean(pop.bar && pop.bar.prismRimOn && seam.bw > 0); active: seam.visible && visible
+            visible: Boolean(pop.bar && pop.bar.prismRimOn && seam.bw > 0 && !seam.lowered); active: seam.visible && visible
             width: pop.implicitWidth; height: pop.implicitHeight; path: pop.outline ? pop.outline.stroke : ""; rimWidth: Math.max(1.25, seam.bw); windowOrigin: pop.prismOrigin
         }
     }

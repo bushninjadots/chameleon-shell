@@ -32,8 +32,9 @@ Item {
     readonly property bool still: WidgetLayoutService.editMode
 
     // ── who ──
-    readonly property bool heardNow: MprisService.playing && MprisService.primaryArtist !== "" && !MprisService.untagged && (!MprisService.browser || widgetData?.browsers === "count")
-    readonly property string now: heardNow ? [MprisService.primaryArtist, MprisService.named ? MprisService.title : "", MprisService.album].join("\n") : ""
+    readonly property bool trackNow: MprisService.primaryArtist !== "" && !MprisService.untagged && (!MprisService.browser || widgetData?.browsers === "count")
+    readonly property bool heardNow: MprisService.playing && trackNow
+    readonly property string now: trackNow ? [MprisService.primaryArtist, MprisService.named ? MprisService.title : "", MprisService.album].join("\n") : ""
     property string kept: ""
     onNowChanged: Qt.callLater(keep)             // title and artist change one after the other
     function keep() { if (now) kept = now }
@@ -58,7 +59,7 @@ Item {
 
     // the photo; without one the cover of what plays. The last one stays until the next is known, a second at most
     property var face: ["", ""]
-    readonly property var facing: [artist, found && info.image ? FileUrl.of(info.image) : info && !info.early && heardNow ? String(MprisService.artUrl) : "", failed || (info && !info.early) ? "known" : ""]
+    readonly property var facing: [artist, found && info.image ? FileUrl.of(info.image) : info && !info.early && trackNow ? String(MprisService.artUrl) : "", failed || (info && !info.early) ? "known" : ""]
     onFacingChanged: Qt.callLater(turn)
     function turn() {
         if (facing[0] === face[0] && facing[1] === face[1]) return

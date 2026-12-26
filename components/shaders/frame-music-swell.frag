@@ -25,6 +25,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 frame;          // framed (0 = no frame: everything fades with presence), swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
     vec4 hold;           // spans an open panel grows out of: top x0, x1, bottom x0, x1
     vec4 holdAmount;     // top, bottom, corner radius at the top, at the bottom (a tab near a corner leaves it less room)
+    vec4 cover;          // where an open panel starts, px off the opening: top, bottom (it hangs from a bay's floor)
     vec4 barTop;         // a floating bar the frame flows round while it plays (same layout as a bay)
     vec4 barBottom;
     vec4 fillet;         // rounding of the bays' shoulders on the top, bottom, left and right edge
@@ -155,9 +156,17 @@ float held(float x, float x0, float x1, float amount) {
     return amount * smoothstep(x0 - 80.0, x0, x) * (1.0 - smoothstep(x1, x1 + 80.0, x));
 }
 
+// the same for the span an open panel hangs from; one close to a side of the screen keeps that corner and the side beside
+// it calm as well, so the swollen side never runs into the panel
+float heldAt(float x, vec2 at, float amount, float width) {
+    float l = mix(at.x, -80.0, 1.0 - smoothstep(100.0, 180.0, at.x));
+    float r = mix(at.y, width + 80.0, 1.0 - smoothstep(100.0, 180.0, width - at.y));
+    return held(x, l, r, amount);
+}
+
 // where an open panel covers the frame: nothing of the frame may shine through it
-float covered(float x, float outward, float x0, float x1, float reach, float amount) {
-    return amount * step(0.0, outward) * smoothstep(x0 + 10.0, x0 + 24.0, x) * (1.0 - smoothstep(x1 - 24.0, x1 - 10.0, x))
+float covered(float x, float outward, float x0, float x1, float from, float reach, float amount) {
+    return amount * step(from, outward) * smoothstep(x0 + 10.0, x0 + 24.0, x) * (1.0 - smoothstep(x1 - 24.0, x1 - 10.0, x))
          * (1.0 - smoothstep(reach - 14.0, reach - 2.0, outward));
 }
 
@@ -226,7 +235,7 @@ void main() {
         start = isTop ? 0.0 : size.x + size.y;
         float sideL = joined ? u.edges.w : 0.0, sideR = joined ? u.edges.y : 0.0;
         env = (isTop ? u.edges.x : u.edges.z) * envelope(at, len, isTop ? sideL : sideR, isTop ? sideR : sideL);
-        mouth = isTop ? held(p.x, u.hold.x, u.hold.y, u.holdAmount.x) : held(p.x, u.hold.z, u.hold.w, u.holdAmount.y);
+        mouth = isTop ? heldAt(p.x, u.hold.xy, u.holdAmount.x, size.x) : heldAt(p.x, u.hold.zw, u.holdAmount.y, size.x);
     } else {
         bool isRight = right <= left;
         float v = y + nx * clamp((2.0 * p.y - size.y) / (size.y - 2.0 * zone), -1.0, 1.0);
@@ -235,6 +244,9 @@ void main() {
         start = isRight ? size.x : 2.0 * size.x + size.y;
         float sideT = joined ? u.edges.x : 0.0, sideB = joined ? u.edges.z : 0.0;
         env = (isRight ? u.edges.y : u.edges.w) * envelope(at, len, isRight ? sideT : sideB, isRight ? sideB : sideT);
+        float side = isRight ? size.x : 0.0;
+        mouth = max(heldAt(side, u.hold.xy, u.holdAmount.x, size.x) * (1.0 - smoothstep(u.corner.x, u.corner.x + 140.0, p.y)),
+                    heldAt(side, u.hold.zw, u.holdAmount.y, size.x) * (1.0 - smoothstep(u.frame.w, u.frame.w + 140.0, q.y)));
     }
     float local = u.corner.w > 0.5 ? (start + at) / loop : clamp(at / len, 0.0, 1.0);
 
@@ -331,6 +343,6 @@ void main() {
     if (u.line.y > 0.0) c = over(c, u.inkColor.rgb, u.line.z * ink.a * clamp(u.line.y * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
     c = over(c, ink.rgb, ink.a * clamp(u.line.x * 0.5 + 0.5 - mid, 0.0, 1.0) * show);
 
-    c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.frame.w, u.holdAmount.y));
+    c *= 1.0 - max(covered(p.x, p.y, u.hold.x, u.hold.y, u.cover.x, u.corner.x, u.holdAmount.x), covered(p.x, q.y, u.hold.z, u.hold.w, u.cover.y, u.frame.w, u.holdAmount.y));
     fragColor = c * u.qt_Opacity;
 }

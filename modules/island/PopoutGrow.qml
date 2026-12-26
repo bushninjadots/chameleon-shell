@@ -29,6 +29,8 @@ Item {
     readonly property var svg: M.panelSvg(x + half, stage.isBottom || stage.detached ? y + half : y, width - 2 * half, height - half * (stage.detached ? 2 : 1), stage.edgeLine, stage.effOverlap,
         flares.left > 0 ? flares.left + half : 0, flares.right > 0 ? flares.right + half : 0, corner, stage.isBottom, flares, stage.chamfered)
     x: span.x0; width: span.x1 - span.x0
-    height: Math.round(restH * (moving ? stage.reveal : 1))
+    // a lively spring passes its mark: the panel drops a little further with it and comes back (its page goes along)
+    readonly property real over: growing && stage.revealRaw > 1 ? Math.min(12, (stage.revealRaw - 1) * restH * 0.4) : 0
+    height: Math.round(restH * (moving ? stage.reveal : 1) + over)
     y: stage.isBottom ? panel.y + panel.height - height : panel.y
 }
