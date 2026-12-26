@@ -11,7 +11,7 @@ Prints one JSON line: {name, mbid, type, country, from, begin, end, disambiguati
 members: [{name, does, begin, end, ended}], image, wiki, albums: [{title, year, type, mbid, cover}]} or {"none": true}.
 With --early a first line comes before the pictures are fetched, with "early": true and none of them. Exit 2 = network failure ([!] on stderr).
 """
-import hashlib, importlib.util, json, os, re, sys, time, urllib.parse, urllib.request
+import hashlib, importlib.util, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -74,13 +74,20 @@ def get(url):
 
 
 def mb(path, **q):
-    # MusicBrainz allows one request a second per client
-    wait = 1.05 - (time.time() - _last_mb[0])
-    if wait > 0:
-        time.sleep(wait)
-    _last_mb[0] = time.time()
+    # MusicBrainz allows one request a second per client, and often says it is busy (503, "Retry-After: 1"): ask again, a little later each time
     q["fmt"] = "json"
-    return get("https://musicbrainz.org/ws/2/" + path + "?" + urllib.parse.urlencode(q))
+    for wait in (0, 1, 2, 3, 5, 8, None):
+        pause = 1.05 - (time.time() - _last_mb[0])
+        if pause > 0:
+            time.sleep(pause)
+        _last_mb[0] = time.time()
+        try:
+            return get("https://musicbrainz.org/ws/2/" + path + "?" + urllib.parse.urlencode(q))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or wait is None:
+                raise
+            asked = e.headers.get("Retry-After") or ""
+            time.sleep(max(wait, min(10, int(asked)) if asked.isdigit() else 0))
 
 
 def wiki_title(rels):

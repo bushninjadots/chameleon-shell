@@ -119,11 +119,12 @@ Item {
                 Accessible.name: text
             }
             Repeater {
+                id: known
                 model: !root.found ? [] : WL.facts(root.info).slice(0, root.style === "short" ? 2 : 3).concat(root.played > 0 && root.style !== "short" ? [root.played === 1 ? qsTr("Played by you once") : qsTr("Played by you %1 times").arg(root.played)] : []).slice(0, root.style === "short" ? Math.max(1, head.lines - 3) : head.lines)
                 GamesLabel { id: fact; required property string modelData; host: root; width: head.width; height: root.plan.line; maximumLineCount: 1; text: modelData; font.pixelSize: root.plan.meta; Accessible.role: Accessible.StaticText; Accessible.name: text }
             }
             GamesLabel {   // the short layout: as many lines of the story as there is room for
-                readonly property int room: Math.floor((head.room - 14) / root.plan.line) - Math.min(WL.facts(root.info || {}).length, 2) - (head.lines >= 5 ? 1 : 0)
+                readonly property int room: Math.floor((head.room - 14) / root.plan.line) - known.count - (link.visible ? 1 : 0)
                 visible: root.found && root.plan.tabs < 0 && !root.plan.records && root.style !== "records" && room > 0 && root.story.length > 0
                 host: root
                 topPadding: 6; bottomPadding: 6

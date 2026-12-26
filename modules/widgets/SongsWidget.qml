@@ -111,7 +111,7 @@ Item {
         visible: root.look === "top" && !root.empty && root.width >= 230
         host: root
         anchors { right: parent.right; rightMargin: -8 }
-        choices: [{ v: "w", t: qsTr("Week") }, { v: "m", t: root.width < 300 ? qsTr("Mon.") : qsTr("Month") }, { v: "a", t: qsTr("All") }]
+        choices: [{ v: "w", t: qsTr("Week") }, { v: "m", t: qsTr("Month") }, { v: "a", t: qsTr("All") }]
         current: root.span
         onPicked: v => root.span = v
     }
@@ -161,18 +161,18 @@ Item {
             PanelAction { id: open; anchors.fill: parent; enabled: !root.still && !root.single && lead.visible; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; label: lead.song ? qsTr("%1 by %2, %3").arg(lead.song.title).arg(lead.song.artist).arg(Songs.plays(lead.plays)) : ""; onActivated: root.picked = lead.song }
         }
         Repeater {
-            model: root.look === "top" ? root.list.slice(1, 1 + (root.plan.rows?.n ?? 0)) : root.look === "strip" ? root.list.slice(0, root.plan.items?.n ?? 0) : []
+            // a number, not the songs: the rows live on when a count changes, and the one with the keyboard keeps it
+            model: root.look === "top" ? Math.max(0, Math.min(root.list.length - 1, root.plan.rows?.n ?? 0)) : root.look === "strip" ? Math.min(root.list.length, root.plan.items?.n ?? 0) : 0
             SongRow {
-                required property var modelData
                 required property int index
                 host: root
-                song: modelData
+                song: root.list[low ? index : index + 1] ?? { title: "", artist: "", album: "", plays: 0 }
                 low: root.look === "strip"
                 x: low ? (root.plan.items?.x ?? 0) + index * (root.plan.items?.w ?? 0) : 0
                 y: low ? 0 : (root.plan.rows?.y ?? 0) + index * height
                 width: low ? (root.plan.items?.w ?? 0) - 12 : root.width
                 height: low ? root.height : root.plan.rows?.h ?? 0
-                onPicked: root.picked = modelData
+                onPicked: root.picked = song
             }
         }
         Column {   // the strip's own words

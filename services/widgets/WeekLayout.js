@@ -5,6 +5,7 @@
 
 var UNITS = [10, 15, 20, 30, 60]         // minutes one dot may stand for: the first whose dots are not too small
 var LINE = 1.35                          // a line of words, in its own size
+var NAME = 1.34                          // a big name, with the tails of its g and y (numbers have none)
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 function rect(x, y, w, h) { return { x: Math.round(x), y: Math.round(y), w: Math.max(0, Math.round(w)), h: Math.max(0, Math.round(h)) } }
@@ -51,9 +52,9 @@ function _cover(out, W, H, o) {
     var y = out.picture.y, line = out.meta * LINE
     out.text = { x: Math.round(x), y: y, w: Math.max(1, Math.round(room)) }
     out.name = { x: Math.round(x), w: out.text.w }
-    out.second = ph >= out.head + out.num * 1.2 + line
-    out.sub = ph >= out.head + out.num * 1.2 + line * 2 ? 2 : 1
-    var words = out.head + out.num * 2.3 + line * out.sub, size = Math.round(clamp(Math.min(W, H * 2) * 0.07, line * 2, 72)), top = tall ? y + ph + 12 : y + words + 10, end = tall ? H : y + ph
+    out.second = ph >= out.head + out.num * NAME + line
+    out.sub = ph >= out.head + out.num * NAME + line * 2 ? 2 : 1
+    var words = out.head + out.num * NAME + line * out.sub, size = Math.round(clamp(Math.min(W, H * 2) * 0.07, line * 2, 72)), top = tall ? y + ph + 12 : y + words + 10, end = tall ? H : y + ph
     var n = Math.min(o.artists, Math.floor((end - top + 8) / (size + 8))), title = n > 0 && end - top >= n * (size + 8) + line
     if (n > 0) out.artists = { x: tall ? 0 : Math.round(x), y: Math.round(tall ? top : end - n * (size + 8) + 8 - (title ? line + 4 : 0)), w: Math.round(tall ? W : room), n: n, size: size, title: title }
 }

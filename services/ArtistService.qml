@@ -21,7 +21,8 @@ Singleton {
     function words(name) { return get(name) || (early && early.key === String(name || "").toLowerCase() ? early.data : null) }
     function request(name) {
         const n = String(name || "").trim()
-        if (!online || !n || get(n) || loading === n) return
+        if (!online || !n) return
+        if (get(n) || (loading === n && !proc.dropped)) { _want = ""; return }      // back at an artist that is known or on its way: nothing else is waited for
         _want = n
         if (!proc.running) _start()
         else if (early) { proc.dropped = true; proc.running = false }      // its words were shown; the next artist need not wait for its covers
@@ -53,7 +54,8 @@ Singleton {
             if (code === 0 && result) { const m = Object.assign({}, root.info); m[n.toLowerCase()] = result; root.info = m }
             else if (!dropped) root.failed = n
             root.loading = ""; root.early = null
-            if (root._want) root._start()
+            if (root._want && !root.get(root._want)) root._start()
+            else root._want = ""
         }
     }
 }

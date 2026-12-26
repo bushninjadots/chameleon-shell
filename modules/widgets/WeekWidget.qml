@@ -29,7 +29,8 @@ Item {
     readonly property bool onPicture: false                          // GamesLabel: these words are on the wallpaper
     readonly property color words: widgetInk.text
     readonly property bool plainTone: widgetData?.tone === "mono"
-    readonly property var tones: [plainTone ? words : accentPrimary, plainTone ? Qt.alpha(words, 0.62) : words, Qt.alpha(words, plainTone ? 0.36 : 0.5)]
+    readonly property bool alike: plainTone || Math.hypot(accentPrimary.r - words.r, accentPrimary.g - words.g, accentPrimary.b - words.b) < 0.3      // on some wallpapers the accent ends up as the colour of the words
+    readonly property var tones: [plainTone ? words : accentPrimary, alike ? Qt.alpha(words, 0.62) : words, Qt.alpha(words, alike ? 0.36 : 0.5)]
     readonly property bool still: WidgetLayoutService.editMode
 
     // ── which days ──
@@ -45,7 +46,7 @@ Item {
     readonly property var before: Rules.total(WeekService.days, Rules.keys(today, back + 1))
     readonly property var part: over >= 0 ? Rules.total(WeekService.days, [keys[over]]) : week
     readonly property bool empty: most === 0 && week.game + week.music < 60
-    readonly property bool asMusic: !games       // what the big words are about
+    readonly property bool asMusic: !games || (style === "cover" && music && part.game < 60 && part.music >= 60)       // what the big words are about: a week without games has a most played artist
     readonly property real main: asMusic ? part.music : part.game
     readonly property string of_: asMusic ? qsTr("of music") : qsTr("of games")
     onTodayKeyChanged: { back = 0; over = -1 }
@@ -80,12 +81,18 @@ Item {
     function lay() { const s = scene; field.show(points, s !== shown); shown = s }      // ink between weeks; a resize only moves them
 
     // ── words ──
+    property string say: ""                      // why a click started nothing
+    Timer { id: hush; interval: 5000; onTriggered: root.say = "" }
+    function start(id) {
+        if (!GameLibrary.runId || GameLibrary.runId === id) { say = ""; GameLibrary.play(id); return }
+        say = qsTr("%1 is still running. Close it first.").arg(GameLibrary.current ? GameLibrary.current.name : qsTr("A game")); hush.restart()
+    }
     readonly property string brief: WeekService.error ? "[!] " + WeekService.error : empty ? qsTr("Counting from today.") : style === "cover" ? (leader ? Rules.time(leader.secs) : "") : of_
     readonly property string full: WeekService.error ? brief : empty ? qsTr("Counting from today. This fills up as you play and listen.")
         : style === "cover" ? (leader ? qsTr("%1 of %2 %3").arg(Rules.time(leader.secs)).arg(Rules.time(main)).arg(of_) : "")
         : style === "strip" && games && music ? qsTr("of games, %1 of music").arg(Rules.time(part.music))
         : over >= 0 ? of_ : [of_, Rules.versus(main, asMusic ? before.music : before.game, back)].filter(Boolean).join(", ")
-    readonly property string sub: subWide.advanceWidth > (plan.sub > 1 ? plan.sub * 0.85 : 1) * plan.text.w ? brief : full      // no sentence is cut in half
+    readonly property string sub: say ? say : subWide.advanceWidth > (plan.sub > 1 ? plan.sub * 0.85 : 1) * plan.text.w ? brief : full      // no sentence is cut in half
     TextMetrics { id: subWide; text: root.full; font { family: Theme.font; weight: Font.Medium; pixelSize: root.plan.meta } }
     readonly property string title: leader ? leader.name : empty ? qsTr("Nothing yet") : asMusic ? qsTr("No music") : qsTr("No games")
     readonly property real squeeze: Math.max(0.6, Math.min(1, (plan.text.w - 2) / Math.max(1, titleWide.advanceWidth)))
@@ -153,13 +160,14 @@ Item {
         hoverEnabled: true
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         label: root.game ? (GameLibrary.runId === root.game.id ? qsTr("Go to %1") : qsTr("Play %1")).arg(root.game.name) : ""
-        onActivated: if (!GameLibrary.runId || GameLibrary.runId === root.game.id) GameLibrary.play(root.game.id)
+        onActivated: root.start(root.game.id)
     }
     WeekArtist {
         visible: root.plan.picture !== null && !cover.visible && (root.asMusic || root.style === "cover")
         x: root.plan.picture?.x ?? 0; y: root.plan.picture?.y ?? 0; width: root.plan.picture?.w ?? 0; height: root.plan.picture?.h ?? 0
         radius: Theme.corner(6)
         artist: root.asMusic ? root.leader : null
+        LineIcon { visible: root.leader === null; anchors.centerIn: parent; width: Math.round(parent.width * 0.3); height: width; name: root.games ? "gamepad" : "note"; color: Theme.text; opacity: 0.5 }
     }
 
     Item {
@@ -168,8 +176,8 @@ Item {
             id: head
             height: root.plan.head
             spacing: 2
-            GamesLabel { host: root; height: parent.height; verticalAlignment: Text.AlignVCenter; wrapMode: Text.NoWrap; text: root.over >= 0 ? Rules.DAYS[root.over] : Rules.label(root.today, root.back); font { pixelSize: Math.min(root.plan.meta, 20); weight: Font.Bold } rightPadding: 4 }
-            Repeater {
+            x: root.most > 0 ? -7 : 0            // the arrow itself starts where the words do
+            Repeater {                           // before the words: they stay under the pointer when the words get longer
                 model: root.most > 0 ? [1, -1] : []
                 Item {
                     id: arrow
@@ -182,6 +190,7 @@ Item {
                     PanelAction { id: press; anchors.fill: parent; enabled: arrow.can; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; label: arrow.modelData > 0 ? qsTr("Earlier week") : qsTr("Later week"); onActivated: root.look(arrow.modelData) }
                 }
             }
+            GamesLabel { host: root; height: parent.height; verticalAlignment: Text.AlignVCenter; wrapMode: Text.NoWrap; text: root.over >= 0 ? Rules.DAYS[root.over] : Rules.label(root.today, root.back); font { pixelSize: Math.min(root.plan.meta, 20); weight: Font.Bold } leftPadding: root.most > 0 ? 4 : 0 }
         }
         GamesLabel {
             id: big
@@ -203,7 +212,7 @@ Item {
         GamesLabel {
             host: root
             visible: root.plan.second
-            y: root.plan.head + root.plan.num * 1.15 + (root.style === "strip" ? 0 : 2)
+            y: root.plan.head + (big.named ? big.px * WL.NAME : root.plan.num * 1.15) + (root.style === "strip" ? 0 : 2)
             width: parent.width
             text: root.sub
             maximumLineCount: root.plan.sub

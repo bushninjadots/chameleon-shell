@@ -18,4 +18,24 @@ assert got[0]["begin"] == "2010" and got[0]["end"] == "" and got[0]["ended"] is 
 assert got[1]["does"] == ["lead vocals", "guitar"] and got[2] == {"name": "Rui", "does": ["bass guitar"], "begin": "2014", "end": "2016", "ended": True}
 assert A.members(None) == []
 assert A.origin({"begin-area": {"name": "Porto"}, "area": {"name": "Portugal"}}) == "Porto, Portugal" and A.origin({"area": {"name": "Portugal"}, "begin-area": None}) == "Portugal" and A.origin({}) == ""
+
+# MusicBrainz says "busy" now and then: it is asked again; anything else is a failure at once
+import urllib.error
+naps, calls, answers = [], [], []
+A.time = type("T", (), {"sleep": staticmethod(naps.append), "time": staticmethod(lambda: 0.0)})
+def fake(url):
+    calls.append(url)
+    code = answers.pop(0) if answers else 200
+    if code != 200:
+        raise urllib.error.HTTPError(url, code, "no", {"Retry-After": "1"}, None)
+    return {"ok": True}
+A.get = fake
+answers[:] = [503, 503, 429]
+assert A.mb("artist/") == {"ok": True} and len(calls) == 4 and sum(naps) >= 3
+for codes, asked in (([404], 1), ([503] * 50, 7)):
+    calls.clear(); answers[:] = codes
+    try:
+        A.mb("artist/"); assert False, "a failure must be told"
+    except urllib.error.HTTPError as e:
+        assert e.code == codes[0] and len(calls) == asked, (codes[0], len(calls))
 print("artist-info-check: OK")
