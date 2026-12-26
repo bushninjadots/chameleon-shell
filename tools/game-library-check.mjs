@@ -80,6 +80,12 @@ try {
     assert.equal(by["Unreal Thing"].program, "UnrealThing.exe")
     assert.ok(first.folders.includes(join(home, "Anker Games")) && !first.folders.includes(join(home, "Downloads/Lone Game-AnkerGames")))
     assert.deepEqual(JSON.parse(run("cached").stdout), first)
+    // an update that only waits (or is paused) is not a download that runs
+    for (const [flags, on] of [[6, false], [1542, false], [1030, true], [1538, false], [1026, true]]) {
+        put("disk/steamapps/appmanifest_20.acf", man(20, "New Art Game", `"StateFlags" "${flags}" "BytesToDownload" "100" "BytesDownloaded" "64"`))
+        assert.equal(list().games.find(g => g.name === "New Art Game").progress, on ? 0.64 : -1, "Steam state " + flags)
+    }
+    put("disk/steamapps/appmanifest_20.acf", man(20, "New Art Game", '"StateFlags" "1030" "BytesToDownload" "100" "BytesDownloaded" "64"'))
 
     // ── Anker Launcher: its folder one level down; through the launcher when it is there, as plain folders when it is not ──
     const A = "games/AnkerGames/Games", AC = ".config/net.ankergames.launcher", ours = l => l.games.filter(g => g.dir.startsWith(join(home, "games"))).map(g => g.source + " " + g.name).sort()

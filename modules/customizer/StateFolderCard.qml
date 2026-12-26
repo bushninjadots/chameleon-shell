@@ -22,5 +22,5 @@ CustomizerCard {
         text: qsTr("RETRY SAVING"); hint: qsTr("Retry writing unsaved settings to disk")
         onPicked: ShellState.retryFailedSaves()
     }
-    CustomizerChoice { text: "OPEN FOLDER"; hint: "Open the state folder in your file manager"; onPicked: Quickshell.execDetached(["xdg-open", ShellState.dir]) }
+    CustomizerChoice { text: "OPEN FOLDER"; hint: "Open the state folder in your file manager"; onPicked: AppCatalog.open(ShellState.dir) }
 }

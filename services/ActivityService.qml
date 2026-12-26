@@ -47,6 +47,7 @@ Singleton {
 
     property bool _armed: false
     property int _lastNotifId: -1
+    property double _lastNotifAt: 0         // a replaced notification keeps its id
     property string _lastTrack: ""
     property bool _lastCharging: false
     property int _lastAnnId: -1
@@ -54,6 +55,7 @@ Singleton {
     onActiveChanged: {
         if (active) {
             _lastNotifId = NotificationService.notifications.length > 0 ? (NotificationService.notifications[0].id || -1) : -1
+            _lastNotifAt = NotificationService.notifications[0]?.timestamp ?? 0
             _lastTrack = MprisService.hasPlayer ? (MprisService.title + "::" + MprisService.artist) : ""
             _lastCharging = BatteryWatch.present && !BatteryWatch.discharging
             _lastAnnId = HerdrService.announcementId
@@ -195,8 +197,8 @@ Singleton {
             const list = NotificationService.notifications || []
             if (list.length === 0) return
             const head = list[0]
-            if (!head || head.dismissed || head.id === root._lastNotifId) return
-            root._lastNotifId = head.id
+            if (!head || head.dismissed || (head.id === root._lastNotifId && head.timestamp === root._lastNotifAt)) return
+            root._lastNotifId = head.id; root._lastNotifAt = head.timestamp
             if (!head.toastActive) return
             root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal" }, root.holdMs)
         }

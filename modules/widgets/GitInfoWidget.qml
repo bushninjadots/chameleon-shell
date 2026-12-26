@@ -73,13 +73,13 @@ Item {
                     enabled: root.style === "focus" && !!root.repo?.path
                     Accessible.name: qsTr("Open repository terminal")
                     cursorShape: root.style === "focus" && !!root.repo ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onInvoked: if (root.style === "focus" && root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
+                    onInvoked: if (root.style === "focus" && root.repo && root.repo.path) AppCatalog.terminal(root.repo.path)
                 }
             }
             NavBtn {
                 visible: !!root.repo && !!root.repo.path
                 glyph: ">_"; aName: qsTr("Open terminal in repository")
-                onPressed: if (root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
+                onPressed: if (root.repo && root.repo.path) AppCatalog.terminal(root.repo.path)
             }
             NavBtn {
                 visible: root.style === "focus" && root.repos.length > 1

@@ -57,7 +57,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Open the Lens capture")
-                onClicked: if (CaptureService.lensFile) Quickshell.execDetached(["xdg-open", CaptureService.lensFile])
+                onClicked: AppCatalog.open(CaptureService.lensFile)
             }
         }
 

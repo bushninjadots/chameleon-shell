@@ -42,6 +42,7 @@ Singleton {
     // An untagged file: mpd-mpris sends its filename as the title and "unknown artist", and keeps the previous song's
     // album, album artist and artwork. Show a cleaned filename and drop the stale fields instead of the last album's.
     readonly property string _rawTitle: activePlayer?.trackTitle || ""
+    readonly property bool named: _rawTitle !== ""           // the player says what it plays
     readonly property bool untagged: /\.(flac|mp3|ogg|oga|opus|m4a|aac|wav|wma|ape|wv|alac|aiff?)$/i.test(_rawTitle)
     readonly property string title: untagged ? cleanFileTitle(_rawTitle) : (_rawTitle || (hasPlayer ? "Unknown track" : "Nothing playing"))
     readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
@@ -61,7 +62,7 @@ Singleton {
         .test([activePlayer?.identity, activePlayer?.desktopEntry, activePlayer?.dbusName].join(" "))
     // never looked up: untagged files (the "title" is a local file name) and browser players
     readonly property string _coverArt: (!hasPlayer || _mprisArt || localArtHint || !artist || untagged || browser || !online)
-        ? "" : CoverService.url(artist, album, title)
+        ? "" : CoverService.url(artist, album, named ? title : "")
     readonly property url artUrl: _mprisArt || localArtHint || _coverArt
     // "01 - The_Link.flac" → "The Link"; "01-02 Backbone.FLAC.1099 kbps.flac" → "Backbone"
     function cleanFileTitle(name) {

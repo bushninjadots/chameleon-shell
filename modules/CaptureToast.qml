@@ -213,7 +213,7 @@ Scope {
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Open image, or drag it into another window")
                             Accessible.onPressAction: picture.open()
-                            function open() { Quickshell.execDetached(["xdg-open", root.filePath]); root.dismiss() }
+                            function open() { AppCatalog.open(root.filePath); root.dismiss() }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             PointHandler { onActiveChanged: if (active) thumb.grabToImage(result => { picture.shot = result }) }
                             DragHandler { id: drag; target: null }
@@ -254,12 +254,12 @@ Scope {
                                       onHit: root.pin() }
                                 Act { visible: root.kind === "shot"; text: qsTr("Annotate")
                                       onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/edit-capture.sh", root.filePath, root.filePath.replace(/\.png$/, "-edit.png")]); root.dismiss() } }
-                                Act { visible: root.kind === "rec"; text: qsTr("Open"); onHit: { Quickshell.execDetached(["xdg-open", root.filePath]); root.dismiss() } }
+                                Act { visible: root.kind === "rec"; text: qsTr("Open"); onHit: { AppCatalog.open(root.filePath); root.dismiss() } }
                                 Act { visible: root.kind !== "song"; text: qsTr("Copy path")
                                       onHit: { Quickshell.execDetached(["wl-copy", "--", root.filePath]); root.title = qsTr("Path copied"); root.remainingMs = root.durationMs } }
                                 Act { visible: root.kind === "song"; text: qsTr("Copy")
                                       onHit: { Quickshell.execDetached(["wl-copy", "--", root.title + (root.detail ? " — " + root.detail : "")]); root.dismiss() } }
-                                Act { visible: root.kind !== "song"; text: qsTr("Folder"); onHit: { Quickshell.execDetached(["xdg-open", root.folderOf(root.filePath)]); root.dismiss() } }
+                                Act { visible: root.kind !== "song"; text: qsTr("Folder"); onHit: { AppCatalog.open(root.folderOf(root.filePath)); root.dismiss() } }
                                 Act { visible: root.kind === "shot" && CaptureService.hasLens; text: qsTr("Lens")
                                       onHit: { root.dismiss(); Ui.launcherLensPending = true; CaptureService.lens(root.filePath) } }
                                 Act { visible: root.kind === "shot"; text: qsTr("Google Lens")
