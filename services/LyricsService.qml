@@ -44,7 +44,7 @@ Singleton {
         interval: 400
         onTriggered: {
             if (!root.wanted || !root.player || !MprisService.hasPlayer || fetch.running) { if (fetch.running) restart(); return }
-            if (!MprisService.online) { root.none = true; return }   // Activity privacy › online music lookups off
+            if (!MprisService.online || !MprisService.named) { root.none = true; return }   // Activity privacy › online music lookups off, or a song without a name
             fetch.forKey = root.key
             fetch.command = ["python3", "-I", Quickshell.shellDir + "/tools/lyrics-fetch.py",
                              MprisService.artist, MprisService.title, MprisService.album, String(MprisService.length || 0)]
@@ -59,7 +59,7 @@ Singleton {
             onStreamFinished: {
                 if (fetch.forKey !== root.key) return
                 let payload
-                try { payload = JSON.parse(text) } catch (e) { return }
+                try { payload = JSON.parse(text) } catch (e) { root.failed = true; return }
                 if (!payload || payload.error) { root.failed = true; return }
                 root.failed = false
                 const r = LP.parseFetch(text)
@@ -83,6 +83,10 @@ Singleton {
         target: MprisService
         enabled: root.wanted
         function onPositionChanged() { root.tick() }
+    }
+    Connections {      // switched on again while a song plays: look this one up now, not only the next
+        target: MprisService
+        function onOnlineChanged() { if (MprisService.online && root.key !== root._loadedKey) { root.none = false; if (root.wanted) debounce.restart() } }
     }
     Timer {
         interval: 250

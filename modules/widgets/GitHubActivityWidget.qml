@@ -74,7 +74,7 @@ Item {
                     focusInk: root.widgetInk.signal
                     id: ghUserMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub profile")
-                    onInvoked: if (GitActivityService.ghLogin) Quickshell.execDetached(["xdg-open", "https://github.com/" + GitActivityService.ghLogin])
+                    onInvoked: if (GitActivityService.ghLogin) AppCatalog.open("https://github.com/" + GitActivityService.ghLogin)
                 }
             }
             Rectangle {
@@ -92,7 +92,7 @@ Item {
                     focusInk: root.widgetInk.signal
                     id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub pull requests")
-                    onInvoked: Quickshell.execDetached(["xdg-open", "https://github.com/pulls"])
+                    onInvoked: AppCatalog.open("https://github.com/pulls")
                 }
             }
             Text {

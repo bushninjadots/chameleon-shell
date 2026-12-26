@@ -9,6 +9,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    readonly property bool online: (ShellState.layout || {}).mediaOnline !== false      // Settings › Activity privacy
     property var info: ({})          // name (lower case) → result object ({ none: true } when not found)
     property string loading: ""      // name being fetched
     property string failed: ""       // name whose last fetch failed (network)
@@ -17,7 +18,7 @@ Singleton {
     function get(name) { return info[String(name || "").toLowerCase()] || null }
     function request(name) {
         const n = String(name || "").trim()
-        if (!n || get(n) || loading === n) return
+        if (!online || !n || get(n) || loading === n) return
         _want = n
         if (!proc.running) _start()
     }

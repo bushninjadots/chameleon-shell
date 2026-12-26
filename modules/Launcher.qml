@@ -12,7 +12,7 @@ import "./launcher/CommandPalette.js" as Palette
 
 // Launcher — compact keyboard-first DesktopEntries launcher + cliphist clipboard history (<= 460px wide).
 // Opens via Ui.launcherOpen with mode Ui.launcherMode ("apps" | "clip").
-// Apps: fuzzy match + frecency persisted in state/launcher.json, launches via DesktopEntry.execute().
+// Apps: fuzzy match + frecency persisted in state/launcher.json, launches via AppCatalog.start().
 // Clipboard: `cliphist list` preview (images labeled [IMG]), Enter = decode | wl-copy, Delete = cliphist delete.
 Scope {
     id: root
@@ -312,17 +312,7 @@ Scope {
         if (win?.beginImprint) { root._imprintAlive = true; imprintRelease.restart(); win.beginImprint() }
         Ui.launcherOpen = false
         root.bumpUsage(item.id)
-        // chameleon-e9o: apps start in their own scope (tools/app-run.sh), not inside chameleon.service; terminal
-        // entries and entries without a parsed command keep DesktopEntry.execute()
-        const cmd = item.entry.command || []
-        const wd = String(item.entry.workingDirectory || "")
-        try {
-            if (cmd.length && !item.entry.runInTerminal) {
-                let argv = [root.toolDir + "/app-run.sh"]
-                if (wd) argv = argv.concat(["--dir", wd])
-                Quickshell.execDetached(argv.concat(cmd))   // array form only: execDetached has no ProcessContext literal
-            } else item.entry.execute()
-        } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
+        try { AppCatalog.start(item.entry) } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
     }
 
     // Arm while open so a close cannot unload the window before the imprint snapshot is drawn.

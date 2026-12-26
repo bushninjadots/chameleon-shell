@@ -214,7 +214,7 @@ Singleton {
 
     function openItem(item) {
         if (item.kind === "text") copy(item)
-        else Qt.openUrlExternally(item.value)
+        else AppCatalog.open(item.value)
     }
 
     function copy(item) {

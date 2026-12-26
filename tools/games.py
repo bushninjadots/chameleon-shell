@@ -192,11 +192,13 @@ def steam(played):
                 place = os.path.join(os.path.dirname(man), "common", str(a.get("installdir") or ""))
                 dirs.append(place)
                 want, got = num(a.get("bytestodownload")), num(a.get("bytesdownloaded"))
+                flags = num(a.get("stateflags"))   # 4 installed, 256 and 1024 an update runs, 512 it is paused, 1048576 downloading
+                loads = want > got and not flags & 512 and (not flags & 4 or flags & 0x100500)   # an update that only waits is not on its way
                 last, secs = stats.get(appid, (0, 0))
                 cover, hero = steam_art(root, appid)
                 games.append(game("steam:" + appid, name, "Steam", cover=cover, hero=hero, shots=shots(appid), dir=place,
-                                  last=max(last, num(a.get("lastplayed"))), secs=secs, installed=bool(num(a.get("stateflags")) & 4),
-                                  progress=round(got / want, 3) if want > got else -1, start=cmd + ["steam://rungameid/" + appid]))
+                                  last=max(last, num(a.get("lastplayed"))), secs=secs, installed=bool(flags & 4),
+                                  progress=round(got / want, 3) if loads else -1, start=cmd + ["steam://rungameid/" + appid]))
         for u in users:   # programs the person added to Steam
             try:
                 with open(u + "/config/shortcuts.vdf", "rb") as f:

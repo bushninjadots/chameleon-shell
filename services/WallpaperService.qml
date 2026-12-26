@@ -57,7 +57,11 @@ Singleton {
         Quickshell.execDetached([root.toolDir + "/wall-probe.sh", "sort", String(m)])
         if (m === "color") index()
     }
-    function randomPath() { return files.length ? files[Math.floor(Math.random() * files.length)] : "" }
+    // never the one already up, unless it is the only one
+    function randomPath() {
+        const others = files.filter(p => p !== current), from = others.length ? others : files
+        return from.length ? from[Math.floor(Math.random() * from.length)] : ""
+    }
     function applyRandom() { apply(randomPath()) }
     property string current: ""
     property alias skwdUnavailable: backend.skwdUnavailable
