@@ -177,7 +177,7 @@ Singleton {
     Timer {
         id: prefetchWait; interval: 60000
         onTriggered: {
-            if (!root.active || prefetch.running || Date.now() - root._prefetchAt < 600000) return
+            if (!root.active || !MprisService.online || prefetch.running || Date.now() - root._prefetchAt < 600000) return
             root._prefetchAt = Date.now(); prefetch.running = true
         }
     }

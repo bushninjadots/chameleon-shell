@@ -24,10 +24,11 @@ Item {
     layer.effect: MultiEffect { maskEnabled: true; maskSource: fade; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
     Music.FadeMask { id: fade; anchors.fill: parent; fadeTop: sheet.still ? 0 : 0.14; fadeBottom: 0.16 }
 
-    onLinesChanged: { peek = 0; flick.contentY = 0; Qt.callLater(even) }
-    onWidthChanged: Qt.callLater(even)
+    onLinesChanged: { peek = 0; flick.contentY = 0; later.restart() }
+    onWidthChanged: later.restart()
     Component.onCompleted: even()
-    function even() { if (sheet && ruler && ruler.even) widths = lines.map(l => ruler.even(l.text, width, px)) }
+    function even() { widths = lines.map(l => ruler.even(l.text, width, px)) }
+    Timer { id: later; interval: 0; onTriggered: sheet.even() }      // not Qt.callLater: that still calls once the sheet is gone
     LyricsRuler { id: ruler }
 
     Flickable {

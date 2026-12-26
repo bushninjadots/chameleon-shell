@@ -24,11 +24,11 @@ Item {
         if (soft && host.inked && visible && (was || next) && host.playing) ink.send(was, next)
         else { ink.stop(); if (soft && next) appear.restart() }
     }
-    function refit() { if (big && big.change) change(false) }      // called late: the widget may be gone by then
+    Timer { id: refit; interval: 0; onTriggered: big.change(false) }      // not Qt.callLater: that still calls once this is gone
     onTextChanged: change(true)
-    onWidthChanged: Qt.callLater(refit)
-    onHeightChanged: Qt.callLater(refit)
-    onCentredChanged: Qt.callLater(refit)
+    onWidthChanged: refit.restart()
+    onHeightChanged: refit.restart()
+    onCentredChanged: refit.restart()
     Component.onCompleted: change(false)
     LyricsRuler { id: ruler }
 

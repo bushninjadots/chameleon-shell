@@ -114,12 +114,23 @@ Singleton {
         function onLauncherOpenChanged() { if (Ui.launcherOpen) root.syncAppImages() }
     }
 
+    // Every app the shell opens goes through tools/app-run.sh: its own scope, so restarting the shell never closes it
+    // (chameleon-e9o). DesktopEntry.execute() does neither that nor Terminal=true: btop or nvim started unseen.
+    function start(entry) {
+        const cmd = entry?.command || [], dir = String(entry?.workingDirectory || "")
+        if (!cmd.length) { entry?.execute(); return }
+        Quickshell.execDetached([Quickshell.shellDir + "/tools/app-run.sh"].concat(dir ? ["--dir", dir] : [], entry.runInTerminal ? ["--term"] : [], cmd))
+    }
+    // a file, a folder or an address, in the app that opens it
+    function open(target) { if (target) Quickshell.execDetached([Quickshell.shellDir + "/tools/app-run.sh", "xdg-open", String(target)]) }
+    function terminal(dir) { Quickshell.execDetached([Quickshell.shellDir + "/tools/app-run.sh"].concat(dir ? ["--dir", String(dir)] : [], ["--term"])) }
+
     function launch(id) {
         if (typeof id !== "string" || !id.trim() || id.startsWith("-")) return
         const e = root.entryFor(id)
         if (e) {
-            try { e.execute(); return } catch (err) { console.warn("chameleon: app launch failed:", id, err) }
+            try { root.start(e); return } catch (err) { console.warn("chameleon: app launch failed:", id, err) }
         }
-        Quickshell.execDetached(["gtk-launch", id])
+        Quickshell.execDetached([Quickshell.shellDir + "/tools/app-run.sh", "gtk-launch", id])
     }
 }

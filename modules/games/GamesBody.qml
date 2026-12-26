@@ -71,7 +71,7 @@ ColumnLayout {
         visible: !root.game
         Layout.fillWidth: true; Layout.topMargin: 16; Layout.bottomMargin: 8
         spacing: 8
-        LineIcon { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 28; Layout.preferredHeight: 28; name: "gamepad"; color: Theme.textSecondary }
+        Item { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 28; Layout.preferredHeight: 28; LineIcon { width: 28; height: 28; name: "gamepad"; color: Theme.textSecondary } }
         BentoLabel {
             Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeLg
             text: field.text ? qsTr("No game is called \"%1\"").arg(field.text) : root.tab === "pinned" && GameLibrary.games.length ? qsTr("Nothing pinned yet. Choose a game and press its star.")

@@ -29,6 +29,7 @@ Item {
     }
     onNameChanged: load()
     onVisibleChanged: load()
+    Connections { target: ArtistService; function onOnlineChanged() { av.load() } }
     Connections { target: av.host; function onMpdReadyChanged() { av.load() } }
 
     ViewHeader { id: hdr; width: parent.width; host: av.host; label: qsTr("Artist"); meta: av.found ? qsTr("MusicBrainz · Wikipedia") : "" }
@@ -39,7 +40,8 @@ Item {
         text: !av.name ? qsTr("This track has no artist tag.")
             : ArtistService.loading === av.name ? qsTr("Looking up %1…").arg(av.name)
             : ArtistService.failed === av.name ? qsTr("[!] Couldn't reach MusicBrainz. Try again later.")
-            : av.info && av.info.none ? qsTr("No MusicBrainz entry for %1.").arg(av.name) : ""
+            : av.info && av.info.none ? qsTr("No MusicBrainz entry for %1.").arg(av.name)
+            : !ArtistService.online ? qsTr("Online music lookups are turned off in Privacy.") : ""
         color: ArtistService.failed === av.name ? Theme.warning : Theme.textSecondary
         font { family: Theme.font; pixelSize: av.host.tRow }
     }

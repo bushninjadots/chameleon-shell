@@ -45,8 +45,7 @@ Item {
     readonly property real liveProgress: root.loaded && MprisService.length > 0
         ? Math.max(0, Math.min(1, MprisService.position / MprisService.length)) : 0
     readonly property real progress: root.scrubbing ? root.scrubFrac : root.liveProgress
-    readonly property string artSrc: root.loaded
-        ? (MprisService.artUrl || CoverService.url(MprisService.artist, MprisService.album, MprisService.title)) : ""
+    readonly property string artSrc: root.loaded ? String(MprisService.artUrl) : ""      // with the looked-up cover, where a lookup is allowed
     readonly property real orbPx: Math.max(56, Math.min(132, root.height - 24, root.width * 0.34))
 
     component CtrlBtn: Rectangle {
