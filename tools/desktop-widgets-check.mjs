@@ -80,6 +80,18 @@ ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "fore
     ok("its strip starts at the bottom centre", Math.abs(s.x + s.w / 2 - 960) <= 16 && s.y > 700, s)
     ok("another layout brings its own size, a chosen size stays", WM.restyled(c, "picture").h === 352 && WM.restyled({ ...c, w: 600 }, "strip").w === undefined)
 }
+{
+    const add = style => WM.addWidget([], "week", { x: 24, y: 56, w: 1872, h: 980 }, "k", style ? { style } : undefined)[0]
+    const d = add(), s = add("strip")
+    ok("your week starts with its days, straight on the wallpaper", d.style === "days" && d.w === 704 && d.h === 304 && d.fill === "frameless" && WM.stylesFor("week").join() === "days,cover,strip")
+    ok("its strip starts at the bottom centre, a chosen size stays", Math.abs(s.x + s.w / 2 - 960) <= 16 && s.y > 700 && WM.restyled(d, "cover").w === 608 && WM.restyled({ ...d, w: 720 }, "cover").w === undefined, s)
+}
+{
+    const add = (type, style) => WM.addWidget([], type, { x: 24, y: 56, w: 1872, h: 980 }, "k", style ? { style } : undefined)[0]
+    const s = add("songs"), low = add("songs", "strip"), w = add("wiki")
+    ok("your songs starts with the most played ones on the wallpaper, its strip at the bottom centre", s.style === "top" && s.fill === "frameless" && low.h === 112 && Math.abs(low.x + low.w / 2 - 960) <= 16 && low.y > 700, [s, low])
+    ok("the artist wiki starts as a page on a panel, each layout with its own size", w.style === "page" && w.fill === "tinted" && WM.restyled(w, "short").h === 224 && WM.restyled({ ...w, w: 600 }, "short").h === undefined, w)
+}
 const coding = WM.applyPreset("coding", { x: 24, y: 56, w: 1872, h: 1000 })
 ok("coding preset lineup", coding.map(w => w.type).join() === "clock,github,sysactivity,gitinfo,herdr,notes")
 ok("coding styles", coding.slice(0, 4).map(w => w.style).join() === "split,heatmap,heatmap,focus")
@@ -145,6 +157,11 @@ for (const [rel, max] of [
     ["modules/widgets/lyrics/LyricsInk.qml", 350],
     ["modules/widgets/lyrics/LyricsCloud.qml", 350],
     ["modules/widgets/GamesWidget.qml", 350],
+    ["modules/widgets/WeekWidget.qml", 350],
+    ["modules/widgets/SongsWidget.qml", 350],
+    ["modules/widgets/WikiWidget.qml", 350],
+    ["modules/widgets/music/InkPicture.qml", 350],
+    ["modules/widgets/music/WikiRecord.qml", 350],
     ["modules/widgets/games/GamesTile.qml", 350],
     ["modules/widgets/games/GamesInk.qml", 350],
     ["modules/widgets/HerdrWidget.qml", 350],

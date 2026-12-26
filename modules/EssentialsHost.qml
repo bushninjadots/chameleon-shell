@@ -31,6 +31,8 @@ Scope {
     }
     Connections { target: RadioService; function onEnabledChanged() { if (!RadioService.enabled) Ui.radioOpen = false } }
 
+    readonly property bool weekCounts: WeekService.counting      // the Your week widget's history goes on when no widget is drawn
+
     PolkitOverlay { id: polkit }
     DriveToast {}
 

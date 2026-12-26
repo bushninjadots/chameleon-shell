@@ -16,6 +16,9 @@ var NOTES_STYLES = ["list", "floating", "handwritten", "terminal"]
 var MEDIA_STYLES = ["orb", "vinyl", "tape", "spectrum", "liquid"]
 var LYRICS_STYLES = ["sheet", "line", "poster"]
 var GAMES_STYLES = ["cover", "picture", "strip"]
+var WEEK_STYLES = ["days", "cover", "strip"]
+var SONGS_STYLES = ["top", "song", "strip"]
+var WIKI_STYLES = ["page", "short", "records"]
 var TONES = ["prism", "signal", "mono"]
 var FILLS = ["glass", "tinted", "solid", "frameless"]
 
@@ -24,6 +27,9 @@ var CATALOG = {
     media:      { label: "Media",      w: 300, h: 170, minW: 240, minH: 130, maxW: 460, maxH: 280, card: "MediaCard.qml" },
     lyrics:     { label: "Lyrics",     w: 560, h: 432, minW: 240, minH: 96,  maxW: 1920, maxH: 1080, card: "" },
     games:      { label: "Games",      w: 640, h: 288, minW: 256, minH: 80,  maxW: 1920, maxH: 1080, card: "" },
+    week:       { label: "Your week",  w: 704, h: 304, minW: 256, minH: 96,  maxW: 1920, maxH: 1080, card: "" },
+    songs:      { label: "Your songs", w: 512, h: 448, minW: 256, minH: 96, maxW: 1920, maxH: 1080, card: "" },
+    wiki:       { label: "Artist wiki", w: 560, h: 544, minW: 256, minH: 112, maxW: 1920, maxH: 1080, card: "" },
     notes:      { label: "Notes",      w: 280, h: 190, minW: 220, minH: 140, maxW: 460, maxH: 360, card: "NotesCard.qml" },
     telemetry:  { label: "Telemetry",  w: 280, h: 190, minW: 220, minH: 150, maxW: 460, maxH: 340, card: "TelemetryCard.qml" },
     calendar:   { label: "Calendar",   w: 280, h: 240, minW: 240, minH: 200, maxW: 420, maxH: 340, card: "CalendarCard.qml" },
@@ -59,22 +65,12 @@ function suggestedSizeForVis(style) {
     return { w: 352, h: 160 }
 }
 
-function stylesFor(type) {
-    switch (type) {
-    case "clock": return CLOCK_STYLES
-    case "visualizer": return VIS_STYLES
-    case "github": return GH_STYLES
-    case "sysactivity": return SYS_ACT_STYLES
-    case "gitinfo": return GIT_STYLES
-    case "weather": return WEATHER_STYLES
-    case "telemetry": return TELEMETRY_STYLES
-    case "notes": return NOTES_STYLES
-    case "media": return MEDIA_STYLES
-    case "lyrics": return LYRICS_STYLES
-    case "games": return GAMES_STYLES
-    default: return []
-    }
+var STYLES = {
+    clock: CLOCK_STYLES, visualizer: VIS_STYLES, github: GH_STYLES, sysactivity: SYS_ACT_STYLES, gitinfo: GIT_STYLES,
+    weather: WEATHER_STYLES, telemetry: TELEMETRY_STYLES, notes: NOTES_STYLES, media: MEDIA_STYLES, lyrics: LYRICS_STYLES,
+    games: GAMES_STYLES, week: WEEK_STYLES, songs: SONGS_STYLES, wiki: WIKI_STYLES
 }
+function stylesFor(type) { return Object.prototype.hasOwnProperty.call(STYLES, type) ? STYLES[type] : [] }
 
 // Types that had no layouts before 2026-12-19 keep "" as their stored default (the widget falls back to its first
 // layout): existing and new widgets keep the same saved data, nothing is rewritten.
@@ -105,15 +101,20 @@ function suggestedSizeFor(type, style) {
     if (type === "lyrics" && style === "poster") return { w: 640, h: 448 }
     if (type === "games" && style === "picture") return { w: 640, h: 352 }
     if (type === "games" && style === "strip") return { w: 768, h: 112 }
+    if (type === "week" && style === "cover") return { w: 608, h: 288 }
+    if (type === "week" && style === "strip") return { w: 832, h: 128 }
+    if (type === "songs" && style === "strip") return { w: 832, h: 112 }
+    if (type === "wiki" && style === "short") return { w: 560, h: 224 }
+    if (type === "wiki" && style === "records") return { w: 560, h: 400 }
     var spec = specFor(type)
     return { w: spec.w, h: spec.h }
 }
 
-// What changes on a widget when it gets another layout. The layouts of the lyrics and the games need very different room, so one
-// that still has its layout's own size takes the new one's; a size somebody chose stays.
+// What changes on a widget when it gets another layout. The layouts of the lyrics, the games, the week, the songs and the
+// wiki need very different room, so one that still has its layout's own size takes the new one's; a size somebody chose stays.
 function restyled(item, style) {
     var patch = { style: style }
-    if (item.type !== "lyrics" && item.type !== "games") return patch
+    if (!["lyrics", "games", "week", "songs", "wiki"].includes(item.type)) return patch
     var was = suggestedSizeFor(item.type, displayStyle(item.type, item.style))
     return item.w === was.w && item.h === was.h ? Object.assign(patch, suggestedSizeFor(item.type, style)) : patch
 }
@@ -261,7 +262,7 @@ function addWidget(list, type, bounds, id, extra) {
     var defSz = suggestedSizeFor(t, st)
     var b = bounds || { x: 24, y: 56, w: 1872, h: 980 }
     var offset = (arr.length % 11) * 32
-    var low = t === "visualizer" || (t === "lyrics" && st === "line") || (t === "games" && st === "strip")      // these belong at the bottom centre
+    var low = t === "visualizer" || (t === "lyrics" && st === "line") || (["games", "week", "songs"].includes(t) && st === "strip")      // these belong at the bottom centre
     var defX = low ? snap(b.x + Math.round((b.w - defSz.w) / 2), GRID) : snap(b.x + 24 + offset, GRID)
     var defY = low ? snap(b.y + b.h - defSz.h - 72, GRID) : snap(b.y + 24 + offset, GRID)
     var placed = extra && (extra.x !== undefined || extra.y !== undefined)
@@ -275,7 +276,7 @@ function addWidget(list, type, bounds, id, extra) {
         style: st,
         tone: (extra && extra.tone) || "prism",
         x: rect.x, y: rect.y, w: rect.w, h: rect.h,
-        fill: (extra && extra.fill) || (t === "lyrics" || t === "games" ? "frameless" : "tinted"),
+        fill: (extra && extra.fill) || (["lyrics", "games", "week", "songs"].includes(t) ? "frameless" : "tinted"),
         opacity: Number((extra && extra.opacity) ?? 0.88)
     })
     for (var field of ["visual", "typeScale", "motion", "detail"]) {
