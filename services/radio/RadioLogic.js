@@ -42,6 +42,14 @@ function adrift(st, stations) {
 // the station went quiet: the dial, the volume and what you have found stay as they were
 function asleep(st) { return Object.assign({}, EMPTY, { f: st.f, vol: st.vol, met: st.met, songs: st.songs, records: st.records, ears: st.ears }) }
 
+// what the station wrote down for next time (its remote.json), for as long as it sleeps: the dial, the volume, what you have found
+function remembered(text) {
+    var k
+    try { k = JSON.parse(text) } catch (e) { return null }
+    if (!k || typeof k !== "object" || typeof k.f !== "number") return null
+    return Object.assign({}, EMPTY, { f: k.f, vol: typeof k.vol === "number" ? k.vol : EMPTY.vol, records: k.records === true, met: Array.isArray(k.met) ? k.met : [] })
+}
+
 // the state in a word or two, for the bar's tip and the panel's lamp
 function status(st, link, loose) {
     if (link === "off") return qsTr("Switched off")

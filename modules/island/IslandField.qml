@@ -7,6 +7,7 @@ Rectangle {
     id: field
     property alias text: input.text
     property string placeholder: ""
+    property bool hintStays: false       // the placeholder stays until you type, also with the cursor in the field
     property alias validator: input.validator
     property alias maximumLength: input.maximumLength
     readonly property bool acceptable: input.acceptableInput && input.text.length > 0
@@ -39,7 +40,7 @@ Rectangle {
     BentoLabel {
         anchors.verticalCenter: parent.verticalCenter
         x: 6
-        visible: !input.text && !input.activeFocus
+        visible: !input.text && (field.hintStays || !input.activeFocus)
         text: field.placeholder
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeSm

@@ -16,8 +16,8 @@ Singleton {
     readonly property bool enabled: ((ShellState.layout || {}).radio || {}).enabled !== false   // the switch in Settings: off = no process of the station is left
     readonly property bool wanted: enabled && (users > 0 || watchers > 0 || lingering)
     property bool lingering: false       // not linger.running: a restart would drop the line for a moment
-    property string link: ""            // "" connecting | busy setting up (step) | setup: the voices must be fetched first | ok | asleep (not running, nobody asked) | failed (why) | off
-    property string step: ""
+    property string link: ""            // "" connecting | busy setting up (doing) | setup: the voices must be fetched first | ok | asleep (not running, nobody asked) | failed (why) | off
+    property string doing: ""              // the step of setting up, in words (not "step": that is the function that changes station)
     property string why: ""
     property bool _updated: false        // one try per session to put a newer station in place
     property var st: Logic.EMPTY
@@ -52,7 +52,8 @@ Singleton {
     function readLog() { send({ do: "log" }) }
     // someone is asking for the radio now: try at once, and start the station if nobody answers
     function wake() { if (!enabled || sock.connected || starter.running) return; _asked = true; _tries = 0; retry.stop(); if (link !== "ok") link = ""; sock.connected = true }
-    // "start" sets up all but the voices, a big download that waits for a yes: "setup", or "setup --ai" for the AI model too    function setUp(mode) { if (!enabled || starter.running) return; _asked = false; retry.stop(); step = ""; why = ""; starter.mode = mode; starter.running = true }
+    // "start" sets up all but the voices, a big download that waits for a yes: "setup", or "setup --ai" for the AI model too
+    function setUp(mode) { if (!enabled || starter.running) return; _asked = false; retry.stop(); doing = ""; why = ""; starter.mode = mode; starter.running = true }
     // a pull brought a newer station than the one that runs: change them over while it is silent
     function _refresh() { if (hello && !st.on && !_updated && Logic.stale(hello)) { _updated = true; setUp("start") } }
 
@@ -111,6 +112,12 @@ Singleton {
         }
         onError: { if (!connected) Qt.callLater(root._lost) }
     }
+    // where the dial was left, before the station has been reached for the first time
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/systemma-fm/remote.json"
+        printErrors: false
+        onLoaded: { const kept = Logic.remembered(text()); if (kept && !root.hello && !sock.connected) root.st = kept }
+    }
     Timer { id: linger; interval: 15000; onTriggered: root.lingering = false }
     Timer { id: retry; onTriggered: if (root.wanted) sock.connected = true }
 
@@ -142,7 +149,7 @@ Singleton {
         property bool ran: false
         readonly property string tool: Quickshell.shellDir + "/integrations/radio/station.sh"
         command: [tool].concat(mode.split(" "))
-        stdout: SplitParser { onRead: line => { const s = Logic.step(line); if (s && root.enabled) { root.step = s; if (root.link !== "ok") root.link = "busy" } } }
+        stdout: SplitParser { onRead: line => { const s = Logic.step(line); if (s && root.enabled) { root.doing = s; if (root.link !== "ok") root.link = "busy" } } }
         stderr: SplitParser { onRead: line => { if (line.trim()) root.why = line.trim() } }
         onStarted: ran = true
         onRunningChanged: {
@@ -150,7 +157,7 @@ Singleton {
             if (!ran && root.enabled) { root.link = "failed"; root._waiting = [] }
         }
         onExited: code => {
-            root.step = ""
+            root.doing = ""
             if (mode !== "start") root.measure()
             if (!root.enabled) return
             if (code === 0) { if (root.link !== "ok") root.link = ""; if (root.wanted) sock.connected = true; return }

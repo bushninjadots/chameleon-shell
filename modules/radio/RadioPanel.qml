@@ -73,14 +73,14 @@ PanelWindow {
                 visible: !root.ready
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 spacing: 8
-                PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // " + RadioService.status.toUpperCase(); title: "Systemma FM"; onCloseRequested: Ui.radioOpen = false }
+                PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // " + RadioService.status.toUpperCase(); title: qsTr("Pirate radio"); onCloseRequested: Ui.radioOpen = false }
                 ChamLabel {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     font.weight: Font.Medium
                     color: Theme.textSecondary
                     text: RadioService.link === "setup" ? qsTr("The hosts need their voices first: a 600 MB download, once. After that everything runs on this computer.")
-                        : RadioService.link === "busy" ? RadioService.step + "."
+                        : RadioService.link === "busy" ? RadioService.doing + "."
                         : RadioService.link === "failed" ? RadioService.why || qsTr("The station did not answer.") : qsTr("Looking for the station.")
                 }
                 BentoLabel { Layout.fillWidth: true; visible: RadioService.link === "busy"; text: qsTr("You can close this. It carries on."); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
@@ -89,6 +89,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: RadioService.link === "setup"
                     wrapMode: Text.Wrap
+                    font.weight: Font.Medium
                     color: Theme.textSecondary
                     text: qsTr("Do you want AI as well? With it, you can phone the hosts about anything; without it, they only answer questions about this computer. It is 2.5 GB more, needs about 5 GB of memory during a call and can be slow. You can add or remove it later in Settings.")
                 }
@@ -137,7 +138,8 @@ PanelWindow {
                     Component { id: listView; RadioList { showLog: root.showLog } }
                     Component { id: phoneView; RadioPhone { Component.onCompleted: Qt.callLater(take) } }
                 }
-                KeyHints { Layout.fillWidth: true; hints: [{ k: "←→", t: qsTr("station") }, { k: "↑↓", t: qsTr("volume") }, { k: "Space", t: qsTr("on/off") }, { k: "Esc", t: root.st.phone ? qsTr("hang up") : qsTr("close") }] }
+                KeyHints { Layout.fillWidth: true; hints: root.st.phone ? [{ k: "Enter", t: qsTr("ask") }, { k: "↑↓", t: qsTr("volume") }, { k: "Esc", t: qsTr("hang up") }]      // the cursor is in the question: ←→ and Space belong to it
+                    : [{ k: "←→", t: qsTr("station") }, { k: "↑↓", t: qsTr("volume") }, { k: "Space", t: qsTr("on/off") }, { k: "Esc", t: qsTr("close") }] }
             }
         }
     }

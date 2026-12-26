@@ -39,7 +39,8 @@ ColumnLayout {
             id: ask
             Layout.fillWidth: true
             implicitHeight: 28
-            placeholder: qsTr("Ask anything")
+            placeholder: qsTr("Ask anything, then press Enter")
+            hintStays: true                      // a call puts the cursor here at once
             maximumLength: 300
             onAccepted: { const q = text.trim(); if (q) { RadioService.send({ do: "ask", q: q }); clear() } }
         }

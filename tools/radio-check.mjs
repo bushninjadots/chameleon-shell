@@ -58,6 +58,12 @@ let total = 0, tries = 0; for (; L.retryMs(tries) > 0; tries++) { assert.ok(trie
 assert.ok(total > 60000, "long enough for a login where the shell comes up first")
 
 assert.deepEqual(plain(L.files("836000000 1 1 0\n")), { bytes: 836000000, voices: true, ears: true, ai: false }); assert.deepEqual(plain(L.files("")), { bytes: 0, voices: false, ears: false, ai: false })
+assert.match(read("services/RadioService.qml"), /^\s*function setUp\(mode\)/m, "setUp is a function, not the end of a comment")
+assert.equal(L.remembered('{"f": 94.7, "vol": 0.3, "records": false, "met": ["dub"]}').f, 94.7); assert.equal(L.remembered("{}"), null); assert.equal(L.remembered("half a fi"), null)
+{   // a property and a function with one name: the property wins and the function cannot be called
+    const src = read("services/RadioService.qml"), props = [...src.matchAll(/^    (?:readonly )?property \w+ (\w+)/gm)].map(m => m[1])
+    for (const [, fn] of src.matchAll(/^    function (\w+)\(/gm)) assert.ok(!props.includes(fn), "RadioService." + fn + " is a property as well as a function")
+}
 assert.match(read("modules/radio/RadioPanel.qml"), /setUp\("setup"\)[\s\S]*setUp\("setup --ai"\)/, "the first time, the AI model is a choice")
 
 // ── portraits ──
