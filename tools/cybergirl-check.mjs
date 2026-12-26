@@ -56,11 +56,6 @@ check("the loop is as long in the shader", new RegExp(`LOOP = ${G.LOOP}\\.0`).te
 check("the demon stays until she is chosen", /who: "demon"/.test(read("services/state/HudState.qml")) && /who === "cybergirl" && girlInstalled/.test(read("services/AshFigure.qml")) && /active: !AshFigure\.girl;.*SleeperLayer[\s\S]*active: AshFigure\.girl;.*CybergirlLayer/.test(read("modules/sleeper/AshHost.qml")))
 const card = read("modules/customizer/SleeperCard.qml")
 check("Settings offers both", /"sleeper\.who", "demon"/.test(card) && /"sleeper\.who", "cybergirl"/.test(card))
-const file = new URL("../modules/sleeper/cybergirl-figure.png", import.meta.url)
-if (existsSync(file)) {
-    const png = readFileSync(file), px = png.readUInt32BE(16) * png.readUInt32BE(20)
-    check("her grains come with the shell: plain 8-bit RGB, three pixels a grain, room for every part", png.readUInt32BE(16) === 1023 && png[24] === 8 && png[25] === 2 && px >= all * 3, px)
-}
-check("the shell keeps a copy of her in the user's files", /cybergirl-install\.sh/.test(read("services/AshFigure.qml")) && /share"\) \+ "\/chameleon\/cybergirl-figure\.png/.test(read("services/AshFigure.qml")))
+check("her picture is not in the repo", /^cybergirl-figure\.png\*$/m.test(read(".gitignore")) && !existsSync(new URL("../modules/sleeper/cybergirl-figure.png", import.meta.url)))
 console.log(fails ? `${fails} failed` : "cybergirl-check: ok")
 process.exit(fails ? 1 : 0)
