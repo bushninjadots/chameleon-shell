@@ -9,13 +9,14 @@ var PUSH = 90                      // px: the furthest a grain is pushed
 var MESH = 8000                    // grains in one mesh (components/shaders/grain.glsl allows 10922)
 var SMOKE = 60000
 var FRAME = 1 / 60                 // s between two pictures of her at most
+var AROUND = 520, ABOVE = 900      // picture px: how far beside her middle and above the bottom edge she feels the pointer
 var WIDTH = 1080, HEIGHT = 1320, TALL = 840      // the picture: its width, her bottom edge, and how much of its height she takes
 // grains of each part in the file, in the order they are drawn: body and head, sleeve, forearm, hand, cigarette
 var PARTS = [165000, 5457, 5238, 14659, 15000]
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v }
 function ss(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-function scale(w, h) { return Math.min(h * 0.58 / TALL, w * 0.94 / 1000) }
+function scale(w, h) { return Math.min(h * 0.42 / TALL, w * 0.68 / 1000) }      // of the screen's height, and of its width on an upright one
 // how many of her grains a screen needs: a small one has no pixels for all of them. part: 0.5 with light ink
 function share(k, part) { return clamp(Math.pow(k / 0.8, 2), 0.5, 1) * (part || 1) }
 

@@ -33,7 +33,8 @@ Item {
     readonly property var _parts: G.meshes(G.share(size, share))
     QtObject { id: pose; property real time; property real cyc; property real since; property real form; property real gone; property real shown }
 
-    function near(x, y) { return _s.form > 0.15 && Math.abs(x - centreX) < 520 * size && y > height - 900 * size }
+    readonly property rect zone: Qt.rect(centreX - G.AROUND * size, height - G.ABOVE * size, 2 * G.AROUND * size, G.ABOVE * size)     // her, to the end of the cigarette
+    function near(x, y) { return _s.form > 0.15 && x > zone.x && x < zone.x + zone.width && y > zone.y }
     function disturb() { if (!still) { G.wake(_s); _moving = true } }
     function touch(x, y) {
         const l = _last

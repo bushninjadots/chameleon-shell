@@ -45,6 +45,8 @@ const all = G.PARTS.reduce((a, b) => a + b, 0), sum = l => l.reduce((a, m) => a 
 check("every grain is drawn once", sum(whole.body) + sum(whole.arm) === all, [sum(whole.body), sum(whole.arm), all])
 check("no mesh outgrows its vertices", [...whole.body, ...whole.arm, ...G.covers(1), ...G.smoke(1)].every(m => m.count > 0 && m.count <= 10922))
 check("light ink draws half of every part", Math.abs(sum(half.body) + sum(half.arm) - all / 2) < 9 && sum(G.smoke(0.5)) === G.SMOKE / 2, sum(half.arm))
+check("she takes 42 % of the screen's height, and fits an upright one", Math.abs(G.scale(1920, 1080) * G.TALL - 1080 * 0.42) < 1e-6 && G.scale(1080, 1920) * 2 * G.AROUND < 1080, G.scale(1080, 1920))
+check("the pointer is felt as far as the end of her cigarette", G.AROUND > 994 - 540 + 9 && /reach: .*body\.zone/.test(read("modules/sleeper/CybergirlLayer.qml")))
 check("a small screen needs fewer grains", G.share(G.scale(1366, 768), 1) < G.share(G.scale(2560, 1440), 1) && G.share(9, 1) === 1 && G.share(0.1, 0.5) === 0.25)
 const arm = G.PARTS[0], hand = G.PARTS.slice(0, 4).reduce((a, b) => a + b, 0)
 check("only her sleeve, forearm and hand hide what is behind them", G.covers(1).every(m => m.first >= arm && m.first + m.count <= hand), G.covers(1))

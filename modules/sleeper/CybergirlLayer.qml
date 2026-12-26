@@ -3,13 +3,13 @@ import Quickshell.Wayland
 import qs.services
 
 // CybergirlLayer — the smoking girl on the desktop, in the Sleeper's place (services/AshFigure.qml: girl). The window is as high as the
-// screen because her smoke rises to the top of it.
+// screen because her smoke rises far above her.
 AshLayer {
     id: win
     figure: body
     implicitHeight: screen ? screen.height : 1080
     WlrLayershell.namespace: "chameleon-cybergirl"
-    reach: body.form > 0.15 ? Qt.rect(body.centreX - 480 * body.size, body.height - 860 * body.size, 900 * body.size, 860 * body.size) : Qt.rect(0, 0, 0, 0)
+    reach: body.form > 0.15 ? body.zone : Qt.rect(0, 0, 0, 0)
 
     CybergirlFigure {
         id: body
