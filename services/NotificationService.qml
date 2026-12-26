@@ -165,6 +165,57 @@ Singleton {
         return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
     }
 
+    readonly property var _parts: ["summary", "body", "urgency", "actions", "image", "appName", "appIcon", "desktopEntry", "hasInlineReply"]
+    property var _stale: ({})
+    function _changed(id, obj) { if (root._liveMap[String(id)] === obj) { root._stale[String(id)] = true; Qt.callLater(root._renew) } }      // its parts change one by one
+    function _renew() {
+        const ids = Object.keys(root._stale)
+        root._stale = ({})
+        for (const id of ids) if (root._liveMap[id]) root._put(root._snapshot(root._liveMap[id]))
+    }
+    function _snapshot(n) {
+        const acts = []
+        if (n.actions) {
+            for (let i = 0; i < n.actions.length; i++) {
+                const a = n.actions[i]
+                if (a) acts.push({ id: String(a.identifier || ""), label: String(a.text || (a.identifier === "default" ? qsTr("Open") : a.identifier) || "ACTION") })
+            }
+        }
+
+        return {
+            id: n.id,
+            appName: String(n.appName || "SYSTEM"),
+            summary: root._plain(n.summary),
+            body: root._plain(n.body),   // markup is not advertised (bodyMarkupSupported false): drop any tags a sender sends anyway
+            urgency: root._urgencyName(n.urgency),
+            timestamp: Date.now(),
+            actions: acts,
+            image: String(n.image || ""),
+            appIcon: String(n.appIcon || ""),
+            desktopEntry: String(n.desktopEntry || ""),
+            pid: Number((n.hints || {})["sender-pid"]) || 0,
+            hasInlineReply: Boolean(n.hasInlineReply),
+            inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
+            dismissed: false,
+            toastActive: (!root.dnd || n.urgency === NotificationUrgency.Critical) && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
+            read: false
+        }
+    }
+    function _put(entry) {
+        // Replace existing id if updated, prepend newest, cap at maxEntries
+        const filtered = root.notifications.filter(e => e.id !== entry.id)
+        filtered.unshift(entry)
+        if (filtered.length > root.maxEntries) {
+            const dropped = filtered.splice(root.maxEntries)
+            for (let i = 0; i < dropped.length; i++) {
+                const gone = root._liveMap[String(dropped[i].id)]
+                if (gone) { try { gone.dismiss() } catch (e) {} }   // closes it for its sender too (notify-send --wait returns)
+                delete root._liveMap[String(dropped[i].id)]
+            }
+        }
+        root.notifications = filtered
+    }
+
     NotificationServer {
         id: server
         bodySupported: true
@@ -177,52 +228,14 @@ Singleton {
         onNotification: (n) => {
             if (!n) return
             n.tracked = true
-
-            const acts = []
-            if (n.actions) {
-                for (let i = 0; i < n.actions.length; i++) {
-                    const a = n.actions[i]
-                    if (a) acts.push({ id: String(a.identifier || ""), label: String(a.text || (a.identifier === "default" ? qsTr("Open") : a.identifier) || "ACTION") })
-                }
-            }
-
-            const entry = {
-                id: n.id,
-                appName: String(n.appName || "SYSTEM"),
-                summary: root._plain(n.summary),
-                body: root._plain(n.body),   // markup is not advertised (bodyMarkupSupported false): drop any tags a sender sends anyway
-                urgency: root._urgencyName(n.urgency),
-                timestamp: Date.now(),
-                actions: acts,
-                image: String(n.image || ""),
-                appIcon: String(n.appIcon || ""),
-                desktopEntry: String(n.desktopEntry || ""),
-                pid: Number((n.hints || {})["sender-pid"]) || 0,
-                hasInlineReply: Boolean(n.hasInlineReply),
-                inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
-                dismissed: false,
-                toastActive: (!root.dnd || n.urgency === NotificationUrgency.Critical) && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
-                read: false
-            }
-
             const map = Object.assign({}, root._liveMap)
             map[String(n.id)] = n
             root._liveMap = map
             const nid = n.id
             n.closed.connect(() => root._onClosed(nid, n))
-
-            // Replace existing id if updated, prepend newest, cap at maxEntries
-            const filtered = root.notifications.filter(e => e.id !== n.id)
-            filtered.unshift(entry)
-            if (filtered.length > root.maxEntries) {
-                const dropped = filtered.splice(root.maxEntries)
-                for (let i = 0; i < dropped.length; i++) {
-                    const gone = root._liveMap[String(dropped[i].id)]
-                    if (gone) { try { gone.dismiss() } catch (e) {} }   // closes it for its sender too (notify-send --wait returns)
-                    delete root._liveMap[String(dropped[i].id)]
-                }
-            }
-            root.notifications = filtered
+            // a sender that replaces its notification (notify-send -r, a chat, a download) changes this same object: onNotification does not run again
+            for (const s of root._parts) n[s + "Changed"].connect(() => root._changed(nid, n))
+            root._put(root._snapshot(n))
         }
     }
 }

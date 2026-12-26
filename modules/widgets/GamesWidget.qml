@@ -69,21 +69,29 @@ Item {
     // ── playing ──
     property string over: ""                     // the small one pointed at: the words are about it
     property string refused: ""                  // the one that could not be started, while that is being said
-    readonly property var subject: GameLibrary.byId(over) || GameLibrary.byId(say ? refused : "") || lead
+    readonly property var subject: GameLibrary.byId(over) || GameLibrary.byId(say ? refused : failed ? asked : "") || lead
     onOverChanged: if (over && over !== refused) say = ""
     readonly property bool runs: !!subject && GameLibrary.runId === subject.id
     readonly property bool starts: !!subject && !runs && GameLibrary.starting === subject.id
     readonly property bool leadRuns: !!lead && GameLibrary.runId === leadId
-    property bool asked: false                   // this widget started it: what goes wrong is said here
+    property string asked: ""                    // the one this widget started: what goes wrong with it is said here, for a while
+    readonly property bool failed: asked !== "" && GameLibrary.starting === "" && GameLibrary.error !== ""
+    onFailedChanged: if (failed) forget.restart()
     property string say: ""
-    readonly property string fault: asked ? GameLibrary.error : ""
+    readonly property string fault: failed && subject?.id === asked ? GameLibrary.error : ""
     function play(id) {
         if (!canPlay || !GameLibrary.byId(id)) return
         if (GameLibrary.runId && GameLibrary.runId !== id) { say = qsTr("%1 is still running. Close it first.").arg(GameLibrary.current ? GameLibrary.current.name : qsTr("A game")); refused = id; hush.restart(); return }
-        say = ""; asked = true; over = ""
+        say = ""; asked = id; over = ""
         GameLibrary.play(id)
     }
     Timer { id: hush; interval: 5000; onTriggered: root.say = "" }
+    Timer { id: forget; interval: 20000; onTriggered: if (root.failed) root.asked = "" }
+    Connections {
+        target: GameLibrary
+        function onLaunched() { root.asked = "" }
+        function onStartingChanged() { if (GameLibrary.starting && GameLibrary.starting !== root.asked) root.asked = "" }
+    }
     SystemClock { id: today; precision: SystemClock.Hours; enabled: root.visible }
 
     // ── looking again: when it is pointed at, and now and then while a game downloads ──

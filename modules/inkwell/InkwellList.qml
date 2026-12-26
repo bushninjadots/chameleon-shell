@@ -100,7 +100,7 @@ QtObject {
         }
         const known = list.info && !list.info.none ? list.info : null, own = list._localFor === n && list.local ? list.local.albums || [] : []
         const out = [{ key: "bio" + n, kind: "bio", title: n, long: true, photo: known ? known.image || "" : "", wiki: known ? known.wiki || "" : "",
-            sub: known && known.bio ? I.firstSentence(known.bio) : ArtistService.loading === n ? qsTr("Looking them up…") : own.length ? qsTr("Their albums in your library are below.") : qsTr("Nothing more is known about them.") }]
+            sub: known && known.bio ? I.firstSentence(known.bio) : ArtistService.loading === n ? qsTr("Looking them up…") : !known && !ArtistService.online ? qsTr("Online music lookups are turned off in Privacy.") : own.length ? qsTr("Their albums in your library are below.") : qsTr("Nothing more is known about them.") }]
         for (const a of own) out.push({ key: "a" + a.album, kind: "album", title: a.album || qsTr("Songs without an album"), first: a.first, files: a.files, sub: qsTr("In your library, %1").arg(I.count(a.count, qsTr("song"), qsTr("songs"))) + (a.date ? ", " + a.date : "") })
         if (known) for (const a of I.missingAlbums(known.albums, own.map(x => x.album), 40)) out.push({ key: "m" + a.title, kind: "release", title: a.title, mbid: a.mbid, photo: a.cover || "", sub: qsTr("Not in your library. ") + I.releaseTag(a) })
         list.publish(out, fresh)
