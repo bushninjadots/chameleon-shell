@@ -46,8 +46,7 @@ Item {
     readonly property bool backdropOn: String((ShellState.layout || {}).launcherBackdrop || "backdrop") !== "transparent"
     readonly property bool clear: !dock && !backdropOn   // no backing at all: the ink and the words lie on whatever is behind
     readonly property bool emptyMatches: launcher.query.trim() !== "" && (!res.length || res.every(row => (row.web && !row.promoted) || (row.file && row.kind === "WARN" && !row.path)))
-    property bool imprinting: false
-    property var imprintSelection: null
+    property bool imprinting: false; property var imprintSelection: null
     property real imprintT: 0
     onImprintingChanged: if (!imprinting) imprintT = 0
     NumberAnimation on imprintT { running: stage.imprinting && !Theme.reducedMotion; from: 0; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
@@ -67,7 +66,7 @@ Item {
         screen: stage.dock ? null : stage.captureScreen; origin: stage.captureOrigin; active: stage.shown || Ui.launcherOpen   // DIM / CLEAR hides it for a moment: keep the picture
         field: Qt.rect(card.x + stageBox.x, card.y + stageBox.y, stageBox.width, stageBox.height)
     }
-    InkformActivity { id: activity; stage: parent }
+    InkformActivity { id: activity; stage: parent; busy: pull.flying }
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
     Rectangle {
@@ -77,6 +76,13 @@ Item {
         TapHandler { onTapped: stage.dismissRequested() }
     }
     InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.clear && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
+    InkformPull {
+        id: pull; anchors.fill: parent
+        opacity: stage.openT * (1 - stage.imprintT)
+        ground: ground; on: stage.revealed && !stage.dock && !stage.emptyMatches; bends: stage.clear
+        ringAt: Qt.point(card.x + stageBox.x + inkCanvas.ringCx, card.y + stageBox.y + inkCanvas.ringCy); ringR: inkCanvas.ringR
+        keep: Qt.rect(card.x + stageBox.x + resultsCol.x - 12, card.y, resultsCol.width + 24, card.height); ink: stage.ink; tint: inkCanvas.hue(0)
+    }
     InklineSheet { id: sheet; anchors.fill: parent; dock: stage.dock; t: stage.openT; fade: 1 - stage.imprintT }
     Item {
         id: card; parent: sheet.well
@@ -85,7 +91,7 @@ Item {
         scale: Theme.reducedMotion || stage.dock ? 1.0 : (0.975 + 0.025 * stage.openT)
         MouseArea { anchors.fill: parent; z: -1 }
         // clear: a soft shade that follows the letters keeps them readable over any picture or window
-        Repeater { model: stage.clear ? [topHdr, queryRow, tools, resultsCol, keyBar] : []; TextShade { required property Item modelData; target: modelData; shade: stage.paper; ink: stage.ink; behind: ground.texture; field: ground.real ? ground : null; shift: Qt.point(card.x, card.y) } }
+        Repeater { model: stage.clear ? [topHdr, queryRow, tools, resultsCol, keyBar] : []; TextShade { required property Item modelData; target: modelData; shade: stage.paper; ink: stage.ink; behind: ground.texture; sharp: ground.real ? ground.sharp : ground.texture; sharpView: pull.view; field: ground.real ? ground : null; shift: Qt.point(card.x, card.y) } }
         RowLayout {
             id: topHdr
             anchors { left: parent.left; right: parent.right; top: parent.top }
@@ -313,5 +319,5 @@ Item {
         }
     }
 
-    Connections { target: stage.launcher; function onQueryChanged() { if (searchInput.text !== stage.launcher.query) searchInput.text = stage.launcher.query } }
+    Connections { target: stage.launcher; function onQueryChanged() { pull.tug(); if (searchInput.text !== stage.launcher.query) searchInput.text = stage.launcher.query } }
 }

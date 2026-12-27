@@ -2,7 +2,7 @@
 // inkform-launcher-check — validates InkformEngine math, StateValidator launcherStyle, static QML hygiene,
 // and offscreen InkformStage runtime (idle ring, letter formation/Firefox, dynamic morph/Firewall, clip mode).
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -144,7 +144,21 @@ ok("no haze behind the clear launcher's ring", /haloFloor: root\.clear \? 0/.tes
 // 2c. the ink is drawn from a picture of the screen: taken before the launcher shows, never written to disk, never waited for long
 const groundSrc = readFileSync(join(root, "modules/launcher/InkformGround.qml"), "utf8")
 const groundSh = readFileSync(join(root, "tools/ink-ground.sh"), "utf8").replace(/^#.*$/gm, "")
-ok("the picture of the screen stays in memory", /^grim [^>\n]* - \| base64 -w0$/m.test(groundSh) && !/mktemp|\/tmp|tee/.test(groundSh) && /"data:image/.test(groundSrc))
+ok("the picture of the screen stays in memory", /dir="\$\{XDG_RUNTIME_DIR:\?/.test(groundSh) && /mktemp "\$dir\//.test(groundSh) && !/\/tmp|TMPDIR|tee/.test(groundSh))
+ok("and is removed once it is read, or not wanted", /unloadImage\(shot\.source\)\s+root\.drop\(\)/.test(groundSrc) && /else root\.drop\(\)/.test(groundSrc) && /onDestruction: drop\(\)/.test(groundSrc))
+{
+    const run = mkdtempSync(join(tmpdir(), "ink-ground-")), bin = mkdtempSync(join(tmpdir(), "ink-grim-"))
+    writeFileSync(join(bin, "grim"), "#!/bin/bash\n[[ -z \"$FAIL\" ]] && echo P6 > \"${@: -1}\"\n", { mode: 0o700 })
+    const sh = (args, more = {}) => spawnSync("bash", [join(root, "tools/ink-ground.sh"), ...args], { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: run, ...more } })
+    writeFileSync(join(run, "other.ppm"), "")
+    const one = sh(["DP-1"]).stdout.trim(), mode = statSync(one).mode & 0o777, two = sh(["DP-1"]).stdout.trim(), left = readdirSync(run).length
+    sh(["--remove", join(run, "other.ppm")]); sh(["--remove", two])
+    ok("one private picture at a time, and it removes only its own", mode === 0o600 && left === 2 && readdirSync(run).join() === "other.ppm")
+    ok("a failed picture leaves nothing", sh(["DP-1"], { FAIL: "1" }).status !== 0 && readdirSync(run).length === 1)
+    rmSync(run, { recursive: true }); rmSync(bin, { recursive: true })
+}
+const pullSrc = readFileSync(join(root, "modules/launcher/InkformPull.qml"), "utf8")
+ok("the pull rests once the last piece has landed", /running: root\.flying/.test(pullSrc) && /flying: root\.allowed && root\.time < root\.landed/.test(pullSrc) && /!InkLevel\.plain && !InkLevel\.light/.test(pullSrc))
 ok("the launcher waits at most 300 ms for it", /interval: 300; running: root\.wanted && !root\.real/.test(groundSrc) && /settled: !wanted \|\| real \|\| late/.test(groundSrc))
 {
     const m = { exports: {} }

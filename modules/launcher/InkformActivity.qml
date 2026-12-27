@@ -7,6 +7,7 @@ Item {
     id: activity
     required property Item stage
     property bool advancing: false
+    property bool busy: false                  // something is still on its way: rest once it has landed
     anchors.fill: parent
     enabled: stage.shown && !stage.emptyMatches && Theme.motionSpeed > 0
     function wake() {
@@ -16,7 +17,7 @@ Item {
     }
     onEnabledChanged: { if (enabled) wake(); else { settle.stop(); advancing = false } }
     Component.onCompleted: wake()
-    Timer { id: settle; interval: Math.max(1050, Theme.animMs(560)); onTriggered: activity.advancing = false }
+    Timer { id: settle; interval: Math.max(1050, Theme.animMs(560)); onTriggered: if (activity.busy) restart(); else activity.advancing = false }
     // On the stage itself, not on this covering item: on Qt 6.12 a HoverHandler on an item stacked above the canvas
     // starves every hover handler below it (blocking: false or not), so the ink field never saw the pointer. An
     // ancestor's handler sees the same motion (rows included) and leaves the canvas's own HoverHandler hovered.
