@@ -20,12 +20,21 @@ layout(std140, binding = 0) uniform buf {
     vec4 startsA;
     vec4 startsB;
     vec4 keep;
+    vec4 quiet;
+    vec4 nearby;
+    vec4 goal;
+    vec3 going;
     vec4 ink;
     vec4 tint;
     float cols;
 };
 layout(binding = 1) uniform sampler2D shot;
 #include "ink-soak.glsl"
+
+float inside(vec4 r) {
+    vec2 k = smoothstep(vec2(-14.0), vec2(6.0), vAt - r.xy) * smoothstep(vec2(-14.0), vec2(6.0), r.xy + r.zw - vAt);
+    return k.x * k.y;
+}
 
 void main() {
     if (vPaper.a <= 0.003) discard;
@@ -38,8 +47,10 @@ void main() {
         fragColor = vec4(vPaper.rgb * a, a);
         return;
     }
-    vec2 k = smoothstep(vec2(-14.0), vec2(6.0), vAt - keep.xy) * smoothstep(vec2(-14.0), vec2(6.0), keep.xy + keep.zw - vAt);
-    a *= mark * (1.0 - 0.80 * k.x * k.y);
+    // while the launcher is there, its results and its query are left free
+    float there = 1.0 - max(going.y, smoothstep(0.0, 0.2, going.x));
+    a *= mark * (1.0 - 0.80 * there * inside(keep)) * (1.0 - 0.92 * there * inside(quiet));
     vec3 col = mix(c, soakInk(c, ink.rgb, tint.rgb), vInk.x);
+    col = mix(col, tint.rgb, 0.8 * going.y);                         // over a window that is just opening: a colour that shows on any
     fragColor = vec4(col * a, a);
 }

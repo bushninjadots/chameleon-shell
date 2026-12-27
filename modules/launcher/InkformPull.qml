@@ -3,8 +3,9 @@ import qs.services
 
 // InkformPull — the Inkform launcher draws on the screen behind it: words and lines come loose from the picture of the screen
 // (InkformGround) and fly into the ring (shaders/inkform-pull), and the background around the ring bends towards it
-// (shaders/inkform-warp). A burst as the launcher opens, a few more with every letter typed; once the last has landed the
-// clock stops and only the bend stays, still.
+// (shaders/inkform-warp). A burst as the launcher opens, a few more with every letter typed; some circle in the ring for a while,
+// still to be read. Once they have dissolved the clock stops; the bend stays, and so do the places the first words were taken
+// from, until InkformLeave gives everything back or pours it into a new window.
 Item {
     id: root
     required property var ground               // InkformGround
@@ -13,37 +14,44 @@ Item {
     property point ringAt: Qt.point(0, 0)
     property real ringR: 100
     property rect keep: Qt.rect(0, 0, 0, 0)    // the results
+    property rect quiet: Qt.rect(0, 0, 0, 0)   // the query: what circles in the ring fades there
+    property rect nearby: Qt.rect(0, 0, 0, 0)  // the window in use: most words come from there; empty: from all around
+    property var leave: null                   // InkformLeave
+    readonly property bool leaving: root.leave?.on ?? false
+    readonly property bool circling: root.leave?.circling ?? false
+    readonly property real back: root.leave?.back ?? 0
     property color ink: Theme.text
     property color tint: Theme.prismPrimary
     property real time: 0
     property var starts: [-100, -100, -100, -100, -100, -100, -100, -100]
     property int _next: 0
-    readonly property real landed: Math.max.apply(null, root.starts) + 3.5   // the longest flight, and its delay
-    readonly property bool allowed: root.on && root.ground.real && !InkLevel.plain && !InkLevel.light && !BatteryWatch.discharging
-    readonly property bool flying: root.allowed && root.time < root.landed
+    readonly property real landed: Math.max.apply(null, root.starts) + 7     // the longest flight, its delay, and the rounds in the ring
+    readonly property bool allowed: (root.on || root.leaving) && root.ground.real && !InkLevel.plain && !InkLevel.light && !BatteryWatch.discharging
+    readonly property bool flying: root.allowed && (root.leaving ? root.circling : root.time < root.landed)   // on the way home the clock stands still
     readonly property vector4d view: Qt.vector4d(ground.origin.x / shotW, ground.origin.y / shotH, width / shotW, height / shotH)
     readonly property real shotW: Math.max(1, ground.screen?.width ?? 1)
     readonly property real shotH: Math.max(1, ground.screen?.height ?? 1)
     Accessible.ignored: true
 
     function burst() {
-        if (!root.allowed) return
+        if (!root.allowed || root.leaving) return
         root.starts = [0, 0.12, 0.35, 0.65, 1.0, 1.4, 1.85, 2.3].map(d => root.time + d)
-        root._next = 0
+        root._next = 4
     }
-    // one more wave: the one that began first, if it has landed
+    // one more wave: of the last four, the one that began first, if it has landed; the places of the first four stay empty
     function tug() {
-        if (!root.allowed || root.time < root.starts[root._next] + 3.5) return
+        if (!root.allowed || root.leaving || root.time < root.starts[root._next] + 3.5) return
         const s = root.starts.slice(); s[root._next] = root.time
-        root.starts = s; root._next = (root._next + 1) % 8
+        root.starts = s; root._next = 4 + (root._next - 3) % 4
     }
-    onAllowedChanged: { root.starts = [-100, -100, -100, -100, -100, -100, -100, -100]; root._next = 0; if (allowed) burst() }
+    onAllowedChanged: { root.starts = [-100, -100, -100, -100, -100, -100, -100, -100]; root._next = 4; if (allowed) burst() }
+    onLeavingChanged: if (!leaving) burst()      // opened again before it was gone
     FrameAnimation { running: root.flying; onTriggered: root.time += Math.min(0.05, frameTime) }
 
     ShaderEffect {
         id: warp
-        property real amount: root.allowed && root.bends ? (root.flying ? 1 : 0.72) : 0
-        Behavior on amount { NumberAnimation { duration: Theme.animMs(1100); easing.type: Easing.InOutCubic } }
+        property real amount: root.allowed && root.bends && !root.circling ? (root.flying ? 1 : 0.72) * (1 - Math.min(1, root.back * 1.5)) : 0
+        Behavior on amount { enabled: root.back === 0; NumberAnimation { duration: Theme.animMs(root.circling ? 110 : 1100); easing.type: Easing.InOutCubic } }
         readonly property real t: root.time
         readonly property real ringR: root.ringR
         readonly property vector2d size: Qt.vector2d(width, height)
@@ -56,7 +64,7 @@ Item {
     }
     ShaderEffect {
         anchors.fill: parent
-        visible: root.flying
+        visible: root.allowed && (root.flying || root.leaving || root.bends)
         readonly property real t: root.time
         readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
         readonly property vector4d view: root.view
@@ -66,6 +74,10 @@ Item {
         readonly property vector4d startsA: Qt.vector4d(root.starts[0], root.starts[1], root.starts[2], root.starts[3])
         readonly property vector4d startsB: Qt.vector4d(root.starts[4], root.starts[5], root.starts[6], root.starts[7])
         readonly property vector4d keep: Qt.vector4d(root.keep.x, root.keep.y, root.keep.width, root.keep.height)
+        readonly property vector4d quiet: Qt.vector4d(root.quiet.x, root.quiet.y, root.quiet.width, root.quiet.height)
+        readonly property vector4d nearby: Qt.vector4d(root.nearby.x, root.nearby.y, root.nearby.width, root.nearby.height)
+        readonly property vector4d goal: root.leave ? Qt.vector4d(root.leave.goal.x, root.leave.goal.y, root.leave.goal.width, root.leave.goal.height) : Qt.vector4d(0, 0, 0, 0)
+        readonly property vector3d going: root.leave ? Qt.vector3d(root.back, root.leave.hold, root.leave.pour) : Qt.vector3d(0, 0, 0)
         readonly property color ink: root.ink
         readonly property color tint: root.tint
         readonly property var shot: root.ground.sharp
