@@ -312,7 +312,11 @@ FocusScope {
         id: turn
         host: root; restView: rest; openView: lists
         onEnded: kind => {
-            if (kind === "song") { root.slot = 1 - root.slot; root.syncArt(); return }
+            if (kind === "song") {
+                if (String(root.spare.url) === String(root.wantArt)) root.slot = 1 - root.slot
+                else root.syncArt()
+                return
+            }
             root.listed = kind === "open"
             if (root.listed) { root.want = false; root.hov = 0 }
             if (root.animate && root.open !== root.listed) turn.begin(root.open ? "open" : "close")          // turned round half-way
