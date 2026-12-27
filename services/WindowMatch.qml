@@ -16,10 +16,10 @@ Singleton {
     readonly property bool on: cfg.match !== false && !ShellState.safeMode
     readonly property bool overFull: cfg.overFull !== false && !ShellState.safeMode      // widgets come out over full screen
     property var shown: ({})                      // output → { address, title, x, y, w, h (global px), over }
-    readonly property bool tuning: Ui.settingsOpen && /^(home|look|theme|style|pen)/.test(Ui.settingsTab)       // whoever picks colours or a look has to see their own
+    readonly property bool tuning: Ui.settingsOpen && !/^(desktop|widgets)/.test(Ui.settingsTab)       // whoever picks a colour or a look sees, and saves, their own
     property var looks: ({})                      // address → what was read off that window
     property var failed: ({})                     // address → it could not be read
-    readonly property string lead: { const f = Hyprland.focusedMonitor?.name ?? ""; return shown[f] && !tuning ? f : "" }   // the shell has one set of colours: the display in use decides
+    readonly property string lead: { const f = Hyprland.focusedMonitor?.name ?? ""; return shown[f] && !tuning && !SystemActivityService.locked ? f : "" }   // the shell has one set of colours: the display in use decides
     readonly property var read: lead !== "" ? looks[shown[lead].address] ?? null : null
 
     function show(output, win) {
@@ -38,14 +38,28 @@ Singleton {
     Timer { id: tell; interval: 400; onTriggered: Hypr.refreshWindows() }
 
     // ── reading ──
+    // when the window moved or is another one, a second time for a page that was still loading, and after a change of title: at
+    // once when the last read is a while ago, else ever seldomer while nothing comes of it (a terminal can turn its title all day)
     readonly property string wish: lead !== "" ? JSON.stringify(shown[lead]) : ""
-    onWishChanged: { again.stop(); if (wish === "") settle.stop(); else { settle.interval = shown[lead].over ? 1 : 420; settle.restart() } }
-    Timer { id: settle; onTriggered: { root._take(); if (root.lead !== "" && !root.shown[root.lead].over) again.restart() } }
-    Timer { id: again; interval: 1500; onTriggered: root._take() }      // a page that was still loading
+    property string _spot: ""
+    property int _gap: 1000
+    property real _last: 0
+    onWishChanged: {
+        const w = wish !== "" ? shown[lead] : null, spot = w ? [w.address, w.x, w.y, w.w, w.h, w.over].join() : ""
+        if (spot === _spot) { if (w && !w.over) _later(600); return }
+        _spot = spot; _gap = 1000
+        again.stop(); settle.stop()
+        if (w) { settle.interval = w.over ? 1 : 420; settle.restart() }
+    }
+    function _later(ms) { if (settle.running || again.running) return; again.interval = Math.max(ms, _gap - (Date.now() - _last)); again.start() }
+    Timer { id: settle; onTriggered: { root._take(); if (root.lead !== "" && !root.shown[root.lead].over) root._later(1500) } }
+    Timer { id: again; onTriggered: root._take() }
+    // new desktop colours: programs that follow them (a terminal) change a moment later
+    Connections { target: Theme; function on_BaseChanged() { if (root.wish !== "") root._later(2500) } function on_SignalChanged() { if (root.wish !== "") root._later(2500) } }
     function _take() {
         const w = lead !== "" ? shown[lead] : null
         if (!w || take.running) { if (w) settle.restart(); return }
-        take.address = w.address
+        take.address = w.address; _last = Date.now()
         take.command = [Quickshell.shellDir + "/tools/window-look.py", Math.round(w.x) + "," + Math.round(w.y) + " " + Math.round(w.w) + "x" + Math.round(w.h)]
         take.running = true
     }
@@ -58,7 +72,8 @@ Singleton {
             const got = code === 0 ? Look.parse(answer) : null, keep = Object.keys(root.looks).slice(-40)
             answer = ""
             if (!got) { root.failed = { [address]: true }; return }
-            if (JSON.stringify(root.looks[address]) === JSON.stringify(got)) return
+            if (JSON.stringify(root.looks[address]) === JSON.stringify(got)) { root._gap = Math.min(15000, root._gap * 2); return }
+            root._gap = 1000
             const next = {}
             for (const k of keep) if (k !== address) next[k] = root.looks[k]
             next[address] = got

@@ -98,6 +98,10 @@ ok("the pointer is heard for full screen", src("services/FrameSense.qml").includ
 ok("a bar that reserves nothing is not moved by the strip", ["DynamicBar", "SideRailBar"].every(f => /exclusiveZone: .* : -1 /.test(src("modules/" + f + ".qml"))))
 ok("the strip comes after the bars", /chameleon-frame-strip"\s*WlrLayershell\.layer: WlrLayer\.Overlay/.test(layer))
 ok("the desktop keeps its own light and dark", ["services/Hypr.qml", "services/WallpaperService.qml", "services/LockModeSync.qml"].every(f => !/Theme\.isLight/.test(src(f))) && theme.includes("deskLight"))
+ok("a title that never rests neither holds up the read nor starts one each time", /spot === _spot\) \{ if \(w && !w\.over\) _later/.test(match) && /Math\.min\(15000, root\._gap \* 2\)/.test(match))
+ok("nothing is read on the lock screen or while a look is picked", /shown\[f\] && !tuning && !SystemActivityService\.locked/.test(match))
+ok("the border light never saves a window's colours", src("services/hypr/BorderLight.qml").includes("|| Theme.look || home.running) return"))
+ok("a scratchpad or a column out of sight does not count", /own\(screen\)[\s\S]{0,420}c\.workspace\?\.name === special[\s\S]{0,200}> 40/.test(src("services/WindowRoom.qml")))
 const place = src("modules/customizer/WidgetPlaceSection.qml"), hud = src("services/state/HudState.qml")
 ok("both have a switch", ["match", "overFull"].every(k => place.includes("frameWidgets." + k) && new RegExp(k + ": true").test(hud)))
 

@@ -34,10 +34,12 @@ Singleton {
         const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
         return { x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h }
     }) }
-    // the same ones as Hyprland tells them. Without a pinned one, and none at all while a special workspace lies over the rest: for WindowFill
+    // the ones that share the display, as Hyprland tells them, for WindowFill. Not a pinned one, not one of a special workspace
+    // that lies over the rest, and not one scrolled out of sight
     function own(screen) {
-        const name = (screen ? Hyprland.monitorFor(screen) : null)?.lastIpcObject?.specialWorkspace?.name
-        return name ? [] : seen(screen).filter(c => c.pinned !== true)
+        const special = (screen ? Hyprland.monitorFor(screen) : null)?.lastIpcObject?.specialWorkspace?.name
+        return seen(screen).filter(c => c.pinned !== true && !(special && c.workspace?.name === special)
+            && Math.min(c.at[0] + c.size[0], screen.x + screen.width) - Math.max(c.at[0], screen.x) > 40 && Math.min(c.at[1] + c.size[1], screen.y + screen.height) - Math.max(c.at[1], screen.y) > 40)
     }
     function seen(screen) {
         const mon = screen ? Hyprland.monitorFor(screen) : null

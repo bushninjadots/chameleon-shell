@@ -29,12 +29,14 @@ QtObject {
     property bool _held: false
 
     function push() {
-        if (!bl.on || bl.angle < 0 || bl.angle === bl._sent) return
+        if (!bl.on || bl.angle < 0 || bl.angle === bl._sent || Theme.look || home.running) return      // never in a window's colours (WindowMatch)
         const lit = Theme.namedColor(bl.hb.active, Theme.signal)
         bl._sent = bl.angle
         bl.hypr.setOptions({ "general:col:active_border": bl.hypr.borderGradient([bl.hypr.colorRgba(lit, 0.93), bl.hypr.colorRgba(Theme.hairline, 0.55)], bl.angle) })
     }
     onAngleChanged: push()
+    property Connections back: Connections { target: Theme; enabled: bl.on; function onLookChanged() { if (!Theme.look) home.restart() } }
+    property Timer home: Timer { id: home; interval: Theme.animMs(900) + 50; onTriggered: bl.push() }      // the colours have glided back
     onOnChanged: {
         if (on && !_held) { bl.hypr.windowUsers++; _held = true; bl.hypr.refreshWindows() }
         else if (!on && _held) { bl.hypr.windowUsers = Math.max(0, bl.hypr.windowUsers - 1); _held = false; _sent = -1; bl.hypr.refreshRuntime() }
