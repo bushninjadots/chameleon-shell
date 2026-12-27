@@ -161,7 +161,10 @@ ok("and is removed once it is read, or not wanted", /unloadImage\(shot\.source\)
     rmSync(run, { recursive: true }); rmSync(bin, { recursive: true })
 }
 const pullSrc = readFileSync(join(root, "modules/launcher/InkformPull.qml"), "utf8")
-ok("the pull rests once the last piece has landed", /running: root\.flying/.test(pullSrc) && /flying: root\.allowed && root\.time < root\.landed/.test(pullSrc) && /!InkLevel\.plain && !InkLevel\.light/.test(pullSrc))
+ok("the pull rests once the last piece has landed", /running: root\.flying/.test(pullSrc) && /flying: root\.allowed && \(root\.leaving \? root\.circling : root\.time < root\.landed\)/.test(pullSrc) && /!InkLevel\.plain && !InkLevel\.light/.test(pullSrc))
+const leaveSrc = readFileSync(join(root, "modules/launcher/InkformLeave.qml"), "utf8"), winSrc = readFileSync(join(root, "modules/launcher/InkformLauncherWindow.qml"), "utf8")
+ok("giving the words back takes no input and holds nothing up", /mask: Ui\.launcherOpen \? null : passThrough/.test(winSrc) && /keyboardFocus: Ui\.launcherOpen \? /.test(winSrc) && /able: stage\.pulling/.test(winSrc) && /if \(open\) \{ reset\(\)/.test(leaveSrc))
+ok("every way out ends, also when no window comes", ["home", "flow", "fade"].every(id => new RegExp(`id: ${id};.*onFinished: root\\.reset\\(\\)`).test(leaveSrc)) && /id: patience; interval: \d{4}; onTriggered: fade\.restart/.test(leaveSrc) && /onDestruction: watch\(false\)/.test(leaveSrc))
 ok("the launcher waits at most 300 ms for it", /interval: 300; running: root\.wanted && !root\.real/.test(groundSrc) && /settled: !wanted \|\| real \|\| late/.test(groundSrc))
 {
     const m = { exports: {} }

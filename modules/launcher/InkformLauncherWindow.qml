@@ -19,6 +19,7 @@ PanelWindow {
         if (!visible || Theme.reducedMotion || Theme.animMs(180) <= 0) return
         stage.imprintSelection = { rows: launcher.results, index: launcher.currentIndex }
         imprintScreen = screen
+        leave.launch()
         imprintTimer.restart()
     }
     function clearImprint() {
@@ -42,15 +43,16 @@ PanelWindow {
     // not in the click itself: the window must not go away under its own event
     Timer { id: rename; interval: 1; onTriggered: { win.renaming = true; win.named = win.clear; back.restart() } }
     Timer { id: back; interval: 20; onTriggered: win.renaming = false }
-    visible: (Ui.launcherOpen || imprinting) && !renaming
-    screen: win.imprintScreen || win.launcher.screenNow
+    visible: (Ui.launcherOpen || imprinting || leave.on) && !renaming
+    readonly property alias leaving: leave.on     // keeps this window loaded (Launcher.qml)
+    screen: win.imprintScreen || leave.frozen || win.launcher.screenNow
     mask: Ui.launcherOpen ? null : passThrough
     Region { id: passThrough }
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property var dock: InklineState.dockFor(win.screen ? win.screen.name : "")
     readonly property string docked: Ui.launcherOpen && win.dock && win.screen ? win.screen.name : ""
     onDockedChanged: InklineState.searchOn = win.docked
-    Component.onCompleted: { win.named = win.clear; win.built = true; InklineState.searchOn = win.docked }
+    Component.onCompleted: { win.used = Hypr.activeWindow; win.named = win.clear; win.built = true; InklineState.searchOn = win.docked }
     Component.onDestruction: InklineState.searchOn = ""
     exclusiveZone: 0
     exclusionMode: win.dock ? ExclusionMode.Ignore : ExclusionMode.Normal   // docked, it measures from the screen's edge like the bar
@@ -69,8 +71,12 @@ PanelWindow {
         onCleared: if (Ui.launcherOpen && !win.renaming && Date.now() - win.openedAt > 250) Ui.launcherOpen = false
     }
 
+    InkformLeave { id: leave; open: Ui.launcherOpen; able: stage.pulling; screen: win.screen; origin: stage.captureOrigin }
+    // the window in use as the launcher opens: words are taken from there first
+    property var used: null
     InkformStage {
         id: stage
+        leave: leave; nearby: leave.placeOf(win.used) ?? Qt.rect(0, 0, 0, 0)
         anchors.fill: parent
         launcher: win.launcher
         dock: win.dock
