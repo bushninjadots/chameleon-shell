@@ -177,8 +177,7 @@ Singleton {
     }
     function layoutMsg(msg) {
         if (!msg) return
-        Quickshell.execDetached(lua ? ["hyprctl", "eval", "hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]
-            : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
+        if (lua) luaEval(["hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]); else Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
     function luaEval(lines) { if (lua) Quickshell.execDetached(["hyprctl", "eval", lines.join("; ")]) }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
