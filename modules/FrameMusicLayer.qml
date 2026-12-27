@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "../services/frame/FrameRoom.js" as FrameRoom
 
 // FrameMusicLayer — the screen frame moving with music, one per monitor, click-through.
 // It is the screen frame, not a second one: this draws the frame's own fill and line (BezelContour + BezelPaint: corners, bar tabs, notches, every
@@ -24,7 +25,10 @@ PanelWindow {
 
     BezelContour { id: contour; width: win.width; height: win.height; outputName: win.outputName }
     BezelPaint { id: paint; contour: contour }
-    readonly property var bays: win.width > 0 && win.height > 0 ? contour.bays() : null
+    readonly property var _all: win.width > 0 && win.height > 0 ? contour.bays() : null
+    // the bars' own bays, and the widgets that hang from the frame
+    readonly property var bays: _all ? { corner: _all.corner, top: _all.top.filter(b => !b.panel), bot: _all.bot.filter(b => !b.panel), left: _all.left.filter(b => !b.panel), right: _all.right.filter(b => !b.panel) } : null
+    readonly property var panels: _all ? [].concat(...[_all.top, _all.right, _all.bot, _all.left].map((l, side) => local(l.filter(b => b.panel), side % 2 ? contour.y0 : contour.x0).map(b => Object.assign(b, { side: side })))) : []
     readonly property var topLinks: Ui.frameLinks[outputName + ":top"] || ({})
     readonly property var bottomLinks: Ui.frameLinks[outputName + ":bottom"] || ({})
     readonly property var opening: [contour.x0, contour.y0, contour.x1, contour.y1]
@@ -102,6 +106,7 @@ PanelWindow {
         bottomBays: win.bays ? win.local(win.bays.bot, contour.x0) : []
         leftBays: win.bays ? win.local(win.bays.left, contour.y0) : []
         rightBays: win.bays ? win.local(win.bays.right, contour.y0) : []
+        panels: win.panels; panelRound: FrameRoom.RADIUS
         barBeside: Math.max(0, ...[win.topLinks, win.bottomLinks].map(l => l.bar ? (l.bar.notch || 0) - (l.notch?.grown || 0) : 0))
         barTop: win.barBay(win.topLinks, win.opening[1])
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])

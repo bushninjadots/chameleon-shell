@@ -352,6 +352,14 @@ function cutoutBays(x0, y0, x1, y1, opts) {
     if (dL + dR > iw - 20) { const f = (iw - 20) / (dL + dR); for (const b of leftB.concat(rightB)) b.depth *= f }
     const sh = Math.max(0, opts.shoulder || 0)
     for (const b of top.concat(bot, leftB, rightB)) b.radius = b.curve === "concave" && b.slope >= 2 ? 0 : b.radius > 0 ? b.radius : sh
+    // widgets that hang from the frame (FrameRoom.bays), as deep as they like, but never across a bar's own bay
+    const hang = (bays, list) => {
+        for (const p of list || []) if (!bays.some(b => p.x0 < b.x1 + 4 && p.x1 > b.x0 - 4))
+            bays.push({ x0: p.x0, x1: p.x1, depth: p.depth, slope: 0, radius: Math.min(p.radius, p.depth / 2), curve: "", panel: true })
+        bays.sort((a, b) => a.x0 - b.x0)
+    }
+    const hung = opts.panels
+    if (hung) { hang(top, hung.top); hang(bot, hung.bottom); hang(leftB, hung.left); hang(rightB, hung.right) }
     return { corner: c, top: top, bot: bot, left: leftB, right: rightB }
 }
 
@@ -373,7 +381,7 @@ function cutoutBase(x0, y0, x1, y1, opts) {
         for (const b of back ? bays.slice().reverse() : bays) {
             const bay = _cutoutBay(name, b, name === "top" ? y0 : name === "bottom" ? y1 : name === "right" ? x1 : x0, br(b))
             steps(back ? b.x1 : from, back ? from : b.x0, 0)
-            pts.push(bay[0], bay[1]); steps(b.x0 + b.slope, b.x1 - b.slope, b.depth); pts.push(bay[2], bay[3])
+            pts.push(bay[0], bay[1]); if (!b.panel) steps(b.x0 + b.slope, b.x1 - b.slope, b.depth); pts.push(bay[2], bay[3])
             from = back ? b.x0 : b.x1
         }
         steps(back ? lo : from, back ? from : hi, 0)

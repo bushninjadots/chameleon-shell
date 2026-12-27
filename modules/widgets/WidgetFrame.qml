@@ -16,6 +16,9 @@ Item {
     required property var bounds
     required property var siblings
     required property bool editing
+    property bool hung: false             // it hangs from the screen frame (frame/FramePanel.qml): the frame is its ground, and gives it no other
+    property string edge: ""             // the edge it hangs from, when hung
+    property color ground: "transparent"  // the frame's fill, when hung
     property var avoid: null              // { x, y, w, h } the editor's panels must not cover (its dock)
     z: editor.previewOpen ? 3 : selected ? 2 : 0
     readonly property bool selected: editing && WidgetLayoutService.isSelected(outputName, widgetData.id)
@@ -52,7 +55,7 @@ Item {
 
     readonly property string fillType: root.widgetData.fill || "tinted"
     readonly property string toneType: root.widgetData.tone || "prism"
-    readonly property bool isFrameless: fillType === "frameless"
+    readonly property bool isFrameless: hung || fillType === "frameless"
     readonly property color accentPrimary: toneType === "signal" ? ink.signal : toneType === "mono" ? ink.text : ink.adapt(Theme.prismPrimary)
     readonly property color accentSecondary: toneType === "prism" ? ink.adapt(Theme.prismSecondary) : ink.textSecondary
 
@@ -64,7 +67,7 @@ Item {
     // No backing is ever added for contrast (frameless = nothing outside the content; filled = the user's own fill and
     // opacity): only the foreground adapts to the wall seen through the real fill (Contrast.foregroundPlan).
     readonly property var plan: Contrast.foregroundPlan(root.wallStats, Theme.text, Theme.base,
-        root.isFrameless ? Qt.rgba(0, 0, 0, 0) : frame.fillColor)
+        root.hung ? root.ground : root.isFrameless ? Qt.rgba(0, 0, 0, 0) : frame.fillColor)
 
     QtObject {
         id: ink
@@ -92,7 +95,7 @@ Item {
         : root.widgetData.type === "wiki" ? Qt.resolvedUrl("WikiWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
-        : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml")
+        : root.widgetData.type === "herdr" ? Qt.resolvedUrl(root.widgetData.style === "heart" ? "HeartMonitorWidget.qml" : "HerdrWidget.qml")
         : root.widgetData.type === "visualizer" ? Qt.resolvedUrl("VisualizerWidget.qml")
         : root.widgetData.type === "github" ? Qt.resolvedUrl("GitHubActivityWidget.qml")
         : root.widgetData.type === "sysactivity" ? Qt.resolvedUrl("SystemActivityWidget.qml")
@@ -119,7 +122,7 @@ Item {
         id: frame
         // Glass widgets follow the user's opacity even when the global HUD uses a scrim.
         Binding on fillColor {
-            when: root.fillType === "glass"
+            when: root.fillType === "glass" && !root.hung
             value: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, frame.panelOpacity)
         }
         anchors.fill: parent
@@ -184,6 +187,7 @@ Item {
                     if (item.hasOwnProperty("accentPrimary")) item.accentPrimary = Qt.binding(() => root.accentPrimary)
                     if (item.hasOwnProperty("accentSecondary")) item.accentSecondary = Qt.binding(() => root.accentSecondary)
                     if (item.hasOwnProperty("isFrameless")) item.isFrameless = Qt.binding(() => root.isFrameless)
+                    if (item.hasOwnProperty("edge")) item.edge = Qt.binding(() => root.hung ? root.edge : "")
                     if (item.hasOwnProperty("wallTex")) item.wallTex = Qt.binding(() => wallTex)
                 }
             }

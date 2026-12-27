@@ -9,7 +9,9 @@ import qs.services
 PanelWindow {
     id: win
     readonly property string outputName: screen ? screen.name : ""
-    readonly property var items: WidgetLayoutService.widgetsFor(outputName)
+    // the ones that hang from the screen frame are drawn by it (frame/FramePanels.qml); while editing they are all here,
+    // in the places they have there (FrameDock)
+    readonly property var items: editing ? FrameDock.shown(outputName) : WidgetLayoutService.deskWidgets(outputName)
     // A replacement JS array would rebuild every Loader on each edit. Keep the delegate
     // model stable while the widget identities and their order are unchanged.
     property var widgetIds: []
@@ -67,6 +69,9 @@ PanelWindow {
                 bounds: win.bounds
                 siblings: win.items
                 editing: win.editing
+                edge: win.editing ? FrameDock.edgeOf(win.outputName, modelData) : ""
+                hung: edge !== ""
+                ground: FrameDock.rooms[win.outputName]?.ground ?? "transparent"
                 avoid: win.editing ? ({ x: editDock.x, y: editDock.y, w: editDock.width, h: editDock.height }) : null
                 onGuidesChanged: (gx, gy) => { widgetCanvas.guideX = gx; widgetCanvas.guideY = gy }
             }

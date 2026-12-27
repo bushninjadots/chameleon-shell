@@ -73,8 +73,16 @@ layout(std140, binding = 0) uniform buf {
     vec4 boltSeed;
     vec4 spark;          // the song: place on the loop, strength (0 = off), and that place as a point: x, y
     vec4 crest;          // an alert: place on the loop, how far off it its two crests are (loop), height px, urgent
-    vec4 drain;          // battery: how much of the frame is lit from the bottom up, on; seconds
+    vec4 drain;          // battery: how much of the frame is lit from the bottom up, on; seconds; rounding of the widgets below
     vec4 alertColor;
+    vec4 panel0;         // widgets that hang from the frame: centre along the edge, half width, depth, edge (0 top, 1 right, 2 bottom, 3 left)
+    vec4 panel1;
+    vec4 panel2;
+    vec4 panel3;
+    vec4 panel4;
+    vec4 panel5;
+    vec4 panel6;
+    vec4 panel7;
 } u;
 
 const float TAU = 6.28318530718;
@@ -145,6 +153,24 @@ vec2 withBay(vec2 edge, vec4 b, float at, float outward, float r, float k) {
     if (b.z <= 0.01) return edge;
     float d = bay(b, at, outward, r), own = b.w < 0.0 ? 0.0 : r / sqrt(1.0 + b.w * b.w);
     return vec2(soft(edge.x, d, own), soft(edge.y, d, max(own, k)));
+}
+
+// a widget hanging from the frame, added to its edge
+void hang(vec4 b, vec2 p, vec2 q, inout vec2 t, inout vec2 r, inout vec2 bo, inout vec2 l) {
+    if (b.z <= 0.01) return;
+    float round_ = min(u.drain.w, b.z * 0.5);
+    vec4 a = vec4(b.xyz, 0.0);
+    if (b.w < 0.5) t = withBay(t, a, p.x, p.y, round_, 0.0);
+    else if (b.w < 1.5) r = withBay(r, a, p.y, q.x, round_, 0.0);
+    else if (b.w < 2.5) bo = withBay(bo, a, p.x, q.y, round_, 0.0);
+    else l = withBay(l, a, p.y, p.x, round_, 0.0);
+}
+// how far a point is off it, for the way out of the empty middle
+float beside(vec4 b, vec2 p, vec2 q) {
+    if (b.z <= 0.01) return FAR;
+    float at = b.w < 0.5 || b.w > 1.5 && b.w < 2.5 ? p.x : p.y;
+    float outward = b.w < 0.5 ? p.y : b.w < 1.5 ? q.x : b.w < 2.5 ? q.y : p.x;
+    return max(abs(at - b.x) - b.y, outward - b.z);
 }
 
 // cut or round corner nearest the point. Geometry.filleted rounds with sqrt x + sqrt y = sqrt r, not with a circle.
@@ -272,7 +298,9 @@ void main() {
     flash = max(flash, strike(u.bolt2, u.boltGlow.z, u.boltSeed.z, p, size));
     bool alone = drop > reachMax - depth * 0.74 && flash.y < 0.004;
     reachMax += max(u.pull0.w, u.pull1.w) + u.crest.z;
-    if (alone && min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
+    float hung = min(min(min(beside(u.panel0, p, q), beside(u.panel1, p, q)), min(beside(u.panel2, p, q), beside(u.panel3, p, q))),
+                     min(min(beside(u.panel4, p, q), beside(u.panel5, p, q)), min(beside(u.panel6, p, q), beside(u.panel7, p, q))));
+    if (alone && hung > reachMax && min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
 
     // ── the frame's edge ────────────────────────────────────────────────────────────────────────
     float fill = u.corner.z * depth * 0.22 * presence;          // how far valleys between tabs fill up
@@ -301,6 +329,14 @@ void main() {
     l2 = withBay(l2, u.left1, p.y, p.x, u.fillet.z, 0.0);
     r2 = withBay(r2, u.right0, p.y, q.x, u.fillet.w, 0.0);
     r2 = withBay(r2, u.right1, p.y, q.x, u.fillet.w, 0.0);
+    hang(u.panel0, p, q, t2, r2, b2, l2);
+    hang(u.panel1, p, q, t2, r2, b2, l2);
+    hang(u.panel2, p, q, t2, r2, b2, l2);
+    hang(u.panel3, p, q, t2, r2, b2, l2);
+    hang(u.panel4, p, q, t2, r2, b2, l2);
+    hang(u.panel5, p, q, t2, r2, b2, l2);
+    hang(u.panel6, p, q, t2, r2, b2, l2);
+    hang(u.panel7, p, q, t2, r2, b2, l2);
     top = t2.y; bottom = b2.y; left = l2.y; right = r2.y;
 
     float corner = cornerEdge(min(p, q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
@@ -312,13 +348,16 @@ void main() {
     float loop = 2.0 * (size.x + size.y);
     // (the correction is whole within reach of a corner and fades out along the edge between them)
     float zone = min(depth * 0.74 + 90.0, min(size.x, size.y) * 0.4);
-    float y = mix(top, size.y - bottom, clamp((p.y - zone) / max(size.y - 2.0 * zone, 1.0), 0.0, 1.0));
+    // measured from the edges as they are, so a widget that hangs deep near a corner takes the corner with it
+    vec2 room = vec2(left + right, top + bottom), z2 = min(vec2(zone), room * 0.4);
+    float x_ = mix(left, size.x - right, clamp((left - z2.x) / max(room.x - 2.0 * z2.x, 1.0), 0.0, 1.0));
+    float y = mix(top, size.y - bottom, clamp((top - z2.y) / max(room.y - 2.0 * z2.y, 1.0), 0.0, 1.0));
     float nx = min(left, right), ny = min(top, bottom);
     float at, len, env, start, mouth = 0.0;
     bool joined = u.corner.w > 0.5 && u.geometry.y > 0.995;
     if (ny <= nx) {
         bool isTop = top <= bottom;
-        float x = p.x + ny * clamp((2.0 * p.x - size.x) / (size.x - 2.0 * zone), -1.0, 1.0);
+        float x = x_ + ny * clamp((left - right) / max(room.x - 2.0 * z2.x, 1.0), -1.0, 1.0);
         len = size.x;
         at = isTop ? x : len - x;
         start = isTop ? 0.0 : size.x + size.y;
@@ -327,7 +366,7 @@ void main() {
         mouth = isTop ? heldAt(p.x, u.hold.xy, u.holdAmount.x, size.x) : heldAt(p.x, u.hold.zw, u.holdAmount.y, size.x);
     } else {
         bool isRight = right <= left;
-        float v = y + nx * clamp((2.0 * p.y - size.y) / (size.y - 2.0 * zone), -1.0, 1.0);
+        float v = y + nx * clamp((top - bottom) / max(room.y - 2.0 * z2.y, 1.0), -1.0, 1.0);
         len = size.y;
         at = isRight ? v : len - v;
         start = isRight ? size.x : 2.0 * size.x + size.y;

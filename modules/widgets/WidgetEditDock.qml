@@ -74,7 +74,7 @@ AdaptiveContainer {
             color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; font.letterSpacing: 0
             text: EditHistory.note || (!dockBox.items.length ? qsTr("No widgets here yet. Add one, or start from a layout.")
                 : dockBox.picked ? qsTr("Arrows move · Alt+arrows resize · Shift for 1 px · Ctrl+D copy · Delete remove · Esc deselect")
-                : qsTr("Click a widget to change it, drag to move it · Tab picks the next one · Esc closes"))
+                : qsTr("Drag to move · Drop at an edge to join the screen frame · Tab picks the next · Esc closes"))
         }
     }
 }

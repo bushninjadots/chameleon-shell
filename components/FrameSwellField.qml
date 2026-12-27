@@ -8,6 +8,7 @@ ShaderEffect {
     id: fx
     required property var swell
     readonly property var _bays: FM.bayUniforms(swell.topBays, 6).concat(FM.bayUniforms(swell.bottomBays, 6), FM.bayUniforms(swell.leftBays, 2), FM.bayUniforms(swell.rightBays, 2))
+    readonly property var _panels: FM.panelUniforms(swell.panels, 8)
     // Geometry.filleted gives a corner at most half the straight run beside it
     function room(bays) { return (bays || []).reduce((r, b) => Math.min(r, Math.max(0, b.x0 / 2), Math.max(0, (swell.opening[2] - swell.opening[0] - b.x1) / 2)), swell.cornerRadius) }
     function v4(a) { return Qt.vector4d(a[0], a[1], a[2], a[3]) }
@@ -87,6 +88,14 @@ ShaderEffect {
     property vector4d boltSeed: boltPower(5)
     property vector4d spark: own.spark
     property vector4d crest: Qt.vector4d(own.crest[0], own.crest[1], own.crest[2], own.crest[3])
-    property vector4d drain: Qt.vector4d(own.shownLife, own.shownLife < 1 ? 1 : 0, own.clock, 0)
+    property vector4d drain: Qt.vector4d(own.shownLife, own.shownLife < 1 ? 1 : 0, own.clock, swell.panelRound)
     property vector4d alertColor: rgba(Theme.warning)
+    property vector4d panel0: v4(_panels[0])
+    property vector4d panel1: v4(_panels[1])
+    property vector4d panel2: v4(_panels[2])
+    property vector4d panel3: v4(_panels[3])
+    property vector4d panel4: v4(_panels[4])
+    property vector4d panel5: v4(_panels[5])
+    property vector4d panel6: v4(_panels[6])
+    property vector4d panel7: v4(_panels[7])
 }

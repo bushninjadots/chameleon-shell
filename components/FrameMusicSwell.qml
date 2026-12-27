@@ -40,6 +40,8 @@ Item {
     property var bottomBays: []
     property var leftBays: []
     property var rightBays: []
+    property var panels: []                   // widgets hanging from the frame: bays with their "side", 0..3 clockwise from the top
+    property real panelRound: 0
     property var barTop: null                 // a floating bar { x0, x1, depth, slope } the frame flows round while it plays
     property var barBottom: null
     property real barBeside: 0                // how deep the room beside a floating bar's notch is: the light fills it up to the bar

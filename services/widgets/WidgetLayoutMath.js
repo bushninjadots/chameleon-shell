@@ -19,6 +19,7 @@ var GAMES_STYLES = ["cover", "picture", "strip"]
 var WEEK_STYLES = ["days", "cover", "strip"]
 var SONGS_STYLES = ["top", "song", "strip"]
 var WIKI_STYLES = ["page", "short", "records"]
+var HERDR_STYLES = ["list", "heart"]
 var TONES = ["prism", "signal", "mono"]
 var FILLS = ["glass", "tinted", "solid", "frameless"]
 
@@ -34,7 +35,7 @@ var CATALOG = {
     telemetry:  { label: "Telemetry",  w: 280, h: 190, minW: 220, minH: 150, maxW: 460, maxH: 340, card: "TelemetryCard.qml" },
     calendar:   { label: "Calendar",   w: 280, h: 240, minW: 240, minH: 200, maxW: 420, maxH: 340, card: "CalendarCard.qml" },
     workspaces: { label: "Workspaces", w: 260, h: 112, minW: 200, minH: 96,  maxW: 440, maxH: 200, card: "WorkspacesCard.qml" },
-    herdr:      { label: "Agents",     w: 280, h: 176, minW: 220, minH: 132, maxW: 440, maxH: 320, card: "" },
+    herdr:      { label: "Agents",     w: 280, h: 176, minW: 220, minH: 132, maxW: 720, maxH: 640, card: "" },
     github:      { label: "GitHub", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
     sysactivity: { label: "Activity", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
     gitinfo:     { label: "Git Info", w: 336, h: 208, minW: 256, minH: 144, maxW: 540, maxH: 360, card: "" },
@@ -68,13 +69,13 @@ function suggestedSizeForVis(style) {
 var STYLES = {
     clock: CLOCK_STYLES, visualizer: VIS_STYLES, github: GH_STYLES, sysactivity: SYS_ACT_STYLES, gitinfo: GIT_STYLES,
     weather: WEATHER_STYLES, telemetry: TELEMETRY_STYLES, notes: NOTES_STYLES, media: MEDIA_STYLES, lyrics: LYRICS_STYLES,
-    games: GAMES_STYLES, week: WEEK_STYLES, songs: SONGS_STYLES, wiki: WIKI_STYLES
+    games: GAMES_STYLES, week: WEEK_STYLES, songs: SONGS_STYLES, wiki: WIKI_STYLES, herdr: HERDR_STYLES
 }
 function stylesFor(type) { return Object.prototype.hasOwnProperty.call(STYLES, type) ? STYLES[type] : [] }
 
 // Types that had no layouts before 2026-12-19 keep "" as their stored default (the widget falls back to its first
 // layout): existing and new widgets keep the same saved data, nothing is rewritten.
-var EMPTY_DEFAULT_TYPES = ["telemetry", "notes", "media"]
+var EMPTY_DEFAULT_TYPES = ["telemetry", "notes", "media", "herdr"]
 
 function defaultStyle(type) {
     if (EMPTY_DEFAULT_TYPES.indexOf(type) >= 0) return ""
@@ -106,15 +107,16 @@ function suggestedSizeFor(type, style) {
     if (type === "songs" && style === "strip") return { w: 832, h: 112 }
     if (type === "wiki" && style === "short") return { w: 560, h: 224 }
     if (type === "wiki" && style === "records") return { w: 560, h: 400 }
+    if (type === "herdr" && style === "heart") return { w: 432, h: 256 }
     var spec = specFor(type)
     return { w: spec.w, h: spec.h }
 }
 
-// What changes on a widget when it gets another layout. The layouts of the lyrics, the games, the week, the songs and the
-// wiki need very different room, so one that still has its layout's own size takes the new one's; a size somebody chose stays.
+// What changes on a widget when it gets another layout. The layouts of the lyrics, the games, the week, the songs, the agents
+// and the wiki need very different room, so one that still has its layout's own size takes the new one's; a size somebody chose stays.
 function restyled(item, style) {
     var patch = { style: style }
-    if (!["lyrics", "games", "week", "songs", "wiki"].includes(item.type)) return patch
+    if (!["lyrics", "games", "week", "songs", "wiki", "herdr"].includes(item.type)) return patch
     var was = suggestedSizeFor(item.type, displayStyle(item.type, item.style))
     return item.w === was.w && item.h === was.h ? Object.assign(patch, suggestedSizeFor(item.type, style)) : patch
 }
