@@ -33,6 +33,7 @@ try {
         { modmask: 0, key: "", keycode: 121, dispatcher: "exec", arg: "mute", description: "" },
         { modmask: 64, key: "Left", dispatcher: "workspace", arg: "-1", description: "" },
         { modmask: 64, key: "Right", dispatcher: "workspace", arg: "+1", description: "" },
+        { modmask: 64, key: "slash", dispatcher: "exec", arg: "x", description: "windows: Shortcuts" },
         { modmask: 64, key: "Q", dispatcher: "killactive", arg: "", description: "windows: Close" },
         { modmask: 0, key: "", keycode: 0, dispatcher: "", arg: "", description: "" }                       // empty: dropped
     ]
@@ -45,6 +46,7 @@ try {
     checkBinds(rows2, 0)
     assert.deepEqual(rows2.map(r => [r.keys.join(), r.group, r.name, r.runnable]), [
         ["SUPER+ENTER", "KEYS // APPS", "Terminal", true],
+        ["SUPER+/", "KEYS // WINDOWS", "Shortcuts", true],
         ["SUPER+Q", "KEYS // WINDOWS", "Close", true],
         ["SUPER+SHIFT+2", "KEYS // NO DESCRIPTION", "movetoworkspace 2", false],      // no description: listed, but Enter cannot run it
         ["CODE:121", "KEYS // NO DESCRIPTION", "exec mute", false],

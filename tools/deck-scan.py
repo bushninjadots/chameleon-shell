@@ -245,6 +245,7 @@ MODS = [(64, "SUPER"), (4, "CTRL"), (8, "ALT"), (1, "SHIFT")]
 # plain Linux labels only (no symbol glyphs): SUPER+SHIFT+T, ENTER, LEFT, WHEELDOWN
 KEYMAP = {"RETURN": "ENTER", "mouse:272": "LMB", "mouse:273": "RMB", "mouse_down": "WHEELDOWN", "mouse_up": "WHEELUP",
           "left": "LEFT", "right": "RIGHT", "up": "UP", "down": "DOWN", "space": "SPACE", "Print": "PRINT", "grave": "`",
+          "slash": "/", "comma": ",", "period": ".", "minus": "-", "equal": "=", "semicolon": ";", "apostrophe": "'", "bracketleft": "[", "bracketright": "]", "backslash": "\\",
           # media keys as short cap labels (no "+": combos are split on it)
           "XF86AudioRaiseVolume": "VOL UP", "XF86AudioLowerVolume": "VOL DOWN", "XF86AudioMute": "MUTE",
           "XF86AudioMicMute": "MIC MUTE", "XF86MonBrightnessUp": "BRIGHT UP", "XF86MonBrightnessDown": "BRIGHT DOWN",
