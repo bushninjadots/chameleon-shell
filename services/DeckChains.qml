@@ -18,7 +18,8 @@ Singleton {
         id: "chain.new", kind: "make", tab: "COMMANDS", group: "Your chains", name: qsTr("Make a chain"), run: "", source: "chain", tui: false, installed: true,
         blurb: qsTr("Several commands under one name, run in one go."), placeholders: [], anatomy: [], words: "chain macro sequence combine several" }])
 
-    function begin(chain) { draft = chain ? { id: chain.id, name: chain.name, steps: chain.steps.slice(), auto: chain.auto, work: chain.work } : { id: "", name: "", steps: [], auto: "", work: false } }
+    property int round: 0                // goes up when one is opened, also the same one again
+    function begin(chain) { draft = chain ? { id: chain.id, name: chain.name, steps: chain.steps.slice(), auto: chain.auto, work: chain.work } : { id: "", name: "", steps: [], auto: "", work: false }; round++ }
     function edit(id) { const c = chains.find(x => x.id === id); if (c) begin(c) }
     function change(patch) { if (draft) draft = Object.assign({}, draft, patch) }
     // "" when added, else why not

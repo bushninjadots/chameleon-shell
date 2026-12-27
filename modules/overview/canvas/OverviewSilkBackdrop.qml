@@ -21,20 +21,32 @@ Item {
     property real _time: 0          // own clock (the ink clock stops when overview ink is off)
     property real _idleAcc: 0
     property real _clock: 0
+    property real _gap: 0           // since the last picture
     property real _lastInput: -9
     property vector2d _lastPos: Qt.vector2d(-999, -999)
     readonly property bool _live: root.visible && root.host.shown && !Theme.reducedMotion && root.chosenLook !== "off"
     property bool _busy: true
-    // full rate while the pointer moved in the last 1.5 s, a glide/kick plays or music moves it; 15 fps otherwise
+    property bool _rest: false      // nothing has moved for a while: the field holds its last frame until something does
+    property real _pace: 1
+    function _wake() { if (!_rest) return; _rest = false; _lastInput = _clock; _busy = true }
+    Connections { target: root.inkLayer; function onMousePosChanged() { root._wake() } }
+    Connections { target: music; function onListeningChanged() { root._wake() } }
+    // full rate while the pointer moved in the last 1.5 s, a glide/kick plays or music moves it; 15 fps while it slows down
     function _tick(dt) {
         root._clock += dt
-        root._idleAcc += dt * (1 + 0.8 * Math.min(1.5, music.mids))
+        root._gap += dt
+        if (silk.settling) root._lastInput = root._clock
+        const quiet = !music.listening && !music.moving && !silk.settling
+        const left = quiet ? (root._lastInput + 3.4 - root._clock) / 1.2 : 1
+        root._pace += (Math.max(0, Math.min(1, left)) - root._pace) * Math.min(1, dt * 6)
+        root._idleAcc += dt * root._pace * (1 + 0.8 * Math.min(1.5, music.mids))
         music.step(dt)
         const p = root.inkLayer.mousePos
         if (Math.abs(p.x - root._lastPos.x) + Math.abs(p.y - root._lastPos.y) > 0.5) { root._lastPos = p; root._lastInput = root._clock }
         const busy = silk.settling || music.moving || root._clock - root._lastInput < 1.5
-        if (busy || root._idleAcc >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0 }
+        if (busy || root._gap >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0; root._gap = 0 }
         root._busy = busy
+        root._rest = left <= 0 && root._pace < 0.02
     }
 
     Accessible.ignored: true
@@ -69,21 +81,21 @@ Item {
     SilkAudio { id: music; active: silk.visible && root.host.shown && !Theme.reducedMotion }
     // the vsync clock runs only while busy; idle, a 15 fps timer steps the field (it still notices the pointer and music)
     FrameAnimation {
-        running: root._live && root._busy
+        running: root._live && root._busy && !root._rest
         onTriggered: root._tick(Math.min(0.05, frameTime))
     }
     Timer {
         interval: 67; repeat: true
-        running: root._live && !root._busy
+        running: root._live && !root._busy && !root._rest
         onTriggered: root._tick(0.067)
     }
-    on_LiveChanged: if (_live) _busy = true
+    on_LiveChanged: if (_live) { _busy = true; _rest = false; _lastInput = _clock }
 
     Connections {
         target: root.host
         function onActiveIdChanged() {
             const id = root.host.activeId
-            if (root._lastWs > 0 && id > 0 && id !== root._lastWs && root.host.shown && silk.visible) { silk.glide(id > root._lastWs ? 1 : -1); root._busy = true }
+            if (root._lastWs > 0 && id > 0 && id !== root._lastWs && root.host.shown && silk.visible) { silk.glide(id > root._lastWs ? 1 : -1); root._wake(); root._busy = true }
             root._lastWs = id
         }
     }

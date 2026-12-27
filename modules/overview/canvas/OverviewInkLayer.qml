@@ -54,9 +54,20 @@ Item {
         for (let i = 0; i < 32 * 18; i++) out.push(OE.sampleBgGridColor(g, 32, 18, (i % 32) + 0.5, Math.floor(i / 32) + 0.5, 32, 18, _priCss, _inkRgb))
         return out
     }
-    // full tick rate only while something moves (a flight, a drag, opening/closing, the pointer); otherwise the ambient drift idles
+    // full tick rate only while something moves (a flight, a drag, opening/closing, the pointer). After that the drift slows
+    // down over REST ms and rests: nothing is computed or drawn until something moves again. With music it goes on, slowly.
+    readonly property int restMs: 2400
     property real _busyUntil: 0
-    function wake(ms) { _busyUntil = Math.max(_busyUntil, Date.now() + ms) }
+    property bool _resting: false
+    property real _pace: 1
+    function wake(ms) { _busyUntil = Math.max(_busyUntil, Date.now() + ms); _resting = false }
+    // whatever moves or fades the cards and the spine under the ink
+    readonly property string _scene: [host.activeId, host.camX, host.camY, host.effZoom, host.hudP, host.spineIn, host.folded, host.editMode, width, height, (host.wsList || []).map(w => w.id + (w.isNew ? "n" : ""))].join(" ")
+    on_SceneChanged: wake(600)
+    readonly property bool _music: MprisService.playing
+    on_MusicChanged: wake(600)
+    on_PaletteChanged: wake(100)
+    on_BgCssChanged: wake(100)
     property string _pendingBgUrl: ""
     property real _closeRippleStart: 0
 
@@ -211,7 +222,12 @@ Item {
     // on the canvas root, not this full-size overlay: a HoverHandler stacked above the chrome starves its hover on Qt 6.12
     HoverHandler {
         id: ptrHover; parent: root.parent; enabled: root.liveMotion; blocking: false
-        onPointChanged: if (hovered) root.wake(600)
+        property point at
+        onPointChanged: {       // a still pointer: Qt repeats its point with every new frame
+            const p = point.position
+            if (!hovered || Math.abs(p.x - at.x) + Math.abs(p.y - at.y) < 0.5) return
+            at = p; root.wake(600)
+        }
         onHoveredChanged: root.wake(600)
     }
     Canvas {
@@ -222,11 +238,14 @@ Item {
 
     Timer {
         id: inkTick
-        interval: 32; repeat: true; running: root.liveMotion
+        interval: 32; repeat: true; running: root.liveMotion && !root._resting
         onRunningChanged: if (running) root.wake(800)
         onTriggered: {
             const now = Date.now()
-            root.inkTime += inkTick.interval / 1000
+            const left = root.dragMoving || root._music || root.host.phase !== "canvas" ? 1 : (root._busyUntil + root.restMs - now) / 900
+            root._pace += (Math.max(0, Math.min(1, left)) - root._pace) * 0.25
+            root.inkTime += inkTick.interval / 1000 * root._pace
+            if (left <= 0 && root._pace < 0.02) root._resting = true      // this one is still drawn
             if (root.dragMoving) {
                 root._mvx = root._mx > -500 ? (root.host.dragX - root._mx) * 0.6 : 0
                 root._mvy = root._my > -500 ? (root.host.dragY - root._my) * 0.6 : 0

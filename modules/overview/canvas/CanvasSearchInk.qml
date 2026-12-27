@@ -167,7 +167,12 @@ Item {
     // on the host bar, not this overlay: a HoverHandler stacked above the bar's controls starves their hover on Qt 6.12
     HoverHandler {
         id: ptrHover; parent: root.parent; enabled: root.liveMotion; blocking: false
-        onPointChanged: if (hovered) root._wake(600)
+        property point at
+        onPointChanged: {       // a still pointer: Qt repeats its point with every new frame
+            const p = point.position
+            if (!hovered || Math.abs(p.x - at.x) + Math.abs(p.y - at.y) < 0.5) return
+            at = p; root._wake(600)
+        }
         onHoveredChanged: root._wake(600)
     }
 

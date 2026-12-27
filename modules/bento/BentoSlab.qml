@@ -191,7 +191,7 @@ AdaptiveContainer {
         edgeMarks: !root.panel.detached; openEdge: root.panel.detached ? "" : "top"   // no hairline across the mouth
         shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius
         showAmbientOrb: !root.monolithActive; silkOpacity: root.monolithActive ? 0.24 : 0.56
-        scrimAll: !root.monolithActive
+        scrimAll: !root.monolithActive; settleWhenIdle: !MprisService.playing
         useExternalPointer: true; extMousePos: ptrInk.pointerPos; extMouseStrength: ptrInk.pointerStrength
     }
 

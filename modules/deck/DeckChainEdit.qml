@@ -25,8 +25,7 @@ Item {
     function save() { if (when === "time" && !Auto.clock(timeIn.text)) { trouble = qsTr("Write a time, like 08:30."); timeIn.forceActiveFocus(); return } trouble = DeckChains.save(); if (!trouble) focusBack(); else if (!draft.name.trim()) focusName() }
     onDraftChanged: { trouble = ""; if (nameIn.text !== draft.name) nameIn.text = draft.name }
     Component.onCompleted: { start() }
-    readonly property string editing: draft.id
-    onEditingChanged: start()
+    Connections { target: DeckChains; function onRoundChanged() { pane.start() } }
     function start() {
         nameIn.text = draft.name; when = draft.auto && draft.auto !== "login" ? "time" : draft.auto || ""; timeIn.text = when === "time" ? draft.auto : ""
         if (!draft.name && !draft.steps.length) focusName()

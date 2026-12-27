@@ -192,7 +192,7 @@ Scope {
                     shown: win.visible
                     showAmbientOrb: false
                     cornerRadius: Theme.corner(12)
-                    silkOpacity: 0.24
+                    silkOpacity: 0.24; settleWhenIdle: true
                     useExternalPointer: true
                     extMousePos: deckPtrInk.pointerPos
                     extMouseStrength: deckPtrInk.pointerStrength
