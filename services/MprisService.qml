@@ -10,6 +10,8 @@ Singleton {
     property int users: 0
     property string selectedPlayer: ""
     property string localArtHint: ""
+    property bool localArtMissing: false
+    property var localMeta: null
     readonly property var players: Mpris.players.values
     // which player the shell shows: the picked one, else the one that started last (it stays on it while that one is
     // paused, so pausing music doesn't hand the controls to an idle browser tab), else any that plays, else the first
@@ -40,30 +42,34 @@ Singleton {
     readonly property bool hasPlayer: activePlayer !== null
     readonly property bool playing: Boolean(activePlayer?.isPlaying)
     // An untagged file: mpd-mpris sends its filename as the title and "unknown artist", and keeps the previous song's
-    // album, album artist and artwork. Show a cleaned filename and drop the stale fields instead of the last album's.
-    readonly property string _rawTitle: activePlayer?.trackTitle || ""
+    // album, album artist and artwork. When MpdService supplies exact tags for the active MPD track, prefer those.
+    readonly property bool _useLocalMeta: hasPlayer && localMeta !== null
+    readonly property string _rawTitle: _useLocalMeta ? String(localMeta.title || "") : (activePlayer?.trackTitle || "")
     readonly property bool named: _rawTitle !== ""           // the player says what it plays
     readonly property bool untagged: /\.(flac|mp3|ogg|oga|opus|m4a|aac|wav|wma|ape|wv|alac|aiff?)$/i.test(_rawTitle)
     readonly property string title: untagged ? cleanFileTitle(_rawTitle) : (_rawTitle || (hasPlayer ? "Unknown track" : "Nothing playing"))
-    readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
+    readonly property string artist: {
+        if (_useLocalMeta) return String(localMeta.artist || "")
+        return /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
+    }
     // the one artist to look up: the first entry of the player's list (names may hold a comma: "Tyler, The Creator"),
     // without a "feat." tail
     readonly property string primaryArtist: {
-        const list = activePlayer?.metadata?.["xesam:artist"]
+        const list = _useLocalMeta ? null : activePlayer?.metadata?.["xesam:artist"]
         const first = list && typeof list !== "string" && list.length ? String(list[0]) : artist
         return artist ? first.split(/\s*;\s*|\s+(?:feat|ft)\.?\s+/i)[0].trim() : ""
     }
-    readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
-    readonly property string _mprisArt: untagged ? "" : art(activePlayer?.trackArtUrl)
+    readonly property string album: _useLocalMeta ? String(localMeta.album || "") : (untagged ? "" : (activePlayer?.trackAlbum || ""))
+    readonly property string _mprisArt: (untagged || localArtMissing) ? "" : art(activePlayer?.trackArtUrl)
     // SYS.CFG › SYSTEM › LOCK & PRIVACY › Activity privacy: off = nothing about what plays leaves the machine
     readonly property bool online: (ShellState.layout || {}).mediaOnline !== false
     // browsers give their own art; a lookup would send the titles of whatever plays in a tab
     readonly property bool browser: /firefox|chrom|brave|zen|edge|vivaldi|opera|librewolf|floorp|epiphany|qutebrowser/i
         .test([activePlayer?.identity, activePlayer?.desktopEntry, activePlayer?.dbusName].join(" "))
     // never looked up: untagged files (the "title" is a local file name) and browser players
-    readonly property string _coverArt: (!hasPlayer || _mprisArt || localArtHint || !artist || untagged || browser || !online)
+    readonly property string _coverArt: (!hasPlayer || localArtHint || _mprisArt || !artist || untagged || browser || !online)
         ? "" : CoverService.url(artist, album, named ? title : "")
-    readonly property url artUrl: _mprisArt || localArtHint || _coverArt
+    readonly property url artUrl: localArtHint || _mprisArt || _coverArt
     // "01 - The_Link.flac" → "The Link"; "01-02 Backbone.FLAC.1099 kbps.flac" → "Backbone"
     function cleanFileTitle(name) {
         let s = String(name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/\.(flac|mp3)\.\d+ kbps$/i, "")
@@ -129,12 +135,16 @@ Singleton {
             const u = probeProc.targetUrl
             if (code === 0) {
                 media.setArt(u, true)
-            } else if (!media._retried[u]) {
-                const r = Object.assign({}, media._retried); r[u] = true; media._retried = r
-                retryArtTimer.retryUrl = u
-                retryArtTimer.restart()
             } else {
-                media.setArt(u, false)
+                const tries = media._retried[u] || 0
+                if (tries < 2) {
+                    const r = Object.assign({}, media._retried); r[u] = tries + 1; media._retried = r
+                    retryArtTimer.interval = tries === 0 ? 180 : 500
+                    retryArtTimer.retryUrl = u
+                    retryArtTimer.restart()
+                } else {
+                    media.setArt(u, false)
+                }
             }
             Qt.callLater(media._pumpProbe)
         }

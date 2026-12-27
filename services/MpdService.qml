@@ -15,6 +15,8 @@ Singleton {
         return !!p && /mpd/i.test(String(p.dbusName || "") + " " + String(p.identity || ""))
     }
     readonly property bool active: users > 0 && isMpd
+    readonly property bool metaActive: (users > 0 || MprisService.users > 0) && isMpd
+    property var _meta: null           // lightweight current-track lookup when metaActive && !active
 
     property bool reachable: false
     property string lastError: ""
@@ -88,6 +90,20 @@ Singleton {
     }
 
     // ── refresh ──
+    function refreshCurrent() {
+        if (!metaActive) return
+        if (active) { refresh(); return }
+        call(["status"], st => {
+            root.status = st
+            if (st.song < 0) { root._meta = null; return }
+            call(["queue", st.song, 1], q => {
+                root.status = q.status
+                const t = q.tracks.find(x => x.id === q.status.songid) || q.tracks[0] || null
+                root._meta = t
+                if (t && t.file) root._fetchArts([t.file])
+            })
+        })
+    }
     function refresh() {
         if (!active) return
         call(["status"], st => {
@@ -160,15 +176,17 @@ Singleton {
         command: ["python3", "-I", Quickshell.shellDir + "/tools/mpd.py", "idle"]
         stdout: StdioCollector { id: idleOut }
         onExited: code => {
-            if (!root.active) return
+            if (!root.metaActive) return
             if (code !== 0) { root.reachable = false; retry.restart(); return }
             let ch = []
             try { ch = JSON.parse(idleOut.text).changed || [] } catch (e) {}
-            if (ch.indexOf("player") >= 0 || ch.indexOf("playlist") >= 0 || ch.indexOf("options") >= 0 || ch.indexOf("database") >= 0) root.refresh()
-            if (ch.indexOf("stored_playlist") >= 0) root.refreshPlaylists()
-            if (ch.indexOf("sticker") >= 0) { root._syncLiked(); root.likesRev++ }
-            if (ch.indexOf("database") >= 0) prefetchWait.restart()
-            Qt.callLater(() => { if (root.active && !idle.running) idle.running = true })
+            if (ch.indexOf("player") >= 0 || ch.indexOf("playlist") >= 0 || ch.indexOf("options") >= 0 || ch.indexOf("database") >= 0) {
+                if (root.active) root.refresh(); else root.refreshCurrent()
+            }
+            if (root.active && ch.indexOf("stored_playlist") >= 0) root.refreshPlaylists()
+            if (root.active && ch.indexOf("sticker") >= 0) { root._syncLiked(); root.likesRev++ }
+            if (root.active && ch.indexOf("database") >= 0) prefetchWait.restart()
+            Qt.callLater(() => { if (root.metaActive && !idle.running) idle.running = true })
         }
     }
     // new music gets its cover art on its own (R-5): a minute after MPD's database changes, at most every 10 min, at
@@ -187,12 +205,34 @@ Singleton {
         onExited: code => { if (code === 0) root._fetchArts(root.window.map(t => t.file)) }
     }
     Timer { interval: 3600000; repeat: true; running: root.active; onTriggered: root._fetchArts(root.window.map(t => t.file)) }
-    Timer { id: retry; interval: 5000; onTriggered: if (root.active) { root.refresh(); idle.running = true } }
-    readonly property string _currentHint: root.active ? root.artUrl(root.currentFile) : ""
+    Timer { id: retry; interval: 5000; onTriggered: if (root.metaActive) { if (root.active) root.refresh(); else root.refreshCurrent(); idle.running = true } }
+    readonly property var _liveCurrent: root.active ? root.current : (root.metaActive ? root._meta : null)
+    readonly property string _liveFile: root._liveCurrent ? String(root._liveCurrent.file || "") : ""
+    readonly property string _currentHint: root.metaActive ? root.artUrl(root._liveFile) : ""
+    readonly property bool _currentNoArt: root.metaActive && root._liveFile !== "" && (root._liveFile in root._artMisses) && !root.arts[root._liveFile]
+    readonly property var _currentMeta: root.metaActive ? root._liveCurrent : null
     on_CurrentHintChanged: MprisService.localArtHint = root._currentHint
-    Component.onDestruction: MprisService.localArtHint = ""
+    on_CurrentNoArtChanged: MprisService.localArtMissing = root._currentNoArt
+    on_CurrentMetaChanged: MprisService.localMeta = root._currentMeta
+    Component.onDestruction: {
+        MprisService.localArtHint = ""
+        MprisService.localArtMissing = false
+        MprisService.localMeta = null
+    }
+    onMetaActiveChanged: {
+        if (metaActive) {
+            if (!active) refreshCurrent()
+            if (!idle.running) idle.running = true
+        } else {
+            _meta = null
+            idle.running = false
+            retry.stop()
+        }
+    }
     onActiveChanged: {
-        if (active) { refresh(); refreshPlaylists(); idle.running = true }
-        else { idle.running = false; retry.stop() }
+        if (active) {
+            refresh(); refreshPlaylists()
+            if (!idle.running) idle.running = true
+        }
     }
 }
