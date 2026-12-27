@@ -49,7 +49,7 @@ try {
         ["SUPER+/", "KEYS // WINDOWS", "Shortcuts", true],
         ["SUPER+Q", "KEYS // WINDOWS", "Close", true],
         ["SUPER+SHIFT+2", "KEYS // NO DESCRIPTION", "movetoworkspace 2", false],      // no description: listed, but Enter cannot run it
-        ["CODE:121", "KEYS // NO DESCRIPTION", "exec mute", false],
+        ["KEY 121", "KEYS // NO DESCRIPTION", "exec mute", false],
         ["SUPER+LEFT", "KEYS // NO DESCRIPTION", "workspace -1", false],
         ["SUPER+RIGHT", "KEYS // NO DESCRIPTION", "workspace +1", false]
     ])

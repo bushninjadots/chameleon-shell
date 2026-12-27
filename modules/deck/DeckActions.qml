@@ -1,10 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
-import qs.components
 
 // DeckActions — the inspector's action row for the selected deck row: Run (primary), Background, Split, Fill in,
-// Copy, Pin, Help, and Stop while this row's background run is going. Each button shows its keys.
+// Copy, Add to chain, Pin, Help, Change keys for a shortcut, and Stop while this row's background run is going. Each button shows its keys.
 Flow {
     id: actions
     required property var leaf
@@ -14,60 +13,69 @@ Flow {
         model: {
             const item = actions.leaf.it
             if (!item) return []
-            const rows = []
+            const rows = [], w = actions.leaf.deckWin
+            const leave = { label: qsTr("Pin"), shortcut: qsTr("Alt+P"), fn: () => w.pinCurrent() }
+            if (DeckService.isPinned(item.id)) leave.label = qsTr("Unpin")
+            if (item.kind === "make") return [{ label: qsTr("Start"), shortcut: qsTr("Enter"), primary: true, name: qsTr("Start a new chain"), fn: () => w.runCurrent(false) }]
+            const chain = { label: qsTr("Add to chain"), shortcut: qsTr("Alt+A"), name: qsTr("Add this to a chain of commands"), fn: () => w.addToChain() }
+            if (item.source === "app") {
+                if (item.runnable) rows.push({ label: qsTr("Press it"), shortcut: qsTr("Enter"), primary: true, name: qsTr("Press this shortcut for me"), fn: () => w.runCurrent(false) })
+                rows.push(leave)
+                return rows
+            }
             if (actions.leaf.isKey && item.runnable)
-                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, name: qsTr("Run this keybind"), fn: () => actions.leaf.deckWin.runCurrent(false) })
+                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, name: qsTr("Run this keybind"), fn: () => w.runCurrent(false) })
+            if (actions.leaf.isKey) {
+                rows.push({ label: qsTr("Change keys"), shortcut: qsTr("Alt+E"), name: qsTr("Give this shortcut other keys"), fn: () => w.startRebind() })
+                if (item.was) rows.push({ label: qsTr("Old keys back"), shortcut: "", name: qsTr("Give it the keys from your Hyprland settings again"), fn: () => DeckKeys.reset(item.desc) })
+            }
             if (!actions.leaf.isKey && item.installed) {
-                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, fn: () => actions.leaf.deckWin.runCurrent(false) })
+                rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), primary: true, fn: () => w.runCurrent(false) })
                 if (item.kind !== "ipc" && !item.tui) {
-                    rows.push({ label: qsTr("Background"), name: qsTr("Run in the background and show the result here"), shortcut: qsTr("Shift+Enter"), fn: () => actions.leaf.deckWin.runCurrent(true) })
-                    rows.push({ label: qsTr("Split"), name: qsTr("Run beside what is open in the drop-down terminal"), shortcut: qsTr("Alt+Enter"), fn: () => actions.leaf.deckWin.runCurrent("split") })
+                    rows.push({ label: qsTr("Background"), name: qsTr("Run in the background and show the result here"), shortcut: qsTr("Shift+Enter"), fn: () => w.runCurrent(true) })
+                    rows.push({ label: qsTr("Split"), name: qsTr("Run beside what is open in the drop-down terminal"), shortcut: qsTr("Alt+Enter"), fn: () => w.runCurrent("split") })
                 }
             }
             if (actions.leaf.phs.length)
-                rows.push({ label: qsTr("Fill in"), name: qsTr("Fill in the fields"), shortcut: qsTr("→"), fn: () => { actions.leaf.deckWin.endFill(); actions.leaf.deckWin.startFill() } })
-            rows.push({ label: qsTr("Copy"), shortcut: qsTr("Alt+Y"), fn: () => DeckService.copy(item, actions.leaf.deckWin.values) })
-            rows.push({ label: DeckService.isPinned(item.id) ? qsTr("Unpin") : qsTr("Pin"), shortcut: qsTr("Alt+P"), fn: () => actions.leaf.deckWin.pinCurrent() })
+                rows.push({ label: qsTr("Fill in"), name: qsTr("Fill in the fields"), shortcut: qsTr("→"), fn: () => { w.endFill(); w.startFill() } })
+            if (item.chain) {
+                rows.push({ label: qsTr("Change"), shortcut: "", name: qsTr("Change this chain"), fn: () => DeckChains.edit(item.chain) })
+                rows.push({ label: actions.sure === item.id ? qsTr("Delete it?") : qsTr("Delete"), shortcut: "", name: qsTr("Delete this chain"),
+                    fn: () => { if (actions.sure === item.id) DeckChains.remove(item.chain); else actions.sure = item.id } })
+            } else {
+                rows.push({ label: qsTr("Copy"), shortcut: qsTr("Alt+Y"), fn: () => DeckService.copy(item, w.values) })
+                if (item.installed !== false && (!actions.leaf.isKey || item.runnable)) rows.push(chain)
+            }
+            rows.push(leave)
             if (DeckService.runId === item.id && DeckService.runCode === -1)
                 rows.push({ label: qsTr("Stop"), shortcut: "", name: qsTr("Stop the background run"), fn: () => DeckService.stopRun() })
-            if (!actions.leaf.isKey && item.kind !== "ipc" && item.installed)
+            if (!actions.leaf.isKey && item.kind !== "ipc" && !item.chain && item.installed)
                 rows.push({ label: qsTr("Help"), shortcut: qsTr("Alt+/"), fn: () => DeckService.loadHelp(item) })
             return rows
         }
-        delegate: Rectangle {
+        delegate: DeckButton {
             id: chip
             required property var modelData
-            width: Math.min(actions.width, caption.implicitWidth + 18)
-            height: 28
-            readonly property bool primary: chip.modelData.primary === true
-            radius: Theme.corner(5)
-            color: chip.primary ? Theme.signal : action.containsMouse ? Theme.elevated : Theme.surface
-            border.width: 1
-            border.color: chip.primary || action.activeFocus ? Theme.signal : Theme.hairline
-
-            Mono {
-                id: caption
-                anchors.centerIn: parent
-                width: Math.max(0, parent.width - 12)
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: chip.modelData.shortcut ? chip.modelData.label + "  " + chip.modelData.shortcut : chip.modelData.label
-                font.pixelSize: Theme.sizeXs
-                color: chip.primary ? Theme.base : Theme.text
+            maxWidth: actions.width
+            text: chip.modelData.shortcut ? chip.modelData.label + "  " + chip.modelData.shortcut : chip.modelData.label
+            label: chip.modelData.name || chip.modelData.label
+            primary: chip.modelData.primary === true
+            onActivated: {
+                const invoke = chip.modelData.fn
+                actions.leaf.deckWin.endFill()
+                invoke()
             }
-            PanelAction {
-                id: action
-                anchors.fill: parent
-                label: chip.modelData.name || chip.modelData.label
-                hoverEnabled: true
-                onActivated: {
-                    const invoke = chip.modelData.fn
-                    actions.leaf.deckWin.endFill()
-                    invoke()
-                }
-                Keys.onEscapePressed: actions.leaf.deckWin.endFill()
-            }
+            onEscaped: actions.leaf.deckWin.endFill()
         }
     }
-    component Mono: ChamLabel { font.letterSpacing: 0.4 }
+    property string sure: ""      // the chain whose Delete was pressed once
+    Connections { target: actions.leaf; function onItIdChanged() { actions.sure = "" } }
+    Connections {
+        target: DeckKeys
+        function onFinished(ok, error) {
+            if (actions.leaf.deckWin.rebinding) return
+            DeckService.scan()
+            if (!ok) actions.leaf.deckWin.message = DeckKeys.why(error)
+        }
+    }
 }

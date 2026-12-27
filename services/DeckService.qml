@@ -13,7 +13,9 @@ Singleton {
     id: root
 
     readonly property string toolDir: Quickshell.shellDir + "/tools"
-    property var items: []
+    property var scanned: []
+    readonly property var items: DeckChains.items.concat(scanned)     // your chains first (DeckChains.qml)
+    property bool rescan: false
     property bool scanning: false
     property var usage: ({ pins: [], use: {} })
     property string helpFor: ""          // item id whose help is loaded / loading
@@ -39,7 +41,7 @@ Singleton {
     function isPinned(id) { return (usage.pins || []).indexOf(id) >= 0 }
 
     function scan() {
-        if (scanProc.running) return
+        if (scanProc.running) { rescan = true; return }
         scanning = true
         scanProc.running = true
     }
@@ -48,11 +50,14 @@ Singleton {
         command: ["python3", "-I", root.toolDir + "/deck-scan.py", Quickshell.shellDir]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.items = JSON.parse(text) } catch (e) { console.warn("chameleon: deck scan unreadable") }
+                try { root.scanned = JSON.parse(text) } catch (e) { console.warn("chameleon: deck scan unreadable") }
                 root.scanning = false
             }
         }
-        onExited: code => { if (code !== 0) root.scanning = false }
+        onExited: code => {
+            if (code !== 0) root.scanning = false
+            if (root.rescan) { root.rescan = false; Qt.callLater(root.scan) }
+        }
     }
 
     FileView {
@@ -77,6 +82,12 @@ Singleton {
     function run(item, values, background) {
         keepOpen = false
         if (!item) return qsTr("Nothing is selected.")
+        if (item.kind === "make") { if (!DeckChains.draft) DeckChains.begin(null); keepOpen = true; return "" }
+        if (item.source === "app") {     // the app in front: the deck closes and its keys are pressed for you
+            if (!item.runnable) return qsTr("Press these yourself: they are pressed one after the other.")
+            Quickshell.execDetached([toolDir + "/deck-press.sh", item.keys[0], item.window])
+            return ""
+        }
         if (item.kind === "key") {
             // Enter runs the bind by its description (tools/deck-bind.sh → chameleon_run_bind in hyprland.lua)
             if (!item.desc) return qsTr("This one only works from its keys, because it has no name in your Hyprland settings.")
@@ -175,7 +186,7 @@ Singleton {
     // help for the item's program (cached tldr page, else --help). auto = the row was only selected: then a program the
     // deck does not know is never started ("peek"), and finding nothing says nothing.
     function loadHelp(item, auto) {
-        if (!item || item.kind === "key" || item.kind === "ipc") return
+        if (!item || item.kind === "key" || item.kind === "ipc" || item.source === "chain") return
         const how = !auto ? "ask" : item.source === "curated" ? "auto" : "peek"
         const bin = String(item.bin || (item.run || "").split(/\s+/)[0] || "")
         if (!/^[A-Za-z0-9._+-]+$/.test(bin)) { if (!auto) { helpFor = item.id; helpText = qsTr("No help for this one.") } return }

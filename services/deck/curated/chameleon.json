@@ -28,6 +28,7 @@
     "doctor": ["Check my settings", "Lists anything wrong with the saved settings.", "cmd"],
     "snapshot": ["Save my settings now", "Keeps a copy you can go back to."]
   }, "items": [
+  { "name": "Update Chameleon", "slug": "update", "blurb": "Gets the newest version, shows what is new and starts the shell again.", "run": "~/.config/quickshell/chameleon/tools/update-shell.sh", "bin": "~" },
   { "name": "smoke test", "blurb": "Opens every panel and looks for errors. Restarts the shell.", "run": "~/.config/quickshell/chameleon/tools/smoke.sh", "bin": "~" },
   { "name": "shell log", "blurb": "The last 40 lines the shell wrote.", "run": "journalctl --user -u chameleon.service -n 40 --no-pager" },
   { "name": "restart shell", "blurb": "Close and start Chameleon again.", "run": "systemctl --user restart chameleon.service" },

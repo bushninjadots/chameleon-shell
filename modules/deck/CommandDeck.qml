@@ -62,7 +62,8 @@ Scope {
                 target: Ui
                 function onDeckTabChanged() { if (!win.query) win.selectedId = "" }
             }
-            onCurrentChanged: { values = ({}); message = ""; fillIndex = -1 }
+            readonly property string currentId: current ? current.id : ""
+            onCurrentIdChanged: { rebinding = false; values = ({}); message = ""; fillIndex = -1 }
             Component.onCompleted: { DeckService.scan(); deckHeader.focusInput() }
 
             function select(index) {
@@ -93,6 +94,11 @@ Scope {
             }
             function close() { Ui.deckOpen = false }
             function startFill() { if (current && (current.placeholders || []).length) fillIndex = 0 }
+            // new keys for the selected shortcut (DeckRebind.qml, over the inspector)
+            property bool rebinding: false
+            function startRebind() { if (current && current.kind === "key" && (current.combos || []).length) { message = ""; rebinding = true } }
+            function endRebind() { rebinding = false; deckHeader.focusInput() }
+            function addToChain() { message = DeckChains.add(current, values) }
             function endFill() { fillIndex = -1; deckHeader.focusInput() }
 
             readonly property real usableHeight: Math.max(0, height - topY - bottomY)
@@ -222,10 +228,18 @@ Scope {
                         id: inspector
                         deckWin: win
                         width: side.width
-                        height: Math.max(0, side.height - caps.height - side.spacing)
+                        height: Math.max(0, side.height - (chainPane.active ? chainPane.height : caps.height) - side.spacing)
+                    }
+                    Loader {
+                        id: chainPane
+                        active: DeckChains.draft !== null
+                        visible: active
+                        width: side.width; height: Math.max(230, Math.min(300, side.height * 0.48))
+                        sourceComponent: DeckChainEdit { deckWin: win; onFocusBack: deckHeader.focusInput() }
                     }
                     Row {
                         id: caps
+                        visible: !chainPane.active
                         width: side.width; spacing: 8
                         DeckUpdCap { height: 72; width: Math.floor((caps.width - caps.spacing) * 0.45) }
                         DeckCaptureCap { width: caps.width - caps.spacing - Math.floor((caps.width - caps.spacing) * 0.45) }

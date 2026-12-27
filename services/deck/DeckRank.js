@@ -2,7 +2,7 @@
 // DeckRank — pure ranking for the Command Deck (no QML, no I/O; node-tested by tools/deck-check.mjs).
 //   rank(items, query, tab, usage, nowSec) → [{ item, sect }] in display order
 //   fill(run, values) → command with <placeholders> replaced by the typed values
-// Empty query: the active tab only, PINNED first, then up to 5 most-used (FRECENT), then each group in scan order, then
+// Empty query: the active tab only, the shortcuts of the program in front, then PINNED, then up to 5 most-used (FRECENT), then each group in scan order, then
 // what is not installed (MISSING). Items marked "aside" (the shell's own scripts) are left out until a query finds them.
 // With a query: every tab, best match first, pins and frecency as tie-breakers; sect is the item's group. Groups with
 // only aside items follow the others, and MISSING is always last: the first row is one that can run.
@@ -59,7 +59,7 @@ function rank(items, query, tab, usage, nowSec) {
         var hits = []
         for (var i = 0; i < items.length; i++) {
             var s = score(items[i], tokens)
-            if (s > 0) hits.push({ it: items[i], s: s + (isPin(items[i]) ? 40 : 0) + Math.min(30, frecency(use[items[i].id], nowSec) * 5), o: i })
+            if (s > 0) hits.push({ it: items[i], s: s + (isPin(items[i]) ? 40 : 0) + (items[i].front ? 20 : 0) + Math.min(30, frecency(use[items[i].id], nowSec) * 5), o: i })
         }
         var tier = function (it) { return it.installed === false ? 2 : it.aside && !isPin(it) ? 1 : 0 }
         hits.sort(function (a, b) { return tier(a.it) - tier(b.it) || b.s - a.s || a.o - b.o })
@@ -75,7 +75,9 @@ function rank(items, query, tab, usage, nowSec) {
     }
     var pool = items.filter(function (it) { return it.tab === tab && (!it.aside || isPin(it) || frecency(use[it.id], nowSec) > 0.05) })
     var taken = {}
-    pool.filter(isPin).forEach(function (it) { out.push({ item: it, sect: "PINNED" }); taken[it.id] = true })
+    // the program in front comes before everything (deck-scan.py app_keys)
+    pool.filter(function (it) { return it.front }).forEach(function (it) { out.push({ item: it, sect: it.group }); taken[it.id] = true })
+    pool.filter(function (it) { return !taken[it.id] && isPin(it) }).forEach(function (it) { out.push({ item: it, sect: "PINNED" }); taken[it.id] = true })
     pool.filter(function (it) { return !taken[it.id] && it.installed !== false && frecency(use[it.id], nowSec) > 0.05 })
         .sort(function (a, b) { return frecency(use[b.id], nowSec) - frecency(use[a.id], nowSec) })
         .slice(0, 5)
@@ -103,7 +105,7 @@ function sectLabel(sect, searching) {
 
 // the word at the end of a row: what Enter leads to. Keys show their caps instead, Chameleon's own panels just open.
 function tag(item) {
-    if (item.kind === "key" || item.installed === false) return ""
+    if (item.kind === "key" || item.kind === "make" || item.installed === false) return ""
     if ((item.placeholders || []).length) return "FILL IN"
     return item.kind === "ipc" ? "" : item.tui ? "WINDOW" : "TERMINAL"
 }
@@ -156,4 +158,75 @@ function togglePin(usage, id) {
     var at = u.pins.indexOf(id)
     if (at >= 0) u.pins.splice(at, 1); else u.pins.unshift(id)
     return u
+}
+
+// ── a new shortcut, pressed in the deck (modules/deck/DeckRebind.qml) ──
+// Qt's key, modifiers and scan code as Hyprland writes it: { raw: "65:slash", label: "SUPER+SHIFT+/" }; null while only
+// modifiers are down, { error } when it can't be one
+var MODKEYS = [[0x10000000, 64, "SUPER"], [0x04000000, 4, "CTRL"], [0x08000000, 8, "ALT"], [0x02000000, 1, "SHIFT"]]
+var NAMED = {
+    0x01000001: ["tab", "TAB"], 0x01000002: ["tab", "TAB"], 0x01000003: ["backspace", "BACKSPACE"], 0x01000004: ["return", "ENTER"], 0x01000005: ["kp_enter", "KP_ENTER"],
+    0x01000000: ["escape", "ESCAPE"], 0x01000006: ["insert", "INSERT"], 0x01000007: ["delete", "DELETE"], 0x01000008: ["pause", "PAUSE"], 0x01000009: ["print", "PRINT"],
+    0x01000010: ["home", "HOME"], 0x01000011: ["end", "END"], 0x01000012: ["left", "LEFT"], 0x01000013: ["up", "UP"], 0x01000014: ["right", "RIGHT"],
+    0x01000015: ["down", "DOWN"], 0x01000016: ["prior", "PRIOR"], 0x01000017: ["next", "NEXT"], 0x20: ["space", "SPACE"], 0x2f: ["slash", "/"], 0x2c: ["comma", ","], 0x2e: ["period", "."],
+    0x2d: ["minus", "-"], 0x3d: ["equal", "="], 0x3b: ["semicolon", ";"], 0x27: ["apostrophe", "'"], 0x5b: ["bracketleft", "["], 0x5d: ["bracketright", "]"],
+    0x5c: ["backslash", "\\"], 0x60: ["grave", "`"], 0x3c: ["less", "<"]
+}
+var PLACES = { 20: "-", 21: "=", 34: "[", 35: "]", 47: ";", 48: "'", 49: "`", 51: "\\", 59: ",", 60: ".", 61: "/", 94: "<" }
+function pressed(key, mods, scan) {
+    if (key >= 0x01000020 && key <= 0x01000026 || key === 0x01001103 || key === 0 || key === 0x01ffffff) return null
+    var mask = 0, words = []
+    MODKEYS.forEach(function (m) { if (mods & m[0]) { mask += m[1]; words.push(m[2]) } })
+    var name = null, shift = (mask & 1) !== 0
+    if (key >= 0x41 && key <= 0x5a) name = [String.fromCharCode(key).toLowerCase(), String.fromCharCode(key)]
+    else if (key >= 0x01000030 && key <= 0x01000047) name = ["f" + (key - 0x0100002f), "F" + (key - 0x0100002f)]
+    else if (key >= 0x30 && key <= 0x39 && !(mods & 0x20000000)) name = [String.fromCharCode(key), String.fromCharCode(key)]
+    else if (shift && scan >= 10 && scan <= 19) name = [String((scan - 9) % 10), String((scan - 9) % 10)]
+    // with Shift a sign key says another sign ("?"): Hyprland wants the key itself, so its place on the board
+    else if (shift && PLACES[scan] && !(NAMED[key] && key >= 0x01000000)) name = ["code:" + scan, PLACES[scan]]
+    else if (NAMED[key]) name = NAMED[key]
+    if (!name && scan > 8 && scan < 256) name = ["code:" + scan, "KEY " + scan]
+    if (!name) return { error: "key" }
+    if (!(mask & 76) && !/^f\d/.test(name[0]) && name[0] !== "print" && name[0] !== "pause") return { error: "modifier" }
+    return { raw: mask + ":" + name[0], label: words.concat([name[1]]).join("+") }
+}
+
+// who has these keys now: { item, raw } or null. By name too, because one key can be written in two ways (slash, code:61)
+function holder(items, combo) {
+    for (var i = 0; i < items.length; i++) {
+        var it = items[i]
+        if (it.kind !== "key" || it.source === "app") continue
+        var at = (it.combos || []).indexOf(combo.raw)
+        if (at < 0) at = (it.keys || []).indexOf(combo.label)
+        if (at >= 0) return { item: it, raw: it.combos[at] }
+    }
+    return null
+}
+
+// ── your own chains: several commands under one name (services/DeckChains.qml) ──
+function quote(word) { return "'" + String(word).replace(/['\\]/g, function (c) { return "\\" + c }) + "'" }
+
+function chainItem(chain, toolDir) {
+    var n = chain.steps.length
+    return { id: "chain." + chain.id, kind: "cmd", tab: "COMMANDS", group: "Your chains", name: chain.name, source: "chain", chain: chain.id,
+        blurb: n + (n === 1 ? " step: " : " steps: ") + chain.steps.map(function (s) { return s.name }).join(", "), run: quote(toolDir + "/deck-chain.py") + " " + chain.id,
+        tui: false, installed: true, placeholders: [], bin: "~", words: "chain macro sequence",
+        anatomy: chain.steps.map(function (s, i) { return [(i + 1) + ". " + s.name, s.run === s.name ? "" : s.run] }) }
+}
+
+// the step a row becomes, or { error }
+function stepOf(item, values, toolDir) {
+    if (!item || item.kind === "make") return { error: "none" }
+    if (item.chain) return { error: "chain" }
+    if (item.kind === "key") return item.runnable && item.desc ? { name: item.name, run: quote(toolDir + "/deck-bind.sh") + " " + quote(item.desc) } : { error: "key" }
+    if (item.installed === false) return { error: "missing" }
+    var run = fill(item.run, values)
+    if (invocation(item.run, values).missing.length) return { error: "fields" }
+    return { name: item.kind === "ipc" || !(item.placeholders || []).length ? item.name : run, run: run }
+}
+
+function slugOf(name, used) {
+    var base = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "chain", id = base, n = 2
+    while (used.indexOf(id) >= 0) id = base + "-" + n++
+    return id
 }

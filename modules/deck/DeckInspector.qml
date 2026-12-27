@@ -24,7 +24,8 @@ Item {
     readonly property var siblings: family.slice(0, 8)
     // each new selection fades its text in (the panel itself never moves)
     // a new selection crossfades in with a 6px slide once it has held 60ms, so fast scrolling never thrashes
-    onItChanged: { scroller.contentY = 0; autoHelp.restart(); if (!Theme.reducedMotion) settle.restart() }
+    readonly property string itId: it ? it.id : ""
+    onItIdChanged: { scroller.contentY = 0; autoHelp.restart(); if (!Theme.reducedMotion) settle.restart() }
     Timer { id: settle; interval: 60; onTriggered: unfold.restart() }
     // a tool row held for 350ms loads its help into the empty space below the anatomy (never by starting your own scripts)
     Timer {
@@ -42,6 +43,7 @@ Item {
 
     MouseArea { anchors.fill: parent }
     ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.hairline }
+    Loader { anchors.fill: parent; active: leaf.deckWin.rebinding && leaf.it !== null; focus: active; sourceComponent: DeckRebind { deckWin: leaf.deckWin; focus: true } }
 
     Column {   // nothing selected: what the deck does
         visible: leaf.it === null
@@ -57,7 +59,7 @@ Item {
     Flickable {
         id: scroller
         transform: Translate { id: leafSlide }
-        visible: leaf.it !== null
+        visible: leaf.it !== null && !leaf.deckWin.rebinding
         x: 18; y: 16; width: Math.max(0, parent.width - 36)
         height: Math.max(0, actions.y - y - 10)
         contentWidth: width
@@ -84,7 +86,10 @@ Item {
                 visible: text !== ""
                 width: parent.width; wrapMode: Text.WordWrap
                 color: Theme.textSecondary
-                text: !leaf.it ? "" : leaf.isKey ? (leaf.it.runnable ? "" : qsTr("Only works from its keys, because it can't be undone."))
+                text: !leaf.it ? "" : leaf.it.kind === "make" ? qsTr("Pick commands from the list, or type them, and give them one name. They run in order and stop if one fails.")
+                    : leaf.it.source === "app" ? (leaf.it.runnable ? qsTr("Enter closes the deck and presses it for you. If you changed this shortcut in %1, it may differ.").arg(leaf.it.app)
+                                                                    : qsTr("Press these yourself, one after the other."))
+                    : leaf.isKey ? (leaf.it.runnable ? "" : !leaf.it.desc ? qsTr("It has no name in your Hyprland settings, so it only works from its keys.") : qsTr("Only works from its keys, because it can't be undone."))
                     : !leaf.it.installed ? qsTr("Not installed on this computer.")
                     : leaf.it.kind === "ipc" ? qsTr("Happens right away, without a terminal.")
                     : leaf.it.tui ? qsTr("Opens in its own terminal window.")
@@ -121,11 +126,16 @@ Item {
                 }
             }
 
+            Mono {
+                visible: leaf.isKey && (leaf.it.was || "") !== ""
+                width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
+                text: visible ? qsTr("You changed it here. In your Hyprland settings it is %1.").arg(leaf.it.was.split("+").join(" + ")) : ""
+            }
             DeckFamily { leaf: leaf; width: parent.width }
 
             // the command; placeholders are chips, the active one takes typing
             Flow {
-                visible: !leaf.isKey
+                visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain"
                 width: parent.width; spacing: 0
                 Mono { text: "$ "; color: Theme.signal; font.pixelSize: Theme.sizeMd }
                 Repeater {
@@ -254,7 +264,7 @@ Item {
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: helpT.visible || helpHint.visible }
-            Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
+            Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain" && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
                    text: qsTr("Alt+/ looks for help"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Text {
                 id: helpT
@@ -272,17 +282,18 @@ Item {
     }
 
     Rectangle {   // the help scrolls: fade its cut edge so it never looks clipped by accident
-        visible: leaf.it !== null && scroller.contentHeight > scroller.height + scroller.contentY + 2
+        visible: scroller.visible && scroller.contentHeight > scroller.height + scroller.contentY + 2
         x: scroller.x; y: scroller.y + scroller.height - height; width: scroller.width; height: 28
         gradient: Gradient {
             GradientStop { position: 0.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0) }
             GradientStop { position: 1.0; color: Theme.surface }
         }
     }
-    Rectangle { visible: leaf.it !== null; x: 18; y: actions.y - 6; width: actions.width; height: 1; color: Theme.hairline }
+    Rectangle { visible: scroller.visible; x: 18; y: actions.y - 6; width: actions.width; height: 1; color: Theme.hairline }
     DeckActions {
         id: actions
         leaf: leaf
+        visible: !leaf.deckWin.rebinding
         x: 18; y: parent.height - height - 10; width: Math.max(0, parent.width - 36)
     }
 }
