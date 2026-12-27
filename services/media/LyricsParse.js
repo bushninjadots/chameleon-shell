@@ -6,17 +6,16 @@
 // "[01:02.34]text" (several stamps per line allowed, [offset:±ms] honoured) -> [{ t: seconds, text }], sorted
 function parseLrc(text) {
     var out = []
-    var offset = 0
+    var tag = String(text || "").match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/im)      // wherever it stands, it is about every line
+    var offset = tag ? Number(tag[1]) / 1000 : 0
     String(text || "").split(/\r?\n/).forEach(function (raw) {
-        var off = raw.match(/^\[offset:\s*([+-]?\d+)\]/i)
-        if (off) { offset = Number(off[1]) / 1000; return }
         var stamps = []
-        var rest = raw
+        var rest = raw.trim()
         var m
         while ((m = rest.match(/^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/))) {
             var frac = m[3] ? Number(m[3]) / Math.pow(10, m[3].length) : 0
             stamps.push(Number(m[1]) * 60 + Number(m[2]) + frac)
-            rest = rest.slice(m[0].length)
+            rest = rest.slice(m[0].length).replace(/^\s+(?=\[\d)/, "")
         }
         if (!stamps.length) return
         var words = rest.replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").trim()
@@ -34,6 +33,25 @@ function lineAt(lines, pos) {
         if (lines[mid].t <= pos) { ans = mid; lo = mid + 1 } else hi = mid - 1
     }
     return ans
+}
+
+// ms until the line after `index` is due at `pos`; at most a second, so a corrected clock is noticed
+function dueIn(lines, index, pos, rate) {
+    var next = (lines || [])[index + 1]
+    return next ? Math.max(10, Math.min(1000, Math.ceil((next.t - pos) / (Number(rate) || 1) * 1000))) : 1000
+}
+
+// The words to show at line `index`. A blank line shorter than `rest` seconds keeps the words before it up.
+function sung(lines, index, length, rest) {
+    var list = lines || []
+    if (index < 0 || index >= list.length) return ""
+    var words = function (i) { return String(list[i].text || "").trim() }
+    if (words(index)) return list[index].text
+    var from = index, to = index
+    while (from > 0 && !words(from - 1)) from--
+    while (to + 1 < list.length && !words(to + 1)) to++
+    var until = to + 1 < list.length ? list[to + 1].t : (length || list[from].t + rest)
+    return from > 0 && until - list[from].t < rest ? list[from - 1].text : ""
 }
 
 // tools/lyrics-fetch.py output -> { synced: [{t,text}], plain: [string], none: bool }

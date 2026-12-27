@@ -13,7 +13,8 @@ ColumnLayout {
     readonly property var player: MprisService.activePlayer
     readonly property bool loaded: MprisService.hasPlayer
     readonly property bool playing: MprisService.playing
-    readonly property bool cardLive: root.visible && (!root.panel.boxItem || !root.panel.boxItem.monolithActive)
+    property bool page: false                // a page of its own (BentoViews), which is there only while it shows, not a card of the grid
+    readonly property bool cardLive: root.visible && (root.page || !root.panel.boxItem || !root.panel.boxItem.monolithActive)
     readonly property bool busy: seek.scrubbing
     readonly property bool shuffleSupported: !!(player?.canControl && player?.shuffleSupported)
     readonly property bool repeatSupported: !!(player?.canControl && player?.loopSupported)

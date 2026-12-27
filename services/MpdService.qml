@@ -10,10 +10,7 @@ Singleton {
     id: root
 
     property int users: 0
-    readonly property bool isMpd: {
-        const p = MprisService.activePlayer
-        return !!p && /mpd/i.test(String(p.dbusName || "") + " " + String(p.identity || ""))
-    }
+    readonly property bool isMpd: MprisService.mpd
     readonly property bool active: users > 0 && isMpd
 
     property bool reachable: false

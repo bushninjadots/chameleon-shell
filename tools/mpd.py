@@ -2,7 +2,7 @@
 """mpd.py — the Inkform Music player's MPD backend: speaks the MPD protocol over a socket (stdlib only).
 
 Usage: python3 -I tools/mpd.py <verb> [args...]   → one JSON line on stdout; errors on stderr, exit 2 if MPD is down.
-Read:   status | queue [start] [count] | playlists | playlist <name> (first 300 + total) | artist <name> | album <album> <artist> | liked <file>
+Read:   status | position (seconds into the song, and when that was) | queue [start] [count] | playlists | playlist <name> (first 300 + total) | artist <name> | album <album> <artist> | liked <file>
         | songs [offset] [limit] [query] (A-Z page of the library) | favs (liked songs) | arts <file>... (cover paths cached under ~/.cache/chameleon/mpd-art)
         | idle (blocks until something changes)
 Write:  playid <id> | playfile <file> | addnext <file> | replace <start> <file...> | movenext <id> | remove <id> | move <id> <target-id> <version> <current-id> | loadplay <playlist> | addto <playlist> <file> | like <file> <on|off>
@@ -315,6 +315,10 @@ def run(argv):
     m = Mpd()
     if verb == "status":
         return status(m)
+    if verb == "position":
+        before = time.time()
+        pos = status(m)["elapsed"]
+        return {"pos": pos, "at": round((before + time.time()) * 500)}
     if verb == "queue":
         start = int(a[0]) if a else 0
         count = int(a[1]) if len(a) > 1 else 200

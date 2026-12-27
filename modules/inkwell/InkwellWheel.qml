@@ -68,6 +68,7 @@ Item {
         }
         function onHomeChanged() { wheel.follow() }
     }
+    Connections { target: LyricsService; enabled: wheel.lines && wheel.host.listed; function onIndexChanged() { wheel.follow() } }
     Timer { interval: 500; repeat: true; running: wheel.host.listed && wheel.count > 1; onTriggered: wheel.follow() }
 
     MouseArea {

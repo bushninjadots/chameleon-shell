@@ -99,7 +99,7 @@ Item {
             omega = IM.stepOmega(omega, IM.targetOmega(playing, bass, reduce), playing, d)
             angle = (angle + omega * d) % (Math.PI * 2)
         }
-        if (playing) pos = Math.min(player.length || pos + d, pos + d)
+        if (playing) { const p = player.now ? player.now() : pos + d; pos = player.length > 0 ? Math.min(player.length, p) : p }
         lyricsView.stepScroll(d)
         ink.requestPaint()
     }
