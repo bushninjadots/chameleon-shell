@@ -320,5 +320,5 @@ Item {
         }
     }
 
-    Connections { target: stage.launcher; function onQueryChanged() { pull.tug(); if (searchInput.text !== stage.launcher.query) searchInput.text = stage.launcher.query } }
+    Connections { target: stage.launcher; function onQueryChanged() { pull.tug(searchInput); if (searchInput.text !== stage.launcher.query) searchInput.text = stage.launcher.query } }
 }

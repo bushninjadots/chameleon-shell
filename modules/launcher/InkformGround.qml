@@ -27,23 +27,37 @@ Item {
     // mean linear luminance of a part of the screen, or -1 when it is not known
     function brightness(x, y, w, h) { return root.real ? IS.brightness(root.px, 32, 18, x, y, w, h) : -1 }
     property string file: ""
-    function drop() { if (file !== "") Quickshell.execDetached([Quickshell.shellDir + "/tools/ink-ground.sh", "--remove", file]); file = "" }
-    Component.onDestruction: drop()
+    property var letters: ({})                 // where they are on the screen, in pixels of the picture (tools/ink-letters.py)
+    property rect readIn: Qt.rect(0, 0, 0, 0)  // the part of this item to look for them in; empty: do not
+    function drop() { if (find.running) return; remove() }   // it still reads the file; its end removes it
+    function remove() { if (file !== "") Quickshell.execDetached([Quickshell.shellDir + "/tools/ink-ground.sh", "--remove", file]); file = "" }
+    Component.onDestruction: remove()
     onWantedChanged: {
-        late = false; px = null; shot.source = ""; drop()
+        late = false; px = null; shot.source = ""; letters = ({}); find.running = false; remove()
         take.running = false
         if (wanted) {
             take.command = [Quickshell.shellDir + "/tools/ink-ground.sh", String(screen.name)]
             take.running = true
         }
     }
+    function read() {
+        const r = readIn, w = shot.width, h = shot.height
+        if (r.width <= 0 || Theme.motionSpeed <= 0) return
+        find.command = [Quickshell.shellDir + "/tools/ink-letters.py", file].concat([(origin.x + r.x) / w, (origin.y + r.y) / h, r.width / w, r.height / h, w].map(String))
+        find.running = true
+    }
     visible: false
     Accessible.ignored: true
 
     Process {
         id: take
-        stdout: StdioCollector { onStreamFinished: { root.file = text.trim(); if (root.file !== "" && root.wanted) shot.source = "file://" + root.file; else root.drop() } }
+        stdout: StdioCollector { onStreamFinished: { root.file = text.trim(); if (root.file !== "" && root.wanted) { shot.source = "file://" + root.file; root.read() } else root.drop() } }
         onExited: code => { if (code !== 0) root.late = true }
+    }
+    Process {
+        id: find
+        stdout: StdioCollector { onStreamFinished: { if (root.wanted && text !== "") try { root.letters = JSON.parse(text) } catch (e) { } } }
+        onExited: if (root.px) root.remove()
     }
     Timer { interval: 300; running: root.wanted && !root.real; onTriggered: root.late = true }   // never keep anyone waiting for it
     WallpaperTex { id: wallpaper }
