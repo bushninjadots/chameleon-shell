@@ -37,6 +37,8 @@ Scope {
     property bool held: false                     // the pointer has hold of them
     property bool aside: false                    // they let the pointer through
     property var layer: null
+    // an open panel of the bar's shares their layer, and the ones above it can be seen through: they make way for it
+    readonly property bool yielding: Ui.notificationsOpen || Object.values(Ui.cornerPanels).some(p => p.screen === outputName && (layer?.boxes ?? []).some(b => b.x < p.x2 && b.x + b.w > p.x1))
 
     UsersDemand { service: WindowRoom; active: WindowMatch.overFull && root.widgets.length > 0 }      // it hears of full screen that way
 
@@ -108,7 +110,7 @@ Scope {
             WlrLayershell.namespace: "chameleon-frame-over"
             WlrLayershell.layer: contour.bare ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            mask: Region { regions: root.aside || !root.out ? [] : panels.regions }
+            mask: Region { regions: root.aside || root.yielding || !root.out ? [] : panels.regions }
             Component.onCompleted: root.layer = win
             Component.onDestruction: { root.layer = null; WindowMatch.cover(root.outputName, []) }
             // the reader of that window's colours leaves them out
@@ -119,17 +121,21 @@ Scope {
             Item {
                 anchors.fill: parent
                 visible: root.open
-                opacity: !root.out ? 0 : root.aside ? 0.08 : 1
+                opacity: !root.out || root.yielding ? 0 : root.aside ? 0.08 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
                 HoverHandler { onHoveredChanged: if (hovered && root.steady && !root.held) root.aside = true }
-                Repeater {
-                    model: win.boxes
-                    RectangularShadow {
-                        required property var modelData
-                        x: modelData.x - win.area.x - 22; y: modelData.y - win.area.y - 22
-                        width: modelData.w + 44; height: modelData.h + 44
-                        radius: Theme.corner(40); blur: 44; cached: true
-                        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, WindowMatch.read?.busy ? 0.8 : 0.93)
+                Item {      // the soft patches end where the frame and the bars begin: over a bar they would dim what it says
+                    x: contour.x0 - win.area.x; y: contour.y0 - win.area.y; width: contour.x1 - contour.x0; height: contour.y1 - contour.y0
+                    clip: true
+                    Repeater {
+                        model: win.boxes
+                        RectangularShadow {
+                            required property var modelData
+                            x: modelData.x - contour.x0 - 22; y: modelData.y - contour.y0 - 22
+                            width: modelData.w + 44; height: modelData.h + 44
+                            radius: Theme.corner(40); blur: 44; cached: true
+                            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, WindowMatch.read?.busy ? 0.8 : 0.93)
+                        }
                     }
                 }
                 FramePanels {

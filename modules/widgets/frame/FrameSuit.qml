@@ -2,7 +2,6 @@ import QtQuick
 import qs.services
 import qs.components
 import "../../../services/frame/AppSuit.js" as Suit
-import "../../../services/frame/FrameRoom.js" as FrameRoom
 
 // FrameSuit — the widgets FramePanels shows now: the person's own, or the set that suits the app a display is given to (AppSuit.js).
 // Both are listed for as long as one of them moves, so the ones that leave fold into the frame like any other.

@@ -94,6 +94,7 @@ Singleton {
             root.status = st
             if (st.song < 0) { root._meta = null; return }
             call(["queue", st.song, 1], q => {
+                if (root.active || !root.metaActive) return      // what is shown changed meanwhile
                 root.status = q.status
                 const t = q.tracks.find(x => x.id === q.status.songid) || q.tracks[0] || null
                 root._meta = t
@@ -230,6 +231,10 @@ Singleton {
         if (active) {
             refresh(); refreshPlaylists()
             if (!idle.running) idle.running = true
+        } else if (metaActive) {
+            // the queue is no longer followed: go on from the song it was at, not from the one before it opened
+            _meta = window.find(t => t.id === status.songid) || null
+            refreshCurrent()
         }
     }
 }
