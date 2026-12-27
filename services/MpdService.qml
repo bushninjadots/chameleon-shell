@@ -12,7 +12,7 @@ Singleton {
     property int users: 0
     readonly property bool isMpd: MprisService.mpd
     readonly property bool active: users > 0 && isMpd
-    readonly property bool metaActive: (users > 0 || MprisService.users > 0) && isMpd
+    readonly property bool metaActive: (users > 0 || MprisService.users > 0 || MprisService.exact) && isMpd
     property var _meta: null           // lightweight current-track lookup when metaActive && !active
 
     property bool reachable: false
