@@ -200,8 +200,46 @@ const tethers = INK.dragTetherCurves({ x: 200, y: 200 }, { x: 450, y: 310 }, box
 ok("spineTendrils and dragTetherCurves compute braided Bézier curves with flowing droplets",
     tendrils.length === 5 && tendrils[0].droplets.length === 3 && tethers.length === 5 && tethers[0].droplets.length === 2)
 
+// the marks the graphics card draws (OverviewInkMarks.js): what is packed is what overview-ink.vert reads
+const MARKS = {}
+vm.runInNewContext(
+    readFileSync(join(root, "modules/overview/canvas/OverviewInkMarks.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(MARKS, { W, H, DOT0, sheet, begin, curve, dot, end })",
+    { MARKS, Math, Uint8Array }
+)
+const sheet = MARKS.sheet(); sheet.data = new Uint8Array(MARKS.W * MARKS.H * 4)
+const at = i => (sheet.data[i] * 256 + sheet.data[i + 1]) / 8 - 512, D0 = MARKS.DOT0
+const line = { sx: -40.5, sy: 20, c1x: 1, c1y: 2, c2x: 3, c2y: 4, ex: 5119.25, ey: 1440 }
+const draw = n => {
+    MARKS.begin(sheet)
+    if (n > 1) MARKS.curve(sheet, line, 1.25, [255, 77, 26], 0.5)
+    for (let i = 0; i < n; i++) MARKS.dot(sheet, 100.125 + i, 200.5, 2.5, [10, 20, 30], 1, -18, 18)
+    return MARKS.end(sheet)
+}
+ok("ink marks pack positions to an eighth of a pixel, off the left edge and on a 5120 px screen too",
+    draw(2) && at(0) === -40.5 && at(24) === 5119.25 && at(28) === 1440 && at(D0) === 100.125 && at(D0 + 4) === 200.5)
+ok("ink marks pack width, colour, alpha and streak",
+    sheet.data[2] === 128 && sheet.data[6] === 40 && sheet.data[10] === 255 && sheet.data[14] === 77 && sheet.data[18] === 26
+    && sheet.data[D0 + 2] === 80 && sheet.data[D0 + 12] === 2 && sheet.data[D0 + 13] === 254)
+ok("a tick that moves nothing draws nothing", draw(2) === false)
+ok("marks that are gone are cleared", draw(1) && sheet.data[2] === 0 && sheet.data[D0 + 16 + 6] === 0 && sheet.data[D0 + 6] === 255)
+MARKS.begin(sheet); for (let i = 0; i < 900; i++) { MARKS.curve(sheet, line, 1, [1, 2, 3], 1); MARKS.dot(sheet, 0, 0, 1, [1, 2, 3], 1) }
+MARKS.end(sheet)
+ok("too many marks stay inside the picture", sheet.curves === 64 && sheet.dots === 640 && sheet.data.length === MARKS.W * MARKS.H * 4
+    && D0 + sheet.dots * 16 === sheet.data.length)
+const vert = readFileSync(join(root, "components/shaders/overview-ink.vert"), "utf8")
+ok("the shader and the mesh agree on how many there are", /CURVES = 64\.0/.test(vert) && /DOTS = 640\.0/.test(vert) && /SEG = 32\.0/.test(vert)
+    && /QUADS = 3328\.0/.test(vert) && /3 \* 3328 - 1/.test(readFileSync(join(root, "modules/overview/canvas/OverviewInkMarks.qml"), "utf8")))
+ok("the overview's ink paints no canvas the size of the screen",
+    !/Canvas \{[^}]*anchors\.fill/.test(readFileSync(join(root, "modules/overview/canvas/OverviewInkLayer.qml"), "utf8")))
+// with music the backdrops keep the pace of the music's levels, not of the screen
+for (const f of ["modules/overview/canvas/OverviewSilkBackdrop.qml", "modules/bento/BentoInkBackdrop.qml"]) {
+    const src = readFileSync(join(root, f), "utf8")
+    ok(f + " draws on the InkClock", /InkClock \{/.test(src) && !/FrameAnimation \{/.test(src))
+}
+
 // 2. Policy check: no hardcoded hex or literal font.pixelSize inside modules/overview/canvas/*.qml
-for (const name of ["CanvasSurface.qml", "CanvasSearchBar.qml", "CanvasSearchInk.qml", "CanvasSpine.qml", "CanvasCard.qml", "CanvasHud.qml", "CanvasDragLayer.qml", "OverviewInkLayer.qml", "CanvasOverview.qml"]) {
+for (const name of ["CanvasSurface.qml", "CanvasSearchBar.qml", "CanvasSearchInk.qml", "CanvasSpine.qml", "CanvasCard.qml", "CanvasHud.qml", "CanvasDragLayer.qml", "OverviewInkLayer.qml", "OverviewInkMarks.qml", "CanvasOverview.qml"]) {
     const src = readFileSync(join(root, "modules/overview/canvas", name), "utf8")
     ok(name + " avoids hardcoded hex or literal font.pixelSize",
         !/#[0-9A-Fa-f]{3,8}|font\.pixelSize:\s*[0-9]+/.test(src))

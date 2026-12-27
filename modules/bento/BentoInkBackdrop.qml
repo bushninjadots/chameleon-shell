@@ -126,11 +126,12 @@ Item {
         readonly property var bgTex: wallTex
     }
 
-    FrameAnimation {
-        running: (silk.visible || ambientOrb.visible) && root.awake
-        onTriggered: {
-            const k = Math.min(3, frameTime * 60)
-            const dt = Math.min(0.1, frameTime)
+    // with music and nothing else to follow, the ink keeps the music's own pace (InkClock)
+    InkClock {
+        live: (silk.visible || ambientOrb.visible) && root.awake
+        fast: root._left > 0 || !MprisService.playing
+        onTick: dt => {
+            const k = Math.min(3, dt * 60)
             root._left = Math.max(0, root._left - dt)
             const want = root.settleWhenIdle ? Math.min(1, root._left / 0.9) : 1
             root._pace += (want - root._pace) * Math.min(1, dt * 8)

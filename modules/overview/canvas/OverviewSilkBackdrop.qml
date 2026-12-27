@@ -31,7 +31,8 @@ Item {
     function _wake() { if (!_rest) return; _rest = false; _lastInput = _clock; _busy = true }
     Connections { target: root.inkLayer; function onMousePosChanged() { root._wake() } }
     Connections { target: music; function onListeningChanged() { root._wake() } }
-    // full rate while the pointer moved in the last 1.5 s, a glide/kick plays or music moves it; 15 fps while it slows down
+    // full rate while the pointer moved in the last 1.5 s or a glide/kick plays; with the music's levels while it plays
+    // (InkClock); 15 fps while it slows down
     function _tick(dt) {
         root._clock += dt
         root._gap += dt
@@ -43,8 +44,8 @@ Item {
         music.step(dt)
         const p = root.inkLayer.mousePos
         if (Math.abs(p.x - root._lastPos.x) + Math.abs(p.y - root._lastPos.y) > 0.5) { root._lastPos = p; root._lastInput = root._clock }
-        const busy = silk.settling || music.moving || root._clock - root._lastInput < 1.5
-        if (busy || root._gap >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0; root._gap = 0 }
+        const busy = silk.settling || root._clock - root._lastInput < 1.5
+        if (busy || music.moving || root._gap >= 1 / 15 - 0.004) { root._time += root._idleAcc; root._idleAcc = 0; root._gap = 0 }
         root._busy = busy
         root._rest = left <= 0 && root._pace < 0.02
     }
@@ -79,16 +80,7 @@ Item {
     }
 
     SilkAudio { id: music; active: silk.visible && root.host.shown && !Theme.reducedMotion }
-    // the vsync clock runs only while busy; idle, a 15 fps timer steps the field (it still notices the pointer and music)
-    FrameAnimation {
-        running: root._live && root._busy && !root._rest
-        onTriggered: root._tick(Math.min(0.05, frameTime))
-    }
-    Timer {
-        interval: 67; repeat: true
-        running: root._live && !root._busy && !root._rest
-        onTriggered: root._tick(0.067)
-    }
+    InkClock { live: root._live && !root._rest; fast: root._busy; onTick: dt => root._tick(Math.min(0.07, dt)) }
     on_LiveChanged: if (_live) { _busy = true; _rest = false; _lastInput = _clock }
 
     Connections {
