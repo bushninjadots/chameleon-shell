@@ -9,8 +9,11 @@ import json
 import os
 import re
 import sys
+import time
 from bisect import bisect_left
 from collections import Counter
+
+PERF = os.environ.get("CHAMELEON_PERF") == "1"
 
 GRID_W, GRID_H = 9, 12              # a shape is this many cells, one bit each
 TILE_W, TILE_H = 192, 48            # each has one paper colour
@@ -158,6 +161,7 @@ def picture(path, part, width):
 
 
 def main():
+    t0 = time.perf_counter() if PERF else 0.0
     n = [float(a) for a in sys.argv[2:]]
     px, w, h, x0, y0, step = picture(sys.argv[1], n[:4] if len(n) >= 4 else (0, 0, 1, 1), n[4] if len(n) > 4 else 0)
     out = {}
@@ -166,6 +170,8 @@ def main():
         for _, c, x, y, lw, lh, paper in letters(px, w, h, shapes):
             out.setdefault(c, []).append([x0 + x * step, y0 + y * step, lw * step, lh * step, paper])
     print(json.dumps({c: v[:80] for c, v in out.items()}, separators=(",", ":")))
+    if PERF:
+        print(f"[perf] ink-letters {w}x{h} step={step}: {(time.perf_counter() - t0) * 1000:.1f} ms", file=sys.stderr)
 
 
 if __name__ == "__main__":

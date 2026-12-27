@@ -13,6 +13,7 @@ Item {
     property bool mpd: false
     readonly property int every: 20000
     property var fix: null
+    readonly property bool perf: Quickshell.env("CHAMELEON_PERF") === "1"
     property bool _mpdLost: false               // MPD did not answer: its bridge has to do
     readonly property bool playing: Boolean(player?.isPlaying)
     readonly property bool on: wanted && Boolean(player?.positionSupported) && !/["\s]/.test(player?.dbusName || "")
@@ -44,6 +45,7 @@ Item {
             ask.song = probe.player.uniqueId
             ask.wasPlaying = probe.playing
             ask.direct = probe.mpd && !probe._mpdLost
+            ask.startedAt = probe.perf ? Date.now() : 0
             ask.command = ["python3", "-I"].concat(ask.direct ? [Quickshell.shellDir + "/tools/mpd.py", "position"]
                 : [Quickshell.shellDir + "/tools/player-position.py", ask.from, probe.playing ? "playing" : "paused"])
             ask.running = true
@@ -55,8 +57,11 @@ Item {
         property int song: -1
         property bool wasPlaying: false
         property bool direct: false
+        property double startedAt: 0
         stdout: StdioCollector { id: said }
         onExited: code => {
+            if (probe.perf && ask.startedAt > 0)
+                console.log("[perf] position-probe", ask.direct ? "mpd" : ask.from, "code=" + code, (Date.now() - ask.startedAt) + "ms")
             if (!probe.on || !probe.player) return
             let r = null
             try { r = JSON.parse(said.text) } catch (e) { r = null }

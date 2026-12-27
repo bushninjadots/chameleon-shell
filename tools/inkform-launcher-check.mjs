@@ -167,8 +167,8 @@ const leaveSrc = readFileSync(join(root, "modules/launcher/InkformLeave.qml"), "
 ok("giving the words back takes no input and holds nothing up", /mask: Ui\.launcherOpen \? null : passThrough/.test(winSrc) && /keyboardFocus: Ui\.launcherOpen \? /.test(winSrc) && /able: stage\.pulling/.test(winSrc) && /if \(open\) \{ reset\(\)/.test(leaveSrc))
 ok("every way out ends, also when no window comes", ["home", "flow", "fade"].every(id => new RegExp(`id: ${id};.*onFinished: root\\.reset\\(\\)`).test(leaveSrc)) && /id: patience; interval: \d{4}; onTriggered: fade\.restart/.test(leaveSrc) && /onDestruction: watch\(false\)/.test(leaveSrc))
 const letterSrc = readFileSync(join(root, "modules/launcher/InkformLetters.qml"), "utf8"), pullText = readFileSync(join(root, "modules/launcher/InkformPull.qml"), "utf8")
-ok("letters are only looked for around the ring, when the pull may move at all", /value: root\.lively \? Qt\.rect\(/.test(pullText) && /lively: !InkLevel\.plain && !InkLevel\.light/.test(pullText) && /r\.width <= 0 \|\| Theme\.motionSpeed <= 0\) return/.test(groundSrc))
-ok("three at most fly to a typed letter, and take no input", /from\.length < 3/.test(letterSrc) && !/MouseArea|TapHandler|HoverHandler|\bfocus\b|Keys\./.test(letterSrc))
+ok("letters are only looked for around the ring, when the pull may move at all", /value: root\.lively \? Qt\.rect\(/.test(pullText) && /lively: !InkLevel\.plain && !InkLevel\.light/.test(pullText) && /r\.width <= 0 \|\|.*Theme\.motionSpeed <= 0\) return/.test(groundSrc))
+ok("three at most fly to a typed letter, and take no input", /from\.length < (?:3|Math\.min\(3, room\))/.test(letterSrc) && !/MouseArea|TapHandler|HoverHandler|\bfocus\b|Keys\./.test(letterSrc))
 {
     // a page written with the known shapes: a word on light paper, one on dark paper, one outside the part looked in
     const known = JSON.parse(readFileSync(join(root, "tools/ink-letters.json"), "utf8")), W = 768, H = 192, px = Buffer.alloc(W * H * 3, 240)

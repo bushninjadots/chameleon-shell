@@ -48,4 +48,11 @@ ok("mpd.py splits songs at file keys", r[1].length === 2 && r[1][0].Title === "T
 ok("mpd.py track falls back to the file name (track number dropped, R-6) and parses pos/id/time", r[2].title === "Song" && r[2].pos === 2 && r[2].id === 9 && r[2].time === 61.3, r[2])
 
 console.log(bad ? "music-check: " + bad + "/" + n + " FAILED" : "music-check: " + n + "/" + n + " checks passed")
+const mprisSrc = readFileSync(root + "services/MprisService.qml", "utf8")
+const mpdSrc = readFileSync(root + "services/MpdService.qml", "utf8")
+ok("MprisService prefers localArtHint over _mprisArt", /readonly property url artUrl:\s*localArtHint \|\| _mprisArt \|\| _coverArt/.test(mprisSrc))
+ok("MprisService suppresses stale _mprisArt when localArtMissing", /readonly property string _mprisArt:\s*\(untagged \|\| localArtMissing\) \? ""/.test(mprisSrc))
+ok("MprisService clears cached file art on postTrackChanged", /function onPostTrackChanged\(\) \{ media\.forgetArt\(/.test(mprisSrc))
+ok("MpdService clears localMeta/localArtHint/localArtMissing on destruction",
+    /MprisService\.localArtHint = ""/.test(mpdSrc) && /MprisService\.localArtMissing = false/.test(mpdSrc) && /MprisService\.localMeta = null/.test(mpdSrc))
 process.exit(bad ? 1 : 0)

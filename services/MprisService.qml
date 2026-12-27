@@ -111,6 +111,19 @@ Singleton {
     property var _probeQueue: []
     property var _probed: ({})
     property var _retried: ({})
+    function forgetArt(raw) {
+        const u = artworkUrl(raw)
+        if (!u || u.indexOf("file:") !== 0) return
+        if (!(u in _probed) && !(u in artOk) && !(u in _retried)) return
+        const p = Object.assign({}, _probed); delete p[u]; _probed = p
+        const ok = Object.assign({}, artOk); delete ok[u]; artOk = ok
+        const r = Object.assign({}, _retried); delete r[u]; _retried = r
+    }
+    Connections {
+        target: media.activePlayer
+        ignoreUnknownSignals: true
+        function onPostTrackChanged() { media.forgetArt(media.activePlayer?.trackArtUrl) }
+    }
     function setArt(u, ok) { const m = Object.assign({}, artOk); m[u] = ok; artOk = m }
     function art(raw) {
         const u = artworkUrl(raw)

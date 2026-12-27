@@ -12,6 +12,8 @@ Item {
     readonly property real density: ground.sharp.implicitWidth / pull.shotW     // pixels of the picture in one of the screen
     property string before: ""
     property var used: ({})
+    property int activeFlights: 0
+    readonly property int maxFlights: 9
     Accessible.ignored: true
 
     // the letter just typed at the end of the field, if it is one
@@ -33,8 +35,9 @@ Item {
         near.sort((a, b) => a.d - b.d)
         // from different sides, not three out of one word
         const from = []
-        for (const n of near) if (from.length < 3 && from.every(o => Math.hypot(o.x - n.x, o.y - n.y) > 90)) from.push(n)
-        from.forEach((n, i) => { root.used[n.id] = true; flight.createObject(root, { from: n, ch: ch, at: at, field: field, wait: i * 90, side: i % 2 ? -1 : 1 }) })
+        const room = Math.max(0, root.maxFlights - root.activeFlights)
+        for (const n of near) if (from.length < Math.min(3, room) && from.every(o => Math.hypot(o.x - n.x, o.y - n.y) > 90)) from.push(n)
+        from.forEach((n, i) => { root.used[n.id] = true; root.activeFlights++; flight.createObject(root, { from: n, ch: ch, at: at, field: field, wait: i * 90, side: i % 2 ? -1 : 1 }) })
     }
     Connections { target: root.pull; function onAllowedChanged() { root.used = ({}); root.before = "" } }
 
@@ -88,6 +91,7 @@ Item {
                 NumberAnimation { target: fly; property: "t"; to: 2; duration: Theme.animMs(700) }
                 onFinished: fly.destroy()
             }
+            Component.onDestruction: root.activeFlights = Math.max(0, root.activeFlights - 1)
         }
     }
 }

@@ -42,7 +42,7 @@ Item {
     }
     function read() {
         const r = readIn, w = shot.width, h = shot.height
-        if (r.width <= 0 || Theme.motionSpeed <= 0) return
+        if (file === "" || r.width <= 0 || w <= 1 || h <= 1 || Theme.motionSpeed <= 0) return
         find.command = [Quickshell.shellDir + "/tools/ink-letters.py", file].concat([(origin.x + r.x) / w, (origin.y + r.y) / h, r.width / w, r.height / h, w].map(String))
         find.running = true
     }

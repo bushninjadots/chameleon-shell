@@ -57,7 +57,7 @@ Singleton {
     property real _last: 0
     onWishChanged: {
         const w = wish !== "" ? shown[lead] : null, spot = w ? [w.address, w.x, w.y, w.w, w.h, w.over].join() : ""
-        if (spot === _spot) { if (w && !w.over) _later(600); return }
+        if (spot === _spot) { if (w && !w.over) _later(2000); return }
         _spot = spot; _gap = 1000
         again.stop(); settle.stop()
         if (w) { settle.interval = w.over ? 1 : 420; settle.restart() }

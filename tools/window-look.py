@@ -10,13 +10,16 @@
 The rectangles after the first are left out: our own widgets lie there.
 grim's picture comes through a pipe: it is never written anywhere and is gone when this ends."""
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from collections import Counter
 
 STEP = 3            # every third pixel, both ways: plenty for a palette
 RIM = 24            # px of the window's edge that count as its rim
+PERF = os.environ.get("CHAMELEON_PERF") == "1"
 
 
 def read_ppm(data):
@@ -55,19 +58,19 @@ def bins(counts):
     return sorted(((n, c) for n, c, _ in out.values()), reverse=True)
 
 
-def look(w, h, px, out=()):
+def look(w, h, px, out=(), step=STEP, rim_px=RIM):
     rows, rim = Counter(), Counter()
-    for y in range(0, h, STEP):
+    for y in range(0, h, step):
         row = bytes(px[y * w * 3:(y + 1) * w * 3])
-        line = list(zip(row[0::3 * STEP], row[1::3 * STEP], row[2::3 * STEP]))
+        line = list(zip(row[0::3 * step], row[1::3 * step], row[2::3 * step]))
         for x0, y0, x1, y1 in out:
             if y0 <= y < y1:
-                line[max(0, (x0 + STEP - 1) // STEP):max(0, (x1 + STEP - 1) // STEP)] = [None] * len(line[max(0, (x0 + STEP - 1) // STEP):max(0, (x1 + STEP - 1) // STEP)])
+                line[max(0, (x0 + step - 1) // step):max(0, (x1 + step - 1) // step)] = [None] * len(line[max(0, (x0 + step - 1) // step):max(0, (x1 + step - 1) // step)])
         rows.update(line)
-        if y < RIM or y >= h - RIM:
+        if y < rim_px or y >= h - rim_px:
             rim.update(line)
         else:
-            k = max(1, RIM // STEP)
+            k = max(1, rim_px // step)
             rim.update(line[:k])
             rim.update(line[-k:])
     rows.pop(None, None)
@@ -99,14 +102,19 @@ def main():
     if len(sys.argv) < 2 or not all(re.fullmatch(r"-?\d+,-?\d+ [1-9]\d*x[1-9]\d*", a) for a in sys.argv[1:]):
         print("usage: window-look.py <x,y wxh> [<x,y wxh>…]", file=sys.stderr)
         return 64
-    shot = subprocess.run(["grim", "-t", "ppm", "-g", sys.argv[1], "-"], stdout=subprocess.PIPE, timeout=5, check=False)
+    t0 = time.perf_counter() if PERF else 0.0
+    shot = subprocess.run(["grim", "-s", "0.25", "-t", "ppm", "-g", sys.argv[1], "-"], stdout=subprocess.PIPE, timeout=5, check=False)
     if shot.returncode != 0:
         return 1
     (left, top, wide, _), *mine = [[int(v) for v in re.split("[, x]", a)] for a in sys.argv[1:]]
     w, h, px = read_ppm(shot.stdout)
-    k = w / wide        # a scaled display has more pixels than its layout says
+    k = w / wide        # a scaled display (or -s 0.25) has different pixel count than layout coords
+    step = 1 if k < 0.5 else STEP
+    rim_px = max(2, round(RIM * k))
     out = [[round((v - o) * k) for v, o in ((x, left), (y, top), (x + rw, left), (y + rh, top))] for x, y, rw, rh in mine]
-    print(json.dumps(look(w, h, px, out)))
+    print(json.dumps(look(w, h, px, out, step=step, rim_px=rim_px)))
+    if PERF:
+        print(f"[perf] window-look {w}x{h} step={step}: {(time.perf_counter() - t0) * 1000:.1f} ms", file=sys.stderr)
     return 0
 
 
