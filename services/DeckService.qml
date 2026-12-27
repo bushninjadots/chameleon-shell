@@ -79,7 +79,8 @@ Singleton {
         if (!item) return qsTr("Nothing is selected.")
         if (item.kind === "key") {
             // Enter runs the bind by its description (tools/deck-bind.sh → chameleon_run_bind in hyprland.lua)
-            if (!item.runnable || !item.desc) return qsTr("This one only works from its keys, because it can't be undone.")
+            if (!item.desc) return qsTr("This one only works from its keys, because it has no name in your Hyprland settings.")
+            if (!item.runnable) return qsTr("This one only works from its keys, because it can't be undone.")
             Quickshell.execDetached([toolDir + "/deck-bind.sh", item.desc])
             saveUsage(Rank.bump(usage, item.id, nowSec()))
             return ""

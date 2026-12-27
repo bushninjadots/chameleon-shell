@@ -176,7 +176,7 @@ Scope {
             else if (act === "clockStyle") WidgetLayoutService.setFocusedClockStyle(arg || "orb")
             else if (act === "visStyle") WidgetLayoutService.setFocusedVisStyle(arg || "horizon")
             else if (act === "widgetVisual") WidgetLayoutService.applyVisualToOutput(WidgetLayoutService.focusedOutput, "visual", arg || "original")
-            else if (act === "keybinds") Ui.keybindsOpen = true
+            else if (act === "keybinds") Ui.openDeck("KEYS", "")
             else if (act === "safeReset") Ui.safeBarReset()
         }
     }

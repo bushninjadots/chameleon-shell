@@ -264,11 +264,17 @@ def keys():
     except ValueError:
         return []
     rows, order = {}, []
+    unnamed = set()
     for b in binds:
         d = (b.get("description") or "").strip()
+        k = b.get("key", "") or ("code:%s" % b["keycode"] if b.get("keycode") else "")
         if not d:
-            continue
-        k = b.get("key", "")
+            # a bind nobody described: say what it does as Hyprland stores it
+            what = " ".join(("%s %s" % (b.get("dispatcher") or "", b.get("arg") or "")).split())
+            if not k or not what:
+                continue
+            d = "No description: " + what
+            unnamed.add(d)
         name = KEYNAMES.get(k.lower()) or (re.sub(r"([a-z])([A-Z])", r"\1 \2", k[4:]).upper() if k.startswith("XF86") else k.upper())
         combo = "+".join([m for bit, m in MODS if b.get("modmask", 0) & bit] + [name])
         if d not in rows:
@@ -276,13 +282,17 @@ def keys():
             order.append(d)
         if combo not in rows[d]:
             rows[d].append(combo)
-    out = []
-    for d in order:
+    out, taken = [], set()
+    for d in sorted(order, key=lambda d: d in unnamed):      # the ones without a description last
         cat, _, text = d.partition(":")
         cat, text = (cat.strip(), text.strip()) if text else ("Other", d)
-        out.append(item("key." + re.sub(r"[^a-z0-9]+", "-", d.lower()).strip("-"), "key", "KEYS", "KEYS // " + cat.upper(),
-                        text, rows[d][0], "", keys=rows[d], source="hyprctl", desc=d,
-                        runnable=not RISKY.search(d)))
+        ident = "key." + re.sub(r"[^a-z0-9]+", "-", d.lower()).strip("-")
+        while ident in taken:      # "workspace +1" and "workspace -1"
+            ident += "-2"
+        taken.add(ident)
+        out.append(item(ident, "key", "KEYS", "KEYS // " + cat.upper(),
+                        text, rows[d][0], "", keys=rows[d], source="hyprctl", desc="" if d in unnamed else d,
+                        runnable=d not in unnamed and not RISKY.search(d)))
     return out
 
 

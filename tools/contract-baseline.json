@@ -37,7 +37,6 @@
   "modules/essentials/AppDock.qml::R7": 1,
   "modules/essentials/DisplayPopup.qml::R7": 1,
   "modules/essentials/DrivesPopup.qml::R7": 1,
-  "modules/essentials/KeybindsSheet.qml::R7": 2,
   "modules/herdr/HerdrWorkspacesView.qml::R7": 1,
   "modules/island/ActivityPillBody.qml::R7": 3,
   "modules/island/BatteryBody.qml::R7": 2,
