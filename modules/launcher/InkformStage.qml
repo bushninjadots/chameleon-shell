@@ -14,6 +14,8 @@ Item {
     property alias resultList: listView
     signal dismissRequested()
     property bool overWindows: false           // windows are open on the workspace behind it
+    property var captureScreen: null           // the screen it opens on, to draw the ink from; null: from the wallpaper
+    property point captureOrigin: Qt.point(0, 0)
     property var dock: null                    // Inkline: hang from this bar edge (InklineState.dockFor) instead of filling the screen
     readonly property var res: (imprinting ? imprintSelection?.rows : launcher.results) || []
     readonly property int curIdx: Math.max(0, Math.min(Math.max(0, res.length - 1), (imprinting ? imprintSelection?.index : launcher.currentIndex) || 0))
@@ -30,9 +32,10 @@ Item {
     readonly property int visSelIdx: Math.max(0, Math.min(Math.max(0, visCount - 1), curIdx - visStart))
     readonly property string modeNow: stage.launcher.activeMode || (stage.launcher.clipMode ? "clip" : "apps")
     readonly property string sectionTitle: ({ files: qsTr("FILES & FOLDERS"), trans: qsTr("LIVE TRANSLATOR"), calc: qsTr("CALCULATOR"), units: qsTr("UNIT CONVERTER"), emoji: qsTr("EMOJI PICKER"), clip: qsTr("CLIPBOARD HISTORY") })[modeNow] || qsTr("RANKED RESULTS")
-    // clear: dark ink over a bright wallpaper and light ink over a dark one (linear light, so the middle is 0.2), whatever the
-    // theme. Over windows it keeps the theme's colours: apps mostly follow the theme, and their colour is not known here.
-    readonly property bool flip: clear && !overWindows && (WallZonesService.rectStats(0.2, 0.26, 0.6, 0.5, Theme.bgLuma).mean > 0.22) !== Theme.isLight
+    // clear: dark ink over a bright screen and light ink over a dark one (linear light, so the middle is 0.2), whatever the theme.
+    // Without a picture of the screen the wallpaper decides, and over windows the theme.
+    readonly property real groundLuma: ground.brightness(0.2, 0.26, 0.6, 0.5)
+    readonly property bool flip: clear && (groundLuma >= 0 ? groundLuma > 0.22 : overWindows ? Theme.isLight : WallZonesService.rectStats(0.2, 0.26, 0.6, 0.5, Theme.bgLuma).mean > 0.22) !== Theme.isLight
     readonly property color ink: flip ? Theme.base : Theme.text
     readonly property color paper: flip ? Theme.text : Theme.base
     readonly property color accentTint: !flip ? Theme.prismPrimary : Theme.isLight ? Qt.lighter(Theme.prismPrimary, 1.9) : Qt.darker(Theme.prismPrimary, 2.4)
@@ -55,8 +58,15 @@ Item {
     // the launcher window is only hidden between uses, so open/close follows the window, not `visible`
     readonly property bool shown: visible && !!Window.window && Window.window.visible
     property real openT: 0
-    onShownChanged: openT = shown ? 1 : 0
-    Component.onCompleted: openT = shown ? 1 : 0
+    readonly property bool revealed: shown && ground.settled   // a blink later: the picture of the screen must not hold the launcher
+    onRevealedChanged: { openT = revealed ? 1 : 0; if (revealed && ground.real) inkCanvas.gather() }
+    Component.onCompleted: openT = revealed ? 1 : 0
+    InkformGround {
+        id: ground
+        anchors.fill: parent
+        screen: stage.dock ? null : stage.captureScreen; origin: stage.captureOrigin; active: stage.shown || Ui.launcherOpen   // DIM / CLEAR hides it for a moment: keep the picture
+        field: Qt.rect(card.x + stageBox.x, card.y + stageBox.y, stageBox.width, stageBox.height)
+    }
     InkformActivity { id: activity; stage: parent }
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
@@ -75,7 +85,7 @@ Item {
         scale: Theme.reducedMotion || stage.dock ? 1.0 : (0.975 + 0.025 * stage.openT)
         MouseArea { anchors.fill: parent; z: -1 }
         // clear: a soft shade that follows the letters keeps them readable over any picture or window
-        Repeater { model: stage.clear ? [topHdr, queryRow, tools, resultsCol, keyBar] : []; TextShade { required property Item modelData; target: modelData; shade: stage.paper } }
+        Repeater { model: stage.clear ? [topHdr, queryRow, tools, resultsCol, keyBar] : []; TextShade { required property Item modelData; target: modelData; shade: stage.paper; ink: stage.ink; behind: ground.texture; field: ground.real ? ground : null; shift: Qt.point(card.x, card.y) } }
         RowLayout {
             id: topHdr
             anchors { left: parent.left; right: parent.right; top: parent.top }
@@ -95,7 +105,7 @@ Item {
             Text { x: -4; y: parent.height - 9; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
             InkformCanvas {
                 id: inkCanvas
-                advancing: activity.advancing; clear: stage.clear || !!stage.dock; ink: stage.ink
+                advancing: activity.advancing; clear: stage.clear || !!stage.dock; ink: stage.ink; ground: ground
                 anchors.fill: parent
                 visible: !stage.emptyMatches
                 opacity: 1 - stage.imprintT

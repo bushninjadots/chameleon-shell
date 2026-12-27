@@ -141,6 +141,20 @@ ok("no blur or glass on the clear launcher", !new RegExp(HG.BLUR_NAMESPACE_REGEX
     && !HG.LAYER_NAMESPACES.some(n => n[0] === "chameleon-launcher-clear") && readFileSync(join(root, "modules/launcher/InkformLauncherWindow.qml"), "utf8").includes('"chameleon-launcher-clear"'))
 const canvasSrc = readFileSync(join(root, "modules/launcher/InkformCanvas.qml"), "utf8")
 ok("no haze behind the clear launcher's ring", /haloFloor: root\.clear \? 0/.test(canvasSrc) && /root\.clear \? 0 : Math\.max/.test(canvasSrc))
+// 2c. the ink is drawn from a picture of the screen: taken before the launcher shows, never written to disk, never waited for long
+const groundSrc = readFileSync(join(root, "modules/launcher/InkformGround.qml"), "utf8")
+const groundSh = readFileSync(join(root, "tools/ink-ground.sh"), "utf8").replace(/^#.*$/gm, "")
+ok("the picture of the screen stays in memory", /^grim [^>\n]* - \| base64 -w0$/m.test(groundSh) && !/mktemp|\/tmp|tee/.test(groundSh) && /"data:image/.test(groundSrc))
+ok("the launcher waits at most 300 ms for it", /interval: 300; running: root\.wanted && !root\.real/.test(groundSrc) && /settled: !wanted \|\| real \|\| late/.test(groundSrc))
+{
+    const m = { exports: {} }
+    new Function("module", readFileSync(join(root, "modules/launcher/InkformScreen.js"), "utf8").replace(".pragma library", "") + "\nmodule.exports = { brightness, colours }")(m)
+    const pic = (left, right) => Array.from({ length: 32 * 18 }, (_, i) => [...(i % 32 < 16 ? left : right), 255]).flat()
+    const two = pic([20, 60, 200], [10, 10, 10])
+    ok("it knows the bright and the dark side", m.exports.brightness(pic([255, 255, 255], [0, 0, 0]), 32, 18, 0, 0, 0.5, 1) > 0.99 && m.exports.brightness(two, 32, 18, 0.5, 0, 0.5, 1) < 0.01 && m.exports.brightness(null, 32, 18, 0, 0, 1, 1) === -1)
+    ok("it finds the screen's own colours, and none on a grey one", m.exports.colours(two, 32, 18).length === 1 && m.exports.colours(two, 32, 18)[0].b > 0.7
+        && m.exports.colours(pic([200, 30, 30], [30, 60, 200]), 32, 18).length === 2 && m.exports.colours(pic([90, 90, 90], [20, 20, 20]), 32, 18).length === 0)
+}
 
 // 3. Offscreen InkformStage smoke + optional PNG renders
 const shotDir = process.env.INKFORM_SHOT_DIR || ""

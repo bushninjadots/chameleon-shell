@@ -36,6 +36,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 tertiary;
     vec4 accent;
     vec4 idleCol;
+    float soak;
+    float slow;
 };
 
 void main() {

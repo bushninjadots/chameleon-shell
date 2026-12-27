@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 // inkform-ring.frag — GPU Arrival circular living-ink ring: poised, calm contour that
 // draws live background wallpaper pigment & inward radial strands directly into the C-arc.
 // The ink runs along its own stroke: bristle marks, wet edge, sheen and drops all travel round the form on noise that
@@ -31,9 +32,14 @@ layout(std140, binding = 0) uniform buf {
     vec4 echoData;  // memory, bass, transfer (-1 if absent), intensity
     vec4 strands;   // count, two bits per terminal, phase, notification
     float haloFloor; // least halo opacity behind the ring: 0 for desktop widgets (no backing), 0.16 elsewhere
+    float soak;      // 1: the ink is made from bgTex, a picture of the screen behind it, and threads of it are pulled in
 #endif
 };
 layout(binding = 1) uniform sampler2D bgTex;
+
+#ifdef ARRIVAL_CORE
+#include "ink-soak.glsl"
+#endif
 
 float hash21(vec2 p) {
     p = fract(p * vec2(127.1, 311.7));
@@ -315,6 +321,22 @@ void main() {
         vec3 bgRaw = texture(bgTex, drawUv).rgb;
         bgPigment = mix(bgRaw, max(bgRaw, vec3(0.22)), 0.28);
         ringTone = mix(ringTone, mix(bgPigment, inkColor.rgb, 0.24), 0.58 * bgMix);
+#ifdef ARRIVAL_CORE
+        if (soak > 0.0) {
+            // each bristle carries the colour of its own place outside the form, so the screen lies along the stroke
+            vec2 far = outDir * R * (0.42 + 0.75 * hairs) / size;
+            vec3 taken = textureLod(bgTex, clamp(qt_TexCoord0 + far, vec2(0.01), vec2(0.99)), 2.5).rgb;
+            vec3 soaked = soakInk(taken, inkColor.rgb, prism) * (1.0 - 0.26 * pool);
+            ringTone = mix(ringTone, soaked, 0.90 * soak);
+            // threads: thin streaks of the screen drawn towards the ring, running inwards
+            float out1 = max(0.0, r - targetR) / R;
+            float thread = pfbm(vec2(u * 170.0 + 1.6 * warp.x, out1 * 1.5 + time * 0.16), 170.0);
+            float pull = soak * step(targetR, r) * smoothstep(0.55, 0.80, thread) * exp(-out1 * 2.3) * clamp(ringAlpha + 0.25, 0.0, 1.0) * 0.62;
+            vec3 streak = soakInk(textureLod(bgTex, clamp(qt_TexCoord0 + outDir * R * 0.30 / size, vec2(0.01), vec2(0.99)), 1.5).rgb, inkColor.rgb, prism);
+            ringTone = mix(ringTone, streak, pull * (1.0 - ringInk));
+            ringInk = max(ringInk, pull);
+        }
+#endif
     }
 
     ringTone = mix(ringTone, mix(vec3(1.0), inkColor.rgb, 0.5), 0.52 * sheen);

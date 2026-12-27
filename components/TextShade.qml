@@ -11,9 +11,15 @@ ShaderEffect {
     property real strength: 0.84
     property real lift: 6.5
     property color shade: Theme.base
+    property color ink: Theme.text
+    property var behind: picture                 // a picture of what lies behind `field`: the shade takes its colour and its strength from it
+    property Item field: null
+    property point shift: Qt.point(0, 0)       // where this item's parent lies in `field`
     readonly property int pad: 15
     readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
     readonly property var source: picture
+    readonly property real behindOn: root.field ? 1 : 0
+    readonly property vector4d place: root.field ? Qt.vector4d((root.x + root.shift.x) / root.field.width, (root.y + root.shift.y) / root.field.height, root.width / root.field.width, root.height / root.field.height) : Qt.vector4d(0, 0, 1, 1)
     ShaderEffectSource {
         id: picture
         visible: false
@@ -31,6 +37,6 @@ ShaderEffect {
     width: root.target.width + 2 * pad; height: root.target.height + 2 * pad
     opacity: root.target.opacity
     visible: root.target.visible && root.target.width > 0 && GraphicsInfo.api !== GraphicsInfo.Software
-    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=3"
     Accessible.ignored: true
 }

@@ -10,7 +10,7 @@ import "./InkformGpu.js" as IG
 ShaderEffect {
     id: field
     required property var host                 // InkformCanvas
-    required property var wallTex              // WallpaperTex
+    required property var ground               // InkformGround: the screen behind, or the wallpaper
     property real formed: 0
     property real hasIcon: 0
     property real glyphStart: 0
@@ -25,8 +25,8 @@ ShaderEffect {
     mesh: GridMesh { resolution: Qt.size(field.cols, 1) }
     blending: true
     // ?v=: Qt caches a shader by URL for the life of the process, so bump it with the shader or a hot reload keeps the old one
-    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb") + "?v=5"
-    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb") + "?v=5"
+    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb") + "?v=6"
+    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb") + "?v=6"
     Accessible.ignored: true
 
     readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
@@ -39,7 +39,9 @@ ShaderEffect {
     readonly property real dropDust: host.lowPower ? 1 : 0
     readonly property real mStr: host._mouseStrength
     readonly property real wakeStr: host._wakeStrength
-    readonly property real hasBg: wallTex.ready ? 1 : 0
+    readonly property real hasBg: ground.ready ? 1 : 0
+    readonly property real soak: ground.real ? 1 : 0
+    readonly property real slow: host.gathering ? 1 : 0
     readonly property vector2d mouse: Qt.vector2d(host._mx, host._my)
     readonly property vector2d wake: Qt.vector2d(host._wx, host._wy)
     readonly property vector2d mvel: Qt.vector2d(host._mvx, host._mvy)
@@ -51,13 +53,13 @@ ShaderEffect {
     readonly property real focusY: host.liveMotion && host._focusY > 0 ? host._focusY : (_rows[host.selectedRowIndex] || host.ringCy)
     readonly property real rowStartX: host.rowStartX
     readonly property color textCol: host.ink
-    readonly property color primary: Theme.prismPrimary
-    readonly property color secondary: Theme.prismSecondary
-    readonly property color tertiary: Theme.prismTertiary
+    readonly property color primary: host.hue(0)
+    readonly property color secondary: host.hue(1)
+    readonly property color tertiary: host.hue(2)
     readonly property color accent: IG.toColor(host._iconAccent, Theme.prismPrimary)
     readonly property color idleCol: Qt.rgba(Theme.textSecondary.r, Theme.textSecondary.g, Theme.textSecondary.b, 0.22)
     readonly property var pdata: dataSrc
-    readonly property var bgTex: field.wallTex
+    readonly property var bgTex: field.ground.fieldTexture
 
     Canvas {
         id: dataCanvas
