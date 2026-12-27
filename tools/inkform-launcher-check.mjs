@@ -145,7 +145,8 @@ ok("no haze behind the clear launcher's ring", /haloFloor: root\.clear \? 0/.tes
 const groundSrc = readFileSync(join(root, "modules/launcher/InkformGround.qml"), "utf8")
 const groundSh = readFileSync(join(root, "tools/ink-ground.sh"), "utf8").replace(/^#.*$/gm, "")
 ok("the picture of the screen stays in memory", /dir="\$\{XDG_RUNTIME_DIR:\?/.test(groundSh) && /mktemp "\$dir\//.test(groundSh) && !/\/tmp|TMPDIR|tee/.test(groundSh))
-ok("and is removed once it is read, or not wanted", /unloadImage\(shot\.source\)\s+root\.drop\(\)/.test(groundSrc) && /else root\.drop\(\)/.test(groundSrc) && /onDestruction: drop\(\)/.test(groundSrc))
+ok("and is removed once it is read, or not wanted", /unloadImage\(shot\.source\)\s+root\.drop\(\)/.test(groundSrc) && /else root\.drop\(\)/.test(groundSrc) && /onDestruction: remove\(\)/.test(groundSrc)
+    && /find\.running = false; remove\(\)/.test(groundSrc) && /onExited: if \(root\.px\) root\.remove\(\)/.test(groundSrc))
 {
     const run = mkdtempSync(join(tmpdir(), "ink-ground-")), bin = mkdtempSync(join(tmpdir(), "ink-grim-"))
     writeFileSync(join(bin, "grim"), "#!/bin/bash\n[[ -z \"$SLOW\" ]] || sleep 1\n[[ -z \"$FAIL\" ]] || exit 1\nto=\"${@: -1}\"\nif [[ \"$to\" == - ]]; then echo P6; else echo P6 > \"$to\"; fi\n", { mode: 0o700 })
@@ -165,6 +166,33 @@ ok("the pull rests once the last piece has landed", /running: root\.flying/.test
 const leaveSrc = readFileSync(join(root, "modules/launcher/InkformLeave.qml"), "utf8"), winSrc = readFileSync(join(root, "modules/launcher/InkformLauncherWindow.qml"), "utf8")
 ok("giving the words back takes no input and holds nothing up", /mask: Ui\.launcherOpen \? null : passThrough/.test(winSrc) && /keyboardFocus: Ui\.launcherOpen \? /.test(winSrc) && /able: stage\.pulling/.test(winSrc) && /if \(open\) \{ reset\(\)/.test(leaveSrc))
 ok("every way out ends, also when no window comes", ["home", "flow", "fade"].every(id => new RegExp(`id: ${id};.*onFinished: root\\.reset\\(\\)`).test(leaveSrc)) && /id: patience; interval: \d{4}; onTriggered: fade\.restart/.test(leaveSrc) && /onDestruction: watch\(false\)/.test(leaveSrc))
+const letterSrc = readFileSync(join(root, "modules/launcher/InkformLetters.qml"), "utf8"), pullText = readFileSync(join(root, "modules/launcher/InkformPull.qml"), "utf8")
+ok("letters are only looked for around the ring, when the pull may move at all", /value: root\.lively \? Qt\.rect\(/.test(pullText) && /lively: !InkLevel\.plain && !InkLevel\.light/.test(pullText) && /r\.width <= 0 \|\| Theme\.motionSpeed <= 0\) return/.test(groundSrc))
+ok("three at most fly to a typed letter, and take no input", /from\.length < 3/.test(letterSrc) && !/MouseArea|TapHandler|HoverHandler|\bfocus\b|Keys\./.test(letterSrc))
+{
+    // a page written with the known shapes: a word on light paper, one on dark paper, one outside the part looked in
+    const known = JSON.parse(readFileSync(join(root, "tools/ink-letters.json"), "utf8")), W = 768, H = 192, px = Buffer.alloc(W * H * 3, 240)
+    for (let y = 96; y < H; y++) px.fill(30, y * W * 3, (y + 1) * W * 3)
+    const word = (text, y0, ink) => [...text].forEach((c, i) => {
+        const [a, hex] = known[c].split(" ")[0].split(":"), bits = BigInt("0x" + hex), h = 24, w = Math.max(3, Math.round(h * a / 1000)), x0 = 20 + i * 60
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+            if (bits >> BigInt(Math.floor(y / h * 12) * 9 + Math.floor(x / w * 9)) & 1n) px.fill(ink, ((y0 + y) * W + x0 + x) * 3, ((y0 + y) * W + x0 + x) * 3 + 3)
+    })
+    word("want", 12, 20); word("fox", 110, 230); word("q", 160, 230)
+    const folder = mkdtempSync(join(tmpdir(), "ink-letters-")), file = join(folder, "page.ppm")
+    const read = (data, w, h, args) => { writeFileSync(file, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), data])); return spawnSync("python3", ["-I", "-S", join(root, "tools/ink-letters.py"), file, ...args], { encoding: "utf8" }) }
+    const part = ["0", "0", "1", "0.8"], res = read(px, W, H, part), got = JSON.parse(res.stdout || "{}")
+    ok("the letters on a picture are found, with their place and paper, and nothing outside the part", Object.keys(got).sort().join("") === "afnotwx" && Math.abs(got.w[0][0] - 20) < 3 && Math.abs(got.w[0][1] - 12) < 3
+        && got.w[0][4] === 0xf0f0f0 && got.f[0][4] === 0x1e1e1e, { got, err: res.stderr })
+    const twice = Buffer.alloc(W * H * 12)
+    for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) px.copy(twice, (y * W * 2 + x) * 3, ((y >> 1) * W + (x >> 1)) * 3, ((y >> 1) * W + (x >> 1)) * 3 + 3)
+    const big = JSON.parse(read(twice, W * 2, H * 2, [...part, String(W)]).stdout || "{}")
+    ok("on a scaled screen the same, in pixels of the picture", Object.keys(big).sort().join("") === "afnotwx" && big.w[0].slice(0, 4).every((v, i) => v === 2 * got.w[0][i]), big)
+    const noise = Buffer.alloc(W * H * 3); for (let i = 0; i < noise.length; i++) noise[i] = (i * 7919 ^ i >> 5) & 255
+    ok("a picture without writing gives none", read(noise, W, H, part).stdout.trim() === "{}")
+    ok("a broken picture stops nothing", read(Buffer.alloc(0), 0, 0, []).stdout.trim() === "{}" && /catch \(e\)/.test(groundSrc))
+    rmSync(folder, { recursive: true, force: true })
+}
 ok("the launcher waits at most 300 ms for it", /interval: 300; running: root\.wanted && !root\.real/.test(groundSrc) && /settled: !wanted \|\| real \|\| late/.test(groundSrc))
 {
     const m = { exports: {} }

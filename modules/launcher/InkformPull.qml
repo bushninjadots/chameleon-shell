@@ -26,7 +26,10 @@ Item {
     property var starts: [-100, -100, -100, -100, -100, -100, -100, -100]
     property int _next: 0
     readonly property real landed: Math.max.apply(null, root.starts) + 7     // the longest flight, its delay, and the rounds in the ring
-    readonly property bool allowed: (root.on || root.leaving) && root.ground.real && !InkLevel.plain && !InkLevel.light && !BatteryWatch.discharging
+    readonly property bool allowed: (root.on || root.leaving) && root.ground.real && root.lively
+    readonly property bool lively: !InkLevel.plain && !InkLevel.light && !BatteryWatch.discharging
+    // letters are only taken from around the ring
+    Binding { target: root.ground; property: "readIn"; value: root.lively ? Qt.rect(root.ringAt.x - 4 * root.ringR, root.ringAt.y - 3.4 * root.ringR, 8 * root.ringR, 6.8 * root.ringR) : Qt.rect(0, 0, 0, 0) }
     readonly property bool flying: root.allowed && (root.leaving ? root.circling : root.time < root.landed)   // on the way home the clock stands still
     readonly property vector4d view: Qt.vector4d(ground.origin.x / shotW, ground.origin.y / shotH, width / shotW, height / shotH)
     readonly property real shotW: Math.max(1, ground.screen?.width ?? 1)
@@ -39,13 +42,15 @@ Item {
         root._next = 4
     }
     // one more wave: of the last four, the one that began first, if it has landed; the places of the first four stay empty
-    function tug() {
+    function tug(field) {
+        if (field && root.allowed && !root.leaving) letters.typed(field)
         if (!root.allowed || root.leaving || root.time < root.starts[root._next] + 3.5) return
         const s = root.starts.slice(); s[root._next] = root.time
         root.starts = s; root._next = 4 + (root._next - 3) % 4
     }
     onAllowedChanged: { root.starts = [-100, -100, -100, -100, -100, -100, -100, -100]; root._next = 4; if (allowed) burst() }
     onLeavingChanged: if (!leaving) burst()      // opened again before it was gone
+    InkformLetters { id: letters; parent: root.parent; anchors.fill: parent; z: 5; opacity: root.opacity * (root.leave?.cover ?? 1); pull: root }
     FrameAnimation { running: root.flying; onTriggered: root.time += Math.min(0.05, frameTime) }
 
     ShaderEffect {
