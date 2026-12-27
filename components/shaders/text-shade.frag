@@ -16,11 +16,14 @@ layout(std140, binding = 0) uniform buf {
     vec4 shade;
     vec4 ink;
     vec4 place;      // this item in the picture behind: x, y, width, height, 0..1
+    vec4 sharpPlace; // and in the sharp one
     float behindOn;
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D behind;
+layout(binding = 3) uniform sampler2D sharp;     // the same to the pixel, to tell writing from its paper
 #include "ink-soak.glsl"
+#include "screen-paper.glsl"
 
 vec3 ground(vec2 at, float lod) { return textureLod(behind, clamp(at, 0.002, 0.998), lod).rgb; }
 
@@ -33,7 +36,7 @@ void main() {
         sum += w * texture(source, qt_TexCoord0 + vec2(cos(a), sin(a)) * r * px).a;
         all += w;
     }
-    float c = sum / all, need = 1.0;
+    float c = sum / all, need = 1.0, written = 0.0;
     vec3 tone = shade.rgb;
     if (behindOn > 0.5) {
         vec2 at = place.xy + qt_TexCoord0 * place.zw, d = 14.0 * place.zw / size;
@@ -47,10 +50,16 @@ void main() {
         // the ground's own colour, moved towards the shade just as far as the ink needs
         tone = mix(mid, shade.rgb, 0.45 + 0.43 * need);
         need = 0.10 + 0.90 * need;
+        if (c > 0.001) {                     // over other writing: its bare paper, so that only this text is left to read
+            vec4 paper = paperAt(sharp, sharpPlace.xy + qt_TexCoord0 * sharpPlace.zw, 20.0 * sharpPlace.zw / size);
+            written = paper.a;
+            tone = mix(tone, paper.rgb, written);
+            need = max(need, written);
+        }
     }
     // over other text it has to cover, not only to tint
-    float s = behindOn > 0.5 ? mix(strength, 0.96, need) : strength;
+    float s = behindOn > 0.5 ? mix(strength, 0.98, need) : strength;
     // thin letters cover little: lift the blur so that it is nearly full between them and still ends softly
-    float a = (1.0 - exp(-c * lift)) * smoothstep(0.0, 0.035, c) * s * need * qt_Opacity;
+    float a = (1.0 - exp(-c * lift * (1.0 + 2.5 * written))) * smoothstep(0.0, 0.035, c) * s * need * qt_Opacity;
     fragColor = vec4(tone * a, a);
 }

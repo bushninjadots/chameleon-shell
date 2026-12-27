@@ -13,6 +13,8 @@ ShaderEffect {
     property color shade: Theme.base
     property color ink: Theme.text
     property var behind: picture                 // a picture of what lies behind `field`: the shade takes its colour and its strength from it
+    property var sharp: picture                // the same picture to the pixel; sharpView: `field` in it (x, y, w, h, 0..1)
+    property vector4d sharpView: Qt.vector4d(0, 0, 1, 1)
     property Item field: null
     property point shift: Qt.point(0, 0)       // where this item's parent lies in `field`
     readonly property int pad: 15
@@ -20,6 +22,7 @@ ShaderEffect {
     readonly property var source: picture
     readonly property real behindOn: root.field ? 1 : 0
     readonly property vector4d place: root.field ? Qt.vector4d((root.x + root.shift.x) / root.field.width, (root.y + root.shift.y) / root.field.height, root.width / root.field.width, root.height / root.field.height) : Qt.vector4d(0, 0, 1, 1)
+    readonly property vector4d sharpPlace: Qt.vector4d(root.sharpView.x + root.place.x * root.sharpView.z, root.sharpView.y + root.place.y * root.sharpView.w, root.place.z * root.sharpView.z, root.place.w * root.sharpView.w)
     ShaderEffectSource {
         id: picture
         visible: false
@@ -37,6 +40,6 @@ ShaderEffect {
     width: root.target.width + 2 * pad; height: root.target.height + 2 * pad
     opacity: root.target.opacity
     visible: root.target.visible && root.target.width > 0 && GraphicsInfo.api !== GraphicsInfo.Software
-    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=3"
+    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=4"
     Accessible.ignored: true
 }

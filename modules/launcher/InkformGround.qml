@@ -5,9 +5,9 @@ import qs.services
 import qs.components
 import "./InkformScreen.js" as IS
 
-// InkformGround — what lies behind the launcher, for ink that is drawn from it: one small picture of the screen (windows and
-// all), taken as the launcher opens and before anything of it shows (tools/ink-ground.sh). It stays in memory and is gone when
-// the launcher closes. Without one (docked, no capture, software drawing) the wallpaper stands in, as before.
+// InkformGround — what lies behind the launcher, for ink that is drawn from it: one picture of the screen (windows and all),
+// taken as the launcher opens and before anything of it shows (tools/ink-ground.sh). It stays in memory and is gone when the
+// launcher closes. Without one (docked, no capture, software drawing) the wallpaper stands in, as before.
 Item {
     id: root
     property var screen: null                  // null: no picture is wanted
@@ -20,16 +20,20 @@ Item {
     readonly property bool ready: real || wallpaper.ready
     readonly property var texture: real ? picture : wallpaper            // all of it
     readonly property var fieldTexture: real ? fieldPicture : wallpaper  // `field` only
+    readonly property var sharp: shot                                    // the whole screen as it was, to the pixel
     readonly property var colours: real ? IS.colours(px, 32, 18) : []
     property bool late: false
     property var px: null                      // the same picture, 32 x 18 RGBA
     // mean linear luminance of a part of the screen, or -1 when it is not known
     function brightness(x, y, w, h) { return root.real ? IS.brightness(root.px, 32, 18, x, y, w, h) : -1 }
+    property string file: ""
+    function drop() { if (file !== "") Quickshell.execDetached([Quickshell.shellDir + "/tools/ink-ground.sh", "--remove", file]); file = "" }
+    Component.onDestruction: drop()
     onWantedChanged: {
-        late = false; px = null; shot.source = ""
+        late = false; px = null; shot.source = ""; drop()
         take.running = false
         if (wanted) {
-            take.command = [Quickshell.shellDir + "/tools/ink-ground.sh", String(screen.name), String(Math.min(1, 480 / Math.max(480, screen.width)).toFixed(4))]
+            take.command = [Quickshell.shellDir + "/tools/ink-ground.sh", String(screen.name)]
             take.running = true
         }
     }
@@ -38,7 +42,7 @@ Item {
 
     Process {
         id: take
-        stdout: StdioCollector { onStreamFinished: if (root.wanted && text.length > 0) shot.source = "data:image/x-portable-pixmap;base64," + text }
+        stdout: StdioCollector { onStreamFinished: { root.file = text.trim(); if (root.file !== "" && root.wanted) shot.source = "file://" + root.file; else root.drop() } }
         onExited: code => { if (code !== 0) root.late = true }
     }
     Timer { interval: 300; running: root.wanted && !root.real; onTriggered: root.late = true }   // never keep anyone waiting for it
@@ -46,8 +50,8 @@ Item {
     Image {
         id: shot
         width: root.screen?.width ?? 1; height: root.screen?.height ?? 1
-        cache: false
-        smooth: true
+        cache: false; asynchronous: true
+        smooth: true; mipmap: true
         onStatusChanged: if (status === Image.Ready) small.loadImage(source)
     }
     ShaderEffectSource {
@@ -77,6 +81,7 @@ Item {
             c.drawImage(shot.source, 0, 0, 32, 18)
             root.px = c.getImageData(0, 0, 32, 18).data
             unloadImage(shot.source)
+            root.drop()
         }
     }
 }

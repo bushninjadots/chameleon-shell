@@ -1,0 +1,77 @@
+import QtQuick
+import qs.services
+
+// InkformPull — the Inkform launcher draws on the screen behind it: words and lines come loose from the picture of the screen
+// (InkformGround) and fly into the ring (shaders/inkform-pull), and the background around the ring bends towards it
+// (shaders/inkform-warp). A burst as the launcher opens, a few more with every letter typed; once the last has landed the
+// clock stops and only the bend stays, still.
+Item {
+    id: root
+    required property var ground               // InkformGround
+    property bool on: false                    // there is a picture, and the launcher shows
+    property bool bends: false                 // nothing lies over the screen, so the bent picture meets the real one
+    property point ringAt: Qt.point(0, 0)
+    property real ringR: 100
+    property rect keep: Qt.rect(0, 0, 0, 0)    // the results
+    property color ink: Theme.text
+    property color tint: Theme.prismPrimary
+    property real time: 0
+    property var starts: [-100, -100, -100, -100, -100, -100, -100, -100]
+    property int _next: 0
+    readonly property real landed: Math.max.apply(null, root.starts) + 3.5   // the longest flight, and its delay
+    readonly property bool allowed: root.on && root.ground.real && !InkLevel.plain && !InkLevel.light && !BatteryWatch.discharging
+    readonly property bool flying: root.allowed && root.time < root.landed
+    readonly property vector4d view: Qt.vector4d(ground.origin.x / shotW, ground.origin.y / shotH, width / shotW, height / shotH)
+    readonly property real shotW: Math.max(1, ground.screen?.width ?? 1)
+    readonly property real shotH: Math.max(1, ground.screen?.height ?? 1)
+    Accessible.ignored: true
+
+    function burst() {
+        if (!root.allowed) return
+        root.starts = [0, 0.12, 0.35, 0.65, 1.0, 1.4, 1.85, 2.3].map(d => root.time + d)
+        root._next = 0
+    }
+    // one more wave: the one that began first, if it has landed
+    function tug() {
+        if (!root.allowed || root.time < root.starts[root._next] + 3.5) return
+        const s = root.starts.slice(); s[root._next] = root.time
+        root.starts = s; root._next = (root._next + 1) % 8
+    }
+    onAllowedChanged: { root.starts = [-100, -100, -100, -100, -100, -100, -100, -100]; root._next = 0; if (allowed) burst() }
+    FrameAnimation { running: root.flying; onTriggered: root.time += Math.min(0.05, frameTime) }
+
+    ShaderEffect {
+        id: warp
+        property real amount: root.allowed && root.bends ? (root.flying ? 1 : 0.72) : 0
+        Behavior on amount { NumberAnimation { duration: Theme.animMs(1100); easing.type: Easing.InOutCubic } }
+        readonly property real t: root.time
+        readonly property real ringR: root.ringR
+        readonly property vector2d size: Qt.vector2d(width, height)
+        readonly property vector4d view: Qt.vector4d((root.ground.origin.x + x) / root.shotW, (root.ground.origin.y + y) / root.shotH, width / root.shotW, height / root.shotH)
+        readonly property var shot: root.ground.sharp
+        width: root.ringR * 4.2; height: width
+        x: root.ringAt.x - width / 2; y: root.ringAt.y - height / 2
+        visible: amount > 0.001 && root.ground.real
+        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-warp.frag.qsb")
+    }
+    ShaderEffect {
+        anchors.fill: parent
+        visible: root.flying
+        readonly property real t: root.time
+        readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
+        readonly property vector4d view: root.view
+        readonly property vector2d ringC: Qt.vector2d(root.ringAt.x, root.ringAt.y)
+        readonly property real ringR: root.ringR
+        readonly property real holes: root.bends ? 1 : 0
+        readonly property vector4d startsA: Qt.vector4d(root.starts[0], root.starts[1], root.starts[2], root.starts[3])
+        readonly property vector4d startsB: Qt.vector4d(root.starts[4], root.starts[5], root.starts[6], root.starts[7])
+        readonly property vector4d keep: Qt.vector4d(root.keep.x, root.keep.y, root.keep.width, root.keep.height)
+        readonly property color ink: root.ink
+        readonly property color tint: root.tint
+        readonly property var shot: root.ground.sharp
+        readonly property real cols: 3 * 192 - 1        // 96 pieces, two quads each
+        mesh: GridMesh { resolution: Qt.size(575, 1) }
+        vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-pull.vert.qsb")
+        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-pull.frag.qsb")
+    }
+}
