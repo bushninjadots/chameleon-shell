@@ -43,6 +43,34 @@ ColumnLayout {
         text: WidgetLayoutService.makeRoom ? qsTr("A widget that a window would cover slides along the frame, gets smaller, or folds away until there is room.")
             : qsTr("Widgets in the frame stay where they are, and windows cover them.")
     }
+    TacticalToggle {
+        settingsRow: true
+        visible: section.hanging > 0 && section.frameThere
+        label: qsTr("Match a window that fills the screen")
+        settingPath: "frameWidgets.match"
+        checked: WindowMatch.on
+        onToggled: on => ShellState.set("hud", "frameWidgets.match", on)
+    }
+    CustomizerLabel {
+        visible: section.hanging > 0 && section.frameThere
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: !WindowMatch.on ? qsTr("The frame and its widgets keep the wallpaper's colours.")
+            : WidgetLayoutService.makeRoom ? qsTr("A window on its own leaves a strip for the widgets. The frame, the bar and the widgets take its colours, so all of it looks like one piece.")
+            : qsTr("The frame and the bar take the colours of a window on its own. Turn on Make room for windows and it also leaves a strip for the widgets.")
+    }
+    TacticalToggle {
+        settingsRow: true
+        visible: section.hanging > 0 && section.frameThere
+        label: qsTr("Show widgets over full screen")
+        settingPath: "frameWidgets.overFull"
+        checked: WindowMatch.overFull
+        onToggled: on => ShellState.set("hud", "frameWidgets.overFull", on)
+    }
+    CustomizerLabel {
+        visible: section.hanging > 0 && section.frameThere
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: qsTr("Over a film or anything else in full screen, push the pointer against the edge where they live and they come out. Never in a game.")
+    }
     CustomizerMore {
         visible: section.widgets.length > 1 && section.frameThere
         text: qsTr("Choose for each widget")

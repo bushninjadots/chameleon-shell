@@ -290,7 +290,7 @@ PanelWindow {
     readonly property real popoutStageH: (!isRuler && !Ui.editMode) ? Math.min(560, Math.max(360, (screen ? screen.height : 1080) - barSurfaceH - 24)) : 0
     implicitHeight: barSurfaceH + popoutStageH
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
+    exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : -1     // -1, never 0: a zone puts the mode back to Normal, and then other strips move this bar
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top

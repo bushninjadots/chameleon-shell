@@ -4,6 +4,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "../../../services/frame/FrameRoom.js" as FrameRoom
+import "../../../services/frame/WindowFill.js" as Fill
 import "../../../services/widgets/FrameShapes.js" as FrameShapes
 import "../../../services/herdr/HeartBeat.js" as HB
 
@@ -18,7 +19,11 @@ Item {
     required property BezelContour outline
     required property color ground
 
-    readonly property bool editing: WidgetLayoutService.editMode
+    // over a full-screen window (FrameOver): the same widgets out of the screen's own edge, folded until they are asked for
+    readonly property bool over: outline.bare
+    property bool folded: false
+    readonly property string key: outputName + (over ? ":over" : "")
+    readonly property bool editing: !over && WidgetLayoutService.editMode
     readonly property bool on: !WidgetLayoutService.editMode && root.width > 100 && root.height > 100
     readonly property var widgets: WidgetLayoutService.frameWidgets(outputName).slice().sort((a, b) => FrameShapes.rank(a.type) - FrameShapes.rank(b.type))
     readonly property var opening: [outline.x0, outline.y0, outline.x1, outline.y1]
@@ -38,9 +43,9 @@ Item {
     onCrewKeyChanged: later()
 
     // ── what is in the way ──
-    UsersDemand { service: WindowRoom; active: root.on && root.widgets.length > 0 && WidgetLayoutService.makeRoom }
-    readonly property var windows: root.on && WidgetLayoutService.makeRoom ? WindowRoom.on(root.screen) : []
-    readonly property var bars: frameBars.concat(WidgetLayoutService.deskWidgets(outputName).map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h })))
+    UsersDemand { service: WindowRoom; active: root.on && root.widgets.length > 0 && !root.over && (WidgetLayoutService.makeRoom || WindowMatch.on) }
+    readonly property var windows: root.on && !root.over && WidgetLayoutService.makeRoom ? WindowRoom.on(root.screen) : []
+    readonly property var bars: over ? [] : frameBars.concat(WidgetLayoutService.deskWidgets(outputName).map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h })))
     readonly property var frameBars: {
         const o = opening, W = width, H = height, out = [], bays = outline.barBays()
         if (bays) {
@@ -67,10 +72,30 @@ Item {
     onBarsKeyChanged: later()
     onOpeningChanged: later()
     onOnChanged: later()
+    onFoldedChanged: later()
+
+    // ── a window alone here ── it leaves the widgets a strip (ScreenBezelLayer reserves it), and the frame takes its look
+    readonly property var items: widgets.filter(w => asleep[w.id] !== true).map(w => ({
+        id: w.id, edge: w.edge || "", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, opening[2] - opening[0], opening[3] - opening[1], margin, crew)
+    }))
+    readonly property var rails: ["top", "bottom", "left", "right"].filter(e => ShellState.barExclusiveExtent(e, outputName) > 0 && (e === "left" || e === "right" || !ShellState.barInFrame(e)))
+    readonly property var alone: on && !over && WindowMatch.on && widgets.length > 0 && width > 100 ? Fill.alone(WindowRoom.own(root.screen), opening, strip) : null
+    property var strip: null
+    readonly property var wanted: {
+        if (!alone || !WidgetLayoutService.makeRoom) return null
+        const by = {}
+        for (const it of items) by[it.id] = it.shapes
+        return Fill.strip(FrameRoom.homes(opening, items, bars.map(r => ({ r: r, gap: FrameRoom.PANEL_GAP })), margin), by, opening, rails)
+    }
+    readonly property string wantedKey: JSON.stringify(wanted)
+    onWantedKeyChanged: Qt.callLater(() => root.strip = root.wanted)      // later: the strip decides what "alone" means
+    readonly property var match: alone ? { address: alone.address, title: alone.title || "", x: alone.at[0], y: alone.at[1], w: alone.size[0], h: alone.size[1], over: false } : null
+    readonly property string matchKey: JSON.stringify(match)
+    onMatchKeyChanged: if (!over) WindowMatch.show(outputName, match)
 
     // ── while the widgets are being edited ── the editor shows them (DesktopWidgetsLayer), the frame only has their bays
     readonly property var room: editing && width > 100 ? { o: opening, margin: margin, bars: frameBars, crew: crew, ground: String(ground) } : null
-    onRoomChanged: FrameDock.setRoom(outputName, room)
+    onRoomChanged: if (!over) FrameDock.setRoom(outputName, room)
     readonly property var seats: FrameDock.seats[outputName] ?? null
     readonly property var docking: FrameDock.docking && FrameDock.docking.output === outputName ? FrameDock.docking : null
     readonly property string lifted: FrameDock.lifted && FrameDock.lifted.output === outputName ? FrameDock.lifted.id : ""
@@ -105,10 +130,8 @@ Item {
     function place() {
         if (width < 100 || height < 100) return
         if (editing) return edit()
-        const o = opening, items = !on ? [] : widgets.filter(w => asleep[w.id] !== true).map(w => ({
-            id: w.id, edge: w.edge || "", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, o[2] - o[0], o[3] - o[1], margin, crew)
-        }))
-        const next = FrameRoom.solve(o, items, windows, bars, goals, margin), trip = Object.assign({}, trips), now = Object.assign({}, drawn)
+        const o = opening
+        const next = FrameRoom.solve(o, on && !folded ? items : [], windows, bars, goals, margin), trip = Object.assign({}, trips), now = Object.assign({}, drawn)
         for (const w of widgets) if (!next[w.id]) next[w.id] = Object.assign({}, goals[w.id] || { edge: "top", at: o[0] + 200, w: w.w, h: w.h, style: w.style || "", shape: 0 }, { folded: true })
         for (const id in now) if (!next[id]) { delete now[id]; delete trip[id] }
         for (const id in next) {
@@ -155,9 +178,12 @@ Item {
         trips = next
         show()
     }
-    function show() { Ui.setFramePanels(outputName, Object.keys(drawn).some(k => drawn[k].deep >= 1) ? FrameRoom.bays(Object.values(drawn)) : null) }
+    function show() { Ui.setFramePanels(key, Object.keys(drawn).some(k => drawn[k].deep >= 1) ? FrameRoom.bays(Object.values(drawn)) : null) }
     Component.onCompleted: _syncIds()
-    Component.onDestruction: { Ui.setFramePanels(outputName, null); FrameDock.setRoom(outputName, null) }
+    Component.onDestruction: { Ui.setFramePanels(key, null); if (!over) { FrameDock.setRoom(outputName, null); WindowMatch.show(outputName, null) } }
+
+    readonly property var edges: [...new Set(widgets.map(w => goals[w.id]?.edge).filter(e => e))]
+    readonly property var boxes: Object.values(drawn).filter(d => d.deep > 1).map(d => FrameRoom.drawnRect(opening, d))
 
     // ── content ──
     readonly property var regions: masks.instances

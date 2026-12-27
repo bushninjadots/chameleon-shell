@@ -7,6 +7,8 @@ import "Geometry.js" as G
 QtObject {
     id: paint
     required property BezelContour contour
+    readonly property bool joined: !contour.bare && WindowMatch.joined(contour.outputName)     // it goes on where the window ends: its colour, nothing see-through
+    readonly property bool plain: joined || contour.bare
     readonly property var finish: !ShellState.bezelMerged && (contour.topTabs.length > 0 || contour.bottomTabs.length > 0)
         ? ShellState.resolveBezelFinish(true) : ShellState.bezelFinish
     readonly property color accentInk: Theme.namedColor(finish.accent, Theme.decor)
@@ -18,10 +20,10 @@ QtObject {
     // plate to it as well: either window may be the upper one, and the plate would cover the line
     readonly property real lineDepth: finish.border === "none" ? 0 : Math.ceil(finish.borderWidth + (finish.border === "glow" ? 3 : 0) + Math.max(0, (keyline.width - finish.borderWidth) / 2))
     readonly property color fillInk: Theme.namedColor(finish.fillColor, Theme.base)
-    readonly property color plateColor: finish.fill === "none" ? "transparent"
+    readonly property color plateColor: plain ? Theme.base : finish.fill === "none" ? "transparent"
         : finish.fill === "tinted" ? Qt.rgba(fillInk.r * 0.86 + accentInk.r * 0.14, fillInk.g * 0.86 + accentInk.g * 0.14, fillInk.b * 0.86 + accentInk.b * 0.14, finish.opacity)
         : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, Theme.fill(finish.fill, finish.opacity).a)
     // the two ends of the plate, top and bottom of the screen: the same colour unless the fill is a gradient
-    readonly property color plateTop: finish.fill === "gradient" ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, finish.opacity) : plateColor
-    readonly property color plateBottom: finish.fill === "gradient" ? Qt.rgba(fillInk.r, fillInk.g, fillInk.b, finish.opacity) : plateColor
+    readonly property color plateTop: !plain && finish.fill === "gradient" ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, finish.opacity) : plateColor
+    readonly property color plateBottom: !plain && finish.fill === "gradient" ? Qt.rgba(fillInk.r, fillInk.g, fillInk.b, finish.opacity) : plateColor
 }

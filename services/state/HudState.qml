@@ -17,7 +17,9 @@ QtObject {
                     beat: true, themed: false, named: false, rest: false, alone: false, x: 0.3, y: 0.45 },
         desktopWidgets: ({}),
         lyricNudges: ({}),            // { "artist · title": seconds } for songs whose words run early or late (LyricsService)
-        frameWidgets: { makeRoom: true },     // widgets that hang from the screen frame (place: "frame") move out of the windows' way
+        // widgets that hang from the screen frame (place: "frame"). makeRoom: they move out of the windows' way; match: a window alone
+        // on a display leaves them a strip, and the shell takes its colours (WindowMatch); overFull: they come out over full screen
+        frameWidgets: { makeRoom: true, match: true, overFull: true },
         codingWidgets: ({}),
         codingWidgetsAuto: true
     })

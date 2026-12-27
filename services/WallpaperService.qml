@@ -97,7 +97,7 @@ Singleton {
     property alias lastScheme: probes.lastScheme
     property alias lastMode: probes.lastMode
     // Matugen's -m: the shell's resolved light / dark (theme.mode, services/Theme.qml); the app templates follow it
-    readonly property string activeMode: Theme.isLight ? "light" : "dark"
+    readonly property string activeMode: Theme.deskLight ? "light" : "dark"
     property alias bgLuminance: probes.bgLuminance
     property alias paletteError: probes.paletteError
     function runMatugen(path, schemeOverride) { if (root.hasMatugen && path) probes.runMatugen(path, schemeOverride || root.activeScheme, root.activeMode) }

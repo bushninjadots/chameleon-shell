@@ -100,7 +100,7 @@ Singleton {
         onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
     }
     Timer { id: glassDebounce; interval: 50; onTriggered: { root._runHyprGlass(); root._runHyprimate() } }
-    function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.isLight).join("\n")]) }
+    function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight).join("\n")]) }
     function _runHyprimate() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hyprimate-apply.sh", (cfg.hyprimate && cfg.hyprimate.enabled === true && !Theme.reducedMotion) ? "1" : "0", HmCfg.luaLines(cfg.hyprimate, Theme.reducedMotion).join("\n")]) }
     function applyHyprGlass() { if (lua && !ShellState.safeMode) glassDebounce.restart() }
     function setHyprOption(path, value) {
@@ -177,9 +177,9 @@ Singleton {
     }
     function layoutMsg(msg) {
         if (!msg) return
-        Quickshell.execDetached(lua ? ["hyprctl", "eval", "hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]
-            : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
+        if (lua) luaEval(["hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]); else Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
+    function luaEval(lines) { if (lua) Quickshell.execDetached(["hyprctl", "eval", lines.join("; ")]) }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
     onLuaChanged: if (lua && ShellState.bezelGapsReady) runtimeWriteTimer.restart()
     Connections { target: ShellState; function onGeometryChanged() { if (root.lua && ShellState.bezelGapsReady) runtimeWriteTimer.restart() } }
@@ -344,7 +344,7 @@ Singleton {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
-        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.isLight))
+        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false

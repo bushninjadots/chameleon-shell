@@ -30,7 +30,18 @@ Singleton {
     Timer { id: again; interval: 160; onTriggered: Hypr.refreshWindows() }
 
     // the windows seen on a display now: [{ x, y, w, h }], px on that display
-    function on(screen) {
+    function on(screen) { return seen(screen).map(c => {
+        const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
+        return { x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h }
+    }) }
+    // the ones that share the display, as Hyprland tells them, for WindowFill. Not a pinned one, not one of a special workspace
+    // that lies over the rest, and not one scrolled out of sight
+    function own(screen) {
+        const special = (screen ? Hyprland.monitorFor(screen) : null)?.lastIpcObject?.specialWorkspace?.name
+        return seen(screen).filter(c => c.pinned !== true && !(special && c.workspace?.name === special)
+            && Math.min(c.at[0] + c.size[0], screen.x + screen.width) - Math.max(c.at[0], screen.x) > 40 && Math.min(c.at[1] + c.size[1], screen.y + screen.height) - Math.max(c.at[1], screen.y) > 40)
+    }
+    function seen(screen) {
         const mon = screen ? Hyprland.monitorFor(screen) : null
         if (!wanted || !mon) return []
         const here = mon.activeWorkspace?.id, special = mon.lastIpcObject?.specialWorkspace?.name || ""
@@ -38,8 +49,7 @@ Singleton {
         for (const c of Hypr.clients || []) {
             if (!c || c.mapped === false || c.hidden === true || !c.at || !c.size || c.monitor !== mon.id) continue
             if (c.workspace?.id !== here && !(special && c.workspace?.name === special) && c.pinned !== true) continue
-            const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
-            out.push({ x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h })
+            out.push(c)
         }
         return out
     }

@@ -143,8 +143,8 @@ check("light-palette-accent-text-floor", () => {
     assert.ok(C.ratio(hex(t.accentNominal), bgs[0]) < 4.5, "fixture keeps the pre-fix failure")
     const themeSrc = readFileSync(root + "services/Theme.qml", "utf8")
     assert.match(themeSrc, /_signal:[^\n]*floorColor\(_acc\.signal, chassis, 4\.5\)/, "Theme floors signal to 4.5")
-    assert.match(themeSrc, /_nominal:[^\n]*contrastFloor\(/, "Theme floors nominal via contrastFloor")
-    assert.match(themeSrc, /_warning:[^\n]*contrastFloor\(/, "Theme floors warning via contrastFloor")
+    assert.match(themeSrc, /_nominal: _floor\([^\n]*, chassis\)/, "Theme floors nominal on its own plate")
+    assert.match(themeSrc, /_warning: _floor\([^\n]*, chassis\)/, "Theme floors warning on its own plate")
 })
 
 console.log(passed + " checks passed")

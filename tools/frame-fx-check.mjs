@@ -81,7 +81,7 @@ for (const k of KEYS) {
 for (const k of ["dropsAmount", "dropsSize", "livingStrength", "lightningStrength", "songSparkStrength", "alertsStrength", "batteryFrom"])
     ok(k + " is 0..1, shown in Settings and used", Rules.frameMusicError("frameMusic." + k, k, 0.4) === "" && Rules.frameMusicError("frameMusic." + k, k, 1.4) !== "" && section.includes('key: "' + k + '"') && fx.includes('amount("' + k + '"') && state.includes(k + ": "))
 ok("no effect without a frame", /frameLives: frameMoves \|\| ShellState\.bezelWidth > 0 &&/.test(ui))
-ok("the pointer is only asked for while something reaches", /asking: users \+ watchers > 0/.test(src("services/FrameSense.qml")) && /_users: living \? 1 : 0/.test(fx) && /Component\.onDestruction: FrameSense\.users -= _held/.test(fx))
+ok("the pointer is only asked for while something reaches", /asking: path !== "" && \(covered \? edgers > 0 : users \+ watchers > 0\)/.test(src("services/FrameSense.qml")) && /_users: living \? 1 : 0/.test(fx) && /Component\.onDestruction: FrameSense\.users -= _held/.test(fx))
 ok("reduced motion stops all that moves", /moves: awake && !Theme\.reducedMotion/.test(fx) && ["drops", "living", "lightning", "alerts"].every(k => fx.includes("bool " + k + ": moves && ")))
 ok("the sound is only heard for the swell, drops or lightning", /wantAudio: on && \(Ui\.frameMoves \|\| swell\.fx\.hears\)/.test(src("modules/FrameMusicLayer.qml")))
 

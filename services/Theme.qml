@@ -21,13 +21,16 @@ Singleton {
     property bool _autoLight: false; onBgLumaChanged: _autoLight = bgLuma > 0.55 || (_autoLight && bgLuma > 0.45)
     readonly property bool wantLight: modePref === "light" || (modePref === "auto" && _autoLight)
     readonly property bool canLight: ShellState.theme.source === "matugen" ? !!(mat && mat.light) : !ShellState.theme.lockPalette && !!ShellState.theme.lightTokens
-    readonly property bool isLight: wantLight && canLight
-    readonly property var t: (isLight && ShellState.theme.source !== "matugen" && ShellState.theme.lightTokens) || ShellState.theme.tokens || {}
+    readonly property bool deskLight: wantLight && canLight      // the desktop's own: what other programs, the wallpaper and the lock follow
+    // a window the shell matches (WindowMatch): { light, alpha, colours: the twelve of _target }. Only what is shown changes, never the tokens below
+    property var look: null
+    readonly property bool isLight: look ? look.light : deskLight
+    readonly property var t: (deskLight && ShellState.theme.source !== "matugen" && ShellState.theme.lightTokens) || ShellState.theme.tokens || {}
     readonly property var hsl: ShellState.theme.hsl || {}
     readonly property var mat: matugenData
     function pick(name) {
         if (ShellState.theme.source === "matugen" && mat) {
-            const m = isLight && mat.light ? mat.light : mat
+            const m = deskLight && mat.light ? mat.light : mat
             if (m[name]) return m[name]
             if (m.colors && m.colors[name]) return m.colors[name]
         }
@@ -48,7 +51,7 @@ Singleton {
         const c = Qt.color(pick(name) || "#FF00FF")
         return okPalette ? q(OK.shift(c, hsl, accent === true)) : shift(c, accent === true)
     }
-    readonly property var _rawRamp: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), isLight, hsl) : null
+    readonly property var _rawRamp: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), deskLight, hsl) : null
     function rung(i, name) { return _plan.ramp ? q(_plan.ramp[i]) : tok(name) }
     readonly property var _rawAcc: okPalette ? OK.accents({
         seed: fromMatugen && mat.wallpaperSeed && ["scheme-fidelity", "scheme-content"].includes(ShellState.theme.matugenScheme)
@@ -56,9 +59,9 @@ Singleton {
         adjustments: hsl, signal: tok("accentSignal", true),
         primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
         secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
-        tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }, isLight) : null
+        tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }, deskLight) : null
     readonly property string colorStyle: _rawRamp ? ShellState.theme.colorStyle || "original" : "original"
-    function stylePlan(name) { return OK.styled(name, _rawRamp, _rawAcc, isLight) }
+    function stylePlan(name) { return OK.styled(name, _rawRamp, _rawAcc, deskLight) }
     readonly property var _plan: stylePlan(colorStyle)
     readonly property var _acc: _plan.accents
     readonly property color _base: rung(0, "chassisBase")
@@ -68,25 +71,26 @@ Singleton {
     // text — chameleon-4ss (3): a contrast floor keeps every text and accent role >= 4.5:1 on base, surface AND elevated,
     // whatever Matugen or a preset writes (nudged toward white / black, hue kept); accents are readable as text too
     readonly property var chassis: [_base, _surface, _elevated]   // the targets: floors never read a mid-glide colour
-    function contrastFloor(c) { const f = Contrast.floorColor(c, chassis, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
-    readonly property color _text: contrastFloor(tok("textPrimary"))
-    readonly property real secondaryAlpha: Contrast.floorAlpha(_text, 0.65, chassis, 4.5)
-    readonly property color _muted: contrastFloor(tok("textMuted"))
+    function _floor(c, on) { const f = Contrast.floorColor(c, on, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
+    function contrastFloor(c) { return _floor(c, look ? look.colours.slice(0, 3) : chassis) }
+    readonly property color _text: _floor(tok("textPrimary"), chassis)
+    readonly property real secondaryAlpha: look ? look.alpha : Contrast.floorAlpha(_text, 0.65, chassis, 4.5)
+    readonly property color _muted: _floor(tok("textMuted"), chassis)
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
-    readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 4.5)) : contrastFloor(tok("accentSignal", true))   // >= 4.5:1 on every chassis
+    readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 4.5)) : _floor(tok("accentSignal", true), chassis)   // >= 4.5:1 on every chassis
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
     // oklch: nominal / warning stay in their meaning's hue band (chartreuse→mint / amber) but step away from the signal
     readonly property var _sem: okPalette ? OK.semantics({ signal: _signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
-    readonly property color _nominal: contrastFloor(_sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true))
-    readonly property color _warning: contrastFloor(_sem && _sem.warning ? q(_sem.warning) : tok("accentWarning"))   // never hue-shifted by the sliders: warnings stay amber
+    readonly property color _nominal: _floor(_sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true), chassis)
+    readonly property color _warning: _floor(_sem && _sem.warning ? q(_sem.warning) : tok("accentWarning"), chassis)   // never hue-shifted by the sliders: warnings stay amber
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only.
     readonly property color _prismPrimary: _acc && _acc.primary ? q(_acc.primary) : pick("prismPrimary") ? tok("prismPrimary", true) : _signal
     readonly property color _prismTertiary: !pick("prismTertiary") ? _nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
     readonly property color _prismSecondary: !pick("prismSecondary") ? _muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
     // Glide: the tokens the shell draws follow the targets above through OKLab over ~0.5 s (wallpaper, preset, slider
     // changes); one tween for all of them. Reduced motion and the load-time jump (animMs 0) snap.
-    readonly property var _target: [_base, _surface, _elevated, _hairline, _text, _muted, _signal, _nominal, _warning,
+    readonly property var _target: look ? look.colours : [_base, _surface, _elevated, _hairline, _text, _muted, _signal, _nominal, _warning,
                                     _prismPrimary, _prismTertiary, _prismSecondary]
     property var _to: _target   // a binding until the first glide replaces it; _out never reads _target (binding loop)
     property var _from: []
