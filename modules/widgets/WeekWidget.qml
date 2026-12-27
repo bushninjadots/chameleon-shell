@@ -34,7 +34,7 @@ Item {
     readonly property bool still: WidgetLayoutService.editMode
 
     // ── which days ──
-    SystemClock { id: clock; precision: SystemClock.Hours; enabled: root.visible }
+    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.visible }      // by the hour, a computer that slept past midnight would show yesterday for up to an hour
     readonly property string todayKey: Rules.key(clock.date)
     readonly property var today: { const p = todayKey.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12) }
     readonly property int todayIndex: back === 0 ? Rules.dayIndex(today) : -1

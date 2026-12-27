@@ -178,7 +178,7 @@ Item {
         renderStrategy: Canvas.Immediate
         onArtChanged: { if (String(art) === "") inks = null; else if (isImageLoaded(art)) requestPaint(); else loadImage(art) }
         onAvailableChanged: if (available && String(art) !== "") loadImage(art)
-        onImageLoaded: requestPaint()
+        onImageLoaded: if (isImageError(art)) inks = null; else requestPaint()      // no colours of the song before
         onPaint: {
             if (String(art) === "" || !isImageLoaded(art)) return
             const c = getContext("2d")

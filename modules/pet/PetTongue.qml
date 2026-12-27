@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.services
 import qs.components
+import "../../components/FileUrl.js" as FileUrl
 
 // PetTongue — Cham's tongue tricks.
 // Crumbs: a notification you dismiss (or that closes) drops as a little crumb with its app icon from the toast corner;
@@ -46,7 +47,7 @@ Item {
     function src(i) {
         if (!i) return ""
         if (i.indexOf("://") > 0) return i
-        if (i.charAt(0) === "/") return "file://" + i
+        if (i.charAt(0) === "/") return FileUrl.of(i)
         return Quickshell.iconPath(i, true)
     }
 

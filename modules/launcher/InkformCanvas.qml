@@ -4,6 +4,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "./InkformEngine.js" as IE
+import "../../components/FileUrl.js" as FileUrl
 import "./InkformField.js" as IF
 import "./InkformGpu.js" as IG
 import "./InkformIcon.js" as II
@@ -83,7 +84,7 @@ Item {
         if (!item) return ""
         if (!root.clipMode && item.icon) {
             const ic = String(item.icon)
-            if (ic.indexOf("/") === 0 || ic.indexOf("file://") === 0) return "url:" + (ic.indexOf("file://") === 0 ? ic : "file://" + ic)
+            if (ic.indexOf("/") === 0 || ic.indexOf("file://") === 0) return "url:" + FileUrl.of(ic)
             const p = Quickshell.iconPath(ic, true); if (p) return "url:" + p
         }
         return _symbolKey(item)

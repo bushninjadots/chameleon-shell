@@ -243,7 +243,12 @@ def apply():
         return
     # forget them first: if they fail, Hyprland loads your settings again, which calls apply again
     save([m for m in moves if m not in todo], [o for o in own if o not in fresh])
-    do(binds, [(m["desc"], m["from"], m["to"]) for m in todo], fresh)
+    try:
+        do(binds, [(m["desc"], m["from"], m["to"]) for m in todo], fresh)
+    except Refused as why:
+        if str(why) == "hyprland":      # no answer is not a no: they are tried again with the next reload
+            save(moves, own)
+        raise
     save(moves, own)
 
 

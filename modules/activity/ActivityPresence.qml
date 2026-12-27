@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 import "../../services/ActivityLogic.js" as AL
+import "../../components/FileUrl.js" as FileUrl
 
 // ActivityPresence — what an activity pop-up shows right now, for the notch (bar/NotchActivity), the panel under a bar
 // without one (island/ActivityStageBridge) and the pill bars (bar/DynamicPillHost). They draw it with ActivityFace.
@@ -58,9 +59,9 @@ QtObject {
     // a sender's own picture first (a face, a cover), then its app's icon
     function _picture(n) {
         if (!n) return ""
-        if (n.image) return n.image.charAt(0) === "/" ? "file://" + n.image : n.image
+        if (n.image) return n.image.charAt(0) === "/" ? FileUrl.of(n.image) : n.image
         const i = n.appIcon || ""
-        if (i.charAt(0) === "/") return "file://" + i
+        if (i.charAt(0) === "/") return FileUrl.of(i)
         return (i.indexOf("file:") === 0 ? i : i ? Quickshell.iconPath(i, true) : "") || AppCatalog.iconForEntry(AppCatalog.entryForClass(n.desktopEntry || n.appName))
     }
     readonly property var _contexts: ({ gaming: "gamepad", coding: "agents", music: "note", battery: "power", focus: "moon", presentation: "monitor" })

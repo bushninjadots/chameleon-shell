@@ -57,7 +57,7 @@ Singleton {
 
     FileView {
         id: file
-        path: Quickshell.env("HOME") + "/.local/state/chameleon/deck-chains.json"
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/chameleon/deck-chains.json"      // where tools/deck-chain.py reads it
         printErrors: false
         atomicWrites: true
         onLoaded: {

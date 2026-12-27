@@ -63,8 +63,7 @@ AshLayer {
         onPositionChanged: e => { if (!pressed) return; const p = mapToItem(body, e.x, e.y); body.spot = Qt.point((p.x - from.x) / body.width, (p.y - from.y) / body.height) }
         onReleased: {
             const x = body.centreX / body.width, y = body.centreY / body.height
-            if (Math.abs(x - AlbumInk.cfg.x) + Math.abs(y - AlbumInk.cfg.y) < 0.002) return
-            ShellState.set("hud", "albumInk.x", x); ShellState.set("hud", "albumInk.y", y)
+            if (Math.abs(x - AlbumInk.cfg.x) + Math.abs(y - AlbumInk.cfg.y) >= 0.002) { ShellState.set("hud", "albumInk.x", x); ShellState.set("hud", "albumInk.y", y) }
             body.spot = Qt.binding(() => Qt.point(AlbumInk.cfg.x, AlbumInk.cfg.y))
         }
     }

@@ -223,8 +223,7 @@ Item {
             }
             PrismFlash { id: flash; anchors.fill: parent; prism: prism }
             // cylindrical drum vignette: top & bottom inner edge shade so turning faces visibly tuck inside
-            Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right } height: 5; z: 8; Accessible.ignored: true; gradient: Gradient { GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) } GradientStop { position: 1.0; color: "transparent" } } }
-            Rectangle { anchors { bottom: parent.bottom; left: parent.left; right: parent.right } height: 5; z: 8; Accessible.ignored: true; gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) } } }
+            DrumShade { z: 8; box: chassis }
             // away-from-home / pinned accent rail: subtle signal hairline along the bottom edge
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
