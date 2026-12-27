@@ -9,6 +9,10 @@ import qs.components
 Row {
     id: acts
     required property var launcher
+    property color ink: Theme.text
+    property color sub: Theme.textSecondary
+    property color dim: Theme.muted
+    property color wash: Theme.surface
     spacing: 2
     UsersDemand { service: CaptureService; active: Ui.launcherOpen }
 
@@ -27,25 +31,25 @@ Row {
             readonly property bool busy: (modelData.n === 2 && CaptureService.reading) || (modelData.n === 3 && CaptureService.listening)
             width: 30 + lbl.implicitWidth; height: 20
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: hit.containsMouse || btn.busy ? Theme.surface : "transparent"
+            Rectangle { anchors.fill: parent; radius: Theme.corner(4); color: hit.containsMouse || btn.busy ? acts.wash : "transparent"
                         border.width: btn.busy ? 1 : 0; border.color: Theme.signal }
             LineIcon {
                 x: 4; anchors.verticalCenter: parent.verticalCenter
                 width: 12; height: 12
                 name: btn.modelData.icon
-                color: hit.containsMouse || btn.busy ? Theme.text : Theme.textSecondary
+                color: hit.containsMouse || btn.busy ? acts.ink : acts.sub
             }
             Text {
                 id: lbl; x: 19; anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 text: btn.modelData.label
-                color: hit.containsMouse || btn.busy ? Theme.text : Theme.textSecondary
+                color: hit.containsMouse || btn.busy ? acts.ink : acts.sub
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 2; anchors.bottom: parent.bottom
                 text: btn.modelData.n
-                color: Theme.muted
+                color: acts.dim
                 font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
             Rectangle { visible: btn.modelData.missing; x: parent.width - 5; y: 1; width: 4; height: 4; color: Theme.warning }

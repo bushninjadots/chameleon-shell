@@ -45,6 +45,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 tertiary;
     vec4 accent;
     vec4 idleCol;
+    float soak;        // 1: bgTex is the screen behind the launcher, and the ink is made from it
+    float slow;        // 1: the grains gather from all over the screen, as it opens
 };
 layout(binding = 1) uniform sampler2D pdata;
 layout(binding = 2) uniform sampler2D bgTex;
@@ -159,6 +161,15 @@ vec2 bez(vec2 a, vec2 b, vec2 c, vec2 d, float u) {
 }
 
 #include "grain.glsl"
+#include "ink-soak.glsl"
+
+// the ink a grain took up at a place on the screen
+vec3 soaked(vec2 at) { return soakInk(textureLod(bgTex, clamp(at / res, 0.005, 0.995), 2.0).rgb, textCol.rgb, primary.rgb); }
+// where a grain of dust set out: it keeps that colour all the way in
+vec2 dustStart(P p) {
+    float maxR = max(ringR * 1.6, length(res) * 0.56), ang = p.a * 6.283185 + 0.42 * p.lane;
+    return ringC + vec2(cos(ang), sin(ang) * 0.94) * mix(ringR * 1.35, min(maxR, ringR * 2.6), p.s);
+}
 
 void main() {
     float col = floor(qt_MultiTexCoord0.x * cols + 0.5);
@@ -181,6 +192,7 @@ void main() {
         c = mod(k, 5.0) < 0.5 ? vec4(primary.rgb, (0.14 + p.o * 0.20) * fadeA)
           : mod(k, 7.0) < 0.5 ? vec4(tertiary.rgb, (0.12 + p.o * 0.16) * fadeA)
           : vec4(textCol.rgb, (0.08 + p.o * 0.18) * fadeA);
+        if (soak > 0.5) c = vec4(soaked(ringC + (la - ringC) * (1.3 + 0.7 * p.s)), min(1.0, c.a * 2.4));
     } else if (q < Q_TDOT) {                                   // 2. tendrils to the result rows
         float idx = q - Q_TEND, cs = floor(idx / 20.0), seg = mod(idx, 20.0);
         vec2 p0, p1, p2, p3; bool isAct; float lj, fl;
@@ -188,6 +200,7 @@ void main() {
             la = bez(p0, p1, p2, p3, seg / 20.0); lb = bez(p0, p1, p2, p3, (seg + 1.0) / 20.0);
             lw = lj < 0.5 ? 1.0 : 0.48; line = true;
             c = isAct ? (lj < 0.5 ? vec4(accent.rgb, 1.0) : vec4(secondary.rgb, 0.28)) : idleCol;
+            if (soak > 0.5 && !(isAct && lj < 0.5)) c = vec4(soaked(vec2(la.x, la.y + (lj - 3.0) * 26.0)), isAct ? 0.62 : 0.42);
         }
     } else if (q < Q_PART) {                                   // 2b. the dots travelling the active row's tendrils
         vec2 p0, p1, p2, p3; bool isAct; float lj, fl;
@@ -207,6 +220,7 @@ void main() {
                     vec3 b = textureLod(bgTex, clamp(d.xy / res, 0.0, 1.0), 0.0).rgb;
                     float l = dot(b, vec3(0.3, 0.59, 0.11));
                     rgb = mix(b, textCol.rgb, l < 0.196 ? 0.48 : (l < 0.431 ? 0.26 : 0.14)); ca = 1.0;
+                    if (soak > 0.5) rgb = soaked(dustStart(p));
                 } else if (p.o > 0.72) { rgb = primary.rgb; ca = 1.0; }
                 c = vec4(rgb, fade * (0.42 + 0.42 * p.o) * ca);
                 vec2 r = repel(d.xy, p.a), mv = d.xy - d.zw; float ml = length(mv);
@@ -219,7 +233,7 @@ void main() {
             bool icon = hasIcon > 0.5 && p.o < 0.48;
             bool fm = formed > 0.5;
             if (fm || icon || p.o >= 0.42) {
-                float u = reduced > 0.5 ? 1.0 : min(1.0, elapsed / ((fm && !icon) ? 180.0 : 280.0));
+                float u = reduced > 0.5 ? 1.0 : min(1.0, elapsed / (slow > 0.5 ? 1100.0 : (fm && !icon) ? 180.0 : 280.0));
                 float ease = 1.0 - pow(1.0 - u, 3.0);
                 vec2 org = unpackXY(tx(i, 2.0));
                 vec2 tg = (icon || fm) ? unpackXY(tx(i, 3.0)) : ringHome(p);
@@ -236,7 +250,7 @@ void main() {
                     grainShape(p, sdir, stretch, thin);
                     if (icon || fm) { stretch = mix(stretch, 1.0, 0.6); thin = mix(thin, 1.0, 0.6); }   // shapes read crisper
                     // in flight: a motion streak along the morph, px per 60 Hz frame from the ease's slope
-                    float fl = length(tg - org), v = fl * 3.0 * (1.0 - u) * (1.0 - u) / ((fm && !icon) ? 180.0 : 280.0) * 16.7;
+                    float fl = length(tg - org), v = fl * 3.0 * (1.0 - u) * (1.0 - u) / (slow > 0.5 ? 1100.0 : (fm && !icon) ? 180.0 : 280.0) * 16.7;
                     if (reduced < 0.5 && fl > 1.0 && v > 0.4) {
                         float k = min(v * 0.22, 2.4);
                         sdir = normalize(mix(sdir, (tg - org) / fl, min(1.0, v * 0.5)));
@@ -246,6 +260,7 @@ void main() {
                     c = icon ? vec4(tx(i, 4.0).rgb, 1.0)
                       : fm ? vec4(textCol.rgb, 0.22 + 0.34 * p.o)
                       : (p.o > 0.84 ? vec4(primary.rgb, 0.35 + 0.35 * p.o) : vec4(textCol.rgb, 0.18 + 0.38 * p.o));
+                    if (soak > 0.5 && !icon && !fm) c = vec4(soaked(slow > 0.5 ? org : ringC + (tg - ringC) * (1.35 + 0.8 * p.s)), 0.40 + 0.50 * p.o);
                     sz = icon ? 1.85 : (fm ? 1.1 : 0.75 + p.s * 1.1);
                 }
             }
@@ -263,6 +278,7 @@ void main() {
                     vec3 b = textureLod(bgTex, clamp(d.xy / res, 0.0, 1.0), 0.0).rgb;
                     float l = dot(b, vec3(0.3, 0.59, 0.11));
                     rgb = mix(b, textCol.rgb, l < 0.196 ? 0.48 : (l < 0.431 ? 0.26 : 0.14)); ca = 1.0;
+                    if (soak > 0.5) rgb = soaked(dustStart(p));
                 } else if (p.o > 0.72) { rgb = primary.rgb; ca = 1.0; }
                 c = vec4(rgb, fade * (0.42 + 0.42 * p.o) * ca);
                 la = d.zw + r; lb = d.xy + r; lw = 0.95; line = true;

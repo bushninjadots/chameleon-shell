@@ -27,7 +27,7 @@ function quantize(parts) {
 function posAt(p, st, now, t, cx, cy, R) {
     if (!st || !st.start || !isFinite(p.ox)) return null
     var icon = st.hasIcon && p.o < 0.48
-    var u = Math.min(1, Math.max(0, now - st.start) / ((st.formed && !icon) ? IE.LETTER_MS : IE.GLYPH_MS))
+    var u = Math.min(1, Math.max(0, now - st.start) / (st.slow ? 1100 : (st.formed && !icon) ? IE.LETTER_MS : IE.GLYPH_MS))
     var ease = 1 - Math.pow(1 - u, 3)
     var tg = (icon || st.formed) ? [p.dx, p.dy] : IE.ringHome(p, cx, cy, R, t)
     var dist = Math.min(R, Math.hypot(tg[0] - p.ox, tg[1] - p.oy)), bend = Math.sin(Math.PI * u) * (p.a - 0.5) * dist * 0.24

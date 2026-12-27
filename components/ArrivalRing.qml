@@ -42,6 +42,8 @@ ShaderEffect {
     readonly property real rimBias: coveredCenter ? 1 : 0
     // least halo opacity behind the ring (shader uniform): 0 draws nothing outside the ink, for frameless desktop widgets
     property real haloFloor: 0.16
+    // 1: bgTex is a picture of what lies behind, and the ink is made from it (shader uniform)
+    property real soak: 0
 
     // throw a ring of drops outward once (a press does this by itself)
     function splash() { if (moving) shock.restart() }

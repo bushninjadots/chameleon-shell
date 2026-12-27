@@ -16,13 +16,19 @@ import "./InkformIcon.js" as II
 Item {
     id: root
     property bool advancing: true
+    property color ink: Theme.text
+    property bool clear: false   // nothing but ink: no haze behind the ring, which is cut off as a grey box on a wallpaper or a plain panel
+    required property var ground // InkformGround: what the ink is drawn from
+    property bool gathering: false   // the grains are on their way in from the whole screen
+    property bool _scatter: false; property double _gatherEnd: 0
+    // the screen's own colours, the theme's where it has none
+    function hue(i) { const c = root.ground.colours; return c.length ? Qt.rgba(c[i % c.length].r, c[i % c.length].g, c[i % c.length].b, 1) : [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary][i] }
     signal motionRequested()
     property string query: ""
     property int editCursor: 0
     property var activeItem: null
     property bool clipMode: false
-    property real ringCx: 220
-    property real ringCy: 240
+    property real ringCx: 220; property real ringCy: 240
     property real ringR: 155
     property real wordX: 120
     property real wordReach: 0   // half the width of the word and its icon, measured from the ring centre
@@ -31,8 +37,7 @@ Item {
     property real scrollOffset: 0
     property string wordFontFamily: Theme.fontDisplay
     property int wordFontSize: Theme.sizeXl * 2
-    property real iconX: 340
-    property real iconY: 234
+    property real iconX: 340; property real iconY: 234
     property real iconSize: 74
     property var rowYs: []
     property real rowStartX: 520
@@ -44,8 +49,7 @@ Item {
     property real _focusY: 0
     property string _prevQuery: ""
     property real _now: 0                   // Date.now() at the last frame
-    property real _mx: -999
-    property real _my: -999
+    property real _mx: -999; property real _my: -999
     property real _mvx: 0                   // pointer velocity, px per 1/60 s
     property real _mvy: 0
     property real _mouseStrength: 0
@@ -56,8 +60,7 @@ Item {
     property var _wordPoints: []
     property var _iconMask: []
     property string _iconAccent: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
-    property string _pendingUrl: ""
-    property string _pendingBgUrl: ""
+    property string _pendingUrl: ""; property string _pendingBgUrl: ""
     property var _bgGrid: null
     property var _iconCache: ({})
     property var _particles: IG.quantize(IE.createParticles(1450, 0x494E4B))
@@ -68,13 +71,13 @@ Item {
     Component.onDestruction: _alive = false
     readonly property bool lowPower: BatteryWatch.discharging || InkLevel.light
     // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
-    readonly property var _textRamp: _ramp(Theme.text)
-    readonly property var _bgCols: IE.bgGridColors(root._bgGrid, 32, 18, root._inkRgb)
+    readonly property var _textRamp: _ramp(root.ink)
+    readonly property var _bgCols: IE.bgGridColors(root.ground.px || root._bgGrid, 32, 18, root._inkRgb)
 
     // a hidden PanelWindow keeps its items visible: gate on the window too, or the field runs all session
     readonly property bool shown: root.visible && !!Window.window && Window.window.visible
     readonly property bool liveMotion: root.shown && !InkLevel.plain
-    readonly property var _inkRgb: [Math.round(Theme.text.r * 255), Math.round(Theme.text.g * 255), Math.round(Theme.text.b * 255)]
+    readonly property var _inkRgb: [Math.round(root.ink.r * 255), Math.round(root.ink.g * 255), Math.round(root.ink.b * 255)]
     readonly property string _fallbackRgb: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
 
     function _ramp(c) { const pre = _rgba(c, ""), out = []; for (let i = 0; i <= 100; i++) out.push(pre.slice(0, -1) + (i / 100) + ")"); return out }
@@ -93,7 +96,7 @@ Item {
         if (!sampler.available || sampler.width < 2 || sampler.height < 2 || !str) return []
         const s = sampler.getContext("2d"); if (!s) return []
         s.clearRect(0, 0, sampler.width, sampler.height)
-        s.font = "500 " + Math.round(root.wordFontSize) + "px " + (root.wordFontFamily || "sans-serif"); s.fillStyle = root._rgba(Theme.text, 1); s.textBaseline = "middle"
+        s.font = "500 " + Math.round(root.wordFontSize) + "px " + (root.wordFontFamily || "sans-serif"); s.fillStyle = root._rgba(root.ink, 1); s.textBaseline = "middle"
         s.fillText(str, -xOffset, sampler.height / 2)
         const bytes = s.getImageData(0, 0, sampler.width, sampler.height).data, pts = [], topY = root.wordY - (sampler.height - root.wordH) / 2
         for (let y = 0; y < sampler.height; y += 2) for (let x = 0; x < sampler.width; x += 2) if (bytes[(y * sampler.width + x) * 4 + 3] > 95) pts.push([root.wordX + x, topY + y])
@@ -110,7 +113,7 @@ Item {
         const cacheKey = "sym:" + sym; if (_iconCache[cacheKey]) return _iconCache[cacheKey]
         const s = sampler.getContext("2d"); if (!s) return { pts: [], accent: root._fallbackRgb }
         s.clearRect(0, 0, 56, 56); s.font = "bold " + (sym.length > 1 ? 22 : 40) + "px sans-serif"
-        s.fillStyle = root._rgba(Theme.text, 1); s.textAlign = "center"; s.textBaseline = "middle"; s.fillText(sym, 28, 28); s.textAlign = "left"
+        s.fillStyle = root._rgba(root.ink, 1); s.textAlign = "center"; s.textBaseline = "middle"; s.fillText(sym, 28, 28); s.textAlign = "left"
         return (_iconCache[cacheKey] = IE.extractIconMask(s.getImageData(0, 0, 56, 56).data, 56, 56, 1, root._fallbackRgb, root._inkRgb))
     }
     function _resolveActiveMask() {
@@ -144,16 +147,25 @@ Item {
     function _remorph() {
         if (!root._alive || !gpu) return
         if (root.liveMotion) root.motionRequested()
-        const now = root._now || Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart }
+        const now = root._now || Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart, slow: root.gathering }
         for (const p of root._particles) {
             if (p.airborne) continue
             const at = IG.posAt(p, st, now, root._time, root.ringCx, root.ringCy, root.ringR)
-            if (at) { p.x = at[0]; p.y = at[1] }
+            if (root._scatter) { p.x = p.s * root.width; p.y = ((p.o * 7.3 + p.a) % 1) * root.height }
+            else if (at) { p.x = at[0]; p.y = at[1] }
         }
+        root._scatter = false; root.gathering = now < root._gatherEnd && root.query === ""
         _glyphStart = now
         const center = { x: root.iconX, y: root.iconY, size: root.iconSize }
         root.formed = IE.computeMorphTargets(root._particles, root._wordPoints, root._iconMask, center, root.ringCx, root.ringCy, root.ringR, root._time)
         gpu.commit(root._particles, root.formed, root._iconMask.length > 0, Date.now())
+    }
+
+    // as the launcher opens: the grains start all over the screen, in its colours, and gather into the ring
+    function gather() {
+        if (!root.liveMotion || InkLevel.light || root.query !== "") return
+        root._scatter = true; root._gatherEnd = Date.now() + 1100
+        _remorph()
     }
 
     function syncAll() {
@@ -237,16 +249,10 @@ Item {
         }
     }
 
-    WallpaperTex { id: wallTex }
-
     Loader {
         active: root.shown && (root.GraphicsInfo.api === GraphicsInfo.Software || ringShader.status === ShaderEffect.Error)
-        x: root.ringCx - root.ringR
-        y: root.ringCy - root.ringR
-        sourceComponent: InkformEmptyRing {
-            radius: root.ringR
-            fallbackOnly: true
-        }
+        x: root.ringCx - root.ringR; y: root.ringCy - root.ringR
+        sourceComponent: InkformEmptyRing { radius: root.ringR; fallbackOnly: true }
     }
 
     ArrivalRing {
@@ -256,7 +262,7 @@ Item {
         noResults: root.query.trim().length > 0 && !root.activeItem
         coveredCenter: true   // the ink keeps to the rim, so the word sits in a clear middle
         // a query wider than that middle would cross the rim: the ink steps back behind it
-        property real ringAlpha: !root.formed ? 1.0 : root.wordReach > root.ringR * 0.8 ? 0.16 : 0.56
+        property real ringAlpha: !root.formed ? 1.0 : root.wordReach > root.ringR * 0.8 ? 0.16 : root.ground.real ? 0.84 : 0.56
         anchors.fill: parent
         visible: root.visible && width > 0 && height > 0
         readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
@@ -266,13 +272,15 @@ Item {
         sourceTime: root._time
         readonly property real mouseStrength: root._mouseStrength
         readonly property vector2d mousePos: Qt.vector2d(root._mx, root._my)
-        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
-        readonly property color inkColor: Theme.text
-        readonly property color primaryColor: Theme.prismPrimary
-        readonly property color secondaryColor: Theme.prismSecondary
-        readonly property color tertiaryColor: Theme.prismTertiary
-        readonly property real hasBgTex: wallTex.ready ? 1.0 : 0.0
-        readonly property var bgTex: wallTex
+        haloFloor: root.clear ? 0 : 0.16
+        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.clear ? 0 : Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
+        readonly property color inkColor: root.ink
+        readonly property color primaryColor: root.hue(0)
+        readonly property color secondaryColor: root.hue(1)
+        readonly property color tertiaryColor: root.hue(2)
+        readonly property real hasBgTex: root.ground.ready ? 1.0 : 0.0
+        readonly property var bgTex: root.ground.fieldTexture
+        soak: root.ground.real ? 1 : 0
         Behavior on ringAlpha { NumberAnimation { duration: Theme.animMs(300); easing.type: Easing.OutCubic } }
     }
 
@@ -291,7 +299,7 @@ Item {
         id: gpu
         anchors.fill: parent
         host: root
-        wallTex: wallTex
+        ground: root.ground
         visible: root.visible && width > 0 && height > 0
     }
 
