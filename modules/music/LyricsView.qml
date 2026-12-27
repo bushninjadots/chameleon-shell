@@ -78,7 +78,7 @@ Item {
                         Rectangle {
                             x: 0; width: 2; height: line.height - 10; anchors.verticalCenter: parent.verticalCenter
                             color: Theme.signal
-                            transform: Scale { origin.y: (line.height - 10) / 2; yScale: line.isCur ? 1 : 0; Behavior on yScale { NumberAnimation { duration: Theme.animMs(450); easing.type: Easing.OutCubic } } }
+                            transform: Scale { origin.y: (line.height - 10) / 2; yScale: line.isCur ? 1 : 0; Behavior on yScale { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } } }
                         }
                         Text {
                             id: lt
@@ -91,7 +91,7 @@ Item {
                             opacity: line.past ? 0.72 : 1
                             color: line.isCur ? Theme.text : Theme.textSecondary
                             font { family: Theme.font; pixelSize: lv.host.tSub; weight: line.isCur ? Font.DemiBold : Font.Normal }
-                            Behavior on color { ColorAnimation { duration: Theme.animMs(450) } }
+                            Behavior on color { ColorAnimation { duration: Theme.animMs(200) } }
                         }
                         Rectangle {
                             visible: line.isCur

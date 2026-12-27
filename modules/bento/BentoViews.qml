@@ -17,7 +17,7 @@ QtObject {
 
     property Component agenda: Component { BentoAgenda { panel: views.panel } }
     property Component power: Component { BentoPower {} }
-    property Component media: Component { MediaCard { panel: views.panel } }
+    property Component media: Component { MediaCard { panel: views.panel; page: true } }
 
     property Component wifi: Component {
         ColumnLayout {

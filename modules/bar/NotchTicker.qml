@@ -105,17 +105,21 @@ Item {
         const still = Theme.reducedMotion
         rollAnim.stop(); fadeSwapAnim.stop(); inShift.y = 0; lineText.opacity = 1
         typed = style === "type" && !still ? 0 : line.length
+        typeFrom = Date.now()
         if (typed < line.length) typer.restart(); else typer.stop()
         if (style === "roll" && !still && prevLine && prevLine !== line) rollAnim.restart()
         else if (style === "fade" && !still && prevLine && prevLine !== line) fadeSwapAnim.restart()
     }
+    // typed by the clock, not by ticks: a sung line is whole within 300 ms however busy the shell is, or it trails the voice
+    property double typeFrom: 0
+    readonly property int typeMs: kind === "lyrics" ? 300 : Math.max(17 * line.length, Math.min(34 * line.length, 900))
     Timer {
         id: typer
-        interval: Math.max(17, Math.min(34, 900 / Math.max(1, tk.line.length)))   // >=17ms avoids 60Hz jitter
+        interval: Math.max(17, Math.min(34, tk.typeMs / Math.max(1, tk.line.length)))   // >=17ms avoids 60Hz jitter
         repeat: true
         onTriggered: {
             if (!box.visible || Theme.reducedMotion) tk.typed = tk.line.length
-            else tk.typed = Math.min(tk.line.length, tk.typed + 1)
+            else tk.typed = Math.min(tk.line.length, Math.max(tk.typed, Math.ceil(tk.line.length * (Date.now() - tk.typeFrom) / tk.typeMs)))
             if (tk.typed >= tk.line.length) stop()
         }
     }

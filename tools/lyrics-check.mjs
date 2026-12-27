@@ -5,11 +5,12 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { execFileSync } from "node:child_process"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const L = {}
 vm.runInNewContext(readFileSync(root + "services/media/LyricsParse.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(L, { parseLrc, lineAt, parseFetch, steps, through, nudged })", { L, JSON, Math, Number, String })
+    + "\n;Object.assign(L, { parseLrc, lineAt, parseFetch, steps, through, nudged, dueIn, sung })", { L, JSON, Math, Number, String })
 const j = v => JSON.parse(JSON.stringify(v))
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
@@ -74,6 +75,76 @@ check("lyrics-view-readability", () => {
     const pastOpacity = Number((src.match(/opacity: line\.past \? (0\.\d+) : 1/) || [])[1])
     assert.ok(pastOpacity >= 0.7, "past lyric opacity >= 0.7: " + pastOpacity)
     assert.match(src, /color: line\.isCur \? Theme\.text : Theme\.textSecondary/, "current lyric keeps Theme.text on Theme.textSecondary")
+})
+
+check("offset-counts-for-every-line", () => {
+    assert.deepEqual(j(L.parseLrc("[00:10.00]a\n[offset: +500]\n[00:20.00] [00:30.00]b").map(l => [l.t, l.text])), [[9.5, "a"], [19.5, "b"], [29.5, "b"]])
+})
+
+check("woken-when-the-next-line-is-due", () => {
+    const s = L.parseLrc("[00:05.00]a\n[00:05.50]b\n[00:20.00]c")
+    assert.deepEqual([L.dueIn(s, -1, 4.9, 1), L.dueIn(s, 0, 5, 1), L.dueIn(s, 0, 5, 2), L.dueIn(s, 1, 6, 1), L.dueIn(s, 2, 21, 1)].map(Math.round), [100, 500, 250, 1000, 1000])
+})
+
+check("short-pauses-keep-the-words", () => {
+    const s = L.parseLrc("[00:01.00]a\n[00:03.00]\n[00:04.00]b\n[00:06.00]\n[00:07.00]\n[00:12.00]c\n[00:20.00]")
+    assert.deepEqual([-1, 0, 1, 2, 3, 4, 5, 6].map(i => L.sung(s, i, 60, 4)), ["", "a", "a", "b", "", "", "c", ""])
+})
+
+const H = {}
+vm.runInNewContext(readFileSync(root + "services/media/Playhead.js", "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(H, { measure, holds, corrected, nextAsk })", { H, Math, Number })
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + " is not " + b)
+
+check("the-clock-follows-the-player", () => {
+    // Quickshell counts 200 s, the player said 1 s half a second ago
+    const f = H.measure({ pos: 1, at: 9500 }, 200, 10000, 1, true)
+    near(H.corrected(f, 200, 10000, 1, true), 1.5)
+    near(H.corrected(f, 203, 13000, 1, true), 4.5)
+    near(H.corrected(f, 30, 13000, 1, true), 30)            // Quickshell heard something new (a seek): that counts again
+    near(H.corrected(f, 200, 10000, 1, false), 200)         // paused: another count
+    near(H.corrected(H.measure({ pos: 7, at: 0 }, 9, 5000, 1, false), 9, 90000, 1, false), 7)
+    near(H.corrected(H.measure({ pos: 10, at: 0 }, 10, 1000, 2, true), 12, 2000, 2, true), 14)
+    near(H.corrected(null, 5, 0, 1, true), 5)
+    assert.deepEqual([H.nextAsk(20000, 10, 100, 1), H.nextAsk(20000, 95, 100, 1), H.nextAsk(20000, 101, 100, 1), H.nextAsk(20000, 5, 0, 1)], [20000, 5400, 20000, 20000])
+})
+
+const python = (file, code) => JSON.parse(execFileSync("python3", ["-I", "-c",
+    `import importlib.util as u, json\ns=u.spec_from_file_location("m", ${JSON.stringify(root + "tools/" + file)}); m=u.module_from_spec(s); s.loader.exec_module(m)\n` + code]).toString())
+
+check("only-this-recording-gives-the-times", () => {
+    const got = python("lyrics-fetch.py", `
+T = "[ar:x]\\n[00:01.00]one\\n[00:02.00][00:03.00]two"
+asked = []
+def answers(get, hits):
+    def f(path, params):
+        asked.append(path)
+        return get if path == "/get" else hits
+    m.get = f
+def run(get, hits, seconds, title="S"):
+    answers(get, hits); return m.search("A", title, "", seconds)
+print(json.dumps([
+    run(None, [{"duration": 215, "syncedLyrics": T}, {"duration": 202, "syncedLyrics": T, "plainLyrics": "p"}], 200),
+    run(None, [{"duration": 215, "syncedLyrics": T}], 200),
+    run({"duration": 200, "plainLyrics": "p"}, [{"duration": 201, "syncedLyrics": T}], 200),
+    run({"duration": 200, "syncedLyrics": T}, [], 0),
+    run(None, [], 200)]))`)
+    const T = "[ar:x]\n[00:01.00]one\n[00:02.00][00:03.00]two"
+    assert.deepEqual(got, [{ synced: T, plain: "p" }, { synced: "", plain: "one\ntwo" }, { synced: T, plain: "" }, { synced: "", plain: "one\ntwo" }, null])
+})
+
+check("a-player-is-believed-only-when-it-moves", () => {
+    const got = python("player-position.py", `
+def run(answer):
+    now = [0.0]
+    def wait(s): now[0] += s
+    def take(): return (answer(now[0]), now[0])
+    return m.settle(take(), take, wait)
+print(json.dumps([run(lambda t: 50 + t), run(lambda t: 0.0), run(lambda t: float(int(50.4 + t))), run(lambda t: 99.8 + t if t < 0.2 else t - 0.2)]))`)
+    near(got[0][0] - got[0][1], 50)
+    assert.equal(got[1], null)
+    assert.ok(got[2][0] === 51 && got[2][1] >= 0.6 && got[2][1] < 0.7, "caught at the step: " + got[2])
+    near(got[3][0] - got[3][1], -0.2)
 })
 
 console.log(passed + " checks passed")

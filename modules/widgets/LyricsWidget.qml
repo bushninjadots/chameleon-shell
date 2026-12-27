@@ -67,7 +67,7 @@ Item {
         if (sample) { at = 1; part = 0.4; return }
         if (!timed) return
         const p = LyricsService.now()
-        at = LP.lineAt(steps, p + (sheetUp ? 0.2 : inked ? 0.42 : 0.1))
+        at = LP.lineAt(steps, p + (!sheetUp && inked ? 0.42 : LyricsService.lead))
         part = LP.through(steps, LP.lineAt(steps, p), p, MprisService.length)
     }
     function playFrom(i) {

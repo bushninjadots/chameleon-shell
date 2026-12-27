@@ -6,7 +6,8 @@ import "media/LyricsParse.js" as LP
 
 // LyricsService — time-synced lyrics for the active player (MprisService) from LRCLIB (tools/lyrics-fetch.py, cached
 // on disk). Works only while someone shows lyrics (`users`: the Media popup, the player pill's lyric line): it fetches
-// on a track change and reads the position 4x a second while playing. Unsynced lyrics come through as `plain`.
+// on a track change and, while the song plays, wakes up exactly when the next line is due. A line is up `lead` seconds
+// before it is sung, so it can be read as it starts. Unsynced lyrics come through as `plain`.
 // `nudge` moves the words of one song that run early or late, everywhere they are shown (hud.lyricNudges).
 Singleton {
     id: root
@@ -21,14 +22,16 @@ Singleton {
     property bool failed: false             // the library could not be reached; it is asked again by itself
     property int index: -1
     property string _loadedKey: ""
-    readonly property string current: index >= 0 && index < synced.length ? synced[index].text : ""
+    readonly property real lead: 0.2
+    // the words to show on their own; they stay up through a short pause between two lines
+    readonly property string current: LP.sung(synced, index, MprisService.length, 4)
 
     readonly property string song: player ? [MprisService.artist, MprisService.title].join(" · ") : ""
     readonly property real nudge: Number((ShellState.hud.lyricNudges || {})[song]) || 0       // seconds; + is later
     onNudgeChanged: tick()
     function setNudge(seconds) { if (song) ShellState.set("hud", "lyricNudges", LP.nudged(ShellState.hud.lyricNudges, song, seconds, 200)) }
     // where the song is in the lyrics' own time, and the way back: play from the line stamped t
-    function now() { return (Number(root.player?.position) || 0) - root.nudge }
+    function now() { return MprisService.now() - root.nudge }
     function playFrom(t) { return Math.max(0, t + root.nudge) }
 
     onKeyChanged: { failed = false; _loadedKey = ""; synced = []; plain = []; none = false; index = -1; if (wanted) debounce.restart() }
@@ -36,8 +39,16 @@ Singleton {
 
     function tick() {
         if (!root.player || !root.synced.length) return
-        root.index = LP.lineAt(root.synced, root.now())
+        const at = root.now() + root.lead
+        root.index = LP.lineAt(root.synced, at)
+        if (!root.running) return
+        due.interval = LP.dueIn(root.synced, root.index, at, root.player.rate)
+        due.restart()
     }
+    readonly property bool running: root.wanted && MprisService.playing && root.synced.length > 0
+    onRunningChanged: if (running) tick(); else due.stop()
+    Timer { id: due; onTriggered: root.tick() }
+    Binding { target: MprisService; property: "exact"; value: root.wanted }
 
     Timer {
         id: debounce
@@ -87,11 +98,5 @@ Singleton {
     Connections {      // switched on again while a song plays: look this one up now, not only the next
         target: MprisService
         function onOnlineChanged() { if (MprisService.online && root.key !== root._loadedKey) { root.none = false; if (root.wanted) debounce.restart() } }
-    }
-    Timer {
-        interval: 250
-        repeat: true
-        running: root.wanted && MprisService.playing && root.synced.length > 0
-        onTriggered: root.tick()
     }
 }

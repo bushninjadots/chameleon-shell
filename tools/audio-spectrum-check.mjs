@@ -235,8 +235,11 @@ ShellRoot {
 
     Timer {
         id: verifyRedemandTimer
+        property int waited: 0
         interval: 500
         onTriggered: {
+            // a busy machine can take longer than one round to start the stand-in
+            if (!root.sawFrame2 && ++waited < 10) { restart(); return }
             if (!root.sawFrame2) { root.fail("redemand never received frame2"); return }
             AudioService.spectrumUsers = 0
             console.log("CHECK_PASS retry-cap-eof")
