@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -10,19 +10,13 @@ import { skip } from "./check-env.mjs"
 const cwd = fileURLToPath(new URL("..", import.meta.url))
 const run = (name, env = process.env) => execFileSync("python3", ["tools/" + name + ".py"], { cwd, env, encoding: "utf8", timeout: 6000 })
 
-function checkBinds(data, atLeast) {
-    assert.equal(data.ok, true, data.error)
-    assert.ok(Array.isArray(data.categories) && data.categories.length)
-    assert.ok(Array.isArray(data.binds) && data.count > atLeast)
-    assert.equal(data.count, data.binds.length)
-    const unique = new Set()
-    for (const bind of data.binds) {
-        assert.ok(Array.isArray(bind.mods) && data.categories.includes(bind.category))
-        assert.equal(bind.combo, [...bind.mods, bind.key].join(" + "))
-        assert.ok(bind.description && bind.key)
-        unique.add(JSON.stringify([bind.combo, bind.description]))
-    }
-    assert.equal(unique.size, data.count)
+// the Command Deck's rows for them (tools/deck-scan.py keys())
+const keys = (env = process.env) => JSON.parse(execFileSync("python3", ["-c",
+    "import json, runpy; print(json.dumps(runpy.run_path('tools/deck-scan.py')['keys']()))"], { cwd, env, encoding: "utf8", timeout: 6000 }))
+function checkBinds(rows, atLeast) {
+    assert.ok(Array.isArray(rows) && rows.length > atLeast)
+    for (const row of rows) assert.ok(row.keys.length && row.keys.every(Boolean) && row.group.startsWith("KEYS // ") && (row.name || row.blurb), JSON.stringify(row))
+    assert.equal(new Set(rows.map(r => r.id)).size, rows.length)
 }
 function checkActiveApp(app) {
     assert.equal(app, app.trim().toLowerCase() + "\n")
@@ -37,6 +31,10 @@ try {
         { modmask: 64, key: "Return", dispatcher: "exec", arg: "kitty", description: "apps: Terminal" },   // duplicate: listed once
         { modmask: 65, key: "2", dispatcher: "movetoworkspace", arg: "2", description: "" },
         { modmask: 0, key: "", keycode: 121, dispatcher: "exec", arg: "mute", description: "" },
+        { modmask: 64, key: "Left", dispatcher: "workspace", arg: "-1", description: "" },
+        { modmask: 64, key: "Right", dispatcher: "workspace", arg: "+1", description: "" },
+        { modmask: 64, key: "slash", dispatcher: "exec", arg: "x", description: "windows: Shortcuts" },
+        { modmask: 64, key: "Q", dispatcher: "killactive", arg: "", description: "windows: Close" },
         { modmask: 0, key: "", keycode: 0, dispatcher: "", arg: "", description: "" }                       // empty: dropped
     ]
     writeFileSync(join(dir, "binds.json"), JSON.stringify(rows))
@@ -44,12 +42,16 @@ try {
     writeFileSync(join(dir, "hyprctl"), '#!/bin/sh\nexec cat "$(dirname "$0")/$1.json"\n')
     chmodSync(join(dir, "hyprctl"), 0o755)
     const env = { ...process.env, PATH: dir + ":" + process.env.PATH }
-    const data = JSON.parse(run("hypr-binds", env))
-    checkBinds(data, 0)
-    assert.deepEqual(data.binds.map(b => [b.combo, b.category, b.description]), [
-        ["SUPER + Return", "Apps", "Terminal"],
-        ["SUPER + SHIFT + 2", "Workspaces", "movetoworkspace 2"],
-        ["code:121", "Apps", "exec mute"]
+    const rows2 = keys(env)
+    checkBinds(rows2, 0)
+    assert.deepEqual(rows2.map(r => [r.keys.join(), r.group, r.name, r.runnable]), [
+        ["SUPER+ENTER", "KEYS // APPS", "Terminal", true],
+        ["SUPER+/", "KEYS // WINDOWS", "Shortcuts", true],
+        ["SUPER+Q", "KEYS // WINDOWS", "Close", true],
+        ["SUPER+SHIFT+2", "KEYS // NO DESCRIPTION", "movetoworkspace 2", false],      // no description: listed, but Enter cannot run it
+        ["CODE:121", "KEYS // NO DESCRIPTION", "exec mute", false],
+        ["SUPER+LEFT", "KEYS // NO DESCRIPTION", "workspace -1", false],
+        ["SUPER+RIGHT", "KEYS // NO DESCRIPTION", "workspace +1", false]
     ])
     const app = run("active-app", env)
     checkActiveApp(app)
@@ -60,8 +62,6 @@ try {
 
 // 2. QML contracts
 for (const [file, limit] of [
-    ["services/KeybindsService.qml", 120],
-    ["modules/essentials/KeybindsSheet.qml", 250],
     ["services/SystemActivityService.qml", 230],
     ["modules/EssentialsHost.qml", 350]
 ]) {
@@ -72,9 +72,18 @@ for (const [file, limit] of [
         assert.doesNotMatch(src, pattern, file)
 }
 
+// the drawn keyboard has a cap for every sign the list writes
+const signs = execFileSync("python3", ["-c", "import runpy; print(''.join(v for v in runpy.run_path('tools/deck-scan.py')['KEYMAP'].values() if len(v) == 1))"], { cwd, encoding: "utf8" }).trim()
+const caps = readFileSync(cwd + "modules/deck/DeckKeyMap.qml", "utf8")
+assert.ok(signs.length === 11 && [...signs].every(c => caps.includes("[" + JSON.stringify(c) + ", 1")), signs)
+
+// the Command Deck is the one place for shortcuts; the old bind (essentials keybinds) and the launcher open it there
+assert.ok(!existsSync(cwd + "modules/essentials/KeybindsSheet.qml"))
+assert.match(readFileSync(cwd + "modules/EssentialsHost.qml", "utf8"), /function keybinds\(\): void { Ui\.openDeck\("KEYS", ""\) }/)
+
 // 3. The shortcuts of the running session. Only a machine without Hyprland skips this; a session that cannot be read fails.
 if (!process.env.HYPRLAND_INSTANCE_SIGNATURE) skip("live shortcuts: needs a running Hyprland session; the stand-in and QML cases passed")
-const data = JSON.parse(run("hypr-binds"))
-checkBinds(data, 20)
+const live = keys()
+checkBinds(live, 20)
 checkActiveApp(run("active-app"))
-console.log("keybinds-check: " + data.count + " binds, " + data.categories.length + " categories, active app and 4 QML contracts passed")
+console.log("keybinds-check: " + live.length + " shortcuts, active app and 2 QML contracts passed")

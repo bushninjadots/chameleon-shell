@@ -148,7 +148,7 @@ function shellActions() {
         { id: "act-wvis-liquid-chrome", name: "Widgets Visual: Liquid Chrome", sub: "Reflective bands inside large glyphs", keywords: "widget visual liquid chrome metal desktop look", action: "widgetVisual", arg: "liquid-chrome" },
         { id: "act-wvis-brutalist", name: "Widgets Visual: Brutalist", sub: "Heavy type, chunky blocks", keywords: "widget visual brutalist heavy desktop look", action: "widgetVisual", arg: "brutalist" },
         { id: "act-wvis-particle", name: "Widgets Visual: Particle", sub: "Point clusters around key values", keywords: "widget visual particle points desktop look", action: "widgetVisual", arg: "particle" },
-        { id: "act-keybinds", name: "Keybinds Cheat Sheet", sub: "Search all Hyprland shortcuts & Chameleon hotkeys", keywords: "keybinds shortcuts cheat sheet hotkeys keys help", action: "keybinds", arg: "" },
+        { id: "act-keybinds", name: "Keyboard Shortcuts", sub: "Every shortcut, in the Command Deck", keywords: "keybinds shortcuts cheat sheet hotkeys keys help", action: "keybinds", arg: "" },
         { id: "act-safeReset", name: "Safe-Mode Bar Reset", sub: "Restore visible top bar & normal context if hidden", keywords: "safe mode reset rescue restore bar recovery", action: "safeReset", arg: "" },
         { id: "act-widgetAdd-weather", name: "Widget: Add Weather Card", sub: "Add Matugen forecast card to focused monitor", keywords: "widget desktop add weather forecast temp", action: "widgetAdd", arg: "weather" }
     ]

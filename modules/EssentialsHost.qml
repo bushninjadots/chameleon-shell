@@ -36,7 +36,6 @@ Scope {
     PolkitOverlay { id: polkit }
     DriveToast {}
 
-    LazyLoader { active: Ui.keybindsOpen; source: Qt.resolvedUrl("essentials/KeybindsSheet.qml") }
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
     LazyLoader { active: Ui.radioOpen && RadioService.enabled; source: Qt.resolvedUrl("radio/RadioPanel.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
@@ -62,7 +61,7 @@ Scope {
     }
     IpcHandler {
         target: "essentials"
-        function keybinds(): void { Ui.keybindsOpen = !Ui.keybindsOpen }
+        function keybinds(): void { Ui.openDeck("KEYS", "") }      // Super+/ in existing Hyprland settings
         function safeReset(): string { Ui.safeBarReset(); return "OK" }
         function drives(): void { Ui.drivesOpen = !Ui.drivesOpen }
         function tasks(): void { Ui.tasksOpen = !Ui.tasksOpen }
