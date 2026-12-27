@@ -72,6 +72,11 @@ for (const [file, limit] of [
         assert.doesNotMatch(src, pattern, file)
 }
 
+// the drawn keyboard has a cap for every sign the list writes
+const signs = execFileSync("python3", ["-c", "import runpy; print(''.join(v for v in runpy.run_path('tools/deck-scan.py')['KEYMAP'].values() if len(v) == 1))"], { cwd, encoding: "utf8" }).trim()
+const caps = readFileSync(cwd + "modules/deck/DeckKeyMap.qml", "utf8")
+assert.ok(signs.length === 11 && [...signs].every(c => caps.includes("[" + JSON.stringify(c) + ", 1")), signs)
+
 // the Command Deck is the one place for shortcuts; the old bind (essentials keybinds) and the launcher open it there
 assert.ok(!existsSync(cwd + "modules/essentials/KeybindsSheet.qml"))
 assert.match(readFileSync(cwd + "modules/EssentialsHost.qml", "utf8"), /function keybinds\(\): void { Ui\.openDeck\("KEYS", ""\) }/)

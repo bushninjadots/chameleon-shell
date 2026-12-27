@@ -41,10 +41,10 @@ Item {
     readonly property var caps: {
         const rows = [
             [["VOL DOWN"], ["VOL UP"], ["MUTE"], ["MIC MUTE"], ["BRIGHT DOWN"], ["BRIGHT UP"], ["PREV"], ["PLAY"], ["PAUSE"], ["NEXT"]].map(k => [k[0], 1.5]),
-            [["`", 1]].concat("1234567890".split("").map(k => [k, 1]), [["MINUS", 1, "-"], ["EQUAL", 1, "="], ["BACKSPACE", 2, "BKSP"]]),
-            [["TAB", 1.5]].concat("QWERTYUIOP".split("").map(k => [k, 1]), [["BRACKETLEFT", 1, "["], ["BRACKETRIGHT", 1, "]"], ["BACKSLASH", 1.5, "\\"]]),
-            [["ESCAPE", 1.75, "ESC"]].concat("ASDFGHJKL".split("").map(k => [k, 1]), [["SEMICOLON", 1, ";"], ["APOSTROPHE", 1, "'"], ["ENTER", 2.25]]),
-            [["SHIFT", 2.25, "", true]].concat("ZXCVBNM".split("").map(k => [k, 1]), [["COMMA", 1, ","], ["PERIOD", 1, "."], ["SLASH", 1, "/"], ["SHIFT", 2.75, "", true]]),
+            [["`", 1]].concat("1234567890".split("").map(k => [k, 1]), [["-", 1], ["=", 1], ["BACKSPACE", 2, "BKSP"]]),
+            [["TAB", 1.5]].concat("QWERTYUIOP".split("").map(k => [k, 1]), [["[", 1], ["]", 1], ["\\", 1.5]]),
+            [["ESCAPE", 1.75, "ESC"]].concat("ASDFGHJKL".split("").map(k => [k, 1]), [[";", 1], ["'", 1], ["ENTER", 2.25]]),
+            [["SHIFT", 2.25, "", true]].concat("ZXCVBNM".split("").map(k => [k, 1]), [[",", 1], [".", 1], ["/", 1], ["SHIFT", 2.75, "", true]]),
             [["CTRL", 1.5, "", true], ["SUPER", 1.5, "", true], ["ALT", 1.5, "", true], ["SPACE", 6.5], ["LEFT", 1, "←"], ["UP", 1, "↑"], ["DOWN", 1, "↓"], ["RIGHT", 1, "→"]],
             [["LMB"], ["RMB"], ["WHEELUP"], ["WHEELDOWN"], ["PRINT"], ["DELETE"], ["HOME"], ["END"]].map(k => [k[0], 1.875])
         ]
