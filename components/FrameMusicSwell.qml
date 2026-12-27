@@ -131,6 +131,8 @@ Item {
         repeat: true
         onRunningChanged: { last = 0; late = 0; if (running) root._half = false; if (!running && Theme.reducedMotion) root.reset() }
         onTriggered: {
+            // a repaint can get lost while a panel opens over a message; Qt then asks for no other, and the frame would stand still
+            if (root.Window.window) root.Window.window.requestUpdate()
             const now = Date.now(), dt = last > 0 ? (now - last) / 1000 : interval / 1000
             last = now
             if (root._playing && !root._half) {
