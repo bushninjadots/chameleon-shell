@@ -31,6 +31,7 @@ Item {
         WidgetFrame {
             id: frame
             hung: true
+            edge: panel.spot.edge ?? ""
             ground: panel.ground
             widgetData: Object.assign({}, panel.widget, { w: panel.spot.w, h: panel.spot.h, style: panel.spot.style })
             outputName: panel.outputName

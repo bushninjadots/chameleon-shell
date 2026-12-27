@@ -69,7 +69,8 @@ PanelWindow {
                 bounds: win.bounds
                 siblings: win.items
                 editing: win.editing
-                hung: win.editing && FrameDock.hangs(win.outputName, modelData)
+                edge: win.editing ? FrameDock.edgeOf(win.outputName, modelData) : ""
+                hung: edge !== ""
                 ground: FrameDock.rooms[win.outputName]?.ground ?? "transparent"
                 avoid: win.editing ? ({ x: editDock.x, y: editDock.y, w: editDock.width, h: editDock.height }) : null
                 onGuidesChanged: (gx, gy) => { widgetCanvas.guideX = gx; widgetCanvas.guideY = gy }

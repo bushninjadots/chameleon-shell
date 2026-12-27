@@ -62,20 +62,24 @@ function free(o, spot, blocks, margin) {
 
 function _spot(edge, at, shape, index) { return { edge: edge, at: at, w: shape.w, h: shape.h, style: shape.style, shape: index } }
 
+// how far down the list a shape is; two that are as good as each other share a tier
+function tier(shape, index) { return shape.tier === undefined ? index : shape.tier }
+
 // the best place for one item: a roomier shape beats a nearer place; where it stands now beats a move that wins nothing
 function _best(o, item, from, was, blocks, margin) {
     var best = null, cost = Infinity, heart = middle(rect(o, from))
     if (was && !was.folded) {
         var i = item.shapes.findIndex(function (s) { return s.w === was.w && s.h === was.h && s.style === was.style && s.edges.indexOf(was.edge) >= 0 })
-        if (i >= 0 && free(o, was, blocks, margin)) { best = _spot(was.edge, was.at, item.shapes[i], i); cost = i * 3000 }
+        if (i >= 0 && free(o, was, blocks, margin)) { best = _spot(was.edge, was.at, item.shapes[i], i); cost = tier(item.shapes[i], i) * 3000 }
     }
     item.shapes.forEach(function (s, i) {
-        if (i * 3000 >= cost) return
+        var worth = tier(s, i) * 3000
+        if (worth >= cost) return
         s.edges.forEach(function (e) {
             var at = nearestFree(o, e, s, flat(e) ? heart.x : heart.y, blocks, margin)
             if (at === null) return
             var spot = _spot(e, Math.round(at), s, i), m = middle(rect(o, spot))
-            var c = i * 3000 + Math.hypot(m.x - heart.x, m.y - heart.y) + (e === from.edge ? 30 : 90)
+            var c = worth + Math.hypot(m.x - heart.x, m.y - heart.y) + (e === from.edge ? 30 : 90)
             if (c < cost) { best = spot; cost = c }
         })
     })
@@ -99,11 +103,17 @@ function _spread(o, row, margin) {
 var TAKES = 10, HOLDS = 28, REACH = 240
 function dock(o, raw, shapesOf, blocks, margin, held) {
     var off = { left: raw.x - o[0], right: o[2] - raw.x - raw.w, top: raw.y - o[1], bottom: o[3] - raw.y - raw.h }, m = middle(raw)
+    // one as wide or as tall as the screen is always near two edges: there the pointer says which one is meant
+    if (raw.px !== undefined && raw.w > (o[2] - o[0]) * 0.6) { off.left = raw.px - o[0] - 40; off.right = o[2] - raw.px - 40 }
+    if (raw.py !== undefined && raw.h > (o[3] - o[1]) * 0.6) { off.top = raw.py - o[1] - 40; off.bottom = o[3] - raw.py - 40 }
     var near = EDGES.filter(function (e) { return off[e] < (e === held ? HOLDS : TAKES) }).sort(function (a, b) { return off[a] - (a === held ? 18 : 0) - off[b] + (b === held ? 18 : 0) })
     for (var i = 0; i < near.length; i++) {
-        var e = near[i], list = shapesOf(e), k = list.findIndex(function (s) { return s.edges.indexOf(e) >= 0 }), want = flat(e) ? m.x : m.y
-        var at = k < 0 ? null : nearestFree(o, e, list[k], want, blocks, margin)
-        if (at !== null && Math.abs(at - want) <= REACH) return _spot(e, Math.round(at), list[k], k)
+        var e = near[i], list = shapesOf(e), want = flat(e) ? m.x : m.y
+        for (var k = 0; k < list.length; k++) {
+            if (list[k].edges.indexOf(e) < 0) continue
+            var at = nearestFree(o, e, list[k], want, blocks, margin), len = flat(e) ? list[k].w : list[k].h
+            if (at !== null && Math.abs(at - want) <= Math.max(REACH, len / 2)) return _spot(e, Math.round(at), list[k], k)
+        }
     }
     return null
 }
@@ -113,9 +123,10 @@ function dock(o, raw, shapesOf, blocks, margin, held) {
 function homes(o, items, blocks, margin) {
     var taken = (blocks || []).slice(), out = {}, wish = {}
     items.forEach(function (it) {
-        var i = it.edge ? it.shapes.findIndex(function (s) { return s.edges.indexOf(it.edge) >= 0 }) : -1, first = it.shapes[Math.max(0, i)]
-        var e = i >= 0 ? it.edge : homeEdge(o, it.rect, first.edges), m = middle(it.rect)
-        wish[it.id] = _spot(e, flat(e) ? m.x : m.y, first, Math.max(0, i))
+        var has = function (e) { return it.shapes.findIndex(function (s) { return s.edges.indexOf(e) >= 0 }) }, best = []
+        it.shapes.forEach(function (s, i) { if (tier(s, i) === 0) best = best.concat(s.edges) })
+        var e = it.edge && has(it.edge) >= 0 ? it.edge : homeEdge(o, it.rect, best), i = has(e), m = middle(it.rect)
+        wish[it.id] = _spot(e, flat(e) ? m.x : m.y, it.shapes[i], i)
     })
     EDGES.forEach(function (e) { _spread(o, items.map(function (it) { return wish[it.id] }).filter(function (w) { return w.edge === e }), margin) })
     items.forEach(function (it) {

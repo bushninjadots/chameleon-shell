@@ -89,6 +89,19 @@ ok("not on an edge a bar takes up", drop(desk[1], 14, 420, [{ r: { x: 0, y: 0, w
 const wall = [{ r: { x: 576, y: 496, w: 280, h: 190 }, gap: FR.PANEL_GAP }], kept = FR.homes(o, [{ ...item({ ...desk[0], edge: "left" }, crew), edge: "left", rect: { x: 16, y: 680, w: 640, h: 300 } }], wall, M).a
 ok("it stays at its edge when something is put in its way", kept.edge === "left" && !kept.folded && !FR.hits(FR.rect(o, kept), wall[0].r, FR.PANEL_GAP - 1), kept)
 
+// the visualiser goes on any side: along the top and bottom, upright at the left and right
+const vis = widget("v", "visualizer", 700, 500, 352, 160, "bars"), across = widget("v", "visualizer", 24, 880, 1872, 160, "horizon")
+for (const [e, x, y] of [["left", 14, 420], ["right", 1910 - 352, 420], ["top", 700, 38], ["bottom", 700, 1070 - 160]]) {
+    const s = drop(vis, x, y), up = e === "left" || e === "right"
+    ok("the visualiser connects to the " + e, s && s.edge === e && s.w === (up ? 160 : 352) && s.h === (up ? 352 : 160), s)
+}
+const wide = (px, py, held) => FR.dock(o, { x: px - 900, y: py - 80, w: 1872, h: 160, px, py }, shapesOf(across), [], M, held)
+ok("one as wide as the screen follows the pointer", wide(30, 500)?.edge === "left" && wide(1890, 900)?.edge === "right" && wide(900, 1000)?.edge === "bottom" && wide(900, 500) === null)
+ok("and is as tall as the screen there", wide(30, 500).h === o[3] - o[1] - M * 2 && wide(30, 500).w === 160)
+ok("it gets shorter beside something else", (s => s?.edge === "left" && s.h < 900 && !FR.hits(FR.rect(o, s), FR.rect(o, home.b), FR.PANEL_GAP - 1))(FR.dock(o, { x: -800, y: 700, w: 1872, h: 160, px: 30, py: 780 }, shapesOf(across), [{ r: FR.rect(o, home.b), gap: FR.PANEL_GAP }], M, "")))
+ok("put near a side it lives upright there", (s => s.edge === "left" && s.w === 160)(FR.homes(o, [item({ ...vis, x: 40, y: 500 })], [], M).v))
+ok("its words are never turned", /readonly property bool bare: turns/.test(src("modules/widgets/VisualizerWidget.qml")) && !/Text \{/.test(src("modules/widgets/VisualizerWidget.qml").split("id: stage")[1]))
+
 // travelling
 const run = (from, to, others = [], clear = true) => { let t = FR.journey(o, FR.resting(from), to, others), d, k = 0, seen = [], kind = t.kind; while (t && k++ < 400) { const r = FR.step(t, 0.016, clear); t = r.trip; d = r.drawn; seen.push(d) } return { d, k, seen, kind } }
 const A = { edge: "left", at: 200, w: 280, h: 190, style: "", shape: 0 }, B = { ...A, at: 700 }, C = { ...A, edge: "bottom", at: 700 }

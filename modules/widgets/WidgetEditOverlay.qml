@@ -35,7 +35,7 @@ Item {
     function commit() {
         if (!busy) return   // a click selects; only a real drag writes
         const at = { x: host.x, y: host.y, w: host.width, h: host.height }
-        const patch = resized ? Object.assign(at, host.hung ? { edge: FrameDock.seat(host.outputName, host.widgetData.id)?.edge ?? "" } : {}) : FrameDock.dropped(mover.saved, at)
+        const patch = resized ? (FrameDock.docking ? FrameDock.resized(host.widgetData) : at) : FrameDock.dropped(mover.saved, at)
         restore()
         WidgetLayoutService.update(host.outputName, host.widgetData.id, patch, host.bounds)
         FrameDock.done()
@@ -79,7 +79,7 @@ Item {
             const h = overlay.host, pt = mapToItem(h.parent, m.x, m.y)
             if (!overlay.busy && Math.hypot(pt.x - start.x, pt.y - start.y) < 4) return
             twice = false      // a drag, not a double-click
-            const raw = { id: saved.id, x: from.x + pt.x - start.x, y: from.y + pt.y - start.y, w: saved.w, h: saved.h }
+            const raw = { id: saved.id, x: from.x + pt.x - start.x, y: from.y + pt.y - start.y, w: saved.w, h: saved.h, px: pt.x, py: pt.y }
             const free = Boolean(m.modifiers & Qt.ShiftModifier), seat = FrameDock.drag(h.outputName, saved, raw, free)
             if (seat) { overlay.preview(seat); h.guidesChanged(NaN, NaN); return }
             const sn = free ? { x: raw.x, y: raw.y, guideX: NaN, guideY: NaN } : WM.snapToSiblings(raw, h.siblings, 10, h.bounds)

@@ -17,6 +17,11 @@ Item {
     property color accentSecondary: Theme.prismSecondary
     property bool isFrameless: false
     property var wallTex: null
+    // the edge of the screen frame it hangs from ("" on the desktop): it grows from that edge, upright at the left and right
+    property string edge: ""
+    readonly property bool turns: edge !== "" && edge !== "bottom" && style !== "radial"
+    readonly property bool upright: turns && edge !== "top"
+    readonly property bool bare: turns            // the faces leave their line of words to this file, so it is never turned
 
     readonly property var validStyles: [
         "radial", "horizon", "strands", "waves", "bars",
@@ -99,22 +104,12 @@ Item {
     readonly property var shape: ({ count: shapeSrc?.visCount, caps: shapeSrc?.visCaps, weight: shapeSrc?.visWeight,
                                     lean: shapeSrc?.visLean, bend: shapeSrc?.visBend })
 
-    Loader {
-        id: heroLoader
-        anchors.fill: parent
-        active: root.visible && root.isHeroFace
-        source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml")
-              : root.style === "helix" ? Qt.resolvedUrl("vis/VisHelixFace.qml")
-              : root.style === "liquid" ? Qt.resolvedUrl("vis/VisLiquidFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
-        onLoaded: if (item) item.host = root
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
-        visible: !root.isHeroFace
 
         RowLayout {
+            visible: !root.isHeroFace || root.turns && root.style !== "helix"
             Layout.fillWidth: true
             spacing: 6
             VisualMark {
@@ -131,6 +126,7 @@ Item {
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
+                visible: !root.upright
                 text: root.style.toUpperCase()
                 color: root.accentPrimary
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
@@ -138,21 +134,40 @@ Item {
         }
 
         Item {
+            id: stage
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            SpectrumVis {
-                id: linearVis
-                anchors.fill: parent
-                wanted: false
-                style: root.isHeroFace ? "strands" : root.style
-                colourMode: root.tone === "mono" ? "mono" : "prism"
-                customInks: root.customInks
-                shape: root.shape
-                visual: root.widgetVisual ? root.widgetVisual.visual : "original"
-                visible: !root.isHeroFace
-            }
+            // drawn as for the bottom edge, then turned and mirrored to the one it hangs from; low notes stay left or on top
+            transform: Scale { origin.x: stage.width / 2; origin.y: stage.height / 2; xScale: root.turns && root.edge === "right" ? -1 : 1; yScale: root.turns && root.edge === "top" ? -1 : 1 }
+            Item {
+                id: turned
+                anchors.centerIn: parent
+                width: root.upright ? stage.height : stage.width
+                height: root.upright ? stage.width : stage.height
+                rotation: root.upright ? 90 : 0
 
+                Loader {
+                    id: heroLoader
+                    anchors.fill: parent
+                    active: root.visible && root.isHeroFace
+                    source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml")
+                          : root.style === "helix" ? Qt.resolvedUrl("vis/VisHelixFace.qml")
+                          : root.style === "liquid" ? Qt.resolvedUrl("vis/VisLiquidFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
+                    onLoaded: if (item) item.host = root
+                }
+                SpectrumVis {
+                    id: linearVis
+                    anchors.fill: parent
+                    wanted: false
+                    style: root.isHeroFace ? "strands" : root.style
+                    colourMode: root.tone === "mono" ? "mono" : "prism"
+                    customInks: root.customInks
+                    shape: root.shape
+                    visual: root.widgetVisual ? root.widgetVisual.visual : "original"
+                    visible: !root.isHeroFace
+                }
+            }
         }
     }
 }

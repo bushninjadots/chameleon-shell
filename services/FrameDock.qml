@@ -36,7 +36,11 @@ Singleton {
         return out
     }
     function seat(output, id) { return seats[output]?.[id] ?? null }
-    function hangs(output, id) { return docking !== null && docking.id === id && docking.output === output || seat(output, id) !== null && !(lifted && lifted.id === id && lifted.output === output) }
+    // the edge it hangs from as the editor shows it now, "" for none
+    function edgeOf(output, id) {
+        if (docking && docking.id === id && docking.output === output) return docking.spot.edge
+        return lifted && lifted.id === id && lifted.output === output ? "" : seat(output, id)?.edge ?? ""
+    }
 
     // the widgets as the editor shows them
     function shown(output) {
@@ -46,7 +50,7 @@ Singleton {
         })
     }
 
-    // a widget is dragged to "raw", its rectangle before anything holds it back; returns the rectangle it takes at an edge, or null
+    // a widget is dragged to "raw", its rectangle before anything holds it back, with the pointer (px, py); returns the rectangle it takes at an edge, or null
     function drag(output, widget, raw, loose) {
         const r = rooms[output]
         lifted = { output: output, id: widget.id }
@@ -57,6 +61,29 @@ Singleton {
         docking = spot ? { output: output, id: widget.id, spot: spot } : null
         return spot ? FrameRoom.rect(r.o, spot) : null
     }
+    // a hanging widget gets another size: its bay follows, and it stays at its edge
+    function resize(output, id, size) {
+        const s = docking ? docking.spot : seat(output, id), r = rooms[output]
+        if (!s || !r) return size
+        const flat = s.edge === "top" || s.edge === "bottom"
+        const spot = Object.assign({}, s, { w: size.w, h: size.h, at: flat ? size.x + size.w / 2 : size.y + size.h / 2 })
+        lifted = { output: output, id: id }
+        docking = { output: output, id: id, spot: spot }
+        return FrameRoom.rect(r.o, spot)
+    }
+    function resized(widget) {
+        const r = FrameRoom.rect(rooms[docking.output].o, docking.spot), size = asSaved(widget, docking.spot.edge, r)
+        return { x: r.x + (r.w - size.w) / 2, y: r.y + (r.h - size.h) / 2, w: size.w, h: size.h, edge: docking.spot.edge }
+    }
+    // an upright visualiser is saved lying down, as it is on the desktop
+    function upright(widget, edge) { return widget.type === "visualizer" && (edge === "left" || edge === "right") }
+    function limits(widget, edge, spec) {
+        return upright(widget, edge) ? Object.assign({}, spec, { minW: spec.minH, minH: spec.minW, maxW: spec.maxH, maxH: spec.maxW }) : spec
+    }
+    function asSaved(widget, edge, size) {
+        return upright(widget, edge) ? { w: size.h, h: size.w } : { w: size.w, h: size.h }
+    }
+
     // what dropping it there saves; "at" is its rectangle on the desktop when it is at no edge
     function dropped(widget, at) {
         if (docking && docking.id === widget.id) {

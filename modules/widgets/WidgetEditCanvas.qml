@@ -34,7 +34,7 @@ FocusScope {
         const dx = Number(e.key === Qt.Key_Right) - Number(e.key === Qt.Key_Left), dy = Number(e.key === Qt.Key_Down) - Number(e.key === Qt.Key_Up)
         if (!dx && !dy) return
         const step = (e.modifiers & Qt.ShiftModifier) ? 1 : WM.GRID
-        WidgetLayoutService.update(out, id, (e.modifiers & Qt.AltModifier) ? { w: w.w + dx * step, h: w.h + dy * step }
+        WidgetLayoutService.update(out, id, (e.modifiers & Qt.AltModifier) ? FrameDock.asSaved(w, FrameDock.edgeOf(out, id), { w: w.w + dx * step, h: w.h + dy * step })
                                                                           : FrameDock.nudge(out, w, dx * step, dy * step), bounds)
         e.accepted = true
     }
