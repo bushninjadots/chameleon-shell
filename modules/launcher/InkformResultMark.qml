@@ -9,6 +9,7 @@ Item {
     required property string badge
     required property url icon
     required property color ink
+    property bool bare: false               // no plate behind the mark
     implicitWidth: root.kind === "app" ? 20 : Math.max(28, label.implicitWidth + 10)
     implicitHeight: 20
     Accessible.ignored: true
@@ -25,7 +26,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: !appIcon.visible && root.kind !== "command"
+        visible: !root.bare && !appIcon.visible && root.kind !== "command"
         radius: root.kind === "app" ? width / 2 : Theme.corner(2)
         color: Theme.elevated
         border.width: 1

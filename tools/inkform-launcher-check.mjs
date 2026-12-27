@@ -55,7 +55,7 @@ ok("computeMorphTargets still forms icon at idle (empty wordPoints)",
     IE.computeMorphTargets(ptsPool, [], iconMask, { x: 300, y: 200, size: 74 }, 220, 240, 150, 0) === false
     && ptsPool.some(p => !p.airborne && p.icon))
 
-// 1b. InkformIcon.stripPlate: a plated icon keeps its rim and glyph; a sparse letter is left whole
+// 1b. InkformIcon.stripPlate: a plated icon keeps its glyph only, or its rim when it has none; a sparse letter is left whole
 const II = {}
 vm.runInNewContext(stripQs(readFileSync(join(root, "modules/launcher/InkformIcon.js"), "utf8")) + "\n;Object.assign(II, { stripPlate })",
     { II, Math, Map, Uint8ClampedArray })
@@ -64,7 +64,12 @@ const alphaAt = (b, w, x, y) => b[(y * w + x) * 4 + 3]
 const plated = icon(20, 20, (x, y) => (x >= 2 && x < 18 && y >= 2 && y < 18) ? ((x >= 8 && x < 12 && y >= 6 && y < 14) ? [250, 250, 250] : [40, 90, 200]) : null)
 const stripped = II.stripPlate(plated, 20, 20, 1)
 ok("stripPlate drops a plate's interior", alphaAt(stripped, 20, 5, 10) === 0)
-ok("stripPlate keeps the plate's rim and the glyph", alphaAt(stripped, 20, 2, 10) === 255 && alphaAt(stripped, 20, 10, 10) === 255)
+ok("stripPlate keeps the glyph and leaves no box around it", alphaAt(stripped, 20, 10, 10) === 255 && alphaAt(stripped, 20, 2, 10) === 0)
+const blank = icon(20, 20, (x, y) => (x >= 2 && x < 18 && y >= 2 && y < 18) ? [40, 90, 200] : null)
+ok("stripPlate keeps the rim of a plate with nothing on it", alphaAt(II.stripPlate(blank, 20, 20, 1), 20, 2, 10) === 255 && alphaAt(II.stripPlate(blank, 20, 20, 1), 20, 10, 10) === 0)
+const shaded = icon(40, 40, (x, y) => (x >= 2 && x < 38 && y >= 2 && y < 38) ? ((x >= 14 && x < 26 && y >= 12 && y < 28) ? [250, 250, 250] : [20 + 4 * y, 60 + 3 * y, 200 - 3 * x]) : null)
+const lit = II.stripPlate(shaded, 40, 40, 1)
+ok("stripPlate drops a plate with a gradient too", alphaAt(lit, 40, 6, 30) === 0 && alphaAt(lit, 40, 32, 8) === 0 && alphaAt(lit, 40, 20, 20) === 255)
 const letter = icon(20, 20, (x, y) => (Math.abs(x - y) <= 1 || Math.abs(19 - x - y) <= 1) ? [240, 240, 240] : null)
 ok("stripPlate leaves a sparse glyph (a letter symbol) whole", II.stripPlate(letter, 20, 20, 1) === letter)
 ok("extractIconMask still reads stripped bytes", IE.extractIconMask(stripped, 20, 20, 1, "rgb(1,2,3)").pts.length > 12)
@@ -127,6 +132,15 @@ for (const rel of ["modules/launcher/InkformCanvas.qml", "modules/launcher/Inkfo
 const canvas = readFileSync(join(root, "modules/launcher/InkformCanvas.qml"), "utf8")
 ok("Arrival wheel previews wake the ink field", /wheelPreview: true\s+onPreviewChanged: root.motionRequested\(\)/.test(canvas))
 ok("Search has an Arrival fallback for software and shader errors", canvas.includes("GraphicsInfo.Software || ringShader.status === ShaderEffect.Error") && canvas.includes("fallbackOnly: true"))
+
+// 2b. The clear launcher (layout.launcherBackdrop "transparent") lays nothing behind itself: no blur or glass rule may match its
+// layer, and the ring draws no haze (it was cut off as a grey box on the wallpaper)
+const HG = {}
+vm.runInNewContext(readFileSync(join(root, "services/hypr/HyprGlassConfig.js"), "utf8").replace(/^\.pragma library/m, "") + "\n;Object.assign(HG, { BLUR_NAMESPACE_REGEX, LAYER_NAMESPACES })", { HG })
+ok("no blur or glass on the clear launcher", !new RegExp(HG.BLUR_NAMESPACE_REGEX).test("chameleon-launcher-clear") && new RegExp(HG.BLUR_NAMESPACE_REGEX).test("chameleon-launcher")
+    && !HG.LAYER_NAMESPACES.some(n => n[0] === "chameleon-launcher-clear") && readFileSync(join(root, "modules/launcher/InkformLauncherWindow.qml"), "utf8").includes('"chameleon-launcher-clear"'))
+const canvasSrc = readFileSync(join(root, "modules/launcher/InkformCanvas.qml"), "utf8")
+ok("no haze behind the clear launcher's ring", /haloFloor: root\.clear \? 0/.test(canvasSrc) && /root\.clear \? 0 : Math\.max/.test(canvasSrc))
 
 // 3. Offscreen InkformStage smoke + optional PNG renders
 const shotDir = process.env.INKFORM_SHOT_DIR || ""

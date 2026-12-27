@@ -8,7 +8,7 @@ import qs.components
 CustomizerCard {
     title: "Launcher"
     badge: String((ShellState.layout || {}).launcherStyle || "inkform").toUpperCase()
-    searchWords: "silk appimage search"
+    searchWords: "silk appimage search transparent clear background"
     description: "CLASSIC is a compact list, INKFORM is drawn in ink. Both find apps, clipboard, commands and the web."
     CustomizerPicker {
         showLabel: true
@@ -43,6 +43,16 @@ CustomizerCard {
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("The silk needs the INKFORM launcher. Your choice is kept for when you go back to it.")
         color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+    }
+    CustomizerPicker {
+        showLabel: true
+        unavailableReason: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform" ? "" : qsTr("Choose the Inkform launcher first.")
+        label: qsTr("Behind the launcher")
+        settingFile: "layout"
+        settingPath: "launcherBackdrop"
+        options: [ { v: "backdrop", t: "DIMMED" }, { v: "transparent", t: "CLEAR" } ]
+        current: (ShellState.layout || {}).launcherBackdrop || "backdrop"
+        onChose: v => ShellState.set("layout", "launcherBackdrop", v)
     }
     InkOffNote { visible: InkLevel.off && ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform" }
     CustomizerPicker {

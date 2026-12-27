@@ -50,7 +50,7 @@ ShaderEffect {
     readonly property vector4d rowsB: Qt.vector4d(_rows[4] || 0, _rows[5] || 0, Math.min(6, _rows.length), host.selectedRowIndex)
     readonly property real focusY: host.liveMotion && host._focusY > 0 ? host._focusY : (_rows[host.selectedRowIndex] || host.ringCy)
     readonly property real rowStartX: host.rowStartX
-    readonly property color textCol: Theme.text
+    readonly property color textCol: host.ink
     readonly property color primary: Theme.prismPrimary
     readonly property color secondary: Theme.prismSecondary
     readonly property color tertiary: Theme.prismTertiary

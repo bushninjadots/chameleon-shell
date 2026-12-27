@@ -16,6 +16,8 @@ import "./InkformIcon.js" as II
 Item {
     id: root
     property bool advancing: true
+    property color ink: Theme.text
+    property bool clear: false   // nothing but ink: no haze behind the ring, which is cut off as a grey box on a wallpaper or a plain panel
     signal motionRequested()
     property string query: ""
     property int editCursor: 0
@@ -68,13 +70,13 @@ Item {
     Component.onDestruction: _alive = false
     readonly property bool lowPower: BatteryWatch.discharging || InkLevel.light
     // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
-    readonly property var _textRamp: _ramp(Theme.text)
+    readonly property var _textRamp: _ramp(root.ink)
     readonly property var _bgCols: IE.bgGridColors(root._bgGrid, 32, 18, root._inkRgb)
 
     // a hidden PanelWindow keeps its items visible: gate on the window too, or the field runs all session
     readonly property bool shown: root.visible && !!Window.window && Window.window.visible
     readonly property bool liveMotion: root.shown && !InkLevel.plain
-    readonly property var _inkRgb: [Math.round(Theme.text.r * 255), Math.round(Theme.text.g * 255), Math.round(Theme.text.b * 255)]
+    readonly property var _inkRgb: [Math.round(root.ink.r * 255), Math.round(root.ink.g * 255), Math.round(root.ink.b * 255)]
     readonly property string _fallbackRgb: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
 
     function _ramp(c) { const pre = _rgba(c, ""), out = []; for (let i = 0; i <= 100; i++) out.push(pre.slice(0, -1) + (i / 100) + ")"); return out }
@@ -93,7 +95,7 @@ Item {
         if (!sampler.available || sampler.width < 2 || sampler.height < 2 || !str) return []
         const s = sampler.getContext("2d"); if (!s) return []
         s.clearRect(0, 0, sampler.width, sampler.height)
-        s.font = "500 " + Math.round(root.wordFontSize) + "px " + (root.wordFontFamily || "sans-serif"); s.fillStyle = root._rgba(Theme.text, 1); s.textBaseline = "middle"
+        s.font = "500 " + Math.round(root.wordFontSize) + "px " + (root.wordFontFamily || "sans-serif"); s.fillStyle = root._rgba(root.ink, 1); s.textBaseline = "middle"
         s.fillText(str, -xOffset, sampler.height / 2)
         const bytes = s.getImageData(0, 0, sampler.width, sampler.height).data, pts = [], topY = root.wordY - (sampler.height - root.wordH) / 2
         for (let y = 0; y < sampler.height; y += 2) for (let x = 0; x < sampler.width; x += 2) if (bytes[(y * sampler.width + x) * 4 + 3] > 95) pts.push([root.wordX + x, topY + y])
@@ -110,7 +112,7 @@ Item {
         const cacheKey = "sym:" + sym; if (_iconCache[cacheKey]) return _iconCache[cacheKey]
         const s = sampler.getContext("2d"); if (!s) return { pts: [], accent: root._fallbackRgb }
         s.clearRect(0, 0, 56, 56); s.font = "bold " + (sym.length > 1 ? 22 : 40) + "px sans-serif"
-        s.fillStyle = root._rgba(Theme.text, 1); s.textAlign = "center"; s.textBaseline = "middle"; s.fillText(sym, 28, 28); s.textAlign = "left"
+        s.fillStyle = root._rgba(root.ink, 1); s.textAlign = "center"; s.textBaseline = "middle"; s.fillText(sym, 28, 28); s.textAlign = "left"
         return (_iconCache[cacheKey] = IE.extractIconMask(s.getImageData(0, 0, 56, 56).data, 56, 56, 1, root._fallbackRgb, root._inkRgb))
     }
     function _resolveActiveMask() {
@@ -266,8 +268,9 @@ Item {
         sourceTime: root._time
         readonly property real mouseStrength: root._mouseStrength
         readonly property vector2d mousePos: Qt.vector2d(root._mx, root._my)
-        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
-        readonly property color inkColor: Theme.text
+        haloFloor: root.clear ? 0 : 0.16
+        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.clear ? 0 : Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
+        readonly property color inkColor: root.ink
         readonly property color primaryColor: Theme.prismPrimary
         readonly property color secondaryColor: Theme.prismSecondary
         readonly property color tertiaryColor: Theme.prismTertiary
