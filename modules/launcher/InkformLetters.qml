@@ -50,9 +50,9 @@ Item {
             required property int side
             property real t: 0                 // 0..1 on its way, ..2 soaking in
             readonly property real e: { const u = Math.min(1, fly.t), v = Math.max(0, (u - 0.18) / 0.82); return v * v * (3 - 2 * v) }
-            // the box of the typed letter, wherever the field has moved meanwhile
+            // the box of the typed letter, recomputed only when the field moves, resizes or changes text (not every frame of t)
             readonly property rect goal: {
-                fly.t; fly.field.width; fly.field.text
+                fly.field.x; fly.field.y; fly.field.width; fly.field.text
                 const b = glyph.tightBoundingRect, c = fly.field.positionToRectangle(fly.at)
                 const p = fly.field.mapToItem(root, c.x, c.y)
                 return Qt.rect(p.x + b.x, p.y + lines.ascent + b.y, b.width, b.height)

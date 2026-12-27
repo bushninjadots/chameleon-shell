@@ -10,6 +10,7 @@ import os
 import re
 import sys
 from bisect import bisect_left
+from collections import Counter
 
 GRID_W, GRID_H = 9, 12              # a shape is this many cells, one bit each
 TILE_W, TILE_H = 192, 48            # each has one paper colour
@@ -46,12 +47,13 @@ def marks(px, w, h):
         for tx in range(0, w, TILE_W):
             wide = min(TILE_W, w - tx)
             block = b"".join(green[y * w + tx:y * w + tx + wide] for y in rows[::4])
-            paper = max(set(block), key=block.count)
+            counts = Counter(block)
+            paper = counts.most_common(1)[0][0]
             at = block.index(paper)
             at = 3 * ((ty + 4 * (at // wide)) * w + tx + at % wide)
             paper_of[ty // TILE_H, tx // TILE_W] = int.from_bytes(px[at:at + 3], "big")
             # most of a tile with writing is paper; anything else is a picture
-            near = sum(block.count(v) for v in range(max(0, paper - 6), min(256, paper + 7)))
+            near = sum(counts.get(v, 0) for v in range(max(0, paper - 6), min(256, paper + 7)))
             tables.append(bytes(abs(v - paper) > CONTRAST for v in range(256)) if near > 0.45 * len(block) else bytes(256))
         for y in rows:
             line = b"".join(green[y * w + tx:y * w + min(w, tx + TILE_W)].translate(tables[i]) for i, tx in enumerate(range(0, w, TILE_W)))

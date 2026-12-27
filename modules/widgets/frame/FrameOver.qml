@@ -112,8 +112,8 @@ Scope {
             Component.onCompleted: root.layer = win
             Component.onDestruction: { root.layer = null; WindowMatch.cover(root.outputName, []) }
             // the reader of that window's colours leaves them out
-            readonly property string covers: visible ? JSON.stringify(boxes.map(b => [root.screen.x + b.x - 40, root.screen.y + b.y - 40, b.w + 80, b.h + 80].map(Math.round))) : "[]"
-            onCoversChanged: WindowMatch.cover(root.outputName, JSON.parse(covers))
+            readonly property var coverRects: visible ? boxes.map(b => [Math.round(root.screen.x + b.x - 40), Math.round(root.screen.y + b.y - 40), Math.round(b.w + 80), Math.round(b.h + 80)]) : []
+            onCoverRectsChanged: WindowMatch.cover(root.outputName, coverRects)
 
             BezelContour { id: contour; bare: (root.last?.fullscreen ?? 0) >= 2; width: root.screen.width; height: root.screen.height; outputName: root.outputName }
             Item {

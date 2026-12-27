@@ -81,13 +81,19 @@ Singleton {
         property string answer: ""
         stdout: StdioCollector { onStreamFinished: take.answer = text }
         onExited: code => {
-            const got = code === 0 ? Look.parse(answer) : null, keep = Object.keys(root.looks).slice(-40)
+            const got = code === 0 ? Look.parse(answer) : null
             answer = ""
-            if (!got) { root.failed = { [address]: true }; return }
+            if (!got) {
+                const f = {}
+                for (const k of Object.keys(root.failed).slice(-39)) if (k !== address) f[k] = true
+                f[address] = true
+                root.failed = f
+                return
+            }
             if (JSON.stringify(root.looks[address]) === JSON.stringify(got)) { root._gap = Math.min(15000, root._gap * 2); return }
             root._gap = 1000
             const next = {}
-            for (const k of keep) if (k !== address) next[k] = root.looks[k]
+            for (const k of Object.keys(root.looks).slice(-39)) if (k !== address) next[k] = root.looks[k]
             next[address] = got
             root.looks = next
         }
