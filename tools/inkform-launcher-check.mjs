@@ -148,13 +148,16 @@ ok("the picture of the screen stays in memory", /dir="\$\{XDG_RUNTIME_DIR:\?/.te
 ok("and is removed once it is read, or not wanted", /unloadImage\(shot\.source\)\s+root\.drop\(\)/.test(groundSrc) && /else root\.drop\(\)/.test(groundSrc) && /onDestruction: drop\(\)/.test(groundSrc))
 {
     const run = mkdtempSync(join(tmpdir(), "ink-ground-")), bin = mkdtempSync(join(tmpdir(), "ink-grim-"))
-    writeFileSync(join(bin, "grim"), "#!/bin/bash\n[[ -z \"$FAIL\" ]] && echo P6 > \"${@: -1}\"\n", { mode: 0o700 })
-    const sh = (args, more = {}) => spawnSync("bash", [join(root, "tools/ink-ground.sh"), ...args], { encoding: "utf8", env: { PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: run, ...more } })
+    writeFileSync(join(bin, "grim"), "#!/bin/bash\n[[ -z \"$SLOW\" ]] || sleep 1\n[[ -z \"$FAIL\" ]] || exit 1\nto=\"${@: -1}\"\nif [[ \"$to\" == - ]]; then echo P6; else echo P6 > \"$to\"; fi\n", { mode: 0o700 })
+    const sh = (args, more = {}, timeout = 0) => spawnSync("bash", [join(root, "tools/ink-ground.sh"), ...args], { encoding: "utf8", timeout, env: { PATH: bin + ":" + process.env.PATH, XDG_RUNTIME_DIR: run, ...more } })
     writeFileSync(join(run, "other.ppm"), "")
     const one = sh(["DP-1"]).stdout.trim(), mode = statSync(one).mode & 0o777, two = sh(["DP-1"]).stdout.trim(), left = readdirSync(run).length
     sh(["--remove", join(run, "other.ppm")]); sh(["--remove", two])
     ok("one private picture at a time, and it removes only its own", mode === 0o600 && left === 2 && readdirSync(run).join() === "other.ppm")
     ok("a failed picture leaves nothing", sh(["DP-1"], { FAIL: "1" }).status !== 0 && readdirSync(run).length === 1)
+    const cut = sh(["DP-1"], { SLOW: "1" }, 400)     // closed while the picture is being taken; grim goes on for a moment
+    spawnSync("sleep", ["1.2"])
+    ok("nor does one that is stopped halfway", cut.signal === "SIGTERM" && readdirSync(run).join() === "other.ppm")
     rmSync(run, { recursive: true }); rmSync(bin, { recursive: true })
 }
 const pullSrc = readFileSync(join(root, "modules/launcher/InkformPull.qml"), "utf8")

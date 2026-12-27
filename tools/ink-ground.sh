@@ -13,6 +13,8 @@ fi
 rm -f -- "$dir"/chameleon-ink.??????.ppm          # one that a crash left behind
 file="$(mktemp "$dir/chameleon-ink.XXXXXX.ppm")"  # only the user can read it
 trap 'rm -f -- "$file"' EXIT
-grim -t ppm -o "$1" "$file"
+# grim writes to the file that is open here, never by its name: when the launcher closes and stops this script halfway,
+# a grim that is still busy cannot bring the removed picture back
+grim -t ppm -o "$1" - >"$file"
 printf '%s\n' "$file"
 trap - EXIT
