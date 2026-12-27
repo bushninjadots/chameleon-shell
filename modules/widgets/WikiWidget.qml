@@ -59,7 +59,7 @@ Item {
 
     // the photo; without one the cover of what plays. The last one stays until the next is known, a second at most
     property var face: ["", ""]
-    readonly property var facing: [artist, found && info.image ? FileUrl.of(info.image) : info && !info.early && trackNow ? String(MprisService.artUrl) : "", failed || (info && !info.early) ? "known" : ""]
+    readonly property var facing: [artist, found && info.image ? FileUrl.of(info.image) : (info ? !info.early : failed || !ArtistService.online) && trackNow ? String(MprisService.artUrl) : "", failed || (info && !info.early) ? "known" : ""]
     onFacingChanged: Qt.callLater(turn)
     function turn() {
         if (facing[0] === face[0] && facing[1] === face[1]) return

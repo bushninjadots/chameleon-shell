@@ -18,10 +18,12 @@ Item {
     property bool useExternalPointer: false
     property vector2d extMousePos: Qt.vector2d(-999, -999)
     property real extMouseStrength: 0
-    // Operate surfaces (SYS.CFG, the module inspector): the silk moves only while the pointer does, plus a short settle,
-    // then holds its last frame, so an open settings panel costs nothing at rest (DESIGN.md: no idle animation)
+    // The silk moves while the pointer does, slows down over a moment and holds its last frame, so an open panel costs
+    // nothing at rest (DESIGN.md: no idle animation). Every panel but a control center with music playing.
     property bool settleWhenIdle: false
-    readonly property bool awake: !root.settleWhenIdle || settle.running
+    readonly property bool awake: !root.settleWhenIdle || root._left > 0
+    property real _left: 0          // seconds until it rests
+    property real _pace: 1          // 0..1: how fast the ink goes, so it neither stops nor starts with a jerk
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property bool livelyMode: ((ShellState.layout || {}).pointerInk || "subtle") === "lively"
     readonly property alias time: silk.time
@@ -29,8 +31,8 @@ Item {
 
     property real pulseVal: 0
 
-    function wake() { if (root.settleWhenIdle && root.shown) settle.restart() }
-    Timer { id: settle; interval: 1500 }
+    function wake() { root._left = root.shown ? 2.2 : 0 }
+    onSettleWhenIdleChanged: root.wake()
     onActivePointerPosChanged: root.wake()
 
     function kick(dir) {
@@ -67,7 +69,7 @@ Item {
     property real _intMouseStrength: 0
     property vector2d _vel: Qt.vector2d(0, 0)
     property vector2d _lastPtr: Qt.vector2d(-999, -999)
-    onShownChanged: if (!shown) { _vel = Qt.vector2d(0, 0); _lastPtr = Qt.vector2d(-999, -999); settle.stop() } else root.wake()
+    onShownChanged: if (!shown) { _vel = Qt.vector2d(0, 0); _lastPtr = Qt.vector2d(-999, -999); _left = 0 } else { _pace = 1; wake() }
     Component.onCompleted: root.wake()
     readonly property vector2d activePointerPos: root.useExternalPointer ? root.extMousePos : Qt.vector2d(hover.point.position.x, hover.point.position.y)
     readonly property real activePointerStrength: Math.min(1, (root.useExternalPointer ? root.extMouseStrength : root._intMouseStrength) * (root.livelyMode ? 1.25 : 1.0))
@@ -128,7 +130,11 @@ Item {
         running: (silk.visible || ambientOrb.visible) && root.awake
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
-            silk.time += frameTime
+            const dt = Math.min(0.1, frameTime)
+            root._left = Math.max(0, root._left - dt)
+            const want = root.settleWhenIdle ? Math.min(1, root._left / 0.9) : 1
+            root._pace += (want - root._pace) * Math.min(1, dt * 8)
+            silk.time += dt * root._pace
             const mp = root.activePointerPos
             if (mp.x > -500 && root._lastPtr.x > -500 && root.activePointerStrength > 0.01) {
                 const vx = Math.max(-28, Math.min(28, (mp.x - root._lastPtr.x) / Math.max(0.25, k)))

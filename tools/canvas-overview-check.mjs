@@ -501,6 +501,30 @@ ShellRoot {
                     root.fail("reducedMotion did not close cleanly: " + ov.phase)
                     return
                 }
+                ShellState.set("theme", "reducedMotion", false)
+                ov.open = true
+                sRest.start()
+            }
+        }
+        // Left alone, the ink and the silk must stop drawing (they used to cost half a processor core for as long as the
+        // overview was open), and must start again when something changes.
+        Timer {
+            id: sRest; interval: 6500
+            readonly property var ink: ov.children.find(c => c._resting !== undefined)
+            readonly property var silk: ov.children.find(c => c._rest !== undefined)
+            onTriggered: {
+                if (!ink || !silk) { root.fail("no ink layer or silk backdrop found"); return }
+                if (!ink._resting || !silk._rest) { root.fail("the open overview must rest: ink " + ink._resting + ", silk " + silk._rest); return }
+                ov.selectAt(2)
+                sWake.start()
+            }
+        }
+        Timer {
+            id: sWake; interval: 120
+            onTriggered: {
+                if (sRest.ink._resting) { root.fail("selecting a card must wake the ink"); return }
+                ov.activeId = 2
+                if (sRest.silk._rest) { root.fail("a workspace switch must wake the silk"); return }
                 console.log("CHECK_OK canvas-overview")
                 Qt.quit()
             }
