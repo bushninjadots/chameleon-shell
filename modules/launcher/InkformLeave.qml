@@ -18,6 +18,7 @@ Item {
     property real back: 0                      // 0..1: the way home
     property real hold: 0                      // 0..1: gathered in the ring
     property real pour: 0                      // 0..1: into the new window
+    property real dry: 0                       // 0..1: no window came
     property rect goal: Qt.rect(0, 0, 0, 0)    // that window, in the launcher
     property string born: ""                   // its address, until its place is known
     readonly property bool circling: on && launching
@@ -36,7 +37,7 @@ Item {
     }
     function reset() {
         home.stop(); gather.stop(); flow.stop(); patience.stop(); fade.stop()
-        back = 0; hold = 0; pour = 0; born = ""; launching = false; frozen = null; armed = false; watch(false)
+        back = 0; hold = 0; pour = 0; dry = 0; born = ""; launching = false; frozen = null; armed = false; watch(false)
     }
     // called just before the launcher closes on an app
     function launch() { if (open && armed) { launching = true; watch(true) } }
@@ -75,5 +76,5 @@ Item {
     NumberAnimation { id: flow; target: root; property: "pour"; from: 0; to: 1; duration: Theme.animMs(680); onFinished: root.reset() }
     // no window came (it runs in a terminal's tab, or takes its time): the ink dries up
     Timer { id: patience; interval: 2200; onTriggered: fade.restart() }
-    NumberAnimation { id: fade; target: root; property: "hold"; to: 0; duration: Theme.animMs(320); onFinished: root.reset() }
+    NumberAnimation { id: fade; target: root; property: "dry"; from: 0; to: 1; duration: Theme.animMs(320); onFinished: root.reset() }
 }

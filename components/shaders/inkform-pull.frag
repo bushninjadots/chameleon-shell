@@ -23,7 +23,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 quiet;
     vec4 nearby;
     vec4 goal;
-    vec3 going;
+    vec4 going;
     vec4 ink;
     vec4 tint;
     float cols;
@@ -41,7 +41,7 @@ void main() {
     vec3 c = textureLod(shot, vUv, 0.0).rgb;
     vec2 edge = smoothstep(vec2(0.0), vec2(0.07, 0.16), vIn) * smoothstep(vec2(0.0), vec2(0.07, 0.16), 1.0 - vIn);
     float mark = smoothstep(0.05, 0.22, distance(c, vPaper.rgb)) * edge.x * edge.y;
-    float a = vPaper.a * qt_Opacity;
+    float a = vPaper.a * qt_Opacity * (1.0 - going.w);
     if (vInk.y > 0.5) {                                              // the place it left: paper where the writing was
         a *= smoothstep(0.02, 0.10, distance(c, vPaper.rgb)) * edge.x * edge.y;
         fragColor = vec4(vPaper.rgb * a, a);

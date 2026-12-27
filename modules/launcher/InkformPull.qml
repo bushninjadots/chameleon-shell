@@ -50,8 +50,10 @@ Item {
 
     ShaderEffect {
         id: warp
-        property real amount: root.allowed && root.bends && !root.circling ? (root.flying ? 1 : 0.72) * (1 - Math.min(1, root.back * 1.5)) : 0
-        Behavior on amount { enabled: root.back === 0; NumberAnimation { duration: Theme.animMs(root.circling ? 110 : 1100); easing.type: Easing.InOutCubic } }
+        property real drawn: root.allowed && root.bends ? (root.flying ? 1 : 0.72) : 0
+        // it lets go at once when the launcher leaves: something new is about to show there
+        readonly property real amount: drawn * (1 - Math.min(1, root.back * 1.5)) * (1 - Math.min(1, (root.leave?.hold ?? 0) * 2.5))
+        Behavior on drawn { NumberAnimation { duration: Theme.animMs(1100); easing.type: Easing.InOutCubic } }
         readonly property real t: root.time
         readonly property real ringR: root.ringR
         readonly property vector2d size: Qt.vector2d(width, height)
@@ -77,7 +79,7 @@ Item {
         readonly property vector4d quiet: Qt.vector4d(root.quiet.x, root.quiet.y, root.quiet.width, root.quiet.height)
         readonly property vector4d nearby: Qt.vector4d(root.nearby.x, root.nearby.y, root.nearby.width, root.nearby.height)
         readonly property vector4d goal: root.leave ? Qt.vector4d(root.leave.goal.x, root.leave.goal.y, root.leave.goal.width, root.leave.goal.height) : Qt.vector4d(0, 0, 0, 0)
-        readonly property vector3d going: root.leave ? Qt.vector3d(root.back, root.leave.hold, root.leave.pour) : Qt.vector3d(0, 0, 0)
+        readonly property vector4d going: root.leave ? Qt.vector4d(root.back, root.leave.hold, root.leave.pour, root.leave.dry) : Qt.vector4d(0, 0, 0, 0)
         readonly property color ink: root.ink
         readonly property color tint: root.tint
         readonly property var shot: root.ground.sharp

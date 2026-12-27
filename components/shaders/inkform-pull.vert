@@ -29,7 +29,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 quiet;         // the query: the pieces in the ring fade there
     vec4 nearby;        // the window in use (w 0: none): most pieces are taken there
     vec4 goal;          // the window they pour into
-    vec3 going;         // 0..1 each: back home, gathered in the ring, poured into goal
+    vec4 going;         // 0..1 each: back home, gathered in the ring, poured into goal, dried up
     vec4 ink;
     vec4 tint;
     float cols;
