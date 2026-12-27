@@ -55,7 +55,7 @@ PanelWindow {
     readonly property real gapsIn: Number(Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top"))
     readonly property real hyprRounding: Number(Hypr.decorationValue("rounding", 4))
 
-    visible: ShellState.barGeometryReady && win.wantsWindows && win.wins.length > 0
+    visible: ShellState.barGeometryReady && win.wantsWindows && win.wins.length > 0 && !WindowMatch.joined(win.outputName)
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"

@@ -30,7 +30,16 @@ Singleton {
     Timer { id: again; interval: 160; onTriggered: Hypr.refreshWindows() }
 
     // the windows seen on a display now: [{ x, y, w, h }], px on that display
-    function on(screen) {
+    function on(screen) { return seen(screen).map(c => {
+        const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
+        return { x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h }
+    }) }
+    // the same ones as Hyprland tells them. Without a pinned one, and none at all while a special workspace lies over the rest: for WindowFill
+    function own(screen) {
+        const name = (screen ? Hyprland.monitorFor(screen) : null)?.lastIpcObject?.specialWorkspace?.name
+        return name ? [] : seen(screen).filter(c => c.pinned !== true)
+    }
+    function seen(screen) {
         const mon = screen ? Hyprland.monitorFor(screen) : null
         if (!wanted || !mon) return []
         const here = mon.activeWorkspace?.id, special = mon.lastIpcObject?.specialWorkspace?.name || ""
@@ -38,8 +47,7 @@ Singleton {
         for (const c of Hypr.clients || []) {
             if (!c || c.mapped === false || c.hidden === true || !c.at || !c.size || c.monitor !== mon.id) continue
             if (c.workspace?.id !== here && !(special && c.workspace?.name === special) && c.pinned !== true) continue
-            const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
-            out.push({ x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h })
+            out.push(c)
         }
         return out
     }

@@ -110,7 +110,7 @@ PanelWindow {
     implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra + stepRoom) + 4
     readonly property real stepRoom: inh("border", "") === "stepped" ? StepShape.room(inh("stepShape", ""), inh("stepShow", ""), true) : 0     // a step that comes out
     exclusionMode: cfg.exclusiveZone !== false && !bezelMerged ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : 0
+    exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : -1     // -1, never 0: a zone puts the mode back to Normal
     color: "transparent"
     WlrLayershell.namespace: "chameleon-" + barId + "-rail"
     WlrLayershell.layer: WlrLayer.Top

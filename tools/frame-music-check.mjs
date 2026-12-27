@@ -92,7 +92,7 @@ ok("one card holds the frame and its movement", /FrameMusicSection \{/.test(src(
 ok("switching it on by shortcut brings the frame", /if \(on && !\(ShellState\.bezelWidth > 0\)\) customizer\.setScreenFrame\(true\)/.test(src("shell.qml")))
 
 const bezel = src("modules/ScreenBezelLayer.qml"), swell = src("components/FrameMusicSwell.qml")
-ok("one line: the resting frame drops its rim while the swell draws it", /!swelling && finish\.border/.test(bezel) && /Ui\.setFrameSwell\(outputName, drawsFrame\)/.test(layer))
+ok("one line: the resting frame drops its rim while the swell draws it", /!swelling && !paint\.joined && finish\.border/.test(bezel) && /Ui\.setFrameSwell\(outputName, drawsFrame\)/.test(layer))
 ok("both frames take their paint from one place", /BezelPaint \{/.test(bezel) && /BezelPaint \{/.test(layer))
 ok("the line goes back when the layer goes away", /Component\.onDestruction: \{\s*Ui\.setFrameSwell\(win\.outputName, false\)/.test(layer))
 ok("nothing is drawn at rest", /presence > 0\.002/.test(swell))

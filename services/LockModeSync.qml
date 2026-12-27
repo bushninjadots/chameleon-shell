@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Io
 
 // LockModeSync — the standalone lock (lock/shell.qml) can't measure the wallpaper, so it can't resolve theme.mode
-// "auto" itself. This writes the resolved answer (Theme.isLight) to state/lock-mode.json, which the lock reads, along with
+// "auto" itself. This writes the resolved answer (Theme.deskLight) to state/lock-mode.json, which the lock reads, along with
 // the Sleeper's colours (sleeperTones, also used on the desktop) and how many notifications wait (the number only, never their text or sender).
 // Started from shell.qml; writes only once the theme has settled and only when the answer changes.
 Singleton {
     id: root
-    readonly property bool light: Theme.isLight
+    readonly property bool light: Theme.deskLight
     readonly property int unread: NotificationService.unreadCount
-    readonly property var ashTones: [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary]
+    readonly property var ashTones: [Theme._prismPrimary, Theme._prismSecondary, Theme._prismTertiary]
     readonly property var sleeperTones: (ShellState.hud.sleeper || {}).themed === false ? [] : root.ashTones
     readonly property bool _ready: Theme.settled
     property string _written: ""

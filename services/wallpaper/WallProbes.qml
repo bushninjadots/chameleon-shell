@@ -12,7 +12,7 @@ QtObject {
     required property string toolDir
     required property string current
     required property string activeScheme
-    required property string activeMode     // light | dark (Theme.isLight)
+    required property string activeMode     // light | dark (Theme.deskLight)
     property string lastScheme: ""
     property string lastMode: ""
     property string paletteError: ""

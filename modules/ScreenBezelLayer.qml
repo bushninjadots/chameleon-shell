@@ -23,7 +23,7 @@ PanelWindow {
     readonly property bool swelling: Ui.frameSwell[outputName] === true
     readonly property string outputName: bezelWin.screen?.name ?? ""
     // half its own width into the plate, so every width lands on whole pixels and none of it covers the opening
-    readonly property string rimSvg: active && !swelling && finish.border !== "none" ? contour.cut(finish.borderWidth / 2) : ""
+    readonly property string rimSvg: active && !swelling && !paint.joined && finish.border !== "none" ? contour.cut(finish.borderWidth / 2) : ""
     readonly property alias keyline: paint.keyline
 
     BezelContour { id: contour; width: bezelWin.width; height: bezelWin.height; outputName: bezelWin.outputName }
@@ -44,14 +44,23 @@ PanelWindow {
     WlrLayershell.keyboardFocus: panels.active ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None     // a note in the frame can be written in
     mask: Region { regions: panels.item?.regions ?? [] }     // clicks reach the widgets in the frame, and pass everywhere else
 
+    // a window that has the display to itself, and whose colour the frame has now (WindowMatch): the gap round it is filled in
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.base
+        opacity: paint.joined ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(360); easing.type: Easing.InOutCubic } }
+    }
+
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {                                     // plate
             fillRule: ShapePath.OddEvenFill
-            fillColor: bezelWin.finish.fill === "gradient" ? "transparent" : paint.plateColor
-            fillGradient: bezelWin.finish.fill === "gradient" ? plateGrad : null
+            fillColor: bezelWin.finish.fill === "gradient" && !paint.joined ? "transparent" : paint.plateColor
+            fillGradient: bezelWin.finish.fill === "gradient" && !paint.joined ? plateGrad : null
             strokeColor: "transparent"
             PathSvg { path: bezelWin.plateSvg }
         }
@@ -69,6 +78,29 @@ PanelWindow {
         active: bezelWin.active && (WidgetLayoutService.editMode || WidgetLayoutService.frameWidgets(bezelWin.outputName).length > 0)
         sourceComponent: FramePanels { screen: bezelWin.screen; outputName: bezelWin.outputName; outline: contour; ground: paint.plateBottom }
     }
+
+    // the strip that window leaves for them, as Hyprland understands it: a window that only reserves room
+    LazyLoader {
+        readonly property var strip: panels.item?.strip ?? null
+        active: strip !== null
+        PanelWindow {
+            readonly property string edge: panels.item?.strip?.edge ?? "right"
+            readonly property bool flat: edge === "top" || edge === "bottom"
+            screen: bezelWin.screen
+            anchors { top: edge !== "bottom"; bottom: edge !== "top"; left: edge !== "right"; right: edge !== "left" }
+            implicitWidth: 1; implicitHeight: 1
+            exclusiveZone: panels.item?.strip?.size ?? 0
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.namespace: "chameleon-frame-strip"
+            WlrLayershell.layer: WlrLayer.Overlay      // Hyprland gives room layer by layer: last, so a floating bar keeps its place
+        }
+    }
+    // the windows moved with it, and Hyprland says nothing about that
+    readonly property string stripKey: JSON.stringify(panels.item?.strip ?? null)
+    onStripKeyChanged: WindowMatch.moved()
+    Component.onDestruction: if (stripKey !== "null") WindowMatch.moved()
+    FrameOver { screen: bezelWin.screen; outputName: bezelWin.outputName; widgets: panels.item?.widgets ?? []; edges: panels.item?.edges ?? [] }
 
     // an open panel's mouth on a bar that is part of the frame
     function mouth(id) { const l = ShellState.barInFrame(id) ? Ui.frameLinks[bezelWin.outputName + ":" + id] : null; return l ? l.popout || l.bento || null : null }
