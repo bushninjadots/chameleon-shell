@@ -4,6 +4,7 @@ import QtQml
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "media"
 
 Singleton {
     id: media
@@ -76,7 +77,12 @@ Singleton {
         s = s.replace(/^\s*\d{1,3}(?:[-.]\d{1,3})?(?:\s*[-._)]\s*|\s+)(?=\S)/, "").replace(/\s*\[[\w-]{6,}\]$/, "").replace(/_/g, " ").trim()
         return s || String(name || "")
     }
-    readonly property real position: activePlayer?.positionSupported ? Math.max(0, activePlayer.position) : 0
+    property bool exact: false               // LyricsService: words need the right time even while nothing shows a clock
+    readonly property bool mpd: /mpd/i.test([activePlayer?.dbusName, activePlayer?.identity].join(" "))
+    readonly property real position: activePlayer?.positionSupported ? probe.now(activePlayer.position) : 0
+    // the position this very moment: the property above only moves when the player says something, or once a second
+    function now() { return activePlayer?.positionSupported ? probe.now(activePlayer.position) : 0 }
+    PositionProbe { id: probe; player: media.activePlayer; wanted: media.users > 0 || media.exact; mpd: media.mpd }
     readonly property real length: activePlayer?.lengthSupported ? Math.max(0, activePlayer.length) : 0
     readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
     readonly property bool canSeek: Boolean(activePlayer?.canSeek && activePlayer?.positionSupported)

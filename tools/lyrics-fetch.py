@@ -19,6 +19,8 @@ import urllib.request
 API = "https://lrclib.net/api"
 UA = "chameleon-shell (quickshell lyrics)"
 MISS_TTL = 86400
+SAME_LENGTH = 3        # seconds two lengths of the same recording may differ
+VERSION = 2            # of a cached answer; older ones may hold the times of another recording and are asked for again
 
 
 def cache_path(key):
@@ -39,10 +41,20 @@ def get(path, params):
         raise
 
 
-def pick(rec):
+def untime(lrc):
+    """The words of timed lyrics without their times."""
+    rows = [re.sub(r"^(?:\s*\[[^\]]*\])+", "", row).strip() for row in lrc.splitlines() if not re.match(r"^\s*\[[a-z#]+:", row, re.I)]
+    return re.sub(r"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>", "", "\n".join(rows)).strip()
+
+
+def pick(rec, seconds):
+    """What a record gives this song. Its times count only when it is as long as the song: another length is another
+    recording, whose words would come too early or too late. Then, and for a song of unknown length, only the words."""
     if not isinstance(rec, dict) or rec.get("instrumental"):
         return None
     synced, plain = rec.get("syncedLyrics") or "", rec.get("plainLyrics") or ""
+    if synced and not (seconds > 0 and abs(float(rec.get("duration") or 0) - seconds) <= SAME_LENGTH):
+        synced, plain = "", plain or untime(synced)
     return {"synced": synced, "plain": plain} if (synced or plain) else None
 
 
@@ -63,21 +75,41 @@ def lookup(artist, title, album, seconds):
         params["album_name"] = album
     if seconds > 0:
         params["duration"] = seconds
-    found = pick(get("/get", params))
-    if found:
-        return found
+    words = pick(get("/get", params), seconds)
+    if words and (words["synced"] or seconds <= 0):
+        return words
     hits = get("/search", {"artist_name": artist, "track_name": title}) or []
     hits = [h for h in hits if isinstance(h, dict)]
     if seconds > 0:
         # a wildly different length is a different recording
         hits = [h for h in hits if not h.get("duration") or abs(float(h["duration"]) - seconds) < 20] or hits
         hits.sort(key=lambda h: abs(float(h.get("duration") or 0) - seconds))
-    hits.sort(key=lambda h: not h.get("syncedLyrics"))
-    for h in hits[:5]:
-        found = pick(h)
-        if found:
+    for h in hits:
+        found = pick(h, seconds)
+        if found and found["synced"]:
             return found
-    return None
+        words = words or found
+    return words
+
+
+def search(artist, title, album, seconds):
+    """Words in time with the song if there are any under one of its names, else the words alone."""
+    ct, ca = clean(title), clean(album)
+    first = re.split(r"\s*(?:,|;|&|\bfeat\.?|\bft\.?)\s*", artist, maxsplit=1, flags=re.I)[0]
+    names = [(artist, title, album)]
+    if ct and (ct, ca) != (title, album):
+        names.append((artist, ct, ca))
+    if ct and first and first != artist:
+        names.append((first, ct, ""))
+    words = None
+    for name in names:
+        found = lookup(*name, seconds)
+        if found and found["synced"]:
+            return found
+        words = words or found
+        if words and seconds <= 0:
+            break
+    return words
 
 
 def main():
@@ -93,28 +125,23 @@ def main():
     except ValueError:
         seconds = 0
     path = cache_path("\n".join([artist.lower(), title.lower(), album.lower(), str(seconds)]))
+    cached = None
     try:
         with open(path, encoding="utf-8") as f:
             cached = json.load(f)
-        if not cached.get("none") or time.time() - os.path.getmtime(path) < MISS_TTL:
+        if cached.get("v") == VERSION and (not cached.get("none") or time.time() - os.path.getmtime(path) < MISS_TTL):
             print(json.dumps(cached))
             return 0
-    except (OSError, ValueError):
-        pass
+    except (OSError, ValueError, AttributeError):
+        cached = None
 
     try:
-        found = lookup(artist, title, album, seconds)
-        ct, ca = clean(title), clean(album)
-        if not found and (ct, ca) != (title, album) and ct:
-            found = lookup(artist, ct, ca, seconds)
-        if not found and ct:
-            first = re.split(r"\s*(?:,|;|&|\bfeat\.?|\bft\.?)\s*", artist, maxsplit=1, flags=re.I)[0]
-            if first and first != artist:
-                found = lookup(first, ct, "", seconds)
+        found = search(artist, title, album, seconds)
     except (OSError, ValueError, TypeError):
-        print(json.dumps({"error": "Lyrics provider unavailable"}))
+        # offline: an older answer is better than none
+        print(json.dumps(cached if cached and not cached.get("none") else {"error": "Lyrics provider unavailable"}))
         return 0
-    out = found or {"none": True}
+    out = dict(found or {"none": True}, v=VERSION)
     try:
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:

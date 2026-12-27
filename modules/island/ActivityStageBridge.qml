@@ -23,6 +23,9 @@ Item {
 
     UsersDemand { service: ActivityService; active: bridge.eligibleBar && ActivityService.enabled && !bridge.hasNotchBay }
 
+    // the pop-up opens on the first sung line, so the words are looked up before it is there
+    UsersDemand { service: LyricsService; active: bridge.enabledHere && bridge.onFocusedScreen && ActivityService.lyricsEnabled && ActivityService.hasEvent("music") && MprisService.playing }
+
     property ActivityPresence presence: ActivityPresence { on: bridge.enabledHere; bar: bridge.bar; focusedScreen: bridge.onFocusedScreen }
     readonly property string wantMode: enabledHere && presence.phase !== "none" ? presence.mode : "idle"
 
