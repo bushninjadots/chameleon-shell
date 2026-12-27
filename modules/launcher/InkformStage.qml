@@ -13,9 +13,9 @@ Item {
     property alias searchField: searchInput
     property alias resultList: listView
     signal dismissRequested()
-    property bool overWindows: false           // windows are open on the workspace behind it
-    property var captureScreen: null           // the screen it opens on, to draw the ink from; null: from the wallpaper
-    property point captureOrigin: Qt.point(0, 0)
+    property bool overWindows: false; property var captureScreen: null   // windows are open behind it; the screen to draw the ink from (null: the wallpaper)
+    property point captureOrigin: Qt.point(0, 0); property rect nearby: Qt.rect(0, 0, 0, 0)   // the window in use
+    property var leave: null; readonly property real cover: leave?.cover ?? 1; readonly property bool pulling: pull.allowed   // InkformLeave
     property var dock: null                    // Inkline: hang from this bar edge (InklineState.dockFor) instead of filling the screen
     readonly property var res: (imprinting ? imprintSelection?.rows : launcher.results) || []
     readonly property int curIdx: Math.max(0, Math.min(Math.max(0, res.length - 1), (imprinting ? imprintSelection?.index : launcher.currentIndex) || 0))
@@ -71,14 +71,15 @@ Item {
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
     Rectangle {
         anchors.fill: parent
-        opacity: 1 - stage.imprintT
+        opacity: (1 - stage.imprintT) * (stage.imprinting ? 1 : stage.cover)
         color: stage.dock || stage.clear ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
         TapHandler { onTapped: stage.dismissRequested() }
     }
     InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.clear && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
     InkformPull {
         id: pull; anchors.fill: parent
-        opacity: stage.openT * (1 - stage.imprintT)
+        opacity: stage.openT; leave: stage.leave; nearby: stage.nearby
+        quiet: Qt.rect(card.x + stageBox.x + queryRow.x + queryBox.x, card.y + stageBox.y + queryRow.y, queryBox.width + 88, queryRow.height)
         ground: ground; on: stage.revealed && !stage.dock && !stage.emptyMatches; bends: stage.clear
         ringAt: Qt.point(card.x + stageBox.x + inkCanvas.ringCx, card.y + stageBox.y + inkCanvas.ringCy); ringR: inkCanvas.ringR
         keep: Qt.rect(card.x + stageBox.x + resultsCol.x - 12, card.y, resultsCol.width + 24, card.height); ink: stage.ink; tint: inkCanvas.hue(0)
@@ -87,7 +88,7 @@ Item {
     Item {
         id: card; parent: sheet.well
         x: sheet.cardX; y: sheet.cardY; width: sheet.cardW; height: sheet.cardH
-        opacity: (stage.dock ? Math.max(0, stage.openT * 2 - 1) : stage.openT) * (1 - 0.75 * stage.imprintT)
+        opacity: (stage.dock ? Math.max(0, stage.openT * 2 - 1) : stage.openT) * (1 - 0.75 * stage.imprintT) * (stage.imprinting ? 1 : stage.cover)
         scale: Theme.reducedMotion || stage.dock ? 1.0 : (0.975 + 0.025 * stage.openT)
         MouseArea { anchors.fill: parent; z: -1 }
         // clear: a soft shade that follows the letters keeps them readable over any picture or window

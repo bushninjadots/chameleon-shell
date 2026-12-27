@@ -320,7 +320,7 @@ Scope {
     Timer {
         id: imprintRelease
         interval: Math.max(220, Theme.animMs(240))
-        onTriggered: if (!Ui.launcherOpen) root._imprintAlive = false
+        onTriggered: if (root.win?.leaving) restart(); else if (!Ui.launcherOpen) root._imprintAlive = false   // its words are still on their way
     }
     readonly property var win: winLoader.item
     Loader {
