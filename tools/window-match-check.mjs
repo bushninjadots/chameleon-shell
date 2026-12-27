@@ -75,15 +75,22 @@ faint, strong, pop = (0x8f, 0x97, 0xc4), (0xc6, 0xcd, 0xf0), (0xa8, 0x8b, 0xfa)
 out = [pic((0x1a, 0x1b, 0x2e), [(60, 60, 300, 12, faint), (60, 100, 300, 10, strong), (60, 160, 60, 30, pop)]),
        pic((0xfa, 0xf6, 0xee), [(60, 60, 300, 12, (0x2a, 0x24, 0x20)), (60, 160, 60, 30, (0x1d, 0x6b, 0x4f))]),
        pic((0, 0, 0), [(x, y, 20, 20, tuple(random.randrange(256) for _ in range(3))) for x in range(0, 600, 20) for y in range(0, 360, 20)])]
+def ours(marks, out):
+    px = bytearray(bytes((0x1a, 0x1b, 0x2e)) * (W * H))
+    for (x, y, w, h, c) in marks:
+        for j in range(y, y + h): px[(j * W + x) * 3:(j * W + x + w) * 3] = bytes(c) * w
+    return m.look(*m.read_ppm(b"P6\\n%d %d\\n255\\n" % (W, H) + bytes(px)), out)
+out.append(ours([(60, 100, 300, 10, strong), (60, 160, 60, 30, pop), (400, 0, 200, 360, (0xff, 0x20, 0x10))], [(400, 0, 600, 360)]))
 try: m.read_ppm(b"P6\\n9 9\\n255\\nabc"); out.append("read a cut picture")
 except ValueError: pass
 print(json.dumps(out))`, root + "tools/window-look.py"], { encoding: "utf8" })
 const looks = py.status === 0 ? JSON.parse(py.stdout) : []
-ok("the reader runs", looks.length === 3, py.stderr || looks)
-if (looks.length === 3) {
+ok("the reader runs", looks.length === 4, py.stderr || looks)
+if (looks.length === 4) {
     ok("a dark window: paper, the strong writing, its colour", looks[0].paper === "#1a1b2e" && looks[0].ink === "#c6cdf0" && looks[0].accent === "#a88bfa" && !looks[0].light && !looks[0].busy, looks[0])
     ok("a light page", looks[1].paper === "#faf6ee" && looks[1].ink === "#2a2420" && looks[1].accent === "#1d6b4f" && looks[1].light && !looks[1].busy, looks[1])
     ok("a rim of many colours is busy", looks[2].busy === true, looks[2])
+    ok("our own widgets over it are left out", looks[3].paper === "#1a1b2e" && looks[3].accent === "#a88bfa" && !looks[3].busy, looks[3])
 }
 ok("wrong words are refused", spawnSync("python3", [root + "tools/window-look.py", "0,0 1x1; reboot"]).status === 64)
 
@@ -92,8 +99,11 @@ const reader = src("tools/window-look.py"), match = src("services/WindowMatch.qm
 ok("the picture is never written down", !/open\(|tempfile|\.save\(/.test(reader) && /"-"\]/.test(reader))
 ok("only plain window addresses reach Hyprland", match.includes("/^0x[0-9a-f]+$/i.test(a)"))
 ok("a window gets its own edge back", /onDestruction: _strip\(""\)/.test(match) && match.includes('"unset", "unset", "unset"'))
-ok("never over a game", /watching:.*!GameService\.playing/.test(over))
-ok("no window of ours over a film until it is asked for", /LazyLoader \{\s*active: root\.open/.test(over))
+ok("never over a game", /may:.*!GameService\.playing/.test(over) && /watching: may &&/.test(over) && /steady: may &&/.test(over))
+ok("no window of ours over a film until it is asked for", /visible: root\.open && boxes/.test(over) && /open = true/.test(over) && over.split("open = true").length === 2)
+ok("a window keeps its whole width unless a strip is chosen", /seat !== "beside"/.test(src("modules/widgets/frame/FramePanels.qml")) && /seat: "over"/.test(src("services/state/HudState.qml")))
+ok("the widgets let the pointer through", /regions: root\.aside \|\| !root\.out \? \[\]/.test(over))
+ok("our surface is no larger than the widgets", /implicitWidth: area\.width/.test(over))
 ok("the pointer is heard for full screen", src("services/FrameSense.qml").includes("users + edgers === 0"))
 ok("a bar that reserves nothing is not moved by the strip", ["DynamicBar", "SideRailBar"].every(f => /exclusiveZone: .* : -1 /.test(src("modules/" + f + ".qml"))))
 ok("the strip comes after the bars", /chameleon-frame-strip"\s*WlrLayershell\.layer: WlrLayer\.Overlay/.test(layer))

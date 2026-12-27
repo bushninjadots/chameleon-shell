@@ -55,9 +55,25 @@ ColumnLayout {
         visible: section.hanging > 0 && section.frameThere
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         text: !WindowMatch.on ? qsTr("The frame and its widgets keep the wallpaper's colours.")
-            : WidgetLayoutService.makeRoom ? qsTr("A window on its own leaves a strip for the widgets. The frame, the bar and the widgets take its colours, so all of it looks like one piece.")
-            : qsTr("The frame and the bar take the colours of a window on its own. Turn on Make room for windows and it also leaves a strip for the widgets.")
+            : qsTr("When one window fills the screen, the frame, the bar and the widgets take its colours, so all of it looks like one piece.")
     }
+    CustomizerPicker {
+        visible: section.hanging > 0 && section.frameThere && WindowMatch.on
+        showLabel: true
+        label: qsTr("Widgets when a window fills the screen")
+        settingPath: "frameWidgets.seat"
+        options: [ { v: "over", t: "OVER IT" }, { v: "beside", t: "BESIDE IT" }, { v: "none", t: "HIDDEN" } ]
+        current: WindowMatch.seatFor("")
+        onChose: v => ShellState.set("hud", "frameWidgets.seat", v)
+    }
+    CustomizerLabel {
+        visible: section.hanging > 0 && section.frameThere && WindowMatch.on
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: WindowMatch.seatFor("") === "over" ? qsTr("The window keeps the whole screen and the widgets lie over it, blended in. Point at one and it steps aside, so you can read and click what is under it. Push the pointer against their edge of the screen to use them.")
+            : WindowMatch.seatFor("") === "beside" ? qsTr("The window gets narrower and leaves a strip for the widgets. This needs Make room for windows.")
+            : qsTr("The window keeps the whole screen, and the widgets fold away.")
+    }
+    FrameAppsSection { visible: section.hanging > 0 && section.frameThere && WindowMatch.on }
     TacticalToggle {
         settingsRow: true
         visible: section.hanging > 0 && section.frameThere

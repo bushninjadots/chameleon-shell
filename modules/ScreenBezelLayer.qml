@@ -100,7 +100,7 @@ PanelWindow {
     readonly property string stripKey: JSON.stringify(panels.item?.strip ?? null)
     onStripKeyChanged: WindowMatch.moved()
     Component.onDestruction: if (stripKey !== "null") WindowMatch.moved()
-    FrameOver { screen: bezelWin.screen; outputName: bezelWin.outputName; widgets: panels.item?.widgets ?? []; edges: panels.item?.edges ?? [] }
+    FrameOver { screen: bezelWin.screen; outputName: bezelWin.outputName; widgets: panels.item?.widgets ?? []; edges: panels.item?.edges ?? []; guest: panels.item?.under ?? null }
 
     // an open panel's mouth on a bar that is part of the frame
     function mouth(id) { const l = ShellState.barInFrame(id) ? Ui.frameLinks[bezelWin.outputName + ":" + id] : null; return l ? l.popout || l.bento || null : null }

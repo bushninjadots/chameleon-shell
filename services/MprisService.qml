@@ -192,7 +192,7 @@ Singleton {
 
     Timer {
         interval: 1000
-        running: media.users > 0 && media.playing && media.activePlayer.positionSupported
+        running: media.users > 0 && media.playing && media.activePlayer?.positionSupported === true
         repeat: true
         onTriggered: media.activePlayer?.positionChanged()
     }

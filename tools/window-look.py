@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chameleon · tools/window-look.py <x,y wxh>: the colours one window is made of, for the screen frame that matches it
+"""Chameleon · tools/window-look.py <x,y wxh> [<x,y wxh>…]: the colours one window is made of, for the screen frame that matches it
 (services/WindowMatch.qml). Prints one line of JSON: { paper, ink, accent, light, busy }.
 
   paper   the commonest colour along the window's rim, where the frame meets it
@@ -7,6 +7,7 @@
   accent  the most colourful one there is enough of
   busy    the rim has no colour of its own (a film, a photo): nothing can continue it
 
+The rectangles after the first are left out: our own widgets lie there.
 grim's picture comes through a pipe: it is never written anywhere and is gone when this ends."""
 import json
 import re
@@ -54,11 +55,14 @@ def bins(counts):
     return sorted(((n, c) for n, c, _ in out.values()), reverse=True)
 
 
-def look(w, h, px):
+def look(w, h, px, out=()):
     rows, rim = Counter(), Counter()
     for y in range(0, h, STEP):
         row = bytes(px[y * w * 3:(y + 1) * w * 3])
         line = list(zip(row[0::3 * STEP], row[1::3 * STEP], row[2::3 * STEP]))
+        for x0, y0, x1, y1 in out:
+            if y0 <= y < y1:
+                line[max(0, (x0 + STEP - 1) // STEP):max(0, (x1 + STEP - 1) // STEP)] = [None] * len(line[max(0, (x0 + STEP - 1) // STEP):max(0, (x1 + STEP - 1) // STEP)])
         rows.update(line)
         if y < RIM or y >= h - RIM:
             rim.update(line)
@@ -66,6 +70,10 @@ def look(w, h, px):
             k = max(1, RIM // STEP)
             rim.update(line[:k])
             rim.update(line[-k:])
+    rows.pop(None, None)
+    if len(rim) == 1 and None in rim:
+        rim = Counter(rows)
+    rim.pop(None, None)
     around, every = bins(rim), bins(rows)
     paper, total = around[0][1], sum(rows.values())
     # neighbours of the paper are the paper too: a tint, a soft shadow, a half see-through terminal
@@ -88,13 +96,17 @@ def look(w, h, px):
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"-?\d+,-?\d+ [1-9]\d*x[1-9]\d*", sys.argv[1]):
-        print("usage: window-look.py <x,y wxh>", file=sys.stderr)
+    if len(sys.argv) < 2 or not all(re.fullmatch(r"-?\d+,-?\d+ [1-9]\d*x[1-9]\d*", a) for a in sys.argv[1:]):
+        print("usage: window-look.py <x,y wxh> [<x,y wxh>…]", file=sys.stderr)
         return 64
     shot = subprocess.run(["grim", "-t", "ppm", "-g", sys.argv[1], "-"], stdout=subprocess.PIPE, timeout=5, check=False)
     if shot.returncode != 0:
         return 1
-    print(json.dumps(look(*read_ppm(shot.stdout))))
+    (left, top, wide, _), *mine = [[int(v) for v in re.split("[, x]", a)] for a in sys.argv[1:]]
+    w, h, px = read_ppm(shot.stdout)
+    k = w / wide        # a scaled display has more pixels than its layout says
+    out = [[round((v - o) * k) for v, o in ((x, left), (y, top), (x + rw, left), (y + rh, top))] for x, y, rw, rh in mine]
+    print(json.dumps(look(w, h, px, out)))
     return 0
 
 

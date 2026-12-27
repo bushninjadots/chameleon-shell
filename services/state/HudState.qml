@@ -18,8 +18,10 @@ QtObject {
         desktopWidgets: ({}),
         lyricNudges: ({}),            // { "artist · title": seconds } for songs whose words run early or late (LyricsService)
         // widgets that hang from the screen frame (place: "frame"). makeRoom: they move out of the windows' way; match: a window alone
-        // on a display leaves them a strip, and the shell takes its colours (WindowMatch); overFull: they come out over full screen
-        frameWidgets: { makeRoom: true, match: true, overFull: true },
+        // on a display lends the shell its colours (WindowMatch), and the widgets are there as seat says: over it, beside it or none
+        // overFull: they come out over full screen
+        // suit: a music player or a terminal alone brings the widgets that go with it; apps: { class: { room, set } } (frame/AppSuit.js)
+        frameWidgets: { makeRoom: true, match: true, seat: "over", overFull: true, suit: true, apps: ({}) },
         codingWidgets: ({}),
         codingWidgetsAuto: true
     })
