@@ -5,8 +5,8 @@ import Quickshell
 import qs.services
 import qs.components
 import qs.modules.inkline
-// InkformStage — Arrival living-ink launcher UI with transparent blurred backing, Matugen prism palette,
-// full Spotlight (= / # / :) + Little Zen ([W] / Alt+Enter) + Lens + Clipboard parity.
+import "../../components/FileUrl.js" as FileUrl
+// InkformStage — the launcher drawn in ink, with everything the classic one finds (= # / : and Lens, clipboard, Little Zen).
 Item {
     id: stage
     required property var launcher
@@ -41,7 +41,7 @@ Item {
     NumberAnimation on imprintT { running: stage.imprinting && !Theme.reducedMotion; from: 0; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
     function iconUrl(item) {
         const name = String(item?.icon || "")
-        return name.startsWith("/") ? "file://" + name : name.startsWith("file://") ? name : name ? Quickshell.iconPath(name, true) : ""
+        return name.startsWith("/") ? FileUrl.of(name) : name.startsWith("file://") ? name : name ? Quickshell.iconPath(name, true) : ""
     }
     // the launcher window is only hidden between uses, so open/close follows the window, not `visible`
     readonly property bool shown: visible && !!Window.window && Window.window.visible

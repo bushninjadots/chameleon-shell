@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import "../../../components/FileUrl.js" as FileUrl
 
 // CanvasSearchBar — the search bar at the top of the overview: living-ink orb that takes the match's icon, filters, view
 // tools, results, and a foot that says what the pointer or the picked window can do.
@@ -267,7 +268,7 @@ Item {
                     required property int index
                     readonly property bool sel: index === bar.selRow
                     readonly property string iconUrl: modelData.icon
-                        ? (String(modelData.icon).indexOf("/") === 0 ? "file://" + modelData.icon : Quickshell.iconPath(modelData.icon, true))
+                        ? (String(modelData.icon).indexOf("/") === 0 ? FileUrl.of(modelData.icon) : Quickshell.iconPath(modelData.icon, true))
                         : (modelData.cls ? Quickshell.iconPath(String(modelData.cls).toLowerCase(), true) : "")
                     Layout.fillWidth: true; Layout.preferredHeight: 36
 

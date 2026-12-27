@@ -8,7 +8,7 @@ COMBO="${1:-}"; WIN="${2:-}"
 KEY="${COMBO##*+}"; MODS="${COMBO%"$KEY"}"; MODS="${MODS//+/ }"
 [[ "$MODS" =~ ^((SUPER|CTRL|ALT|SHIFT)\ )*$ ]] || { echo "unknown keys: $COMBO" >&2; exit 2; }
 declare -A NAME=([ENTER]=Return [ESCAPE]=Escape [TAB]=Tab [SPACE]=space [BACKSPACE]=BackSpace [DELETE]=Delete [LEFT]=Left [RIGHT]=Right [UP]=Up [DOWN]=Down
-    [HOME]=Home [END]=End ['/']=slash [',']=comma ['.']=period ['-']=minus ['=']=equal ['[']=bracketleft [']']=bracketright ['`']=grave ['\']=backslash [';']=semicolon ["'"]=apostrophe)
+    [HOME]=Home [END]=End [PLUS]=plus ['/']=slash [',']=comma ['.']=period ['-']=minus ['=']=equal ['[']=bracketleft [']']=bracketright ['`']=grave ['\']=backslash [';']=semicolon ["'"]=apostrophe)
 SYM="${NAME["${KEY:-none}"]:-$KEY}"
 [[ "$SYM" =~ ^[A-Z0-9]$ ]] && SYM="${SYM,,}"
 [[ "$SYM" =~ ^[A-Za-z0-9_]+$ ]] || { echo "unknown key: $KEY" >&2; exit 2; }

@@ -40,6 +40,7 @@ Singleton {
             if (o.at && o.size && !o.fullscreen) f = { address: o.address, x: o.at[0], y: o.at[1], w: o.size[0], h: o.size[1], floating: o.floating === true }
             if (o.floating && !o.fullscreen && o.at && o.size) w = { x: o.at[0], y: o.at[1], w: o.size[0], h: o.size[1] }
         } catch (e) { return }                   // the rest of the answer is still on its way
+        sock.connected = false                   // the answer is whole. Left to Hyprland, every closed line is a warning in the log
         const moved = JSON.stringify(f) !== JSON.stringify(front)
         if (moved) front = f
         const same = !moved && pointer && (users === 0 || p.x === pointer.x && p.y === pointer.y) && JSON.stringify(w) === JSON.stringify(floating)
@@ -64,7 +65,7 @@ Singleton {
         property bool whole: false                // the focused window was asked for as well
         path: root.path
         parser: SplitParser { splitMarker: ""; onRead: data => { sock.got += data; root.read(sock.got) } }
-        onConnectedChanged: if (connected) { whole = root.watchers > 0; write(root.floats || whole ? "[[BATCH]]cursorpos;j/activewindow" : "cursorpos"); flush() }
+        onConnectedChanged: if (connected) { whole = root.floats || root.watchers > 0; write(whole ? "[[BATCH]]cursorpos;j/activewindow" : "cursorpos"); flush() }
         onError: {}
     }
 }

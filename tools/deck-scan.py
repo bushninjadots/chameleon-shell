@@ -381,12 +381,13 @@ def kitty_maps(keys):
             lines = [ln.split(None, 2) for ln in fh if re.match(r"\s*(map|kitty_mod|clear_all_shortcuts)\s", ln)]
     except OSError:
         return keys
-    names = {"kitty_mod": "ctrl+shift", "control": "ctrl", "cmd": "super", "equal": "=", "plus": "+", "minus": "-", "escape": "ESCAPE", "return": "enter"}
+    names = {"kitty_mod": "ctrl+shift", "control": "ctrl", "cmd": "super", "equal": "=", "minus": "-", "escape": "ESCAPE", "return": "enter"}
     for ln in lines:
         if ln[0] == "kitty_mod" and len(ln) > 1:
             names["kitty_mod"] = ln[1]
 
     def plain(combo):
+        combo = combo[:-1] + "plus" if combo.endswith("++") else combo      # PLUS by name: "+" is what the keys are joined with
         parts = "+".join(names.get(p, p) for p in combo.lower().split("+")).upper().split("+")
         return "+".join([m for _, m in MODS if m in parts] + [p for p in parts if p and p not in [m for _, m in MODS]])
     own = {plain("kitty_mod+" + k.partition("CTRL+SHIFT+")[2]) if k.startswith("CTRL+SHIFT+") else k: (does, act) for k, does, act in keys}

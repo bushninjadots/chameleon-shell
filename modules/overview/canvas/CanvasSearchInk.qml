@@ -4,6 +4,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "../../launcher/InkformEngine.js" as IE
+import "../../../components/FileUrl.js" as FileUrl
 
 // CanvasSearchInk — Compact Inkform living-ink C-ring orb, active-match icon morph,
 // typed-letter stroke bursts, and result-row tendrils integrated inside CanvasSearchBar.
@@ -71,7 +72,7 @@ Item {
         if (!m) return ""
         if (m.icon) {
             const ic = String(m.icon)
-            if (ic.indexOf("/") === 0 || ic.indexOf("file://") === 0) return "url:" + (ic.indexOf("file://") === 0 ? ic : "file://" + ic)
+            if (ic.indexOf("/") === 0 || ic.indexOf("file://") === 0) return "url:" + FileUrl.of(ic)
             const p = Quickshell.iconPath(ic, true); if (p) return "url:" + p
         }
         if (m.cls) { const p = Quickshell.iconPath(String(m.cls).toLowerCase(), true); if (p) return "url:" + p }
@@ -190,7 +191,7 @@ Item {
 
     ArrivalRing {
         id: ringShader
-        noResults: root.noMatch
+        noResults: root.noMatch; haloFloor: 0   // as InkOrb: no grey box behind so small a ring
         x: Math.round(root.orbCx - 48); y: Math.round(root.orbCy - 48); width: 96; height: 96
         scale: root.orbR / 36.0
         visible: root.host.inkActive && root.visible && root.width > 0 && root.height > 0

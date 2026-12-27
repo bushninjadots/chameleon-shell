@@ -39,7 +39,7 @@ Item {
         grains.forEach(g => { const w = Math.random() * Math.PI * 2, v = 40 + Math.random() * 150; g.ox = g.x; g.oy = g.y; g.vx = Math.cos(w) * v; g.vy = Math.sin(w) * v - 60 })
         start("scatter")
     }
-    onCanChanged: if (!can) { grains = []; phase = "" }
+    onCanChanged: if (!can) { grains = []; phase = ""; field.requestPaint() }      // or its last picture stays
 
     // a run that goes on and on drifts at a third of the frames
     property int frame: 0

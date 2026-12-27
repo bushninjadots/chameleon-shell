@@ -38,28 +38,6 @@ Item {
         prismWindowOrigin: plate.barWin.windowOrigin
         refractScreen: plate.barWin.screen || null
 
-        Item {
-            anchors.fill: parent
-            clip: true
-            // matching cylindrical drum vignette from PrismStrip.qml
-            Rectangle {
-                anchors { top: parent.top; left: parent.left; right: parent.right }
-                height: 5
-                Accessible.ignored: true
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-            Rectangle {
-                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                height: 5
-                Accessible.ignored: true
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36) }
-                }
-            }
-        }
+        DrumShade { box: chassis }   // as on PrismStrip
     }
 }

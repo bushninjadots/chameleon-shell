@@ -34,7 +34,7 @@ Item {
     readonly property bool still: WidgetLayoutService.editMode
 
     // ── which song, which days ──
-    SystemClock { id: clock; precision: SystemClock.Hours; enabled: root.visible }
+    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.visible }      // by the hour, a computer that slept past midnight would show yesterday for up to an hour
     readonly property string today: Rules.key(clock.date)
     readonly property int weekday: Rules.dayIndex(clock.date)
     readonly property var days: WeekService.days

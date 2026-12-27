@@ -58,7 +58,7 @@ Scope {
                 catch (e) { root.setups = []; root.error = "setups.json unreadable" }
             }
         }
-        onExited: code => { if (code !== 0) root.error = "setup.py failed (" + code + ")" }
+        onExited: code => { if (code !== 0) root.error = code === 2 ? "no setups yet (setup.py not found)" : "setup.py failed (" + code + ")" }
     }
 
     LazyLoader {

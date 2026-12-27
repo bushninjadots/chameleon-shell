@@ -94,7 +94,7 @@ Item {
         GameLibrary.play(id)
     }
     Timer { id: hush; onTriggered: root.say = "" }
-    SystemClock { id: today; precision: SystemClock.Hours; enabled: root.visible }
+    SystemClock { id: today; precision: SystemClock.Minutes; enabled: root.visible }
 
     // ── looking again: when it is pointed at, and now and then while a game downloads ──
     readonly property bool pointed: Boolean(framePointer?.hovered)

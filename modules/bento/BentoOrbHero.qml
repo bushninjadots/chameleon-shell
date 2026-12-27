@@ -107,7 +107,7 @@ Item {
                 : 0.0)
 
             ArrivalRing {
-                coveredCenter: true
+                coveredCenter: true; haloFloor: 0   // the panel is the backdrop: a halo cut off at this small square shows as a box
                 id: ringShader; anchors.fill: parent
                 visible: root.visible && root.panel.visible !== false && !Theme.reducedMotion
                 Accessible.ignored: true

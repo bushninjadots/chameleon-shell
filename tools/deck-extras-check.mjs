@@ -36,9 +36,10 @@ def parse(text):
     parts = [p.strip() for p in text.split("+")]
     return sum(BITS[p] for p in parts[:-1]), parts[-1].lower()
 cmd = sys.argv[1]
-if cmd == "binds": print(open(F).read())
+if cmd == "binds": print("" if os.path.exists(D + "/silent") else open(F).read())
 elif cmd == "reload": open(F, "w").write(open(D + "/config.json").read()); open(D + "/reloads", "a").write("x")
 elif cmd in ("activewindow", "clients"): print(open(D + "/" + cmd + ".json").read() if os.path.exists(D + "/" + cmd + ".json") else "{}")
+elif cmd == "eval" and os.path.exists(D + "/deaf"): open(D + "/silent", "w")
 elif cmd == "eval":
     open(D + "/evals", "a").write(sys.argv[2] + "\\n")
     rows, lua = json.load(open(F)), sys.argv[2]
@@ -154,6 +155,13 @@ elif cmd == "eval":
         writeFileSync(join(dir, "binds.json"), JSON.stringify([...config, bind(64, "J", 20, "Apps: New")]))
         assert.deepEqual(keys("apply"), { ok: true }); assert.equal(now()["Deck: A"], undefined); assert.equal(keys("list").own.length, 1)
         assert.equal(keys("give", "b", "B", "64:nope", "true").error, "refused"); start()
+    })
+    test("a Hyprland that gives no answer costs nobody their changed shortcuts", () => {
+        const saved = [{ desc: "Apps: Files", from: "64:e", to: "65:y" }]
+        writeFileSync(join(state, "deck-keys.json"), JSON.stringify({ moves: saved })); writeFileSync(join(dir, "deaf"), "")
+        assert.equal(keys("apply").error, "hyprland")
+        for (const f of ["deaf", "silent"]) rmSync(join(dir, f))
+        assert.deepEqual(keys("list").moves, saved); assert.deepEqual(keys("apply"), { ok: true }); assert.equal(now()["Apps: Files"], "65:y"); start()
     })
     test("a key on the drawn keyboard is the key you press", () => {
         const caps = B.caps([B.MEDIA, ...B.ROWS, B.MORE]).filter(c => !c.mod)
@@ -277,11 +285,13 @@ elif cmd == "eval":
     })
     test("kitty.conf wins over kitty's own shortcuts", () => {
         mkdirSync(join(home, ".config/kitty"), { recursive: true })
-        writeFileSync(join(home, ".config/kitty/kitty.conf"), "map ctrl+t new_tab\nmap ctrl+shift+q no_op\nmap kitty_mod+equal change_font_size all +2.0\n")
+        writeFileSync(join(home, ".config/kitty/kitty.conf"), "map ctrl+t new_tab\nmap ctrl+shift+q no_op\nmap kitty_mod+equal change_font_size all +2.0\nmap kitty_mod+plus next_tab\nmap ctrl++ previous_tab\n")
         front({ class: "kitty", title: "~", pid: 1, address: "0x1" })
         const rows = scan(), at = does => (rows.find(r => r.name === does) || { keys: [] }).keys[0]
         assert.equal(at("Close the tab"), undefined); assert.equal(at("Bigger text"), "CTRL+SHIFT+=")
         assert.ok(rows.some(r => r.name === "New tab" && r.keys[0] === "CTRL+T"))
+        for (const [does, combo] of [["Next tab", "CTRL+SHIFT+PLUS"], ["Tab before", "CTRL+PLUS"]]) assert.ok(rows.some(r => r.name === does && r.keys[0] === combo), does)
+        assert.equal(spawnSync(join(root, "tools/deck-press.sh"), ["CTRL+PLUS", "0x1"], { env }).status, 0); assert.match(readFileSync(join(dir, "evals"), "utf8"), /mods = "CTRL", key = "plus"/)
     })
     test("a program inside the terminal comes before the terminal", () => {
         script(join(dir, "nvim"), "#!/bin/sh\nsleep 20\n")
