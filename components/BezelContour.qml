@@ -7,7 +7,7 @@ QtObject {
     required property real width
     required property real height
     required property string outputName
-    property bool bare: false                      // no frame and no bars, only the widgets, out of the screen's own edge (FrameOver)
+    property bool bare: false                      // no frame and no bars: the screen's own edge (FrameOver, full screen)
     readonly property real x0: bare ? 0 : ShellState.bezelLeft
     readonly property real y0: bare ? 0 : ShellState.bezelRimTop
     readonly property real x1: Math.max(x0 + 20, width - (bare ? 0 : ShellState.bezelRight))
@@ -26,7 +26,7 @@ QtObject {
     readonly property var rightBays: bare ? [] : Ui.frameNotches[outputName + ":right"] || []
 
     // the desktop widgets that hang from the frame here (modules/widgets/frame/FramePanels.qml)
-    readonly property var panels: Ui.framePanels[outputName + (bare ? ":over" : "")] || null
+    readonly property var panels: bare ? null : Ui.framePanels[outputName] || null
 
     // the steps of the bars that are part of the frame (modules/bar/FrameStep.qml), in screen px along each edge
     readonly property var steps: {

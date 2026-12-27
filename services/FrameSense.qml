@@ -12,7 +12,7 @@ import "frame/FrameFx.js" as Fx
 Singleton {
     id: root
     property int users: 0
-    property int edgers: 0                        // of the pointer over a full-screen window (modules/widgets/frame/FrameOver.qml): seldom
+    property int edgers: 0                        // of the pointer over a window with widgets on it (modules/widgets/frame/FrameOver.qml)
     property int watchers: 0                      // of the focused window alone: asked less often
     property var pointer: null                    // { x, y }, in Hyprland's global layout
     property var floating: null                   // the focused window while it floats: { x, y, w, h }
@@ -23,6 +23,8 @@ Singleton {
     readonly property bool floats: Hypr.activeWindow?.floating === true
     property int _calm: 0                         // answers in a row that changed nothing
     property bool _near: false
+
+    onEdgersChanged: if (edgers > 0 && users === 0) pointer = null      // it was not kept up to date until now
 
     // Hypr reads the windows only for someone who needs them
     property bool _fed: false
@@ -56,7 +58,7 @@ Singleton {
     }
 
     Timer {
-        interval: root.covered ? 200 : root._calm > (root.users > 0 ? 60 : 8) ? (root.users > 0 ? 250 : 400) : root._near && root.users > 0 ? 33 : 110
+        interval: root.covered ? (root._calm > 12 ? 160 : 60) : root._calm > (root.users > 0 ? 60 : 8) ? (root.users > 0 ? 250 : 400) : root._near && root.users > 0 ? 33 : 110
         running: root.asking
         repeat: true
         onTriggered: { sock.connected = false; sock.got = ""; sock.connected = true }

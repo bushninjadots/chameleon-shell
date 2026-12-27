@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "theme/WindowLook.js" as Look
+import "frame/AppSuit.js" as Suit
 
 // WindowMatch — the screen frame, the bar and the widgets in the frame take the look of a window that has a display to itself.
 // FramePanels says which window that is (show); its colours are read once it stands still, again when its title changes, and
@@ -15,6 +16,12 @@ Singleton {
     readonly property var cfg: ShellState.hud?.frameWidgets || ({})
     readonly property bool on: cfg.match !== false && !ShellState.safeMode
     readonly property bool overFull: cfg.overFull !== false && !ShellState.safeMode      // widgets come out over full screen
+    readonly property bool suits: cfg.suit !== false                                    // the widgets change with the app
+    readonly property var apps: Suit.clean(cfg.apps)                                     // what was chosen for one app (AppSuit)
+    function roomFor(cls) { return Suit.choice(cls, apps).room }
+    // where the widgets are while a window of this class fills the display: over | beside | none
+    function seatFor(cls) { const own = roomFor(cls); return own !== "auto" ? own : ["beside", "none"].includes(cfg.seat) ? cfg.seat : "over" }
+    function choose(cls, part, value) { ShellState.set("hud", "frameWidgets.apps", Suit.chosen(cls, apps, part, value)) }
     property var shown: ({})                      // output → { address, title, x, y, w, h (global px), over }
     readonly property bool tuning: Ui.settingsOpen && !/^(desktop|widgets)/.test(Ui.settingsTab)       // whoever picks a colour or a look sees, and saves, their own
     property var looks: ({})                      // address → what was read off that window
@@ -32,6 +39,10 @@ Singleton {
     function hide(output) { if (shown[output]?.over) show(output, null) }      // FrameOver's: the desktop's own stays
     function ready(output) { const w = shown[output]; return !!w && (!!looks[w.address] || failed[w.address] === true) }
     function joined(output) { return output !== "" && output === lead && !!read && !read.busy && !shown[lead].over && Theme.look !== null }
+
+    property var covers: ({})                     // output → [[x, y, w, h]], global px: our own widgets over that window (FrameOver)
+    function cover(output, rects) { if (JSON.stringify(covers[output] ?? []) !== JSON.stringify(rects)) covers = Object.assign({}, covers, { [output]: rects }) }
+    function refresh() { if (wish !== "") _later(1) }
 
     // a strip came, went or changed: the windows are told anew once they have moved
     function moved() { tell.restart() }
@@ -59,8 +70,9 @@ Singleton {
     function _take() {
         const w = lead !== "" ? shown[lead] : null
         if (!w || take.running) { if (w) settle.restart(); return }
+        const mine = covers[lead] ?? []
         take.address = w.address; _last = Date.now()
-        take.command = [Quickshell.shellDir + "/tools/window-look.py", Math.round(w.x) + "," + Math.round(w.y) + " " + Math.round(w.w) + "x" + Math.round(w.h)]
+        take.command = [Quickshell.shellDir + "/tools/window-look.py", Math.round(w.x) + "," + Math.round(w.y) + " " + Math.round(w.w) + "x" + Math.round(w.h)].concat(mine.map(r => r[0] + "," + r[1] + " " + r[2] + "x" + r[3]))
         take.running = true
     }
     Process {

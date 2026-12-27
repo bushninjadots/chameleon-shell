@@ -32,7 +32,7 @@ Singleton {
     // the windows seen on a display now: [{ x, y, w, h }], px on that display
     function on(screen) { return seen(screen).map(c => {
         const now = front && front.address === c.address ? front : { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }
-        return { x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h }
+        return { address: c.address, x: now.x - screen.x, y: now.y - screen.y, w: now.w, h: now.h }
     }) }
     // the ones that share the display, as Hyprland tells them, for WindowFill. Not a pinned one, not one of a special workspace
     // that lies over the rest, and not one scrolled out of sight

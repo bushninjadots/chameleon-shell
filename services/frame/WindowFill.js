@@ -20,6 +20,12 @@ function alone(clients, o, strip) {
     return c.size[0] >= w * FILLS && c.size[1] >= h * FILLS ? c : null
 }
 
+// with several windows: the first tiled one that always leaves a strip, or null. Not beside one in full screen
+function keeper(clients, always) {
+    if (clients.some(function (c) { return c.fullscreen >= 2 })) return null
+    return clients.find(function (c) { return c.floating !== true && always(c) }) || null
+}
+
 // the strip that lets the widgets stay: along the edge most of them live on. homes: FrameRoom.homes; shapes: id → its
 // shapes; taken: edges a bar or a rail holds. The others find their own way into it, or fold as they always did
 function strip(homes, shapes, o, taken) {

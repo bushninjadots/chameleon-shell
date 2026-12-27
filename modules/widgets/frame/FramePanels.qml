@@ -19,13 +19,15 @@ Item {
     required property BezelContour outline
     required property color ground
 
-    // over a full-screen window (FrameOver): the same widgets out of the screen's own edge, folded until they are asked for
-    readonly property bool over: outline.bare
-    property bool folded: false
-    readonly property string key: outputName + (over ? ":over" : "")
+    // over a window (FrameOver): the same widgets, simply there. That fades them, and draws no frame
+    property bool over: false
+    property var guest: null                      // the window under them
+    property point shift: Qt.point(0, 0)          // where that surface begins
+    readonly property bool overFull: over && outline.bare
     readonly property bool editing: !over && WidgetLayoutService.editMode
     readonly property bool on: !WidgetLayoutService.editMode && root.width > 100 && root.height > 100
-    readonly property var widgets: WidgetLayoutService.frameWidgets(outputName).slice().sort((a, b) => FrameShapes.rank(a.type) - FrameShapes.rank(b.type))
+    readonly property var own: WidgetLayoutService.frameWidgets(outputName)
+    readonly property var widgets: suit.all.slice().sort((a, b) => FrameShapes.rank(a.type) - FrameShapes.rank(b.type))
     readonly property var opening: [outline.x0, outline.y0, outline.x1, outline.y1]
     readonly property real margin: Math.max(34, outline.corner.reach * 2 + 6)
 
@@ -35,17 +37,22 @@ Item {
     onWidgetsChanged: { _syncIds(); later() }
 
     // ── agents: how many lines the heart monitor needs, and the marks they leave when it is folded away ──
-    readonly property bool agentsHere: (editing ? WidgetLayoutService.widgetsFor(outputName) : widgets).some(w => w.type === "herdr")
+    readonly property bool agentsHere: (editing ? WidgetLayoutService.widgetsFor(outputName) : widgets).some(w => w.type === "herdr") || suit.work
     UsersDemand { service: HerdrService; active: root.agentsHere }
     readonly property var agents: agentsHere && HerdrService.available ? HB.rows(HerdrService.allWorkspaces) : []
     readonly property var crew: HB.count(agents)
     readonly property string crewKey: crew.rows + "," + crew.helpers
     onCrewKeyChanged: later()
 
+    // ── the app a window belongs to may bring its own widgets ──
+    FrameSuit { id: suit; own: root.own; host: root.editing ? null : root.host; opening: root.opening; homes: root.ownHomes; agents: root.crew.rows > 0 }
+    readonly property var ownHomes: FrameRoom.homes(opening, own.map(w => _item(w)), [], margin)
+    function _item(w) { return { id: w.id, edge: w.edge || "", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, opening[2] - opening[0], opening[3] - opening[1], margin, crew) } }
+
     // ── what is in the way ──
-    UsersDemand { service: WindowRoom; active: root.on && root.widgets.length > 0 && !root.over && (WidgetLayoutService.makeRoom || WindowMatch.on) }
-    readonly property var windows: root.on && !root.over && WidgetLayoutService.makeRoom ? WindowRoom.on(root.screen) : []
-    readonly property var bars: over ? [] : frameBars.concat(WidgetLayoutService.deskWidgets(outputName).map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h })))
+    UsersDemand { service: WindowRoom; active: root.on && root.widgets.length > 0 && !root.overFull && (WidgetLayoutService.makeRoom || WindowMatch.on) }
+    readonly property var windows: !root.on || root.overFull || !WidgetLayoutService.makeRoom ? [] : WindowRoom.on(root.screen).filter(w => !root.over || w.address !== root.guest?.address)
+    readonly property var bars: over ? (overFull ? [] : frameBars) : frameBars.concat(WidgetLayoutService.deskWidgets(outputName).map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h })))
     readonly property var frameBars: {
         const o = opening, W = width, H = height, out = [], bays = outline.barBays()
         if (bays) {
@@ -72,17 +79,21 @@ Item {
     onBarsKeyChanged: later()
     onOpeningChanged: later()
     onOnChanged: later()
-    onFoldedChanged: later()
 
-    // ── a window alone here ── it leaves the widgets a strip (ScreenBezelLayer reserves it), and the frame takes its look
-    readonly property var items: widgets.filter(w => asleep[w.id] !== true).map(w => ({
-        id: w.id, edge: w.edge || "", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, opening[2] - opening[0], opening[3] - opening[1], margin, crew)
-    }))
+    // ── a window alone here ── the frame takes its look. The widgets lie over it (FrameOver), or it leaves them a strip
+    // (ScreenBezelLayer reserves that), or they fold away: as chosen for all windows or for its app (WindowMatch.seatFor)
+    readonly property var items: widgets.filter(w => suit.meant[w.id] === true && asleep[w.id] !== true).map(w => _item(w))
+    onItemsChanged: later()
     readonly property var rails: ["top", "bottom", "left", "right"].filter(e => ShellState.barExclusiveExtent(e, outputName) > 0 && (e === "left" || e === "right" || !ShellState.barInFrame(e)))
-    readonly property var alone: on && !over && WindowMatch.on && widgets.length > 0 && width > 100 ? Fill.alone(WindowRoom.own(root.screen), opening, strip) : null
+    readonly property var here: on && !over && WindowMatch.on && own.length > 0 && width > 100 ? WindowRoom.own(root.screen) : []
+    readonly property var alone: Fill.alone(here, opening, strip)
+    readonly property var host: over ? guest : alone ?? Fill.keeper(here, c => WindowMatch.roomFor(c.class) === "beside")      // whose app decides on the strip and the widgets
+    readonly property string seat: host ? WindowMatch.seatFor(host.class) : ""
+    readonly property var under: !over && alone && seat === "over" ? alone : null      // for FrameOver; here they are folded meanwhile
+    onUnderChanged: later()
     property var strip: null
     readonly property var wanted: {
-        if (!alone || !WidgetLayoutService.makeRoom) return null
+        if (seat !== "beside" || !WidgetLayoutService.makeRoom || over) return null
         const by = {}
         for (const it of items) by[it.id] = it.shapes
         return Fill.strip(FrameRoom.homes(opening, items, bars.map(r => ({ r: r, gap: FrameRoom.PANEL_GAP })), margin), by, opening, rails)
@@ -131,7 +142,7 @@ Item {
         if (width < 100 || height < 100) return
         if (editing) return edit()
         const o = opening
-        const next = FrameRoom.solve(o, on && !folded ? items : [], windows, bars, goals, margin), trip = Object.assign({}, trips), now = Object.assign({}, drawn)
+        const next = FrameRoom.solve(o, on && !under ? items : [], windows, bars, goals, margin), trip = Object.assign({}, trips), now = Object.assign({}, drawn)
         for (const w of widgets) if (!next[w.id]) next[w.id] = Object.assign({}, goals[w.id] || { edge: "top", at: o[0] + 200, w: w.w, h: w.h, style: w.style || "", shape: 0 }, { folded: true })
         for (const id in now) if (!next[id]) { delete now[id]; delete trip[id] }
         for (const id in next) {
@@ -145,7 +156,7 @@ Item {
         }
         goals = next
         // with motion off, and while the shell starts, everything is simply there
-        if (Theme.animMs(100) === 0) { for (const id in next) now[id] = FrameRoom.resting(next[id]); trips = ({}) }
+        if (over || Theme.animMs(100) === 0) { for (const id in next) now[id] = FrameRoom.resting(next[id]); trips = ({}) }
         else trips = trip
         drawn = now
         _placed = true
@@ -178,9 +189,9 @@ Item {
         trips = next
         show()
     }
-    function show() { Ui.setFramePanels(key, Object.keys(drawn).some(k => drawn[k].deep >= 1) ? FrameRoom.bays(Object.values(drawn)) : null) }
+    function show() { if (!over) Ui.setFramePanels(outputName, Object.keys(drawn).some(k => drawn[k].deep >= 1) ? FrameRoom.bays(Object.values(drawn)) : null) }
     Component.onCompleted: _syncIds()
-    Component.onDestruction: { Ui.setFramePanels(key, null); if (!over) { FrameDock.setRoom(outputName, null); WindowMatch.show(outputName, null) } }
+    Component.onDestruction: if (!over) { Ui.setFramePanels(outputName, null); FrameDock.setRoom(outputName, null); WindowMatch.show(outputName, null) }
 
     readonly property var edges: [...new Set(widgets.map(w => goals[w.id]?.edge).filter(e => e))]
     readonly property var boxes: Object.values(drawn).filter(d => d.deep > 1).map(d => FrameRoom.drawnRect(opening, d))
@@ -194,7 +205,7 @@ Item {
             required property var modelData
             readonly property var d: root.drawn[modelData] ?? null
             readonly property var r: root.on && d && d.deep > 1 && d.ink > 0.9 ? FrameRoom.drawnRect(root.opening, d) : ({ x: 0, y: 0, w: 0, h: 0 })
-            x: r.x; y: r.y; width: r.w; height: r.h
+            x: r.x - root.shift.x; y: r.y - root.shift.y; width: r.w; height: r.h
         }
     }
     Repeater {
@@ -217,7 +228,7 @@ Item {
     FrameAgentMarks {
         readonly property var herdr: root.widgets.find(w => w.type === "herdr") ?? null
         readonly property var spot: herdr ? root.drawn[herdr.id] ?? null : null
-        visible: root.on && spot !== null && spot.deep < 1 && root.agents.length > 0
+        visible: root.on && !root.over && !root.under && spot !== null && spot.deep < 1 && root.agents.length > 0
         agents: root.agents.filter(r => !r.helper).map(r => r.agent)
         edge: spot ? spot.edge : "bottom"
         at: spot ? spot.at : 0
