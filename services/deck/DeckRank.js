@@ -7,7 +7,7 @@
 // With a query: every tab, best match first, pins and frecency as tie-breakers; sect is the item's group. Groups with
 // only aside items follow the others, and MISSING is always last: the first row is one that can run.
 
-var TABS = ["KEYS", "TOOLS", "COMMANDS"]
+var TABS = ["KEYS", "TOOLS", "COMMANDS", "HISTORY"]
 
 // one token against one field: 0 = no match; higher is better (word start > substring > in-order letters)
 function tokenScore(tok, field) {
@@ -56,8 +56,11 @@ function rank(items, query, tab, usage, nowSec) {
     var pins = usage.pins || [], use = usage.use || {}, tokens = tokensOf(query), out = []
     var isPin = function (it) { return pins.indexOf(it.id) >= 0 }
     if (tokens.length) {
-        var hits = []
+        var hits = [], ids = {}
+        items.forEach(function (it) { ids[it.id] = true })
         for (var i = 0; i < items.length; i++) {
+            if ((items[i].tab === "HISTORY") !== (tab === "HISTORY")) continue      // History is searched on its own
+            if (items[i].own && ids[items[i].own]) continue                          // the row itself shows its keys
             var s = score(items[i], tokens)
             if (s > 0) hits.push({ it: items[i], s: s + (isPin(items[i]) ? 40 : 0) + (items[i].front ? 20 : 0) + Math.min(30, frecency(use[items[i].id], nowSec) * 5), o: i })
         }
@@ -105,6 +108,7 @@ function sectLabel(sect, searching) {
 
 // the word at the end of a row: what Enter leads to. Keys show their caps instead, Chameleon's own panels just open.
 function tag(item) {
+    if (item.source === "run") return item.code === 0 ? "✓" : item.code === 130 || item.code === 143 ? "STOPPED" : "[!] FAILED"
     if (item.kind === "key" || item.kind === "make" || item.installed === false) return ""
     if ((item.placeholders || []).length) return "FILL IN"
     return item.kind === "ipc" ? "" : item.tui ? "WINDOW" : "TERMINAL"
@@ -206,10 +210,10 @@ function holder(items, combo) {
 // ── your own chains: several commands under one name (services/DeckChains.qml) ──
 function quote(word) { return "'" + String(word).replace(/['\\]/g, function (c) { return "\\" + c }) + "'" }
 
-function chainItem(chain, toolDir) {
+function chainItem(chain, toolDir, when) {      // when: "every day at 08:30" (DeckAuto.says), or nothing
     var n = chain.steps.length
     return { id: "chain." + chain.id, kind: "cmd", tab: "COMMANDS", group: "Your chains", name: chain.name, source: "chain", chain: chain.id,
-        blurb: n + (n === 1 ? " step: " : " steps: ") + chain.steps.map(function (s) { return s.name }).join(", "), run: quote(toolDir + "/deck-chain.py") + " " + chain.id,
+        blurb: (when ? when + " · " : "") + n + (n === 1 ? " step: " : " steps: ") + chain.steps.map(function (s) { return s.name }).join(", "), run: quote(toolDir + "/deck-chain.py") + " " + chain.id,
         tui: false, installed: true, placeholders: [], bin: "~", words: "chain macro sequence",
         anatomy: chain.steps.map(function (s, i) { return [(i + 1) + ". " + s.name, s.run === s.name ? "" : s.run] }) }
 }
@@ -218,6 +222,7 @@ function chainItem(chain, toolDir) {
 function stepOf(item, values, toolDir) {
     if (!item || item.kind === "make") return { error: "none" }
     if (item.chain) return { error: "chain" }
+    if (item.argv) return { name: item.name, run: fillArgs(item.argv[5], item.argv.slice(6)) }      // keys given in the deck
     if (item.kind === "key") return item.runnable && item.desc ? { name: item.name, run: quote(toolDir + "/deck-bind.sh") + " " + quote(item.desc) } : { error: "key" }
     if (item.installed === false) return { error: "missing" }
     var run = fill(item.run, values)
@@ -229,4 +234,53 @@ function slugOf(name, used) {
     var base = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "chain", id = base, n = 2
     while (used.indexOf(id) >= 0) id = base + "-" + n++
     return id
+}
+
+// ── what you ran (services/DeckRuns.qml) ──
+function took(seconds) { return seconds < 1 ? "" : seconds < 60 ? Math.round(seconds) + " s" : seconds < 3600 ? Math.round(seconds / 60) + " min" : (seconds / 3600).toFixed(1) + " h" }
+
+function two(n) { return (n < 10 ? "0" : "") + n }
+function runItem(run, nowMs) {
+    var at = new Date(run.at * 1000), today = new Date(nowMs), day = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+    var days = Math.round((day(today) - day(at)) / 86400000)
+    var line = fillArgs(run.command, run.args || []), chain = /^chain\./.test(run.id)      // a chain's command is only its number here
+    return { id: "run." + run.at + "." + run.id, kind: "cmd", tab: "HISTORY", source: "run", group: days <= 0 ? "Today" : days === 1 ? "Yesterday" : "Earlier", name: run.name,
+        blurb: [two(at.getHours()) + ":" + two(at.getMinutes()), took(run.took)].filter(Boolean).join(" · ") + (run.name === line || chain ? "" : "   " + line),
+        run: line, said: chain ? "" : line, rerun: { id: run.id, command: run.command, args: run.args || [], mode: run.mode }, code: run.code, out: run.out || [],
+        tui: run.mode === "tui", installed: true, placeholders: [], bin: "~", words: "", anatomy: [] }
+}
+function fillArgs(command, args) { return String(command).replace(/\$argv\[(\d+)\]/g, function (all, n) { return args[n - 1] === undefined ? all : quote(args[n - 1]) }) }
+
+// ── pictures and tips ──
+// the line icon for a row without a program icon: by what it is called, then by its group
+var GLYPHS = [[/terminal|shell|console/i, "lines"], [/browser|web/i, "cloud"], [/launcher|apps?\b/i, "apps"], [/screenshot|capture/i, "camera"], [/record/i, "record"], [/lens/i, "lens"],
+    [/wi-?fi|network/i, "wifi"], [/bluetooth/i, "bt"], [/volume|sound|audio|mixer|loud/i, "vol"], [/mute/i, "volMute"], [/music|song|player|inkwell/i, "wave"], [/bright/i, "sun"], [/notif|disturb/i, "bell"],
+    [/note/i, "note"], [/stash/i, "stash"], [/clipboard|copy|paste/i, "list"], [/lock/i, "lock"], [/log ?out/i, "logout"], [/power|shut|restart|sleep/i, "power"], [/setting|config/i, "gear"],
+    [/wallpaper|colou?r|look|theme/i, "eyedropper"], [/game/i, "gamepad"], [/radio/i, "radio"], [/calendar|clock|time/i, "clock"], [/keyboard|keys?\b|deck/i, "keyboard"],
+    [/update|upgrade|install|download/i, "download"], [/clos|kill|quit/i, "close"], [/workspace|overview/i, "bento"], [/window|split|float|focus|full/i, "panels"], [/search|find/i, "lens"], [/file|folder/i, "tray"]]
+var GROUPS = [[/^your chains/i, "list"], [/git/i, "stash"], [/package|update/i, "download"], [/looks|wallpaper/i, "eyedropper"], [/system/i, "cpu"], [/screen|hyprland/i, "monitor"], [/setups|window/i, "panels"],
+    [/media/i, "vol"], [/chameleon/i, "gear"], [/keys|^in /i, "keyboard"]]
+function glyph(item) {
+    if (item.kind === "make") return "plus"
+    if (item.source === "run") return item.code === 0 ? "check" : "close"
+    var hit = null, seek = function (table, text) { for (var i = 0; !hit && i < table.length; i++) if (table[i][0].test(text)) hit = table[i][1] }
+    if (item.source !== "chain" && item.source !== "app") seek(GLYPHS, item.name)
+    seek(GROUPS, item.group)
+    return hit || "lines"
+}
+
+// a run that takes a picture of the screen or reads from it: the deck must be gone at once
+function seesScreen(item) { return /grim|slurp|screenshot|hyprshot|hyprpicker|recorder|capture|lens/i.test([item.name, item.run, item.blurb].join(" ")) }
+
+// can this row be given keys?
+function giveable(item) {
+    return !!item && item.kind !== "make" && item.source !== "app" && item.source !== "run" && item.installed !== false && (item.kind !== "key" || (item.combos || []).length > 0)
+}
+
+// the keys that would have done the same, when a row was run from here often enough to mention it: the 3rd, 10th, 30th… time
+function tip(items, item, count) {
+    if (count !== 3 && count !== 10 && count % 30 !== 0 || !count || item.source === "app" || item.source === "run") return ""
+    var same = item.kind === "key" ? item : items.find(function (k) {
+        return k.kind === "key" && (k.own === item.id || item.kind === "ipc" && k.source !== "app" && k.name.toLowerCase() === item.name.toLowerCase()) })
+    return same && same.keys && same.keys.length ? same.keys[0].split("+").join(" + ") : ""
 }

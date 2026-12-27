@@ -9,7 +9,7 @@ import qs.modules.deck
 import qs.modules.bento
 
 // CommandDeck — the Inkform deck (docs/superpowers/specs/2026-12-10-inkform-deck-design.md). Super+H opens it on
-// KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS. One centred stage: header (ink orb + display prompt + tabs),
+// KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS and HISTORY. One centred stage: header (ink orb + display prompt + tabs),
 // the grouped list on the left, the inspector docked right with UPDATES and CAPTURE under it, a key-hint footer. Living
 // ink (DeckInk) sits between the glass and the content. Loader-gated: nothing exists, scans or animates while closed.
 // Owns query, selection and placeholder values; DeckService owns data and actions.
@@ -30,7 +30,10 @@ Scope {
             color: "transparent"
             WlrLayershell.namespace: "chameleon-deck"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: leaving ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+            property bool leaving: false          // a command has started and the ink runs into its row: the desktop is yours already
+            mask: leaving ? nothing : null
+            Region { id: nothing }
 
             readonly property string query: Ui.deckQuery    // Ui.deckQuery is the one source; DeckHeader writes it
             property string selectedId: ""
@@ -38,6 +41,9 @@ Scope {
             property var values: ({})             // placeholder name to typed value, for the selected row
             property string message: ""           // why ENTER did nothing (placeholders left, not installed…)
             property bool keyMap: false            // KEYS as a drawn keyboard (Alt+K); DeckKeyMap.qml, loaded by URL
+            property string note: ""               // what just worked: "SUPER + J now runs Files"
+            property var assign: null              // a free key picked on the drawn keyboard, waiting for a row: { raw, label }
+            property bool assigning: false
             property int fillIndex: -1
             property int suggestIndex: -1          // highlighted suggestion for the active field, -1 = none
             property Item fillInput: null          // the active field's TextInput (DeckInspector sets it)
@@ -50,7 +56,7 @@ Scope {
                 suggestIndex = -1
                 DeckService.suggest(ph, s)      // a folder: offer what is inside it next
             }             // active placeholder chip in the inspector, -1 = typing filters
-            readonly property var rows: DeckService.rank(query, Ui.deckTab)
+            readonly property var rows: { const r = DeckService.rank(query, Ui.deckTab); return assign ? r.filter(x => DeckService.giveable(x.item)) : r }
             readonly property var anchorsList: DeckService.anchors(rows)
             readonly property var current: rows.length ? rows[Math.min(sel, rows.length - 1)].item : null
             readonly property real topY: Math.max(ShellState.topBarReservedHeight, ShellState.bezelCutTop) + 4
@@ -63,14 +69,14 @@ Scope {
                 function onDeckTabChanged() { if (!win.query) win.selectedId = "" }
             }
             readonly property string currentId: current ? current.id : ""
-            onCurrentIdChanged: { rebinding = false; values = ({}); message = ""; fillIndex = -1 }
+            onCurrentIdChanged: { rebinding = false; values = ({}); message = ""; note = ""; fillIndex = -1 }
             Component.onCompleted: { DeckService.scan(); deckHeader.focusInput() }
 
             function select(index) {
                 if (rows.length) selectedId = rows[Math.max(0, Math.min(rows.length - 1, index))].item.id
             }
             function pinCurrent() {
-                if (!current) return
+                if (!current || current.source === "run") return
                 selectedId = current.id
                 DeckService.togglePin(selectedId)
             }
@@ -89,14 +95,44 @@ Scope {
             }
             // background: true = Shift+Enter (watched background run), "split" = Alt+Enter (a split pane in the dropdown)
             function runCurrent(background) {
+                note = ""
+                if (assign) { if (current) selectedId = current.id; message = DeckService.giveKeys(current, values, assign); assigning = message === ""; return }
                 message = DeckService.run(current, values, background)
-                if (!message && !DeckService.keepOpen) Ui.deckOpen = false   // a watched background run keeps the deck open
+                if (message || current.kind === "make") return
+                const inks = runInk.can && current.kind !== "key" && current.kind !== "ipc" && !DeckService.seesScreen(current)
+                if (inks) { runInk.rowId = current.id; runInk.flow() }
+                if (DeckService.keepOpen) return   // a watched background run keeps the deck open
+                if (inks) { leaving = true; leave.start() } else Ui.deckOpen = false
+            }
+            Timer { id: leave; interval: runInk.flowMs; onTriggered: Ui.deckOpen = false }
+            Connections {
+                target: DeckService
+                function onRunCodeChanged() {
+                    if (DeckService.runCode === 0 || DeckService.runStopped) runInk.settle()
+                    else if (DeckService.runCode > 0) runInk.scatter()
+                }
+            }
+            // a free key from the drawn keyboard: now choose what it does
+            function beginAssign(combo) { assign = combo; note = ""; message = ""; selectedId = ""; Ui.deckQuery = ""; Ui.deckTab = "COMMANDS"; deckHeader.focusInput() }
+            Connections {
+                target: DeckKeys
+                function onFinished(ok, error) {
+                    if (!win.assigning) return
+                    win.assigning = false
+                    if (!ok) return              // DeckActions says why
+                    win.note = qsTr("%1 now runs “%2”.").arg(win.assign.label.split("+").join(" + ")).arg(win.current ? win.current.name : "")
+                    win.assign = null
+                }
             }
             function close() { Ui.deckOpen = false }
             function startFill() { if (current && (current.placeholders || []).length) fillIndex = 0 }
             // new keys for the selected shortcut (DeckRebind.qml, over the inspector)
             property bool rebinding: false
-            function startRebind() { if (current && current.kind === "key" && (current.combos || []).length) { message = ""; rebinding = true } }
+            function startRebind() {
+                if (!DeckService.giveable(current)) return
+                message = current.kind === "key" ? "" : DeckService.callFor(current, values).error || ""      // its fields first
+                if (!message) { selectedId = current.id; note = ""; assign = null; rebinding = true }
+            }
             function endRebind() { rebinding = false; deckHeader.focusInput() }
             function addToChain() { message = DeckChains.add(current, values) }
             function endFill() { fillIndex = -1; deckHeader.focusInput() }
@@ -171,6 +207,15 @@ Scope {
                     list: deckList
                 }
 
+                DeckRunInk {
+                    id: runInk
+                    property string rowId: ""
+                    anchors.fill: parent; z: 3
+                    visible: deckList.visible && win.visible
+                    fromX: deckHeader.x + 30; fromY: deckHeader.y + deckHeader.promptY + deckHeader.promptH / 2 + 18
+                    rowX: deckList.x + 30; rowW: deckList.width - 30
+                    rowY: { deckList.contentY; deckList.count; const c = deckList.centreOf(rowId || win.currentId); return c < 0 ? -1 : deckList.y + c }
+                }
                 DeckHeader {
                     id: deckHeader
                     deckWin: win
@@ -204,14 +249,14 @@ Scope {
                     ChamLabel {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
                         text: win.query.length > 0 ? qsTr("NOTHING FOUND FOR “%1”").arg(win.query.trim())
-                            : DeckService.scanning ? qsTr("LOOKING FOR YOUR TOOLS…") : qsTr("NOTHING HERE YET")
+                            : Ui.deckTab === "HISTORY" ? qsTr("NOTHING RUN FROM HERE YET") : DeckService.scanning ? qsTr("LOOKING FOR YOUR TOOLS…") : qsTr("NOTHING HERE YET")
                         elide: Text.ElideMiddle
                         color: Theme.text; font.pixelSize: Theme.sizeMd; font.letterSpacing: 1.2
                     }
                     ChamLabel {
                         visible: win.query.length > 0
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Searched keys, tools and commands · Esc clears the search")
+                        text: Ui.deckTab === "HISTORY" ? qsTr("Searched what you ran · Esc clears the search") : qsTr("Searched keys, tools and commands · Esc clears the search")
                         color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                     }
                 }
@@ -234,7 +279,7 @@ Scope {
                         id: chainPane
                         active: DeckChains.draft !== null
                         visible: active
-                        width: side.width; height: Math.max(230, Math.min(300, side.height * 0.48))
+                        width: side.width; height: Math.max(280, Math.min(360, side.height * 0.6))
                         sourceComponent: DeckChainEdit { deckWin: win; onFocusBack: deckHeader.focusInput() }
                     }
                     Row {

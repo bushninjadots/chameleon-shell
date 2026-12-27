@@ -2,17 +2,19 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import qs.components
+import "../../services/deck/DeckBoard.js" as Board
 
 // DeckKeyMap — KEYS as a drawn keyboard (Alt+K). One modifier layer at a time (chips on top): bound keys are lit and
 // carry their action, free keys stay dim, modifier keys light up for the active layer, and keys the board has no cap
 // for (mouse wheel, odd names) fall into the OTHER strip so nothing is hidden. Hover reads the action in the detail
-// bar; a click selects that row, so the inspector shows it. Key names come from deck-scan (SUPER/CTRL/ALT/SHIFT + KEY).
+// bar; a click selects that row, so the inspector shows it. A click on a free key asks what it should do (deckWin.assign). Key names come from deck-scan (SUPER/CTRL/ALT/SHIFT + KEY).
 // The prompt keeps keyboard focus: this file only draws and answers the mouse, plus cycleLayer() for a key hook.
 Item {
     id: root
     required property var deckWin
     property string activeLayer: ""
     property var hovered: null
+    property string free: ""             // the free key under the pointer: "SUPER+J"
     readonly property var selected: deckWin.current
 
     // layer id ("SUPER+SHIFT", "" = no modifier) -> { KEY: item }; only items of the KEYS tab
@@ -38,23 +40,7 @@ Item {
     // key height fills what the chips, the OTHER strip and the detail bar leave (6.8 rows: media strip + 6 key rows)
     readonly property real keyH: Math.max(30, Math.min(56, (height - chips.height - 2 - 10 - 46 - 10 - (others.length > 0 ? 34 : 0) - 6 * gap) / 6.8))
     readonly property real mediaH: Math.round(keyH * 0.8)
-    readonly property var caps: {
-        const rows = [
-            [["VOL DOWN"], ["VOL UP"], ["MUTE"], ["MIC MUTE"], ["BRIGHT DOWN"], ["BRIGHT UP"], ["PREV"], ["PLAY"], ["PAUSE"], ["NEXT"]].map(k => [k[0], 1.5]),
-            [["`", 1]].concat("1234567890".split("").map(k => [k, 1]), [["-", 1], ["=", 1], ["BACKSPACE", 2, "BKSP"]]),
-            [["TAB", 1.5]].concat("QWERTYUIOP".split("").map(k => [k, 1]), [["[", 1], ["]", 1], ["\\", 1.5]]),
-            [["ESCAPE", 1.75, "ESC"]].concat("ASDFGHJKL".split("").map(k => [k, 1]), [[";", 1], ["'", 1], ["ENTER", 2.25]]),
-            [["SHIFT", 2.25, "", true]].concat("ZXCVBNM".split("").map(k => [k, 1]), [[",", 1], [".", 1], ["/", 1], ["SHIFT", 2.75, "", true]]),
-            [["CTRL", 1.5, "", true], ["SUPER", 1.5, "", true], ["ALT", 1.5, "", true], ["SPACE", 6.5], ["LEFT", 1, "←"], ["UP", 1, "↑"], ["DOWN", 1, "↓"], ["RIGHT", 1, "→"]],
-            [["LMB"], ["RMB"], ["WHEELUP"], ["WHEELDOWN"], ["PRINT"], ["DELETE"], ["HOME"], ["END"]].map(k => [k[0], 1.875])
-        ]
-        const out = []
-        rows.forEach((row, r) => {
-            let x = 0
-            row.forEach(k => { out.push({ id: k[0], w: k[1], legend: k[2] || k[0], mod: k[3] === true, row: r, x: x }); x += k[1] })
-        })
-        return out
-    }
+    readonly property var caps: Board.caps([Board.MEDIA].concat(Board.ROWS, [Board.MORE]))
     readonly property var placed: caps.filter(c => !c.mod).map(c => c.id)
     readonly property var others: Object.keys(bound).filter(k => placed.indexOf(k) < 0).map(k => ({ key: k, item: bound[k] }))
     readonly property var shown: hovered || selected
@@ -124,7 +110,9 @@ Item {
                 readonly property var item: modelData.mod ? null : (root.bound[modelData.id] || null)
                 readonly property bool lit: modelData.mod ? root.mods.indexOf(modelData.id) >= 0 : item !== null
                 readonly property bool sel: item !== null && root.selected !== null && root.selected.id === item.id
-                readonly property bool hot: item !== null && root.hovered === item
+                readonly property var gap: modelData.mod || item ? null : Board.combo(root.activeLayer, modelData.id)      // free: what it would be
+                readonly property bool open: gap !== null && gap.error === undefined
+                readonly property bool hot: item !== null && root.hovered === item || open && root.free === gap.label
                 x: modelData.x * (root.unit + root.gap)
                 y: modelData.row === 0 ? 0 : root.mediaH + root.gap + (modelData.row - 1) * (root.keyH + root.gap)
                 width: modelData.w * root.unit + (modelData.w - 1) * root.gap
@@ -136,7 +124,7 @@ Item {
                      : Theme.surface
                 border.width: 1
                 border.color: sel ? Theme.signal : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.55) : Theme.hairline
-                opacity: lit || modelData.mod ? 1 : 0.55
+                opacity: lit || hot || modelData.mod ? 1 : 0.55
                 Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animMs(120) } }
                 Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(120) } }
                 ChamLabel {
@@ -153,13 +141,13 @@ Item {
                     font.pixelSize: Theme.sizeXs; color: cap.sel ? Theme.text : Theme.textSecondary
                 }
                 MouseArea {
-                    anchors.fill: parent; enabled: cap.item !== null; hoverEnabled: true
+                    anchors.fill: parent; enabled: cap.item !== null || cap.open; hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
-                    Accessible.name: cap.item ? qsTr("%1: %2").arg(cap.modelData.id).arg(cap.item.name) : cap.modelData.id
-                    onEntered: root.hovered = cap.item
-                    onExited: if (root.hovered === cap.item) root.hovered = null
-                    onClicked: root.pick(cap.item)
+                    Accessible.name: cap.item ? qsTr("%1: %2").arg(cap.modelData.id).arg(cap.item.name) : cap.open ? qsTr("%1 is free: choose what it does").arg(cap.gap.label) : cap.modelData.id
+                    onEntered: { root.hovered = cap.item; root.free = cap.open ? cap.gap.label : "" }
+                    onExited: { if (root.hovered === cap.item) root.hovered = null; if (cap.open && root.free === cap.gap.label) root.free = "" }
+                    onClicked: cap.open ? root.deckWin.beginAssign(cap.gap) : root.pick(cap.item)
                 }
             }
         }
@@ -192,19 +180,24 @@ Item {
         }
     }
 
-    // detail bar: the hovered action, else the selected one
+    // detail bar: the free key under the pointer, else the hovered action, else the selected one
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8 }
         height: 46; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline
         ChamLabel {
             x: 12; y: 8; width: parent.width - 24; elide: Text.ElideRight
-            text: root.shown && root.shown.kind === "key" ? root.shown.name : qsTr("Hover a lit key · click selects it")
+            text: root.free ? qsTr("%1 is free").arg(root.free.split("+").join(" + ")) : root.shown && root.shown.kind === "key" ? root.shown.name : qsTr("Hover a lit key · click selects it")
             font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: root.shown ? Theme.text : Theme.muted
         }
         ChamLabel {
-            x: 12; y: 26; width: parent.width - 24; elide: Text.ElideRight
-            text: root.shown && root.shown.kind === "key" ? root.comboOf(root.shown) + "  ·  " + String(root.shown.group).replace(/^KEYS \/\/ /, "") : ""
+            x: 12; y: 26; width: freeTip.x - 20; elide: Text.ElideRight
+            text: root.free ? qsTr("Click it to choose what it does") : root.shown && root.shown.kind === "key" ? root.comboOf(root.shown) + "  ·  " + String(root.shown.group).replace(/^KEYS \/\/ /, "") : ""
             font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+        }
+        ChamLabel {
+            id: freeTip
+            anchors { right: parent.right; rightMargin: 12 } y: 26
+            text: qsTr("Dim keys are free: click one to use it"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
         }
     }
 }

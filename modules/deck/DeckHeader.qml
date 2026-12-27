@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckHeader — micro header (COMMAND DECK + KEYS | TOOLS | COMMANDS with counts), the orb slot and the large
+// DeckHeader — micro header (COMMAND DECK + KEYS | TOOLS | COMMANDS | HISTORY with counts), the orb slot and the large
 // display prompt. Every deck key is handled here, because the prompt keeps focus: typing filters; letter actions
 // need Alt so typing never triggers them. DeckInk reads promptY / promptH / inputX to place the orb and letter bursts.
 Column {
@@ -15,6 +15,7 @@ Column {
     readonly property real promptH: promptRow.height
     readonly property real inputX: input.x
     readonly property int promptSize: Math.round(Theme.sizeXl * 1.35)
+    readonly property bool history: Ui.deckTab === "HISTORY"      // searched on its own
     function focusInput() { input.forceActiveFocus() }
 
     component Mono: ChamLabel { font.letterSpacing: 0.8 }
@@ -24,14 +25,15 @@ Column {
         Rectangle { y: 9; width: 8; height: 8; radius: 4; color: Theme.prismPrimary }
         Mono {
             x: 16; anchors.verticalCenter: parent.verticalCenter
-            text: s.deckWin.query ? qsTr("COMMAND DECK · SEARCHING ALL TABS") : qsTr("COMMAND DECK")
+            text: s.deckWin.assign ? qsTr("COMMAND DECK · NEW SHORTCUT") : !s.deckWin.query ? qsTr("COMMAND DECK")
+                : s.history ? qsTr("COMMAND DECK · SEARCHING WHAT YOU RAN") : qsTr("COMMAND DECK · SEARCHING ALL TABS")
             color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4
         }
         Rectangle {   // one plate slides between the tabs; hidden while a query searches all of them
             readonly property Item on: tabRep.count ? tabRep.itemAt(Math.max(0, DeckService.tabs.indexOf(Ui.deckTab))) : null
             x: tabsRow.x + (on ? on.x : 0); y: tabsRow.y
             width: on ? on.width : 0; height: 26; radius: Theme.corner(6)
-            opacity: s.deckWin.query === "" && on ? 1 : 0
+            opacity: (s.deckWin.query === "" || s.history) && on ? 1 : 0
             color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
             border.width: 1; border.color: Theme.signal
             Behavior on x { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
@@ -48,7 +50,7 @@ Column {
                     id: tab
                     required property string modelData
                     required property int index
-                    readonly property bool on: Ui.deckTab === modelData && s.deckWin.query === ""
+                    readonly property bool on: Ui.deckTab === modelData && (s.deckWin.query === "" || s.history)
                     width: tabT.implicitWidth + 20; height: 26
                     Rectangle {
                         anchors.fill: parent; radius: Theme.corner(6)
@@ -95,7 +97,7 @@ Column {
 
             Keys.onPressed: e => {
                 const w = s.deckWin, alt = e.modifiers & Qt.AltModifier, ctrl = e.modifiers & Qt.ControlModifier
-                if (e.key === Qt.Key_Escape) { if (text) Ui.deckQuery = ""; else w.close() }
+                if (e.key === Qt.Key_Escape) { if (text) Ui.deckQuery = ""; else if (w.assign) w.assign = null; else w.close() }
                 else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_J)) w.move(1)
                 else if (e.key === Qt.Key_Up || (ctrl && e.key === Qt.Key_K)) w.move(-1)
                 else if (e.key === Qt.Key_PageDown) w.jumpGroup(1)
@@ -113,7 +115,7 @@ Column {
                 else if (alt && e.key === Qt.Key_A) w.addToChain()
                 else if (alt && e.key === Qt.Key_K) { Ui.deckTab = "KEYS"; Ui.deckQuery = ""; w.keyMap = !w.keyMap }
                 else if ((alt && e.key === Qt.Key_Slash) || (e.text === "?" && !text)) DeckService.loadHelp(w.current)
-                else if (alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) Ui.deckTab = DeckService.tabs[e.key - Qt.Key_1]
+                else if (alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_4) Ui.deckTab = DeckService.tabs[e.key - Qt.Key_1]
                 else return
                 e.accepted = true
             }
@@ -127,7 +129,8 @@ Column {
         Text {
             visible: !input.text
             x: input.x; anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Search keys, tools and commands…")
+            width: input.width; elide: Text.ElideRight
+            text: s.deckWin.assign ? qsTr("What should %1 do?").arg(s.deckWin.assign.label.split("+").join(" + ")) : s.history ? qsTr("Search what you ran…") : qsTr("Search keys, tools and commands…")
             color: Theme.muted; font: input.font
         }
         DeckViewSwitch {

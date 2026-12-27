@@ -3,9 +3,10 @@ import QtQuick
 import QtQuick.Controls as Controls
 import qs.services
 import qs.components
+import "../../services/deck/DeckAuto.js" as Auto
 
 // DeckChainEdit — the chain being made (DeckChains.draft), under the inspector while the list stays usable: pick a row and
-// "Add to chain", or type a command here. Enter goes from the name to the command, adds it, and on an empty one saves.
+// "Add to chain", or type a command here, and say whether it should also start by itself. Enter goes from the name to the command, adds it, and on an empty one saves.
 Item {
     id: pane
     required property var deckWin
@@ -14,9 +15,22 @@ Item {
     signal focusBack()
 
     function focusName() { nameIn.forceActiveFocus(); nameIn.selectAll() }
-    function save() { trouble = DeckChains.save(); if (!trouble) focusBack(); else if (!draft.name.trim()) focusName() }
+    // when it starts: "" only when you say, "login", "time" (the field beside it says which)
+    property string when: ""
+    function setWhen(to) {
+        when = to
+        DeckChains.change({ auto: to === "time" ? Auto.clock(timeIn.text) : to })
+        if (to === "time") timeIn.forceActiveFocus()
+    }
+    function save() { if (when === "time" && !Auto.clock(timeIn.text)) { trouble = qsTr("Write a time, like 08:30."); timeIn.forceActiveFocus(); return } trouble = DeckChains.save(); if (!trouble) focusBack(); else if (!draft.name.trim()) focusName() }
     onDraftChanged: { trouble = ""; if (nameIn.text !== draft.name) nameIn.text = draft.name }
-    Component.onCompleted: { nameIn.text = draft.name; if (!draft.name && !draft.steps.length) focusName() }
+    Component.onCompleted: { start() }
+    readonly property string editing: draft.id
+    onEditingChanged: start()
+    function start() {
+        nameIn.text = draft.name; when = draft.auto && draft.auto !== "login" ? "time" : draft.auto || ""; timeIn.text = when === "time" ? draft.auto : ""
+        if (!draft.name && !draft.steps.length) focusName()
+    }
 
     component Mono: ChamLabel { font.letterSpacing: 0.4 }
     component Field: Rectangle {
@@ -48,6 +62,7 @@ Item {
         input.onAccepted: stepIn.forceActiveFocus()
     }
     readonly property TextInput nameIn: nameField.input
+    readonly property TextInput timeIn: timeField.input
     readonly property TextInput stepIn: stepField.input
 
     ListView {
@@ -92,8 +107,28 @@ Item {
     }
     Field {
         id: stepField
-        x: 14; y: buttons.y - height - 8; width: parent.width - 28; hint: qsTr("Type a command, Enter adds it")
+        x: 14; y: whenRow.y - height - 8; width: parent.width - 28; hint: qsTr("Type a command, Enter adds it")
         input.onAccepted: { if (stepIn.text.trim()) { DeckChains.addText(stepIn.text); stepIn.text = "" } else pane.save() }
+    }
+    Flow {
+        id: whenRow
+        x: 14; y: (warn.visible ? warn.y : buttons.y) - height - 8; width: parent.width - 28; spacing: 4
+        DeckButton { text: qsTr("When I say"); label: qsTr("Only start it when I say"); on: pane.when === ""; onActivated: pane.setWhen(""); onEscaped: pane.focusBack() }
+        DeckButton { text: qsTr("At login"); label: qsTr("Also start it when I log in"); on: pane.when === "login"; onActivated: pane.setWhen("login"); onEscaped: pane.focusBack() }
+        DeckButton { text: qsTr("At a time"); label: qsTr("Also start it at a set time"); on: pane.when === "time"; onActivated: pane.setWhen("time"); onEscaped: pane.focusBack() }
+        Field {
+            id: timeField
+            visible: pane.when === "time"; width: 64; hint: "08:30"; input.maximumLength: 5
+            input.onTextEdited: DeckChains.change({ auto: Auto.clock(timeIn.text) })
+            input.onAccepted: pane.save()
+        }
+        DeckButton { visible: pane.when === "time"; text: qsTr("Not at weekends"); on: pane.draft.work === true; onActivated: DeckChains.change({ work: !pane.draft.work }); onEscaped: pane.focusBack() }
+    }
+    Mono {
+        id: warn
+        visible: pane.when !== ""
+        x: 14; y: buttons.y - implicitHeight - 8; width: parent.width - 28; wrapMode: Text.WordWrap
+        text: qsTr("Then it runs in the background, so it can't ask for a password. A message says how it went."); color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
     }
     Row {
         id: buttons

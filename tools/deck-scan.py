@@ -271,6 +271,15 @@ def label(mask, key):
     return "+".join([m for bit, m in MODS if mask & bit] + [name or key.upper()])
 
 
+def given():
+    """The deck rows that were given keys (tools/deck-keys.py): {(description, combo): the row}."""
+    try:
+        with open(os.path.join(os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state", "chameleon", "deck-keys.json")) as fh:
+            return {("Deck: " + " ".join(o["name"].split()), o["to"]): {"own": o["id"], "argv": o["run"]} for o in json.load(fh).get("own", [])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
 def moved():
     """The shortcuts changed in the deck (tools/deck-keys.py): {(description, combo now): combo in your settings}."""
     try:
@@ -285,8 +294,8 @@ def keys():
         binds = json.loads(run(["hyprctl", "binds", "-j"]) or "[]")
     except ValueError:
         return []
-    rows, order, combos, origin, was = {}, [], {}, {}, moved()
-    unnamed = set()
+    rows, order, combos, origin, was, own = {}, [], {}, {}, moved(), given()
+    unnamed, mine = set(), {}
     for b in binds:
         d = (b.get("description") or "").strip()
         k = b.get("key", "") or ("code:%s" % b["keycode"] if b.get("keycode") else "")
@@ -309,17 +318,19 @@ def keys():
             combos[d].append(raw)
         if home:
             origin[d] = home
+        if (d, raw) in own:
+            mine[d] = own[(d, raw)]
     out, taken = [], set()
     for d in sorted(order, key=lambda d: d in unnamed):      # the ones without a description last
         cat, _, text = d.partition(":")
-        cat, text = (cat.strip(), text.strip()) if text else ("Other", d)
+        cat, text = ("Your own" if d in mine else cat.strip(), text.strip()) if text else ("Other", d)
         ident = "key." + re.sub(r"[^a-z0-9]+", "-", d.lower()).strip("-")
         while ident in taken:      # "workspace +1" and "workspace -1"
             ident += "-2"
         taken.add(ident)
         out.append(item(ident, "key", "KEYS", "KEYS // " + cat.upper(),
                         text, rows[d][0], "", keys=rows[d], source="hyprctl", desc="" if d in unnamed else d,
-                        runnable=d not in unnamed and not RISKY.search(d), combos=combos[d], was=origin.get(d, "")))
+                        runnable=d not in unnamed and not RISKY.search(d), combos=combos[d], was=origin.get(d, ""), **mine.get(d, {})))
     return out
 
 

@@ -14,6 +14,8 @@ Singleton {
     signal finished(bool ok, string error)
 
     function move(desc, from, to, swap) { start(["move", desc, from, to].concat(swap ? ["swap"] : [])) }
+    function give(id, name, to, argv) { start(["give", id, name, to].concat(argv)) }      // keys for a deck row
+    function take(id) { start(["take", id]) }
     function reset(desc) { start(["reset", desc]) }
     function start(args) {
         if (proc.running) { finished(false, "busy"); return }

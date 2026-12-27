@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 PATHS = {"file", "path", "dir", "input", "output", "img1", "img2"}
-FIXED = {"tab": ["KEYS", "TOOLS", "COMMANDS"], "state": ["on", "off", "toggle"], "kind": ["volume", "brightness"],
+FIXED = {"tab": ["KEYS", "TOOLS", "COMMANDS", "HISTORY"], "state": ["on", "off", "toggle"], "kind": ["volume", "brightness"],
          "layout": ["mosaic", "feature", "strips", "shards", "slice", "portal", "rails", "glitch", "editorial", "diamond", "prism"],
          "view": ["home", "wifi", "bt", "audio", "agenda", "power", "media"]}
 LIMIT = 8
