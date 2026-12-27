@@ -27,7 +27,7 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         text: !section.frameThere ? qsTr("Widgets can grow out of the screen frame. Turn it on first: Bar, Screen frame.")
             : section.widgets.length === 0 ? qsTr("Add a widget first.")
-            : qsTr("In the frame, a widget grows out of the edge nearest to where you put it.")
+            : qsTr("In the frame, a widget grows out of the edge nearest to where you put it. You can also turn on Move and resize widgets and drag any of them to an edge: it connects there, and lets go when you drag it away.")
     }
     TacticalToggle {
         settingsRow: true

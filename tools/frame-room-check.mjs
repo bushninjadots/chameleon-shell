@@ -13,7 +13,7 @@ function lib(path, names, box = {}) {
 let failed = 0, n = 0
 const ok = (name, cond, got) => { n++; if (!cond) { failed++; console.log("FAIL " + name + (got === undefined ? "" : " " + JSON.stringify(got))) } }
 
-const FR = lib("services/frame/FrameRoom.js", ["WINDOW_GAP", "PANEL_GAP", "RADIUS", "rect", "hits", "homes", "solve", "same", "resting", "drawnRect", "journey", "step", "bays", "nearestFree"])
+const FR = lib("services/frame/FrameRoom.js", ["WINDOW_GAP", "PANEL_GAP", "RADIUS", "rect", "hits", "homes", "solve", "same", "resting", "drawnRect", "journey", "step", "bays", "nearestFree", "dock", "EDGES"])
 const WM = lib("services/widgets/WidgetLayoutMath.js", ["specFor", "CATALOG", "stylesFor", "suggestedSizeFor"])
 const FS = lib("services/widgets/FrameShapes.js", ["shapes", "rank", "SLIM"], { WM })
 const G = lib("components/Geometry.js", ["cutoutBays", "cutoutPath"])
@@ -72,6 +72,23 @@ const slit = FR.solve(o, items, [{ x: 24, y: 48, w: 1872, h: 930 }], [], home, M
 ok("in a last slit the agents get the room", !slit.a.folded && slit.a.h === 48, slit)
 ok("wide things do not hang from the sides", FS.shapes(desk[3], 1888, 1024, M, crew).filter(s => s.w > 700).every(s => !s.edges.includes("left")))
 
+// dragged to an edge
+const shapesOf = w => e => FS.shapes({ ...w, edge: e }, o[2] - o[0], o[3] - o[1], M, crew)
+const drop = (w, x, y, blocks = [], held = "") => FR.dock(o, { x, y, w: w.w, h: w.h }, shapesOf(w), blocks, M, held)
+for (const w of desk) for (const [e, x, y] of [["left", 14, 420], ["right", 1910 - w.w, 420], ["top", 700, 38], ["bottom", 700, 1070 - w.h]]) {
+    const s = drop(w, x, y)
+    ok(w.type + " connects to the " + e, s && s.edge === e, s)
+    const at = FR.homes(o, [{ ...item({ ...w, edge: e }, crew), edge: e, rect: { x, y, w: w.w, h: w.h } }], [], M)[w.id]
+    ok(w.type + " hangs there afterwards, " + e, FR.same(at, s), [at, s])
+}
+ok("beside the edge it stays on the desktop", drop(desk[1], 28, 420) === null && drop(desk[1], 700, 420) === null)
+ok("it lets go a little later than it takes hold", drop(desk[1], 38, 420, [], "left")?.edge === "left" && drop(desk[1], 60, 420, [], "left") === null)
+ok("in a corner the edge it is pushed against more", drop(desk[1], 0, 38).edge === "left" && drop(desk[1], 14, 10).edge === "top")
+ok("next to something it stands beside it, never on it", (s => s && !FR.hits(FR.rect(o, s), FR.rect(o, home.b), FR.PANEL_GAP - 1))(drop(desk[2], 12, 200, [{ r: FR.rect(o, home.b), gap: FR.PANEL_GAP }])))
+ok("not on an edge a bar takes up", drop(desk[1], 14, 420, [{ r: { x: 0, y: 0, w: 60, h: 1080 }, gap: FR.PANEL_GAP }]) === null)
+const wall = [{ r: { x: 576, y: 496, w: 280, h: 190 }, gap: FR.PANEL_GAP }], kept = FR.homes(o, [{ ...item({ ...desk[0], edge: "left" }, crew), edge: "left", rect: { x: 16, y: 680, w: 640, h: 300 } }], wall, M).a
+ok("it stays at its edge when something is put in its way", kept.edge === "left" && !kept.folded && !FR.hits(FR.rect(o, kept), wall[0].r, FR.PANEL_GAP - 1), kept)
+
 // travelling
 const run = (from, to, others = [], clear = true) => { let t = FR.journey(o, FR.resting(from), to, others), d, k = 0, seen = [], kind = t.kind; while (t && k++ < 400) { const r = FR.step(t, 0.016, clear); t = r.trip; d = r.drawn; seen.push(d) } return { d, k, seen, kind } }
 const A = { edge: "left", at: 200, w: 280, h: 190, style: "", shape: 0 }, B = { ...A, at: 700 }, C = { ...A, edge: "bottom", at: 700 }
@@ -94,7 +111,10 @@ ok("without them the outline is the old one", G.cutoutPath(...o, { ...opts, pane
 // wiring
 const panels = src("modules/widgets/frame/FramePanels.qml"), bezel = src("modules/ScreenBezelLayer.qml"), service = src("services/WidgetLayoutService.qml"), field = src("components/shaders/frame-music-swell.frag")
 ok("on the desktop unless chosen, and always without a frame", /frameThere && Boolean\(w\) && w\.place === "frame"/.test(service) && !/\bplace\b/.test(src("services/widgets/WidgetLayoutMath.js").match(/function addWidget[\s\S]*?\n}/)[0]))
-ok("each widget is drawn once", /editing \? WidgetLayoutService\.widgetsFor\(outputName\) : WidgetLayoutService\.deskWidgets\(outputName\)/.test(src("modules/widgets/DesktopWidgetsLayer.qml")) && /frameWidgets\(outputName\)/.test(panels) && /on: !WidgetLayoutService\.editMode/.test(panels))
+ok("each widget is drawn once", /editing \? FrameDock\.shown\(outputName\) : WidgetLayoutService\.deskWidgets\(outputName\)/.test(src("modules/widgets/DesktopWidgetsLayer.qml")) && /frameWidgets\(outputName\)/.test(panels) && /on: !WidgetLayoutService\.editMode/.test(panels))
+const nudge = new Function("seat", "return function " + src("services/FrameDock.qml").match(/function (nudge[\s\S]*?\n    })/)[1])(() => ({ edge: "left" }))
+const one = { id: "b", x: 16, y: 400 }
+ok("the arrow keys move it along its edge, or off it", nudge("A", one, 0, 16).edge === "left" && nudge("A", one, 0, 16).y === 416 && nudge("A", one, 16, 0).place === "desktop" && Object.keys(nudge("A", one, -16, 0)).length === 0)
 ok("they are drawn in the plate's own window", /sourceComponent: FramePanels/.test(bezel) && /panels\.item\?\.regions/.test(bezel))
 ok("nothing ticks at rest", /running: Object\.keys\(root\.trips\)\.length > 0/.test(panels))
 ok("windows are only read for widgets in the frame", /service: WindowRoom; active: root\.on && root\.widgets\.length > 0/.test(panels) && /watchers > 0/.test(src("services/FrameSense.qml")))

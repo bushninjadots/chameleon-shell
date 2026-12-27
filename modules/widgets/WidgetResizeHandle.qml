@@ -46,6 +46,7 @@ Item {
         onPositionChanged: m => {
             if (!pressed || !from) return
             const pt = mapToItem(handle.overlay.host.parent, m.x, m.y), h = handle.overlay.host
+            handle.overlay.resized = true
             handle.overlay.preview(WM.resizeRect(from, handle.ex, handle.ey, pt.x - start.x, pt.y - start.y, h.bounds, h.spec,
                 (m.modifiers & Qt.ShiftModifier) ? 1 : WM.GRID))
         }

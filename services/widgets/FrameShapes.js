@@ -31,6 +31,8 @@ function shapes(widget, W, H, margin, agents) {
     if (widget.type === "herdr" && widget.style === "heart") { hearts(add, W, H, agents || { rows: 0, helpers: 0 }); return out }
     var style = widget.style || "";
     [1, 0.84, 0.7].forEach(function (k) { add(Math.max(spec.minW, widget.w * k), Math.max(spec.minH, widget.h * k), style) })
+    // an edge somebody dragged it to is fine for it, whatever its shape
+    if (widget.edge) out.forEach(function (s) { if (s.edges.indexOf(widget.edge) < 0) s.edges.push(widget.edge) })
     var room = out[out.length - 1];
     (SLIM[widget.type] || []).forEach(function (s) { if (s[1] * s[2] < room.w * room.h) add(s[1], s[2], s[0] || style) })
     return out

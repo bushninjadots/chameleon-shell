@@ -94,16 +94,35 @@ function _spread(o, row, margin) {
     row.slice().reverse().forEach(function (s) { s.at = Math.round(Math.min(s.at, end - long(s) / 2)); end = s.at - long(s) / 2 - PANEL_GAP })
 }
 
-// where everything stands with no window open: each item: { id, rect (its place on the desktop), shapes: [{ w, h, style, edges }] }
+// a widget dragged to an edge: the spot it takes there, or null when it is at none. raw: its rectangle, also past the edge;
+// shapesOf(edge): its shapes for that edge; held: the edge it is at already, which lets go a little later than it takes hold
+var TAKES = 10, HOLDS = 28, REACH = 240
+function dock(o, raw, shapesOf, blocks, margin, held) {
+    var off = { left: raw.x - o[0], right: o[2] - raw.x - raw.w, top: raw.y - o[1], bottom: o[3] - raw.y - raw.h }, m = middle(raw)
+    var near = EDGES.filter(function (e) { return off[e] < (e === held ? HOLDS : TAKES) }).sort(function (a, b) { return off[a] - (a === held ? 18 : 0) - off[b] + (b === held ? 18 : 0) })
+    for (var i = 0; i < near.length; i++) {
+        var e = near[i], list = shapesOf(e), k = list.findIndex(function (s) { return s.edges.indexOf(e) >= 0 }), want = flat(e) ? m.x : m.y
+        var at = k < 0 ? null : nearestFree(o, e, list[k], want, blocks, margin)
+        if (at !== null && Math.abs(at - want) <= REACH) return _spot(e, Math.round(at), list[k], k)
+    }
+    return null
+}
+
+// where everything stands with no window open: each item: { id, rect (its place on the desktop), shapes: [{ w, h, style, edges }],
+// edge (the one it was dragged to, if any) }
 function homes(o, items, blocks, margin) {
     var taken = (blocks || []).slice(), out = {}, wish = {}
     items.forEach(function (it) {
-        var first = it.shapes[0], e = homeEdge(o, it.rect, first.edges), m = middle(it.rect)
-        wish[it.id] = _spot(e, flat(e) ? m.x : m.y, first, 0)
+        var i = it.edge ? it.shapes.findIndex(function (s) { return s.edges.indexOf(it.edge) >= 0 }) : -1, first = it.shapes[Math.max(0, i)]
+        var e = i >= 0 ? it.edge : homeEdge(o, it.rect, first.edges), m = middle(it.rect)
+        wish[it.id] = _spot(e, flat(e) ? m.x : m.y, first, Math.max(0, i))
     })
     EDGES.forEach(function (e) { _spread(o, items.map(function (it) { return wish[it.id] }).filter(function (w) { return w.edge === e }), margin) })
     items.forEach(function (it) {
-        var from = wish[it.id], spot = free(o, from, taken, margin) ? from : _best(o, it, from, null, taken, margin)
+        var from = wish[it.id], spot = free(o, from, taken, margin) ? from : null
+        // something else stands there: the edge it was dragged to comes before a roomier shape elsewhere
+        if (!spot && it.edge) spot = _best(o, { shapes: it.shapes.map(function (s) { return Object.assign({}, s, { edges: s.edges.indexOf(it.edge) >= 0 ? [it.edge] : [] }) }) }, from, null, taken, margin)
+        if (!spot) spot = _best(o, it, from, null, taken, margin)
         out[it.id] = spot || Object.assign({}, from, { folded: true })
         if (spot) taken.push({ r: rect(o, spot), gap: PANEL_GAP })
     })

@@ -18,6 +18,7 @@ Item {
     required property BezelContour outline
     required property color ground
 
+    readonly property bool editing: WidgetLayoutService.editMode
     readonly property bool on: !WidgetLayoutService.editMode && root.width > 100 && root.height > 100
     readonly property var widgets: WidgetLayoutService.frameWidgets(outputName).slice().sort((a, b) => FrameShapes.rank(a.type) - FrameShapes.rank(b.type))
     readonly property var opening: [outline.x0, outline.y0, outline.x1, outline.y1]
@@ -29,8 +30,8 @@ Item {
     onWidgetsChanged: { _syncIds(); later() }
 
     // ── agents: how many lines the heart monitor needs, and the marks they leave when it is folded away ──
-    readonly property bool agentsHere: widgets.some(w => w.type === "herdr")
-    UsersDemand { service: HerdrService; active: root.agentsHere && root.on }
+    readonly property bool agentsHere: (editing ? WidgetLayoutService.widgetsFor(outputName) : widgets).some(w => w.type === "herdr")
+    UsersDemand { service: HerdrService; active: root.agentsHere }
     readonly property var agents: agentsHere && HerdrService.available ? HB.rows(HerdrService.allWorkspaces) : []
     readonly property var crew: HB.count(agents)
     readonly property string crewKey: crew.rows + "," + crew.helpers
@@ -39,7 +40,8 @@ Item {
     // ── what is in the way ──
     UsersDemand { service: WindowRoom; active: root.on && root.widgets.length > 0 && WidgetLayoutService.makeRoom }
     readonly property var windows: root.on && WidgetLayoutService.makeRoom ? WindowRoom.on(root.screen) : []
-    readonly property var bars: {
+    readonly property var bars: frameBars.concat(WidgetLayoutService.deskWidgets(outputName).map(w => ({ x: w.x, y: w.y, w: w.w, h: w.h })))
+    readonly property var frameBars: {
         const o = opening, W = width, H = height, out = [], bays = outline.barBays()
         if (bays) {
             for (const b of bays.top) out.push({ x: b.x0, y: o[1], w: b.x1 - b.x0, h: b.depth })
@@ -58,7 +60,6 @@ Item {
             const s = Ui.cornerSizes[outputName + ":" + c]
             if (s) out.push({ x: c[1] === "l" ? 0 : W - s.w, y: c[0] === "t" ? 0 : H - s.h, w: s.w, h: s.h })
         }
-        for (const w of WidgetLayoutService.deskWidgets(outputName)) out.push({ x: w.x, y: w.y, w: w.w, h: w.h })
         return out
     }
     readonly property string barsKey: JSON.stringify(bars)
@@ -66,6 +67,30 @@ Item {
     onBarsKeyChanged: later()
     onOpeningChanged: later()
     onOnChanged: later()
+
+    // ── while the widgets are being edited ── the editor shows them (DesktopWidgetsLayer), the frame only has their bays
+    readonly property var room: editing && width > 100 ? { o: opening, margin: margin, bars: frameBars, crew: crew, ground: String(ground) } : null
+    onRoomChanged: FrameDock.setRoom(outputName, room)
+    readonly property var seats: FrameDock.seats[outputName] ?? null
+    readonly property var docking: FrameDock.docking && FrameDock.docking.output === outputName ? FrameDock.docking : null
+    readonly property string lifted: FrameDock.lifted && FrameDock.lifted.output === outputName ? FrameDock.lifted.id : ""
+    property var held: null                       // the dragged widget's spot, also while its bay goes back in
+    property real pull: docking ? 1 : 0           // how far the bay under it has come out
+    Behavior on pull { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+    onDockingChanged: { if (docking) held = docking; edit() }
+    onSeatsChanged: edit()
+    onLiftedChanged: edit()
+    onPullChanged: edit()
+    function edit() {
+        if (!editing || !seats) return
+        const now = {}
+        for (const id in seats) if (id !== lifted) now[id] = FrameRoom.resting(seats[id])
+        goals = Object.assign({}, seats)
+        if (held && pull > 0 && !now[held.id]) { const d = FrameRoom.resting(held.spot); now[held.id] = Object.assign(d, { deep: d.deep * pull }) }
+        trips = ({})
+        drawn = now
+        show()
+    }
 
     // ── deciding ──
     property var goals: ({})
@@ -79,8 +104,9 @@ Item {
 
     function place() {
         if (width < 100 || height < 100) return
+        if (editing) return edit()
         const o = opening, items = !on ? [] : widgets.filter(w => asleep[w.id] !== true).map(w => ({
-            id: w.id, rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, o[2] - o[0], o[3] - o[1], margin, crew)
+            id: w.id, edge: w.edge || "", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, shapes: FrameShapes.shapes(w, o[2] - o[0], o[3] - o[1], margin, crew)
         }))
         const next = FrameRoom.solve(o, items, windows, bars, goals, margin), trip = Object.assign({}, trips), now = Object.assign({}, drawn)
         for (const w of widgets) if (!next[w.id]) next[w.id] = Object.assign({}, goals[w.id] || { edge: "top", at: o[0] + 200, w: w.w, h: w.h, style: w.style || "", shape: 0 }, { folded: true })
@@ -131,7 +157,7 @@ Item {
     }
     function show() { Ui.setFramePanels(outputName, Object.keys(drawn).some(k => drawn[k].deep >= 1) ? FrameRoom.bays(Object.values(drawn)) : null) }
     Component.onCompleted: _syncIds()
-    Component.onDestruction: Ui.setFramePanels(outputName, null)
+    Component.onDestruction: { Ui.setFramePanels(outputName, null); FrameDock.setRoom(outputName, null) }
 
     // ── content ──
     readonly property var regions: masks.instances
@@ -141,7 +167,7 @@ Item {
         Region {
             required property var modelData
             readonly property var d: root.drawn[modelData] ?? null
-            readonly property var r: d && d.deep > 1 && d.ink > 0.9 ? FrameRoom.drawnRect(root.opening, d) : ({ x: 0, y: 0, w: 0, h: 0 })
+            readonly property var r: root.on && d && d.deep > 1 && d.ink > 0.9 ? FrameRoom.drawnRect(root.opening, d) : ({ x: 0, y: 0, w: 0, h: 0 })
             x: r.x; y: r.y; width: r.w; height: r.h
         }
     }
@@ -152,7 +178,7 @@ Item {
             id: face
             required property var modelData
             widget: root.widgets.find(w => w.id === modelData) || ({ id: modelData, type: "clock", x: 0, y: 0, w: 100, h: 100 })
-            drawn: root.drawn[modelData] ?? null
+            drawn: root.on ? root.drawn[modelData] ?? null : null
             opening: root.opening
             outputName: root.outputName
             ground: root.ground

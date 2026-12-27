@@ -21,6 +21,7 @@ Item {
     z: 10
 
     // live geometry while dragging; the saved widget is only written on release
+    property bool resized: false
     function preview(r) { busy = true; host.x = r.x; host.y = r.y; host.width = r.w; host.height = r.h }
     function restore() {
         host.x = Qt.binding(() => overlay.host.widgetData.x)
@@ -29,12 +30,15 @@ Item {
         host.height = Qt.binding(() => overlay.host.widgetData.h)
         host.guidesChanged(NaN, NaN)
         busy = false
+        resized = false
     }
     function commit() {
         if (!busy) return   // a click selects; only a real drag writes
-        const patch = { x: host.x, y: host.y, w: host.width, h: host.height }
+        const at = { x: host.x, y: host.y, w: host.width, h: host.height }
+        const patch = resized ? Object.assign(at, host.hung ? { edge: FrameDock.seat(host.outputName, host.widgetData.id)?.edge ?? "" } : {}) : FrameDock.dropped(mover.saved, at)
         restore()
         WidgetLayoutService.update(host.outputName, host.widgetData.id, patch, host.bounds)
+        FrameDock.done()
     }
     function openVisuals() { if (["lyrics", "games", "week", "songs", "wiki"].includes(host.widgetData.type)) return; shapePanel.close(); visPicker.show() }
     function openShape() { visPicker.discard(); shapePanel.show() }
@@ -60,31 +64,36 @@ Item {
         Accessible.onPressAction: forceActiveFocus()
         property point start
         property point from
+        property var saved: null          // as it is on the desktop: in the frame it may have another size
         onPressed: m => {
             forceActiveFocus(Qt.MouseFocusReason)
             WidgetLayoutService.select(overlay.host.outputName, overlay.host.widgetData.id)
             start = mapToItem(overlay.host.parent, m.x, m.y)
-            from = Qt.point(overlay.host.x, overlay.host.y)
+            const h = overlay.host
+            saved = WidgetLayoutService.widgetsFor(h.outputName).find(w => w.id === h.widgetData.id) ?? h.widgetData
+            // the pointer keeps its place on the widget when it goes back to its own size
+            from = Qt.point(start.x - (start.x - h.x) * saved.w / h.width, start.y - (start.y - h.y) * saved.h / h.height)
         }
         onPositionChanged: m => {
             if (!pressed) return
             const h = overlay.host, pt = mapToItem(h.parent, m.x, m.y)
             if (!overlay.busy && Math.hypot(pt.x - start.x, pt.y - start.y) < 4) return
             twice = false      // a drag, not a double-click
-            const raw = { id: h.widgetData.id, x: from.x + pt.x - start.x, y: from.y + pt.y - start.y, w: h.width, h: h.height }
-            const free = Boolean(m.modifiers & Qt.ShiftModifier)
+            const raw = { id: saved.id, x: from.x + pt.x - start.x, y: from.y + pt.y - start.y, w: saved.w, h: saved.h }
+            const free = Boolean(m.modifiers & Qt.ShiftModifier), seat = FrameDock.drag(h.outputName, saved, raw, free)
+            if (seat) { overlay.preview(seat); h.guidesChanged(NaN, NaN); return }
             const sn = free ? { x: raw.x, y: raw.y, guideX: NaN, guideY: NaN } : WM.snapToSiblings(raw, h.siblings, 10, h.bounds)
-            overlay.preview(WM.clampRect({ x: sn.x, y: sn.y, w: h.width, h: h.height }, h.bounds, h.spec))
+            overlay.preview(WM.clampRect({ x: sn.x, y: sn.y, w: saved.w, h: saved.h }, h.bounds, h.spec))
             h.guidesChanged(sn.guideX, sn.guideY)
         }
-        onCanceled: { twice = false; overlay.restore() }
+        onCanceled: { twice = false; overlay.restore(); FrameDock.done() }
         property bool twice: false
         onDoubleClicked: twice = true       // opened on release: this press still takes the focus, which would close it
         onReleased: { overlay.commit(); if (twice) overlay.openVisuals(); twice = false }
     }
 
     Rectangle {   // outline, just outside the widget; at rest only a widget with no frame of its own needs one
-        visible: overlay.host.selected || overlay.hovered || overlay.host.isFrameless
+        visible: overlay.host.selected || overlay.hovered || overlay.host.isFrameless && !overlay.host.hung
         anchors { fill: parent; margins: -3 }
         color: "transparent"
         radius: Theme.corner(11)
@@ -104,7 +113,7 @@ Item {
         Text {
             id: tagText
             anchors.centerIn: parent
-            text: overlay.busy ? qsTr("%1 × %2  at  %3, %4").arg(Math.round(overlay.host.width)).arg(Math.round(overlay.host.height))
+            text: overlay.busy && overlay.host.hung ? qsTr("IN THE FRAME") : overlay.busy ? qsTr("%1 × %2  at  %3, %4").arg(Math.round(overlay.host.width)).arg(Math.round(overlay.host.height))
                                      .arg(Math.round(overlay.host.x)).arg(Math.round(overlay.host.y))
                                : overlay.label.toUpperCase()
             color: overlay.host.selected ? Theme.base : Theme.text
@@ -113,7 +122,7 @@ Item {
     }
 
     Repeater {
-        model: overlay.host.selected ? [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] : []   // corners last: they win where areas meet
+        model: overlay.host.selected && !(overlay.host.hung && overlay.host.widgetData.style === "heart") ? [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] : []   // corners last: they win where areas meet
         WidgetResizeHandle {
             required property var modelData
             overlay: overlay

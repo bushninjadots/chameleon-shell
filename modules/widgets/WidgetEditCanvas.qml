@@ -35,7 +35,7 @@ FocusScope {
         if (!dx && !dy) return
         const step = (e.modifiers & Qt.ShiftModifier) ? 1 : WM.GRID
         WidgetLayoutService.update(out, id, (e.modifiers & Qt.AltModifier) ? { w: w.w + dx * step, h: w.h + dy * step }
-                                                                          : { x: w.x + dx * step, y: w.y + dy * step }, bounds)
+                                                                          : FrameDock.nudge(out, w, dx * step, dy * step), bounds)
         e.accepted = true
     }
 

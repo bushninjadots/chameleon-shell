@@ -66,7 +66,7 @@ PanelWindow {
     Loader {
         id: panels
         anchors.fill: parent
-        active: bezelWin.active && WidgetLayoutService.frameWidgets(bezelWin.outputName).length > 0
+        active: bezelWin.active && (WidgetLayoutService.editMode || WidgetLayoutService.frameWidgets(bezelWin.outputName).length > 0)
         sourceComponent: FramePanels { screen: bezelWin.screen; outputName: bezelWin.outputName; outline: contour; ground: paint.plateBottom }
     }
 
