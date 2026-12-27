@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // deck-extras-check — the Command Deck's extras: changing a shortcut (tools/deck-keys.py and DeckRank.pressed), your own
-// chains (tools/deck-chain.py), the shortcuts of the app in front (deck-scan.py app_keys, deck-press.sh) and
+// chains (tools/deck-chain.py, DeckAuto.js), keys for a row, the drawn keyboard (DeckBoard.js), History (tools/deck-log.py), the shortcuts of the app in front (deck-scan.py app_keys, deck-press.sh) and
 // tools/update-shell.sh. A stand-in Hyprland and throwaway homes; nothing of yours is read or changed.
 // Run: node tools/deck-extras-check.mjs   (exit 1 on any failure)
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -14,7 +14,9 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url)), dir = mkdtempSync(join(tmpdir(), "deck-extras-"))
 const R = {}
 vm.runInNewContext(readFileSync(join(root, "services/deck/DeckRank.js"), "utf8").replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(R, { rank, pressed, holder, chainItem, stepOf, slugOf, tag })", { R, Math, Object, String })
+    "\n;Object.assign(R, { rank, pressed, holder, chainItem, stepOf, slugOf, tag, runItem, glyph, tip, giveable, seesScreen })", { R, Math, Object, String, Date })
+const lib = (file, names) => { const out = {}; vm.runInNewContext(readFileSync(join(root, file), "utf8").replace(/^\.pragma library\s*$/m, "") + `\n;Object.assign(out, { ${names} })`, { out, Math, Object, String, Number }); return out }
+const A = lib("services/deck/DeckAuto.js", "clock, due, says, timed, dayOf"), B = lib("services/deck/DeckBoard.js", "ROWS, MEDIA, MORE, caps, combo, drawn")
 const script = (path, text) => { writeFileSync(path, text); chmodSync(path, 0o755) }
 const plain = x => JSON.parse(JSON.stringify(x))
 let n = 0
@@ -49,6 +51,9 @@ elif cmd == "eval":
         got = re.search(r"description = \\[==\\[(.*?)\\]==\\]", opts)
         rows.append(dict(modmask=mask, key=name, dispatcher="__lua", arg=slots[int(slot)], submap="", locked="locked = true" in opts,
                          repeat="repeating = true" in opts, description=got.group(1) if got else ""))
+    for key, run, name in re.findall(r"hl\\.bind\\(\\[==\\[([^\\]]*)\\]==\\], hl\\.dsp\\.exec_cmd\\(\\[==\\[(.*?)\\]==\\]\\), \\{ description = \\[==\\[(.*?)\\]==\\] \\}\\)", lua):
+        mask, key = parse(key)
+        if key != "nope": rows.append(dict(modmask=mask, key=key, dispatcher="__lua", arg="99", runs=run, submap="", description=name))
     open(F, "w").write(json.dumps(rows))
 `)
     const bind = (modmask, key, arg, description, more) => ({ modmask, key, dispatcher: "__lua", arg: String(arg), description, submap: "", locked: false, repeat: false, ...more })
@@ -122,6 +127,93 @@ elif cmd == "eval":
         assert.ok(rows.some(r => r.id === "key.no-description-super-left"), "a Lua bind without a name is called by its keys")
         assert.equal(R.holder(rows, { raw: "65:code:61", label: "SUPER+SHIFT+/" }).raw, "65:slash")
         assert.equal(R.holder(rows, { raw: "64:e", label: "SUPER+E" }), null)
+    })
+
+    const rowsOf = () => JSON.parse(execFileSync("python3", ["-c", "import json, runpy; print(json.dumps(runpy.run_path('tools/deck-scan.py')['keys']()))"], { cwd: root, env, encoding: "utf8" }))
+    test("a command gets its own keys, keeps them after a reload, and lets them go", () => {
+        start()
+        const argv = ["/t/deck-run.sh", "--log", "cmd.log", "git log", "term", "git log -n $argv[1]", "it's 3"]
+        assert.equal(keys("give", "cmd.log", "git log", "64:e", ...argv).error, "taken")
+        assert.deepEqual(keys("give", "cmd.log", "git log", "64:j", ...argv), { ok: true })
+        assert.equal(binds().find(b => b.description === "Deck: git log").runs, `/t/deck-run.sh --log cmd.log 'git log' term 'git log -n $argv[1]' 'it'"'"'s 3'`)
+        const row = rowsOf().find(r => r.own === "cmd.log")
+        assert.deepEqual([row.keys, row.group, row.name, row.argv], [["SUPER+J"], "KEYS // YOUR OWN", "git log", argv])
+        assert.equal(plain(R.stepOf(row, {}, "/t")).run, "git log -n 'it\\'s 3'")
+        spawnSync("hyprctl", ["reload"], { env }); assert.equal(now()["Deck: git log"], undefined)
+        assert.deepEqual(keys("apply"), { ok: true }); assert.equal(now()["Deck: git log"], "64:j")
+        assert.deepEqual(keys("give", "cmd.log", "git log", "64:k", ...argv), { ok: true }); assert.equal(binds().filter(b => b.description === "Deck: git log").length, 1)
+        assert.deepEqual(keys("move", "Deck: git log", "64:k", "64:b", "swap"), { ok: true })
+        assert.deepEqual([keys("list").own[0].to, now()["Apps: Browser"]], ["64:b", "64:k"])
+        assert.deepEqual(keys("list").moves.map(m => m.desc), ["Apps: Browser"])
+        spawnSync("hyprctl", ["reload"], { env }); assert.deepEqual(keys("apply"), { ok: true }, readFileSync(join(dir, "evals"), "utf8").split("\n").slice(-2).join() + JSON.stringify(binds())); assert.deepEqual([now()["Deck: git log"], now()["Apps: Browser"]], ["64:b", "64:k"])
+        assert.deepEqual(keys("take", "cmd.log"), { ok: true }); assert.equal(now()["Deck: git log"], undefined); assert.deepEqual(keys("list").own, [])
+        assert.equal(binds().length, config.length)
+    })
+    test("keys that your settings took meanwhile are not given twice", () => {
+        start(); keys("give", "a", "A", "64:j", "true")
+        writeFileSync(join(dir, "binds.json"), JSON.stringify([...config, bind(64, "J", 20, "Apps: New")]))
+        assert.deepEqual(keys("apply"), { ok: true }); assert.equal(now()["Deck: A"], undefined); assert.equal(keys("list").own.length, 1)
+        assert.equal(keys("give", "b", "B", "64:nope", "true").error, "refused"); start()
+    })
+    test("a key on the drawn keyboard is the key you press", () => {
+        const caps = B.caps([B.MEDIA, ...B.ROWS, B.MORE]).filter(c => !c.mod)
+        const press = { "/": [0x2f, 61], ENTER: [0x01000004, 36], J: [0x4a, 44], "7": [0x37, 16], "\\": [0x5c, 51], "\`": [0x60, 49], LEFT: [0x01000012, 113], ESCAPE: [0x01000000, 9], SPACE: [0x20, 65], DELETE: [0x01000007, 119] }
+        for (const [id, [key, scan]] of Object.entries(press)) assert.deepEqual(plain(B.combo("SUPER", id)), plain(R.pressed(key, 0x10000000, scan)), id)
+        for (const c of caps) assert.ok(/^(LMB|RMB|WHEEL)/.test(c.id) ? B.combo("SUPER", c.id).error : /^64:[a-z0-9]+$/.test(B.combo("SUPER", c.id).raw), c.id)
+        assert.equal(B.combo("SUPER+SHIFT", "S").raw, "65:s"); assert.equal(B.combo("", "S").error, "modifier"); assert.equal(B.combo("", "MUTE").raw, "0:xf86audiomute")
+        assert.ok(B.drawn("SUPER+SHIFT+S")); assert.ok(!B.drawn("SUPER+F5")); assert.ok(!B.drawn(""))
+        for (let r = 0; r < 5; r++) assert.equal(B.ROWS[r].reduce((w, k) => w + k[1], 0), 15)
+    })
+
+    // History
+    const log = (mode, command, ...args) => spawnSync(join(root, "tools/deck-run.sh"), ["--log", "cmd.x", "My row", mode, command, ...args], { env, encoding: "utf8" })
+    const runs = () => JSON.parse(readFileSync(join(state, "deck-runs.json"))).runs
+    script(join(bin, "fish"), '#!/usr/bin/env python3\nimport os, sys\na = [x for x in sys.argv[3:] if x != "--"]\nc = sys.argv[2]\nif c == "command $argv": os.execvp(a[0], a)\nos.execvp("sh", ["sh", "-c", c.replace("$argv[1]", "\\"$1\\""), "sh"] + a)\n')
+    test("what you run is noted with its result, and its output still arrives", () => {
+        const good = log("watch", "echo hello $argv[1]", "a b"), bad = log("watch", "echo oops; exit 3")
+        assert.deepEqual([good.status, good.stdout.trim(), bad.status], [0, "hello a b", 3])
+        const [last, first] = runs()
+        assert.deepEqual([first.id, first.name, first.code, first.out, first.args], ["cmd.x", "My row", 0, ["hello a b"], ["a b"]])
+        assert.deepEqual([last.code, last.out], [3, ["oops"]])
+        assert.equal(statSync(join(state, "deck-runs.json")).mode & 0o777, 0o600)
+        for (let i = 0; i < 42; i++) if (runs().length < 40) log("watch", "true")
+        log("watch", "true"); assert.equal(runs().length, 40)
+    })
+    test("stopping a run stops the command too", () => {
+        const out = execFileSync("bash", ["-c", `"${join(root, "tools/deck-run.sh")}" --log a A watch "echo go; exec sleep 47.31" & p=$!; sleep 0.8; kill $p; wait $p; echo "rc $?"; sleep 0.3; pgrep -f "^sleep 47[.]31" || echo gone`], { env, encoding: "utf8" })
+        assert.match(out, /rc 143[\s\S]*gone/); assert.equal(runs()[0].code, 143)
+    })
+    test("History is its own list and runs a row again the same way", () => {
+        const at = new Date(2026, 11, 27, 9, 5).getTime() / 1000, item = R.runItem({ id: "cmd.log", name: "git log", command: "git log -n $argv[1]", args: ["3"], mode: "term", at, took: 75, code: 1, out: ["x"] }, new Date(2026, 11, 28, 1, 0).getTime())
+        assert.deepEqual([item.group, item.blurb, item.run, R.tag(item)], ["Yesterday", "09:05 · 1 min   git log -n '3'", "git log -n '3'", "[!] FAILED"])
+        assert.deepEqual(plain(item.rerun), { id: "cmd.log", command: "git log -n $argv[1]", args: ["3"], mode: "term" })
+        const tool = { id: "t", kind: "cmd", tab: "TOOLS", group: "Git", name: "git log", run: "git log" }
+        assert.deepEqual(plain(R.rank([tool, item], "git", "TOOLS", {}, 0).map(r => r.item.id)), ["t"])
+        assert.deepEqual(plain(R.rank([tool, item], "git", "HISTORY", {}, 0).map(r => r.item.id)), [item.id])
+        assert.ok(!R.giveable(item)); assert.ok(R.giveable(tool)); assert.ok(R.seesScreen({ name: "x", run: "grim -g a" }))
+    })
+    test("a chain starts at its time once, and at login once", () => {
+        const c = (id, auto, work) => ({ id, name: id, steps: [], auto, work }), ids = (list, date, ran, session) => plain(A.due(list, date, ran, session || "s1").map(x => x.id))
+        const mon = (h, m) => new Date(2026, 11, 28, h, m), sat = new Date(2026, 11, 26, 8, 31), at = c("a", "08:30"), work = c("w", "08:30", true), log = c("l", "login"), hand = c("h", "")
+        assert.deepEqual(ids([at, work, hand], mon(8, 29), {}), []); assert.deepEqual(ids([at, work, hand], mon(8, 30), {}), ["a", "w"])
+        assert.deepEqual(ids([at], mon(8, 35), {}), ["a"]); assert.deepEqual(ids([at], mon(8, 36), {}), [], "a late start does not catch up")
+        assert.deepEqual(ids([at], mon(8, 31), { a: "2026-12-28" }), []); assert.deepEqual(ids([at], mon(8, 31), { a: "2026-12-27" }), ["a"])
+        assert.deepEqual(ids([at, work], sat, {}), ["a"])
+        assert.deepEqual(ids([log], mon(1, 0), {}), ["l"]); assert.deepEqual(ids([log], mon(1, 0), { l: "login:s1" }), []); assert.deepEqual(ids([log], mon(1, 0), { l: "login:s1" }, "s2"), ["l"])
+        assert.deepEqual(["8:5", "8:05", "0830", "8", "24:00", "07.60", "x"].map(A.clock), ["", "08:05", "08:30", "08:00", "", "", ""])
+        assert.equal(A.says(work), "weekdays at 08:30"); assert.ok(A.timed([log, at]) && !A.timed([log, hand]))
+        assert.match(R.chainItem({ ...at, steps: [{ name: "x", run: "x" }] }, "/t", A.says(at)).blurb, /^every day at 08:30 · 1 step: x/)
+    })
+    test("a tip names the keys the third time, not every time", () => {
+        const items = [{ id: "k", kind: "key", name: "Files", keys: ["SUPER+E"] }, { id: "o", kind: "key", name: "git log", keys: ["SUPER+J"], own: "c" }]
+        const say = (it, n) => R.tip(items, it, n)
+        assert.deepEqual([1, 2, 3, 4, 10, 30, 31].map(n => say(items[0], n)), ["", "", "SUPER + E", "", "SUPER + E", "SUPER + E", ""])
+        assert.equal(say({ id: "c", kind: "cmd", name: "git log" }, 3), "SUPER + J"); assert.equal(say({ id: "i", kind: "ipc", name: "files" }, 3), "SUPER + E"); assert.equal(say({ id: "x", kind: "cmd", name: "files" }, 3), "")
+    })
+    test("every row's line icon exists", () => {
+        const icons = readFileSync(join(root, "components/LineIcon.qml"), "utf8"), rank = readFileSync(join(root, "services/deck/DeckRank.js"), "utf8")
+        const names = [...rank.matchAll(/\/i, "(\w+)"\]/g)].map(m => m[1]); assert.ok(names.length > 30)
+        for (const g of [...names, "plus", "check", "close", "lines"]) assert.ok(new RegExp(`\\b${g}\\b`).test(icons), g)
     })
 
     const SUPER = 0x10000000, SHIFT = 0x02000000, CTRL = 0x04000000

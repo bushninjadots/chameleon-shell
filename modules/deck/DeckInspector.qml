@@ -12,7 +12,9 @@ Item {
     required property var deckWin
     readonly property var it: deckWin.current
     readonly property bool isKey: it !== null && it.kind === "key"
-    readonly property var parts: it && !isKey ? String(it.run).split(/(<[a-z0-9_-]+>)/).filter(p => p.length) : []
+    readonly property bool isRun: it !== null && it.source === "run"      // a row of History
+    readonly property string ownKeys: it ? DeckService.ownKeys[it.id] || "" : ""      // keys given to it in the deck
+    readonly property var parts: it && !isKey && !isRun ? String(it.run).split(/(<[a-z0-9_-]+>)/).filter(p => p.length) : []
     readonly property var phs: it ? (it.placeholders || []) : []
     readonly property var family: {
         if (!isKey) return []
@@ -31,7 +33,7 @@ Item {
     Timer {
         id: autoHelp
         interval: 350
-        onTriggered: if (leaf.it && !leaf.isKey && leaf.it.kind !== "ipc" && leaf.it.installed) DeckService.loadHelp(leaf.it, true)
+        onTriggered: if (leaf.it && !leaf.isKey && leaf.it.kind !== "ipc" && !leaf.isRun && leaf.it.installed) DeckService.loadHelp(leaf.it, true)
     }
     ParallelAnimation {
         id: unfold
@@ -52,7 +54,7 @@ Item {
         Mono { text: qsTr("COMMAND DECK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2 }
         Mono {
             width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
-            text: qsTr("Keys lists every keybind. Tools and Commands run what you pick. Type to search all three at once. Pin what you use most and it stays on top.")
+            text: qsTr("Keys lists every keybind. Tools and Commands run what you pick. History keeps what you ran and how it went. Type to search. Pin what you use most and it stays on top.")
         }
     }
 
@@ -77,7 +79,7 @@ Item {
             Mono {
                 width: parent.width; wrapMode: Text.WordWrap
                 visible: text.length > 0
-                text: !leaf.it ? "" : leaf.isKey ? "" : leaf.it.blurb
+                text: !leaf.it ? "" : leaf.isKey || leaf.isRun ? "" : leaf.it.blurb
                 color: Theme.textSecondary
                 font.weight: Font.Medium
             }
@@ -90,6 +92,7 @@ Item {
                     : leaf.it.source === "app" ? (leaf.it.runnable ? qsTr("Enter closes the deck and presses it for you. If you changed this shortcut in %1, it may differ.").arg(leaf.it.app)
                                                                     : qsTr("Press these yourself, one after the other."))
                     : leaf.isKey ? (leaf.it.runnable ? "" : !leaf.it.desc ? qsTr("It has no name in your Hyprland settings, so it only works from its keys.") : qsTr("Only works from its keys, because it can't be undone."))
+                    : leaf.isRun ? qsTr("Ran at %1. Enter runs it again, the same way.").arg(leaf.it.blurb.split("   ")[0])
                     : !leaf.it.installed ? qsTr("Not installed on this computer.")
                     : leaf.it.kind === "ipc" ? qsTr("Happens right away, without a terminal.")
                     : leaf.it.tui ? qsTr("Opens in its own terminal window.")
@@ -104,10 +107,10 @@ Item {
 
             // key combos as caps
             Flow {
-                visible: leaf.isKey
+                visible: leaf.isKey || leaf.ownKeys !== ""
                 width: parent.width; spacing: 6
                 Repeater {
-                    model: leaf.isKey ? leaf.it.keys : []
+                    model: leaf.isKey ? leaf.it.keys : leaf.ownKeys ? [leaf.ownKeys] : []
                     Row {                // one combo: separate caps, the same style as the list rows
                         id: combo
                         required property string modelData
@@ -126,6 +129,11 @@ Item {
                 }
             }
 
+            DeckMiniKeys { width: parent.width; combo: leaf.isKey ? leaf.it.keys[0] || "" : leaf.ownKeys }
+            Mono {
+                visible: leaf.deckWin.note !== ""
+                width: parent.width; wrapMode: Text.WordWrap; color: Theme.nominal; text: "✓ " + leaf.deckWin.note
+            }
             Mono {
                 visible: leaf.isKey && (leaf.it.was || "") !== ""
                 width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
@@ -135,7 +143,7 @@ Item {
 
             // the command; placeholders are chips, the active one takes typing
             Flow {
-                visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain"
+                visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain" && !leaf.isRun
                 width: parent.width; spacing: 0
                 Mono { text: "$ "; color: Theme.signal; font.pixelSize: Theme.sizeMd }
                 Repeater {
@@ -213,29 +221,7 @@ Item {
             }
             DeckSuggest { deckWin: leaf.deckWin; width: parent.width }
 
-            // the background run of this row (Shift+Enter): live output, then how it ended
-            Column {
-                visible: leaf.it !== null && DeckService.runId === leaf.it.id
-                width: parent.width; spacing: 4; topPadding: 4
-                Mono {
-                    readonly property int code: DeckService.runCode
-                    text: code === -1 ? qsTr("RUNNING IN BACKGROUND…") : code === 0 ? qsTr("✓ DONE")
-                        : DeckService.runStopped ? qsTr("STOPPED") : qsTr("[!] FAILED (CODE %1)").arg(code)
-                    color: code === 0 ? Theme.nominal : code > 0 && !DeckService.runStopped ? Theme.warning : Theme.textSecondary
-                    font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
-                }
-                Rectangle {
-                    width: parent.width; height: outT.implicitHeight + 12; radius: Theme.corner(4)
-                    color: Theme.base; border.width: 1; border.color: Theme.hairline
-                    Text {
-                        id: outT
-                        x: 6; y: 6; width: parent.width - 12
-                        text: DeckService.runLines.length ? DeckService.runLines.join("\n") : qsTr("(no output yet)")
-                        textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere
-                        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
-                    }
-                }
-            }
+            DeckOutcome { leaf: leaf; width: parent.width }
             Mono { visible: leaf.deckWin.message.length > 0; width: parent.width; wrapMode: Text.WordWrap
                    text: "[!] " + leaf.deckWin.message; color: Theme.warning; font.pixelSize: Theme.sizeXs }
 
@@ -264,7 +250,7 @@ Item {
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: helpT.visible || helpHint.visible }
-            Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain" && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
+            Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain" && !leaf.isRun && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
                    text: qsTr("Alt+/ looks for help"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Text {
                 id: helpT

@@ -14,8 +14,13 @@ Singleton {
 
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     property var scanned: []
-    readonly property var items: DeckChains.items.concat(scanned)     // your chains first (DeckChains.qml)
+    readonly property var items: DeckChains.items.concat(scanned, DeckRuns.items)     // your chains first
     property bool rescan: false
+    readonly property var ownKeys: {        // deck row id to the keys it was given ("SUPER+J")
+        const map = {}
+        for (const it of scanned) if (it.own) map[it.own] = it.keys[0]
+        return map
+    }
     property bool scanning: false
     property var usage: ({ pins: [], use: {} })
     property string helpFor: ""          // item id whose help is loaded / loading
@@ -38,6 +43,8 @@ Singleton {
     function asideCount(tab) { return Rank.asideCount(items, tab) }      // the shell's own scripts: found by searching only
     function sectLabel(sect, searching) { return Rank.sectLabel(sect, searching) }
     function tag(item) { return Rank.tag(item) }
+    function giveable(item) { return Rank.giveable(item) }
+    function seesScreen(item) { return Rank.seesScreen(item) }
     function isPinned(id) { return (usage.pins || []).indexOf(id) >= 0 }
 
     function scan() {
@@ -92,28 +99,64 @@ Singleton {
             // Enter runs the bind by its description (tools/deck-bind.sh → chameleon_run_bind in hyprland.lua)
             if (!item.desc) return qsTr("This one only works from its keys, because it has no name in your Hyprland settings.")
             if (!item.runnable) return qsTr("This one only works from its keys, because it can't be undone.")
+            if (item.own) {              // keys given to a deck row: run that row
+                Quickshell.execDetached(item.argv)
+                saveUsage(Rank.bump(usage, item.id, nowSec()))
+                mention(item)
+                return ""
+            }
             Quickshell.execDetached([toolDir + "/deck-bind.sh", item.desc])
             saveUsage(Rank.bump(usage, item.id, nowSec()))
+            mention(item)
             return ""
         }
-        const call = Rank.invocation(item.run, values)
-        if (call.missing.length) return qsTr("Fill in the fields first (right arrow key).")
-        if (call.args.some(value => value.indexOf("\0") !== -1)) return qsTr("Command fields cannot contain a NUL character.")
-        if (!item.installed) return qsTr("%1 is not installed.").arg(item.name)
+        const call = callFor(item, values)
+        if (call.error) return call.error
         let mode = Rank.runMode(item, background === true)
+        if (item.rerun && !background) mode = item.rerun.mode === "watch" ? "term" : item.rerun.mode
         if (background === "split" && mode === "term") mode = "split"
+        const log = ["--log", item.rerun ? item.rerun.id : item.id, item.name]
         if (mode === "bg") {
             if (watchProc.running) return qsTr("Another background run is still going: stop it first.")
             runId = item.id; runName = item.name; runCode = -1; runStopped = false; runLines = []
-            watchProc.command = [toolDir + "/deck-run.sh", "watch", call.command].concat(call.args)
+            watchProc.command = [toolDir + "/deck-run.sh"].concat(log, ["watch", call.command]).concat(call.args)
             watchProc.running = true
             keepOpen = true
-            saveUsage(Rank.bump(usage, item.id, nowSec()))
+            saveUsage(Rank.bump(usage, item.rerun ? item.rerun.id : item.id, nowSec()))
             return ""
         }
-        Quickshell.execDetached([toolDir + "/deck-run.sh", mode, call.command].concat(call.args))
-        saveUsage(Rank.bump(usage, item.id, nowSec()))
+        Quickshell.execDetached([toolDir + "/deck-run.sh"].concat(log, [mode, call.command], call.args))
+        saveUsage(Rank.bump(usage, item.rerun ? item.rerun.id : item.id, nowSec()))
+        mention(item)
         return ""
+    }
+
+    // the command of a row and its arguments, or { error }
+    function callFor(item, values) {
+        if (item.rerun) return { command: item.rerun.command, args: item.rerun.args }
+        const call = Rank.invocation(item.run, values)
+        if (call.missing.length) return { error: qsTr("Fill in the fields first (right arrow key).") }
+        if (call.args.some(value => value.indexOf("\0") !== -1)) return { error: qsTr("Command fields cannot contain a NUL character.") }
+        if (!item.installed) return { error: qsTr("%1 is not installed.").arg(item.name) }
+        return call
+    }
+    // give a row its own keys; "" when started (DeckKeys.finished says how it went), else why not
+    function giveKeys(item, values, combo) {
+        if (!Rank.giveable(item)) return qsTr("This one can't have its own keys.")
+        if (item.kind === "key") {       // it has keys already: these replace them
+            DeckKeys.move(item.desc, item.combos[0], combo.raw, false)
+            return ""
+        }
+        const call = callFor(item, values)
+        if (call.error) return call.error
+        const mode = Rank.runMode(item, false)
+        DeckKeys.give(item.id, item.name, combo.raw, [toolDir + "/deck-run.sh", "--log", item.id, item.name, mode, call.command].concat(call.args))
+        return ""
+    }
+    // now and then: the keys that would have done the same
+    function mention(item) {
+        const keys = Rank.tip(items, item, ((usage.use || {})[item.id] || [0])[0])
+        if (keys) Quickshell.execDetached(["notify-send", "-a", "chameleon", qsTr("%1 has its own keys").arg(item.name), qsTr("Next time, press %1.").arg(keys)])
     }
 
     function stopRun() { if (watchProc.running) { runStopped = true; watchProc.running = false } }
@@ -168,11 +211,13 @@ Singleton {
         Quickshell.execDetached(["wl-copy", "--", text])
     }
 
+    function copyText(text) { Quickshell.execDetached(["wl-copy", "--", text]) }
+
     // tldr --raw is markdown: drop the "# title", unquote "> ", keep "- what it does:" as a sentence and show
     // `cmd {{arg}}` as "  $ cmd <arg>". Plain --help text passes through unchanged. 40 lines at most.
     function plainHelp(raw) {
         const out = []
-        String(raw).trim().split("\n").forEach(line => {
+        String(raw).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").forEach(line => {
             if (/^#\s/.test(line)) return
             let l = line.replace(/^>\s?/, "").replace(/^-\s+/, "")
             const cmd = /^\`(.*)\`$/.exec(l)
@@ -186,7 +231,7 @@ Singleton {
     // help for the item's program (cached tldr page, else --help). auto = the row was only selected: then a program the
     // deck does not know is never started ("peek"), and finding nothing says nothing.
     function loadHelp(item, auto) {
-        if (!item || item.kind === "key" || item.kind === "ipc" || item.source === "chain") return
+        if (!item || item.kind === "key" || item.kind === "ipc" || item.source === "chain" || item.source === "run") return
         const how = !auto ? "ask" : item.source === "curated" ? "auto" : "peek"
         const bin = String(item.bin || (item.run || "").split(/\s+/)[0] || "")
         if (!/^[A-Za-z0-9._+-]+$/.test(bin)) { if (!auto) { helpFor = item.id; helpText = qsTr("No help for this one.") } return }

@@ -8,15 +8,16 @@ Rectangle {
     property alias text: caption.text
     property string label: text
     property bool primary: false
+    property bool on: false        // the chosen one of a few
     property real maxWidth: 400
     signal activated()
     signal escaped()               // Esc while it has the keyboard
     width: Math.min(maxWidth, caption.implicitWidth + 18)
     height: 28
     radius: Theme.corner(5)
-    color: primary ? Theme.signal : action.containsMouse ? Theme.elevated : Theme.surface
+    color: primary ? Theme.signal : on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : action.containsMouse ? Theme.elevated : Theme.surface
     border.width: 1
-    border.color: primary || action.activeFocus ? Theme.signal : Theme.hairline
+    border.color: primary || on || action.activeFocus ? Theme.signal : Theme.hairline
     ChamLabel {
         id: caption
         anchors.centerIn: parent

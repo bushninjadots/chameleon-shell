@@ -3,6 +3,8 @@
 
   move DESC FROM TO [swap]   give the shortcut called DESC the keys TO. swap: whoever has TO gets FROM
   reset DESC                 back to the keys in your Hyprland settings
+  give ID NAME TO COMMAND…   new keys for a deck row: they run COMMAND. Keys that ID had before are let go
+  take ID                    no keys for that row any more
   apply                      after a Hyprland reload or a shell start: make the saved changes again
   list                       the saved changes
 FROM and TO are MODMASK:KEY as `hyprctl binds -j` gives them ("64:slash", "65:code:61"). DESC may be empty for a bind without one.
@@ -15,6 +17,7 @@ shows the new keys; if it does not take them, its own settings are loaded again.
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -56,20 +59,27 @@ def desc_of(bind):
     return (bind.get("description") or "").strip()
 
 
-def load():
+def load(part="moves"):
+    """"moves": your settings' shortcuts with other keys. "own": deck rows that were given keys."""
+    wants = ("desc", "from", "to") if part == "moves" else ("id", "name", "to")
     try:
         with open(STATE) as fh:
-            rows = json.load(fh).get("moves", [])
-        return [m for m in rows if isinstance(m, dict) and all(isinstance(m.get(k), str) for k in ("desc", "from", "to"))]
-    except (OSError, ValueError, AttributeError):
+            rows = json.load(fh).get(part, [])
+        return [m for m in rows if isinstance(m, dict) and all(isinstance(m.get(k), str) for k in wants) and (part == "moves" or isinstance(m.get("run"), list))]
+    except (OSError, ValueError, AttributeError, TypeError):
         return []
 
 
-def save(moves):
+def save(moves=None, own=None):
+    data = {"moves": load() if moves is None else moves, "own": load("own") if own is None else own}
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     with open(STATE + ".tmp", "w") as fh:
-        json.dump({"moves": moves}, fh, indent=1)
+        json.dump(data, fh, indent=1)
     os.replace(STATE + ".tmp", STATE)
+
+
+def title(own):
+    return "Deck: " + " ".join(own["name"].split())
 
 
 def lua_keys(combo):
@@ -86,10 +96,11 @@ def lua_text(text):
     return "[==[%s]==]" % text
 
 
-def rebind(binds, pairs):
-    """Move everything on each FROM to its TO, all at once, so that two shortcuts can swap."""
+def rebind(binds, pairs, fresh=(), gone=()):
+    """Move everything on each FROM to its TO, all at once, so that two shortcuts can swap. fresh: deck rows to bind as
+    new. gone: keys to let go."""
     lua = ["local R = debug.getregistry()", "local h = {}"]
-    drop, add = [], []
+    drop, add = ["hl.unbind(%s)" % lua_text(lua_keys(combo)) for combo in gone], []
     for old, new in pairs:
         here = [b for b in binds if key_of(b) == old]
         if any(b.get("submap") for b in here):
@@ -110,6 +121,8 @@ def rebind(binds, pairs):
             if name:
                 opts.append("description = " + lua_text(name))
             add.append("hl.bind(%s, h[%d], { %s })" % (lua_text(lua_keys(new)), n, ", ".join(opts)))
+    add += ["hl.bind(%s, hl.dsp.exec_cmd(%s), { description = %s })" % (lua_text(lua_keys(o["to"])), lua_text(shlex.join(map(str, o["run"]))), lua_text(title(o)))
+            for o in fresh]
     hyprctl("eval", " ".join(["do"] + lua + drop + add + ["end"]))
 
 
@@ -117,13 +130,13 @@ def has(binds, desc, combo):
     return any(key_of(b) == combo and desc_of(b) == desc for b in binds)
 
 
-def do(binds, wanted):
+def do(binds, wanted, fresh=(), gone=()):
     """wanted: [(desc, from, to)]. Raises Refused, with Hyprland back as it was, unless every one of them took."""
-    if not wanted:
+    if not (wanted or fresh or gone):
         return
-    rebind(binds, list(dict.fromkeys((old, new) for _, old, new in wanted)))
+    rebind(binds, list(dict.fromkeys((old, new) for _, old, new in wanted)), fresh, gone)
     after = read_binds()
-    if all(has(after, d, new) and not has(after, d, old) for d, old, new in wanted):
+    if all(has(after, d, new) and not has(after, d, old) for d, old, new in wanted) and all(has(after, title(o), o["to"]) for o in fresh):
         return
     if len(after) != len(binds) or any(has(after, d, new) for d, _, new in wanted):
         hyprctl("reload")      # half done: your settings again (the shell then calls apply)
@@ -155,12 +168,37 @@ def move(desc, old, new, swap):
         raise Refused("taken")
     pairs = [(desc_of(b), old, new) for b in binds if key_of(b) == old] + [(desc_of(b), new, old) for b in there]
     do(binds, pairs)
-    moves = load()
+    moves, own = load(), load("own")
+    # a deck row's own keys have no older ones to remember
+    for o in own:
+        hit = next((p for p in dict.fromkeys(pairs) if p[0] == title(o) and p[1] == o["to"]), None)
+        if hit:
+            pairs = [p for p in pairs if p != hit]
+            o["to"] = hit[2]
     # both halves of a swap are looked up in the list as it was, or the second would find the first's new entry
     kept = [m for m in moves if (m["desc"], m["to"]) not in {(d, o) for d, o, _ in pairs}]
     for d, o, n in dict.fromkeys(pairs):
         kept += remember([m for m in moves if m["desc"] == d and m["to"] == o], d, o, n)
-    save(kept)
+    save(kept, own)
+
+
+def give(ident, name, new, command):
+    new = new.lower()
+    lua_keys(new)
+    row = {"id": ident, "name": name, "to": new, "run": command}
+    lua_text(title(row)), lua_text(shlex.join(command))
+    binds, own = read_binds(), load("own")
+    before = [o for o in own if o["id"] == ident and has(binds, title(o), o["to"])]
+    if any(key_of(b) == new and new not in [o["to"] for o in before] for b in binds):
+        raise Refused("taken")
+    do(binds, [], [row], [o["to"] for o in before])
+    save(own=[o for o in own if o["id"] != ident] + [row])
+
+
+def take(ident):
+    binds, own = read_binds(), load("own")
+    do(binds, [], [], [o["to"] for o in own if o["id"] == ident and has(binds, title(o), o["to"])])
+    save(own=[o for o in own if o["id"] != ident])
 
 
 def reset(desc):
@@ -185,8 +223,8 @@ def reset(desc):
 
 
 def apply():
-    moves = load()
-    if not moves:
+    moves, own = load(), load("own")
+    if not moves and not own:
         return
     binds = read_binds()
     todo = [m for m in moves if has(binds, m["desc"], m["from"]) and not has(binds, m["desc"], m["to"])]
@@ -198,24 +236,31 @@ def apply():
         if len(fits) == len(todo):
             break
         todo = fits
-    if not todo:
+    # after the moves: which keys are still free for the deck rows
+    busy = ({key_of(b) for b in binds} - {m["from"] for m in todo}) | {m["to"] for m in todo}
+    fresh = [o for o in own if o["to"] not in busy]
+    if not todo and not fresh:
         return
     # forget them first: if they fail, Hyprland loads your settings again, which calls apply again
-    save([m for m in moves if m not in todo])
-    do(binds, [(m["desc"], m["from"], m["to"]) for m in todo])
-    save(moves)
+    save([m for m in moves if m not in todo], [o for o in own if o not in fresh])
+    do(binds, [(m["desc"], m["from"], m["to"]) for m in todo], fresh)
+    save(moves, own)
 
 
 def main():
     args = sys.argv[1:]
     try:
         if args[:1] == ["list"] and len(args) == 1:
-            print(json.dumps({"ok": True, "moves": load()}))
+            print(json.dumps({"ok": True, "moves": load(), "own": load("own")}))
             return
         if args[:1] == ["move"] and len(args) in (4, 5):
             move(args[1], args[2], args[3], args[4:] == ["swap"])
         elif args[:1] == ["reset"] and len(args) == 2:
             reset(args[1])
+        elif args[:1] == ["give"] and len(args) > 4:
+            give(args[1], args[2], args[3], args[4:])
+        elif args[:1] == ["take"] and len(args) == 2:
+            take(args[1])
         elif args == ["apply"]:
             apply()
         else:

@@ -38,7 +38,7 @@ ShellRoot {
     Component.onDestruction: NotesService.flushNow()
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
-        Hypr.lua; DeckKeys.busy         // DeckKeys: shortcuts changed in the Command Deck, again after each Hyprland reload
+        Hypr.lua; DeckKeys.busy; DeckChains.chains   // the Command Deck: changed shortcuts after a Hyprland reload, and chains that start by themselves
         BatteryWatch.check()            // starts the low-battery watcher (event driven)
         NightLightService.enabled       // restores a night light that was on before a shell restart
         StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)
@@ -88,11 +88,11 @@ ShellRoot {
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
         function wallStudioFile(path: string): void { WallpaperStudioService.openFile(path) }
-        // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
+        // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS|HISTORY`
         function keys(): void { Ui.openDeck("KEYS", "") }
         // chameleon-4ss: walk the top bar with the keyboard (Tab / Shift+Tab, Space / Enter, Escape leaves)
         function barKeys(): string { const b = shell.focusedBar(); const tgt = (b && b.activeBar && !b.isRuler) ? b.keyTarget : (b && b.keyRing ? (b.keyRing()[0] || "") : ""); Ui.barKeys = Ui.barKeys || !tgt ? "" : tgt; return Ui.barKeys ? "ON " + Ui.barKeys : "OFF" }
-        function deck(tab: string): void { Ui.openDeck(["KEYS", "TOOLS", "COMMANDS"].indexOf(tab) >= 0 ? tab : "TOOLS", "") }
+        function deck(tab: string): void { Ui.openDeck(DeckService.tabs.indexOf(tab) >= 0 ? tab : "TOOLS", "") }
         // open the deck already filtered, e.g. `deckFind git` (a word; qs ipc splits arguments on commas)
         function deckFind(query: string): void { Ui.openDeck("TOOLS", query) }
         // capture suite: `record screen|region` toggles; `lens` reads a region; `songid` names what is playing

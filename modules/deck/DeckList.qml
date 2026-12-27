@@ -3,7 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckList — grouped 34px rows: status dot (nominal = installed, muted = missing; keys have none; missing ones sit last), the name with the
+// DeckList — grouped 34px rows: the program's icon or a line icon (dim = not installed; those sit last), the name with the
 // query's letters in ink colour, the blurb after it, and on the right key combos as caps or a kind tag. Selected row:
 // 12% signal tint + 1px signal outline. selY is the selected row's centre in list coordinates (-1 when out of view):
 // DeckInk lands its tendril there.
@@ -55,6 +55,13 @@ ListView {
         return y < 0 || y > list.height ? -1 : y
     }
 
+    // the centre of one row in list coordinates, or -1 when it is out of view
+    function centreOf(id) {
+        const i = list.deckWin.rows.findIndex(r => r.item.id === id), it = i < 0 ? null : list.itemAtIndex(i)
+        const y = it ? it.y - list.contentY + it.height / 2 - 1 : -1
+        return y < 0 || y > list.height ? -1 : y
+    }
+
     // name with the matched letters in prism ink; plain text otherwise (names can hold < and &)
     function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     function marked(name) {
@@ -84,7 +91,7 @@ ListView {
         }
         Mono {
             id: hdrT
-            x: 42; y: 12
+            x: 40; y: 12
             text: DeckService.sectLabel(hdr.section, list.deckWin.query !== "")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
         }
@@ -103,7 +110,7 @@ ListView {
         Mono {
             id: asideT
             visible: parent.aside > 0
-            x: 42; y: 14; width: parent.width - x - 12; wrapMode: Text.WordWrap
+            x: 40; y: 14; width: parent.width - x - 12; wrapMode: Text.WordWrap
             text: qsTr("%1 of Chameleon's own helpers are not listed. Search to find them.").arg(parent.aside)
             color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
         }
@@ -117,7 +124,8 @@ ListView {
         readonly property bool on: index === list.deckWin.sel
         readonly property string sect: modelData.sect
         readonly property bool isKey: it.kind === "key"
-        readonly property var caps: isKey ? String(it.keys[0] || "").split("+").map(k => k.trim()).filter(k => k) : []
+        readonly property string own: DeckService.ownKeys[it.id] || ""      // keys given to it in the deck
+        readonly property var caps: isKey || own ? String(isKey ? it.keys[0] || "" : own).split("+").map(k => k.trim()).filter(k => k) : []
         width: list.width; height: 34
 
         Rectangle {
@@ -138,13 +146,9 @@ ListView {
         }
         ListView.onPooled: { cascadeIn.stop(); row.opacity = 1 }
         ListView.onReused: row.opacity = 1
-        Rectangle {
-            visible: !row.isKey
-            x: 42; y: 14; width: 5; height: 5; radius: 2.5
-            color: row.it.installed ? Theme.nominal : Theme.muted
-        }
+        DeckRowIcon { x: 40; y: 8; it: row.it; on: row.on }
         Row {
-            x: 56
+            x: 66
             transform: Translate { x: row.on ? 2 : 0; Behavior on x { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } } }
             width: Math.max(0, parent.width - x - right.width - 16)
             anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
@@ -196,15 +200,15 @@ ListView {
                 text: "+" + more; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
             }
             Mono {
-                visible: text !== ""
+                visible: text !== "" && row.own === ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: DeckService.tag(row.it)
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                color: text === "✓" ? Theme.nominal : text.startsWith("[!]") ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs
             }
         }
         HoverHandler { id: hover }
         Accessible.role: Accessible.ListItem
-        Accessible.name: row.isKey ? qsTr("%1, %2").arg(row.it.name).arg(row.it.keys.join(", ")) : row.it.name
+        Accessible.name: row.isKey ? qsTr("%1, %2").arg(row.it.name).arg(row.it.keys.join(", ")) : row.it.name + (row.own ? ", " + row.own : "")
         Accessible.selected: row.on
         Accessible.onPressAction: list.deckWin.select(row.index)
         TapHandler {
