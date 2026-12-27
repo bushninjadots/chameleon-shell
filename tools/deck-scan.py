@@ -253,10 +253,31 @@ KEYMAP = {"RETURN": "ENTER", "mouse:272": "LMB", "mouse:273": "RMB", "mouse_down
           "XF86AudioStop": "STOP"}
 
 
+# keys saved by their place on the board (Shift with a sign): named as on a US keyboard
+CODES = dict(zip(range(10, 22), "1234567890-=")) | {34: "[", 35: "]", 47: ";", 48: "'", 49: "`", 51: "\\", 59: ",", 60: ".", 61: "/", 94: "<"}
 KEYNAMES = {k.lower(): v for k, v in KEYMAP.items()}      # configs write Return, return or RETURN
 
 # Enter on these rows refuses: they can't be taken back (log out, panic) or are rescue binds for a frozen session
 RISKY = re.compile(r"no confirmation|panic|not responding|rescue", re.I)
+
+
+def label(mask, key):
+    """64, "slash" → "SUPER+/"."""
+    name = KEYNAMES.get(key.lower())
+    if not name and key.startswith("code:"):
+        name = CODES.get(int(key[5:]), "KEY " + key[5:])
+    if not name and key[:4].lower() == "xf86":
+        name = re.sub(r"([a-z])([A-Z])", r"\1 \2", key[4:]).upper()
+    return "+".join([m for bit, m in MODS if mask & bit] + [name or key.upper()])
+
+
+def moved():
+    """The shortcuts changed in the deck (tools/deck-keys.py): {(description, combo now): combo in your settings}."""
+    try:
+        with open(os.path.join(os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state", "chameleon", "deck-keys.json")) as fh:
+            return {(m["desc"], m["to"]): m["from"] for m in json.load(fh)["moves"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 def keys():
@@ -264,25 +285,30 @@ def keys():
         binds = json.loads(run(["hyprctl", "binds", "-j"]) or "[]")
     except ValueError:
         return []
-    rows, order = {}, []
+    rows, order, combos, origin, was = {}, [], {}, {}, moved()
     unnamed = set()
     for b in binds:
         d = (b.get("description") or "").strip()
         k = b.get("key", "") or ("code:%s" % b["keycode"] if b.get("keycode") else "")
+        if not k:
+            continue
+        raw = "%d:%s" % (b.get("modmask", 0), k.lower())
+        combo, home = label(b.get("modmask", 0), k), was.get((d, raw))
+        home = home and label(int(home.partition(":")[0]), home.partition(":")[2])
         if not d:
-            # a bind nobody described: say what it does as Hyprland stores it
-            what = " ".join(("%s %s" % (b.get("dispatcher") or "", b.get("arg") or "")).split())
-            if not k or not what:
-                continue
-            d = "No description: " + what
+            # a bind nobody described: say what it does as Hyprland stores it. One from Lua holds only a number: say its keys
+            lua = b.get("dispatcher") == "__lua" or not b.get("dispatcher")
+            what = "" if lua else " ".join(("%s %s" % (b["dispatcher"], b.get("arg") or "")).split())
+            d = "No description: " + (what or home or combo)
             unnamed.add(d)
-        name = KEYNAMES.get(k.lower()) or (re.sub(r"([a-z])([A-Z])", r"\1 \2", k[4:]).upper() if k.startswith("XF86") else k.upper())
-        combo = "+".join([m for bit, m in MODS if b.get("modmask", 0) & bit] + [name])
         if d not in rows:
-            rows[d] = []
+            rows[d], combos[d] = [], []
             order.append(d)
         if combo not in rows[d]:
             rows[d].append(combo)
+            combos[d].append(raw)
+        if home:
+            origin[d] = home
     out, taken = [], set()
     for d in sorted(order, key=lambda d: d in unnamed):      # the ones without a description last
         cat, _, text = d.partition(":")
@@ -293,8 +319,98 @@ def keys():
         taken.add(ident)
         out.append(item(ident, "key", "KEYS", "KEYS // " + cat.upper(),
                         text, rows[d][0], "", keys=rows[d], source="hyprctl", desc="" if d in unnamed else d,
-                        runnable=d not in unnamed and not RISKY.search(d)))
+                        runnable=d not in unnamed and not RISKY.search(d), combos=combos[d], was=origin.get(d, "")))
     return out
+
+
+def front_window():
+    """The window you were in when the deck opened."""
+    for args in (["activewindow"], ["clients"]):
+        try:
+            got = json.loads(run(["hyprctl", *args, "-j"]) or "null")
+        except ValueError:
+            continue
+        rows = got if isinstance(got, list) else [got]
+        for w in rows:
+            if isinstance(w, dict) and w.get("class") and (args[0] == "activewindow" or w.get("focusHistoryID") == 0):
+                return w
+    return {}
+
+
+def inside(pid, title, names):
+    """The name in `names` of the program that has the keyboard in terminal window `pid`; "" when that is not clear."""
+    kids, front = {}, []
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open("/proc/%s/stat" % d) as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        f = text[text.rindex(")") + 2:].split()       # state ppid pgrp session tty tpgid
+        kids.setdefault(int(f[1]), []).append((int(d), text[text.index("(") + 1:text.rindex(")")], int(f[2]), int(f[5])))
+    todo = [pid]
+    while todo:
+        for child, name, group, wants in kids.get(todo.pop(), []):
+            todo.append(child)
+            if wants > 0 and group == wants and child == group:
+                front.append(name.lower())
+    # several tabs or splits: only the one the title names
+    if len(front) > 1:
+        front = [n for n in front if re.search(r"(^|\W)%s(\W|$)" % re.escape(n), title.lower())]
+    known = [n for n in front if n in names]
+    return known[0] if len(set(known)) == 1 and len(set(front)) == 1 else ""
+
+
+def kitty_maps(keys):
+    """What kitty.conf says instead of kitty's own shortcuts. keys: [[keys, what it does, kitty's name for it]]."""
+    try:
+        with open(HOME + "/.config/kitty/kitty.conf") as fh:
+            lines = [ln.split(None, 2) for ln in fh if re.match(r"\s*(map|kitty_mod|clear_all_shortcuts)\s", ln)]
+    except OSError:
+        return keys
+    names = {"kitty_mod": "ctrl+shift", "control": "ctrl", "cmd": "super", "equal": "=", "plus": "+", "minus": "-", "escape": "ESCAPE", "return": "enter"}
+    for ln in lines:
+        if ln[0] == "kitty_mod" and len(ln) > 1:
+            names["kitty_mod"] = ln[1]
+
+    def plain(combo):
+        parts = "+".join(names.get(p, p) for p in combo.lower().split("+")).upper().split("+")
+        return "+".join([m for _, m in MODS if m in parts] + [p for p in parts if p and p not in [m for _, m in MODS]])
+    own = {plain("kitty_mod+" + k.partition("CTRL+SHIFT+")[2]) if k.startswith("CTRL+SHIFT+") else k: (does, act) for k, does, act in keys}
+    if any(ln[0] == "clear_all_shortcuts" and ln[1:2] == ["yes"] for ln in lines):
+        own = {}
+    says = {act: does for _, does, act in keys}
+    for ln in lines:
+        if ln[0] == "map" and len(ln) > 1 and not ln[1].startswith("--"):
+            act = ln[2].strip() if len(ln) > 2 else "no_op"
+            own.pop(plain(ln[1]), None)
+            if act not in ("no_op", "discard_event") and ">" not in ln[1]:
+                own[plain(ln[1])] = (says.get(act, act.replace("_", " ")), act)
+    return [[k, does, act] for k, (does, act) in own.items()]
+
+
+def app_keys():
+    """The shortcuts of the program in front (services/deck/AppKeys.json), the one inside a terminal before the terminal's."""
+    win = front_window()
+    try:
+        with open(os.path.join(SHELL, "services", "deck", "AppKeys.json")) as fh:
+            apps = json.load(fh)["apps"]
+    except (OSError, ValueError, KeyError):
+        return []
+    cls = str(win.get("class", "")).lower()
+    found = [a for a in apps if not a.get("tui") and cls in a["match"]]
+    if win.get("pid") and (found and found[0]["name"] in ("kitty", "Ghostty", "foot", "Alacritty") or "term" in cls):
+        name = inside(int(win["pid"]), str(win.get("title", "")), {m for a in apps if a.get("tui") for m in a["match"]})
+        found = [a for a in apps if a.get("tui") and name in a["match"]] + found
+    out = []
+    for a in found:
+        for combo, does, *_ in kitty_maps(a["keys"]) if a["name"] == "kitty" else a["keys"]:
+            slug = re.sub(r"[^a-z0-9]+", "-", (a["name"] + "." + does).lower()).strip("-")
+            out.append(item("app." + slug, "key", "KEYS", "IN " + a["name"].upper(), does, "", combo, source="app", front=True, keys=[combo],
+                            app=a["name"], window=str(win.get("address", "")), desc="", runnable=" then " not in combo and bool(win.get("address"))))
+    return list({i["id"]: i for i in out}.values())
 
 
 def setups():
@@ -343,4 +459,4 @@ def slow():
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "chameleon"), exist_ok=True)
-    json.dump(keys() + setups() + slow(), sys.stdout, separators=(",", ":"))
+    json.dump(app_keys() + keys() + setups() + slow(), sys.stdout, separators=(",", ":"))

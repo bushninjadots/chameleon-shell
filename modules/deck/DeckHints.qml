@@ -13,6 +13,7 @@ Flow {
     Repeater {
         model: {
             const w = hints.deckWin
+            if (w.rebinding) return [{ keys: ["ESC"], label: qsTr("Leave it as it is") }]
             if (w.fillIndex >= 0) return [
                 { keys: ["TAB"], label: qsTr("Next field") }, { keys: ["ENTER"], label: qsTr("Run") }, { keys: ["ESC"], label: qsTr("Back to the list") }]
             const list = [{ keys: ["↑", "↓"], label: qsTr("Move") }, { keys: ["PGUP", "PGDN"], label: qsTr("Jump a group") }]

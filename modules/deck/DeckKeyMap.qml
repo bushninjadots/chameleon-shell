@@ -19,7 +19,7 @@ Item {
     readonly property var layers: {
         const out = ({})
         for (const it of DeckService.items) {
-            if (it.kind !== "key") continue
+            if (it.kind !== "key" || it.source === "app") continue
             for (const combo of (it.keys || [])) {
                 const parts = String(combo).split("+"), key = parts.pop(), id = parts.join("+")
                 out[id] = out[id] || ({})

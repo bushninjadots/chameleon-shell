@@ -38,7 +38,7 @@ ShellRoot {
     Component.onDestruction: NotesService.flushNow()
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
-        Hypr.lua
+        Hypr.lua; DeckKeys.busy         // DeckKeys: shortcuts changed in the Command Deck, again after each Hyprland reload
         BatteryWatch.check()            // starts the low-battery watcher (event driven)
         NightLightService.enabled       // restores a night light that was on before a shell restart
         StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)

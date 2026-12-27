@@ -11,7 +11,7 @@ Column {
     visible: famCol.leaf.isKey && famCol.leaf.siblings.length > 0
     width: parent.width; spacing: 2; topPadding: 12
     Mono {
-        text: qsTr("ALSO IN %1").arg(famCol.leaf.it ? String(famCol.leaf.it.group).replace(/^KEYS \/\/ /, "") : "")
+        text: qsTr("ALSO IN %1").arg(famCol.leaf.it ? String(famCol.leaf.it.group).replace(/^(KEYS \/\/|IN) /, "") : "")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
         bottomPadding: 4
     }
