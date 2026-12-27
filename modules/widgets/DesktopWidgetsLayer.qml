@@ -9,7 +9,8 @@ import qs.services
 PanelWindow {
     id: win
     readonly property string outputName: screen ? screen.name : ""
-    readonly property var items: WidgetLayoutService.widgetsFor(outputName)
+    // the ones that hang from the screen frame are drawn by it (frame/FramePanels.qml); while editing they are all here
+    readonly property var items: editing ? WidgetLayoutService.widgetsFor(outputName) : WidgetLayoutService.deskWidgets(outputName)
     // A replacement JS array would rebuild every Loader on each edit. Keep the delegate
     // model stable while the widget identities and their order are unchanged.
     property var widgetIds: []

@@ -104,6 +104,13 @@ Item {
             }
         }
         EditorOptionRow {
+            title: qsTr("PLACE")
+            choices: [{ v: "desktop", t: qsTr("ON THE DESKTOP"), hint: qsTr("Stays where you put it") },
+                      { v: "frame", t: qsTr("IN THE FRAME"), hint: WidgetLayoutService.frameThere ? qsTr("Grows out of the screen frame at the nearest edge once you are done here") : qsTr("Needs the screen frame: Settings, Bar, Screen frame") }]
+            current: insp.wd.place === "frame" ? "frame" : "desktop"
+            onPicked: v => insp.put({ place: v })
+        }
+        EditorOptionRow {
             visible: insp.isVis
             title: qsTr("WIDTH")
             choices: [{ v: "own", t: qsTr("FREE") }, { v: "full", t: qsTr("FULL DISPLAY") }]

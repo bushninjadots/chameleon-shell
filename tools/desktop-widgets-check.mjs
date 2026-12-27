@@ -61,7 +61,8 @@ for (const [type, label, styles, names, w, h] of [
 }
 ok("style dispatch", WM.stylesFor("clock") === WM.CLOCK_STYLES && WM.stylesFor("visualizer") === WM.VIS_STYLES && WM.stylesFor("weather") === WM.WEATHER_STYLES
     && WM.stylesFor("notes")[0] === "list" && WM.stylesFor("telemetry")[0] === "arc" && WM.stylesFor("media")[0] === "orb"
-    && !WM.stylesFor("calendar").length && !WM.stylesFor("workspaces").length && !WM.stylesFor("herdr").length)
+    && !WM.stylesFor("calendar").length && !WM.stylesFor("workspaces").length)
+ok("agents: the list as before, or heartbeats", WM.stylesFor("herdr").join() === "list,heart" && WM.addWidget([], "herdr", { x: 0, y: 0, w: 1920, h: 1080 }, "h")[0].style === "")
 const wSpec = WM.CATALOG.weather
 const wDef = WM.addWidget([], "weather", bounds)[0]
 ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "forecast" && wDef.w === 368 && wDef.h === 176
@@ -195,6 +196,7 @@ for (const [rel, max] of [
     const run = call => new Function("WM", "Quickshell", "saved", "b", `
         let selectedId = "", out = null
         const codingProfileActive = false, codingByOutput = {}, allByOutput = { A: saved }
+        const _joined = (made, list) => list.every(w => w.place === "frame") ? made.map(w => ({ place: "frame", ...w })) : made
         const isSelected = () => false, select = (o, id) => { selectedId = id }, _write = (o, l) => { out = l }
         ${fns}
         ${call}

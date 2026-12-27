@@ -24,6 +24,9 @@ QtObject {
     readonly property var leftBays: Ui.frameNotches[outputName + ":left"] || []
     readonly property var rightBays: Ui.frameNotches[outputName + ":right"] || []
 
+    // the desktop widgets that hang from the frame here (modules/widgets/frame/FramePanels.qml)
+    readonly property var panels: Ui.framePanels[outputName] || null
+
     // the steps of the bars that are part of the frame (modules/bar/FrameStep.qml), in screen px along each edge
     readonly property var steps: {
         const m = {}
@@ -34,9 +37,11 @@ QtObject {
     function cut(grow) { return G.cutoutPath(x0, y0, x1, y1, options(grow)) }
     // the bays that outline draws (FrameMusicLayer hugs them)
     function bays() { return G.cutoutBays(x0, y0, x1, y1, options(0)) }
+    // what the bars take of the frame's edges, without the widgets
+    function barBays() { return G.cutoutBays(x0, y0, x1, y1, options()) }
     function options(grow) {
         return {
-            radius: corner.radius, chamfer: corner.chamfer, grow: grow,
+            radius: corner.radius, chamfer: corner.chamfer, grow: grow || 0,
             shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
             railY: y0, railH: Math.max(0, y1 - y0),
@@ -44,7 +49,7 @@ QtObject {
             bottomNotches: bottomBays.length ? bottomBays : ShellState.bezelBottomNotches,
             leftNotches: leftBays,
             rightNotches: rightBays,
-            steps: steps, topTabs: topTabs, bottomTabs: bottomTabs
+            steps: steps, topTabs: topTabs, bottomTabs: bottomTabs, panels: grow === undefined ? null : panels
         }
     }
 }

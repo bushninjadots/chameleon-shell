@@ -251,6 +251,14 @@ Singleton {
         frameNotches = map
     }
 
+    // "<output>" → the widgets that hang from the screen frame there, per edge (FrameRoom.bays), while there are any
+    property var framePanels: ({})
+    function setFramePanels(output, bays) {
+        const map = Object.assign({}, framePanels)
+        if (bays) map[output] = bays; else if (map[output]) delete map[output]; else return
+        framePanels = map
+    }
+
     // The screen frame while it moves with music (see FrameMusicLayer): "<output>" → true, and that screen's ScreenBezelLayer
     // leaves the line to it. frameLinks: "<output>:<barId>" → { part: { x0, x1, amount } | { x0, x1, depth, slope } }, what the
     // frame joins there: "popout" / "bento" = an open panel's mouth, "bar" = a bar that floats off the frame.

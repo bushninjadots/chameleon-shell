@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "plan": "docs/superpowers/plans/2026-12-19-widget-visuals.md",
-  "baselineLayoutCount": 69,
-  "baselineCombinationCount": 9108,
+  "baselineLayoutCount": 70,
+  "baselineCombinationCount": 9240,
   "retainedLayouts": {
     "clock": [
       "orb",
@@ -105,7 +105,8 @@
       ""
     ],
     "herdr": [
-      ""
+      "list",
+      "heart"
     ]
   },
   "visuals": [
@@ -166,6 +167,7 @@
   "legacyEmptyStyles": [
     "media",
     "notes",
+    "herdr",
     "telemetry"
   ]
 }

@@ -5,15 +5,18 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "frame/FrameFx.js" as Fx
 
-// FrameSense — where the pointer and a floating window are, for the screen frame that reaches for them (components/FrameFx.qml).
+// FrameSense — where the pointer and a floating window are, for the screen frame that reaches for them (components/FrameFx.qml),
+// and where the focused window is, for the widgets that make room for it (WindowRoom).
 // Hyprland sends no event for either, so its own socket is asked (no program is started): often while one of them is near the
 // screen's edge, seldom away from it, and not at all without a user.
 Singleton {
     id: root
     property int users: 0
+    property int watchers: 0                      // of the focused window alone: asked less often
     property var pointer: null                    // { x, y }, in Hyprland's global layout
     property var floating: null                   // the focused window while it floats: { x, y, w, h }
-    readonly property bool asking: users > 0 && path !== "" && !Hypr.activeWindow?.fullscreen      // a full-screen window covers the frame
+    property var front: null                      // the focused window, for watchers: { address, x, y, w, h, floating }
+    readonly property bool asking: users + watchers > 0 && path !== "" && !Hypr.activeWindow?.fullscreen      // a full-screen window covers the frame
     readonly property string path: String(Hyprland.requestSocketPath || "")
     readonly property bool floats: Hypr.activeWindow?.floating === true
     property int _calm: 0                         // answers in a row that changed nothing
@@ -24,18 +27,22 @@ Singleton {
     function _feed(on) { if (on === _fed) return; _fed = on; Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (on ? 1 : -1)); if (on) Hypr.refreshWindows() }
     onUsersChanged: _feed(users > 0)
 
-    onAskingChanged: if (!asking) { sock.connected = false; pointer = null; floating = null; _calm = 0 }
+    onAskingChanged: if (!asking) { sock.connected = false; pointer = null; floating = null; front = null; _calm = 0 }
 
     function read(text) {
         const at = text.match(/^\s*(-?\d+), *(-?\d+)/)
         if (!at) return
         const p = { x: Number(at[1]), y: Number(at[2]) }, brace = text.indexOf("{")
-        let w = null
+        if (brace < 0 && sock.whole) return      // the window comes after the pointer
+        let w = null, f = null
         if (brace >= 0) try {
             const o = JSON.parse(text.slice(brace))
+            if (o.at && o.size && !o.fullscreen) f = { address: o.address, x: o.at[0], y: o.at[1], w: o.size[0], h: o.size[1], floating: o.floating === true }
             if (o.floating && !o.fullscreen && o.at && o.size) w = { x: o.at[0], y: o.at[1], w: o.size[0], h: o.size[1] }
         } catch (e) { return }                   // the rest of the answer is still on its way
-        const same = pointer && p.x === pointer.x && p.y === pointer.y && JSON.stringify(w) === JSON.stringify(floating)
+        const moved = JSON.stringify(f) !== JSON.stringify(front)
+        if (moved) front = f
+        const same = !moved && pointer && (users === 0 || p.x === pointer.x && p.y === pointer.y) && JSON.stringify(w) === JSON.stringify(floating)
         _calm = same ? _calm + 1 : 0
         if (same) return
         pointer = p; floating = w
@@ -46,7 +53,7 @@ Singleton {
     }
 
     Timer {
-        interval: root._calm > 60 ? 250 : root._near ? 33 : 110
+        interval: root._calm > (root.users > 0 ? 60 : 8) ? (root.users > 0 ? 250 : 400) : root._near && root.users > 0 ? 33 : 110
         running: root.asking
         repeat: true
         onTriggered: { sock.connected = false; sock.got = ""; sock.connected = true }
@@ -54,9 +61,10 @@ Singleton {
     Socket {
         id: sock
         property string got: ""
+        property bool whole: false                // the focused window was asked for as well
         path: root.path
         parser: SplitParser { splitMarker: ""; onRead: data => { sock.got += data; root.read(sock.got) } }
-        onConnectedChanged: if (connected) { write(root.floats ? "[[BATCH]]cursorpos;j/activewindow" : "cursorpos"); flush() }
+        onConnectedChanged: if (connected) { whole = root.watchers > 0; write(root.floats || whole ? "[[BATCH]]cursorpos;j/activewindow" : "cursorpos"); flush() }
         onError: {}
     }
 }

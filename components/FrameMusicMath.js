@@ -95,6 +95,13 @@ function bayUniforms(list, count) {
     return out
 }
 
+// the widgets that hang from the frame: [centre, half width, depth, edge 0..3 clockwise from the top], along each edge
+function panelUniforms(list, count) {
+    var out = (list || []).slice(0, count).map(function (b) { return [(b.x0 + b.x1) / 2, (b.x1 - b.x0) / 2, b.depth, b.side] })
+    while (out.length < count) out.push([0, 0, 0, 0])
+    return out
+}
+
 // The rounding of an edge's bay shoulders: Geometry.filleted gives a corner at most half of the line beside it.
 function filletOf(list) {
     return (list || []).reduce(function (r, b) { return Math.max(r, Math.min(b.radius || 0, Math.sqrt(b.depth * b.depth + (b.slope || 0) * (b.slope || 0)) / 2)) }, 0)

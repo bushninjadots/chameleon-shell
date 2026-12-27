@@ -17,6 +17,7 @@ QtObject {
                     beat: true, themed: false, named: false, rest: false, alone: false, x: 0.3, y: 0.45 },
         desktopWidgets: ({}),
         lyricNudges: ({}),            // { "artist · title": seconds } for songs whose words run early or late (LyricsService)
+        frameWidgets: { makeRoom: true },     // widgets that hang from the screen frame (place: "frame") move out of the windows' way
         codingWidgets: ({}),
         codingWidgetsAuto: true
     })

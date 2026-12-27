@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import qs.modules.widgets.frame
 
 // ScreenBezelLayer (CHAM-21/23/25) — GPU unibody perimeter chassis via QtQuick.Shapes.
 // One milled plate with the window cut out of it; with mergeBarsWithBezel the bars are features of the
@@ -40,8 +41,8 @@ PanelWindow {
     // always under windows (FR-10): one rule in every bar mode, so changing the *other* bar's mode no longer flips whether
     // floating windows pass over the rails; bars (Top) draw on the frame and windows stay inside via gaps_out
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region {}
+    WlrLayershell.keyboardFocus: panels.active ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None     // a note in the frame can be written in
+    mask: Region { regions: panels.item?.regions ?? [] }     // clicks reach the widgets in the frame, and pass everywhere else
 
     Shape {
         anchors.fill: parent
@@ -61,6 +62,14 @@ PanelWindow {
         finish: bezelWin.finish; rimColor: bezelWin.rimColor; keyline: bezelWin.keyline; svg: bezelWin.rimSvg
         topMouth: bezelWin.mouth("top"); bottomMouth: bezelWin.mouth("bottom")
     }
+    // the desktop widgets that hang from the frame. They are drawn in this window: over another one's plate they could end up under it
+    Loader {
+        id: panels
+        anchors.fill: parent
+        active: bezelWin.active && WidgetLayoutService.frameWidgets(bezelWin.outputName).length > 0
+        sourceComponent: FramePanels { screen: bezelWin.screen; outputName: bezelWin.outputName; outline: contour; ground: paint.plateBottom }
+    }
+
     // an open panel's mouth on a bar that is part of the frame
     function mouth(id) { const l = ShellState.barInFrame(id) ? Ui.frameLinks[bezelWin.outputName + ":" + id] : null; return l ? l.popout || l.bento || null : null }
 

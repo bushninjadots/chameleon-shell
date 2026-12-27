@@ -42,6 +42,22 @@ Singleton {
         return Array.isArray(list) ? fitVisible(list, out) : []
     }
 
+    // where a widget lives: on the desktop, or hanging from the screen frame (place "frame"; modules/widgets/frame/FramePanels.qml).
+    // Without a screen frame there is nothing to hang from, and all of them are on the desktop.
+    readonly property bool frameThere: ShellState.bezelWidth > 0
+    function hangs(w) { return frameThere && Boolean(w) && w.place === "frame" }
+    function deskWidgets(output) { return widgetsFor(output).filter(w => !hangs(w)) }
+    function frameWidgets(output) { return widgetsFor(output).filter(w => hangs(w)) }
+    readonly property bool makeRoom: ShellState.hud?.frameWidgets?.makeRoom !== false
+    function setAllPlace(output, place) {
+        if (["desktop", "frame"].indexOf(place) < 0) return false
+        const list = savedWidgets(output)
+        if (list.length) _write(output, list.map(it => it ? Object.assign({}, it, { place: place }) : it))
+        return list.length > 0
+    }
+    // a new widget goes where all the others are
+    function _joined(made, list) { return list.length && list.every(w => w && w.place === "frame") ? made.map(w => Object.assign({ place: "frame" }, w)) : made }
+
     // Edits must not persist display-specific clamping after a resolution change.
     function savedWidgets(output) {
         const saved = (codingProfileActive ? codingByOutput : allByOutput)[output]
@@ -66,7 +82,7 @@ Singleton {
     // Placed among the widgets as shown on this display, but saved next to the arrangement as it was saved.
     function _append(output, shown, next) {
         if (next.length <= shown.length) return
-        const made = next[next.length - 1]
+        const made = _joined([next[next.length - 1]], shown)[0]
         _write(output, savedWidgets(output).concat([made]))
         select(output, made.id)
     }
@@ -96,8 +112,9 @@ Singleton {
     }
 
     function applyPreset(output, presetId, bounds) {
-        const next = WM.applyPreset(presetId, bounds)
-        if (!next) return false
+        const plain = WM.applyPreset(presetId, bounds)
+        if (!plain) return false
+        const next = _joined(plain, savedWidgets(output))
         select(output, next.length ? next[0].id : "")
         _write(output, next)
         return true
@@ -134,6 +151,7 @@ Singleton {
     function setFocusedGamesStyle(style) { return setWidgetStyle(focusedOutput, "games", style, focusedBounds) }
     function setFocusedWeekStyle(style) { return setWidgetStyle(focusedOutput, "week", style, focusedBounds) }
     function setFocusedSongsStyle(style) { return setWidgetStyle(focusedOutput, "songs", style, focusedBounds) }
+    function setFocusedHerdrStyle(style) { return setWidgetStyle(focusedOutput, "herdr", style, focusedBounds) }
     function setFocusedWikiStyle(style) { return setWidgetStyle(focusedOutput, "wiki", style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
     function setVisFullWidth(output, on, bounds) {
@@ -218,6 +236,11 @@ Singleton {
             return "OK"
         }
         function edit(): void { root.editMode = !root.editMode }
+        function place(where: string): string {
+            if (!root.focusedOutput) return "ERR: no monitor"
+            if (where === "frame" && !root.frameThere) return "ERR: turn on the screen frame first"
+            return root.setAllPlace(root.focusedOutput, where) ? "OK" : "ERR: no widgets here, or not desktop / frame"
+        }
         function add(type: string): string {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]
             if (!m) return "ERR: no monitor"

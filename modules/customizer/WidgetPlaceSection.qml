@@ -1,0 +1,62 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+
+// WidgetPlaceSection — DESKTOP › WIDGETS: whether this display's widgets stand on the desktop or grow out of the screen frame,
+// for all of them at once or one by one, and whether the ones in the frame make room for windows.
+ColumnLayout {
+    id: section
+    required property var widgets
+    readonly property bool frameThere: WidgetLayoutService.frameThere
+    readonly property int hanging: widgets.filter(w => w.place === "frame").length
+    Layout.fillWidth: true
+    spacing: 8
+
+    CustomizerPicker {
+        showLabel: true
+        // units-check: allow per-monitor desktop widget array helper
+        enabled: section.widgets.length > 0 && section.frameThere
+        label: qsTr("Where your widgets live") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        options: [ { v: "desktop", t: "ON THE DESKTOP" }, { v: "frame", t: "IN THE FRAME" } ]
+        current: section.hanging === 0 ? "desktop" : section.hanging === section.widgets.length ? "frame" : "mixed"
+        onChose: v => WidgetLayoutService.setAllPlace(WidgetLayoutService.focusedOutput, v)
+    }
+    CustomizerLabel {
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: !section.frameThere ? qsTr("Widgets can grow out of the screen frame. Turn it on first: Bar, Screen frame.")
+            : section.widgets.length === 0 ? qsTr("Add a widget first.")
+            : qsTr("In the frame, a widget grows out of the edge nearest to where you put it.")
+    }
+    TacticalToggle {
+        settingsRow: true
+        visible: section.hanging > 0 && section.frameThere
+        label: qsTr("Make room for windows")
+        settingPath: "frameWidgets.makeRoom"
+        checked: WidgetLayoutService.makeRoom
+        onToggled: on => ShellState.set("hud", "frameWidgets.makeRoom", on)
+    }
+    CustomizerLabel {
+        visible: section.hanging > 0 && section.frameThere
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        text: WidgetLayoutService.makeRoom ? qsTr("A widget that a window would cover slides along the frame, gets smaller, or folds away until there is room.")
+            : qsTr("Widgets in the frame stay where they are, and windows cover them.")
+    }
+    CustomizerMore {
+        visible: section.widgets.length > 1 && section.frameThere
+        text: qsTr("Choose for each widget")
+        Repeater {
+            model: section.widgets.length
+            TacticalToggle {
+                required property int index
+                readonly property var item: section.widgets[index] || ({ type: "clock" })
+                settingsRow: true
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("%1 in the frame").arg(WidgetLayoutService.catalog[item.type]?.label ?? item.type)
+                checked: item.place === "frame"
+                onToggled: on => WidgetLayoutService.update(WidgetLayoutService.focusedOutput, item.id, { place: on ? "frame" : "desktop" })
+            }
+        }
+    }
+}
