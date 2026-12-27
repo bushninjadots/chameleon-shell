@@ -17,7 +17,8 @@ import sys
 import time
 from collections import Counter
 
-STEP = 3            # every third pixel, both ways: plenty for a palette
+STEP = 3            # every third pixel, both ways: plenty for a palette. More on a larger window, never fewer than ACROSS
+ACROSS = 600
 RIM = 24            # px of the window's edge that count as its rim
 PERF = os.environ.get("CHAMELEON_PERF") == "1"
 
@@ -103,14 +104,15 @@ def main():
         print("usage: window-look.py <x,y wxh> [<x,y wxh>…]", file=sys.stderr)
         return 64
     t0 = time.perf_counter() if PERF else 0.0
-    shot = subprocess.run(["grim", "-s", "0.25", "-t", "ppm", "-g", sys.argv[1], "-"], stdout=subprocess.PIPE, timeout=5, check=False)
+    # the picture as it is: made smaller by grim, thin writing runs into its paper and has no colour left, and it takes longer
+    shot = subprocess.run(["grim", "-t", "ppm", "-g", sys.argv[1], "-"], stdout=subprocess.PIPE, timeout=5, check=False)
     if shot.returncode != 0:
         return 1
     (left, top, wide, _), *mine = [[int(v) for v in re.split("[, x]", a)] for a in sys.argv[1:]]
     w, h, px = read_ppm(shot.stdout)
-    k = w / wide        # a scaled display (or -s 0.25) has different pixel count than layout coords
-    step = 1 if k < 0.5 else STEP
-    rim_px = max(2, round(RIM * k))
+    k = w / wide        # a scaled display has more pixels than its layout says
+    step = max(STEP, w // ACROSS)
+    rim_px = max(STEP, round(RIM * k))
     out = [[round((v - o) * k) for v, o in ((x, left), (y, top), (x + rw, left), (y + rh, top))] for x, y, rw, rh in mine]
     print(json.dumps(look(w, h, px, out, step=step, rim_px=rim_px)))
     if PERF:

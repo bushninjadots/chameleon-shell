@@ -277,7 +277,7 @@ Item {
         enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
         NumberAnimation { duration: Theme.animMs(165); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
-    CornerClaim { name: "popout"; active: root.open && !root.isBottom && panel.width > 0; screen: root.bar ? root.bar.screen : null; x1: (root.bar ? root.bar.screenOriginX || 0 : 0) + panel.x; x2: x1 + panel.width }
+    CornerClaim { name: "popout"; low: root.isBottom; active: root.open && panel.width > 0; screen: root.bar ? root.bar.screen : null; x1: (root.bar ? root.bar.screenOriginX || 0 : 0) + panel.x; x2: x1 + panel.width }
     Item {
         id: revealClip
         visible: root.reveal > 0

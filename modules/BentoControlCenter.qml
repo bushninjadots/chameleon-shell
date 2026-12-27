@@ -236,7 +236,7 @@ PopupWindow {
     function travelOpen() { travel.go(1); Qt.callLater(pop.focusCurrentView) }
     BentoPark { id: park; pop: pop }
     CornerClaim {   // the notification stack opens beside the slab
-        name: "bento"; active: pop.visible && !pop.opensUp; screen: pop.bar ? pop.bar.screen : null
+        name: "bento"; low: pop.opensUp; active: pop.visible; screen: pop.bar ? pop.bar.screen : null
         x1: (pop.bar ? pop.bar.screenOriginX || 0 : 0) + pop.anchor.rect.x + (pop.morph ? pop.margin : 0); x2: x1 + pop.panelW
     }
 
