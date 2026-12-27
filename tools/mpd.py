@@ -9,7 +9,7 @@ Write:  playid <id> | playfile <file> | addnext <file> | replace <start> <file..
 Host/port come from MPD_HOST / MPD_PORT (default 127.0.0.1:6600). Every argument is quoted for the protocol, never
 passed to a shell.
 """
-import hashlib, json, os, socket, sys, re, tempfile, time
+import hashlib, json, os, socket, sys, re, tempfile, threading, time
 
 HOST = os.environ.get("MPD_HOST", "127.0.0.1").split("@")[-1]
 PORT = int(os.environ.get("MPD_PORT", "6600"))
@@ -446,6 +446,14 @@ def run(argv):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["idle"]:
+        _ppid = os.getppid()
+        def _watch_parent():
+            while True:
+                time.sleep(5)
+                if os.getppid() != _ppid:
+                    os._exit(0)
+        threading.Thread(target=_watch_parent, daemon=True).start()
     try:
         print(json.dumps(run(sys.argv[1:]), separators=(",", ":")))
     except (OSError, IOError) as e:
