@@ -7,11 +7,9 @@ import qs.modules.wallpaper
 
 Loader {
     id: loader
-    // Keep the native picker available for restoring the Inkplate design.
     readonly property bool nativePicker: !WallpaperService.skwdActive
-    readonly property string wallStyle: (ShellState.layout || {}).wallpaperStyle || "inkplate"
     active: nativePicker
-    sourceComponent: wallStyle === "inkplate" ? inkplateComp : classicComp
+    sourceComponent: inkplateComp
 
     onNativePickerChanged: Ui.wallpaperOpen = false
 
@@ -46,9 +44,5 @@ Loader {
     Component {
         id: inkplateComp
         InkplateWindow { opened: Ui.wallpaperOpen }
-    }
-    Component {
-        id: classicComp
-        WallpaperPickerHost { opened: Ui.wallpaperOpen }
     }
 }

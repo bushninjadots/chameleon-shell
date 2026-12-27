@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // inkplate-check — validates InkplateEngine math (edge grains, pointer repulsion, tendrils, file URLs),
-// StateValidator wallpaperStyle, static QML hygiene, and offscreen InkplateStage interaction & PNG snapshots.
+// static QML hygiene, and offscreen InkplateStage interaction & PNG snapshots.
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -79,18 +79,7 @@ const pt = IE.bezierPoint(cvs[2], 0.5)
 ok("tendrilCurves and bezierPoint produce valid flow paths",
     cvs.length === 5 && cvs.some(c => c.primary) && isFinite(pt[0]) && isFinite(pt[1]))
 
-// 2. StateValidator wallpaperStyle checks
-const SV = {}
-vm.runInNewContext(
-    stripQs(validatorSource())
-    + "\n;Object.assign(SV, { checkValue })",
-    { SV, Math, String, Number, Array, Object, Boolean }
-)
-ok("StateValidator accepts wallpaperStyle=classic", !SV.checkValue("layout", "wallpaperStyle", "classic"))
-ok("StateValidator accepts wallpaperStyle=inkplate", !SV.checkValue("layout", "wallpaperStyle", "inkplate"))
-ok("StateValidator rejects unknown wallpaperStyle", Boolean(SV.checkValue("layout", "wallpaperStyle", "invalid")))
-
-// 3. Static hygiene on the Inkplate QML files
+// 2. Static hygiene on the Inkplate QML files
 for (const rel of [
     "modules/wallpaper/InkplateCanvas.qml",
     "modules/wallpaper/InkplateInspector.qml",

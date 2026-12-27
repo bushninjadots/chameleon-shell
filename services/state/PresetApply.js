@@ -7,9 +7,9 @@
 // visualiser, the LAYOUT_PREFS keys, the music player, the pinned module); the theme merge (palette lock and
 // restore) is StateHelpers.mergePresetTheme.
 
-var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
+var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
     // privacy and behaviour, the ink and launcher choices, desktop extras
-    "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "inkLevel", "inkBackdrop", "inkGlyph", "pointerInk",
+    "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "launcherBackdrop", "inkLevel", "inkBackdrop", "inkGlyph", "pointerInk",
     "arrivalMode", "arrivalIntensity", "overviewInk", "switcherStyle", "profile", "deskWidgets", "deskHud", "inkline", "textSize", "recording", "games", "radio"]
 
 // The music player (layout.inkwell) is personal, but some looks turn it on or move it. Only the keys a look names change;

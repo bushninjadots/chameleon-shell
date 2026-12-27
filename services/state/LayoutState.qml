@@ -141,8 +141,8 @@ QtObject {
         arrivalIntensity: 0.8,
         textSize: "normal",             // normal | large | larger: every text size x1, x1.15, x1.3 (Theme.textScale)
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
+        launcherBackdrop: "backdrop",   // Inkform launcher backdrop: backdrop (dim + SilkField) | transparent
         wallpaperPicker: "chameleon",  // skwd | chameleon
-        wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
         wallView: "darkroom",           // darkroom | slices | depth | hex | wall | sandy | hand | collection
         wallBackdrop: "backdrop",       // wallpaper switcher backdrop: backdrop (dim + SilkField) | transparent
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)

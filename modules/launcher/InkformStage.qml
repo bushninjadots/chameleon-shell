@@ -33,6 +33,7 @@ Item {
     readonly property color fgSub: Theme.textSecondary
     readonly property color fgDim: Theme.muted
     readonly property real backdropAlpha: Hypr.blurEnabled ? Math.max(0.54, Theme.hudScrimAlpha, Math.min(0.84, 0.34 + Theme.zoneLuma("center") * 0.52)) : 0.88
+    readonly property bool backdropOn: String((ShellState.layout || {}).launcherBackdrop || "backdrop") !== "transparent"
     readonly property bool emptyMatches: launcher.query.trim() !== "" && (!res.length || res.every(row => (row.web && !row.promoted) || (row.file && row.kind === "WARN" && !row.path)))
     property bool imprinting: false
     property var imprintSelection: null
@@ -54,10 +55,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         opacity: 1 - stage.imprintT
-        color: stage.dock ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
+        color: stage.dock || !stage.backdropOn ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
         TapHandler { onTapped: stage.dismissRequested() }
     }
-    InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
+    InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && stage.backdropOn && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
     InklineSheet { id: sheet; anchors.fill: parent; dock: stage.dock; t: stage.openT; fade: 1 - stage.imprintT }
     Item {
         id: card; parent: sheet.well
@@ -73,6 +74,36 @@ Item {
             LauncherLabel { text: qsTr("INKFORM"); color: Theme.text; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
             LauncherSmartActions { launcher: stage.launcher; visible: !stage.launcher.clipMode }
+            Rectangle {
+                visible: !stage.dock
+                Layout.preferredWidth: 1; Layout.preferredHeight: 16
+                color: Theme.hairline
+            }
+            Item {
+                id: bgToggle
+                visible: !stage.dock
+                Layout.preferredWidth: bgLbl.implicitWidth + 14; Layout.preferredHeight: 20
+                Rectangle {
+                    anchors.fill: parent; radius: Theme.corner(4)
+                    color: bgHit.containsMouse ? Theme.surface : "transparent"
+                }
+                Text {
+                    id: bgLbl
+                    anchors.centerIn: parent
+                    text: stage.backdropOn ? qsTr("DIM") : qsTr("CLEAR")
+                    color: !stage.backdropOn ? stage.accentTint : (bgHit.containsMouse ? Theme.text : Theme.textSecondary)
+                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6
+                }
+                MouseArea {
+                    id: bgHit
+                    anchors { fill: parent; topMargin: -2; bottomMargin: -2 }
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: stage.backdropOn ? qsTr("Background dimmed — switch to clear") : qsTr("Background clear — switch to dimmed")
+                    onClicked: ShellState.set("layout", "launcherBackdrop", stage.backdropOn ? "transparent" : "backdrop")
+                }
+            }
         }
         Item {
             id: stageBox
@@ -186,9 +217,9 @@ Item {
                         required property var modelData
                         readonly property bool on: stage.modeNow === modelData.m
                         Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: Theme.corner(2)
-                        color: on ? stage.accentTint : (mbMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58))
+                        color: on ? stage.accentTint : (mbMa.containsMouse ? Theme.elevated : (stage.backdropOn ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58) : "transparent"))
                         opacity: on ? 1.0 : 0.92
-                        border.width: 1; border.color: on ? stage.accentTint : Theme.hairline
+                        border.width: on || stage.backdropOn ? 1 : 0; border.color: on ? stage.accentTint : Theme.hairline
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Switch launcher tool to %1").arg(modelData.t)
                         Accessible.onPressAction: stage.launcher.setToolMode ? stage.launcher.setToolMode(modeBtn.modelData.m) : stage.launcher.switchMode(modeBtn.modelData.m)
                         // 20 px chip, 28 px hit area
@@ -199,7 +230,8 @@ Item {
                 Rectangle {
                     visible: stage.launcher.query.length > 0
                     Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(2)
-                    color: clrMa.containsMouse ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
+                    color: clrMa.containsMouse ? Theme.elevated : (stage.backdropOn ? Theme.surface : "transparent")
+                    border.width: stage.backdropOn ? 1 : 0; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
                     MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { stage.launcher.query = ""; searchInput.forceActiveFocus() } }
                     LauncherLabel { anchors.centerIn: parent; text: "×"; color: stage.fgSub; font.pixelSize: Theme.sizeRead }
@@ -208,7 +240,7 @@ Item {
             InkformResultsFx {
                 id: resultsFx
                 advancing: activity.advancing
-                visible: !stage.emptyMatches && !stage.imprinting
+                visible: !stage.emptyMatches && !stage.imprinting && stage.backdropOn
                 anchors { fill: resultsCol; margins: -12 }
                 z: -1
                 activeRowVisible: stage.activeRowInView
@@ -238,7 +270,7 @@ Item {
                         visible: stage.activeRowInView
                         x: 0; width: listHost.width; height: 46; z: 0
                         y: stage.curIdx * 46 - listView.contentY
-                        color: Qt.rgba(stage.accentTint.r, stage.accentTint.g, stage.accentTint.b, 0.11)
+                        color: stage.backdropOn ? Qt.rgba(stage.accentTint.r, stage.accentTint.g, stage.accentTint.b, 0.11) : "transparent"
                         Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
                     }
 
