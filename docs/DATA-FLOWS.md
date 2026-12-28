@@ -1,0 +1,51 @@
+# What goes online
+
+Everything in the shell that sends something off this machine: what is sent, where to, when, and how to stop it.
+Checked against the code on 2026-12-28. Change this file with the code: a new address in `services/`, `modules/` or `tools/`
+that is not named here fails `tools/data-flows-check.mjs`.
+
+Everything else stays here: text and QR reading (Lens), notes, activity history, clipboard, usage counts, agents.
+There is no telemetry and no account of ours.
+
+## On its own, while something shows it
+
+| Feature | Sent | To | When | Off |
+|---|---|---|---|---|
+| Covers (`cover-fetch.py`, `art-prefetch.py`) | artist, album and title | iTunes (`itunes.apple.com`), Deezer (`api.deezer.com`), `musicbrainz.org`, `coverartarchive.org` | a song without a cover plays or is listed; new music in the library, only while the library is open | Settings › System › Activity privacy › Online music lookups |
+| Covers a player names itself | a request for that picture | the `https` address the player gives | that song plays | the same switch |
+| Lyrics (`lyrics-fetch.py`) | artist, title, album, length | `lrclib.net` | something that shows lyrics is open or on, and a named song plays | the same switch, or no lyrics |
+| Artist pages (`artist-info.py`) | artist name | `musicbrainz.org`, `www.wikidata.org`, `en.wikipedia.org`, `coverartarchive.org` | the artist page of Inkwell or the Artist wiki widget is open | the same switch |
+| Weather (`weather.py`) | the place you set, else the city of the time zone (never the position of the computer); then its coordinates | `geocoding-api.open-meteo.com` once a place, `api.open-meteo.com` | every 30 minutes while a weather module or widget shows | take the module off |
+| Updates (`check-updates.sh`) | what `checkupdates` and `yay` send: a request for the package lists, and the names of your AUR packages | the pacman mirrors, `aur.archlinux.org` | every 30 minutes while the updates module or the Command Deck shows | take the module off |
+| GitHub activity (`github-activity.py`) | a query for your own contributions, with the sign-in of `gh` | `api.github.com` | every 15 minutes while the widget shows | take the widget off, or `gh auth logout` |
+
+Music lookups never send the titles of browser tabs or bare file names. Answers are kept on disk, so a song is asked for once.
+
+## Only when you press it
+
+| Feature | Sent | To | What it says beforehand |
+|---|---|---|---|
+| Google Lens (`lens.sh`) | the picture you selected, or the whole screenshot from its pop-up | `lens.google.com`, then the browser opens the results | "GOOGLE LENS: uploads the crop, opens the results"; the pop-up's button says it sends the picture. If the upload fails the picture is only copied, for you to paste |
+| Song ID (`song-id.sh`) | a sound fingerprint of 8 seconds of what the speakers play, not the sound; the recording is deleted | Shazam, through `songrec` | the button's name, and "THEN ASKING SHAZAM" while it listens |
+| Translate in the launcher (`launcher-translate.py`) | the text after `tr` | `translate.googleapis.com`; `api.mymemory.translated.net` only if you allowed it and Google fails | "Press Enter to translate with Google"; typing alone sends nothing |
+| Web search and links in the launcher | the words, or the address | `www.google.com`, or that address, in your browser | the row names it |
+| Wallhaven (`wallhaven.py`) | search words, filters, your key if you saved one | `wallhaven.cc` and its picture servers | the tab names it. The key stays in `~/.local/state/chameleon/wallhaven.json`, readable by you only |
+| Pinterest (`pinterest-wall.py`) | the link you paste | `pinterest.com`, `i.pinimg.com` | the page names it |
+| Send to phone (Stash) | the file or text | your phone, over the local network (LocalSend) | the button names it |
+| Links in widgets | the address | `github.com`, `musicbrainz.org`, in your browser | it is a link |
+| Upgrade | what `yay -Syu` sends | the pacman mirrors, `aur.archlinux.org` | a terminal opens |
+
+## Downloads: something is fetched, nothing of yours is sent
+
+| Feature | From | When |
+|---|---|---|
+| Installer and updates (`install.sh`, `git pull`) | `raw.githubusercontent.com`, `github.com`, the pacman mirrors | you run it |
+| Subject finder of the Ash figure (`subject-helper.sh`) | `github.com`, PyPI | you press its button |
+| Radio station (`integrations/radio/station.sh`) | `github.com`, `nodejs.org`, PyPI, `auth.docker.io` and `registry-1.docker.io` (the AI model) | you set the radio up, or add its AI or its ears |
+
+The radio's phone calls run on this machine. They leave it only if you name another AI server in the radio's own settings.
+
+## Not ours to switch
+
+Apps and players you use with the shell (a browser, Spotify, MPD streams, `hyprimate`) have their own connections.
+The Zen start page asks nothing online by itself; the browser does.
