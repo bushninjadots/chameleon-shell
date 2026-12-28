@@ -12,13 +12,15 @@ WHO = {
  'dub': "Mama Cache, who plays slow dub on Slow Leak, 91.4. Unhurried, warm, wise about letting go of memory",
  'hop': "Stack Smash, who plays beats on Big Endian Radio, 98.0. Boastful, funny, fast, secretly insecure about his hardware",
  'talk': "Doctor Deadlock, who hosts the call-in show Dead Letter Office on 104.4. A brisk radio therapist with no patience and no qualifications",
- 'synth': "Vera Volt, who drives the Night Bus on 107.5. Romantic, melancholy, speaks as if through rain on a windscreen"}
+ 'synth': "Vera Volt, who drives the Night Bus on 107.5. Romantic, melancholy, speaks as if through rain on a windscreen",
+ 'max': "Max Buffer, who reads the news on Breaking Change, 96.4. Fast, warm, a little too pleased with himself, never makes up a fact"}
 
 IDENT = {
  'dub': ["Slow Leak. Ninety-one point four. We take a little, and we never give it back.", "Slow Leak radio. If it's dripping, let it drip.", "This is Slow Leak. Your memory, our groove."],
  'hop': ["Big Endian Radio. Ninety-eight flat. Most significant bite first.", "Big Endian! We don't do little.", "Ninety-eight. Big Endian. Bars, beats, and stolen bandwidth."],
  'talk': ["Dead Letter Office. One-oh-four point four. Nobody's listening, so go ahead.", "You're through to the Dead Letter Office. Please state your process number.", "Dead Letter Office. Undeliverable, twenty-four hours a day."],
- 'synth': ["Night Bus. One-oh-seven point five. Last stop, always.", "This is the Night Bus. Sit anywhere. Nobody got on.", "Night Bus. For everyone still awake, and everything still running."]}
+ 'synth': ["Night Bus. One-oh-seven point five. Last stop, always.", "This is the Night Bus. Sit anywhere. Nobody got on.", "Night Bus. For everyone still awake, and everything still running."],
+ 'max': ["Breaking Change. Ninety-six point four. If it compiles, it's news.", "Breaking Change. All the news that fits in memory.", "This is Breaking Change. Read the notes before you update."]}
 
 TALK = {
  'dub': [
@@ -66,9 +68,9 @@ CALLS = [
 
 # ---- answering the phone: how each host picks up and hangs up around a true answer
 OPEN = {'colonel': ["You're on the air. No names.", "Caller. Keep it short. They can trace this.", "Back room."], 'gail': ["Go for Gail. Quick.", "I'm on the roof. What do you need?"], 'null': ["I knew you'd call. ...", "You came to me. ... Good."],
-        'dub': ["Slow down, sweetheart. I've got you.", "Mama's here. Breathe."], 'hop': ["Big Endian, you're live! Don't swear, I'm not insured!", "Yo! A real caller! I mean, another caller!"], 'talk': ["Dead Letter Office. You have a pulse, that's new.", "Doctor Deadlock. Lie down, this won't take long."], 'synth': ["You're on the Night Bus. Hold the rail.", "Hello, stranger. Sit near the front."]}
+        'dub': ["Slow down, sweetheart. I've got you.", "Mama's here. Breathe."], 'hop': ["Big Endian, you're live! Don't swear, I'm not insured!", "Yo! A real caller! I mean, another caller!"], 'talk': ["Dead Letter Office. You have a pulse, that's new.", "Doctor Deadlock. Lie down, this won't take long."], 'synth': ["You're on the Night Bus. Hold the rail.", "Hello, stranger. Sit near the front."], 'max': ["Breaking Change, you're on with Max.", "Newsroom! Talk fast, I do."]}
 CLOSE = {'colonel': ["This call never happened.", "Now burn the phone.", "You didn't get that from me."], 'gail': ["Now get off the line.", "Stay out of the light."], 'null': ["... I'll be here.", "... Hang up slowly."],
-         'dub': ["Now let it go.", "That's all it ever was."], 'hop': ["And that's free! Usually I charge!", "Fact checked by me! Big Endian!"], 'talk': ["That'll be ninety pounds.", "Next!"], 'synth': ["This is your stop.", "Watch your step on the way down."]}
-DUNNO = {'colonel': "I don't know. And if I did, I'd have to move house.", 'gail': "Can't see that from up here.", 'null': "Even I don't know that. ... It worries me.", 'dub': "Some things aren't for knowing, sweetheart.", 'hop': "I know that. I know it. I'm just not telling you. All right, I don't know it.", 'talk': "I haven't the faintest idea, and I'm a doctor.", 'synth': "I don't know. But I like that you asked."}
+         'dub': ["Now let it go.", "That's all it ever was."], 'hop': ["And that's free! Usually I charge!", "Fact checked by me! Big Endian!"], 'talk': ["That'll be ninety pounds.", "Next!"], 'synth': ["This is your stop.", "Watch your step on the way down."], 'max': ["Back to the desk.", "And that's a scoop. For you."]}
+DUNNO = {'colonel': "I don't know. And if I did, I'd have to move house.", 'gail': "Can't see that from up here.", 'null': "Even I don't know that. ... It worries me.", 'dub': "Some things aren't for knowing, sweetheart.", 'hop': "I know that. I know it. I'm just not telling you. All right, I don't know it.", 'talk': "I haven't the faintest idea, and I'm a doctor.", 'synth': "I don't know. But I like that you asked.", 'max': "It isn't on the desk, and if it isn't on the desk, I don't say it."}
 SELF = {'colonel': "Colonel Panic. Retired. From what, I can't say.", 'gail': "Gail Force. I watch the street, so you don't have to.", 'null': "I'm what's left when you delete everything.", 'dub': "Mama Cache. I remember things for a little while, then I set them free.",
-        'hop': "Stack Smash! You've heard of me! Say you've heard of me!", 'talk': "Doctor Deadlock. The doctor part is a nickname.", 'synth': "Vera Volt. I drive. You look out of the window."}
+        'hop': "Stack Smash! You've heard of me! Say you've heard of me!", 'talk': "Doctor Deadlock. The doctor part is a nickname.", 'synth': "Vera Volt. I drive. You look out of the window.", 'max': "Max Buffer. I read the news. Somebody has to, and I had the voice."}

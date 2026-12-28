@@ -66,7 +66,8 @@ ShellRoot {
         ok(kind + "a bad layout or workspace is refused and not kept", said("REFUSED") === (bad.length - 3) + ' 4 {"8":"scrolling","9":"master"}', said("REFUSED"))
         ok(kind + "the same over IPC", String(said("IPC")).startsWith("ERR: hypr.workspaceLayouts.5 must be one of"), said("IPC"))
         ok(kind + "the three layouts are set and default clears", said("SET") === '{"1":"scrolling","2":"dwindle","3":"master","8":"scrolling"}' && !out.includes("GOOD REFUSED"), said("SET"))
-        const rules = calls.split("\n").filter(l => /workspace_rule|^keyword workspace/.test(l))
+        // three programs started side by side write this log in any order, and the order between workspaces means nothing
+        const rules = calls.split("\n").filter(l => /workspace_rule|^keyword workspace/.test(l)).sort()
         ok(kind + "Hyprland hears those three and nothing else", rules.length === 3 && good.every((l, i) => rules[i].includes(l) && rules[i].includes(lua ? `"${i + 1}"` : ` ${i + 1}, layout:`)), rules)
         const saved = JSON.parse(readFileSync(join(app, "state/hypr.json"), "utf8")).workspaceLayouts
         ok(kind + "that is what is saved", JSON.stringify(saved) === '{"1":"scrolling","2":"dwindle","3":"master","8":"scrolling"}', saved)

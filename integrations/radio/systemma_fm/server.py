@@ -3,6 +3,7 @@ import hashlib, json, mimetypes, os, queue, random, re, threading, time, traceba
 from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .machine import Machine
+from .newsroom import Desk
 from .phone import Phone
 from .remote import Remote
 from .shows import DJ, WHO
@@ -57,6 +58,7 @@ class Station:
     def __init__(self, model_dir, music, state_file, root='/', ignore=(), ai=None, shelf=None):
         self.phone = Phone(model_dir, ai)
         self.writer, self.voice, self.library = Writer(), Voice(model_dir, shelf), Library(music)
+        self.desk = Desk(self.phone.brain)
         self.items, self.log, self.queue = OrderedDict(), deque(maxlen=150), {h: deque(maxlen=30) for h in ('colonel', 'gail', 'null')}
         self.clients, self.lock, self.state_file, self.dirty = set(), threading.RLock(), state_file, False
         self.n = int(time.time() * 10); self.idles = {}
@@ -112,6 +114,7 @@ class Station:
 
     def next(self, host):
         now = time.time()
+        if host == 'max': return self.add(self.writer.advert(host) if self.writer.breaks.get(host) else self.desk.next(lambda: self.writer.advert(host), lambda: self.writer.ident(host)))
         if host in DJ:
             with self.machine.lock: return self.add(self.writer.show(host, self.machine.state, self.machine.disks))
         with self.lock:
@@ -133,7 +136,7 @@ class Station:
     def call(self, host, q):
         s = self.snapshot()
         with self.lock: log = list(self.log)
-        return self.add(self.phone.pick_up(host, q, s, self.machine.disks, log))
+        return self.add(self.phone.pick_up(host, q, s, self.machine.disks, log, self.desk.answer(q) if host == 'max' else None))
 
     def test_alert(self):
         d = max(self.machine.disks, key=lambda d: d['used'], default=dict(mount='/', used=.5, free=1e11)); pct = round(d['used'] * 100)
@@ -174,7 +177,7 @@ def handler(st, port):
                 return self.send(dict(live=True, voice=st.voice.available(), ears=st.phone.ears.available(), brain=st.phone.brain.available(), songs=len(st.library.files), folder=st.library.folder, log=log, state=st.snapshot()))
             if p == '/api/live': return self.live()
             if p == '/api/test-alert': return self.send(st.test_alert())
-            if m := re.fullmatch(r'/api/next/(colonel|gail|null|dub|hop|talk|synth|engine)', p): return self.send(st.next(m[1]))
+            if m := re.fullmatch(r'/api/next/(colonel|gail|null|dub|hop|talk|synth|max|engine)', p): return self.send(st.next(m[1]))
             if m := re.fullmatch(r'/api/voice/(\d+)\.wav', p):
                 it = st.items.get(int(m[1]))
                 if not it: return self.send({'error': 'gone'}, code=404)

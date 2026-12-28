@@ -151,6 +151,13 @@ N.check(src[:1]); check("and it is not missed again", len(N.missed()["items"]) =
 check("for three days", N.missed((), time.time() + 5 * 86400)["items"] == [])
 pages[src[0]["url"]] = rss("Site", [item(4)]); N.check(src[:1]); N.check([]); check("a source that is gone takes its things with it", N.missed()["items"] == [])
 
+# ---- the radio's show reads what is there, also what is old
+pages[src[0]["url"]] = rss("Site", [item(4), item(3)]); N.check(src[:1])
+with open(N.store_path()) as f: show = json.load(f)["show"]["items"]
+check("the radio finds the latest, with its source", len(show) == 2 and show[0]["source"] == src[0]["name"] and "more" in show[0], show)
+long = " ".join("Sentence number %d says something of its own." % n for n in range(60))
+check("and more of a long story", 900 < len(N.gist(long, "x", 900, 1000)) <= 1000 and len(N.gist(long, "x")) <= 280)
+
 # ---- the website that is open
 import sqlite3
 sp = importlib.util.spec_from_file_location("site", os.path.join(here, "news-site.py")); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W); W.N = N

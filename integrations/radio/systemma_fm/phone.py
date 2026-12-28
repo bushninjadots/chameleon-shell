@@ -47,10 +47,10 @@ class Brain:
             try: OPENER.open(f'http://127.0.0.1:{self.port}/health', timeout=2).close(); break
             except OSError: time.sleep(.25)
         return f'http://127.0.0.1:{self.port}/v1'
-    def ask(self, system, turns):
+    def ask(self, system, turns, most=110):
         with self.lock:
             self.last = time.monotonic(); url = self._up()
-            body = dict(messages=[dict(role='system', content=system), *turns], max_tokens=110, temperature=.7)
+            body = dict(messages=[dict(role='system', content=system), *turns], max_tokens=most, temperature=.7 if most == 110 else .3)
             if self.cfg.get('model'): body['model'] = self.cfg['model']
             q = urllib.request.Request(url + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (self.cfg.get('key') or self.key)})
             with OPENER.open(q, timeout=90) as r: out = json.load(r)['choices'][0]['message']['content']
@@ -132,10 +132,10 @@ def clean(text, allowed):
 
 class Phone:
     def __init__(self, folder, cfg): self.ears, self.brain, self.turns = Ears(folder), Brain(folder, cfg), {}
-    def pick_up(self, host, q, s, disks, log):
+    def pick_up(self, host, q, s, disks, log, known=None):
         q = re.sub(r'\s+', ' ', q).strip()[:300]; when, turns = self.turns.get(host, (0, []))
         if time.monotonic() - when > 300: turns = []
-        real = answer(q, s, disks, log); by = 'code'
+        real = known or answer(q, s, disks, log); by = 'code'
         if real is None and self.brain.available():
             fx = facts(s, disks, log)
             sys = (f"You are {shows.WHO[host]}. A listener has phoned your radio show and you are live on air. Answer them out loud.\n"
@@ -150,5 +150,5 @@ class Phone:
         if by == 'ai': text = real
         else: text = ' '.join(([] if turns else [random.choice(shows.OPEN[host])]) + [real or shows.DUNNO[host], random.choice(shows.CLOSE[host])])
         self.turns[host] = (time.monotonic(), (turns + [dict(role='user', content=q), dict(role='assistant', content=text)])[-6:])
-        return dict(host=host, kind='call', question=q, text=text, fact={'code': 'from live readings', 'ai': 'AI answer'}[by] if real else 'no answer')
+        return dict(host=host, kind='call', question=q, text=text, fact={'code': 'from the desk' if known else 'from live readings', 'ai': 'AI answer'}[by] if real else 'no answer')
     def tidy(self): self.ears.tidy(); self.brain.tidy()

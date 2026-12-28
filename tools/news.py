@@ -93,7 +93,7 @@ def text(e, most=300):
 PROMO = re.compile(r"https?:|www\.|subscribe|sponsor|patreon|discount|promo code|follow (me|us)|sign up|newsletter|\bmerch\b|affiliate|#\w|\.com\b|adchoices|learn more about your ad", re.I)
 
 
-def gist(raw, title):
+def gist(raw, title, enough=170, most=280):
     """The first sentences that say something: no links, no adverts, not the title again."""
     out, had = "", re.sub(r"\W+", "", title).lower()
     for line in words(raw, 6000).split("\n"):
@@ -102,14 +102,14 @@ def gist(raw, title):
             bare = re.sub(r"\W+", "", s).lower()
             if len(bare) < 12 or s[-1] == ":" or bare in had or had and bare.startswith(had) and len(bare) < len(had) + 12 or PROMO.search(s) or re.match(r"(the post .+ appeared first|article url|comments url|points:|submitted by)", s, re.I):
                 continue
-            if len(out) + len(s) > 280:
+            if len(out) + len(s) > most:
                 if out:
                     return out
                 s = s[:260].rsplit(" ", 1)[0].rstrip(",;:") + "…"
             out = (out + " " + s).strip()
             if s[-1] not in ".!?…\"”":
                 out += "."
-            if len(out) > 170:
+            if len(out) > enough:
                 return out
     return out
 
@@ -201,7 +201,7 @@ def read(body, base=""):
         if by and title.endswith(" - " + by):
             title, about = title[:-len(by) - 3].strip(), None
         raw = "\n".join(about.itertext()) if about is not None else ""
-        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "Reported by %s." % by if by and about is None else "" if bare else gist(raw, title), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
+        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "Reported by %s." % by if by and about is None else "" if bare else gist(raw, title), "more": "" if bare else gist(raw, title, 900, 1000), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
         if len(items) >= 60:
             break
     return {"name": text(kid(top, "title"), 60), "podcast": sum(1 for i in items if i["audio"]) * 2 > len(items), "items": items}
@@ -326,7 +326,7 @@ def store_path():
 
 @contextlib.contextmanager
 def memory():
-    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}, "sites": {}, "missed": {}}. Changes to it are kept."""
+    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}, "sites": {}, "missed": {}, "show": {}}. Changes to it are kept."""
     path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
@@ -336,7 +336,7 @@ def memory():
                 was = json.load(f)
         except (OSError, ValueError):
             was = {}
-        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia", "sites", "missed")}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia", "sites", "missed", "show")}
         yield kept
         fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -490,8 +490,9 @@ def check(sources, now=None):
         here = {s["url"] for s in srcs}             # what nobody has heard yet, for "Catch me up": not of a source that is gone
         pool = {i["id"]: i for i in waiting(kept, now) if i.get("from") in here}
         kept["missed"] = {"items": sorted(({**pool, **{i["id"]: i for i in new}}).values(), key=lambda i: -i["at"])[:60]}
+        latest.sort(key=lambda i: -i["at"])
+        kept["show"] = {"items": latest[:40]}       # what the radio's news show reads (integrations/radio/systemma_fm/newsroom.py)
     new.sort(key=lambda i: -i["at"])
-    latest.sort(key=lambda i: -i["at"])
     return {"ok": True, "new": new, "latest": latest[:40], "errors": errors}
 
 

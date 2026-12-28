@@ -62,9 +62,12 @@ Singleton {
     Timer { id: soon; interval: root.checkedAt ? 1500 : 20000; onTriggered: if (root._awake || !root._hello()) root._wake() }      // after a start the desktop goes first
     Timer {
         interval: Math.max(15, Number(root.cfg.every) || 30) * 60000 * Math.max(1, ContextProfile.pollScale)
-        repeat: true; running: root.live
+        repeat: true; running: root.live || root.aired
         onTriggered: { root.check(); root._trivia() }
     }
+    // the radio's news show (96.4) reads the same sources, also with the spoken news switched off
+    readonly property bool aired: RadioService.on && RadioService.st.station === "max" && sources.length > 0 && ShellState.allDomainsReady
+    onAiredChanged: if (aired && Date.now() - checkedAt > 600000) check()
     Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
     function check() { _tellUpdates(); if (withGames && !GameLibrary.checked) { GameLibrary.freshen(0); games.restart() } else if (withGames) GameLibrary.freshen(6 * 3600000)
         if (followed.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
