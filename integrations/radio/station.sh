@@ -2,6 +2,7 @@
 # station.sh — puts the radio (this folder) on the air for the current user, without root. The shell runs it by itself.
 #   station.sh start         install or update what is missing and start the station; 3 = the voices must be fetched first (600 MB)
 #   station.sh setup [--ai]  the same, and fetch the voices. --ai also fetches the model for open questions (2.5 GB)
+#   station.sh voices        fetch only the voices (400 MB), for the spoken news. The station itself is not touched
 #   station.sh stop          switch it off. start brings it back
 #   station.sh add|drop ai|ears   fetch or delete one part: the AI model, or the speech recogniser for phoning in by voice
 #   station.sh size          four numbers: the bytes it takes on the disk, then 1 for each that is here: voices, ears, AI model
@@ -32,7 +33,7 @@ mode="${1:-}"; ai=0
 case "$mode ${2:-}" in
     "start "|"setup ") ;;
     "setup --ai") ai=1 ;;
-    "add ai"|"add ears") ;;
+    "add ai"|"add ears"|"voices ") ;;
     "drop ai"|"drop ears")
         [[ -d "$app/models" ]] || exit 0
         exec 9>"$app/.lock-part"; flock 9
@@ -53,7 +54,7 @@ case "$mode ${2:-}" in
         rm -f -- "$unit" "$bin" "$desktop" "$icon"
         rm -rf -- "$app" "$cache" "${XDG_STATE_HOME:-$HOME/.local/state}/systemma-fm"
         echo "Systemma FM is off the air."; exit 0 ;;
-    *) sed -n '2,9s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *) sed -n '2,10s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
 
 mkdir -p "$app/models"
@@ -183,6 +184,7 @@ if [[ "$mode" == add ]]; then      # the station looks for its parts at every ca
     "get_$2"; exit 0
 fi
 python_ok || make_python
+if [[ "$mode" == voices ]]; then get_voices; exit 0; fi
 if ! voices_here; then get_ears; get_voices; fi      # the ears first: without the voices the question is asked again
 node_ok || get_node
 (( ! ai )) || get_ai

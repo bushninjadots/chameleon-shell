@@ -121,6 +121,32 @@ Singleton {
         )
     }
 
+    // one of the shell's own, not sent over D-Bus: { appName, summary, body, holdMs (stays up at least this long) } and its actions
+    // [{ id, label, run }], "default" being a click on it. Its id is far above the ones the server hands out
+    property int _own: 1 << 30
+    function post(note, acts) {
+        const id = ++root._own, list = acts || []
+        root._acts(id, list)
+        root._put({
+            id: id, appName: String(note.appName || "Chameleon"), summary: root._plain(note.summary), body: root._plain(note.body), urgency: "normal", timestamp: Date.now(),
+            actions: list.map(a => ({ id: a.id, label: a.label })), image: "", appIcon: "", desktopEntry: "", pid: 0, hasInlineReply: false, inlineReplyPlaceholder: "",
+            dismissed: false, toastActive: !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Number(note.holdMs) || 0
+        })
+        return id
+    }
+
+    function _acts(id, list) {
+        const map = Object.assign({}, root._liveMap)
+        map[String(id)] = { own: true, actions: list.map(a => ({ identifier: a.id, invoke: a.run })), dismiss: () => {} }
+        root._liveMap = map
+    }
+    // one of our own that is still in the list gets other buttons, without coming up again
+    function rearm(id, list) {
+        if (!root._liveMap[String(id)]?.own) return
+        root._acts(id, list)
+        root.notifications = root.notifications.map(e => e.id === id ? Object.assign({}, e, { actions: list.map(a => ({ id: a.id, label: a.label })) }) : e)
+    }
+
     NotifJump { id: jump; onJumped: Ui.notificationsOpen = false }
 
     // a click on a notification: the sender's own "open" when it has one, and its window or app either way.
@@ -147,7 +173,7 @@ Singleton {
                 }
             }
         }
-        if (a && Target.opens(a.id, a.label)) jump.go(e, true)
+        if (a && !live?.own && Target.opens(a.id, a.label)) jump.go(e, true)
         dismissToast(id)
     }
 

@@ -125,7 +125,7 @@ PanelWindow {
                 readonly property real stamp: modelData.timestamp
                 readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the card
                 readonly property bool isCritical: modelData.urgency === "critical"
-                readonly property int durationMs: 5000
+                readonly property int durationMs: Math.max(5000, modelData.holdMs || 0)   // read aloud: as long as the voice
                 property real remainingMs: durationMs
                 readonly property bool hovered: cardHover.hovered || hoverArea.containsMouse
 

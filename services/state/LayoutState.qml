@@ -176,6 +176,7 @@ QtObject {
         recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
         games: { pause: true, apps: [], pins: [], folders: [], placed: false },   // placed: the gamepad was put on the bar once; pins and folders: services/GameLibrary.qml; full-screen games pause the wallpaper and effects; apps: window classes you added (GameService)
         radio: { enabled: true, placed: false },   // enabled: false = nothing of the station runs; placed: the radio button was put on the bar once (away: see StateHelpers.carry)
+        news: { enabled: false, speak: true, updates: true, style: "host", voice: "max", volume: "normal", every: 30, night: "23-8", pause: true, sources: [] },   // the spoken news (services/NewsService.qml). speak: true talks by itself, false waits until a notification is picked; updates: system updates too; night: from hour to hour nothing is said by itself ("" = never); sources: [{ kind, url, name, quiet: true when its things come silently }]
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

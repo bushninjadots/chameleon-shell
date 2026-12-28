@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+# Chameleon · tools/news.py — what is new from the sources you chose (services/NewsService.qml). RSS and Atom, no account, no key.
+#   news.py find <words>   a site, a feed, a YouTube channel (@name or its address) or a podcast (its name or Apple link)
+#                          -> {"ok":true,"kind":"news|youtube|podcast","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
+#   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
+#   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
+# A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
+# $XDG_STATE_HOME/chameleon/news.json, readable by you only, because a private podcast feed has its key in the address.
+import concurrent.futures, contextlib, email.utils, fcntl, hashlib, html, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime
+import xml.etree.ElementTree as ET
+
+UA = "Mozilla/5.0 (compatible; chameleon-shell-news)"
+MOST = 6_000_000            # bytes of one answer
+FRESH = 3 * 86400           # older than this is not news, whatever the feed says
+KEPT, SEEN = 5, 400         # items kept to read again, ids remembered, for each source
+YT = "https://www.youtube.com/feeds/videos.xml?"
+
+
+class Trouble(Exception):
+    """Words for people."""
+
+
+def web(url):
+    return url if re.match(r"https?://[^/\s]", str(url or ""), re.I) else ""
+
+
+class OnlyWeb(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not web(newurl):
+            raise Trouble("That address leads somewhere that is not a web page.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(OnlyWeb)
+
+
+def get(url, extra=None):
+    """(body, headers, final address), or (None, headers, url) when nothing changed since last time."""
+    if not web(url):
+        raise Trouble("That is not a web address.")
+    head = {"User-Agent": UA, "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/html;q=0.8, */*;q=0.5"}
+    if re.match(r"https://(www\.)?youtube\.com/", url, re.I):
+        head["Cookie"] = "SOCS=CAI"        # "reject all": without an answer Europe gets the cookie question in place of the page
+    head.update(extra or {})
+    try:
+        with OPENER.open(urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers=head), timeout=15) as r:
+            body = r.read(MOST + 1)
+            if len(body) > MOST:
+                raise Trouble("Its feed is too big to read.")
+            return body, r.headers, r.geturl()
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            return None, e.headers, url
+        raise Trouble("It answered with an error (%d)." % e.code)
+    except (OSError, ValueError, http.client.HTTPException):
+        raise Trouble("It could not be reached.")
+
+
+# ---- reading a feed
+def tag(e):
+    return e.tag.rsplit("}", 1)[-1].lower() if isinstance(e.tag, str) else ""
+
+
+def kid(e, *names):
+    for n in names:
+        for c in e:
+            if tag(c) == n and ((c.text or "").strip() or len(c)):
+                return c
+    return None
+
+
+def words(s, most):
+    s = str(s or "")
+    if re.search(r"<(p|br|div|li)\b", s, re.I):      # in a web page a line break in the source is only a space
+        s = re.sub(r"\s+", " ", s)
+    s = html.unescape(re.sub(r"<(script|style)\b.*?</\1>", " ", s, flags=re.S | re.I))
+    s = re.sub(r"</?(p|br|li|div|h\d|ul|tr)\b[^>]*>", "\n", s, flags=re.I)
+    s = html.unescape(re.sub(r"<[^>]*>", "", s))
+    s = "\n".join(" ".join(l.split()) for l in re.sub(r"[\x00-\x09\x0b-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]", " ", s).split("\n"))
+    return s.strip()[:most]
+
+
+def text(e, most=300):
+    return words("".join(e.itertext()), most).replace("\n", " ") if e is not None else ""
+
+
+PROMO = re.compile(r"https?:|www\.|subscribe|sponsor|patreon|discount|promo code|follow (me|us)|sign up|newsletter|\bmerch\b|affiliate|#\w|\.com\b|adchoices|learn more about your ad", re.I)
+
+
+def gist(raw, title):
+    """The first sentences that say something: no links, no adverts, not the title again."""
+    out, had = "", re.sub(r"\W+", "", title).lower()
+    for line in words(raw, 6000).split("\n"):
+        for s in re.split(r"(?<=[.!?])\s+(?=[\"'“‘(]?[A-Z0-9])", line):
+            s = re.sub(r"\s*(\[?(…|\.\.\.)\]?|(continue reading|read more|read the full).*)$", "", s, flags=re.I).strip()
+            bare = re.sub(r"\W+", "", s).lower()
+            if len(bare) < 12 or s[-1] == ":" or bare in had or had and bare.startswith(had) and len(bare) < len(had) + 12 or PROMO.search(s) or re.match(r"(the post .+ appeared first|article url|comments url|points:|submitted by)", s, re.I):
+                continue
+            if len(out) + len(s) > 280:
+                if out:
+                    return out
+                s = s[:260].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+            out = (out + " " + s).strip()
+            if s[-1] not in ".!?…\"”":
+                out += "."
+            if len(out) > 170:
+                return out
+    return out
+
+
+def when(e):
+    t = text(kid(e, "pubdate", "published", "date", "updated"), 80)
+    if not t:
+        return 0
+    try:
+        return int(email.utils.parsedate_to_datetime(t).timestamp())
+    except (ValueError, TypeError, IndexError, OverflowError):
+        pass
+    try:
+        d = datetime.datetime.fromisoformat(t.replace("Z", "+00:00"))
+        return int((d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)).timestamp())
+    except (ValueError, OverflowError):
+        return 0
+
+
+def tree(body):
+    if re.search(rb"<!ENTITY", body[:20000], re.I):
+        raise Trouble("Its feed is not one this can read.")
+    try:
+        root = ET.fromstring(body.lstrip())
+    except (ET.ParseError, ValueError, LookupError):
+        return None
+    return root if tag(root) in ("rss", "feed", "rdf") else None
+
+
+def read(body, base=""):
+    """{"name", "podcast", "items": [newest first as the feed has them]} or None: not a feed"""
+    root = tree(body)
+    if root is None:
+        return None
+    top = kid(root, "channel") if tag(root) != "feed" else root
+    top = root if top is None else top
+    items = []
+    for e in root.iter():
+        if tag(e) not in ("item", "entry"):
+            continue
+        link = audio = ""
+        for c in e.iter():
+            t = tag(c)
+            if t == "link":
+                href = (c.get("href") or c.text or "").strip()
+                if c.get("rel") == "enclosure":
+                    if str(c.get("type")).startswith("audio"): audio = audio or web(href)
+                elif not link and c.get("rel", "alternate") == "alternate" and href:
+                    link = web(urllib.parse.urljoin(base, href))
+            elif t == "enclosure" and str(c.get("type")).startswith("audio"):
+                audio = audio or web(c.get("url"))
+        title = text(kid(e, "title"))
+        group = kid(e, "group")
+        about = kid(e, "description", "summary", "encoded", "content")
+        if about is None and group is not None:
+            about = kid(group, "description")
+        g = kid(e, "guid", "id", "videoid")
+        own = text(g, 500) or link or title
+        if not title or not own:
+            continue
+        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": gist("\n".join(about.itertext()) if about is not None else "", title), "url": link or audio, "audio": audio, "at": when(e)})
+        if len(items) >= 60:
+            break
+    return {"name": text(kid(top, "title"), 60), "podcast": sum(1 for i in items if i["audio"]) * 2 > len(items), "items": items}
+
+
+# ---- finding a source from what a person types
+def channel(address):
+    m = re.search(r"/channel/(UC[\w-]{22})", address)
+    if m:
+        return m[1]
+    page = (get(address)[0] or b"").decode("utf-8", "replace")
+    m = re.search(r'(?:channel_id=|"externalId":"|"channelId":"|youtube\.com/channel/)(UC[\w-]{22})', page)
+    if not m:
+        raise Trouble("No YouTube channel was found there.")
+    return m[1]
+
+
+def podcast(url):
+    try:
+        found = json.loads(get(url)[0] or b"{}").get("results") or []
+    except ValueError:
+        found = []
+    hit = next((r for r in found if web(r.get("feedUrl"))), None)
+    if not hit:
+        raise Trouble("No podcast by that name was found. For a website, paste its address.")
+    return {"ok": True, "kind": "podcast", "url": hit["feedUrl"], "name": words(hit.get("collectionName"), 60).replace("\n", " ") or "Podcast"}
+
+
+def find(said):
+    said = said.strip()[:500]
+    if not said:
+        raise Trouble("Type a site, a YouTube channel or a podcast.")
+    if re.match(r"(https?://)?((www|old|new|m)\.)?(reddit\.com|redd\.it)\b|/?r/\w+/?$", said, re.I):
+        raise Trouble("Reddit closed its feeds in November 2026, so subreddits cannot be followed.")
+    if re.match(r"(https?://)?(open\.)?spotify\.com\b|spotify:", said, re.I):
+        raise Trouble("Spotify does not share its podcasts. Type the podcast's name and it is found in the open directory.")
+    if re.fullmatch(r"@[\w.\-·]+", said):
+        said = "https://www.youtube.com/" + said
+    elif not web(said) and re.fullmatch(r"[^\s/@]+\.[a-z]{2,}(/\S*)?", said, re.I):
+        said = "https://" + said
+    if not web(said):
+        return podcast("https://itunes.apple.com/search?" + urllib.parse.urlencode({"media": "podcast", "limit": 5, "term": said}))
+    host = (urllib.parse.urlsplit(said).hostname or "").lower()
+    if re.search(r"(^|\.)youtube\.com$", host) and "/feeds/" not in said:
+        url = YT + "channel_id=" + channel(re.sub(r"^http:", "https:", said))
+        feed = feed_at(url)
+        return {"ok": True, "kind": "youtube", "url": url, "name": feed["name"] or "YouTube"}
+    m = re.search(r"/id(\d+)", said) if host == "podcasts.apple.com" else None
+    if m:
+        return podcast("https://itunes.apple.com/lookup?entity=podcast&id=" + m[1])
+    body, _, at = get(said)
+    feed, url = read(body or b"", at), at
+    if not feed:
+        page = (body or b"").decode("utf-8", "replace")
+        tries = [t for t in re.findall(r"<link\b[^>]*>", page, re.I) if re.search(r"application/(rss|atom)\+xml", t, re.I) and not re.search(r"comments", t, re.I)]
+        tries = [html.unescape(m[1]) for m in (re.search(r"""href\s*=\s*["']?([^"'\s>]+)""", t, re.I) for t in tries) if m][:3] + ["/feed", "/rss.xml", "/feed.xml", "/rss"]
+        for t in tries:
+            url = urllib.parse.urljoin(at, t)
+            try:
+                b, _, url = get(url)
+                feed = read(b or b"", url)
+            except Trouble:
+                continue
+            if feed and feed["items"]:
+                break
+        else:
+            raise Trouble("This site has no news feed.")
+    kind = "youtube" if "youtube.com/feeds/" in url else "podcast" if feed["podcast"] else "news"
+    return {"ok": True, "kind": kind, "url": url, "name": re.split(r"\s+[|»–—-]\s+|:\s+(?=(?:recent|latest|all|top|new|news|rss|feed)\b)", feed["name"], flags=re.I)[0].strip() or host}
+
+
+def feed_at(url, extra=None):
+    """A feed from its address. YouTube loses channel feeds for hours at a time; the channel's list of uploads has the same videos."""
+    m = re.search(r"channel_id=UC([\w-]{22})", url)
+    try:
+        body, head, at = get(url, extra)
+    except Trouble:
+        if not m:
+            raise
+        body, head, at = get(YT + "playlist_id=UU" + m[1])
+    if body is None:
+        return None
+    feed = read(body, at)
+    if not feed:
+        raise Trouble("It no longer has a news feed there.")
+    feed["head"] = {k: v for k, v in (("etag", head.get("ETag")), ("modified", head.get("Last-Modified"))) if v and at == url}
+    return feed
+
+
+# ---- what is new
+def store_path():
+    return os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "chameleon", "news.json")
+
+
+@contextlib.contextmanager
+def memory():
+    """What was told before: {"feeds": {}, "updates": {}}. Changes to it are kept."""
+    path = store_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with open(path) as f:
+                was = json.load(f)
+        except (OSError, ValueError):
+            was = {}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates")}
+        yield kept
+        fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(kept, f)
+        os.replace(path + ".tmp", path)
+
+
+def updates(waiting, today=None):
+    """Are these waiting updates worth a word? Once a day at most, and only when there is one that was not told."""
+    today, lines = today or time.strftime("%Y-%m-%d"), [str(l)[:200] for l in waiting][:2000]
+    with memory() as kept:
+        was = kept["updates"]
+        tell = bool(set(lines) - set(was.get("told") or [])) and was.get("day") != today
+        if tell:
+            kept["updates"] = {"day": today, "told": lines}
+    return {"ok": True, "tell": tell}
+
+
+def check(sources, now=None):
+    now = now or time.time()
+    with memory() as kept:
+        old = kept["feeds"]
+        srcs = [s for s in sources if isinstance(s, dict) and web(s.get("url"))][:60]
+
+        def one(s):
+            was = old.get(s["url"]) or {}
+            head = was.get("head") or {}
+            extra = {k: head[h] for k, h in (("If-None-Match", "etag"), ("If-Modified-Since", "modified")) if head.get(h)}
+            try:
+                return feed_at(s["url"], extra)
+            except Trouble as e:
+                return str(e)
+            except Exception as e:                  # one odd feed never stops the others
+                print("news: %s: %r" % (s["url"].split("?")[0], e), file=sys.stderr)
+                return "Its feed could not be read."
+
+        with concurrent.futures.ThreadPoolExecutor(6) as pool:
+            got = list(pool.map(one, srcs))
+        new, latest, errors, keep = [], [], {}, {}
+        for s, feed in zip(srcs, got):
+            was = old.get(s["url"])
+            dress = lambda i: {**i, "source": str(s.get("name") or "")[:60], "kind": s.get("kind"), "from": s["url"]}
+            if isinstance(feed, str):
+                errors[s["url"]] = feed
+                keep[s["url"]] = was
+            elif feed is None:
+                keep[s["url"]] = was
+            else:
+                items = [i for i in feed["items"] if "/shorts/" not in i["url"]]
+                items.sort(key=lambda i: -i["at"])  # stable: a feed without dates keeps its order
+                seen = (was or {}).get("seen") or []
+                known = set(seen)
+                if was:
+                    new += [dress(i) for i in items if i["id"] not in known and i["at"] < now + 86400 and (not i["at"] or now - i["at"] < FRESH)]
+                ids = [i["id"] for i in feed["items"]]
+                keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
+            latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]
+        kept["feeds"] = {k: v for k, v in keep.items() if v}
+    new.sort(key=lambda i: -i["at"])
+    latest.sort(key=lambda i: -i["at"])
+    return {"ok": True, "new": new, "latest": latest[:40], "errors": errors}
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) == 3 and sys.argv[1] == "find":
+            out = find(sys.argv[2])
+        elif len(sys.argv) == 2 and sys.argv[1] == "check":
+            out = check(json.load(sys.stdin))
+        elif len(sys.argv) == 2 and sys.argv[1] == "updates":
+            out = updates(json.load(sys.stdin))
+        else:
+            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json")
+    except Trouble as e:
+        out = {"ok": False, "error": str(e)}
+    except (OSError, ValueError, TypeError) as e:
+        print("news:", repr(e), file=sys.stderr)
+        out = {"ok": False, "error": "The news could not be read."}
+    print(json.dumps(out, ensure_ascii=False))
