@@ -38,10 +38,11 @@ CustomizerCard {
     CustomizerLabel { text: qsTr("What you follow"); font.pixelSize: Theme.sizeRead }
     CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, or a podcast by its name.") }
     Repeater {
-        model: NewsService.sources
+        model: NewsService.sources.length      // a number: a changed row stays, and with it the focus and the place on the page
         RowLayout {
             id: row
-            required property var modelData
+            required property int index
+            readonly property var modelData: NewsService.sources[index] || ({ url: "", name: "" })
             readonly property string wrong: NewsService.errors[modelData.url] || ""
             readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : qsTr("News site")
             Layout.fillWidth: true

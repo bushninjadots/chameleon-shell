@@ -23,6 +23,7 @@ for (let n = 0; n < 60; n++) {
 }
 assert.ok(new Set([...Array(12)].map((_, n) => L.line(vid, "host", n))).size > 6, "it does not repeat itself")
 assert.equal(L.line({ kind: "news", source: "$& $1", title: "T", text: "" }, "plain", 0), "$ and $1. T.", "a name is only a name")
+assert.equal(L.sounded("the kernel, Hyprland."), "the kernel, Hyperland.")
 assert.equal(L.spoken("see https://x.test/a now"), "see now")
 assert.equal(L.spoken("libstdc++, etc. by next week"), "libstdc plus plus, and so on by next week")
 

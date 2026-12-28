@@ -19,6 +19,9 @@ function spoken(s) {
 }
 function ended(s) { return !s || /[.!?…]["”']?$/.test(s) ? s : s + "." }
 
+// names the voice trips over, as they sound
+function sounded(s) { return s.replace(/\bHypr(?=land\b)/gi, "Hyper") }
+
 // nobody says "okay, wow" after these
 var GRAVE = /\b(dead|dies|died|death|deaths|kill|kills|killed|killing|murder|war|attack|attacks|shooting|shot|bomb\w*|crash|victims?|missing|earthquake|flood\w*|fire|wildfire|cancer|suicide|abuse|assault|rape|hostages?|funeral|tribute|rip|obituary|tragedy|tragic|disaster|famine|genocide|terror\w*|arrested|jailed|layoffs?|laid off)\b/i
 var OPEN = {

@@ -120,7 +120,7 @@ Singleton {
         const v = Lines.voice(cfg.voice)
         trouble = ""
         talker.items = items; talker.at = -1; talker.withNotes = withNotes; talker.asked = asked
-        talker.job = JSON.stringify({ voice: v.id, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, lines: items.map(i => i.say || Lines.line(i, cfg.style || "host", _turn++)) })
+        talker.job = JSON.stringify({ voice: v.id, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, lines: items.map(i => Lines.sounded(i.say || Lines.line(i, cfg.style || "host", _turn++))) })
         talker.running = true
     }
     property var _waiting: []
