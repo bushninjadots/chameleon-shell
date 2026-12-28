@@ -16,6 +16,7 @@ Singleton {
     property bool settled: false                 // it is known whether they are there
     property var all: []
     readonly property bool there: all.length > 0
+    readonly property int pack: all.filter(p => !M.isOwn(p.path)).length
     readonly property var folders: M.folders(all)
 
     property var favourites: ({})
@@ -24,11 +25,13 @@ Singleton {
     property bool shuffle: true
     property string current: ""
     readonly property string name: M.parse(root.current)[0]?.name ?? ""
+    readonly property string covers: (Quickshell.env("XDG_RUNTIME_DIR") || root.stateDir) + "/chameleon-covers"     // the song's cover, for the program to read
     readonly property var pool: M.pool(all, only, favourites)
     property var _past: []                       // what was on, and where in it we are
     property int _at: -1
 
-    function file(path) { return root.dir + "/presets/" + path }
+    function file(path) { return M.isOwn(path) ? Quickshell.shellDir + "/tools/milkdrop/presets/" + path.slice(M.COVER.length + 1) : root.dir + "/presets/" + path }
+    function inks(colours) { return M.inks(colours) }
     function play(path) {
         if (!path) return
         root._past = root._past.slice(0, root._at + 1).concat([path]).slice(-300)
@@ -83,7 +86,7 @@ Singleton {
         printErrors: false
         watchChanges: true                       // it appears when they have been downloaded
         onFileChanged: reload()
-        onLoaded: { root.all = M.parse(text()); known = true; root.begin() }
+        onLoaded: { const pack = M.parse(text()); root.all = pack.length ? M.OWN.concat(pack) : []; known = true; root.begin() }
         onLoadFailed: { if (path === "") return; root.all = []; known = true; root.begin() }
     }
     FileView {

@@ -28,7 +28,7 @@ CustomizerCard {
         current: VisualsState.cfg.look === "milkdrop" && Milkdrop.there ? "milkdrop" : VisualsState.look
         onChose: v => card.put("Visualiser look", "look", v)
     }
-    CustomizerNote { text: Milkdrop.there ? qsTr("%1 real MilkDrop presets are here. Search them, and mark your favourites, on the screen itself.").arg(Milkdrop.all.length.toLocaleString(Qt.locale(), "f", 0)) : qsTr("There are also thousands of real MilkDrop presets, made by fans over twenty years. They are an extra: about 15 MB to download, 130 MB on disk. A terminal opens and may ask for your password.") }
+    CustomizerNote { text: Milkdrop.there ? qsTr("%1 real MilkDrop presets are here. Search them, and mark your favourites, on the screen itself.").arg(Milkdrop.pack.toLocaleString(Qt.locale(), "f", 0)) : qsTr("There are also thousands of real MilkDrop presets, made by fans over twenty years. They are an extra: about 15 MB to download, 130 MB on disk. A terminal opens and may ask for your password.") }
     CustomizerChoice { visible: Milkdrop.settled && !Milkdrop.there; text: qsTr("GET THE MILKDROP PRESETS"); onPicked: Milkdrop.fetch() }
     TacticalToggle {
         settingsRow: true

@@ -64,7 +64,7 @@ ok(V.drawn(1920, 1080, 1, false).w === 1920 && V.reach(0, 0, 30, 40) === 52 && V
 
 // ── the real MilkDrop presets ──
 {
-    const M = load("modules/visuals/Milkdrop.js", "parse, folders, pool, search, following, read, write")
+    const M = load("modules/visuals/Milkdrop.js", "parse, folders, pool, search, following, read, write, OWN, COVER, isOwn, inks")
     const all = M.parse("! Transition/x.milk\nDancer/Glow/A  &  B - Rings (Red).milk\nDancer/C - Two.milk\nFractal/D.milk\n../etc/x.milk\n/abs.milk\nreadme.txt\nloose.milk\n")
     ok(all.length === 4 && all[0].name === "A & B - Rings (Red)" && all[0].folder === "Dancer" && all[3].folder === "" && all[2].name === "Fractal D" && M.folders(all).join() === "Dancer,Fractal", "the list: " + JSON.stringify(all))
     ok(M.search(all, " red  RINGS").length === 1 && M.search(all, "glow").length === 1 && M.search(all, "").length === 4 && M.search(all, "nothing").length === 0, "every word, in any order")
@@ -77,8 +77,12 @@ ok(V.drawn(1920, 1080, 1, false).w === 1920 && V.reach(0, 0, 30, 40) === 52 && V
     ok(again === 0 && new Set(lately).size === 4 && M.following([all[0]], all[0].path, true, lately, {}, 0.9999) === all[0].path, "shuffled: never the same twice, and all come")
     const s = M.read(M.write({ favourites: fav, bad: {}, last: "x.milk", only: "*", shuffle: false }))
     ok(s.favourites["Fractal/D.milk"] && s.last === "x.milk" && s.only === "*" && s.shuffle === false && M.read("{") === null && M.read("[]") === null && M.read("{}").shuffle === true, "the file with the favourites")
+    const mine = M.OWN.concat(all)
+    ok(M.folders(mine)[0] === M.COVER && M.pool(mine, M.COVER, {}).length === 3 && M.isOwn(M.OWN[0].path) && !M.isOwn(all[0].path) && M.search(mine, "album art").length === 3, "the shell's own presets lead the list")
+    for (const p of M.OWN) { const f = "tools/milkdrop/presets/" + p.path.slice(M.COVER.length + 1); ok(existsSync(join(root, f)) && read(f).includes("sampler sampler_cover;") && M.parse(p.path)[0].name === p.name, f + " is there and shows the cover") }
+    ok(M.inks([{ r: 1, g: 0.5, b: 0 }, { r: 0, g: 0, b: 1 }, { r: 0.25, g: 0, b: 0 }]) === "1.000 0.500 0.000 0.000 0.000 1.000 0.250 0.000 0.000", "the wallpaper's inks, as the program reads them")
     const c = read("tools/milkdrop/milkdrop.c"), sh = read("tools/milkdrop.sh")
-    ok(["load", "cut", "open", "close", "show", "hide", "calm"].every(w => c.includes(`"${w}"`)) && /presets are|list comes last/.test(sh) && !/\.milk"?$/m.test(read("CREDITS.md")), "the program knows its words")
+    ok(["load", "cut", "open", "close", "show", "hide", "calm", "inks", "plain", "cover"].every(w => c.includes(`"${w}"`)) && /presets are|list comes last/.test(sh) && !/\.milk"?$/m.test(read("CREDITS.md")), "the program knows its words")
 }
 
 // ── its files, its setting, its way in ──

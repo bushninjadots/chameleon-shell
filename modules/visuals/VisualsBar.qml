@@ -61,7 +61,7 @@ Rectangle {
                 spacing: 2
                 Item { Layout.fillWidth: true }
                 VisualsKey { text: qsTr("Auto change"); checkable: true; on: VisualsState.auto; hint: (VisualsState.real ? qsTr("A new preset every %1 seconds, and with every song") : qsTr("A new look every %1 seconds, and with every song")).arg(VisualsState.every); onPicked: VisualsState.put("auto", !VisualsState.auto) }
-                VisualsKey { visible: !VisualsState.real; text: qsTr("All colours"); checkable: true; on: VisualsState.all; hint: qsTr("Every colour in turn, not only the wallpaper’s"); onPicked: VisualsState.put("colours", VisualsState.all ? "wallpaper" : "all") }
+                VisualsKey { text: qsTr("All colours"); checkable: true; on: VisualsState.all; hint: VisualsState.real ? qsTr("The colours its maker gave it, not the wallpaper’s") : qsTr("Every colour in turn, not only the wallpaper’s"); onPicked: VisualsState.put("colours", VisualsState.all ? "wallpaper" : "all") }
                 VisualsKey { text: qsTr("Calm"); checkable: true; on: VisualsState.calm; hint: qsTr("Slower and softer, without beats"); onPicked: VisualsState.put("calm", !VisualsState.calm) }
             }
         }

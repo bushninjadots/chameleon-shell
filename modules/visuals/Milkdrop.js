@@ -15,10 +15,14 @@ function parse(text) {
     })
     return out
 }
+// the shell's own presets (tools/milkdrop/presets), which show the cover of the song that plays; they lead the list
+var COVER = "Song cover"
+var OWN = ["Melting cover", "Cover tunnel", "Cover kaleidoscope"].map(function (n) { return { path: COVER + "/" + n + ".milk", name: n, folder: COVER, find: (COVER + " " + n + " chameleon album art").toLowerCase() } })
+function isOwn(path) { return OWN.some(function (p) { return p.path === path }) }
 function folders(all) {
     var seen = {}
     all.forEach(function (p) { if (p.folder) seen[p.folder] = true })
-    return Object.keys(seen).sort()
+    return Object.keys(seen).sort(function (a, b) { return a === COVER ? -1 : b === COVER ? 1 : a < b ? -1 : 1 })
 }
 // only: "" everything, "*" the favourites, or a folder
 function pool(all, only, favourites) {
@@ -40,6 +44,9 @@ function following(list, path, shuffled, lately, bad, dice) {
     if (!fresh.length) fresh = good
     return fresh[Math.min(fresh.length - 1, Math.floor(dice * fresh.length))].path
 }
+
+// three colours for the program: "0.1 0.2 …", red, green and blue of each
+function inks(colours) { return colours.map(function (c) { return [c.r, c.g, c.b].map(function (v) { return v.toFixed(3) }).join(" ") }).join(" ") }
 
 // ── the file ── { version, favourites: [path], last, only, shuffle, bad: [path] }
 function read(text) {

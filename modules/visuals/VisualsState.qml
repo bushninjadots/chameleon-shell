@@ -19,6 +19,7 @@ Singleton {
     property int strikes: 0                      // how often that program went down since the screen opened
     readonly property bool auto: root.cfg.auto !== false
     readonly property int every: Math.max(10, Number(root.cfg.every) || 25)
+    // false: the wallpaper's colours, for MilkDrop presets too
     readonly property bool all: root.cfg.colours === "all"
     readonly property bool calm: root.cfg.calm === true
     function put(key, value) { ShellState.set("layout", "visuals." + key, value) }
