@@ -1,5 +1,8 @@
 # Chameleon audit inventory
 
+> **History.** This describes commit `1ea576f` (2026-11-29), not the shell today. Its open findings, checked again: [STATUS.md](STATUS.md).
+> The tree today: [INVENTORY-CURRENT.md](INVENTORY-CURRENT.md).
+
 Defaults come from QML state objects. Backup values show persisted data. Numeric array indices are examples of variable-length settings. UI references are literal-match candidates. A missing candidate or an undefined read needs follow-up before classifying the key. CAPTURED and READ describe evidence only. PARTIAL indicates at least one tested dimension and outstanding coverage.
 
 | Area | Item | Type, default, schema and UI candidates | Functional | Persistence | Visual | Edge cases | Result | Evidence |
