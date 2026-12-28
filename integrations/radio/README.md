@@ -24,6 +24,7 @@ The radio also works in a browser: run `systemma-fm`.
 | 88.1 | Colonel Panic, in the back room | programs opening, crashing and taking memory, failed services, disks, sleep |
 | 94.7 | Gail Force, on lookout | heat, fans, builds, downloads, memory |
 | 91.4 | Slow Leak, dub with Mama Cache | memory and network; echoes follow the traffic |
+| 96.4 | Breaking Change, the news with Max Buffer | what you follow in the shell (Settings › Panels › News): sites, channels, podcasts, games, people |
 | 98.0 | Big Endian Radio, beats with Stack Smash | the cores choose how the loop is chopped |
 | 101.3 | The cellar, music made live | CPU sets how hard the band plays, cores write the tune, network and disk add notes and clicks, heat bends the pitch |
 | 104.4 | Dead Letter Office, a call-in show with Doctor Deadlock | the programs on your machine phone in with their problems |
@@ -43,6 +44,10 @@ Press **Phone in**, hold the button and talk, or type. The host of the station y
 - Questions about the computer ("why is it slow?", "what's using my memory?", "what happened last night?") are answered from live readings by ordinary code, so the facts are not made up. These are labelled *from live readings*.
 - Anything else goes to the AI model, if you installed it, and is labelled *AI answer*. An answer containing a number it was not given is thrown away, but it can still be wrong about other things.
 - Your voice is recognised on this computer and is not kept. The hosts cannot change anything on your machine.
+
+## The news
+
+Max Buffer reads the headline and the first sentences of a story, or what changed in a game, and does not joke about bad news. With the AI model a long story is first told again in fewer words, on this computer; a version with a number, a name or a quote that the source does not have is thrown away. The model then stays in memory (about 5 GB) while you listen to him. On the phone, "What's in the news?" and "Tell me more" are answered from the stories themselves.
 
 ## Without a browser
 
@@ -81,6 +86,7 @@ Raise `VERSION` in `systemma_fm/__init__.py` and in `services/radio/RadioLogic.j
 
 - `systemma_fm/writer.py`: every line the hosts can say. Add sentences to the lists.
 - `systemma_fm/shows.py`: the DJs, jingles and callers.
+- `systemma_fm/newsroom.py`: the news show. The jokes are written by hand, the stories come from the shell's `news.json`.
 - `systemma_fm/adverts.txt` and `adverts.py`: the adverts, and the code that makes their music and sound effects.
 - `systemma_fm/machine.py`: what counts as an event.
 - `systemma_fm/web/music.js`: the band.

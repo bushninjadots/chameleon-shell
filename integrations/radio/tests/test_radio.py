@@ -141,6 +141,52 @@ class Radio(unittest.TestCase):
                 self.assertGreaterEqual(len(kinds), 3)
         for h in shows.WHO: self.assertTrue(shows.OPEN[h] and shows.CLOSE[h] and shows.DUNNO[h])
 
+    def desk(self, items, brain=None):
+        from systemma_fm.newsroom import Desk
+        d = tempfile.mkdtemp(); p = d + '/news.json'
+        with open(p, 'w') as f: json.dump({'show': {'items': items}}, f)
+        return Desk(brain, p)
+    NEWS = [dict(id=str(i), title=t, text='', more=m, list=l, url='', at=time.time() - i * 3600, source=s, kind=k, **{'from': s}) for i, (s, k, t, m, l) in enumerate([
+        ('Arch Linux', 'news', 'The kernel moves', 'The new kernel is out. It needs a restart.', []), ('Bee Quest', 'game', 'Northern Patch, 1.4', '', ['Bows reload faster', 'Boats float', 'Bees hum', 'New hats']),
+        ('City Paper', 'news', 'Two killed in a fire', 'A fire broke out at night.', []), ('Desk Tinkerer', 'youtube', 'A clock on "water"', 'It keeps time.', []), ('@ana', 'social', 'My @kitchen is wet…', '', [])])]
+
+    def test_the_news_show(self):
+        from systemma_fm import newsroom, shows, voice
+        ad, ident = (lambda: dict(kind='advert')), (lambda: dict(kind='ident'))
+        for turn in range(30):
+            D = self.desk(self.NEWS); got = [D.next(ad, ident) for _ in range(12)]; tales = [g for g in got if g['kind'] == 'story']; kinds = {g['kind'] for g in got}
+            self.assertEqual(got[0]['kind'], 'talk'); self.assertIn('kernel moves', got[0]['text']); self.assertEqual(kinds, {'talk', 'story', 'advert', 'ident'})
+            self.assertEqual(sorted(t['fact'] for t in tales[:5]), sorted(newsroom.spoken(i['source']) for i in self.NEWS)); self.assertTrue(any(tales[5]['text'].startswith(a) for a in newsroom.AGAIN))
+            for g in got:
+                if 'parts' not in g: continue
+                self.assertEqual(g['text'], ' '.join(t for _, t in g['parts'])); self.assertNotRegex(g['text'], r'[{}@"…]|None|  |\.\.'); self.assertTrue(all(t for _, t in g['parts'])); self.assertNotIn(g['kind'], voice.KEEP)
+            sad = next(t['text'] for t in tales if 'killed' in t['text'])      # nobody jokes about this one
+            self.assertFalse([x for x in newsroom.REACT + [c[0][1] for c in newsroom.CHAT] if x in sad])
+        self.assertIn('What changed. Bows reload faster. Boats float.', next(t['text'] for t in tales if 'Northern' in t['text']))
+        for h in ('max',): self.assertTrue(shows.OPEN[h] and shows.CLOSE[h] and shows.DUNNO[h] and shows.SELF[h] and shows.WHO[h] and writer.VOICE[h])
+
+    def test_no_news_at_all(self):
+        from systemma_fm.newsroom import Desk, EMPTY
+        for D in (self.desk([]), Desk(None, '/nonexistent/news.json'), self.desk([1, {}, {'id': 1, 'title': 'x'}])):
+            got = [D.next(lambda: dict(kind='advert'), None) for _ in range(6)]; self.assertIn(got[0]['text'], EMPTY); self.assertIn('Follow something', D.answer("what's in the news"))
+
+    def test_the_desk_answers_the_phone(self):
+        D = self.desk(self.NEWS); self.assertIn('The kernel moves', D.answer("What's in the news?")); self.assertIsNone(D.answer('tell me more')); self.assertIsNone(D.answer('Why is my computer slow?'))
+        while not D.last: D.next(None, None)
+        self.assertIn('It needs a restart', D.answer('Tell me more about that'))
+
+    def test_a_shorter_story_keeps_to_the_facts(self):
+        from types import SimpleNamespace as NS
+        from systemma_fm.newsroom import faithful
+        item = 'Firefox 147 is out. Mozilla says that Firefox 147 opens pages 20% faster on Linux, and that tabs can be grouped by colour.'
+        self.assertTrue(faithful('Mozilla has a new Firefox. It opens pages 20% faster on Linux, and you can group your tabs by colour.', item))
+        for bad in ('Mozilla has a new Firefox. It opens pages 30% faster on Linux and groups your tabs.', 'Mozilla and Google have a new browser that opens pages faster on Linux.', 'Mozilla says "it is fast" about the new Firefox for Linux users today.', 'Faster.', ''): self.assertFalse(faithful(bad, item), bad)
+        long = dict(self.NEWS[0], more='The kernel team moved to a new building. ' * 12); says = ['The kernel team moved to 9 buildings, all of them new.', '<think>hm</think>The kernel team has moved to a new building, and that is the news.']
+        D = self.desk([long], NS(available=lambda: True, ask=lambda *a: says.pop(0))); D.prepare(); end = time.time() + 5
+        while D.busy and time.time() < end: time.sleep(.01)
+        self.assertEqual(' '.join(D.body(long)), 'The kernel team has moved to a new building, and that is the news.')
+        self.assertLess(len(' '.join(self.desk([long]).body(long)).split()), 95)      # without the model, its first sentences
+
     def test_adverts(self):
         from systemma_fm import adverts
         ads = adverts.load('/nonexistent'); self.assertGreater(len(ads), 55); self.assertEqual(len({a[0] for a in ads}), len(ads))
@@ -214,7 +260,7 @@ class Radio(unittest.TestCase):
         say(do='on'); self.assertEqual(until(lambda m: m.get('state', {}).get('got', {}).get('do') == 'set')['state']['f'], 94.7)
         say(do='ask', q='why?'); s = until(lambda m: m.get('state', {}).get('got', {}).get('do') == 'ask')['state']; self.assertEqual((s['got']['q'], s['on'], s['starting']), ('why?', True, False))
         other, seen, _ = join(); other(do='log'); self.assertEqual(seen(lambda m: 'log' in m)['log'][0], dict(id=1, at='10:00', ts=1, host='gail', text='x', fact='y'))
-        other(do='hello'); h = seen(lambda m: 'hello' in m)['hello']; self.assertGreaterEqual(h['version'], 8); self.assertEqual([s['f'] for s in h['stations']], [88.1, 91.4, 94.7, 98.0, 101.3, 104.4, 107.5]); self.assertEqual(set(h['faces']['hosts']), {s['id'] for s in h['stations']} | {'null'})
+        other(do='hello'); h = seen(lambda m: 'hello' in m)['hello']; self.assertGreaterEqual(h['version'], 8); self.assertEqual([s['f'] for s in h['stations']], [88.1, 91.4, 94.7, 96.4, 98.0, 101.3, 104.4, 107.5]); self.assertEqual(set(h['faces']['hosts']), {s['id'] for s in h['stations']} | {'null'})
         self.assertTrue(all(len(p) == h['faces']['w'] * h['faces']['h'] for f in h['faces']['hosts'].values() for p in f))
         p = r.p; other(do='toggle'); self.assertFalse(until(lambda m: 'state' in m and not m['state']['on'])['state']['error']); p.wait(5); self.assertIsNone(r.p)
         with open(d + '/state/remote.json') as f: self.assertEqual(json.load(f)['met'], ['gail'])

@@ -9,6 +9,21 @@ const HOSTS=(()=>{
  const mic=(g,x,y,s,r=0)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);g.fillStyle=T(255);g.fillRect(-13,120,26,420);g.beginPath();g.roundRect(-98,-150,196,292,96);g.fill();
   g.fillStyle=G(g,-80,0,80,0,[0,T(150,255)],[.35,T(0,255)],[1,T(215,120)]);g.beginPath();g.roundRect(-82,-134,164,260,80);g.fill();g.fillStyle=T(255);for(let i=-4;i<5;i++)g.fillRect(-82,i*27-8,164,9);g.fillRect(-98,-14,196,30);g.fillStyle=T(0,255);g.fillRect(-60,-6,120,13);g.restore()};
  return{
+ max(g,t,m,b){g.save();g.translate(0,Math.sin(t*1.6)*4);
+  // masts with a lamp on each tip
+  for(let i=-6;i<7;i++){const x=500+i*31,h=250-Math.abs(i)*21+(i*7%3)*22,q=i*15;g.fillStyle=G(g,x-16,0,x+20,0,[0,T(90,255)],[.5,T(190,220)],[1,T(255)]);P(g,`M${x-19} 330L${x+q-5} ${330-h}L${x+q+5} ${330-h}L${x+19} 330Z`);if(i%3===0){g.fillStyle=T(0,255);el(g,x+q,326-h,9+m*4,9+m*4)}}
+  // shoulders, and the two feelers that hold the microphone
+  g.fillStyle=G(g,120,800,880,1000,[0,T(120,255)],[.5,T(225,190)],[1,T(255)]);P(g,'M40 1100C80 900 260 850 400 800L600 800C740 850 920 900 960 1100Z');
+  for(const s of[-1,1]){g.strokeStyle=T(255);g.lineWidth=74;g.lineCap='round';g.beginPath();g.moveTo(500+s*240,585);g.bezierCurveTo(500+s*420,570,500+s*430,900,500+s*170,880);g.stroke();g.strokeStyle=T(70,255);g.lineWidth=46;g.setLineDash([26,12]);g.lineCap='butt';g.stroke();g.setLineDash([])}
+  // skull
+  g.fillStyle=R(g,440,470,50,360,[0,T(0,255)],[.6,T(50,255)],[1,T(205,220)]);P(g,`M300 380C300 270 700 270 700 380C720 500 690 600 664 ${720+m*40}C620 ${830+m*60} 380 ${830+m*60} 336 ${720+m*40}C310 600 280 500 300 380Z`);
+  g.strokeStyle=T(200,150);g.lineWidth=6;for(const d of['M360 330L420 400L400 450','M640 320L590 390L620 440','M330 600L380 640','M680 590L630 650','M500 300L488 350'])g.stroke(new Path2D(d));
+  // four pits, two of them awake
+  g.fillStyle=T(255);for(const s of[-1,1]){el(g,500+s*92,515,66,40,s*.12);el(g,500+s*84,420,36,24,s*.2)}g.fillStyle=T(0,255);for(const s of[-1,1]){el(g,500+s*92+Math.sin(t*.6)*9,515,13,13);el(g,500+s*84,420,6,6)}
+  g.fillStyle=T(255);P(g,'M500 560L466 628L500 612L534 628Z');
+  // the jaw
+  const o=22+m*92;g.fillStyle=T(255);g.beginPath();g.roundRect(384,672,232,o,20);g.fill();g.fillStyle=T(0,255);for(let i=0;i<11;i++){const x=392+i*20;P(g,`M${x} 670L${x+9} ${686+o*.22}L${x+18} 670Z`);P(g,`M${x} ${674+o}L${x+9} ${658+o*.78}L${x+18} ${674+o}Z`)}
+  g.restore()},
  colonel(g,t,m,b){const by=Math.sin(t*.9)*5;g.save();g.translate(0,by);
   // coat
   g.fillStyle=G(g,150,760,850,1000,[0,T(150,0)],[.5,T(255)],[1,T(255)]);P(g,'M60 1100C70 880 190 800 360 770L640 770C820 800 930 880 940 1100Z');

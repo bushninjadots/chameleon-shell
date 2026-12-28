@@ -47,7 +47,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 | Voices of the spoken news (`station.sh voices`) | `github.com`, PyPI | you press "Download the voices" |
 | Radio station (`integrations/radio/station.sh`) | `github.com`, `nodejs.org`, PyPI, `auth.docker.io` and `registry-1.docker.io` (the AI model) | you set the radio up, or add its AI or its ears |
 
-The radio's phone calls run on this machine. They leave it only if you name another AI server in the radio's own settings.
+The radio's phone calls run on this machine, and so does its news show, which reads what the spoken news found (`news.json` in `~/.local/state/chameleon`); while you listen to it, your news sources are looked at too when the spoken news is off. They leave it only if you name another AI server in the radio's own settings; that server then also gets the long news stories, to make them shorter.
 
 ## Not ours to switch
 

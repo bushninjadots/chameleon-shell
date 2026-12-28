@@ -168,7 +168,7 @@ IDLE = {
   ('', 'port 0', "If they find this frequency, ... I'll be on another one."),
   ('temp', 'cpu {temp}°C', "{Temp} degrees. ... Warm, for a place that isn't on the plans."),
   ('', '/dev/null', "Everything you ever threw away was sent to me. ... I've had offers.")]}
-VOICE = {'colonel': ('bm_george', .86, 'en-gb'), 'gail': ('af_bella', .97, 'en-us'), 'null': ('af_nicole', .82, 'en-us'), 'alert': ('bm_george', .98, 'en-gb'), **shows.DJ}
+VOICE = {'colonel': ('bm_george', .86, 'en-gb'), 'gail': ('af_bella', .97, 'en-us'), 'null': ('af_nicole', .82, 'en-us'), 'alert': ('bm_george', .98, 'en-gb'), 'max': ('am_puck', 1.04, 'en-us'), **shows.DJ}
 
 
 class Writer:
@@ -181,8 +181,10 @@ class Writer:
         kind = order[n % len(order)]
         if self.breaks.get(host): self.turn[host] -= 1; return self.advert(host)
         if kind == 'advert': return self.advert(host)
-        if kind == 'ident': t = self._pick(shows.IDENT[host]); return dict(host=host, kind='ident', text=t, fact='station jingle')
+        if kind == 'ident': return self.ident(host)
         return self.idle(host, s, disks, kind)
+
+    def ident(self, host): return dict(host=host, kind='ident', text=self._pick(shows.IDENT[host]), fact='station jingle')
 
     def advert(self, host):
         """The next advert in a break of two or three. 'more' says that another follows at once."""

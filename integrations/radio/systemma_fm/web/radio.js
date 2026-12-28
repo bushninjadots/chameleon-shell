@@ -124,7 +124,7 @@ function talk(w){let a='Turn it on. Keep it down.',b='';const M=$('mode');M.hidd
  if(on){if(w.id==='engine'){b=`cpu ${Math.round(S.cpu*100)}%${S.temp!=null?`, ${S.temp}°C`:''}, network ${mb(S.rx+S.tx)}`;
    if(records&&tapeOn){a=tapeNow.track.title+(tapeNow.track.artist?', by '+tapeNow.track.artist:'')}else if(records&&tapeNow)a=tapeNow.link.text;
    else if(H.engine.cur)[a,b]=said(H.engine);else a=B.rising?'Something big just started. Hold on to a wall.':CELLAR[B.level]}
-  else{const q=H[w.id],music=w.id in TUNES,it=q.cur?q.cur.it:music||phone.host===w.id?null:q.last;if(music&&!it&&phone.host!==w.id){const n=Math.floor(Date.now()/9e4)+w.f*10|0,[x,y]=TUNES[w.id];a=`${x[n%x.length]} ${y[(n*7+3)%y.length]}`;b=`played by your processor, cpu ${Math.round(S.cpu*100)}%`}else{if(it)[a,b]=said(q);else{a=w.id==='null'?'…':phone.host===w.id?'':'Wait for the knock.';b=''}}}}
+  else{const q=H[w.id],music=w.id in TUNES,it=q.cur?q.cur.it:music||phone.host===w.id?null:q.last;if(music&&!it&&phone.host!==w.id){const n=Math.floor(Date.now()/9e4)+w.f*10|0,[x,y]=TUNES[w.id];a=`${x[n%x.length]} ${y[(n*7+3)%y.length]}`;b=`played by your processor, cpu ${Math.round(S.cpu*100)}%`}else{if(it)[a,b]=said(q);else{a=w.id==='null'?'…':phone.host===w.id?'':w.id==='max'?'He is still reading ahead.':'Wait for the knock.';b=''}}}}
  const k=a+b;if(k!==lastKey){lastKey=k;box=null;$('line').textContent=a;$('fact').textContent=b}}
 // ---------- log and interruption
 function list(){const row=(at,text,sub,fn)=>{const b=document.createElement('button'),t=document.createElement('time'),q=document.createElement('span'),i=document.createElement('i');t.textContent=at;q.textContent=text.replace(/\.? ?\.\.\. ?/g,'… ');i.textContent=sub;b.append(t,q,i);b.onclick=fn;return b};

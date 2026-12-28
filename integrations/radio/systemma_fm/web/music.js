@@ -35,7 +35,7 @@ function Band(desk) {
   // ---- one mixer per programme
   const mk = () => { const out = G(1), dry = G(1, out), wet = G(.5), pump = G(1, dry), echo = ac.createDelay(1), fb = G(.42), tone = F('lowpass', 2600, .3); const r = ac.createConvolver(); r.buffer = room.buffer;
     wet.connect(r).connect(out); echo.connect(tone).connect(fb).connect(echo); const pan = ac.createStereoPanner(); pan.pan.value = .35; tone.connect(pan).connect(out); tone.connect(wet); return { out, dry, wet, pump, echo, on: false, next: 0, step: 0 } };
-  const P = { engine: mk(), colonel: mk(), gail: mk(), null: mk(), dub: mk(), hop: mk(), talk: mk(), synth: mk() }; P.dub.out.gain.value = .72;
+  const P = { engine: mk(), colonel: mk(), gail: mk(), null: mk(), dub: mk(), hop: mk(), talk: mk(), synth: mk(), max: mk() }; P.dub.out.gain.value = .72;
   const hit = (p, b, t, v, rate = 1, pan = 0, send = 0) => { if (v < .004) return; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const g = G(v), q = ac.createStereoPanner(); q.pan.value = pan; s.connect(g).connect(q).connect(p.dry); if (send) { const w = G(send, p.wet); g.connect(w) } s.start(t) };
   const duck = (p, t, d) => { const g = p.pump.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1 - d, t, .004); g.setTargetAtTime(1, t + .05, .075) };
   const wobble = ac.createOscillator(); wob = G(0); wobble.frequency.value = .7; wobble.connect(wob); wobble.start();
@@ -144,13 +144,22 @@ function Band(desk) {
   function talk(p, st, t) { // a studio with bad wiring, and a sting now and then
     if (st % 40 === 0) { const g = G(0, p.dry); for (const [f, v] of [[50, 1], [100, .5], [150, .3], [2150, .012]]) { osc('sine', f, t, t + 10.5, G(v, g)) } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + .4); g.gain.setValueAtTime(.022, t + 10); g.gain.linearRampToValueAtTime(0, t + 10.5); hit(p, D.crackle, t, .16) }
     if (st % 160 === 8) [0, 3, 7, 10, 13].forEach((n, i) => keys(p, key + 12 + n, t + i * .11, .05, 1.6, 3)); return .25 }
+  // ---- 96.4: under the news. A clock that never stops, a teleprinter fed by the network, and a sting on the hour of nothing
+  function desk964(p, st, t) {
+    const s = st % 16, bar = Math.floor(st / 16), len = 60 / 116 / 4, ch = [[0, [12, 15, 19]], [0, [12, 14, 19]], [-4, [12, 15, 20]], [-2, [14, 17, 22]]][Math.floor(bar / 2) % 4], B = key - 12 + ch[0] + (ch[0] < -3 ? 12 : 0);
+    if (s % 2 === 0) bass(p, B + (s % 8 === 6 ? 12 : 0), t, len * 1.3, 1, .13); if (s === 0 && bar % 2 === 0) pad(p, ch[1].map(n => key + n), t, 32 * len, 900, .035);
+    if (s % 4 === 0) hit(p, D.hat, t, s ? .07 : .11, 1.2, .2); if (s === 0) { hit(p, D.kick, t, .34, .9); duck(p, t, .25) } if (s === 8) hit(p, D.rim, t, .10, .9, -.2, .3);
+    if (rnd() < .10 + m.net * .5) hit(p, D.rim, t + rnd() * len * .6, .025 + rnd() * .02, 1.9 + rnd() * .5, .5, .1);
+    if (bar % 16 === 0 && [0, 3, 6, 8].includes(s)) [0, 7].forEach(n => keys(p, key + 24 + [0, 0, 3, 7][[0, 3, 6, 8].indexOf(s)] - n, t, .06, 1.3, 3)); if (st % 256 === 0) hit(p, D.crash, t, .10, 1.1, 0, .4);
+    return len }
+
   const MORSE = ['-----', '.----', '..---', '...--', '....-', '.....', '-....', '--...', '---..', '----.']; let word = '';
   function nobody(p, st, t) { // a drone, and the time of day sent in Morse
     if (st % 90 === 0) { const c = song[rnd() * 4 | 0]; pad(p, [c[0], c[0] + 7, c[1][1] - 12].map(n => key + n), t, 9, 380, .05) }
     if (!word && st % 150 === 20) word = new Date().toTimeString().slice(0, 5).replace(':', '').split('').map(d => MORSE[+d].split('').join(' ')).join('   ');
     const u = .1; if (word) { const c = word[0]; word = word.slice(1); if (c !== ' ') { const L = c === '-' ? u * 2.4 : u * .9, g = G(0, F('bandpass', 700, 4, p.dry)); g.connect(G(.8, p.wet)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.035, t + .006); g.gain.setValueAtTime(.035, t + L); g.gain.linearRampToValueAtTime(0, t + L + .01); osc('sine', 700, t, t + L + .02, g); return L + u } } return u }
 
-  const PLAY = { engine, colonel, gail, null: nobody, dub, hop, talk, synth }; compose();
+  const PLAY = { engine, colonel, gail, null: nobody, dub, hop, talk, synth, max: desk964 }; compose();
   return { out: Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.out])), get level() { return level }, get rising() { return dropAt > 0 }, m,
     feel(r) { const a = (k, v, up, dn) => m[k] += (v - m[k]) * (v > m[k] ? up : dn); a('cpu', r.cpu, .3, .12); a('net', clamp(Math.log10(1 + (r.rx + r.tx) / 3e4) / 3), .5, .2); a('disk', clamp(Math.log10(1 + (r.read + r.write) / 3e5) / 2.6), .5, .25); a('heat', clamp(((r.temp ?? 45 + 35 * r.cpu) - 55) / 38), .1, .1); m.cores = r.cores; wob.gain.setTargetAtTime(2 + 26 * m.heat ** 2, ac.currentTime, .5) },
     // call often; books notes a little ahead of time, only for programmes that can be heard

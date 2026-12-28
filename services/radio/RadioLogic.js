@@ -66,7 +66,7 @@ function status(st, link, loose) {
 }
 
 // ── setting up (integrations/radio/station.sh) ──
-var VERSION = 11      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+var VERSION = 12      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
 function stale(hello) { return (hello.version || 0) < VERSION }
 function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
 function linkAfter(code) { return code === 3 ? "setup" : "failed" }
@@ -80,6 +80,6 @@ function size(bytes) { return bytes >= 1e9 ? qsTr("%1 GB").arg((bytes / 1e9).toF
 function retryMs(tries) { return tries < 6 ? 2000 * Math.pow(2, tries) : -1 }
 
 // ── the hosts: modules/radio/hosts/<id>.png, three pictures under each other, mouth shut to open ──
-var HOSTS = ["colonel", "dub", "gail", "hop", "engine", "talk", "synth", "null"]
+var HOSTS = ["colonel", "dub", "gail", "hop", "engine", "talk", "synth", "max", "null"]
 function portrait(who) { return HOSTS.indexOf(who) >= 0 ? who : "null" }
 function mouth(level) { return level > 0.55 ? 2 : level > 0.12 ? 1 : 0 }
