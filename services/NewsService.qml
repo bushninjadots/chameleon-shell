@@ -14,8 +14,11 @@ Singleton {
     readonly property bool enabled: cfg.enabled === true
     readonly property bool aloud: cfg.speak !== false      // says new things as they come; otherwise only when a notification is picked
     readonly property var sources: Array.isArray(cfg.sources) ? cfg.sources.map(Lines.source).filter(s => s !== null) : []
-    readonly property bool live: enabled && (sources.length > 0 || withUpdates) && ShellState.allDomainsReady
+    readonly property bool live: enabled && (sources.length > 0 || withUpdates || withGames) && ShellState.allDomainsReady
     readonly property bool withUpdates: cfg.updates !== false
+    readonly property bool withMusic: cfg.music !== false
+    readonly property bool withGames: cfg.games !== false
+    readonly property var followed: { const have = sources.map(s => s.url); return sources.concat(withGames ? Lines.games(GameLibrary.found).filter(g => !have.includes(g.url)) : []) }
     property var latest: []              // newest first, from all sources: what "read me the latest" reads
     property var errors: ({})            // feed address -> what is wrong with it, in words
     property double checkedAt: 0
@@ -28,7 +31,7 @@ Singleton {
     property int _hour: new Date().getHours()
     readonly property string hush: Lines.hushed({ locked: SystemActivityService.locked, dnd: NotificationService.dnd, mic: PrivacyWatch.mic.length > 0,
         sharing: PrivacyWatch.screen.length > 0, game: GameService.playing, quiet: ContextProfile.quiet, radio: RadioService.on, night: cfg.night ?? "23-8", hour: _hour })
-    onHushChanged: { if (hush && speaking && !talker.asked) stop(); if (!hush) Qt.callLater(root._tellUpdates) }
+    onHushChanged: { if (hush && speaking && !talker.asked) stop(); if (!hush) { Qt.callLater(root._hello); Qt.callLater(root._tellUpdates) } }
 
     function set(key, value) { const err = ShellState.set("layout", "news." + key, value); if (err) console.warn("chameleon: news:", err); return !err }
 
@@ -56,14 +59,17 @@ Singleton {
     readonly property string _watched: sources.map(s => s.url).join("\n")
     on_WatchedChanged: if (live) soon.restart()
     onLiveChanged: if (live) soon.restart(); else { soon.stop(); stop() }
-    Timer { id: soon; interval: root.checkedAt ? 1500 : 20000; onTriggered: { root._awake = true; root.check() } }      // after a start the desktop goes first
+    Timer { id: soon; interval: root.checkedAt ? 1500 : 20000; onTriggered: if (root._awake || !root._hello()) root._wake() }      // after a start the desktop goes first
     Timer {
         interval: Math.max(15, Number(root.cfg.every) || 30) * 60000 * Math.max(1, ContextProfile.pollScale)
         repeat: true; running: root.live
-        onTriggered: root.check()
+        onTriggered: { root.check(); root._trivia() }
     }
     Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
-    function check() { _tellUpdates(); if (sources.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
+    function check() { _tellUpdates(); if (withGames && !GameLibrary.checked) { GameLibrary.freshen(0); games.restart() } else if (withGames) GameLibrary.freshen(6 * 3600000)
+        if (followed.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
+
+    Timer { id: games; interval: 8000; onTriggered: if (root.live && GameLibrary.checked) root.check() }      // the list of games is read once, then looked at
 
     Process {
         id: checker
@@ -72,18 +78,78 @@ Singleton {
         command: [tool, "check"]
         stdinEnabled: true
         stdout: StdioCollector { id: checks }
-        onStarted: { write(JSON.stringify(root.sources)); stdinEnabled = false }
+        onStarted: { write(JSON.stringify(root.followed)); stdinEnabled = false }
         onExited: {
             stdinEnabled = true
             const r = Lines.parse(checks.text)
             root.checkedAt = Date.now()
             if (r && r.ok) {
-                const mine = i => root.sources.some(s => s.url === i.from)
+                const mine = i => root.followed.some(s => s.url === i.from)
                 root.latest = r.latest.filter(mine); root.errors = r.errors
                 if (root.enabled) root.announce(r.new.filter(mine))
             } else console.warn("chameleon: news:", r?.error || "no answer")
             if (again) { again = false; Qt.callLater(root.check) }
         }
+    }
+
+    // ── the first word of the day, soon after the shell started ──
+    readonly property double _since: Date.now()
+    property bool _greeted: false
+    function _wake() { _awake = true; check() }
+    function _hello() {
+        if (_greeted || cfg.hello === false || !live || aloud && hush || Date.now() - _since > 600000 || greeter.running) return false
+        _greeted = true; greeter.running = true
+        return true
+    }
+    Process {
+        id: greeter
+        command: [checker.tool, "hello"]
+        stdout: StdioCollector { id: greets }
+        onExited: {
+            const w = WeatherService.ok ? qsTr("%1 degrees and %2").arg(Math.round(Number(WeatherService.current.temp) || 0)).arg(WeatherService.condition.toLowerCase()) : ""
+            if (Lines.parse(greets.text)?.tell === true && root.live) root.announce([Lines.hello(new Date(), w)])
+            if (!root._awake) root._wake()
+        }
+    }
+
+    // ── the band that plays: one sentence of its Wikipedia article (ArtistService), as a new band starts ──
+    readonly property string _band: _awake && live && withMusic && MprisService.playing && MprisService.album ? MprisService.artist : ""      // a video in the browser has no album
+    property string _told: ""
+    on_BandChanged: if (_band && _band !== _told) song.restart()
+    Timer { id: song; interval: 4000; onTriggered: if (root._band && !root.hush) { ArtistService.request(root._band); root._fact() } }
+    Connections { target: ArtistService; enabled: root._band !== ""; function onInfoChanged() { root._fact() } }
+    function _fact() {
+        const who = _band && _band !== _told && !hush && !facts.running ? ArtistService.get(_band) : null
+        if (!who) return
+        _told = _band
+        if (!who.none) { facts.who = who; facts.running = true }
+    }
+    Process {
+        id: facts
+        property var who: null
+        command: [checker.tool, "fact"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: factoid }
+        onStarted: { write(JSON.stringify({ name: who.name, wiki: who.wiki, story: who.story })); stdinEnabled = false }
+        onExited: { stdinEnabled = true; const i = Lines.parse(factoid.text)?.item; if (i && root.live) root.announce([i]) }
+    }
+
+    // ── a fact now and then (news.py keeps the hours between two) ──
+    function _trivia() { if (cfg.facts !== false && live && !(aloud && hush) && !oddity.running) oddity.running = true }
+    Process {
+        id: oddity
+        command: [checker.tool, "trivia"]
+        stdout: StdioCollector { id: odd }
+        onExited: { const i = Lines.parse(odd.text)?.item; if (i && root.live) root.announce([i]) }
+    }
+
+    // ── the website that is open, only when that is switched on (tools/news-site.py) ──
+    Timer { interval: 120000; repeat: true; running: root.live && root._awake && root.cfg.site === true && !(root.aloud && root.hush) && !root.speaking; onTriggered: if (!visitor.running) visitor.running = true }
+    Process {
+        id: visitor
+        command: [Quickshell.shellDir + "/tools/news-site.py"]
+        stdout: StdioCollector { id: visit }
+        onExited: { const i = Lines.parse(visit.text)?.item; if (i && root.live && root.cfg.site === true) root.announce([i]) }
     }
 
     // ── the system updates: counted by UpdatesService, which looks every 30 minutes while somebody wants to know ──
@@ -142,7 +208,7 @@ Singleton {
     }
     function show(item, ms) {
         if (item.note) NotificationService.dismiss(item.note)
-        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: item.text, holdMs: ms }, _acts(item, ms > 0))
+        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: Lines.body(item), holdMs: ms }, _acts(item, ms > 0))
     }
     function _said(item) { if (item?.note) NotificationService.rearm(item.note, _acts(item, false)) }
 

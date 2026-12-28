@@ -73,6 +73,29 @@ pages["https://itunes.apple.com/search?media=podcast&limit=5&term=bee+hour"] = j
 check("a podcast by its name", said("bee hour") == {"ok": True, "kind": "podcast", "url": "https://cdn.test/feed", "name": "The Bee Hour"})
 check("Reddit and Spotify say why not", "Reddit" in said("r/linux")["error"] and "Reddit" in said("https://www.reddit.com/r/linux")["error"] and "Spotify" in said("https://open.spotify.com/show/x")["error"])
 
+
+# ---- people, games, projects
+posts = rss("Someone", []).replace(b"</channel>", ("<item><link>https://m.test/1</link><guid>1</guid><pubDate>%s</pubDate><description>&lt;p&gt;My clock runs on water now.&lt;/p&gt;</description></item><item><title>The second clock is a...</title><link>https://m.test/2</link><guid>2</guid><description>The second clock is a disaster, honestly.</description></item>" % formatdate(now)).encode() + b"</channel>")
+pages["https://m.test/@ana.rss"] = pages["https://bsky.app/profile/ana.bsky.social/rss"] = posts
+r = said("@ana@m.test")
+check("somebody on Mastodon", r == {"ok": True, "kind": "social", "url": "https://m.test/@ana.rss", "name": "@ana"} and said("https://m.test/@ana") == r, r)
+check("somebody on Bluesky", said("ana.bsky.social") == said("https://bsky.app/profile/ana.bsky.social") and said("ana.bsky.social")["name"] == "@ana", said("ana.bsky.social"))
+i = N.read(posts)["items"]
+check("a post is told once, not as a title and again", [(x["title"], x["text"]) for x in i] == [("My clock runs on water now.", ""), ("The second clock is a disaster, honestly.", "")], i)
+pages["https://medium.test/@bo"] = b'<link rel="alternate" type="application/rss+xml" href="/feed/@bo">'; pages["https://medium.test/feed/@bo"] = rss("Bo", [item(1)])
+check("an @page that is not Mastodon is a site", said("https://medium.test/@bo")["url"] == "https://medium.test/feed/@bo")
+notes = "We fixed things.<ul class='bb_ul'><li>Bows are <b>faster</b></li><li>The fishing bug is gone<br></li><li>New boat, with sails</ul>"
+game = N.STEAM % 42
+pages[game] = rss("42", [item(1, notes), item(2, "Half price until Monday, for everyone.")])
+r = said("https://store.steampowered.com/app/42/Bee_Game/")
+check("a game on Steam", r == {"ok": True, "kind": "game", "url": game, "name": "Bee Game"}, r)
+g = N.read(pages[game])["items"]
+check("what changed, line by line", g[0]["list"] == ["Bows are faster", "The fishing bug is gone", "New boat, with sails"] and g[1]["list"] == [], g)
+check("a sale is not an update", N.counts("game", g[0]) and not N.counts("game", g[1]) and N.counts("news", g[1]) and N.counts("game", {"url": "", "title": "Patch 1.2"}))
+check("a plain list of changes too", N.changes("Changes:\n- one thing here\n- another thing\n") == ["one thing here", "another thing"])
+pages["https://github.com/a/b/releases.atom"] = rss("Release notes from b", [item(1)])
+check("a project on GitHub", said("github.com/a/b") == {"ok": True, "kind": "project", "url": "https://github.com/a/b/releases.atom", "name": "b"}, said("github.com/a/b"))
+
 # ---- what is new
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
 src = [{"kind": "news", "url": "https://site.test/news.xml", "name": "Site"}, {"kind": "youtube", "url": chan, "name": "Tinkerer"}, {"kind": "news", "url": "https://gone.test/f", "name": "Gone"}]
@@ -98,6 +121,49 @@ check("updates are told", N.updates(pk, "d1")["tell"] and not N.updates(pk, "d1"
 check("once a day, and not the same ones the next day", not N.updates(pk + ["zlib 1 -> 2"], "d1")["tell"] and not N.updates(pk, "d2")["tell"] and N.updates(pk + ["zlib 1 -> 2"], "d2")["tell"])
 check("no updates, no word", not N.updates([], "d3")["tell"])
 check("a look at the news keeps what was told of the updates", N.check(src)["new"] == [] and not N.updates(pk + ["zlib 1 -> 2"], "d4")["tell"])
+check("hello, once a day", N.hello("d1")["tell"] and not N.hello("d1")["tell"] and N.hello("d2")["tell"])
+band = {"name": "Paper Comets", "wiki": "https://en.wikipedia.org/wiki/x", "story": [["", "Paper Comets are a rock band from Leeds. They were the first band to play on a ferry in the rain."],
+    ["History", "The band recorded their first demo in a kitchen because the garage had flooded. Paper Comets nearly broke up when their first drummer died in 1999. It was the first of many records that the band made at home that year.\nPaper Comets were originally named after a biscuit, and only changed it when the bakery wrote to them."]]}
+f = N.facts(band)
+check("facts are whole sentences that stand alone, and not sad ones", f == ["Paper Comets were originally named after a biscuit, and only changed it when the bakery wrote to them.", "The band recorded their first demo in a kitchen because the garage had flooded."][::1 if f and f[0][0] == "P" else -1], f)
+t = 2e9
+a = N.fact(band, t)["item"]
+check("one of them, then a pause", a and a["text"] == f[0] and a["source"] == "Paper Comets" and N.fact({**band, "name": "The band"}, t + 60)["item"] is None, a)
+check("the same band again the next day, with another one, and then no more", N.fact(band, t + 7200)["item"] is None and N.fact(band, t + 90000)["item"]["text"] == f[1] and N.fact(band, t + 190000)["item"] is None)
+top = N.TOPIC % "water+clocks"
+head = lambda n: ("Clock %d floods kitchen - The Daily Tick" % n, "https://news.google.com/%d" % n, "t%d" % n, formatdate(now - 60 * n), "<a href='x'>Clock floods kitchen</a> The Daily Tick", '<source url="https://tick.test">The Daily Tick</source>')
+pages[top] = rss("x", [head(5)])
+r = said("# water clocks")
+check("a topic", r == {"ok": True, "kind": "topic", "url": top, "name": "water clocks"}, r)
+N.check([r]); pages[top] = rss("x", [head(3), head(2), head(5)])
+n = N.check([r])["new"]
+check("the newest headline of a topic, and who has it", [(i["title"], i["text"]) for i in n] == [("Clock 2 floods kitchen", "Reported by The Daily Tick.")], n)
+pages[N.TRIVIA] = json.dumps({"parse": {"text": "<ul><li>... that a man was <b>killed</b> by a very large clock in 1850?</li><li>... that <b><a href=\"/wiki/Water_clock\">the water clock</a></b> <i>(pictured)</i> once started every trial in Athens?</li><li>Archive</li></ul>"}}).encode()
+i = N.trivia(t)["item"]
+check("a fact, whole and not sad", i and i["text"] == "that the water clock once started every trial in Athens?" and i["url"] == "https://en.wikipedia.org/wiki/Water_clock", i)
+check("not again, and not in a row", N.trivia(t + 60)["item"] is None and N.trivia(t + 90000)["item"] is None)
+# ---- the website that is open
+import sqlite3
+sp = importlib.util.spec_from_file_location("site", os.path.join(here, "news-site.py")); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W); W.N = N
+W.HOME = tempfile.mkdtemp(); os.makedirs(W.HOME + "/.zen/p"); os.makedirs(W.HOME + "/.config/chromium/Default")
+def went(url, ago, fox=True):
+    db = sqlite3.connect(W.HOME + ("/.zen/p/places.sqlite" if fox else "/.config/chromium/Default/History"))
+    db.execute("CREATE TABLE IF NOT EXISTS %s" % ("moz_places (url, last_visit_date)" if fox else "urls (url, last_visit_time)"))
+    db.execute("INSERT INTO %s VALUES (?, ?)" % ("moz_places" if fox else "urls"), (url, int((time.time() - ago + (0 if fox else 11644473600)) * 1e6))); db.commit(); db.close()
+went("https://www.hivehub.com/secret/page?q=me", 60); went("https://old.test.com/", 90, False)
+check("the page opened last, in any browser", W.visited(time.time()) == "https://www.hivehub.com/secret/page?q=me" and W.visited(time.time() + 170) == "")
+check("a site by its name", W.site("https://gist.github.com/x") == ("github.com", "github") and W.site("https://www.bbc.co.uk/news") == ("bbc.co.uk", "bbc"))
+check("what is private is not looked up", not any(W.site(u) for u in ("http://localhost:3000", "http://192.168.1.4/", "https://mybank.com", "https://mail.proton.me", "https://nas.lan", "file:///etc/passwd", "about:blank", "")))
+real, sent = N.get, []
+def wiki(link): N.get = lambda u, e=None: (sent.append(u), (json.dumps({"query": {"pages": [{"title": "HiveHub (website)", "fullurl": "https://en.wikipedia.org/wiki/HiveHub", "extlinks": [{"url": link}], "extract": "HiveHub is a site.\n== History ==\nHiveHub was founded in a garage by two beekeepers who had lost their only spreadsheet."}]}}).encode(), {}, u))[1]
+wiki("https://other.test/"); r = W.look()["item"]
+check("an article that does not link to the site is not about it", r is None and len(sent) == 2, r)
+check("only the site's name is sent", not any("secret" in u or "q%3Dme" in u for u in sent), sent)
+with open(N.store_path(), "w") as f: f.write("{}")
+wiki("https://hivehub.com/"); r = W.look()["item"]
+check("the story of the site", r and r["source"] == "HiveHub" and r["text"].startswith("HiveHub was founded in a garage"), r)
+check("once a week", W.look()["item"] is None)
+N.get = real
 with open(N.store_path(), "w") as f: f.write("{broken")
 check("a broken memory starts over, quietly", N.check(src)["new"] == [])
 print("%d FAILED" % fails if fails else "all cases pass")

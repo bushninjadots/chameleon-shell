@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property var cfg: NewsService.cfg
     readonly property bool on: NewsService.enabled
     title: qsTr("Spoken news")
-    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines"
+    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know"
     badge: !on ? qsTr("OFF") : NewsService.speaking ? qsTr("SPEAKING") : NewsService.checking ? qsTr("LOOKING") : qsTr("%1 FOLLOWED").arg(NewsService.sources.length)
     description: qsTr("When something new comes from a site, YouTube channel or podcast you follow, you get a notification and a voice tells you what it is.")
     function look() { if (visible) RadioService.measure() }   // are the voices here?
@@ -35,8 +35,49 @@ CustomizerCard {
     }
     CustomizerNote { visible: card.on && NewsService.withUpdates; text: UpdatesService.checked && !UpdatesService.ok ? qsTr("The updates could not be counted: %1").arg(UpdatesService.error) : qsTr("Once a day at most: how many wait, the ones that matter, and whether you need to restart.") }
 
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("Updates of your Steam games")
+        settingFile: "layout"; settingPath: "news.games"
+        checked: NewsService.withGames
+        onToggled: on => NewsService.set("games", on)
+    }
+    CustomizerNote { visible: card.on && NewsService.withGames; text: qsTr("What changed in the 12 you played last. Steam is asked for their news, without your account.") }
+
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("About the band that plays")
+        settingFile: "layout"; settingPath: "news.music"
+        checked: NewsService.withMusic
+        onToggled: on => NewsService.set("music", on)
+    }
+    CustomizerNote { visible: card.on && NewsService.withMusic; text: ArtistService.online ? qsTr("One thing from its Wikipedia article, once a day for each band and never two in a row.") : qsTr("Online music lookups are off (Settings › System › Activity privacy), so there is nothing to tell.") }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("A cool fact now and then")
+        settingFile: "layout"; settingPath: "news.facts"
+        checked: card.cfg.facts !== false
+        onToggled: on => NewsService.set("facts", on)
+    }
+    CustomizerNote { visible: card.on && card.cfg.facts !== false; text: qsTr("From \"Did you know\" on Wikipedia's front page, four hours apart at least.") }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("The story of the website you're on")
+        settingFile: "layout"; settingPath: "news.site"
+        checked: card.cfg.site === true
+        onToggled: on => NewsService.set("site", on)
+    }
+    CustomizerNote { text: qsTr("This reads your browser's history here, on this computer, to see which site is open. Only the site's name is sent, to Wikipedia. Private windows are never seen, and sites whose name says bank, mail, health or adult are left out.") }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("Hello when the desktop starts")
+        settingFile: "layout"; settingPath: "news.hello"
+        checked: card.cfg.hello !== false
+        onToggled: on => NewsService.set("hello", on)
+    }
+
     CustomizerLabel { text: qsTr("What you follow"); font.pixelSize: Theme.sizeRead }
-    CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, or a podcast by its name.") }
+    CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, a podcast by its name, somebody on Mastodon (@name@server) or Bluesky, a GitHub project by its address, or a topic with a # in front.") }
     Repeater {
         model: NewsService.sources.length      // a number: a changed row stays, and with it the focus and the place on the page
         RowLayout {
@@ -44,7 +85,7 @@ CustomizerCard {
             required property int index
             readonly property var modelData: NewsService.sources[index] || ({ url: "", name: "" })
             readonly property string wrong: NewsService.errors[modelData.url] || ""
-            readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : qsTr("News site")
+            readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : modelData.kind === "social" ? qsTr("Person") : modelData.kind === "game" ? qsTr("Game") : modelData.kind === "project" ? qsTr("Project") : modelData.kind === "topic" ? qsTr("Topic") : qsTr("News site")
             Layout.fillWidth: true
             spacing: 6
             CustomizerLabel { Layout.fillWidth: true; elide: Text.ElideRight; text: (row.wrong ? "[!] " : "") + row.modelData.name + " · " + (row.wrong || row.what); color: row.wrong ? Theme.warning : Theme.text; font.pixelSize: Theme.sizeRead }
@@ -92,7 +133,7 @@ CustomizerCard {
                 visible: !input.text
                 anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 elide: Text.ElideRight
-                text: qsTr("bbc.com/news, @channel or a podcast's name")
+                text: qsTr("bbc.com/news, @channel, #topic or a podcast's name")
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
         }
