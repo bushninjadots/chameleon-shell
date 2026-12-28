@@ -54,7 +54,11 @@ Canvas {
     // ── repaint ── (WS2: only while actually on screen: a hidden instance or a closed window costs no paints)
     readonly property bool onScreen: visible && width > 0 && !!Window.window && Window.window.visible
     onOnScreenChanged: if (onScreen) requestPaint()
-    onLvChanged: if (onScreen && !sway.running) requestPaint()   // while swaying, the 30 fps timer paints (chameleon-45p)
+    onLvChanged: {                                 // one paint per audio frame, which sways too (chameleon-45p)
+        if (!onScreen) return
+        if (sway.running) { t += 0.033; sway.restart() }
+        requestPaint()
+    }
     onStyleChanged: { peaks = []; requestPaint() }
     onColourModeChanged: requestPaint()
     onCustomInksChanged: requestPaint()
@@ -71,12 +75,12 @@ Canvas {
         function onPrismSecondaryChanged() { root.requestPaint() }
         function onPrismTertiaryChanged() { root.requestPaint() }
     }
-    Timer {                                        // waves / strands sway even between audio frames
+    Timer {                                        // waves / strands sway on when no audio frames come
         id: sway
-        interval: 33; repeat: true
+        interval: root.preview ? 33 : 50; repeat: true
         running: root.onScreen && root.live && !Theme.reducedMotion
                  && (root.style === "waves" || root.style === "strands")
-        onTriggered: { root.t += 0.033; root.requestPaint() }
+        onTriggered: { root.t += interval / 1000; root.requestPaint() }
     }
 
     onPaint: {

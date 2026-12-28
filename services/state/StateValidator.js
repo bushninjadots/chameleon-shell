@@ -119,6 +119,7 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be a list of at most 100 games"
     if (file === "layout" && where === "games.folders" && !(Array.isArray(value) && value.length <= 20 && value.every(function (v) { return typeof v === "string" && /^[~\/][^\x00-\x1f]*$/.test(v) && v.length <= 4096 })))
         return "ERR: " + where + " must be a list of at most 20 folders"
+    if (file === "layout" && String(where).indexOf("news.") === 0) { var nw = R.newsError(where, value); if (nw) return nw; if (/^news\.[a-z]+$/.test(where)) return "" }
     var part = file === "layout" ? /^(inkwell|inkline|recording)\.(.+)$/.exec(String(where)) : null
     if (part) {
         var own2 = { inkwell: inkwell, inkline: inkline, recording: recording }[part[1]]
@@ -176,7 +177,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "recording" || where === "games" || where === "radio" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
+            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "recording" || where === "games" || where === "radio" || where === "news" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

@@ -59,6 +59,16 @@ Scope {
         function prev(): void { RadioService.step(-1) }
         function state(): string { return RadioService.status + " " + RadioService.freq + " " + (RadioService.st.station || "-") }
     }
+    // the spoken news. Naming the service here starts it with the shell
+    readonly property bool newsLive: NewsService.live
+    IpcHandler {
+        target: "news"
+        function check(): void { NewsService.check() }
+        function read(): void { NewsService.readLatest() }
+        function stop(): void { NewsService.stop() }
+        function add(words: string): void { NewsService.find(words) }
+        function state(): string { return (NewsService.live ? "on" : "off") + " " + NewsService.sources.length + (NewsService.speaking ? " speaking" : "") + (NewsService.hush ? " quiet: " + NewsService.hush : "") }
+    }
     IpcHandler {
         target: "essentials"
         function keybinds(): void { Ui.openDeck("KEYS", "") }      // Super+/ in existing Hyprland settings
