@@ -2,7 +2,7 @@
 // RadioLogic — what RadioService and the radio panel work out from Systemma FM's remote control (JSON lines).
 
 var EMPTY = { on: false, starting: false, error: "", f: 88.1, station: "", name: "", line: "", fact: "", speaking: false, advert: false,
-    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, met: [] }
+    phone: null, note: "", recording: false, records: false, songs: 0, ears: false, vol: 0.8, alert: null, flash: false, met: [] }
 
 // one line from the socket: { kind: "state" | "level" | "hello" | "log", data } or null for anything else
 function parse(line) {
@@ -66,7 +66,7 @@ function status(st, link, loose) {
 }
 
 // ── setting up (integrations/radio/station.sh) ──
-var VERSION = 12      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
+var VERSION = 13      // the station this shell brings: VERSION in integrations/radio/systemma_fm/__init__.py
 function stale(hello) { return (hello.version || 0) < VERSION }
 function step(line) { var m = /^STEP (.+)$/.exec(line); return m ? m[1] : "" }
 function linkAfter(code) { return code === 3 ? "setup" : "failed" }

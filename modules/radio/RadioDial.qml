@@ -65,7 +65,7 @@ Item {
             BentoLabel {
                 id: name
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                text: Logic.freq(mark.modelData.f)
+                text: Logic.freq(mark.modelData.f).replace(/\.0$/, "")
                 font.letterSpacing: 0
                 font.weight: mark.here ? Font.Bold : Font.Medium
                 color: mark.here ? Theme.text : Theme.textSecondary

@@ -23,6 +23,9 @@ AGAIN = ["That's the whole pile. If you've just tuned in, let's go round again."
 EMPTY = ["I have a desk, a microphone and no news at all. Follow something in Settings, Panels, News, and I'll read it to you.", "Max Buffer, live, with nothing to say. It's never stopped me before. Pick a site, a channel or a game in Settings, Panels, News.",
          "Tonight's top story: there is no top story. Give me a source in Settings, Panels, News, and I'll be unbearable about it."]
 IDLE = ["Quiet on the wire. Too quiet. No, wait, that's just how quiet sounds.", "We now go live to nobody, who has nothing to add. Thank you, nobody.", "A reminder that this station is not licensed, insured or, legally speaking, a station."]
+CUT = ["We interrupt this programme for breaking news.", "Breaking news. Max Buffer here, and I have the microphone now.", "Stop the record. This just in.", "This is Max Buffer, on every frequency at once. Breaking news."]
+BACK = ["Back to {w}, who is already complaining.", "That's the news. {W}, you can have your station back.", "And now back to {w}, already in progress."]
+BACK_ANY = ["Back to your programme, already in progress.", "That's the news. As you were."]
 GRAVE = re.compile(r"\b(dead|dies|died|dying|deaths?|kill\w*|murder\w*|war|wars|attack\w*|shoot\w*|shot|crash\w*|victims?|injur\w*|wounded|suicide|cancer|disaster|earthquake|flood\w*|wildfires?|bomb\w*|hostages?|abus\w*|rape\w*|assault\w*|funeral|tragedy|terror\w*|genocide|obituary|missing|famine|massacre|laid off|layoffs?)\b", re.I)
 
 SAY = """You rewrite one news item so a radio host can say it. Reply with the story only: two to four short spoken sentences, under 65 words.
@@ -45,7 +48,7 @@ def faithful(told, item):
 def spoken(t):
     t = re.sub(r'https?://\S+|www\.\S+', '', str(t or '')); t = re.sub(r'[*_#`|<>\[\]{}~^\\"“”«»]|(?<!\w)@(?=\w)', '', t).replace('&', ' and ').replace('…', '.').replace(' - ', ', ').replace('–', ', ').replace('—', ', ')
     t = ''.join(c for c in t if c.isalnum() or c in " .,;:!?'’%-+/$€£()"); t = re.sub(r'\bHyprland\b', 'Hyperland', re.sub(r'\s+([.,;:!?])', r'\1', re.sub(r'\s+', ' ', t)))
-    return re.sub(r'([.,;:!?])(?:\s*[.,;:])+', r'\1', t).strip(' ,;')
+    return re.sub(r'([.,;:!?])(?:\s*[.,;:])+', r'\1', t).strip(' ,;') if re.search(r'\w', t) else ''
 
 
 def ended(t): return t if not t or t[-1] in '.!?' else t.rstrip(',;:') + '.'
@@ -62,7 +65,7 @@ class Desk:
             at = os.stat(self.store).st_mtime_ns
             if at != self.seen:
                 with open(self.store) as f: got = json.load(f)['show']['items']
-                self.all = [i for i in got if isinstance(i, dict) and isinstance(i.get('id'), str) and isinstance(i.get('title'), str) and i['title'].strip()]; self.seen = at
+                self.all = [i for i in got if isinstance(i, dict) and isinstance(i.get('id'), str) and isinstance(i.get('title'), str) and spoken(i['title'])]; self.seen = at
         except (OSError, ValueError, KeyError, TypeError, AttributeError): self.all, self.seen = [], None
         now = time.time(); when = lambda i: i['at'] if isinstance(i.get('at'), (int, float)) else 0
         return [i for i in self.all if not when(i) or now - when(i) < FRESH] or self.all[:6]      # a slow week is better than silence
@@ -120,6 +123,20 @@ class Desk:
             out.append(ended(x))
         return out
 
+    def flash(self, items, station=None, names={}):
+        """What just came in, short, for every station at once. None when there is nothing to say."""
+        p = []
+        for i in [i for i in items if isinstance(i, dict)][:3] if isinstance(items, list) else []:
+            i = {**i, 'id': str(i.get('id') or '')}; title = ended(spoken(i.get('title')))
+            if not title: continue
+            if p: p.append((WHO, random.choice(["Also.", "There's more.", "And another one."])))
+            if i.get('say'): p += [(WHO, ended(spoken(x))) for x in sentences(spoken(i['say']))]
+            else: p += [(WHO, self._pick(LEAD.get(i.get('kind')) or LEAD['news']).format(s=spoken(i.get('source')) or 'the wire')), (WHO, title)] + [(WHO, x) for x in self.body(i, 40)]
+            with self.lock: self.told = (self.told + [i['id']])[-300:]
+        if not p: return None
+        w = names.get(station) if station != WHO else None; back = self._pick(BACK).format(w=w, W=w[0].upper() + w[1:]) if w else self._pick(BACK_ANY)
+        return self._item('breaking', [(WHO, self._pick(CUT))] + p + [(WHO, back)], 'breaking news')
+
     def prepare(self):
         """The next story in fewer words, while this one is being read."""
         i = self._next(); long = spoken((i or {}).get('more'))
@@ -147,5 +164,5 @@ class Desk:
                 return ' '.join([f"That was {ended(spoken(i['title']))}"] + more)
             if has(r"\b(news|headlines?|stories|what's new|whats new|happening in the world|skip|next)\b"):
                 if not here: return "There's nothing on the desk. Follow something in Settings, Panels, News."
-                return ' '.join([f"{len(here)} stories on the desk." if len(here) > 1 else "One story on the desk."] + [f"{spoken(i.get('source')) or 'The wire'} has {ended(spoken(i['title']))}" for i in here[:3]])
+                return ' '.join([f"{len(here)} stories on the desk." if len(here) > 1 else "One story on the desk."] + [f"{spoken(i.get('source')) or 'The wire'} has {ended(spoken(i['title']))}" for i in sorted({i.get('from'): i for i in here[::-1]}.values(), key=here.index)[:3]])
         return None

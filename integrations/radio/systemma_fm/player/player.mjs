@@ -35,8 +35,8 @@ function chain(h, to) {
   a.type = 'highpass'; a.frequency.value = lo; b.type = 'lowpass'; b.frequency.value = hi; c.threshold.value = -24; c.ratio.value = 4; for (let i = 0; i < 513; i++) k[i] = Math.tanh((i / 256 - 1) * dr) / Math.tanh(dr); w.curve = k;
   a.connect(b); b.connect(c); c.connect(w); w.connect(gn(v, to));
   if (h === 'null') { const e = AC.createDelay(1); e.delayTime.value = .23; const fb = gn(.5, e); w.connect(e); e.connect(fb); e.connect(gn(.22, to)) } return a }
-for (const i of [...Object.keys(B.out), 'alert', 'caller']) {
-  fader[i] = gn(i === 'alert' || i === 'caller' ? 1 : 0); wired[i] = 0; an[i] = AC.createAnalyser(); an[i].fftSize = 512; an[i].smoothingTimeConstant = .55; mic[i] = chain(i, an[i]);
+for (const i of [...Object.keys(B.out), 'alert', 'caller', 'flash']) {
+  fader[i] = gn(i === 'alert' || i === 'caller' || i === 'flash' ? 1 : 0); wired[i] = 0; an[i] = AC.createAnalyser(); an[i].fftSize = 512; an[i].smoothingTimeConstant = .55; mic[i] = chain(i, an[i]);
   if (B.out[i]) { bed[i] = gn(1, fader[i]); B.out[i].connect(bed[i]); if (i === 'engine') B.out[i].connect(an[i]) } an[i].connect(i === 'engine' ? gn(0, fader[i]) : fader[i]) }
 mic.dj = chain('colonel', fader.engine); const deckIn = gn(.5, fader.engine);
 const ramp = (p, v, t, c) => p.setTargetAtTime(v, t, c);
@@ -52,7 +52,7 @@ async function feed() {
     try { live = await (await get('/api/hello')).json(); S = live.state; const r = await get('/api/live'), dec = new TextDecoder(); let b = '';
       for await (const c of r.body) { b += dec.decode(c, { stream: true }); let i; while ((i = b.indexOf('\n\n')) >= 0) { const [e, d] = b.slice(0, i).split('\n'); b = b.slice(i + 2); heard(e.slice(7), JSON.parse(d.slice(6))) } }
     } catch (e) { console.error('radio:', e.message) } await sleep(1500) } }
-function heard(kind, d) { if (kind === 'state') S = d; else if (kind === 'alert') siren(d); else { const q = H[d.host]; if (q && d.kind !== 'hour' && q.ready && q.ready.it.kind === 'idle') q.ready = null } }
+function heard(kind, d) { if (kind === 'state') S = d; else if (kind === 'alert') siren(d); else if (kind === 'flash') { flashes.push(d); flashes.splice(0, flashes.length - 3) } else { const q = H[d.host]; if (q && d.kind !== 'hour' && q.ready && q.ready.it.kind === 'idle') q.ready = null } }
 
 // ---- each host prepares one line ahead, then speaks, then lets the music breathe
 const H = {}; for (const h in GAP) H[h] = { cur: null, ready: null, busy: false, rest: h === 'engine' ? 70 : 0, last: null, src: null };
@@ -72,7 +72,8 @@ function run() {
   for (const i in o) { a(fader[i].gain, o[i]); plug(i, o[i] > .003 && !alarm, now) } plug('alert', !!alarm, now); plug('caller', !!phone.host, now);
   a(noise.gain, off < .02 ? 0 : .05 + .24 * Math.sin(Math.min(1, off * 1.15) * Math.PI * .5) * (1 - o.null * .62)); a(sqg.gain, off > .05 && off < .75 ? .022 : 0); a(sq.frequency, 300 + Math.abs(f - s.f) * 2100);
   B.feel(S); const on = {}; for (const i in o) on[i] = o[i] > .01 && !alarm; if (records && tape) on.engine = false; B.tick(on, .5);
-  for (const h in H) { const q = H[h]; if (q.cur && now > q.cur.end) q.cur = null; if (o[h] < .05 || alarm || phone.host === h || h === 'engine' && records) continue;
+  cutIn(now);
+  for (const h in H) { const q = H[h]; if (q.cur && now > q.cur.end) q.cur = null; if (o[h] < .05 || alarm || flash || phone.host === h || h === 'engine' && records) continue;
     if (!q.cur && q.ready && now >= q.rest) speak(h); if (!q.ready && !q.busy && (now > q.rest - 14 || q.cur && q.cur.it.more)) prepare(h) }
   if (records && o.engine > .05 && !alarm) deck(); else if (tape && !(records && o.engine > .003)) eject();
   if (phone.host && target === null && who().id !== phone.host) hang();      // tuned away: nobody is on the line any more
@@ -97,6 +98,16 @@ async function deck() {
   } catch (e) { console.error('radio:', e.message); await sleep(2500) } finally { if (tape === me) { me.kill(); tape = null } if (!gone() || !tape) tapeBusy = false } }
 
 // ---- interruptions and callers
+// breaking news: everything goes quiet, he says it, and the station comes back up. A warning or a caller goes first
+let flash = null; const flashes = [], MAX = ST.find(s => s.id === 'max');
+function cutIn(now) {
+  if (flash && (alarm || phone.host || flash.end && now > flash.end)) { quiet(flash.src); flash = null; ramp(master.gain, 1, now, .5); setTimeout(() => flash || fader.flash.disconnect(), 900); show(true) }
+  if (flash || !flashes.length || alarm || phone.host || target !== null) return;
+  const me = flash = { cur: { it: flashes.shift(), t: Infinity }, src: null, end: 0 };
+  sound(me.cur.it).then(b => { if (flash !== me) return; if (!b) { me.end = 1e-9; return }
+    const h = who().id, t = AC.currentTime + .1; if (H[h].cur) { const more = H[h].cur.it.more; hush(h); H[h].rest = more ? 0 : t + b.duration + 3 } fader.flash.disconnect(); fader.flash.connect(lim); ramp(master.gain, .13, t, .12);
+    [0, 7, 12, 12].forEach((n, i) => { const o = AC.createOscillator(), g = gn(0, fader.flash), a = t + i * .13; o.type = 'triangle'; o.frequency.value = 392 * 2 ** (n / 12); o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.2, a + .01); g.gain.exponentialRampToValueAtTime(.001, a + (i === 3 ? .7 : .16)); o.start(a); o.stop(a + .75) });
+    me.cur.t = t + .95; me.end = t + .95 + b.duration + .3; me.src = play(b, mic.flash, me.cur.t); show(true) }) }
 async function siren(it) {
   alarm = it; quiet(alarmSrc); show(true); const b = await sound(it); if (alarm !== it) return; const t = AC.currentTime + .05;
   for (let i = 0; i < 3; i++) for (const h of [853, 960]) { const o = AC.createOscillator(), g = gn(0, master), a = t + i * .45; o.frequency.value = h; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.13, a + .005); g.gain.setValueAtTime(.13, a + .3); g.gain.linearRampToValueAtTime(0, a + .32); o.start(a); o.stop(a + .33) }
@@ -132,11 +143,11 @@ function words(w) {
   const q = H[w.id], music = TUNES[w.id], it = q.cur ? q.cur.it : music || phone.host === w.id ? null : q.last; if (it) return said(q); if (phone.host === w.id) return ['', ''];
   if (music) { const n = Math.floor(Date.now() / 9e4) + w.f * 10 | 0, [x, y] = music; return [`${x[n % x.length]} ${y[(n * 7 + 3) % y.length]}`, `played by your processor, cpu ${Math.round(S.cpu * 100)}%`] } return [w.id === 'null' ? '…' : w.id === 'max' ? 'He is still reading ahead.' : 'Wait for the knock.', ''] }
 let last = 0; function show(now) {
-  if (!now && Date.now() - last < 90) return; last = Date.now(); const w = who(), [line, fact] = words(w);
-  const st = JSON.stringify({ f: Math.round(f * 100) / 100, station: w.id, name: w.name, line, fact, speaking: !!(H[w.id].cur && !alarm), advert: H[w.id].cur?.it.kind === 'advert', phone: phone.host, note: phone.note, recording: !!rec, records, songs: S.songs || 0, ears: !!live.ears, alert: alarm && { title: alarm.title, more: alarm.more, test: alarm.kind === 'test' }, met: Object.keys(met) });
-  const news = watched ? st : JSON.stringify([w.id, !!H[w.id].cur, phone, !!rec, records, alarm && alarm.id, S.songs, live.ears, target === null && Math.round(f * 10)]);      // with nobody looking, only what matters
+  if (!now && Date.now() - last < 90) return; last = Date.now(); const news_ = flash && flash.end > 1, w = news_ ? MAX : who(), [line, fact] = news_ ? said(flash) : words(w);
+  const st = JSON.stringify({ f: Math.round(f * 100) / 100, station: w.id, name: w.name, line, fact, speaking: !!((news_ || H[w.id].cur) && !alarm), advert: !news_ && H[w.id].cur?.it.kind === 'advert', flash: !!news_, phone: phone.host, note: phone.note, recording: !!rec, records, songs: S.songs || 0, ears: !!live.ears, alert: alarm && { title: alarm.title, more: alarm.more, test: alarm.kind === 'test' }, met: Object.keys(met) });
+  const news = watched ? st : JSON.stringify([w.id, !!news_, !!H[w.id].cur, phone, !!rec, records, alarm && alarm.id, S.songs, live.ears, target === null && Math.round(f * 10)]);      // with nobody looking, only what matters
   if (news !== told) { told = news; process.stdout.write(`{"state":${st}}\n`) }
-  if (watched) { let v = 0; const q = H[w.id]; if (!alarm && !q.cur?.it.kind?.startsWith('advert') && (q.cur || w.id === 'engine')) { an[w.id].getByteFrequencyData(bins); if (w.id === 'engine') { for (let i = 1; i < 5; i++) v += bins[i]; v /= 1020 } else { for (let i = 5; i < 26; i++) v += bins[i]; v = Math.max(0, v / 5355 - .3) * 2.1 } } v = Math.round(clamp(v, 0, 1) * 10) / 10; if (v !== loudness) { loudness = v; say({ level: v }) } } }
+  if (watched) { let v = 0; const q = news_ ? flash : H[w.id]; if (!alarm && !q.cur?.it.kind?.startsWith('advert') && (q.cur || w.id === 'engine')) { an[news_ ? 'flash' : w.id].getByteFrequencyData(bins); if (w.id === 'engine') { for (let i = 1; i < 5; i++) v += bins[i]; v /= 1020 } else { for (let i = 5; i < 26; i++) v += bins[i]; v = Math.max(0, v / 5355 - .3) * 2.1 } } v = Math.round(clamp(v, 0, 1) * 10) / 10; if (v !== loudness) { loudness = v; say({ level: v }) } } }
 
 const DO = {
   set(m) { if ('f' in m) f = clamp(m.f, LO, HI); if ('vol' in m) DO.volume({ v: m.vol }); if ('records' in m) records = !!m.records; for (const s of m.met || []) met[s] = 1 },

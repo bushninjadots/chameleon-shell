@@ -7,6 +7,14 @@ const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:r
 let met={};try{met=JSON.parse(localStorage.met||'{}')}catch{}
 const LO=86,HI=109,rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 let f=88.1,vel=0,target=null,drag=null,on=false,alertOn=false,AC=null,B,fader={},bed={},an={},mic={},noise,hiss,sqg,sq,master,lastKey='';
+// breaking news: everything goes quiet, he says it, and the station comes back up. A warning or a caller goes first
+let desk,flash=null;const flashes=[],MAX=ST.find(s=>s.id==='max');
+function cutIn(now){if(flash&&(alertOn||phone.host||flash.end&&now>flash.end)){try{flash.src&&flash.src.stop()}catch{}flash=null;master.gain.setTargetAtTime(1,now,.5);fader.flash.disconnect()}
+ if(flash||!flashes.length||alertOn||phone.host||target!=null)return;const me=flash={cur:{it:flashes.shift(),t:Infinity},src:null,end:0};
+ sound(me.cur.it).then(b=>{if(flash!==me)return;if(!b){me.end=1e-9;return}const s=near(),h=pull(s)>.3?s.id:'null',t=AC.currentTime+.1;if(H[h].cur){hush(h);H[h].rest=t+b.duration+3}fader.flash.disconnect();fader.flash.connect(desk);master.gain.setTargetAtTime(.13,t,.12);
+  [0,7,12,12].forEach((n,i)=>{const o=AC.createOscillator(),g=gn(0,fader.flash),a=t+i*.13;o.type='triangle';o.frequency.value=392*2**(n/12);o.connect(g);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.2,a+.01);g.gain.exponentialRampToValueAtTime(.001,a+(i===3?.7:.16));o.start(a);o.stop(a+.75)});
+  me.cur.t=t+.95;me.end=t+1.25+b.duration;me.src=AC.createBufferSource();me.src.buffer=b;me.src.connect(mic.flash);me.src.start(me.cur.t)})}
+const onFlash=()=>flash&&flash.end>1;
 let live=false,demo=null,songs=0,folder='',records=false,log_=[],S={cpu:.08,cores:Array(8).fill(.08),temp:44,mem:.4,rx:0,tx:0,read:0,write:0};
 const pull=s=>{const d=Math.abs(f-s.f);return d<.18?1:Math.max(0,1-(d-.18)/.95)};
 const near=()=>ST.reduce((a,b)=>Math.abs(f-a.f)<Math.abs(f-b.f)?a:b);
@@ -15,17 +23,17 @@ async function hello(){let r;try{r=await fetch('api/hello');if(!r.ok)throw 0;r=a
  if(r&&r.live){live=true;ears=r.ears&&!!navigator.mediaDevices;songs=r.songs;folder=r.folder;log_=r.log;S=r.state;feed();if(!r.voice)$('note').textContent='The voices are not installed, so the hosts are captions only. Run the installer again to fetch them.'}
  else{demo=await(await fetch('demo.json')).json();log_=demo.log;$('note').textContent='A demo with a pretend machine. The installed radio watches your own.';setInterval(pretend,500)}
  list()}
-function feed(){const e=new EventSource('api/live');e.onopen=async()=>{if($('off').hidden)return;$('off').hidden=true;try{const r=await(await fetch('api/hello')).json();log_=r.log;list()}catch{}};e.onerror=()=>{$('off').hidden=false;if(e.readyState===2)setTimeout(feed,4000)};e.addEventListener('state',m=>{S=JSON.parse(m.data);songs=S.songs});e.addEventListener('log',m=>{const it=JSON.parse(m.data),q=H[it.host];log_.unshift(it);list();if(q&&it.kind!=='hour'&&q.ready&&q.ready.it.kind==='idle')q.ready=null});e.addEventListener('alert',m=>{const it=JSON.parse(m.data);log_.unshift(it);list();siren(it)})}
+function feed(){const e=new EventSource('api/live');e.onopen=async()=>{if($('off').hidden)return;$('off').hidden=true;try{const r=await(await fetch('api/hello')).json();log_=r.log;list()}catch{}};e.onerror=()=>{$('off').hidden=false;if(e.readyState===2)setTimeout(feed,4000)};e.addEventListener('state',m=>{S=JSON.parse(m.data);songs=S.songs});e.addEventListener('log',m=>{const it=JSON.parse(m.data),q=H[it.host];log_.unshift(it);list();if(q&&it.kind!=='hour'&&q.ready&&q.ready.it.kind==='idle')q.ready=null});e.addEventListener('flash',m=>{if(on)flashes.push(JSON.parse(m.data))});e.addEventListener('alert',m=>{const it=JSON.parse(m.data);log_.unshift(it);list();siren(it)})}
 let pt=0;function pretend(){pt+=.5;const t=pt%110,c=t<26?.07:t<44?.3:t<56?.55:t<92?.94:.1,j=()=>Math.random()-.5;S.cpu+=(c+j()*.06-S.cpu)*.3;S.cores=S.cores.map((v,i)=>Math.max(.02,Math.min(1,v+(S.cpu+Math.sin(i*2.3+pt/7)*.22*(1-S.cpu)+j()*.12-v)*.4)));S.temp=Math.round(S.temp+(41+S.cpu*50-S.temp)*.08);S.rx=t>40&&t<80?2.4e7:4e4;S.write=t>30&&t<92?4e7*Math.random():1e5}
 const count={};async function nextItem(h){if(live){const r=await fetch('api/next/'+h);if(!r.ok)throw 0;return r.json()}const a=demo.items[h];count[h]=(count[h]??-1)+1;return a[count[h]%a.length]}
 async function sound(it){try{const r=await fetch(it.audio||`api/voice/${it.id}.wav`);if(!r.ok)return null;const c=r.headers.get('X-Cues');if(c)it.cues=c.split(',').map(Number);return await AC.decodeAudioData(await r.arrayBuffer())}catch{return null}}
 // ---------- sound
 async function start(){
  if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});AC.resume();
-  const lim=AC.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=8;lim.attack.value=.004;lim.release.value=.16;lim.connect(AC.destination);master=AC.createGain();master.connect(lim);
+  const lim=AC.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=8;lim.attack.value=.004;lim.release.value=.16;lim.connect(AC.destination);desk=lim;master=AC.createGain();master.connect(lim);
   B=Band(AC);const n=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate),d=n.getChannelData(0);let k=0;for(let i=0;i<d.length;i++){k=k*.72+(Math.random()*2-1)*.28;d[i]=k*1.5+(Math.random()<.0004?(Math.random()-.5)*2.4:0)}
   const nz=AC.createBufferSource();nz.buffer=hiss=n;nz.loop=true;noise=gn(0,master);nz.connect(noise);nz.start();sq=AC.createOscillator();sqg=gn(0,master);sq.connect(sqg);sq.start();
-  for(const i of[...Object.keys(B.out),'alert','caller']){fader[i]=AC.createGain();fader[i].gain.value=i==='alert'||i==='caller'?1:0;wired[i]=0;an[i]=AC.createAnalyser();an[i].fftSize=512;an[i].smoothingTimeConstant=.55;mic[i]=chain(i,an[i]);if(B.out[i]){bed[i]=gn(1,fader[i]);B.out[i].connect(bed[i]);if(i==='engine')B.out[i].connect(an[i])}an[i].connect(i==='engine'?gn(0,fader[i]):fader[i])}
+  for(const i of[...Object.keys(B.out),'alert','caller','flash']){fader[i]=AC.createGain();fader[i].gain.value=i==='alert'||i==='caller'||i==='flash'?1:0;wired[i]=0;an[i]=AC.createAnalyser();an[i].fftSize=512;an[i].smoothingTimeConstant=.55;mic[i]=chain(i,an[i]);if(B.out[i]){bed[i]=gn(1,fader[i]);B.out[i].connect(bed[i]);if(i==='engine')B.out[i].connect(an[i])}an[i].connect(i==='engine'?gn(0,fader[i]):fader[i])}
   mic.engine=chain('colonel',fader.engine,'dj');setInterval(run,40)}
  await AC.resume();on=true;$('play').textContent='Turn off'}
 // a station nobody can hear is unplugged, so that its echoes and filters cost nothing. It stays in for a few seconds to let them ring out
@@ -43,7 +51,8 @@ const loud=()=>{const s=near(),k=pull(s),off=1-k,o={};for(const q of ST)o[q.id]=
 function run(){if(!on)return;const now=AC.currentTime,{o,off,s}=loud(),a=(p,v)=>{v=alertOn?0:v;const w=was.get(p);if(w===undefined||Math.abs(w-v)>.002||w!==v&&v===0){was.set(p,v);p.setTargetAtTime(v,now,.05)}};
  for(const i in o){a(fader[i].gain,o[i]);plug(i,o[i]>.003&&!alertOn,now)}plug('alert',alertOn,now);plug('caller',!!phone.host,now);a(noise.gain,off<.02?0:.05+.24*Math.sin(Math.min(1,off*1.15)*Math.PI*.5)*(1-o.null*.62));a(sqg.gain,off>.05&&off<.75?.022:0);a(sq.frequency,300+Math.abs(f-s.f)*2100);
  B.feel(S);const heard={};for(const i in o)heard[i]=o[i]>.01&&!alertOn;if(records&&tapeOn)heard.engine=false;B.tick(heard,document.hidden?1.5:.18);
- for(const h in H){const q=H[h];if(q.cur&&now>q.cur.end)q.cur=null;if(o[h]<.05||alertOn)continue;if(phone.host===h||h==='engine'&&records)continue;if(!q.cur&&q.ready&&now>=q.rest)speak(h);if(!q.ready&&!q.busy&&(now>q.rest-14||q.cur&&q.cur.it.more))prepare(h)}
+ cutIn(now);
+ for(const h in H){const q=H[h];if(q.cur&&now>q.cur.end)q.cur=null;if(o[h]<.05||alertOn||flash)continue;if(phone.host===h||h==='engine'&&records)continue;if(!q.cur&&q.ready&&now>=q.rest)speak(h);if(!q.ready&&!q.busy&&(now>q.rest-14||q.cur&&q.cur.it.more))prepare(h)}
  if(records)deck(o.engine)}
 // ---------- the listener's own records, on 101.3
 const tape=new Audio();let tapeOn=false,tapeTurn=0,tapeId='first',tapeBusy=false,tapeNow=null,tapeNode,djSrc=null;
@@ -101,14 +110,14 @@ if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compi
  U=n=>gl.getUniformLocation(pr,n);U=Object.fromEntries('res box bg pop lite off t cell calm glow'.split(' ').map(n=>[n,U(n)]))}
 let mouth=0,bins=[];const fd=new Uint8Array(256);
 function level(i){const n=12,g=S.cores.length/n;if(bins.length!==n)bins=Array(n).fill(0);for(let q=0;q<n;q++){let v=0,c=0;for(let j=Math.floor(q*g);j<Math.max(Math.floor(q*g)+1,Math.floor((q+1)*g));j++){v+=S.cores[j]||0;c++}bins[q]+=(v/c-bins[q])*.12}
- if(!on||alertOn||!an[i]||i!=='engine'&&H[i].cur&&H[i].cur.it.kind==='advert')return 0;an[i].getByteFrequencyData(fd);let v=0;if(i==='engine'){for(let q=1;q<5;q++)v+=fd[q];v/=4*255}else{for(let q=5;q<26;q++)v+=fd[q];v=Math.max(0,v/(21*255)-.30)*2.1}return Math.min(1,v)}
+ if(onFlash())i='flash';if(!on||alertOn||!an[i]||i!=='engine'&&i!=='flash'&&H[i].cur&&H[i].cur.it.kind==='advert')return 0;an[i].getByteFrequencyData(fd);let v=0;if(i==='engine'){for(let q=1;q<5;q++)v+=fd[q];v/=4*255}else{for(let q=5;q<26;q++)v+=fd[q];v=Math.max(0,v/(21*255)-.30)*2.1}return Math.min(1,v)}
 // ---------- one frame
 let sat='',odd=false,prev=0,glow=0,box=null,lastTint='',lastFace='',lastNeedle='',inked=0;document.fonts.ready.then(()=>inked=1);document.fonts.addEventListener('loadingdone',()=>inked++);addEventListener('resize',()=>box=null);const T0=performance.now();
 function frame(now){requestAnimationFrame(frame);if(document.hidden||now-prev<(drag||target!=null||Math.abs(vel)>.02?15:on?document.hasFocus()?39:80:document.hasFocus()?80:240))return;     // a radio is mostly in the background, so it draws less there
  prev=now;const t=(now-T0)/1000;
  if(target!=null){f+=(target-f)*.13;if(Math.abs(target-f)<.004){f=target;target=null}}
  else if(!drag){f=Math.max(LO,Math.min(HI,f+vel));vel*=.93;const s=near(),d=s.f-f;if(Math.abs(d)<.5&&Math.abs(vel)<.02)f+=d*.12}
- const s=near(),k=pull(s),off=1-k,who=k>.30?s:NUL,cm=Math.min(1,k*1.25);
+ const s=near(),k=pull(s),off=1-k,who=onFlash()?MAX:k>.30?s:NUL,cm=Math.min(1,k*1.25);
  const col=[0,1,2,3,4].map(i=>mix(rgb(NUL.c[i]),rgb(s.c[i]),cm)),css=c=>`rgb(${c.map(v=>Math.round(v*255))})`,rs=document.documentElement.style;
  const paint=col.map(css),tint=paint.join();if(tint!==lastTint){lastTint=tint;box=null;['--bg','--ink','--lite','--pop','--text'].forEach((n,i)=>rs.setProperty(n,paint[i]))}
  const lv=level(who.id);mouth+=(lv-mouth)*.45;const lit=on&&!alertOn?(calm?1:.94+.10*mouth-(Math.sin(t*1.7)*Math.sin(t*3.1)>.93?.45*Math.random():0)):.30;glow+=(lit-glow)*(lit>glow?.16:.3);if(on&&k>.95&&!met[s.id]){met[s.id]=1;try{localStorage.met=JSON.stringify(met)}catch{}}
@@ -121,7 +130,7 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||now-prev<(d
 const mb=v=>v>=1e6?(v/1e6).toFixed(v<1e7?1:0)+' MB/s':Math.round(v/1e3)+' KB/s';
 function said(q){const it=q.cur?q.cur.it:q.last,at=q.cur?AC.currentTime-q.cur.t:1e9,c=it.cues,t=it.parts&&c&&c.length===it.parts.length?it.parts[Math.max(0,c.filter(v=>v<=at+.05).length-1)][1]:it.text;return[t.replace(/\.? ?\.\.\. ?/g,'… '),it.kind==='advert'?it.fact:`${it.at}  ${it.fact}`]}
 function talk(w){let a='Turn it on. Keep it down.',b='';const M=$('mode');M.hidden=!(w.id==='engine'&&live);if(!M.hidden)M.textContent=!songs?`No songs found in ${folder}`:records?'Let the machine play':`Play my own records (${songs})`;
- if(on){if(w.id==='engine'){b=`cpu ${Math.round(S.cpu*100)}%${S.temp!=null?`, ${S.temp}°C`:''}, network ${mb(S.rx+S.tx)}`;
+ if(on&&onFlash())[a,b]=said(flash);else if(on){if(w.id==='engine'){b=`cpu ${Math.round(S.cpu*100)}%${S.temp!=null?`, ${S.temp}°C`:''}, network ${mb(S.rx+S.tx)}`;
    if(records&&tapeOn){a=tapeNow.track.title+(tapeNow.track.artist?', by '+tapeNow.track.artist:'')}else if(records&&tapeNow)a=tapeNow.link.text;
    else if(H.engine.cur)[a,b]=said(H.engine);else a=B.rising?'Something big just started. Hold on to a wall.':CELLAR[B.level]}
   else{const q=H[w.id],music=w.id in TUNES,it=q.cur?q.cur.it:music||phone.host===w.id?null:q.last;if(music&&!it&&phone.host!==w.id){const n=Math.floor(Date.now()/9e4)+w.f*10|0,[x,y]=TUNES[w.id];a=`${x[n%x.length]} ${y[(n*7+3)%y.length]}`;b=`played by your processor, cpu ${Math.round(S.cpu*100)}%`}else{if(it)[a,b]=said(q);else{a=w.id==='null'?'…':phone.host===w.id?'':w.id==='max'?'He is still reading ahead.':'Wait for the knock.';b=''}}}}

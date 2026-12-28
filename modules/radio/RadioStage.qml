@@ -82,7 +82,7 @@ Rectangle {
         spacing: 4
         ChamLabel {
             Layout.fillWidth: true
-            text: stage.st.alert ? stage.st.alert.title : stage.lost ? qsTr("Between stations") : stage.who === "null" ? qsTr("Dead air. Someone is here") : Logic.title(stage.station, stage.st.met)
+            text: stage.st.alert ? stage.st.alert.title : stage.st.flash ? qsTr("Breaking news") : stage.lost ? qsTr("Between stations") : stage.who === "null" ? qsTr("Dead air. Someone is here") : Logic.title(stage.station, stage.st.met)
             color: stage.paint
             font.pixelSize: Theme.sizeXl
             font.letterSpacing: 0
