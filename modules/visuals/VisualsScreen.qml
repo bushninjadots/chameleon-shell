@@ -12,6 +12,9 @@ FocusScope {
     property string output: ""
     property var from: null                      // { x, y, r }: where it comes from; null: the middle
     property real ratio: 1                       // the screen's pixels per point
+    property bool outside: false                 // a MilkDrop preset is on, drawn in a layer under this one (VisualsWindow)
+    property bool blank: false                   // black, until that layer is there
+    signal revealed(bool opening)                // the circle begins
     signal closeAsked()
     signal gone()                                // closed, and nothing of it is left on the screen
 
@@ -21,6 +24,7 @@ FocusScope {
     readonly property bool playing: root.canDraw && !root.still && root.grown > 0
     readonly property bool shown: root.open && root.grown > 0.5 && (awake.running || controls.choosing || !root.playing || overControls.hovered)
     readonly property alias stage: stage
+    readonly property bool drawing: root.playing && !root.blank && view.opacity > 0
 
     // ── opening and closing ──
     readonly property real cx: root.from ? root.from.x : root.width / 2
@@ -33,8 +37,10 @@ FocusScope {
         grow.duration = Theme.animMs(root.open ? 750 : 450)
         grow.easing.type = root.open ? Easing.InOutCubic : Easing.InCubic
         grow.start()
+        root.revealed(root.open)
     }
-    NumberAnimation { id: grow; target: root; property: "grown"; onFinished: if (!root.open) root.gone() }
+    NumberAnimation { id: grow; target: root; property: "grown"; onFinished: if (!root.open) out.start() }
+    Timer { id: out; interval: root.outside ? 120 : 1; onTriggered: if (!root.open) root.gone() }      // the other layer has its own clock
     onOpenChanged: root.reveal()
     Component.onCompleted: if (root.open) root.reveal()
 
@@ -42,11 +48,11 @@ FocusScope {
     function wake() { awake.restart() }
     Timer { id: awake; interval: 3200 }
     function pick(id) { VisualsState.put("look", id); turn.restart(); root.wake() }
-    function move(by) { root.pick(V.step(VisualsState.look, by, InkLevel.off)) }
+    function move(by) { if (VisualsState.real) { Milkdrop.move(by); turn.restart(); root.wake() } else root.pick(V.step(VisualsState.look, by, InkLevel.off)) }
     function volume(by) { AudioService.unmute(); AudioService.setVolume(V.clamp(AudioService.volume + by, 0, 1)) }
     // a new look every so often, and with a new song
     readonly property bool turning: root.open && root.playing && VisualsState.auto && MprisService.playing && !controls.choosing
-    function onward() { VisualsState.put("look", V.step(VisualsState.look, 1, InkLevel.off)) }
+    function onward() { if (VisualsState.real) Milkdrop.next(); else VisualsState.put("look", V.step(VisualsState.look, 1, InkLevel.off)) }
     Timer { id: turn; interval: VisualsState.every * 1000; repeat: true; running: root.turning; onTriggered: root.onward() }
     Connections {
         target: MprisService
@@ -54,13 +60,15 @@ FocusScope {
     }
 
     // ── drawn ──
-    Rectangle { anchors.fill: parent; color: "black"; opacity: root.grown; visible: !root.playing }
+    Rectangle { anchors.fill: parent; color: "black"; opacity: root.grown; visible: !root.playing || root.blank }
     Item {
         id: view
         readonly property var size: V.drawn(root.width, root.height, root.ratio, InkLevel.light)
         anchors.fill: parent
-        visible: root.playing
-        layer.enabled: root.playing
+        opacity: root.outside ? 0 : 1
+        Behavior on opacity { enabled: root.grown >= 1; NumberAnimation { duration: Theme.animMs(700); easing.type: Easing.InOutQuad } }
+        visible: root.drawing
+        layer.enabled: root.drawing
         layer.smooth: true
         layer.textureSize: Qt.size(view.size.w, view.size.h)
         layer.effect: ShaderEffect {
@@ -75,7 +83,7 @@ FocusScope {
         VisualsStage {
             id: stage
             anchors.fill: parent
-            live: root.playing
+            live: root.drawing
             anyway: root.anyway
             output: root.output
             look: VisualsState.look
@@ -149,6 +157,7 @@ FocusScope {
         case Qt.Key_Down: root.volume(-0.05); break
         case Qt.Key_Space: MprisService.togglePlay(); break
         case Qt.Key_L: controls.choosing = !controls.choosing; break
+        case Qt.Key_F: if (VisualsState.real) Milkdrop.like(Milkdrop.current); break
         case Qt.Key_A: VisualsState.put("auto", !VisualsState.auto); break
         case Qt.Key_C: VisualsState.put("calm", !VisualsState.calm); break
         default: return

@@ -28,16 +28,18 @@ CORE=(quickshell=qs hyprland=Hyprland git=git curl=curl jq=jq python=python3 ima
 CONTROLS=(networkmanager=nmcli bluez-utils=bluetoothctl bluez brightnessctl=brightnessctl power-profiles-daemon=powerprofilesctl)
 CAPTURE=(satty=satty gpu-screen-recorder=gpu-screen-recorder tesseract=tesseract tesseract-data-eng zbar=zbarimg songrec=songrec)
 CLIPBOARD=(cliphist=cliphist)
+MILKDROP=(libprojectm libpipewire wayland libglvnd gcc=gcc pkgconf=pkg-config)
 
-EXTRAS=(controls capture clipboard viewer subject radio)
-declare -A USUAL=([controls]=y [capture]=y [clipboard]=y [viewer]=n [subject]=n [radio]=n)
+EXTRAS=(controls capture clipboard viewer subject radio milkdrop)
+declare -A USUAL=([controls]=y [capture]=y [clipboard]=y [viewer]=n [subject]=n [radio]=n [milkdrop]=n)
 declare -A ASK=(
     [controls]="Wi-Fi, Bluetooth, brightness and power controls?"
     [capture]="Screenshot editor, screen recorder, text and QR reader, and song finder?"
     [clipboard]="Clipboard history? It keeps what you copy on this computer."
     [viewer]="Open pictures in Chameleon by default?"
     [subject]="Subject finder for photos in Wallpaper Studio? (up to 150 MB)"
-    [radio]="Pirate radio, with the hosts' voices? (600 MB)")
+    [radio]="Pirate radio, with the hosts' voices? (600 MB)"
+    [milkdrop]="Thousands of real MilkDrop presets for the visualiser screen? (130 MB)")
 declare -A WANT=() KEPT=()      # KEPT: an earlier answer, not one of this run
 notes=(); dry=0; ask=0; auto=""; changed=0; fresh=0; hypr=""
 
@@ -68,6 +70,7 @@ installed_already() {   # an extra that is there needs no question
         viewer) [[ "$(xdg-mime query default image/png 2>/dev/null)" == chameleon-wallpaper-studio.desktop ]] ;;
         subject) [[ -f "$data/chameleon/subject/u2netp.onnx" ]] ;;
         radio) [[ -f "$data/systemma-fm/models/voices-v1.0.bin" ]] ;;
+        milkdrop) [[ -f "$data/chameleon/milkdrop/list" ]] ;;
         *) return 1 ;;
     esac
 }
@@ -105,6 +108,7 @@ packages() {
     wants controls && list+=("${CONTROLS[@]}")
     wants capture && list+=("${CAPTURE[@]}")
     wants clipboard && list+=("${CLIPBOARD[@]}")
+    if fetch milkdrop; then list+=("${MILKDROP[@]}"); fi
     mapfile -t miss < <(missing_of "${list[@]}")
     step "Programs"
     if (( ${#miss[@]} == 0 )); then say "Everything the shell needs is here."; return 0; fi
@@ -199,6 +203,7 @@ extras() {
     local line
     if fetch viewer; then step "Pictures"; "$DEST/tools/register-image-viewer.sh" || note "Chameleon is not the default for pictures yet: tools/register-image-viewer.sh"; fi
     if fetch subject; then step "Subject finder"; "$DEST/tools/subject-helper.sh" || note "The subject finder is not installed; Wallpaper Studio offers it too."; fi
+    if fetch milkdrop; then step "MilkDrop presets"; "$DEST/tools/milkdrop.sh" setup || note "The MilkDrop presets are not installed; the visualiser screen offers them too."; fi
     if fetch radio; then
         step "Pirate radio"
         "$DEST/integrations/radio/station.sh" setup | while IFS= read -r line; do

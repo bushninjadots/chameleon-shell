@@ -15,7 +15,8 @@ Item {
     property bool checkable: false
     property bool floor: false                   // a dark ground, where nothing dark lies behind it
     signal picked()
-    implicitWidth: row.implicitWidth + 24
+    readonly property real extra: 24 + (key.icon !== "" ? 23 : 0) + (key.checkable ? 16 : 0)      // what is not words
+    implicitWidth: Math.ceil(words.implicitWidth) + key.extra
     implicitHeight: 40
     activeFocusOnTab: visible && enabled
     Accessible.role: key.checkable ? Accessible.CheckBox : Accessible.Button
@@ -44,6 +45,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
             text: key.text
+            width: Math.min(implicitWidth, Math.max(0, key.width - key.extra))
+            elide: Text.ElideRight
             color: key.strong ? Theme.base : key.checkable && !key.on ? Theme.textSecondary : Theme.text
             font.family: Theme.font
             font.pixelSize: InkwellState.textSub

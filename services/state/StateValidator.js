@@ -64,7 +64,7 @@ var inkwell = {
 }
 
 // layout.visuals, the visualiser screen (its looks: modules/visuals/Visuals.js)
-var visuals = { look: ["tunnel", "silk", "kaleido", "metal", "fractal", "nova", "lightning", "storm"], auto: "boolean", every: [10, 300], colours: ["wallpaper", "all"], calm: "boolean" }
+var visuals = { look: ["tunnel", "silk", "kaleido", "metal", "fractal", "nova", "lightning", "storm", "milkdrop"], auto: "boolean", every: [10, 300], colours: ["wallpaper", "all"], calm: "boolean" }
 
 // layout.inkline, the ink line along the bar
 var inkline = { enabled: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }

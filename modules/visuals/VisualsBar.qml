@@ -34,10 +34,35 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     text: modelData.name
-                    strong: VisualsState.look === modelData.id
+                    strong: !VisualsState.real && VisualsState.look === modelData.id
                     onPicked: bar.host.pick(modelData.id)
                 }
             }
+        }
+        VisualsKey {
+            visible: bar.choosing
+            Layout.fillWidth: true
+            text: Milkdrop.there ? qsTr("MilkDrop, %1 real presets").arg(Milkdrop.all.length.toLocaleString(Qt.locale(), "f", 0)) : qsTr("MilkDrop, with thousands of real presets: get them")
+            hint: Milkdrop.there ? "" : qsTr("An extra: about 15 MB to download. A terminal opens and may ask for your password.")
+            strong: VisualsState.real
+            onPicked: { if (Milkdrop.there) { VisualsState.strikes = 0; bar.host.pick("milkdrop") } else { Milkdrop.fetch(); bar.host.closeAsked() } }
+        }
+        Text {
+            visible: bar.choosing && VisualsState.strikes >= 3
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            text: "[!] " + qsTr("The program that draws the MilkDrop presets stopped three times.")
+            color: Theme.warning
+            font.family: Theme.font
+            font.pixelSize: InkwellState.textSub
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: bar.choosing && VisualsState.real
+            visible: active
+            sourceComponent: MilkdropList { host: bar.host }
         }
         GridLayout {
             Layout.fillWidth: true
@@ -64,21 +89,22 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 InkwellButton { size: 40; icon: "chevron"; turn: 90; label: qsTr("Previous look"); onPicked: bar.host.move(-1) }
                 VisualsKey {
-                    width: 170
-                    text: V.look(VisualsState.look).name
+                    width: VisualsState.real ? 280 : 170
+                    text: VisualsState.real ? Milkdrop.name : V.look(VisualsState.look).name
                     hint: bar.choosing ? qsTr("Put the looks away") : qsTr("Show all looks")
                     on: bar.choosing
                     onPicked: bar.choosing = !bar.choosing
                 }
                 InkwellButton { size: 40; icon: "chevron"; turn: -90; label: qsTr("Next look"); onPicked: bar.host.move(1) }
+                InkwellButton { visible: VisualsState.real; size: 40; icon: "star"; on: Milkdrop.liked(Milkdrop.current); solid: on; label: on ? qsTr("Take out of the favourites") : qsTr("Add to the favourites"); onPicked: Milkdrop.like(Milkdrop.current) }
             }
             RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 spacing: 2
                 Item { Layout.fillWidth: true }
-                VisualsKey { text: qsTr("Auto change"); checkable: true; on: VisualsState.auto; hint: qsTr("A new look every %1 seconds, and with every song").arg(VisualsState.every); onPicked: VisualsState.put("auto", !VisualsState.auto) }
-                VisualsKey { text: qsTr("All colours"); checkable: true; on: VisualsState.all; hint: qsTr("Every colour in turn, not only the wallpaper’s"); onPicked: VisualsState.put("colours", VisualsState.all ? "wallpaper" : "all") }
+                VisualsKey { text: qsTr("Auto change"); checkable: true; on: VisualsState.auto; hint: (VisualsState.real ? qsTr("A new preset every %1 seconds, and with every song") : qsTr("A new look every %1 seconds, and with every song")).arg(VisualsState.every); onPicked: VisualsState.put("auto", !VisualsState.auto) }
+                VisualsKey { visible: !VisualsState.real; text: qsTr("All colours"); checkable: true; on: VisualsState.all; hint: qsTr("Every colour in turn, not only the wallpaper’s"); onPicked: VisualsState.put("colours", VisualsState.all ? "wallpaper" : "all") }
                 VisualsKey { text: qsTr("Calm"); checkable: true; on: VisualsState.calm; hint: qsTr("Slower and softer, without beats"); onPicked: VisualsState.put("calm", !VisualsState.calm) }
             }
         }
