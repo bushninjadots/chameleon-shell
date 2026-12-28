@@ -55,7 +55,7 @@ QtObject {
         if (view && !dirty[file] && !saving[file] && view.externalPending) { view.externalPending = false; view.reload() }
     }
     function _flushPending() {
-        if (_batch) { saveTimer.restart(); return }        // the journal of the last round is still being written
+        if (_batch) { if (!_journalWriting) _writeJournal(); return }        // retry the journal before any settings file is touched
         const files = _views(), batch = {}
         for (const f of Object.keys(dirty)) {
             if (!files[f] || saving[f] || (saveAttempts[f] || 0) >= 3) continue
@@ -69,7 +69,7 @@ QtObject {
         if (names.length === 1 && !Object.keys(_left).length) { _write(batch); return }
         _doc = J.add(_doc, batch, _onDisk(), _left, Qt.md5)
         _batch = batch
-        journalFile.setText(JSON.stringify(_doc) + "\n")
+        _writeJournal()
     }
     function _write(batch) {
         const files = _views()
@@ -80,6 +80,7 @@ QtObject {
     property var _doc: null         // what the journal on disk holds
     property var _left: ({})        // its files that have not reached the disk yet
     property var _batch: null       // texts waiting for the journal to be written
+    property bool _journalWriting: false
     property bool _recovered: false
     function _onDisk() { const v = _views(), out = {}; for (const f of V.files) out[f] = v[f].onDisk; return out }
     function _landed(file) {
@@ -88,6 +89,17 @@ QtObject {
         if (!Object.keys(l).length && !_batch) _clearJournal()
     }
     function _clearJournal() { _doc = { id: _doc ? _doc.id : 0, files: {} }; journalFile.setText("{}\n") }
+    function _writeJournal() {
+        if (!_batch || _journalWriting) return
+        _journalWriting = true
+        const next = JSON.stringify(_doc) + "\n"
+        try { journalFile.setText(J.retryText(journalFile.text(), next)) }
+        catch (e) {
+            _journalWriting = false
+            console.warn("chameleon: could not queue settings journal write; settings remain pending:", e)
+            retryTimer.restart()
+        }
+    }
     // runs once, when the last of the five files is in and before the shell counts them as ready
     function _recover() {
         if (_recovered || host.safeMode || !V.files.every(f => _views()[f].ready)) return
@@ -108,15 +120,24 @@ QtObject {
     property FileView journalFile: FileView {
         path: store.host.safeMode ? "" : store.host.dir + "/pending-save.json"
         blockLoading: true; atomicWrites: true; printErrors: false
-        function proceed(kept) {
+        function proceed() {
+            store._journalWriting = false
             const batch = store._batch
             if (!batch) return
             store._batch = null
-            if (kept) { const l = Object.assign({}, store._left); for (const f of Object.keys(batch)) l[f] = true; store._left = l }
+            const l = Object.assign({}, store._left); for (const f of Object.keys(batch)) l[f] = true; store._left = l
             store._write(batch)
         }
-        onSaved: proceed(true)
-        onSaveFailed: error => { console.warn("chameleon: settings are saved without the journal:", error); proceed(false) }
+        onSaved: proceed()
+        onSaveFailed: error => {
+            store._journalWriting = false
+            if (!store._batch) {
+                console.warn("chameleon: completed settings journal could not be cleared; all settings are already saved:", error)
+                return
+            }
+            console.warn("chameleon: settings journal write failed; keeping the whole change pending and retrying:", error)
+            store.retryTimer.restart()
+        }
     }
     property Timer saveTimer: Timer { interval: store.saveDebounceMs; onTriggered: store._flushPending() }
     property Timer retryTimer: Timer { interval: 1500; onTriggered: store._flushPending() }
