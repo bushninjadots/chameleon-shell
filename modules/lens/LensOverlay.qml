@@ -173,6 +173,7 @@ Scope {
                     component Act: Rectangle {
                         id: act
                         property string text: ""
+                        property string hint: ""
                         property string key: ""
                         property bool primary: false
                         signal hit()
@@ -194,19 +195,20 @@ Scope {
                         }
                         MouseArea {
                             id: hitArea
-                            anchors.fill: parent
+                            anchors.fill: parent; anchors.margins: -1
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             Accessible.role: Accessible.Button
-                            Accessible.name: act.text
+                            Accessible.name: act.hint || act.text
                             onClicked: act.hit()
                         }
+                        ChameleonTooltip { visible: act.hint !== "" && hitArea.containsMouse; text: act.hint }
                     }
 
                     Act { text: "COPY"; key: "C"; onHit: win.act("copy") }
                     Act { text: "EDIT"; key: "E"; onHit: win.act("edit") }
                     Act { text: "TEXT"; key: "T"; onHit: win.act("text") }
-                    Act { text: "GOOGLE LENS"; key: "↵"; primary: true; onHit: win.act("search") }
+                    Act { text: "GOOGLE LENS"; key: "↵"; primary: true; hint: "Sends the selected picture to Google"; onHit: win.act("search") }
                 }
             }
 

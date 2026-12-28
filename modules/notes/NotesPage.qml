@@ -202,7 +202,7 @@ FocusScope {
             id: stage
             anchors.fill: parent
             NotesSmoke { id: smoke; edge: page.pad; x: page.box.x; y: page.box.y; width: page.box.width; height: page.box.height }
-            MouseArea { anchors.fill: smoke; acceptedButtons: Qt.AllButtons; onClicked: book.menuKey = "" }
+            MouseArea { anchors.fill: smoke; acceptedButtons: Qt.AllButtons; Accessible.ignored: true; onClicked: book.menuKey = "" }
             Item {
                 id: words
                 anchors.fill: parent

@@ -93,7 +93,7 @@ Singleton {
                 const f = text.trim()
                 if (!f) return
                 textProc.got = true
-                CaptureService.lens(f)         // local QR + OCR, with the still in the launcher
+                CaptureService.lens(f, true)   // local QR + OCR, with the still in the launcher; it removes the crop
             }
         }
         onExited: code => {

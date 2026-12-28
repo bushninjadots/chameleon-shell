@@ -169,7 +169,7 @@ Item {
                 border.width: 1; border.color: root.selected && root.selected.id === modelData.item.id ? Theme.signal : Theme.hairline
                 ChamLabel { id: othT; anchors.centerIn: parent; text: oth.modelData.key + "  " + oth.modelData.item.name; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                 MouseArea {
-                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1: %2").arg(oth.modelData.key).arg(oth.modelData.item.name)
                     onEntered: root.hovered = oth.modelData.item

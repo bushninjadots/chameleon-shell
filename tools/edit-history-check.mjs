@@ -6,8 +6,9 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { hasProgram, skip } from "./check-env.mjs"
 
-if (spawnSync("quickshell", ["--version"]).error) { console.log("edit-history-check: skipped (no quickshell)"); process.exit(0) }
+if (!hasProgram("quickshell")) skip("Quickshell is not installed")
 const root = fileURLToPath(new URL("..", import.meta.url)), dir = mkdtempSync(join(tmpdir(), "edit-history-"))
 try {
     mkdirSync(join(dir, "services/state"), { recursive: true }); mkdirSync(join(dir, "run"), { mode: 0o700 })

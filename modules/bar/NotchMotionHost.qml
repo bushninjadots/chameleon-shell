@@ -285,7 +285,7 @@ Item {
                 }
                 MouseArea {
                     id: lipMa
-                    anchors.fill: parent; anchors.margins: -10
+                    anchors.fill: parent; anchors.margins: -10.5
                     enabled: !Ui.editMode && baySlot.isDyn && lipPill.visible
                     // keep eligibility while focused; the handlers below move focus to the host first
                     activeFocusOnTab: lipMa.activeFocus || (enabled && visible)

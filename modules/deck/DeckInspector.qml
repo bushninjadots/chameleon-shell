@@ -174,6 +174,9 @@ Item {
                             color: part.ph ? Theme.nominal : Theme.text
                             visible: !part.active
                         }
+                        Accessible.role: Accessible.Button; Accessible.name: qsTr("Fill in %1").arg(part.shown)
+                        Accessible.ignored: part.phIndex < 0 || part.active
+                        Accessible.onPressAction: leaf.deckWin.fillIndex = part.phIndex
                         TapHandler {
                             enabled: part.phIndex >= 0 && !part.active
                             onTapped: leaf.deckWin.fillIndex = part.phIndex

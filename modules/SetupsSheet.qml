@@ -343,7 +343,7 @@ AdaptiveContainer {
                 Accessible.name: qsTr("Save current workspace session")
                 Accessible.onPressAction: root.saveSessionRequested()
                 ChamLabel { id: saveLbl; anchors.centerIn: parent; text: qsTr("+ SAVE SESSION"); font.pixelSize: Theme.sizeXs; color: Theme.text }
-                MouseArea { id: saveMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.saveSessionRequested() }
+                MouseArea { id: saveMouse; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.saveSessionRequested() }
             }
         }
     }

@@ -128,6 +128,7 @@ RowLayout {
         label: qsTr("Context profile: %1 — open setups, middle-click to toggle Auto").arg(ContextProfile.current)
         MouseArea {
             anchors.fill: parent
+            Accessible.ignored: true   // the chip has the name
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             // Pass primary presses through to the chip's existing keyboard-accessible PanelAction.
             onPressed: mouse => { mouse.accepted = mouse.button === Qt.MiddleButton }

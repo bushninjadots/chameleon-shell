@@ -42,6 +42,7 @@ Item {
         font.weight: Font.Medium
         MouseArea {
             id: fracMa
+            Accessible.ignored: true   // the module itself is the named control
             anchors.fill: parent
             anchors.margins: -4
             hoverEnabled: true
@@ -106,6 +107,9 @@ Item {
                 }
                 MouseArea {
                     id: pipMa
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Show %1").arg(String(pips.prism.faces?.[dot.index]?.name || qsTr("face %1").arg(dot.index + 1)))
+                    Accessible.onPressAction: pips.prism.pickFace(dot.index)
                     anchors.fill: parent
                     anchors.margins: -3
                     hoverEnabled: true

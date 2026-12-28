@@ -8,7 +8,8 @@ import Quickshell.Io
 // Tools: screenshot.sh, record.sh (gpu-screen-recorder), lens.sh (tesseract + zbarimg), song-id.sh (songrec).
 // Which tools exist is probed each time a consumer appears after none (users 0 → 1), so a tool installed
 // while the shell runs is picked up the next time the deck, launcher or a bar module shows it; the REC timer ticks only
-// while recording and shown. Nothing uploads: Web Lens copies the image and opens the page, you paste it.
+// while recording and shown. What leaves the machine, and only when its button is pressed: Google Lens uploads the picture to
+// Google, Song ID sends a sound fingerprint to Shazam. Reading text and codes stays here (docs/DATA-FLOWS.md).
 Singleton {
     id: root
 
@@ -152,18 +153,28 @@ Singleton {
 
     // ── Lens: read an existing still (the overlay crops first), QR + OCR into the launcher ───────
     property string lensFile: ""            // the capture the launcher previews
+    property string _crop: ""               // lensFile when it is a temp crop made for this read: ours to remove
     signal lensCaptured(string path)        // the still exists: the launcher opens now, results follow
     property int _lensSeq: 0                // per-request token: a stopped run must not publish its rows
     property int _songSeq: 0
-    function lens(path) {
-        if (!path || lensProc.running) return
+    // temporary: path is a crop from lens.sh, removed once the read, its preview and any upload are done with it.
+    // Any other path (a screenshot) is only read, never removed.
+    function lens(path, temporary) {
+        if (!path) return
+        if (lensProc.running) { if (temporary) _lensTool(["remove", path]); return }
         if (!probed) probe()
-        readLens(path)
+        readLens(path, temporary === true)
     }
-    function readLens(path) {
+    function _lensTool(args) { Quickshell.execDetached([toolDir + "/lens.sh"].concat(args)) }
+    function _dropCrop() { if (_crop) _lensTool(["remove", _crop]); _crop = "" }
+    // a crop opened in a picture viewer stays while the viewer may need it; the hourly sweep takes it
+    function openLensFile() { if (!lensFile) return; if (_crop) { _crop = ""; cropSweep.restart() } AppCatalog.open(lensFile) }
+    Timer { id: cropSweep; interval: 3660000; running: true; triggeredOnStart: true; onTriggered: root._lensTool(["sweep"]) }
+    function readLens(path, temporary) {
         if (songProc.running) { songProc.running = false; root._songSeq++; root.listening = false; songProc.out = "" }
+        if (_crop !== path) _dropCrop()
         lensFile = path
-        lastShot = path
+        if (temporary) _crop = path; else lastShot = path
         rows = [{ kind: "INFO", text: "READING THE CAPTURE…" }]
         reading = true
         lensProc.command = [toolDir + "/lens.sh", "file", path]
@@ -191,22 +202,26 @@ Singleton {
                     .concat(j.warn ? [{ kind: "WARN", text: "[!] " + j.warn }] : [])
                 root.rows = (r.length ? r : [{ kind: "INFO", text: "NO TEXT OR CODE FOUND" }])
                     .concat([{ kind: "GOOGLE", text: "GOOGLE LENS: uploads the crop, opens the results" }])
-                root.lastShot = j.file || root.lastShot
-                if (j.file) root.lensFile = j.file
             }
             lensProc.out = ""; lensProc.err = ""
         }
     }
-    function webLens(path) { if (path) Quickshell.execDetached([toolDir + "/lens.sh", "google", path]) }
+    // the only upload to Google from here; a temp crop is handed over, and the script removes it after the upload
+    function webLens(path) {
+        if (!path) return
+        const mine = path === _crop
+        if (mine) _crop = ""
+        _lensTool([mine ? "google-own" : "google", path])
+    }
 
     // ── Song ID ──────────────────────────────────────────────────────────────────────────────────
     function songId() {
         if (songProc.running) return
         if (lensProc.running) { lensProc.running = false; root._lensSeq++; root.reading = false; lensProc.out = ""; lensProc.err = "" }
         if (probed && !hasSongrec) { rows = [{ kind: "WARN", text: "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" }]; return }
-        lensFile = ""                                  // no stale Lens still behind the Song ID rows
+        _dropCrop(); lensFile = ""                     // no stale Lens still behind the Song ID rows
         listening = true
-        rows = [{ kind: "INFO", text: "LISTENING 8 S…" }]
+        rows = [{ kind: "INFO", text: "LISTENING 8 S… THEN ASKING SHAZAM" }]
         songProc.token = ++root._songSeq
         songProc.running = true
     }
@@ -229,5 +244,5 @@ Singleton {
         }
     }
 
-    function clearRows() { if (!reading && !listening) { rows = []; lensFile = "" } }
+    function clearRows() { if (!reading && !listening) { rows = []; lensFile = ""; _dropCrop() } }
 }

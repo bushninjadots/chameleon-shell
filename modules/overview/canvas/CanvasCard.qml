@@ -235,6 +235,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent
+            Accessible.ignored: true   // the card has the name
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onEntered: card.host.hoverId = card.wsId

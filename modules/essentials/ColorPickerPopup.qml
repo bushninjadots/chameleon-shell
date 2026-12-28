@@ -105,7 +105,7 @@ PanelWindow {
                         color: (win.fmt && win.fmt.darkText) ? Theme.base : Theme.text
                         font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeLg; weight: Font.Bold; letterSpacing: 1.0 }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (win.fmt) ColorPickService.copyValue(win.fmt.hex, "HEX") }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy %1").arg(win.fmt ? win.fmt.hex : ""); Accessible.onPressAction: clicked(null); onClicked: if (win.fmt) ColorPickService.copyValue(win.fmt.hex, "HEX") }
                 }
 
                 Item {
@@ -135,7 +135,7 @@ PanelWindow {
                             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fmtRow.modelData.v; color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeSm } }
                             Text { text: qsTr("COPY"); color: fma.containsMouse ? Theme.signal : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                         }
-                        MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ColorPickService.copyValue(fmtRow.modelData.v, fmtRow.modelData.k) }
+                        MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy %1 %2").arg(fmtRow.modelData.k).arg(fmtRow.modelData.v); Accessible.onPressAction: clicked(null); onClicked: ColorPickService.copyValue(fmtRow.modelData.v, fmtRow.modelData.k) }
                     }
                 }
 
@@ -161,7 +161,7 @@ PanelWindow {
                             color: p ? Qt.rgba(p.r / 255.0, p.g / 255.0, p.b / 255.0, 1.0) : Theme.surface
                             border.width: active ? 2 : 1
                             border.color: active ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.24)
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ColorPickService.select(sw.modelData) }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Recent colour %1").arg(sw.modelData); Accessible.onPressAction: clicked(null); onClicked: ColorPickService.select(sw.modelData) }
                         }
                     }
                 }

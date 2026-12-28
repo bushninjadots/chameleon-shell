@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "./PerimeterDrag.js" as PDrag
+import "./NotchEdit.js" as NEdit
 import "../bar/ModuleCatalog.js" as Catalog
 import "./NotchSize.js" as NS
 
@@ -42,7 +43,7 @@ PanelWindow {
         // one shared notch shape (Catalog.newNotch); an older notch without a slope keeps slope == depth
         const merged = Object.assign({ curve: "" }, Catalog.newNotch, base, patch)
         if (base.slope === undefined && patch.slope === undefined) merged.slope = merged.depth
-        const res = PDrag.applyNotchEdit(L, sel.barId, sel.index, merged, sel.barId)
+        const res = NEdit.applyNotchEdit(L, sel.barId, sel.index, merged, sel.barId)
         ShellState.layout = res.layout
         ShellState.scheduleSave("layout")
     }
@@ -65,9 +66,9 @@ PanelWindow {
         ShellState.scheduleSave("layout")
         Ui.selectedNotch = Object.assign({}, sel, { index: b.notches.length - 1 })
     }
-    function removeNotch() {   // PDrag.deleteNotchFromBar also moves the bays' per-module overrides
+    function removeNotch() {   // NEdit.deleteNotchFromBar also moves the bays' per-module overrides
         if (!sel) return
-        const L = PDrag.deleteNotchFromBar(ShellState.clone(ShellState.layout), sel.barId, sel.index)
+        const L = NEdit.deleteNotchFromBar(ShellState.clone(ShellState.layout), sel.barId, sel.index)
         ShellState.layout = L
         ShellState.scheduleSave("layout")
         Ui.selectedNotch = null

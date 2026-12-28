@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
 const src = rel => readFileSync(fileURLToPath(new URL("../" + rel, import.meta.url)), "utf8")
-const load = (rel, names) => { const out = {}; vm.runInNewContext(src(rel).replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(out, { " + names + " })", { out, Math, Number, Object, Array, JSON }); return out }
+const load = (rel, names) => { const out = {}; vm.runInNewContext(src(rel).replace(/^\.(pragma|import).*$/gm, "") + "\n;Object.assign(out, { " + names + " })", { out, Math, Number, Object, Array, JSON }); return out }
 const Fx = load("services/frame/FrameFx.js", "pointAt, nearest, reachHeight, windowPoint, spring, dropPlace, newDrop, stepDrop, dropSpot, boltEnds, boltGlow, wave, charge, inks, loopLength, hear")
 const Rules = load("services/state/StateRules.js", "frameMusicError")
 let n = 0, bad = 0

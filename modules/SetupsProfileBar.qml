@@ -52,6 +52,7 @@ Item {
         MouseArea {
             id: ma
             anchors.fill: parent
+            anchors.margins: -2
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: p.hit()

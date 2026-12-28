@@ -141,7 +141,12 @@ FocusScope {
             width: Math.min(implicitWidth, meta.width - what.width)
             text: qsTr("made with %1").arg(meta.src)
             font.underline: srcArea.containsMouse
-            MouseArea { id: srcArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (meta.n) NotesService.focusSrc(meta.n.src) }
+            MouseArea {
+                id: srcArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Link; Accessible.name: qsTr("Go to %1").arg(meta.src); Accessible.onPressAction: act()
+                function act() { if (meta.n) NotesService.focusSrc(meta.n.src) }
+                onClicked: act()
+            }
         }
     }
     NotesPad {

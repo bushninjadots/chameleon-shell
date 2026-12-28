@@ -94,6 +94,7 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - **Games:** the gamepad beside the clock opens your games: Steam (with what you added to it), Heroic, Lutris, Faugus, Anker Launcher, installed games, and folders in which every folder is a game. Type to find, Enter to play; while a game runs the gamepad shows its cover and your time. Folders: SETTINGS → Panels → Games. Windows games from folders need `umu-launcher` or Wine. `tools/games.py` reads local files only.
 - **Existing context profiles:** normal/off and Coding/Music use 1× optional polling intervals; Focus/Presentation use 1.5×; Gaming 2×; Battery 3×. Auto selects an existing context. Gaming/Battery suspend optional effects, and so does a full-screen game under any profile (HOME → Context profile → Your games). These multipliers are policy, not measured performance gains.
 - **AppImages:** registration is opt-in. It inspects already executable user-owned AppImages, does not execute them or grant permissions, and uses a generic icon if a safe PNG cannot be decoded. A partial scan is not a complete inventory.
+- **What is tested, and what needs a real desktop:** [TESTING.md](TESTING.md). **What goes online, and how to stop it:** [DATA-FLOWS.md](DATA-FLOWS.md).
 - **Verification:** the required portable checks must pass independently of historical failures. See [audit verification and workload matrix](reviews/post-implementation-verification.md). A green portable test does not certify lock behavior, compositor integration or GPU performance.
 
 

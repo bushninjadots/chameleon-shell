@@ -1,4 +1,5 @@
 .pragma library
+.import "LayoutNames.js" as LayoutNames
 // StateRules — the write-path rules of single features, split out of StateValidator.js: the moving screen frame, the lit window
 // edge, the prism bar, HyprGlass and hyprimate. Same contract: "" when the write is acceptable, or an "ERR: ..." string.
 
@@ -112,6 +113,14 @@ function hyprGlassError(file, where, value) {
     if (sub === "glassOpacity") return num(0.2, 1) ? "" : bad("0.2..1")
     if (sub === "noiseStrength") return num(0, 0.4) ? "" : bad("0..0.4")
     return ""
+}
+// hypr.workspaceLayouts: { "<workspace number>": "<layout>" }
+function workspaceLayoutsError(file, where, value) {
+    if (file !== "hypr" || value === undefined || value === null) return ""
+    var m = /^workspaceLayouts(?:\.(.*))?$/.exec(where)
+    if (!m) return ""
+    if (m[1] === undefined) return typeof value === "object" && !Array.isArray(value) ? "" : "ERR: " + where + " must be an object"
+    return LayoutNames.error(m[1], value)
 }
 var hmWinStyles = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction"]
 var hmWsStyles = ["rotation", "cube", "planet_hop", "lava"]

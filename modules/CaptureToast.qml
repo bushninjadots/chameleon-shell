@@ -104,13 +104,15 @@ Scope {
     component Act: Rectangle {
         id: act
         property string text: ""
+        property string hint: ""
         signal hit()
         width: actT.implicitWidth + 16; height: 24; radius: Theme.corner(5)
         color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
         border.width: 1; border.color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0 }
-        MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.text; onClicked: act.hit() }
+        MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.hint || act.text; onClicked: act.hit() }
+        ChameleonTooltip { visible: act.hint !== "" && actM.containsMouse; text: act.hint }
     }
 
     PanelWindow {
@@ -233,7 +235,7 @@ Scope {
                                 Item {
                                     Layout.preferredWidth: 20; Layout.preferredHeight: 20
                                     Label { anchors.centerIn: parent; text: "×"; color: closeM.containsMouse ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeSm }
-                                    MouseArea { id: closeM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.leave() }
+                                    MouseArea { id: closeM; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.leave() }
                                 }
                             }
                             Label {
@@ -262,7 +264,7 @@ Scope {
                                 Act { visible: root.kind !== "song"; text: qsTr("Folder"); onHit: { AppCatalog.open(root.folderOf(root.filePath)); root.dismiss() } }
                                 Act { visible: root.kind === "shot" && CaptureService.hasLens; text: qsTr("Lens")
                                       onHit: { root.dismiss(); Ui.launcherLensPending = true; CaptureService.lens(root.filePath) } }
-                                Act { visible: root.kind === "shot"; text: qsTr("Google Lens")
+                                Act { visible: root.kind === "shot"; text: qsTr("Google Lens"); hint: qsTr("Sends this picture to Google Lens")
                                       onHit: { CaptureService.webLens(root.filePath); root.dismiss() } }
                             }
                         }

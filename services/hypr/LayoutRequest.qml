@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Io
+import "../state/LayoutNames.js" as LayoutNames
 
 QtObject {
     id: request
@@ -13,7 +14,7 @@ QtObject {
     signal accepted(string layout)
 
     function apply(layout: string): void {
-        if (applying || write.running || verify.running || !["scrolling", "dwindle", "master"].includes(layout)) return
+        if (applying || write.running || verify.running || !LayoutNames.valid(layout)) return
         requested = layout
         feedback = "Applying " + layout + "…"
         write.running = true

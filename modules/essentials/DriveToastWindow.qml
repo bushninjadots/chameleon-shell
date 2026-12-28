@@ -68,7 +68,7 @@ PanelWindow {
                     width: 22; height: 22; radius: Theme.corner(5)
                     color: clMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                     LineIcon { anchors.centerIn: parent; name: "close"; width: 10; height: 10; color: Theme.textSecondary }
-                    MouseArea { id: clMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: if (win.host) win.host.dismiss() }
+                    MouseArea { id: clMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: if (win.host) win.host.dismiss() }
                 }
             }
 
