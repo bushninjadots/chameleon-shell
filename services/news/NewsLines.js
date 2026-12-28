@@ -2,7 +2,7 @@
 
 // NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
 
-var KINDS = ["news", "youtube", "podcast", "social", "game", "project", "topic"]      // what a source can be; "music" is only told
+var KINDS = ["news", "youtube", "podcast", "social", "game", "project", "topic", "group"]      // what a source can be; "music" is only told
 var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
     { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
 var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
@@ -33,11 +33,12 @@ var OPEN = {
     project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."],
     music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."],
     topic: ["Something new about {s}.", "Okay, {s}, in the news.", "On {s}, this just came in."],
+    group: ["New in the {s} group.", "Somebody in {s} posted this.", "Okay, over in {s}."],
     site: ["So, you're on {s}.", "About {s}, while you're there.", "Okay, {s}. Here's its story."],
     fact: ["Random fact.", "Okay, here's one for you.", "Something you didn't ask for."] }
-var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", site: "About {s}.", fact: "" }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", group: "New in {s}.", site: "About {s}.", fact: "" }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
-var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", site: "", fact: "" }
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", group: "", site: "", fact: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
 function line(item, style, turn) {
@@ -125,7 +126,7 @@ function flash(fresh) {
 // [{ say, ids }]: ids are what has been heard once that line is over. About two minutes, and never more than the 12 lines the voice takes
 var SPEED = 2.7                     // words a second
 var LEAD = ["First up.", "Next.", "Then this.", "Also.", "Moving on.", "And this one.", "Okay, next."]
-var ORDER = { updates: 0, game: 1, project: 2, news: 3, topic: 4, social: 5, youtube: 6, podcast: 7 }
+var ORDER = { updates: 0, game: 1, project: 2, news: 3, topic: 4, group: 5, social: 6, youtube: 7, podcast: 8 }
 function lasts(s) { return s.split(/\s+/).length / SPEED + 0.5 }
 function roundup(items, turn) {
     var n = Math.abs(Math.floor(turn || 0)), all = pick(items, null, 60).show, count = all.length
@@ -189,6 +190,24 @@ function hushed(s) {
 }
 
 // one source as it is kept in layout.news.sources, or null
+// some to start with, one press each. what: what find() is given; call: its name, when the feed's own is a mouthful; url: how the feed is known afterwards
+var IDEAS = [
+    { name: "Arch Linux news", what: "https://archlinux.org/feeds/news/" },
+    { name: "GamingOnLinux", what: "https://www.gamingonlinux.com/article_rss.php" },
+    { name: "Linux gaming group", what: "!linux_gaming@lemmy.world", url: "https://lemmy.world/feeds/c/linux_gaming.xml?sort=New" },
+    { name: "Phoronix", what: "https://www.phoronix.com/rss.php" },
+    { name: "Hyprland versions", what: "https://github.com/hyprwm/Hyprland", url: "https://github.com/hyprwm/Hyprland/releases.atom" },
+    { name: "Hyprland in the news", what: "#Hyprland", url: "https://news.google.com/rss/search?q=Hyprland+when:2d&hl=en-US&gl=US&ceid=US:en" },
+    { name: "Unixporn group", what: "!unixporn@lemmy.ml", url: "https://lemmy.ml/feeds/c/unixporn.xml?sort=New" },
+    { name: "GitHub trending", what: "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml", call: "GitHub trending" },
+    { name: "GitHub news", what: "https://github.blog/feed/" },
+    { name: "Big news from NPR", what: "https://feeds.npr.org/1001/rss.xml", call: "NPR News" },
+    { name: "The Rest Is History podcast", what: "https://feeds.megaphone.fm/GLT4787413333" },
+    { name: "No Such Thing As A Fish, facts podcast", what: "https://audioboom.com/channels/2399216.rss" },
+    { name: "Odd places, Atlas Obscura", what: "https://www.atlasobscura.com/feeds/latest", call: "Atlas Obscura" },
+    { name: "Hacker News, the biggest", what: "https://hnrss.org/frontpage?points=300" },
+    { name: "Quanta science", what: "https://www.quantamagazine.org/feed/" }]
+function ideas(list) { return IDEAS.filter(function (i) { return !(list || []).some(function (s) { return s.url === (i.url || i.what) }) }) }
 function source(o) {
     if (!o || typeof o !== "object" || !/^https?:\/\/[^\s]{3,2000}$/.test(o.url) || KINDS.indexOf(o.kind) < 0) return null
     var name = String(o.name || "").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 60)

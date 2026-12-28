@@ -2,7 +2,7 @@
 # Chameleon · tools/news.py — what is new from the sources you chose (services/NewsService.qml). RSS and Atom, no account, no key.
 #   news.py find <words>   a site, a feed, a YouTube channel (@name or its address), a podcast (its name or Apple link),
 #                          a person on Mastodon (@name@server) or Bluesky, a game on Steam or a project on GitHub (their addresses), or a # topic
-#                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project|topic","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
+#                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project|topic|group","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
 #   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
 #   news.py missed         the ids that were heard on stdin -> {"ok":true,"items":what came in the last days and nobody heard}
@@ -16,7 +16,7 @@ import datetime
 import xml.etree.ElementTree as ET
 
 UA = "Mozilla/5.0 (compatible; chameleon-shell-news)"
-MOST = 6_000_000            # bytes of one answer
+MOST = 3_000_000            # bytes of one answer; of a longer feed (a podcast of ten years) only the first, newest part is read
 FRESH = 3 * 86400           # older than this is not news, whatever the feed says
 KEPT, SEEN = 5, 400         # items kept to read again, ids remembered, for each source
 YT = "https://www.youtube.com/feeds/videos.xml?"
@@ -40,6 +40,14 @@ class OnlyWeb(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(OnlyWeb)
 
 
+def first(body):
+    for end, shut in ((b"</item>", b"</channel></rss>"), (b"</entry>", b"</feed>")):
+        at = body.rfind(end)
+        if at > 0:
+            return body[:at + len(end)] + shut
+    raise Trouble("Its feed is too big to read.")
+
+
 def get(url, extra=None):
     """(body, headers, final address), or (None, headers, url) when nothing changed since last time."""
     if not web(url):
@@ -52,7 +60,7 @@ def get(url, extra=None):
         with OPENER.open(urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers=head), timeout=15) as r:
             body = r.read(MOST + 1)
             if len(body) > MOST:
-                raise Trouble("Its feed is too big to read.")
+                body = first(body)
             return body, r.headers, r.geturl()
     except urllib.error.HTTPError as e:
         if e.code == 304:
@@ -100,7 +108,7 @@ def gist(raw, title, enough=170, most=280):
         for s in re.split(r"(?<=[.!?])\s+(?=[\"'“‘(]?[A-Z0-9])", line):
             s = re.sub(r"\s*(\[?(…|\.\.\.)\]?|(continue reading|read more|read the full).*)$", "", s, flags=re.I).strip()
             bare = re.sub(r"\W+", "", s).lower()
-            if len(bare) < 12 or s[-1] == ":" or bare in had or had and bare.startswith(had) and len(bare) < len(had) + 12 or PROMO.search(s) or re.match(r"(the post .+ appeared first|article url|comments url|points:|submitted by)", s, re.I):
+            if len(bare) < 12 or s[-1] == ":" or bare in had or had and bare.startswith(had) and len(bare) < len(had) + 12 or PROMO.search(s) or re.match(r"(the post .+ (appeared first|first appeared)|# ?comments:|article url|comments url|points:|submitted by|\d+ points? \|)", s, re.I):
                 continue
             if len(out) + len(s) > most:
                 if out:
@@ -253,6 +261,10 @@ def find(said):
         except Trouble:
             if said[0] == "@":
                 raise
+    m = re.fullmatch(r"!([\w-]+)@([\w-]+(?:\.[\w-]+)+)", said) or re.match(r"https?://([\w-]+(?:\.[\w-]+)+)/c/([\w-]+)(?:@([\w.-]+))?(?:[/?].*)?$", said, re.I)
+    if m and "youtube.com" not in said.lower():     # !name@server, or its page: a community on Lemmy, asked of the server it lives on
+        name, server = (m[1], m[2]) if said[0] == "!" else (m[2], m[3] or m[1])
+        return follow("group", "https://%s/feeds/c/%s.xml?sort=New" % (server, name), name.replace("_", " "))
     m = re.fullmatch(r"@?([\w-]+\.bsky\.social)", said, re.I) or re.match(r"(?:https?://)?bsky\.app/profile/([\w.:-]+)", said, re.I)
     if m:
         return follow("social", "https://bsky.app/profile/%s/rss" % m[1], "@" + m[1].replace(".bsky.social", ""))
@@ -263,7 +275,7 @@ def find(said):
     if m:
         return follow("project", "https://github.com/%s/%s/releases.atom" % (m[1], m[2]), m[2])
     if re.match(r"(https?://)?((www|old|new|m)\.)?(reddit\.com|redd\.it)\b|/?r/\w+/?$", said, re.I):
-        raise Trouble("Reddit closed its feeds in November 2026, so subreddits cannot be followed.")
+        raise Trouble("Reddit closed its feeds in November 2026, so subreddits cannot be followed. Lemmy has groups like them: try !linux_gaming@lemmy.world.")
     if re.match(r"(https?://)?(open\.)?spotify\.com\b|spotify:", said, re.I):
         raise Trouble("Spotify does not share its podcasts. Type the podcast's name and it is found in the open directory.")
     if re.fullmatch(r"@[\w.\-·]+", said):
@@ -482,7 +494,8 @@ def check(sources, now=None):
                 known = set(seen)
                 if was:
                     came = [dress(i) for i in items if i["id"] not in known and i["at"] < now + 86400 and (not i["at"] or now - i["at"] < FRESH)]
-                    new += came[:1] if s.get("kind") == "topic" else came      # a topic is in many papers at once: the newest will do
+                    # a topic is in many papers at once: the newest will do. A list made anew each day (no dates) gives its first two
+                    new += came[:1] if s.get("kind") == "topic" else came if any(i["at"] for i in came) else came[:2]
                 ids = [i["id"] for i in feed["items"]]
                 keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
             latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]

@@ -32,7 +32,7 @@ for (const f of files) {
     }
 }
 const doc = readFileSync(join(root, "docs/DATA-FLOWS.md"), "utf8")
-const named = new Set([...doc.matchAll(/`((?:[a-z0-9-]+\.)+(?:com|org|net|io|cc|land|dev|app))`/g)].map(m => m[1]))
+const named = new Set([...doc.matchAll(/`((?:[a-z0-9-]+\.)+(?:com|org|net|io|cc|land|dev|app|world|ml|fm|blog))`/g)].map(m => m[1]))
 // a host is covered by its own name, or by the site it belongs to ("wallhaven.cc and its picture servers")
 const covered = h => named.has(h) || [...named].some(n => h.endsWith("." + n) && n.split(".").length === 2)
 const missing = [...found].filter(([h]) => !covered(h)).map(([h, f]) => h + "  (" + f + ")")
