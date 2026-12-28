@@ -187,6 +187,8 @@ Item {
     ShaderEffectSource { id: openTex; width: 1; height: 1; visible: false; sourceItem: openShape; hideSource: true; smooth: true }
     RoomBackdrop { anchors.fill: parent; ov: root; z: -100000 }
     RoomLine { ov: root }
+    readonly property alias costs: costsItem
+    RoomCost { id: costsItem; ov: root }
     MouseArea {
         id: mouse
         anchors.fill: parent; z: -99999

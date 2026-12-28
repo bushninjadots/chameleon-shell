@@ -36,6 +36,11 @@ ShaderEffect {
     readonly property vector4d pos: Qt.vector4d(p[4], p[5], p[2] + p[6], 0)
     readonly property vector2d light: Qt.vector2d((ov.lamp.x - cam.x - mid.x / d) * d - pos.x + size.x / 2, (ov.lamp.y - cam.y - mid.y / d) * d - pos.y + size.y / 2)
     readonly property color tint: Theme.signal
+    // what it costs: its share of one processor core, as a hairline on its lower edge. Below 1 % there is none
+    readonly property var use: ov.costs.of(win)
+    property real cost: use && use[0] >= 0.01 ? Math.min(1, use[0]) : 0
+    // it glides only while the room moves anyway: a glide every two seconds would redraw everything for nothing
+    Behavior on cost { enabled: sheet.ov.motion.awake; NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
 
     anchors.fill: parent
     z: ov.heldAddr === addr || ov.nearAddr === addr ? 9000 : -Math.round(p[2] + p[6]) - (win && win.ws === ov.frontId ? 0 : 60) + (win ? win.order * 0.001 : 0)

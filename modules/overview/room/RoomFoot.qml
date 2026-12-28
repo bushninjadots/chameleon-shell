@@ -5,7 +5,7 @@ import qs.modules.widgets.herdr
 import "RoomMath.js" as RM
 
 // RoomFoot — the one line at the foot of the dark room: what the window under the pointer is, what letting go will do, or
-// which agent waits for you, with its pulse.
+// which agent waits for you, with its pulse. With nothing to say: what the whole computer is doing.
 Item {
     id: foot
     required property var ov                    // RoomOverview
@@ -24,10 +24,12 @@ Item {
             return (mode === "stack" ? qsTr("Let go: workspace %1, stacked with its windows") : qsTr("Let go: workspace %1, beside its windows")).arg(target.id) + "     " + qsTr("Shift floats it, Ctrl stacks it")
         }
         if (win && ov.nearAddr) return win.title + "     " + qsTr("Enter opens it, Space puts it back, arrows show the next")
-        if (win) return win.title + "     " + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
+        if (win) return win.title + "     " + (cost ? cost + "     " : "") + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
         if (agent) return qsTr("%1 needs you").arg(ov.asks.app) + (ov.asks.text ? ":  " + ov.asks.text : "")
-        return ""
+        return ov.searching ? "" : ov.costs.machine
     }
+    readonly property string cost: win ? ov.costs.say(win) : ""
+    readonly property bool resting: !win && !agent && !ov.heldAddr
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         y: foot.ov.hole.y1 - height - 24
@@ -44,7 +46,7 @@ Item {
             text: foot.words
             textFormat: Text.PlainText
             width: Math.min(implicitWidth, foot.width * 0.6); elide: Text.ElideRight
-            color: Theme.text
+            color: foot.resting ? Theme.muted : Theme.text
             font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg }
         }
     }

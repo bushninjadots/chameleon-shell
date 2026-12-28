@@ -50,7 +50,8 @@ function between(p, n, w, h) {
 // `fit` shrinks a workspace whose windows reach past the screen (scrolling layouts), so it stays one workspace wide.
 function layerOf(c) { return Number(c.fullscreen) > 0 ? 2 : c.floating === true ? 1 : 0 }
 function windows(clients, screen) {
-    const out = {}
+    const out = {}, pidOf = {}
+    for (const c of clients || []) if (c && c.address && Number(c.pid) > 1) pidOf[c.address] = Number(c.pid)
     const list = (clients || []).filter(c => c && c.address && c.mapped !== false && c.hidden !== true && c.workspace && c.workspace.id > 0)
         .sort((a, b) => layerOf(a) - layerOf(b) || Number(b.focusHistoryID || 0) - Number(a.focusHistoryID || 0))
     const reach = {}
@@ -62,6 +63,7 @@ function windows(clients, screen) {
         reach[id] = Math.max(reach[id] || 1, (Math.abs(x) + w / 2) / (screen.w / 2), (Math.abs(y) + h / 2) / (screen.h / 2))
         out[c.address] = { addr: String(c.address), ws: id, x: x, y: y, w: w, h: h, full: full, floating: c.floating === true, order: i, fit: 1,
             tabs: (c.grouped || []).map(String).filter(a => a !== String(c.address)),   // the others it shares its place with
+            pids: Array.from(new Set([c.address].concat(c.grouped || []).map(a => pidOf[a]).filter(p => p))),   // the processes behind it and its tabs
             title: String(c.title || c["class"] || ""), cls: String(c["class"] || ""), tall: h > w }
     })
     for (const a in out) out[a].fit = 1 / reach[out[a].ws]

@@ -8,7 +8,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix; float qt_Opacity;
     float yaw; float eye; float pad; float shade; float blur; float gone; float seed; float hot; float steps; float corner; float lamp;
     vec2 size; vec2 mid; vec2 cam; vec2 light;
-    vec4 pos; vec4 tint; vec2 part;
+    vec4 pos; vec4 tint; vec2 part; float cost;
 };
 layout(binding = 1) uniform sampler2D src;
 layout(binding = 2) uniform sampler2D opening;
@@ -77,6 +77,15 @@ void main() {
     col = (col * (1.0 - 0.05 * lamp + 0.35 * lit) + vec3(0.022, 0.024, 0.027) * solid * lamp) * shade;
     float edge = (1.0 - smoothstep(0.0, 1.2, rim)) * solid;
     col += edge * lamp * mix(vec3(0.20 + 0.35 * lit + 0.18 * smoothstep(3.0, 0.0, at.y / aa.y)) * shade, tint.rgb, hot);
+    // what it costs the computer: a hairline inside its lower edge, a whole core is its whole width. A window turned to the
+    // right starts it at the far side, the one the window in front leaves in view
+    if (cost > 0.0) {
+        float side = smoothstep(0.05, 0.3, yaw), room = size.x - 2.0 * corner, from = corner + room * (1.0 - cost) * side;
+        float up = (size.y - at.y) / aa.y, along = min(at.x - from, from + room * cost - at.x) / aa.x;
+        float on = smoothstep(-0.5, 0.5, along) * solid * lamp;
+        col *= 1.0 - 0.6 * on * smoothstep(6.0, 4.0, up);
+        col = mix(col, vec3(0.6 + 0.4 * cost) * min(shade, 1.0), on * smoothstep(0.5, 1.5, up) * smoothstep(3.8, 2.8, up));
+    }
     // the shadow it throws on what is behind
     vec2 b = max(abs(at - size * 0.5 + vec2(0, -18)) - size * 0.5 + 30.0, 0.0);
     float A = a + (1.0 - a) * 0.62 * exp(-dot(b, b) / 9800.0) * (1.0 - min(1.0, gone * 1.7));
