@@ -93,6 +93,11 @@ pages["https://site.test/news.xml"] = rss("Site", [item(4), item(3, age=30), ite
 check("and what came meanwhile is told after", [i["title"] for i in N.check(src)["new"]] == ["Story 4 & more"])
 del pages[chan]; pages[N.YT + "playlist_id=UU" + "a" * 22] = yt(("v3", "Next", "https://www.youtube.com/watch?v=v3", iso, ""), VIDEO)
 check("when YouTube loses the channel's feed, its list of uploads is read", [i["title"] for i in N.check(src)["new"]] == ["Next"])
+pk = ["linux 1 -> 2", "mesa 1 -> 2"]
+check("updates are told", N.updates(pk, "d1")["tell"] and not N.updates(pk, "d1")["tell"])
+check("once a day, and not the same ones the next day", not N.updates(pk + ["zlib 1 -> 2"], "d1")["tell"] and not N.updates(pk, "d2")["tell"] and N.updates(pk + ["zlib 1 -> 2"], "d2")["tell"])
+check("no updates, no word", not N.updates([], "d3")["tell"])
+check("a look at the news keeps what was told of the updates", N.check(src)["new"] == [] and not N.updates(pk + ["zlib 1 -> 2"], "d4")["tell"])
 with open(N.store_path(), "w") as f: f.write("{broken")
 check("a broken memory starts over, quietly", N.check(src)["new"] == [])
 print("%d FAILED" % fails if fails else "all cases pass")

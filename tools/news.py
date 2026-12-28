@@ -3,9 +3,10 @@
 #   news.py find <words>   a site, a feed, a YouTube channel (@name or its address) or a podcast (its name or Apple link)
 #                          -> {"ok":true,"kind":"news|youtube|podcast","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
+#   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
 # A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
 # $XDG_STATE_HOME/chameleon/news.json, readable by you only, because a private podcast feed has its key in the address.
-import concurrent.futures, email.utils, fcntl, hashlib, html, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, contextlib, email.utils, fcntl, hashlib, html, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import datetime
 import xml.etree.ElementTree as ET
 
@@ -259,17 +260,41 @@ def store_path():
     return os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "chameleon", "news.json")
 
 
-def check(sources, now=None):
-    now, path = now or time.time(), store_path()
+@contextlib.contextmanager
+def memory():
+    """What was told before: {"feeds": {}, "updates": {}}. Changes to it are kept."""
+    path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             with open(path) as f:
-                old = json.load(f)["feeds"]
-            assert isinstance(old, dict)
-        except (OSError, ValueError, KeyError, TypeError, AssertionError):
-            old = {}
+                was = json.load(f)
+        except (OSError, ValueError):
+            was = {}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates")}
+        yield kept
+        fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(kept, f)
+        os.replace(path + ".tmp", path)
+
+
+def updates(waiting, today=None):
+    """Are these waiting updates worth a word? Once a day at most, and only when there is one that was not told."""
+    today, lines = today or time.strftime("%Y-%m-%d"), [str(l)[:200] for l in waiting][:2000]
+    with memory() as kept:
+        was = kept["updates"]
+        tell = bool(set(lines) - set(was.get("told") or [])) and was.get("day") != today
+        if tell:
+            kept["updates"] = {"day": today, "told": lines}
+    return {"ok": True, "tell": tell}
+
+
+def check(sources, now=None):
+    now = now or time.time()
+    with memory() as kept:
+        old = kept["feeds"]
         srcs = [s for s in sources if isinstance(s, dict) and web(s.get("url"))][:60]
 
         def one(s):
@@ -305,11 +330,7 @@ def check(sources, now=None):
                 ids = [i["id"] for i in feed["items"]]
                 keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
             latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]
-        keep = {k: v for k, v in keep.items() if v}
-        fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump({"feeds": keep}, f)
-        os.replace(path + ".tmp", path)
+        kept["feeds"] = {k: v for k, v in keep.items() if v}
     new.sort(key=lambda i: -i["at"])
     latest.sort(key=lambda i: -i["at"])
     return {"ok": True, "new": new, "latest": latest[:40], "errors": errors}
@@ -321,8 +342,10 @@ if __name__ == "__main__":
             out = find(sys.argv[2])
         elif len(sys.argv) == 2 and sys.argv[1] == "check":
             out = check(json.load(sys.stdin))
+        elif len(sys.argv) == 2 and sys.argv[1] == "updates":
+            out = updates(json.load(sys.stdin))
         else:
-            sys.exit("usage: news.py find <words> | check < sources.json")
+            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json")
     except Trouble as e:
         out = {"ok": False, "error": str(e)}
     except (OSError, ValueError, TypeError) as e:

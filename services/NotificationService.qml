@@ -126,15 +126,25 @@ Singleton {
     property int _own: 1 << 30
     function post(note, acts) {
         const id = ++root._own, list = acts || []
-        const map = Object.assign({}, root._liveMap)
-        map[String(id)] = { own: true, actions: list.map(a => ({ identifier: a.id, invoke: a.run })), dismiss: () => {} }
-        root._liveMap = map
+        root._acts(id, list)
         root._put({
             id: id, appName: String(note.appName || "Chameleon"), summary: root._plain(note.summary), body: root._plain(note.body), urgency: "normal", timestamp: Date.now(),
             actions: list.map(a => ({ id: a.id, label: a.label })), image: "", appIcon: "", desktopEntry: "", pid: 0, hasInlineReply: false, inlineReplyPlaceholder: "",
             dismissed: false, toastActive: !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Number(note.holdMs) || 0
         })
         return id
+    }
+
+    function _acts(id, list) {
+        const map = Object.assign({}, root._liveMap)
+        map[String(id)] = { own: true, actions: list.map(a => ({ identifier: a.id, invoke: a.run })), dismiss: () => {} }
+        root._liveMap = map
+    }
+    // one of our own that is still in the list gets other buttons, without coming up again
+    function rearm(id, list) {
+        if (!root._liveMap[String(id)]?.own) return
+        root._acts(id, list)
+        root.notifications = root.notifications.map(e => e.id === id ? Object.assign({}, e, { actions: list.map(a => ({ id: a.id, label: a.label })) }) : e)
     }
 
     NotifJump { id: jump; onJumped: Ui.notificationsOpen = false }

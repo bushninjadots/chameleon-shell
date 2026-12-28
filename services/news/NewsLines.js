@@ -44,8 +44,38 @@ function line(item, style, turn) {
     return out.replace(/\s+/g, " ").trim()
 }
 
+// ── system updates ──
+// the packages worth a word, in this order: what it is called aloud, and whether it only works after a restart
+var BIG = [ [/^linux(-(lts|zen|hardened|rt|cachyos\S*))?$/, "the kernel", true], [/^(nvidia(-(open|lts|dkms|open-dkms|utils))?|mesa|vulkan-(radeon|intel|nouveau))(-git)?$/, "the graphics driver", true],
+    [/^(systemd|glibc)$/, "the core system", true], [/^hyprland(-git)?$/, "Hyprland", true], [/^quickshell(-git)?$/, "Quickshell", false], [/^pipewire$/, "the sound system", false],
+    [/^firefox$/, "Firefox", false], [/^chromium$/, "Chromium", false], [/^google-chrome$/, "Chrome", false], [/^brave-bin$/, "Brave", false], [/^zen-browser(-bin)?$/, "Zen Browser", false],
+    [/^steam$/, "Steam", false], [/^discord$/, "Discord", false], [/^spotify(-launcher)?$/, "Spotify", false], [/^(code|visual-studio-code-bin)$/, "VS Code", false] ]
+function listed(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1] }
+function major(v) { var m = /^(?:\d+:)?(\d+)/.exec(v || ""); return m ? Number(m[1]) : -1 }
+
+// what is waiting, as one item: list = "name old -> new" lines, aur = how many are from the AUR. null = nothing
+function updates(list, total, aur) {
+    if (!(total > 0)) return null
+    var names = [], restart = false, l = (list || []).map(function (s) { return String(s).trim().split(/\s+/) })
+    for (var i = 0; i < BIG.length; i++) {
+        var hit = l.filter(function (p) { return BIG[i][0].test(p[0]) })[0]
+        if (!hit) continue
+        var to = major(hit[3]), own = BIG[i][1].charAt(0) !== "t"        // an app that jumps a whole version says to which
+        names.push(BIG[i][1] + (own && to > major(hit[1]) && major(hit[1]) > 0 ? " " + to : ""))
+        restart = restart || BIG[i][2]
+    }
+    var few = names.slice(0, 5), one = total === 1, rest = total - aur
+    var from = !aur ? "" : !rest ? (one ? ", from the AUR" : ", all from the AUR") : ", " + aur + " of them from the AUR"
+    var say = "There " + (one ? "is one system update" : "are " + total + " system updates") + " waiting" + from + ". "
+    say += few.length ? (one ? "It's " : few.length === 1 ? "The big one is " : "The big ones are ") + listed(few) + "." : one ? "It's a small one." : "Nothing big among them."
+    say += restart ? " You'll need to restart the computer afterwards." : ""
+    var text = (few.length ? listed(few).replace(/\bthe /g, "").replace(/^./, function (c) { return c.toUpperCase() }) : one ? String((l[0] || [""])[0]) : "Nothing big") + "."
+    return { kind: "updates", from: "updates", source: "System updates", title: one ? "1 update waiting" : total + " updates waiting",
+        text: text + (aur ? " " + aur + " from the AUR." : "") + (restart ? " Needs a restart afterwards." : ""), url: "", audio: "", say: say }
+}
+
 // what of a batch is shown and what is read. Every source gets its turn before one gets a second
-function pick(fresh, sources) {
+function pick(fresh, silent) {
     var by = {}, order = [], out = []
     for (var i = 0; i < fresh.length; i++) { var k = fresh[i].from; if (!by[k]) { by[k] = []; order.push(k) } by[k].push(fresh[i]) }
     for (var round = 0; out.length < MOST_NOTES; round++) {
@@ -53,7 +83,7 @@ function pick(fresh, sources) {
         for (var j = 0; j < order.length && out.length < MOST_NOTES; j++) if (by[order[j]][round]) { out.push(by[order[j]][round]); any = true }
         if (!any) break
     }
-    return { show: out, say: out.slice(0, MOST_SPOKEN), left: fresh.length - out.length }
+    return { show: out, say: out.filter(function (i) { return !silent || !silent(i) }).slice(0, MOST_SPOKEN), left: fresh.length - out.length }
 }
 
 // "23-8": from 23:00 until 08:00. "" = never
@@ -81,7 +111,9 @@ function hushed(s) {
 function source(o) {
     if (!o || typeof o !== "object" || !/^https?:\/\/[^\s]{3,2000}$/.test(o.url) || KINDS.indexOf(o.kind) < 0) return null
     var name = String(o.name || "").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 60)
-    return { kind: o.kind, url: o.url, name: name || o.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0].slice(0, 60) }
+    var s = { kind: o.kind, url: o.url, name: name || o.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0].slice(0, 60) }
+    if (o.quiet === true) s.quiet = true
+    return s
 }
 function add(list, o) {
     var s = source(o), l = list || []

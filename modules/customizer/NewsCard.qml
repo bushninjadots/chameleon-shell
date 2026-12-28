@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property var cfg: NewsService.cfg
     readonly property bool on: NewsService.enabled
     title: qsTr("Spoken news")
-    searchWords: "news voice read aloud speak talking host rss feed youtube channel podcast notification announce headlines"
+    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines"
     badge: !on ? qsTr("OFF") : NewsService.speaking ? qsTr("SPEAKING") : NewsService.checking ? qsTr("LOOKING") : qsTr("%1 FOLLOWED").arg(NewsService.sources.length)
     description: qsTr("When something new comes from a site, YouTube channel or podcast you follow, you get a notification and a voice tells you what it is.")
     function look() { if (visible) RadioService.measure() }   // are the voices here?
@@ -26,21 +26,42 @@ CustomizerCard {
         onToggled: on => NewsService.set("enabled", on)
     }
 
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("System updates too")
+        settingFile: "layout"; settingPath: "news.updates"
+        checked: NewsService.withUpdates
+        onToggled: on => NewsService.set("updates", on)
+    }
+    CustomizerNote { visible: card.on && NewsService.withUpdates; text: UpdatesService.checked && !UpdatesService.ok ? qsTr("The updates could not be counted: %1").arg(UpdatesService.error) : qsTr("Once a day at most: how many wait, the ones that matter, and whether you need to restart.") }
+
     CustomizerLabel { text: qsTr("What you follow"); font.pixelSize: Theme.sizeRead }
     CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, or a podcast by its name.") }
-    Flow {
-        Layout.fillWidth: true
-        spacing: 4
-        Repeater {
-            model: NewsService.sources
+    Repeater {
+        model: NewsService.sources
+        RowLayout {
+            id: row
+            required property var modelData
+            readonly property string wrong: NewsService.errors[modelData.url] || ""
+            readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : qsTr("News site")
+            Layout.fillWidth: true
+            spacing: 6
+            CustomizerLabel { Layout.fillWidth: true; elide: Text.ElideRight; text: (row.wrong ? "[!] " : "") + row.modelData.name + " · " + (row.wrong || row.what); color: row.wrong ? Theme.warning : Theme.text; font.pixelSize: Theme.sizeRead }
             CustomizerChoice {
-                required property var modelData
-                readonly property string wrong: NewsService.errors[modelData.url] || ""
-                readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : qsTr("News site")
-                text: (wrong ? "[!] " : "") + modelData.name + "  ×"
-                hint: (wrong ? qsTr("%1 It is tried again at the next look. ").arg(wrong) : "") + qsTr("%1. Press to stop following.").arg(what)
-                implicitWidth: Math.min(card.width - 40, Math.max(60, captionWidth + 14)); implicitHeight: 26; Layout.fillWidth: false
-                onPicked: NewsService.remove(modelData.url)
+                visible: NewsService.aloud
+                Layout.fillWidth: false
+                active: !row.modelData.quiet
+                text: row.modelData.quiet ? qsTr("SILENT") : qsTr("SPOKEN")
+                hint: row.modelData.quiet ? qsTr("Only a notification. Press to have it read aloud") : qsTr("Read aloud when it comes. Press for only a notification")
+                Accessible.name: row.modelData.name + ", " + text
+                onPicked: NewsService.silence(row.modelData.url, !row.modelData.quiet)
+            }
+            CustomizerChoice {
+                Layout.fillWidth: false; Layout.minimumWidth: 28
+                text: "×"
+                hint: qsTr("Stop following %1").arg(row.modelData.name)
+                Accessible.name: hint
+                onPicked: NewsService.remove(row.modelData.url)
             }
         }
     }
@@ -92,8 +113,9 @@ CustomizerCard {
         checked: NewsService.aloud
         onToggled: on => NewsService.set("speak", on)
     }
+    CustomizerNote { text: NewsService.aloud ? qsTr("New things are read out as they come. Listen on a notification says it again.") : qsTr("New things come silently. Click one, or press Listen on it, to hear it.") }
     ColumnLayout {
-        visible: NewsService.aloud && !NewsService.voices
+        visible: !NewsService.voices
         Layout.fillWidth: true
         spacing: 6
         CustomizerNote { text: qsTr("The voices are the radio's, and they are not on this computer yet. They are fetched once and everything is spoken here, not online. Until then you only get the notification.") }
@@ -106,7 +128,6 @@ CustomizerCard {
     }
     CustomizerNote { visible: NewsService.trouble !== ""; text: "[!] " + NewsService.trouble; color: Theme.warning }
     ColumnLayout {
-        visible: NewsService.aloud
         Layout.fillWidth: true
         spacing: 8
         CustomizerFlowPicker {
@@ -134,19 +155,19 @@ CustomizerCard {
             Layout.fillWidth: true
             spacing: 6
             CustomizerChoice {
-                enabled: NewsService.speaking || NewsService.voices && NewsService.latest.length > 0
+                enabled: NewsService.speaking || NewsService.voices && (NewsService.latest.length > 0 || NewsService.updates !== null)
                 text: NewsService.speaking ? qsTr("STOP TALKING") : qsTr("READ ME THE LATEST")
                 hint: qsTr("The five newest things from everything you follow")
                 onPicked: NewsService.speaking ? NewsService.stop() : NewsService.readLatest()
             }
             CustomizerChoice {
-                enabled: !NewsService.checking && NewsService.sources.length > 0
+                enabled: !NewsService.checking && NewsService.live
                 text: NewsService.checking ? qsTr("LOOKING") : qsTr("LOOK NOW")
-                onPicked: NewsService.check()
+                onPicked: { NewsService.check(); if (NewsService.withUpdates) UpdatesService.refresh() }
             }
         }
     }
-    CustomizerNote { visible: card.on && NewsService.aloud && NewsService.hush !== ""; text: qsTr("Nothing is said now, because %1. New things wait in your notifications.").arg(NewsService.hush) }
+    CustomizerNote { visible: card.on && NewsService.aloud && NewsService.hush !== ""; text: qsTr("Nothing is said by itself now, because %1. New things wait in your notifications.").arg(NewsService.hush) }
 
     CustomizerMore {
         text: qsTr("When it looks, and when it keeps quiet")
@@ -171,6 +192,6 @@ CustomizerCard {
             checked: card.cfg.pause !== false
             onToggled: on => NewsService.set("pause", on)
         }
-        CustomizerNote { text: qsTr("It never talks in a call, while you share your screen, in a full-screen game, with Do not disturb on, or while the radio plays. At most %1 things are read at a time; the rest are notifications only. YouTube Shorts are left out.").arg(Lines.MOST_SPOKEN) }
+        CustomizerNote { text: qsTr("It never talks by itself in a call, while you share your screen, in a full-screen game, with Do not disturb on, or while the radio plays. At most %1 things are read at a time; the rest are notifications only. YouTube Shorts are left out.").arg(Lines.MOST_SPOKEN) }
     }
 }
