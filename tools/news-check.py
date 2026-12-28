@@ -121,6 +121,15 @@ check("updates are told", N.updates(pk, "d1")["tell"] and not N.updates(pk, "d1"
 check("once a day, and not the same ones the next day", not N.updates(pk + ["zlib 1 -> 2"], "d1")["tell"] and not N.updates(pk, "d2")["tell"] and N.updates(pk + ["zlib 1 -> 2"], "d2")["tell"])
 check("no updates, no word", not N.updates([], "d3")["tell"])
 check("a look at the news keeps what was told of the updates", N.check(src)["new"] == [] and not N.updates(pk + ["zlib 1 -> 2"], "d4")["tell"])
+check("hello, once a day", N.hello("d1")["tell"] and not N.hello("d1")["tell"] and N.hello("d2")["tell"])
+band = {"name": "Paper Comets", "wiki": "https://en.wikipedia.org/wiki/x", "story": [["", "Paper Comets are a rock band from Leeds. They were the first band to play on a ferry in the rain."],
+    ["History", "The band recorded their first demo in a kitchen because the garage had flooded. Paper Comets nearly broke up when their first drummer died in 1999. It was the first of many records that the band made at home that year.\nPaper Comets were originally named after a biscuit, and only changed it when the bakery wrote to them."]]}
+f = N.facts(band)
+check("facts are whole sentences that stand alone, and not sad ones", f == ["Paper Comets were originally named after a biscuit, and only changed it when the bakery wrote to them.", "The band recorded their first demo in a kitchen because the garage had flooded."][::1 if f and f[0][0] == "P" else -1], f)
+t = 2e9
+a = N.fact(band, t)["item"]
+check("one of them, then a pause", a and a["text"] == f[0] and a["source"] == "Paper Comets" and N.fact({**band, "name": "The band"}, t + 60)["item"] is None, a)
+check("the same band again the next day, with another one, and then no more", N.fact(band, t + 7200)["item"] is None and N.fact(band, t + 90000)["item"]["text"] == f[1] and N.fact(band, t + 190000)["item"] is None)
 with open(N.store_path(), "w") as f: f.write("{broken")
 check("a broken memory starts over, quietly", N.check(src)["new"] == [])
 print("%d FAILED" % fails if fails else "all cases pass")

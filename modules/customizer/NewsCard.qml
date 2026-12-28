@@ -44,6 +44,22 @@ CustomizerCard {
     }
     CustomizerNote { visible: card.on && NewsService.withGames; text: qsTr("What changed in the 12 you played last. Steam is asked for their news, without your account.") }
 
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("About the band that plays")
+        settingFile: "layout"; settingPath: "news.music"
+        checked: NewsService.withMusic
+        onToggled: on => NewsService.set("music", on)
+    }
+    CustomizerNote { visible: card.on && NewsService.withMusic; text: ArtistService.online ? qsTr("One thing from its Wikipedia article, once a day for each band and never two in a row.") : qsTr("Online music lookups are off (Settings › System › Activity privacy), so there is nothing to tell.") }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("Hello when the desktop starts")
+        settingFile: "layout"; settingPath: "news.hello"
+        checked: card.cfg.hello !== false
+        onToggled: on => NewsService.set("hello", on)
+    }
+
     CustomizerLabel { text: qsTr("What you follow"); font.pixelSize: Theme.sizeRead }
     CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, a podcast by its name, somebody on Mastodon (@name@server) or Bluesky, or a GitHub project by its address.") }
     Repeater {

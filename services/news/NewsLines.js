@@ -2,7 +2,7 @@
 
 // NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
 
-var KINDS = ["news", "youtube", "podcast", "social", "game", "project"]
+var KINDS = ["news", "youtube", "podcast", "social", "game", "project"]      // what a source can be; "music" is only told
 var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
     { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
 var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
@@ -30,17 +30,18 @@ var OPEN = {
     podcast: ["Coming up, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."],
     social: ["{s} just posted.", "Here's {s}.", "Okay, {s} says."],
     game: ["{s} just got an update.", "Okay, there's something new in {s}.", "Coming up, an update for {s}."],
-    project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."] }
-var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}." }
+    project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."],
+    music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."] }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}." }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
-var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "" }
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
 function line(item, style, turn) {
-    var kind = KINDS.indexOf(item.kind) >= 0 ? item.kind : "news", n = Math.abs(Math.floor(turn || 0))
+    var kind = OPEN[item.kind] ? item.kind : "news", n = Math.abs(Math.floor(turn || 0))
     var host = style === "host", from = spoken(item.source) || "one of your sources"
     var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
-    out += " " + ended(spoken(item.title))
+    if (kind !== "music") out += " " + ended(spoken(item.title))
     var more = spoken(item.text)
     var all = item.list || []
     if (all.length > 1 && (kind === "game" || kind === "project")) {      // what changed: the first few, and how many more there are
@@ -52,6 +53,17 @@ function line(item, style, turn) {
         if (AFTER[kind] && n % 3 === 0) out += " " + AFTER[kind]
     }
     return out.replace(/\s+/g, " ").trim()
+}
+
+// ── the first word of the day ── now: a Date; weather: "" or "12 degrees and light rain"
+var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+var FIRST = ["Let's see what's new.", "I'll tell you when something comes in.", "Go on, I'll keep an eye on things."]
+function hello(now, weather) {
+    var h = now.getHours(), hi = h < 5 ? "Still up?" : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening."
+    var day = DAYS[now.getDay()] + " " + now.getDate() + " " + MONTHS[now.getMonth()]
+    return { kind: "hello", from: "hello", source: "Spoken news", title: hi.replace(/\.$/, ""), text: day + (weather ? ", " + weather : "") + ".", url: "", audio: "",
+        say: hi + " It's " + day + (weather ? ", " + weather + " outside" : "") + ". " + FIRST[now.getDate() % FIRST.length] }
 }
 
 // ── system updates ──

@@ -46,6 +46,11 @@ const g = (id, last, more) => ({ id, last, name: id, installed: true, ...more })
 assert.deepEqual(plain(L.games([g("steam:1", 5), g("steam:2", 9), g("steam:3000000000", 9), g("heroic:4", 9), g("steam:5", 9, { installed: false })]).map(x => x.name)), ["steam:2", "steam:1"])
 for (const k of L.KINDS) { assert.ok(L.OPEN[k].length && L.PLAIN[k] && k in L.AFTER, k); assert.equal(R1("news.sources", [{ kind: k, url: "https://a.test", name: "" }]), "", k) }
 
+// the band that plays, and hello
+assert.equal(L.line({ kind: "music", source: "Paper Comets", title: "Did you know?", text: "They began in a kitchen." }, "plain", 0), "About Paper Comets. They began in a kitchen.")
+assert.equal(L.hello(new Date(2026, 11, 28, 9), "12 degrees and light rain").say, "Good morning. It's Monday 28 December, 12 degrees and light rain outside. I'll tell you when something comes in.")
+assert.equal(L.hello(new Date(2026, 11, 28, 20), "").text, "Monday 28 December.")
+
 // system updates
 assert.equal(L.updates([], 0, 0), null)
 const up = L.updates(["firefox 133.0-1 -> 134.0-1", "linux 6.12.1 -> 6.12.3", "zlib 1:1.3-1 -> 1:1.4-1", "hyprland 0.52.1 -> 0.53.0", "steam 1.0 -> 1.1"], 12, 2)

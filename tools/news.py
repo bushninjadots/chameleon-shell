@@ -5,6 +5,8 @@
 #                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
 #   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
+#   news.py hello          -> {"ok":true,"tell":bool}: the first time today?
+#   news.py fact           what tools/artist-info.py says about a band on stdin -> {"ok":true,"item":one thing about it, or null}
 # A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
 # $XDG_STATE_HOME/chameleon/news.json, readable by you only, because a private podcast feed has its key in the address.
 import concurrent.futures, contextlib, email.utils, fcntl, hashlib, html, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -313,7 +315,7 @@ def store_path():
 
 @contextlib.contextmanager
 def memory():
-    """What was told before: {"feeds": {}, "updates": {}}. Changes to it are kept."""
+    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}}. Changes to it are kept."""
     path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
@@ -323,7 +325,7 @@ def memory():
                 was = json.load(f)
         except (OSError, ValueError):
             was = {}
-        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates")}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts")}
         yield kept
         fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -340,6 +342,55 @@ def updates(waiting, today=None):
         if tell:
             kept["updates"] = {"day": today, "told": lines}
     return {"ok": True, "tell": tell}
+
+
+def hello(today=None):
+    """The first time today?"""
+    today = today or time.strftime("%Y-%m-%d")
+    with memory() as kept:
+        first = kept["hello"].get("day") != today
+        kept["hello"] = {"day": today}
+    return {"ok": True, "tell": first}
+
+
+GAP = 45 * 60               # seconds between two facts, whoever plays
+FUN = re.compile(r"\b(first|only|record|number one|no\. 1|originally|named after|name (came|comes)|refused|accident\w*|banned|million|youngest|inspired|nearly|almost|sued|fired|secret\w*|despite|because|instead|garage|school|demo|bet|joke|dream|mistake|lost|broke|won|guinness|kitchen|bathroom|basement)\b", re.I)
+SAD = re.compile(r"\b(died|dies|death|dead|suicide|kill\w*|murder\w*|abuse\w*|assault\w*|rape\w*|overdos\w*|cancer|crash\w*|lawsuit|alleg\w*|arrest\w*|convicted|addict\w*|heroin|cocaine|funeral)\b", re.I)
+
+
+def facts(who):
+    """Whole sentences of the article about a band that make sense on their own, the best first. Nothing is reworded."""
+    name, out = str(who.get("name") or ""), []
+    self_said = re.compile(r"\b(%s|the (band|group|duo|trio|singer|rapper|producer|musician))\b" % re.escape(name), re.I)
+    for n, part in enumerate((who.get("story") or [])[:20]):
+        text_ = words(part[1] if isinstance(part, list) and len(part) == 2 else "", 24000)
+        for s in re.split(r"(?<=[a-z0-9\"”)][.!?])\s+(?=[\"“A-Z0-9])", text_.replace("\n", " \n ")):
+            s = " ".join(s.split())
+            if not 50 <= len(s) <= 230 or s[-1] not in ".!?" or not name or not self_said.search(s[:90]) or SAD.search(s) or s.count("(") != s.count(")") or s.count('"') % 2:
+                continue
+            if re.match(r"(he|she|it|they|this|these|those|that|his|her|their|its|however|also|but|and|then|later|there|another|both|such|as a result|in addition|after this|following (this|that))\b", s, re.I):
+                continue
+            fun = len(set(m[0].lower() for m in FUN.finditer(s)))
+            if fun:
+                out.append((-fun, n, s))
+    return [s for _, _, s in sorted(out, key=lambda x: x[:2])]
+
+
+def fact(who, now=None):
+    """One thing about the band that plays that was not told before, or nothing: once a day for each band, and never in a row."""
+    now, name = now or time.time(), str(who.get("name") or "")
+    with memory() as kept:
+        was = kept["facts"]
+        bands, told = was.get("bands") or {}, was.get("told") or []
+        if now - (was.get("at") or 0) < GAP or now - bands.get(name.lower(), 0) < 86400:
+            return {"ok": True, "item": None}
+        key = lambda s: hashlib.sha1(s.encode()).hexdigest()[:12]
+        s = next((s for s in facts(who) if key(s) not in told), None)
+        if not s:
+            return {"ok": True, "item": None}
+        bands = {k: v for k, v in bands.items() if now - v < 86400}
+        kept["facts"] = {"at": now, "bands": {**bands, name.lower(): now}, "told": (told + [key(s)])[-1000:]}
+    return {"ok": True, "item": {"id": key(s), "kind": "music", "from": "music", "source": words(name, 60), "title": "Did you know?", "text": s, "url": web(who.get("wiki")), "audio": "", "list": []}}
 
 
 def check(sources, now=None):
@@ -395,8 +446,12 @@ if __name__ == "__main__":
             out = check(json.load(sys.stdin))
         elif len(sys.argv) == 2 and sys.argv[1] == "updates":
             out = updates(json.load(sys.stdin))
+        elif len(sys.argv) == 2 and sys.argv[1] == "hello":
+            out = hello()
+        elif len(sys.argv) == 2 and sys.argv[1] == "fact":
+            out = fact(json.load(sys.stdin))
         else:
-            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json")
+            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json | hello | fact < artist.json")
     except Trouble as e:
         out = {"ok": False, "error": str(e)}
     except (OSError, ValueError, TypeError) as e:
