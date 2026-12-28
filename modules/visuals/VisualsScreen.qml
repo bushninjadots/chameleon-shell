@@ -18,11 +18,12 @@ FocusScope {
     signal closeAsked()
     signal gone()                                // closed, and nothing of it is left on the screen
 
+    property bool choosing: false                // the looks are out, at the side (VisualsLooks)
     readonly property bool canDraw: GraphicsInfo.api !== GraphicsInfo.Software
     property bool anyway: false                  // play although less motion is on
     readonly property bool still: Theme.reducedMotion && !root.anyway
     readonly property bool playing: root.canDraw && !root.still && root.grown > 0
-    readonly property bool shown: root.open && root.grown > 0.5 && (awake.running || controls.choosing || !root.playing || overControls.hovered)
+    readonly property bool shown: root.open && root.grown > 0.5 && (awake.running || root.choosing || !root.playing || overControls.hovered)
     readonly property alias stage: stage
     readonly property bool drawing: root.playing && !root.blank && view.opacity > 0
 
@@ -51,7 +52,7 @@ FocusScope {
     function move(by) { if (VisualsState.real) { Milkdrop.move(by); turn.restart(); root.wake() } else root.pick(V.step(VisualsState.look, by, InkLevel.off)) }
     function volume(by) { AudioService.unmute(); AudioService.setVolume(V.clamp(AudioService.volume + by, 0, 1)) }
     // a new look every so often, and with a new song
-    readonly property bool turning: root.open && root.playing && VisualsState.auto && MprisService.playing && !controls.choosing
+    readonly property bool turning: root.open && root.playing && VisualsState.auto && MprisService.playing && !root.choosing
     function onward() { if (VisualsState.real) Milkdrop.next(); else VisualsState.put("look", V.step(VisualsState.look, 1, InkLevel.off)) }
     Timer { id: turn; interval: VisualsState.every * 1000; repeat: true; running: root.turning; onTriggered: root.onward() }
     Connections {
@@ -117,7 +118,7 @@ FocusScope {
         cursorShape: root.shown || !root.open ? Qt.ArrowCursor : Qt.BlankCursor
         Accessible.ignored: true                 // the buttons and keys do the same
         onPositionChanged: root.wake()
-        onClicked: { if (root.shown && awake.running && controls.choosing) controls.choosing = false; root.wake() }
+        onClicked: { if (root.shown && awake.running && root.choosing) root.choosing = false; root.wake() }
         onDoubleClicked: root.move(1)
         onWheel: w => root.volume((w.angleDelta.y || w.angleDelta.x) / 120 * 0.05)
     }
@@ -142,6 +143,12 @@ FocusScope {
             width: Math.min(1080, parent.width - 32)
             HoverHandler { id: overControls }
         }
+        Loader {
+            active: root.choosing
+            anchors { top: shut.bottom; topMargin: 12; right: parent.right; rightMargin: 16 }
+            width: Math.min(400, parent.width - 32)
+            sourceComponent: VisualsLooks { host: root; room: controls.y - shut.y - shut.height - 24 }
+        }
     }
 
     // ── keys ──
@@ -150,13 +157,13 @@ FocusScope {
         const shift = e.modifiers & Qt.ShiftModifier
         root.wake()
         switch (e.key) {
-        case Qt.Key_Escape: if (controls.choosing) controls.choosing = false; else root.closeAsked(); break
+        case Qt.Key_Escape: if (root.choosing) root.choosing = false; else root.closeAsked(); break
         case Qt.Key_Right: if (shift) MprisService.next(); else root.move(1); break
         case Qt.Key_Left: if (shift) MprisService.previous(); else root.move(-1); break
         case Qt.Key_Up: root.volume(0.05); break
         case Qt.Key_Down: root.volume(-0.05); break
         case Qt.Key_Space: MprisService.togglePlay(); break
-        case Qt.Key_L: controls.choosing = !controls.choosing; break
+        case Qt.Key_L: root.choosing = !root.choosing; break
         case Qt.Key_F: if (VisualsState.real) Milkdrop.like(Milkdrop.current); break
         case Qt.Key_A: VisualsState.put("auto", !VisualsState.auto); break
         case Qt.Key_C: VisualsState.put("calm", !VisualsState.calm); break

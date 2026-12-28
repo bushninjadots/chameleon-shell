@@ -51,7 +51,7 @@ function wheel(t, i) { return { h: (((t * 0.02 + i / 3) % 1) + 1) % 1, s: 1, l: 
 
 // ── size ── the picture that is bent again and again has the screen's shape and about 0.42 megapixels, so its trails are
 // as long on every screen. What is shown is drawn at most this many megapixels large, and stretched from there.
-function trail(w, h) { var k = Math.sqrt(420000 / Math.max(1, w * h)); return { w: Math.max(2, Math.round(w * k)), h: Math.max(2, Math.round(h * k)) } }
+function trail(w, h, pixels) { var k = Math.sqrt((pixels || 420000) / Math.max(1, w * h)); return { w: Math.max(2, Math.round(w * k)), h: Math.max(2, Math.round(h * k)) } }
 function drawn(w, h, ratio, light) {
     var k = Math.min(Math.max(0.5, ratio || 1), Math.sqrt((light ? 0.92e6 : 2.1e6) / Math.max(1, w * h)))
     return { w: Math.max(2, Math.round(w * k)), h: Math.max(2, Math.round(h * k)) }

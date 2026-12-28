@@ -13,8 +13,8 @@ ShaderEffect {
     property real block: 0
     property real first: 0
     property real grain: 1
-    readonly property var was: ink.host.song ? ink.host.host.art.texture : ink.host.kind === "open" ? ink.host.restTexture : ink.host.openTexture
-    readonly property var next: ink.host.song ? ink.host.host.spare.texture : ink.host.kind === "open" ? ink.host.openTexture : ink.host.restTexture
+    readonly property var was: ink.host.song ? ink.host.host.face.texture : ink.host.kind === "open" ? ink.host.restTexture : ink.host.openTexture
+    readonly property var next: ink.host.song ? (ink.host.host.face === ink.host.host.art ? ink.host.host.spare : ink.host.host.face).texture : ink.host.kind === "open" ? ink.host.openTexture : ink.host.restTexture
     readonly property vector4d win: Qt.vector4d(ink.host.t.win[0], ink.host.t.win[1], ink.host.t.win[2], ink.host.t.win[3])
     readonly property vector2d res: Qt.vector2d(ink.host.width, ink.host.height)
     readonly property vector2d origin: ink.host.origin

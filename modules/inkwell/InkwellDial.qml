@@ -22,7 +22,7 @@ Item {
     InkwellCover {
         anchors.centerIn: parent
         width: dial.inner * 2; height: width
-        art: dial.host.art
+        art: dial.host.face
         rotation: dial.host.platter.angle
         opacity: 1 - 0.85 * InkwellState.drain       // the sleep timer's last seconds
         visible: !dial.host.turn.song && !stirred.visible                // the grains show it then
@@ -31,7 +31,7 @@ Item {
         id: stirred
         anchors.centerIn: parent
         width: dial.inner * 2; height: width
-        art: dial.host.art
+        art: dial.host.face
         stir: dial.host.stir
         rotation: dial.host.platter.angle
         opacity: 1 - 0.85 * InkwellState.drain

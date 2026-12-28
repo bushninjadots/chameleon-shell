@@ -60,7 +60,8 @@ var enums = {
 // layout.inkwell, the music player (not in enums: the bars and notches use some of these names for other things)
 var inkwell = {
     enabled: "boolean", place: ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"], closed: ["well", "drop", "hidden"],
-    size: [90, 260], openSize: [360, 520], trigger: ["click", "hover+click"], cover: ["sharp", "ink", "theme"]
+    size: [90, 260], openSize: [360, 520], trigger: ["click", "hover+click"], cover: ["sharp", "ink", "theme"],
+    show: ["cover", "visuals"], look: ["tunnel", "silk", "kaleido", "metal", "fractal", "nova", "lightning", "storm", "change"]
 }
 
 // layout.visuals, the visualiser screen (its looks: modules/visuals/Visuals.js)

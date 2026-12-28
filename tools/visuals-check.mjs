@@ -59,6 +59,7 @@ for (const [w, h, r] of [[1920, 1080, 1], [3840, 2160, 1], [2560, 1440, 1.5], [1
     ok(near(t.w / t.h, w / h, 0.01) && Math.abs(t.w * t.h - 420000) < 2000, `trails keep the shape of ${w}x${h}`)
     ok(d.w * d.h < 2.11e6 && l.w * l.h < 0.93e6 && near(d.w / d.h, w / h, 0.01), `${w}x${h} is drawn within its limit`)
 }
+ok(V.trail(320, 320, 102400).w === 320, "the round cover's own picture is small")
 ok(V.drawn(1920, 1080, 1, false).w === 1920 && V.reach(0, 0, 30, 40) === 52 && V.reach(15, 20, 30, 40) === 27, "Full HD is drawn as it is; the circle reaches the far corner")
 
 // ── the real MilkDrop presets ──
@@ -86,8 +87,9 @@ for (const l of V.LOOKS) for (const f of l.grains ? ["visuals-storm.vert"] : [`v
 const block = s => s.match(/uniform buf \{([\s\S]*?)\};/)[1].replace(/\/\/.*$/gm, "").replace(/\s+/g, " ").trim()
 ok(block(read("components/shaders/visuals-storm.vert")).startsWith(block(read("components/shaders/visuals.glsl"))), "every shader reads one block")
 {
-    const C = load("services/state/StateValidator.js", "checkKey, visuals")
+    const C = load("services/state/StateValidator.js", "checkKey, visuals, inkwell")
     ok(C.visuals.look.join() === [...ids, "milkdrop"].join(), "the setting takes the looks there are")
+    ok(C.inkwell.look.join() === [...ids, "change"].join() && C.checkKey("layout", "show", "visuals", "inkwell.show") === "" && C.checkKey("layout", "show", "film", "inkwell.show").startsWith("ERR"), "the round cover takes the same looks")
     const good = { look: "nova", auto: false, every: 60, colours: "all", calm: true }, bad = { look: "bars", auto: "yes", every: 5, colours: "red", calm: 1 }
     for (const k of Object.keys(good)) ok(C.checkKey("layout", k, good[k], "visuals." + k) === "" && C.checkKey("layout", k, bad[k], "visuals." + k).startsWith("ERR"), "visuals." + k)
     ok(/visuals: \{ look: "tunnel", auto: true, every: 25, colours: "wallpaper", calm: false \}/.test(read("services/state/LayoutState.qml")), "defaults")
@@ -141,6 +143,7 @@ ShellRoot {
                 if (v.grown !== 1 || v.cx !== 60 || !VisualsState.wanted) return root.fail("did not open: " + v.grown)
                 if (v.canDraw || v.playing || v.stage.live || AudioService.spectrumUsers !== 0) return root.fail("it draws without a graphics card")
                 if (!v.shown) return root.fail("no controls")
+                v.choosing = true; v.choosing = false                    // the looks at the side, out and away
                 v.move(1)
                 if (VisualsState.look !== "silk") return root.fail("the arrow: " + VisualsState.look)
                 v.pick("storm")

@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.modules.inkwell
 
-// MilkdropRow — one preset in the list: its name, its folder and its star.
+// MilkdropRow — one preset in the list: its name and its star.
 Item {
     id: row
     required property var modelData
@@ -23,7 +23,7 @@ Item {
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.ignored: true; onClicked: Milkdrop.play(row.modelData.path) }
     Text {
-        anchors { left: parent.left; leftMargin: 12; right: folder.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 12; right: star.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
         textFormat: Text.PlainText
         elide: Text.ElideRight
         text: row.modelData.name
@@ -31,16 +31,6 @@ Item {
         font.family: Theme.font
         font.pixelSize: InkwellState.textSub
         font.bold: row.now
-        Accessible.ignored: true
-    }
-    Text {
-        id: folder
-        anchors { right: star.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-        textFormat: Text.PlainText
-        text: row.modelData.folder
-        color: Theme.textSecondary
-        font.family: Theme.font
-        font.pixelSize: InkwellState.textSub
         Accessible.ignored: true
     }
     InkwellButton {

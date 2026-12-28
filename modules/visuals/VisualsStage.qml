@@ -12,6 +12,7 @@ Item {
     property bool anyway: false                  // also with less motion on
     property bool calm: false
     property bool all: false                     // all colours, not the wallpaper's
+    property int pixels: 420000                  // of the picture that is bent again and again
     property string output: ""
     property string look: ""
     property int frames: 0                       // drawn so far
@@ -70,7 +71,7 @@ Item {
     }
 
     // ── the picture before this one ──
-    readonly property var small: V.trail(stage.width, stage.height)
+    readonly property var small: V.trail(stage.width, stage.height, stage.pixels)
     readonly property alias memory: kept
     VisualsPass {
         id: bend

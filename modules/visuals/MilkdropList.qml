@@ -24,49 +24,50 @@ ColumnLayout {
             VisualsKey { required property string modelData; height: 34; text: modelData; strong: Milkdrop.only === modelData; onPicked: Milkdrop.narrow(modelData) }
         }
     }
+    Item {
+        Layout.fillWidth: true
+        Layout.leftMargin: 12; Layout.rightMargin: 12
+        implicitHeight: 34
+        TextInput {
+            id: field
+            anchors.fill: parent
+            verticalAlignment: TextInput.AlignVCenter
+            color: Theme.text
+            selectionColor: Theme.signal
+            font.family: Theme.font
+            font.pixelSize: InkwellState.textMain
+            clip: true
+            activeFocusOnTab: true
+            Accessible.role: Accessible.EditableText
+            Accessible.name: qsTr("Search the presets")
+            onTextChanged: { rows.positionViewAtBeginning(); list.host.wake() }
+            Keys.onReturnPressed: if (list.found.length) Milkdrop.play(list.found[0].path)
+            Keys.onEscapePressed: e => { if (field.text) field.text = ""; else e.accepted = false }
+            Keys.onDownPressed: { rows.currentIndex = 0; rows.forceActiveFocus() }
+            Component.onCompleted: forceActiveFocus()
+        }
+        Text {
+            anchors.fill: field
+            verticalAlignment: Text.AlignVCenter
+            visible: field.text === ""
+            text: qsTr("Search by name or by who made it")
+            elide: Text.ElideRight
+            color: Theme.textSecondary
+            font: field.font
+            Accessible.ignored: true
+        }
+        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: field.activeFocus ? 2 : 1; color: field.activeFocus ? Theme.signal : Theme.hairline }
+    }
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 12; Layout.rightMargin: 4
-        spacing: 12
-        Item {
-            Layout.fillWidth: true
-            implicitHeight: 34
-            TextInput {
-                id: field
-                anchors.fill: parent
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.text
-                selectionColor: Theme.signal
-                font.family: Theme.font
-                font.pixelSize: InkwellState.textMain
-                clip: true
-                activeFocusOnTab: true
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Search the presets")
-                onTextChanged: { rows.positionViewAtBeginning(); list.host.wake() }
-                Keys.onReturnPressed: if (list.found.length) Milkdrop.play(list.found[0].path)
-                Keys.onEscapePressed: e => { if (field.text) field.text = ""; else e.accepted = false }
-                Keys.onDownPressed: { rows.currentIndex = 0; rows.forceActiveFocus() }
-                Component.onCompleted: forceActiveFocus()
-            }
-            Text {
-                anchors.fill: field
-                verticalAlignment: Text.AlignVCenter
-                visible: field.text === ""
-                text: qsTr("Search by name or by who made it")
-                color: Theme.textSecondary
-                font: field.font
-                Accessible.ignored: true
-            }
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: field.activeFocus ? 2 : 1; color: field.activeFocus ? Theme.signal : Theme.hairline }
-        }
-        Text { textFormat: Text.PlainText; text: list.found.length === 1 ? qsTr("1 preset") : qsTr("%1 presets").arg(list.found.length.toLocaleString(Qt.locale(), "f", 0)); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: InkwellState.textSub }
+        Layout.leftMargin: 12
+        Text { textFormat: Text.PlainText; text: list.found.length === 1 ? qsTr("1 preset") : qsTr("%1 presets").arg(list.found.length.toLocaleString(Qt.locale(), "f", 0)); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: InkwellState.textSub; Layout.fillWidth: true }
         VisualsKey { text: qsTr("Shuffle"); checkable: true; on: Milkdrop.shuffle; hint: qsTr("Any preset next, not the one below"); onPicked: Milkdrop.mix(!Milkdrop.shuffle) }
     }
     ListView {
         id: rows
         Layout.fillWidth: true
-        Layout.preferredHeight: 216
+        Layout.fillHeight: true
         clip: true
         model: list.found
         reuseItems: true
