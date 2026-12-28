@@ -5,7 +5,7 @@ import qs.modules.news
 import "../../../components/FileUrl.js" as FileUrl
 import "../../../services/news/PageRules.js" as Rules
 
-// PressPicture — the picture of the Front page widget: the story's own, or Cham when it has none, printed in dots
+// PressPicture — the picture of the Front page widget: the story's own, or a place when it has none, printed in dots
 // (shaders/news-press.frag). The next one is printed over it from top to bottom, and the dots swell with the voice.
 // Without a graphics card the picture stands there as it is.
 Item {
@@ -32,7 +32,7 @@ Item {
         const key = (story ? story.id : "none") + "\n" + (file || "")
         if (pages[second ? 1 : 0].key === key && _next < 0) return
         const k = second ? 0 : 1, p = pages.slice()
-        p[k] = { key: key, file: file || "", scene: Rules.scene(story), mood: Rules.mood(story) }
+        p[k] = { key: key, file: file || "", place: Rules.place(story) }
         _next = k; pages = p
         Qt.callLater(ready)
     }
@@ -62,11 +62,11 @@ Item {
             asynchronous: true
             Accessible.ignored: true
         }
-        readonly property bool cham: Boolean(page.scene) && (!page.file || picture.status === Image.Error)
+        readonly property bool place: Boolean(page.place) && (!page.file || picture.status === Image.Error)
         Loader {
             anchors.fill: parent
-            active: plate.cham
-            sourceComponent: PaperCham { scene: plate.page.scene; mood: plate.page.mood; dots: root.gpu; alive: plate.seen && root.here && root.motionOn }
+            active: plate.place
+            sourceComponent: PaperPlace { place: plate.page.place; dots: root.gpu }
         }
     }
 
@@ -81,7 +81,7 @@ Item {
         property var next: root.second ? texB : texA
         property real swell: root.saying && root.motionOn ? 1 : 0
         mood: Qt.vector4d(swell ? NewsVoice.loud : 0, 0, root.press, root.light ? 1 : 0)
-        more: Qt.vector4d(pitch, (root.second ? plateA : plateB).cham ? 1 : 0, (root.second ? plateB : plateA).cham ? 1 : 0, 0)
+        more: Qt.vector4d(pitch, (root.second ? plateA : plateB).place ? 1 : 0, (root.second ? plateB : plateA).place ? 1 : 0, 0)
         readonly property real pitch: Math.max(2.6, Math.min(4, root.width / 108))
         bandsA: swell ? Qt.vector4d(NewsVoice.level(0), NewsVoice.level(1), NewsVoice.level(2), NewsVoice.level(3)) : Qt.vector4d(0, 0, 0, 0)
         bandsB: swell ? Qt.vector4d(NewsVoice.level(4), NewsVoice.level(5), NewsVoice.level(6), NewsVoice.level(7)) : Qt.vector4d(0, 0, 0, 0)

@@ -1,7 +1,7 @@
 .pragma library
 
 // PageRules — what stands on the Front page widget (services/NewsPage.qml, modules/widgets/PaperWidget.qml): which stories, in
-// which order, what their headlines say and what Cham does beside one without a picture. Pure: tools/front-page-check.mjs.
+// which order, what their headlines say and which place stands beside one without a picture. Pure: tools/front-page-check.mjs.
 
 var MOST = 8
 var OWN = ["fact", "music", "site"]        // told by the shell itself: the headline only says "Did you know", the news is in the text
@@ -46,12 +46,12 @@ function ago(at, now) {
     return !at ? "" : s < 5400 ? Math.max(1, Math.round(s / 60)) + " min" : s < 129600 ? Math.round(s / 3600) + " h" : Math.round(s / 86400) + " d"
 }
 
-// what Cham does beside a story without a picture
-var SCENES = { updates: "tools", music: "music", podcast: "music", game: "game", youtube: "film", project: "code", fact: "idea", site: "idea", social: "talk", group: "talk" }
-function scene(item) { return item ? SCENES[item.kind] || "paper" : "sleep" }
-// the same story always finds him in the same mood, the next one in another
-function mood(item) {
-    var s = String(item ? item.id : ""), h = 7
-    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973
-    return h
+// the place beside a story without a picture: one of six kinds, and which one of that kind (news-place.frag). A story always
+// has the same one, the next story another; the empty page has the sea.
+var PLACES = ["planet", "mountains", "city", "sea", "dunes", "forest"]
+function place(item) {
+    if (!item) return { kind: 3, seed: 5 }
+    var s = String(item.id), h = 7
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 999983
+    return { kind: h % PLACES.length, seed: Math.floor(h / PLACES.length) % 199 }
 }

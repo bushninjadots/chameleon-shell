@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // front-page-check — the Front page widget: which stories stand on it and in which order (services/news/PageRules.js), that
-// nothing leaves it or covers another part at any size (services/widgets/PaperLayout.js), and that Cham knows every kind of news.
+// nothing leaves it or covers another part at any size (services/widgets/PaperLayout.js), and that every story without a picture has a place.
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import vm from "node:vm"
@@ -30,15 +30,14 @@ assert.deepEqual(plain(P.lifted(["a", "b", "c"], "c")), ["c", "a", "b"]); assert
 assert.deepEqual(plain(P.turned(["a", "b", "c"])), ["b", "c", "a"]); assert.deepEqual(plain(P.turned([])), [])
 assert.equal(P.ago(0, 9), ""); assert.equal(P.ago(100, 100), "1 min"); assert.equal(P.ago(0.1, 7200), "2 h"); assert.equal(P.ago(1, 3 * 86400), "3 d")
 
-// Cham has a scene for every kind of news there is, and draws every scene
-const kinds = [...read("services/news/NewsLines.js").matchAll(/kind: "(\w+)"/g), ...read("tools/news.py").matchAll(/"kind": "(\w+)"/g)].map(m => m[1])
-const cham = read("modules/widgets/paper/PaperCham.qml"), photo = f => existsSync(new URL(`../modules/widgets/paper/cham/${f}.png`, import.meta.url))
-for (const s of new Set(["paper", "sleep", ...Object.values(P.SCENES)])) assert.ok(photo(s) && photo(s + "-grey") && (["music", "sleep"].includes(s) || photo(s + "2")), "scene " + s)
-assert.ok(!/NewsVoice|loud|mouth/.test(cham), "Cham does not speak along")
-for (const k of ["youtube", "podcast", "social", "game", "project", "group", "fact", "music", "site", "updates"]) assert.ok(P.SCENES[k], k)
-for (const k of kinds) assert.ok(P.SCENES[k] || ["news", "topic", "hello", "missed"].includes(k), "no scene for " + k)
-assert.equal(P.scene(null), "sleep"); assert.equal(P.scene({ kind: "news" }), "paper")
-assert.equal(P.mood(it("a")), P.mood(it("a")))
+// a story without a picture has its own place: always the same one, all six kinds in use, each drawn and with a still
+const places = Array.from({ length: 600 }, (_, n) => P.place(it("https://news.example/" + n)))
+assert.deepEqual(plain(P.place(it("a"))), plain(P.place(it("a"))))
+P.PLACES.forEach((name, k) => {
+    assert.ok(places.filter(p => p.kind === k).length > 50, name); assert.ok(existsSync(new URL(`../modules/widgets/paper/places/${k}.png`, import.meta.url)), name)
+})
+assert.ok(new Set(places.map(p => p.kind + ":" + p.seed)).size > 350, "hardly two stories with the same place")
+assert.ok(places.every(p => Number.isInteger(p.kind) && p.seed >= 0 && p.seed < 199)); assert.ok(P.PLACES[P.place(null).kind])
 
 // the layout at every size and text size: inside the widget, nothing on top of another part
 let n = 0
@@ -65,7 +64,7 @@ assert.match(page, /_wanted: shown && pictures \?/, "no picture is fetched witho
 assert.match(widget, /running: root\.visible && root\.motionOn && .*"stay".*!NewsVoice\.talking && !root\.still && .*hovered/, "it turns by itself only when nobody reads or listens")
 assert.match(widget, /onDestruction: if \(_counted\) NewsVoice\.pages--/)
 assert.match(press, /if \(motionOn && here\) sweep\.restart\(\); else press = 1/, "less motion: the picture is simply there")
-for (const f of ["PaperWidget.qml", "paper/PaperStory.qml", "paper/PaperCaption.qml", "paper/PaperCham.qml", "paper/PressPicture.qml"]) {
+for (const f of ["PaperWidget.qml", "paper/PaperStory.qml", "paper/PaperCaption.qml", "paper/PaperPlace.qml", "paper/PressPicture.qml"]) {
     const s = read("modules/widgets/" + f)
     assert.ok(s.split("\n").length <= 250, f); assert.ok(!/#[0-9A-Fa-f]{6}\b/.test(s) && !/pixelSize\s*:\s*\d/.test(s), f)
 }

@@ -19,8 +19,8 @@ void main() {
     vec4 t = fresh ? texture(next, at) : texture(was, at);
     vec3 k = t.rgb / max(t.a, 0.001);
     float ink, tint;
-    if ((fresh ? more.z : more.y) > 0.5) {                               // Cham: brightness, accent, the lines for light paper
-        ink = mix(k.r, max(1.0 - k.r, k.b * 0.85), mood.w) * t.a;
+    if ((fresh ? more.z : more.y) > 0.5) {                               // a place (news-place.frag)
+        ink = mix(k.r, k.b, mood.w) * t.a;
         tint = step(0.5, k.g);
     } else {
         float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b)), grey = dot(k, vec3(0.3, 0.59, 0.11));

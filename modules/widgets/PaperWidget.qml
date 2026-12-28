@@ -9,7 +9,7 @@ import "../../services/news/PageRules.js" as Rules
 import "../../services/widgets/PaperLayout.js" as PL
 
 // PaperWidget — Front page: a small newspaper of your own sources (NewsPage). The picture is printed in dots and changes from
-// story to story; a story without one gets Cham. A click on a headline moves it to the top and has it read. Three layouts:
+// story to story; a story without one gets a place. A click on a headline moves it to the top and has it read. Three layouts:
 // page, column (narrow) and strip. It turns to the next story by itself unless the widget says otherwise.
 Item {
     id: root
@@ -73,7 +73,7 @@ Item {
     Component.onDestruction: if (_counted) NewsVoice.pages--
 
     readonly property string empty: !NewsPage.enabled ? qsTr("No paper today") : NewsService.live ? qsTr("The press is warming up") : qsTr("Nobody writes for you yet")
-    readonly property string emptyMore: !NewsPage.enabled ? qsTr("Turn on the spoken news, and Cham prints it here.") : NewsService.live ? qsTr("Your first stories are on their way.") : qsTr("Follow a few sources, and Cham prints them here.")
+    readonly property string emptyMore: !NewsPage.enabled ? qsTr("Turn on the spoken news, and it is printed here.") : NewsService.live ? qsTr("Your first stories are on their way.") : qsTr("Follow a few sources, and they are printed here.")
 
     readonly property var type: { const t = PL.type(style, page.width, page.height, { meta: Theme.sizeLg }); t.meta = Theme.sizeLg; return t }
     readonly property int leadHeight: Math.ceil(measure.height)
