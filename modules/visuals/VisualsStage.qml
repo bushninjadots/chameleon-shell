@@ -10,6 +10,7 @@ Item {
     id: stage
     property bool live: false                    // frames run
     property bool anyway: false                  // also with less motion on
+    property bool paced: false                   // someone else calls tick(), at their own pace
     property bool calm: false
     property bool all: false                     // all colours, not the wallpaper's
     property int pixels: 420000                  // of the picture that is bent again and again
@@ -58,7 +59,7 @@ Item {
         stage.frames++
     }
     FrameAnimation {
-        running: stage.live
+        running: stage.live && !stage.paced
         onTriggered: {
             const dt = Math.min(0.05, frameTime)
             stage._due += dt

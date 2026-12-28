@@ -148,6 +148,7 @@ Singleton {
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
     property bool workspaceOverviewOpen: false
+    property string darkRoom: ""               // the output the dark room is open on (WorkspaceOverview), inside the screen frame
     property real notificationsGrabClosedAt: 0      // NotifHistory focus-grab close time: the bell's second click closes, not reopens
     property bool musicOpen: false               // Inkform Music full-screen player (modules/MusicSurface)
     property string launcherMode: "apps"        // apps | clip

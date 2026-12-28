@@ -6,11 +6,23 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.overview.canvas
+import qs.modules.overview.room
 
 // WorkspaceOverview — Super+Tab spatial workspace canvas (IPC `workspaces` toggles Ui.workspaceOverviewOpen).
-// Visuals live in modules/overview/canvas/ (CanvasOverview is a plain Item); this file wires Hyprland and services.
+// Two looks (layout.overviewLook): the dark room (modules/overview/room/) and the cards (modules/overview/canvas/), both
+// plain Items; this file wires Hyprland and services.
 Scope {
     id: root
+    readonly property bool dark: (ShellState.layout || {}).overviewLook !== "canvas"
+    // the agent that has waited longest, if its window is open
+    readonly property var agentWindow: _held && dark ? (Hypr.clients || []).find(c => c && c["class"] === "herdr-app") || null : null
+    readonly property var waiting: {
+        const q = agentWindow ? HerdrService.queue[0] : null
+        return q ? { addr: agentWindow.address, app: q.app || q.spaceName, text: q.summary || "" } : null
+    }
+    property bool _agents: false
+    readonly property bool wantAgents: agentWindow !== null
+    onWantAgentsChanged: if (wantAgents !== _agents) { _agents = wantAgents; HerdrService.watchers += wantAgents ? 1 : -1 }
 
     // the monitor the overview opened on: held until the next open so the canvas never jumps screens while it is up or fading
     property string heldMonitor: ""
@@ -53,19 +65,23 @@ Scope {
     property bool _specHeld: false
     function _syncSpectrum() {
         // only while a player plays: the spectrum bars and the Silk backdrop are still otherwise
-        const want = _held && MprisService.playing && !Theme.reducedMotion
+        const want = _readings && MprisService.playing && !Theme.reducedMotion
         if (want === _specHeld) return
         _specHeld = want
         AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (want ? 1 : -1))
     }
+    property bool _readings: false           // the cards show system readings and the spectrum; the dark room shows neither
     function _hold(on) {
         if (on === _held) return
         _held = on
         const delta = on ? 1 : -1
         Hypr.windowUsers = Math.max(0, Hypr.windowUsers + delta)
-        SystemStats.users = Math.max(0, SystemStats.users + delta)
-        MprisService.users = Math.max(0, MprisService.users + delta)
-        BrightnessService.users = Math.max(0, BrightnessService.users + delta)
+        if (on ? !root.dark : _readings) {
+            _readings = on
+            SystemStats.users = Math.max(0, SystemStats.users + delta)
+            MprisService.users = Math.max(0, MprisService.users + delta)
+            BrightnessService.users = Math.max(0, BrightnessService.users + delta)
+        }
         _syncSpectrum()
         if (on) Hypr.refreshWindows()
     }
@@ -87,14 +103,18 @@ Scope {
         }
     }
     Component.onCompleted: { _syncOpen(); _hold(Ui.workspaceOverviewOpen) }
-    Component.onDestruction: _hold(false)
+    Component.onDestruction: { _hold(false); if (_agents) HerdrService.watchers-- }
+
+    // once the room stands: the frame's own layer then moves over it (the last to arrive lies on top)
+    Binding { target: Ui; property: "darkRoom"; value: root.dark && view.item && view.item.clock > 0.5 && ShellState.bezelWidth > 0 ? feed.outputName : "" }
 
     PanelWindow {
         id: win
-        visible: root.shownOpen || content.clock > 0
+        visible: root.shownOpen || view.item !== null && view.item.clock > 0
         screen: root.screenNow
         anchors { top: true; bottom: true; left: true; right: true }
-        exclusiveZone: 0
+        // the cards keep to the room the bars leave; the dark room lines its windows up with the real ones, so it takes the screen
+        exclusionMode: root.dark ? ExclusionMode.Ignore : ExclusionMode.Normal
         color: "transparent"
         mask: root.shownOpen ? null : noInput   // closing: let clicks through while it fades
         WlrLayershell.namespace: "chameleon-workspaces"
@@ -104,40 +124,56 @@ Scope {
         Region { id: noInput }
         HyprlandFocusGrab { windows: [win]; active: root.shownOpen; onCleared: Ui.workspaceOverviewOpen = false }
 
-        CanvasOverview {
-            id: content
+        Loader {
+            id: view
             anchors.fill: parent
-            open: root.shownOpen
-            live: win.visible
-            workspaces: root.wsList
-            takenIds: root.takenIds
+            sourceComponent: root.dark ? room : canvas
+            // both looks take the same inputs and give the same signals
+            onLoaded: {
+                for (const name of ["open", "live", "workspaces", "takenIds", "clients", "activeId", "focusedAddress", "screenRect", "reserved", "wallpaper", "outputName", "appsList"])
+                    item[name] = Qt.binding(() => feed[name])
+            }
+        }
+        Component { id: canvas; CanvasOverview {} }
+        Component { id: room; RoomOverview { frame: ShellState.bezelWidth > 0 ? win.inside : null; asks: root.waiting } }
+        BezelContour { id: contour; width: win.width; height: win.height; outputName: feed.outputName }
+        readonly property var inside: ({ x0: contour.x0, y0: contour.y0, x1: contour.x1, y1: contour.y1, r: contour.corner.radius || 0 })
+        QtObject {
+            id: feed
+            readonly property bool open: root.shownOpen
+            readonly property bool live: win.visible
+            readonly property var workspaces: root.wsList
+            readonly property var takenIds: root.takenIds
             // closed: no window list, so Hyprland client events don't re-run every card's bindings in the background
-            clients: root.shownOpen || content.shown ? (Hypr.clients || []) : []
-            activeId: root.activeId
-            focusedAddress: Hypr.activeWindow && Hypr.activeWindow.address ? Hypr.activeWindow.address : ""
-            screenRect: win.screen ? ({ x: win.screen.x, y: win.screen.y, w: win.screen.width, h: win.screen.height })
-                                   : ({ x: 0, y: 0, w: win.width, h: win.height })
-            reserved: root.reserved
-            wallpaper: WallpaperService.current
-            outputName: win.screen ? win.screen.name : (Quickshell.screens[0] ? Quickshell.screens[0].name : "")
-            appsList: DesktopEntries.applications.values || []
-            onCloseRequested: Ui.workspaceOverviewOpen = false
-            onGoWorkspace: id => { Hypr.focusWorkspace(id); Ui.workspaceOverviewOpen = false }
-            onFocusWindow: addr => root.focusWindow(addr)
-            onMoveWindow: (addr, ws, mode) => { Hypr.moveWindowWithLayout(addr, ws, mode) }
-            onCloseWindowRequested: addr => { Hypr.closeWindow(addr) }
-            onLaunchApp: id => { Ui.workspaceOverviewOpen = false; AppCatalog.launch(id) }
-            onRunCapture: kind => {
+            readonly property var clients: root.shownOpen || view.item && view.item.shown ? (Hypr.clients || []) : []
+            readonly property int activeId: root.activeId
+            readonly property string focusedAddress: Hypr.activeWindow && Hypr.activeWindow.address ? Hypr.activeWindow.address : ""
+            readonly property var screenRect: win.screen ? ({ x: win.screen.x, y: win.screen.y, w: win.screen.width, h: win.screen.height })
+                                                         : ({ x: 0, y: 0, w: win.width, h: win.height })
+            readonly property var reserved: root.reserved
+            readonly property string wallpaper: WallpaperService.current
+            readonly property string outputName: win.screen ? win.screen.name : (Quickshell.screens[0] ? Quickshell.screens[0].name : "")
+            readonly property var appsList: DesktopEntries.applications.values || []
+        }
+        Connections {
+            target: view.item
+            function onCloseRequested() { Ui.workspaceOverviewOpen = false }
+            function onGoWorkspace(id) { Hypr.focusWorkspace(id); Ui.workspaceOverviewOpen = false }
+            function onFocusWindow(addr) { root.focusWindow(addr) }
+            function onMoveWindow(addr, ws, mode) { Hypr.moveWindowWithLayout(addr, ws, mode) }
+            function onCloseWindowRequested(addr) { Hypr.closeWindow(addr) }
+            function onLaunchApp(id) { Ui.workspaceOverviewOpen = false; AppCatalog.launch(id) }
+            function onRunCapture(kind) {
                 Ui.workspaceOverviewOpen = false
                 if (kind === "lens") LensService.openLens()
-                else CaptureService.shot(kind === "output" ? "output" : "region", 150)
+                else CaptureService.shot(kind === "output" ? "output" : "region", root.dark ? 700 : 150)
             }
         }
 
         PointerInkLayer {
             anchors.fill: parent
             z: 55
-            active: root.shownOpen
+            active: root.shownOpen && !root.dark    // the room has its own light
         }
     }
 }
