@@ -8,6 +8,7 @@
     "stash": ["Stash", "Files and snippets you put aside."],
     "music": ["Music", "The full-screen player."],
     "inkwell": ["Inkwell", "The small music player."],
+    "visuals": ["Visualiser screen", "Visuals that move with your music, over the whole screen."],
     "wallpaper": ["Wallpaper switcher", "Choose another wallpaper."],
     "setups": ["Workspace setups", "Open a saved set of windows."],
     "overviewFull": ["Workspace overview", "See every workspace at once."],

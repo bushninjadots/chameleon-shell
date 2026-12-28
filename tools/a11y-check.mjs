@@ -45,6 +45,7 @@ const REPEATS = {
     "modules/notes/NotesCapture.qml": "puts the cursor in the text field on it",
     "modules/notes/NotesPage.qml": "click beside the menu to close it",
     "modules/overview/canvas/CanvasCard.qml": "the card it covers",
+    "modules/visuals/VisualsScreen.qml": "wakes the controls; the keys and the buttons in them do the rest",
     "modules/wallpaper/InkplateStage.qml": "click outside to close, the picker and its options; Escape does the same",
     "modules/wallpaper/ProceduralWallpaper.qml": "the two halves above it are named",
     "modules/wallpaper/StudioCard.qml": "the card it covers"

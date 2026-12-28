@@ -7,8 +7,9 @@ import "FrameMusicMath.js" as FM
 QtObject {
     id: root
     property bool wanted: false
+    property bool anyway: false            // also with less motion on: the visualiser screen, when you say so there
     property string output: ""
-    readonly property bool on: wanted && !Theme.reducedMotion
+    readonly property bool on: wanted && (anyway || !Theme.reducedMotion)
     readonly property var swell: Ui.frameSwells[output] || null
     readonly property bool own: on && !(swell && swell.active)
     readonly property bool listening: own && (AudioService.playbackStreamRunning || MprisService.playing)

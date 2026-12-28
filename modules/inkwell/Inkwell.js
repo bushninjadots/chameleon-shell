@@ -50,6 +50,11 @@ function layout(spot, r, k, sw, sh) {
     return o
 }
 
+// a circle of the window, { x, y, r }, as a place on its screen (bars beside the window are not counted)
+function onScreen(at, spot, lay, sw, sh) {
+    return { x: at.x + (spot.middle ? (sw - lay.w) / 2 : spot.right ? sw - lay.w : 0), y: at.y + (spot.top ? 0 : sh - lay.h), r: at.r }
+}
+
 // ── the list ── rows follow the circle: how far row d is from the middle, where it starts, how clear and how big it is
 function rowY(d) { var a = Math.abs(d); return (d < 0 ? -1 : 1) * (Math.min(a, 1) * STEP1 + Math.max(a - 1, 0) * STEP2) }
 function rowX(y, rw) { return Math.sqrt(Math.max(0, rw * rw - y * y * 0.55)) }

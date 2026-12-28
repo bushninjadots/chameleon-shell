@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.modules.visuals
 import "Inkwell.js" as I
 
 // InkwellPlayer — the whole player as a plain Item, so InkwellWindow hosts it and tools/inkwell-check.mjs mounts it
@@ -181,6 +182,12 @@ FocusScope {
         MprisService.cycleLoop()
         Qt.callLater(() => root.tell(MprisService.loopStatus === 1 ? "repeatOne" : "repeat", MprisService.loopStatus > 0))
     }
+    function openVisuals() {                    // the visualiser screen, out of this cover
+        const at = root.listed ? { x: root.lay.ox, y: root.lay.oy, r: root.lay.R } : { x: root.lay.x, y: root.lay.y, r: root.r }
+        VisualsState.openFrom(root.screenName, I.onScreen(at, root.spot, root.lay, root.screenWidth, root.screenHeight))
+        root.want = false
+        root.fold()
+    }
     function cycleSleep() {
         InkwellState.setSleep(I.nextSleep(InkwellState.sleepMode))
         root.tell("moon", InkwellState.sleeping)
@@ -281,6 +288,7 @@ FocusScope {
         case Qt.Key_S: root.toggleShuffle(); break
         case Qt.Key_R: root.cycleRepeat(); break
         case Qt.Key_T: root.cycleSleep(); break
+        case Qt.Key_V: root.openVisuals(); break
         case Qt.Key_Slash: root.find(true); break
         case Qt.Key_MediaTogglePlayPause: case Qt.Key_MediaPlay: case Qt.Key_MediaPause: root.togglePlay(); break
         case Qt.Key_MediaNext: root.skip(1); break

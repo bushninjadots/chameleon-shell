@@ -63,6 +63,9 @@ var inkwell = {
     size: [90, 260], openSize: [360, 520], trigger: ["click", "hover+click"], cover: ["sharp", "ink", "theme"]
 }
 
+// layout.visuals, the visualiser screen (its looks: modules/visuals/Visuals.js)
+var visuals = { look: ["tunnel", "silk", "kaleido", "metal", "fractal", "nova", "lightning", "storm"], auto: "boolean", every: [10, 300], colours: ["wallpaper", "all"], calm: "boolean" }
+
 // layout.inkline, the ink line along the bar
 var inkline = { enabled: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }
 
@@ -120,9 +123,9 @@ function checkKey(file, key, value, where) {
     if (file === "layout" && where === "games.folders" && !(Array.isArray(value) && value.length <= 20 && value.every(function (v) { return typeof v === "string" && /^[~\/][^\x00-\x1f]*$/.test(v) && v.length <= 4096 })))
         return "ERR: " + where + " must be a list of at most 20 folders"
     if (file === "layout" && String(where).indexOf("news.") === 0) { var nw = R.newsError(where, value); if (nw) return nw; if (/^news\.[a-z]+$/.test(where)) return "" }
-    var part = file === "layout" ? /^(inkwell|inkline|recording)\.(.+)$/.exec(String(where)) : null
+    var part = file === "layout" ? /^(inkwell|inkline|recording|visuals)\.(.+)$/.exec(String(where)) : null
     if (part) {
-        var own2 = { inkwell: inkwell, inkline: inkline, recording: recording }[part[1]]
+        var own2 = { inkwell: inkwell, inkline: inkline, recording: recording, visuals: visuals }[part[1]]
         var iw = Object.prototype.hasOwnProperty.call(own2, part[2]) ? own2[part[2]] : null
         if (iw === "boolean" ? typeof value !== "boolean" : iw && typeof iw[0] === "number" ? !(typeof value === "number" && value >= iw[0] && value <= iw[1]) : iw && iw.indexOf(value) < 0)
             return "ERR: " + where + " must be " + (iw === "boolean" ? "a boolean" : typeof iw[0] === "number" ? "a number, " + iw.join(" to ") : "one of " + iw.join("|")) + ", got " + JSON.stringify(value)
@@ -177,7 +180,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "recording" || where === "games" || where === "radio" || where === "news" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
+            where === "deskWidgets" || where === "inkwell" || where === "inkline" || where === "visuals" || where === "recording" || where === "games" || where === "radio" || where === "news" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

@@ -11,7 +11,7 @@ const ok = (name, good) => { console.log((good ? "ok   " : "FAIL ") + name); if 
 
 // ── the shaders ──
 const grainy = ["album-ink", "cybergirl-grains", "cybergirl-smoke", "helix-ink", "games-ink", "ink-grains", "inkform-field", "inkform-pull", "inkhold", "inkline-hop", "inkline-line", "inkline-pour", "inkseal-clock", "inkseal-ring",
-    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "overview-ink", "sleeper-breath", "sleeper-grains"]
+    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "overview-ink", "sleeper-breath", "sleeper-grains", "visuals-storm"]
 const verts = readdirSync(new URL("../components/shaders/", import.meta.url)).filter(f => f.endsWith(".vert"))
 ok("every shader that numbers its grains by column is listed here", verts.filter(f => /grain|mod\(col/.test(read("components/shaders/" + f)) && /qt_MultiTexCoord0\.x/.test(read("components/shaders/" + f)))
     .every(f => grainy.includes(f.slice(0, -5)) || f === "helix.vert"))
@@ -26,7 +26,7 @@ vm.runInNewContext(read("lock/Sleeper.js").replace(/^\.pragma library/m, ""), S)
 const num = (file, name) => Number((read(file).match(new RegExp(`property int ${name}: (\\d+)`)) || [])[1])
 const grains = {
     InkFlight: num("modules/inkfx/InkFlightItem.qml", "part"), NotesTurn: num("modules/notes/NotesTurn.qml", "grains") / 2, NotesFly: num("modules/notes/NotesFly.qml", "grains") / 2,
-    GamesFlow: num("modules/widgets/games/GamesFlow.qml", "part"), LyricsCloud: num("modules/widgets/lyrics/LyricsCloud.qml", "part"), InkwellTurn: num("modules/inkwell/InkwellTurn.qml", "grains") / 2, InklinePour: num("modules/inkline/InklinePour.qml", "limit"), SealPicture: num("lock/SealPicture.qml", "limit") / 2, Sleeper: S.BLOCK / 2
+    GamesFlow: num("modules/widgets/games/GamesFlow.qml", "part"), Visuals: num("modules/visuals/VisualsLayer.qml", "part"), LyricsCloud: num("modules/widgets/lyrics/LyricsCloud.qml", "part"), InkwellTurn: num("modules/inkwell/InkwellTurn.qml", "grains") / 2, InklinePour: num("modules/inkline/InklinePour.qml", "limit"), SealPicture: num("lock/SealPicture.qml", "limit") / 2, Sleeper: S.BLOCK / 2
 }
 for (const [k, n] of Object.entries(grains)) ok(`${k}: ${n} grains fit one mesh`, n > 0 && n <= 10922)
 ok("the two halves of a block are drawn", JSON.stringify(S.meshes([0, 9])) === JSON.stringify([[0, 0], [0, 8000], [9, 0], [9, 8000]]))
@@ -42,11 +42,11 @@ for (const [f, re] of Object.entries({
     "modules/widgets/SongsWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/WikiWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/music/InkPicture.qml": /InkLevel\.share/,
     "modules/inkwell/InkwellPlayer.qml": /!root\.animate \|\| InkLevel\.off[\s\S]*root\.animate && !InkLevel\.off/, "modules/inkwell/InkwellStir.qml": /!InkLevel\.off/,
     "modules/bar/InklineMount.qml": /on: .*!InkLevel\.off/,     "modules/inkline/InklineState.qml": /on: .*!InkLevel\.off/, "modules/widgets/vis/VisHelixFace.qml": /plain: .*InkLevel\.off/, "modules/activity/ActivityVisual.qml": /storm: .*!InkLevel\.off/, "modules/WindowInk.qml": /enabled: .*!InkLevel\.plain/,
-    "modules/DropInk.qml": /motionAllowed: !InkLevel\.plain/, "modules/launcher/InkformCanvas.qml": /liveMotion: .*!InkLevel\.plain/, "components/SilkField.qml": /suspended: .*InkLevel\.off/,
+    "modules/visuals/VisualsState.qml": /V\.step\(.*, 0, InkLevel\.off\)/, "modules/DropInk.qml": /motionAllowed: !InkLevel\.plain/, "modules/launcher/InkformCanvas.qml": /liveMotion: .*!InkLevel\.plain/, "components/SilkField.qml": /suspended: .*InkLevel\.off/,
     "services/ContextProfile.qml": /pointerInkOverride: .*InkLevel\.off/, "modules/overview/canvas/CanvasOverview.qml": /overviewInkMode: .*InkLevel\.off/, "shell.qml": /!InkLevel\.off.*AshHost/, "services/AlbumInk.qml": /on: .*!InkLevel\.off/,
     "lock/InkSeal.qml": /inked: gpu && inkLevel !== "off"[\s\S]*still: reducedMotion \|\| !inked/, "lock/LockAuth.qml": /auth\.inkLevel = layout\.inkLevel/, "lock/shell.qml": /inkLevel: pamAuth\.inkLevel[\s\S]*pamAuth\.ready\(\)/
 })) ok(`${f} follows it`, re.test(read(f)))
-for (const f of ["modules/notes/NotesTurn.qml", "modules/notes/NotesFly.qml", "modules/widgets/lyrics/LyricsCloud.qml", "modules/widgets/games/GamesFlow.qml", "modules/inkwell/InkwellTurn.qml", "modules/inkfx/InkFlightItem.qml", "modules/sleeper/SleeperLayer.qml", "modules/sleeper/CybergirlLayer.qml", "modules/sleeper/AlbumInkLayer.qml", "modules/activity/ActivityVisual.qml"])
+for (const f of ["modules/notes/NotesTurn.qml", "modules/notes/NotesFly.qml", "modules/widgets/lyrics/LyricsCloud.qml", "modules/widgets/games/GamesFlow.qml", "modules/inkwell/InkwellTurn.qml", "modules/inkfx/InkFlightItem.qml", "modules/sleeper/SleeperLayer.qml", "modules/sleeper/CybergirlLayer.qml", "modules/sleeper/AlbumInkLayer.qml", "modules/activity/ActivityVisual.qml", "modules/visuals/VisualsLayer.qml"])
     ok(`${f} draws fewer grains when light`, /InkLevel\.share/.test(read(f)))
 ok("a drawn wallpaper stays without ink", /standing: true/.test(read("modules/wallpaper/ProceduralWallpaperContent.qml")))
 console.log(fails ? `${fails} failed` : "ink-level-check: ok")
