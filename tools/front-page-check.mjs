@@ -2,7 +2,7 @@
 // front-page-check — the Front page widget: which stories stand on it and in which order (services/news/PageRules.js), that
 // nothing leaves it or covers another part at any size (services/widgets/PaperLayout.js), and that Cham knows every kind of news.
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import vm from "node:vm"
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8")
@@ -32,8 +32,9 @@ assert.equal(P.ago(0, 9), ""); assert.equal(P.ago(100, 100), "1 min"); assert.eq
 
 // Cham has a scene for every kind of news there is, and draws every scene
 const kinds = [...read("services/news/NewsLines.js").matchAll(/kind: "(\w+)"/g), ...read("tools/news.py").matchAll(/"kind": "(\w+)"/g)].map(m => m[1])
-const cham = read("modules/widgets/paper/PaperCham.qml")
-for (const s of new Set(["paper", "sleep", ...Object.values(P.SCENES)])) assert.ok(cham.includes(`root.scene === "${s}"`), "scene " + s)
+const cham = read("modules/widgets/paper/PaperCham.qml"), photo = f => existsSync(new URL(`../modules/widgets/paper/cham/${f}.png`, import.meta.url))
+for (const s of new Set(["paper", "sleep", ...Object.values(P.SCENES)])) assert.ok(photo(s) && photo(s + "-grey") && (["music", "sleep"].includes(s) || photo(s + "2")), "scene " + s)
+assert.ok(!/NewsVoice|loud|mouth/.test(cham), "Cham does not speak along")
 for (const k of ["youtube", "podcast", "social", "game", "project", "group", "fact", "music", "site", "updates"]) assert.ok(P.SCENES[k], k)
 for (const k of kinds) assert.ok(P.SCENES[k] || ["news", "topic", "hello", "missed"].includes(k), "no scene for " + k)
 assert.equal(P.scene(null), "sleep"); assert.equal(P.scene({ kind: "news" }), "paper")

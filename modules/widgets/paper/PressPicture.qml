@@ -62,22 +62,13 @@ Item {
             asynchronous: true
             Accessible.ignored: true
         }
+        readonly property bool cham: Boolean(page.scene) && (!page.file || picture.status === Image.Error)
         Loader {
             anchors.fill: parent
-            active: Boolean(plate.page.scene) && (!plate.page.file || picture.status === Image.Error)
-            sourceComponent: PaperCham {
-                scene: plate.page.scene; mood: plate.page.mood
-                alive: plate.seen && root.here && root.motionOn
-                saying: root.saying && plate.seen
-                loud: saying && root.motionOn ? NewsVoice.loud : 0
-                fg: root.ink; bg: root.light === Theme.isLight ? Theme.base : Theme.text
-                skin: root.skin
-            }
+            active: plate.cham
+            sourceComponent: PaperCham { scene: plate.page.scene; mood: plate.page.mood; dots: root.gpu; alive: plate.seen && root.here && root.motionOn }
         }
     }
-    // his skin is told from the ink by its colour, so it has one even where the accent was lifted to white for the wallpaper
-    readonly property color own: accent.hsvSaturation > 0.25 ? accent : Theme.prismPrimary
-    readonly property color skin: own.hsvSaturation < 0.12 ? own : Qt.hsva(own.hsvHue, Math.max(0.78, own.hsvSaturation), Math.max(0.62, own.hsvValue), 1)
 
     Plate { id: plateA; page: root.pages[0]; seen: !root.second || root.press < 1; visible: root.gpu || !root.second }
     Plate { id: plateB; page: root.pages[1]; seen: root.second || root.press < 1; visible: root.gpu || root.second }
@@ -90,7 +81,8 @@ Item {
         property var next: root.second ? texB : texA
         property real swell: root.saying && root.motionOn ? 1 : 0
         mood: Qt.vector4d(swell ? NewsVoice.loud : 0, 0, root.press, root.light ? 1 : 0)
-        more: Qt.vector4d(Math.max(3, Math.min(4.6, root.width / 88)), 0, 0, 0)
+        more: Qt.vector4d(pitch, (root.second ? plateA : plateB).cham ? 1 : 0, (root.second ? plateB : plateA).cham ? 1 : 0, 0)
+        readonly property real pitch: Math.max(2.6, Math.min(4, root.width / 108))
         bandsA: swell ? Qt.vector4d(NewsVoice.level(0), NewsVoice.level(1), NewsVoice.level(2), NewsVoice.level(3)) : Qt.vector4d(0, 0, 0, 0)
         bandsB: swell ? Qt.vector4d(NewsVoice.level(4), NewsVoice.level(5), NewsVoice.level(6), NewsVoice.level(7)) : Qt.vector4d(0, 0, 0, 0)
         inkA: rgba(root.ink); inkB: rgba(root.accent)

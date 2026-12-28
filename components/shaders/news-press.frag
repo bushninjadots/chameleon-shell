@@ -15,12 +15,19 @@ void main() {
     vec2 c = floor(vec2(p.x + p.y, p.y - p.x) * 0.70711 / s) + 0.5;
     vec2 m = vec2(c.x - c.y, c.x + c.y) * 0.70711 * s, at = clamp(m / box, 0.0, 1.0);
     float head = mood.z * (box.y + 40.0) - 20.0, loud = mood.x;
-    vec4 t = m.y < head ? texture(next, at) : texture(was, at);
+    bool fresh = m.y < head;
+    vec4 t = fresh ? texture(next, at) : texture(was, at);
     vec3 k = t.rgb / max(t.a, 0.001);
-    float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b)), grey = dot(k, vec3(0.3, 0.59, 0.11));
-    float ink = mix(smoothstep(0.03, 0.97, grey), 1.0 - grey, mood.w) * t.a;
-    float tint = step(0.24, hi) * step(0.4, (hi - lo) / max(hi, 0.001));
-    ink = mix(ink, (0.26 + 0.78 * mix(grey, 1.0 - grey, mood.w)) * t.a, tint);        // a colour never fades to nothing
+    float ink, tint;
+    if ((fresh ? more.z : more.y) > 0.5) {                               // Cham: brightness, accent, the lines for light paper
+        ink = mix(k.r, max(1.0 - k.r, k.b * 0.85), mood.w) * t.a;
+        tint = step(0.5, k.g);
+    } else {
+        float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b)), grey = dot(k, vec3(0.3, 0.59, 0.11));
+        ink = mix(smoothstep(0.03, 0.97, grey), 1.0 - grey, mood.w) * t.a;
+        tint = step(0.24, hi) * step(0.4, (hi - lo) / max(hi, 0.001));
+        ink = mix(ink, (0.26 + 0.78 * mix(grey, 1.0 - grey, mood.w)) * t.a, tint);        // a colour never fades to nothing
+    }
     vec2 far = (m - box * vec2(0.5, 0.46)) / (box.x * 0.5);
     float d = length(far), l = level(min(1.0, d));
     float bare = step(ink, 0.05);
