@@ -190,13 +190,21 @@ function hushed(s) {
 }
 
 // one source as it is kept in layout.news.sources, or null
-// some to start with, one press each. what: what find() is given; url: how the feed is known afterwards
+// some to start with, one press each. what: what find() is given; call: its name, when the feed's own is a mouthful; url: how the feed is known afterwards
 var IDEAS = [
     { name: "Arch Linux news", what: "https://archlinux.org/feeds/news/" },
     { name: "GamingOnLinux", what: "https://www.gamingonlinux.com/article_rss.php" },
     { name: "Linux gaming group", what: "!linux_gaming@lemmy.world", url: "https://lemmy.world/feeds/c/linux_gaming.xml?sort=New" },
     { name: "Phoronix", what: "https://www.phoronix.com/rss.php" },
     { name: "Hyprland versions", what: "https://github.com/hyprwm/Hyprland", url: "https://github.com/hyprwm/Hyprland/releases.atom" },
+    { name: "Hyprland in the news", what: "#Hyprland", url: "https://news.google.com/rss/search?q=Hyprland+when:2d&hl=en-US&gl=US&ceid=US:en" },
+    { name: "Unixporn group", what: "!unixporn@lemmy.ml", url: "https://lemmy.ml/feeds/c/unixporn.xml?sort=New" },
+    { name: "GitHub trending", what: "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml", call: "GitHub trending" },
+    { name: "GitHub news", what: "https://github.blog/feed/" },
+    { name: "Big news from NPR", what: "https://feeds.npr.org/1001/rss.xml", call: "NPR News" },
+    { name: "The Rest Is History podcast", what: "https://feeds.megaphone.fm/GLT4787413333" },
+    { name: "No Such Thing As A Fish, facts podcast", what: "https://audioboom.com/channels/2399216.rss" },
+    { name: "Odd places, Atlas Obscura", what: "https://www.atlasobscura.com/feeds/latest", call: "Atlas Obscura" },
     { name: "Hacker News, the biggest", what: "https://hnrss.org/frontpage?points=300" },
     { name: "Quanta science", what: "https://www.quantamagazine.org/feed/" }]
 function ideas(list) { return IDEAS.filter(function (i) { return !(list || []).some(function (s) { return s.url === (i.url || i.what) }) }) }

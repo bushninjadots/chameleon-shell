@@ -160,6 +160,13 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 6
         visible: NewsService.ideas.length > 0
+        CustomizerChoice {
+            Layout.fillWidth: false; implicitWidth: captionWidth + 14; implicitHeight: 24
+            visible: NewsService.ideas.length > 1
+            enabled: !NewsService.finding
+            text: NewsService.finding ? qsTr("LOOKING") : qsTr("FOLLOW THEM ALL")
+            onPicked: NewsService.follow(NewsService.ideas)
+        }
         Repeater {
             model: NewsService.ideas
             CustomizerChoice {
@@ -168,7 +175,7 @@ CustomizerCard {
                 Layout.fillWidth: false; implicitWidth: captionWidth + 14; implicitHeight: 24
                 text: "+ " + modelData.name
                 Accessible.name: qsTr("Follow %1").arg(modelData.name)
-                onPicked: NewsService.find(modelData.what)
+                onPicked: NewsService.follow([modelData])
             }
         }
     }

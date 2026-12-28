@@ -40,19 +40,30 @@ Singleton {
 
     // ── the sources ──
     property string findError: ""
-    readonly property bool finding: finder.running
+    readonly property bool finding: finder.running || _queue.length > 0
     signal found(string name)
-    function find(words) { const w = String(words || "").trim(); if (!w || finder.running) return; findError = ""; finder.command = [checker.tool, "find", w]; finder.running = true }
+    function find(words) { const w = String(words || "").trim(); if (!w || finder.running) return; findError = ""; finder.idea = null; finder.command = [checker.tool, "find", w]; finder.running = true }
     readonly property var ideas: Lines.ideas(sources)
+    property var _queue: []               // "follow them all": one after the other
+    property var _failed: []
+    function follow(some) { _failed = []; _queue = some.slice(); _follow() }
+    function _follow() { if (finder.running || !_queue.length) return; const i = _queue[0]; _queue = _queue.slice(1); find(i.what); finder.idea = i }
     function silence(url, on) { set("sources", sources.map(s => s.url === url ? Lines.source({ kind: s.kind, url: s.url, name: s.name, quiet: on }) : s)) }
     function remove(url) { set("sources", sources.filter(s => s.url !== url)); latest = latest.filter(i => i.from !== url) }
 
     Process {
         id: finder
+        property var idea: null
         stdout: StdioCollector { id: finds }
         onExited: {
-            const r = Lines.parse(finds.text)
+            _add(Lines.parse(finds.text))
+            if (idea && root.findError) root._failed = root._failed.concat(idea.name)
+            if (root._queue.length) Qt.callLater(root._follow)
+            else if (root._failed.length > 1 || idea && root._failed.length) root.findError = qsTr("Could not follow %1 now. Try again later.").arg(root._failed.join(", "))
+        }
+        function _add(r) {
             if (!r || !r.ok) { root.findError = r?.error || qsTr("That did not work. Try again."); return }
+            if (idea?.call) r.name = idea.call
             const next = Lines.add(root.sources, r)
             if (!next) { root.findError = root.sources.length >= 40 ? qsTr("40 sources is the most.") : qsTr("You already follow that one."); return }
             if (root.set("sources", next)) { root.found(r.name); Qt.callLater(root.check) }      // what is there now is not news; what comes after it is

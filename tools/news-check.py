@@ -53,6 +53,9 @@ check("a page is not a feed", N.read(b"<html><body>hi</body></html>") is None an
 try: N.read(b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>'); check("entities are refused", False)
 except N.Trouble: check("entities are refused", True)
 
+big = rss("Old Pod", [item(i) for i in range(1, 9)])
+f = N.read(N.first(big[:len(big) * 2 // 3])); check("of a very long feed the first part is read", f and f["name"] == "Old Pod" and 3 < len(f["items"]) < 8, f)
+
 # ---- finding
 def said(w):
     try: return N.find(w)
@@ -161,6 +164,13 @@ with open(N.store_path()) as f: show = json.load(f)["show"]["items"]
 check("the radio finds the latest, with its source", len(show) == 2 and show[0]["source"] == src[0]["name"] and "more" in show[0], show)
 long = " ".join("Sentence number %d says something of its own." % n for n in range(60))
 check("and more of a long story", 900 < len(N.gist(long, "x", 900, 1000)) <= 1000 and len(N.gist(long, "x")) <= 280)
+
+# ---- a list made anew each day, without dates
+day = lambda *n: rss("Trending", [("Repo %d" % i, "https://site.test/r%d" % i, "r%d" % i, "", "A useful thing, number %d." % i, "") for i in n])
+hot = [{"kind": "news", "url": "https://hot.test/f", "name": "Trending"}]
+pages[hot[0]["url"]] = day(1, 2, 3); N.check(hot); pages[hot[0]["url"]] = day(4, 2, 5, 6, 7)
+n = N.check(hot)["new"]; check("only its first two new ones", [i["title"] for i in n] == ["Repo 4", "Repo 5"], n)
+check("and the others are not brought up later", N.check(hot)["new"] == [])
 
 # ---- a line is spoken sentence by sentence, so that the first is heard at once
 sp = importlib.util.spec_from_file_location("say", os.path.join(here, "news-say.py")); S = importlib.util.module_from_spec(sp); sp.loader.exec_module(S)

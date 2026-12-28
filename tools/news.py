@@ -16,7 +16,7 @@ import datetime
 import xml.etree.ElementTree as ET
 
 UA = "Mozilla/5.0 (compatible; chameleon-shell-news)"
-MOST = 6_000_000            # bytes of one answer
+MOST = 3_000_000            # bytes of one answer; of a longer feed (a podcast of ten years) only the first, newest part is read
 FRESH = 3 * 86400           # older than this is not news, whatever the feed says
 KEPT, SEEN = 5, 400         # items kept to read again, ids remembered, for each source
 YT = "https://www.youtube.com/feeds/videos.xml?"
@@ -40,6 +40,14 @@ class OnlyWeb(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(OnlyWeb)
 
 
+def first(body):
+    for end, shut in ((b"</item>", b"</channel></rss>"), (b"</entry>", b"</feed>")):
+        at = body.rfind(end)
+        if at > 0:
+            return body[:at + len(end)] + shut
+    raise Trouble("Its feed is too big to read.")
+
+
 def get(url, extra=None):
     """(body, headers, final address), or (None, headers, url) when nothing changed since last time."""
     if not web(url):
@@ -52,7 +60,7 @@ def get(url, extra=None):
         with OPENER.open(urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers=head), timeout=15) as r:
             body = r.read(MOST + 1)
             if len(body) > MOST:
-                raise Trouble("Its feed is too big to read.")
+                body = first(body)
             return body, r.headers, r.geturl()
     except urllib.error.HTTPError as e:
         if e.code == 304:
@@ -486,7 +494,8 @@ def check(sources, now=None):
                 known = set(seen)
                 if was:
                     came = [dress(i) for i in items if i["id"] not in known and i["at"] < now + 86400 and (not i["at"] or now - i["at"] < FRESH)]
-                    new += came[:1] if s.get("kind") == "topic" else came      # a topic is in many papers at once: the newest will do
+                    # a topic is in many papers at once: the newest will do. A list made anew each day (no dates) gives its first two
+                    new += came[:1] if s.get("kind") == "topic" else came if any(i["at"] for i in came) else came[:2]
                 ids = [i["id"] for i in feed["items"]]
                 keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
             latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]
