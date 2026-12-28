@@ -62,6 +62,7 @@ Item {
 
         MouseArea {
             id: cardMa
+            Accessible.ignored: true   // the card has the name
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor

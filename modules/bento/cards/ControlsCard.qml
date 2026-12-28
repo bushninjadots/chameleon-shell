@@ -239,7 +239,10 @@ ColumnLayout {
                         BentoLabel {
                             text: "‹"; font.pixelSize: Theme.sizeLg; color: prevHit.containsMouse ? Theme.text : Theme.textSecondary
                             Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
-                            MouseArea { id: prevHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(-1) }
+                            MouseArea {
+                                id: prevHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(-1)
+                                Accessible.role: Accessible.Button; Accessible.name: qsTr("Previous control"); Accessible.onPressAction: picker.step(-1)
+                            }
                         }
                         BentoLabel {
                             text: (picker.index + 1) + " · " + (root.labels[picker.key] || "—")
@@ -250,7 +253,10 @@ ColumnLayout {
                         BentoLabel {
                             text: "›"; font.pixelSize: Theme.sizeLg; color: nextHit.containsMouse ? Theme.text : Theme.textSecondary
                             Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
-                            MouseArea { id: nextHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(1) }
+                            MouseArea {
+                                id: nextHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(1)
+                                Accessible.role: Accessible.Button; Accessible.name: qsTr("Next control"); Accessible.onPressAction: picker.step(1)
+                            }
                         }
                     }
                 }

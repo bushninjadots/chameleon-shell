@@ -79,7 +79,7 @@ Rectangle {
                     color: closeMa.containsMouse ? Theme.elevated : "transparent"
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text { anchors.centerIn: parent; text: "✕"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
-                    MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close view settings"); onClicked: root.closeRequested() }
+                    MouseArea { id: closeMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close view settings"); onClicked: root.closeRequested() }
                 }
             }
 
@@ -106,7 +106,7 @@ Rectangle {
                         color: prChip.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: prChip.on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: prChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium } }
-                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
+                        MouseArea { id: prMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
             }
@@ -158,7 +158,7 @@ Rectangle {
                                      : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                                 border.width: 1; border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                                 Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
-                                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pickChip.modelData.t; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
+                                MouseArea { id: pm; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pickChip.modelData.t; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
                             }
                         }
                     }

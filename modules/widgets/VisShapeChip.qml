@@ -15,7 +15,7 @@ Rectangle {
            font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: chip.on ? Font.Bold : Font.Normal }
     MouseArea {
         id: cma
-        anchors.fill: parent; cursorShape: Qt.PointingHandCursor; activeFocusOnTab: chip.enabled
+        anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; activeFocusOnTab: chip.enabled
         Accessible.role: Accessible.Button; Accessible.name: chip.text; Accessible.checked: chip.on
         Accessible.onPressAction: chip.hit()
         Keys.onSpacePressed: chip.hit(); Keys.onReturnPressed: chip.hit()

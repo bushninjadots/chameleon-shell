@@ -50,6 +50,7 @@ Rectangle {
         }
         Item {
             anchors.fill: tog
+            Accessible.ignored: true   // the switch has the name
             TapHandler {
                 gesturePolicy: TapHandler.WithinBounds
                 longPressThreshold: 0.5
@@ -77,7 +78,7 @@ Rectangle {
             }
             MouseArea {
                 id: jmpMa
-                anchors.fill: parent
+                anchors { fill: parent; leftMargin: -2 }   // 22 px button, 24 px hit area
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button

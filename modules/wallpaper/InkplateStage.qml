@@ -240,7 +240,7 @@ Item {
         else if (e.key === Qt.Key_Slash && activeHeader) { activeHeader.focusSearch(); e.accepted = true }
     }
 
-    MouseArea { anchors.fill: parent; onClicked: root.dismissRequested() }
+    MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: root.dismissRequested() }
     Rectangle { anchors.fill: parent; enabled: false; visible: root.backdropOn; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.74, Theme.hudScrimAlpha)) }
     HoverHandler { id: stageHover; enabled: root.backdropOn && silk.visible && !Theme.reducedMotion; blocking: false }
     SilkField {
@@ -302,7 +302,7 @@ Item {
         }
     }
 
-    MouseArea { anchors.fill: parent; z: 59; visible: root.optionsOpen; onClicked: { root.optionsOpen = false; root.forceActiveFocus() } }
+    MouseArea { anchors.fill: parent; z: 59; visible: root.optionsOpen; Accessible.ignored: true; onClicked: { root.optionsOpen = false; root.forceActiveFocus() } }
     WallOptions {
         id: optionsPanel; z: 60; visible: root.optionsOpen
         darkroom: !root.isSpatial; livePreview: root.livePreview; speedMode: root.speedMode

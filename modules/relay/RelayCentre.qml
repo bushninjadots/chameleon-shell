@@ -49,7 +49,7 @@ Item {
         }
         MouseArea {
             id: trackMouse
-            anchors.fill: parent
+            anchors { fill: parent; topMargin: -6; bottomMargin: -6 }
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton

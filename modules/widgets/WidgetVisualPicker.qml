@@ -212,7 +212,7 @@ FocusScope {
                     }
                     MouseArea {
                         id: btnMa
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: btn.modelData.k === "all" ? qsTr("Apply visual to this display") : btn.modelData.t
                         activeFocusOnTab: true

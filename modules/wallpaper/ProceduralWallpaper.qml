@@ -53,6 +53,7 @@ PanelWindow {
             }
         }
 
+        Accessible.ignored: true   // the two halves above have the names
         HoverHandler { id: hover; enabled: win.lensing; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad }
         TapHandler {
             enabled: win.lensing && wall.koi

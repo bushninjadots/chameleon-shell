@@ -38,7 +38,7 @@ Item {
         property string hint: ""
         height: 28; radius: Theme.corner(5); color: Theme.base
         border.width: 1; border.color: line.activeFocus ? Theme.signal : Theme.hairline
-        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: line.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; Accessible.ignored: true; onClicked: line.forceActiveFocus() }
         TextInput {
             id: line
             x: 8; width: parent.width - 16; anchors.verticalCenter: parent.verticalCenter; clip: true

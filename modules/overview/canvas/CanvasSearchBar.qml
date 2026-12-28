@@ -173,7 +173,7 @@ Item {
                 border.width: bar.host.borderless ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
                 MouseArea {
-                    id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: clrMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     activeFocusOnTab: true
                     function act() { bar.host.query = ""; bar.focusInput() }
                     Keys.onPressed: e => { if (bar.host.controlKey(clrMa, e, () => clrMa.act(), null)) e.accepted = true }

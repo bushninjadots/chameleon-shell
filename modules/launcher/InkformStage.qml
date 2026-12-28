@@ -73,7 +73,7 @@ Item {
         anchors.fill: parent
         opacity: (1 - stage.imprintT) * (stage.imprinting ? 1 : stage.cover)
         color: stage.dock || stage.clear ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
-        TapHandler { onTapped: stage.dismissRequested() }
+        TapHandler { onTapped: stage.dismissRequested() } Accessible.ignored: true
     }
     InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.clear && !stage.dock && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
     InkformPull {
@@ -294,7 +294,7 @@ Item {
                                 Item {
                                     visible: stage.launcher.clipMode && rowItem.selected; Layout.preferredWidth: 28; Layout.preferredHeight: 28
                                     LauncherLabel { anchors.centerIn: parent; text: "×"; color: stage.accentTint; font.pixelSize: Theme.sizeRead }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stage.launcher.deleteClipAt(rowItem.index) }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Delete this clip"); Accessible.onPressAction: stage.launcher.deleteClipAt(rowItem.index); onClicked: stage.launcher.deleteClipAt(rowItem.index) }
                                 }
                                 LauncherLabel { visible: !stage.launcher.clipMode && rowItem.selected; text: "↵"; color: stage.accentTint; font.pixelSize: Theme.sizeRead }
                             }
