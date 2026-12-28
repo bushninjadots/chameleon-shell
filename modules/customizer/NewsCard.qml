@@ -67,7 +67,7 @@ CustomizerCard {
         checked: card.cfg.site === true
         onToggled: on => NewsService.set("site", on)
     }
-    CustomizerNote { text: qsTr("This reads your browser's history here, on this computer, to see which site is open. Only the site's name is sent, to Wikipedia. Private windows, banks, mail, health and adult sites are left out.") }
+    CustomizerNote { text: qsTr("This reads your browser's history here, on this computer, to see which site is open. Only the site's name is sent, to Wikipedia. Private windows are never seen, and sites whose name says bank, mail, health or adult are left out.") }
     TacticalToggle {
         settingsRow: true
         label: qsTr("Hello when the desktop starts")
