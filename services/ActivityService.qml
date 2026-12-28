@@ -236,7 +236,7 @@ Singleton {
             if (!head.toastActive || Ui.notificationsOpen) return
             // a critical alert keeps its card in the corner, which stays until it is answered: not shown twice
             if (root.enabled && head.urgency === "critical") return
-            root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal", note: head }, root.holdMs)
+            root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal", note: head }, Math.max(root.holdMs, head.holdMs || 0))
         }
     }
 

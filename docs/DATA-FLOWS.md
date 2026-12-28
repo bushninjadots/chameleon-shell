@@ -17,6 +17,7 @@ There is no telemetry and no account of ours.
 | Artist pages (`artist-info.py`) | artist name | `musicbrainz.org`, `www.wikidata.org`, `en.wikipedia.org`, `coverartarchive.org` | the artist page of Inkwell or the Artist wiki widget is open | the same switch |
 | Weather (`weather.py`) | the place you set, else the city of the time zone (never the position of the computer); then its coordinates | `geocoding-api.open-meteo.com` once a place, `api.open-meteo.com` | every 30 minutes while a weather module or widget shows | take the module off |
 | Updates (`check-updates.sh`) | what `checkupdates` and `yay` send: a request for the package lists, and the names of your AUR packages | the pacman mirrors, `aur.archlinux.org` | every 30 minutes while the updates module or the Command Deck shows | take the module off |
+| Spoken news (`news.py`) | a request for the feed, as any reader sends; for a channel you add, its page | the sources you added: their own sites, `www.youtube.com` | off until you switch it on; then every 15 minutes to 3 hours, as you set | Settings › Panels › News |
 | GitHub activity (`github-activity.py`) | a query for your own contributions, with the sign-in of `gh` | `api.github.com` | every 15 minutes while the widget shows | take the widget off, or `gh auth logout` |
 
 Music lookups never send the titles of browser tabs or bare file names. Answers are kept on disk, so a song is asked for once.
@@ -32,6 +33,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 | Wallhaven (`wallhaven.py`) | search words, filters, your key if you saved one | `wallhaven.cc` and its picture servers | the tab names it. The key stays in `~/.local/state/chameleon/wallhaven.json`, readable by you only |
 | Pinterest (`pinterest-wall.py`) | the link you paste | `pinterest.com`, `i.pinimg.com` | the page names it |
 | Send to phone (Stash) | the file or text | your phone, over the local network (LocalSend) | the button names it |
+| Follow a podcast by its name (`news.py`) | the words you typed | `itunes.apple.com` | the box asks for a podcast's name |
 | Links in widgets | the address | `github.com`, `musicbrainz.org`, in your browser | it is a link |
 | Upgrade | what `yay -Syu` sends | the pacman mirrors, `aur.archlinux.org` | a terminal opens |
 
@@ -41,6 +43,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 |---|---|---|
 | Installer and updates (`install.sh`, `git pull`) | `raw.githubusercontent.com`, `github.com`, the pacman mirrors | you run it |
 | Subject finder of the Ash figure (`subject-helper.sh`) | `github.com`, PyPI | you press its button |
+| Voices of the spoken news (`station.sh voices`) | `github.com`, PyPI | you press "Download the voices" |
 | Radio station (`integrations/radio/station.sh`) | `github.com`, `nodejs.org`, PyPI, `auth.docker.io` and `registry-1.docker.io` (the AI model) | you set the radio up, or add its AI or its ears |
 
 The radio's phone calls run on this machine. They leave it only if you name another AI server in the radio's own settings.

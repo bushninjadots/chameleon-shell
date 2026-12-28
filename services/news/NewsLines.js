@@ -1,0 +1,95 @@
+.pragma library
+
+// NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
+
+var KINDS = ["news", "youtube", "podcast"]
+var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
+    { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
+var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
+var MOST_NOTES = 6, MOST_SPOKEN = 3      // of one look at the sources: a busy morning is not read out for ten minutes
+
+function voice(v) { for (var i = 0; i < VOICES.length; i++) if (VOICES[i].v === v) return VOICES[i]; return VOICES[0] }
+
+// what a sentence sounds like: no links, signs or emoji, and no shouting
+function spoken(s) {
+    return String(s || "").replace(/https?:\S+/g, "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
+        .replace(/&/g, " and ").replace(/\+\+/g, " plus plus").replace(/\betc\.(?=\s+[a-z])/g, "and so on").replace(/[|•·–—]+/g, ", ").replace(/≥\s*/g, "at least ").replace(/≤\s*/g, "at most ").replace(/[#*_~^`<>\[\]{}]/g, " ")
+        .replace(/\b[A-Z]{5,}\b/g, function (w) { return w.charAt(0) + w.slice(1).toLowerCase() })
+        .replace(/\s+([,.!?])/g, "$1").replace(/,(\s*,)+/g, ",").replace(/\s+/g, " ").trim()
+}
+function ended(s) { return !s || /[.!?…]["”']?$/.test(s) ? s : s + "." }
+
+// nobody says "okay, wow" after these
+var GRAVE = /\b(dead|dies|died|death|deaths|kill|kills|killed|killing|murder|war|attack|attacks|shooting|shot|bomb\w*|crash|victims?|missing|earthquake|flood\w*|fire|wildfire|cancer|suicide|abuse|assault|rape|hostages?|funeral|tribute|rip|obituary|tragedy|tragic|disaster|famine|genocide|terror\w*|arrested|jailed|layoffs?|laid off)\b/i
+var OPEN = {
+    news: ["Coming up, from {s}.", "This just in, from {s}.", "Next, from {s}.", "Here's one from {s}."],
+    youtube: ["Coming up, a new video from {s}.", "{s} just put out a new video.", "Okay, new on YouTube, from {s}."],
+    podcast: ["Coming up, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."] }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}." }
+var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready." }
+
+// one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
+function line(item, style, turn) {
+    var kind = KINDS.indexOf(item.kind) >= 0 ? item.kind : "news", n = Math.abs(Math.floor(turn || 0))
+    var host = style === "host", from = spoken(item.source) || "one of your sources"
+    var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
+    out += " " + ended(spoken(item.title))
+    var more = spoken(item.text)
+    if (more) out += " " + ended(more)
+    if (host && !GRAVE.test(item.title + " " + item.text)) {
+        if (n % 2 === 0) out += " " + REACT[(n / 2) % REACT.length]
+        if (AFTER[kind] && n % 3 === 0) out += " " + AFTER[kind]
+    }
+    return out.replace(/\s+/g, " ").trim()
+}
+
+// what of a batch is shown and what is read. Every source gets its turn before one gets a second
+function pick(fresh, sources) {
+    var by = {}, order = [], out = []
+    for (var i = 0; i < fresh.length; i++) { var k = fresh[i].from; if (!by[k]) { by[k] = []; order.push(k) } by[k].push(fresh[i]) }
+    for (var round = 0; out.length < MOST_NOTES; round++) {
+        var any = false
+        for (var j = 0; j < order.length && out.length < MOST_NOTES; j++) if (by[order[j]][round]) { out.push(by[order[j]][round]); any = true }
+        if (!any) break
+    }
+    return { show: out, say: out.slice(0, MOST_SPOKEN), left: fresh.length - out.length }
+}
+
+// "23-8": from 23:00 until 08:00. "" = never
+function night(span, hour) {
+    var m = /^(\d{1,2})-(\d{1,2})$/.exec(String(span || ""))
+    if (!m) return false
+    var a = Number(m[1]), b = Number(m[2])
+    return a === b ? false : a < b ? hour >= a && hour < b : hour >= a || hour < b
+}
+
+// why nothing is said now, in words for the card, or "" when it may speak. In a call or a game a voice would be worse than useless
+function hushed(s) {
+    if (s.locked) return qsTr("the screen is locked")
+    if (s.dnd) return qsTr("Do not disturb is on")
+    if (s.mic) return qsTr("your microphone is in use")
+    if (s.sharing) return qsTr("you are sharing your screen")
+    if (s.game) return qsTr("you are playing a game")
+    if (s.quiet) return qsTr("your profile keeps alerts quiet")
+    if (s.radio) return qsTr("the radio is on")
+    if (night(s.night, s.hour)) return qsTr("it is your quiet time")
+    return ""
+}
+
+// one source as it is kept in layout.news.sources, or null
+function source(o) {
+    if (!o || typeof o !== "object" || !/^https?:\/\/[^\s]{3,2000}$/.test(o.url) || KINDS.indexOf(o.kind) < 0) return null
+    var name = String(o.name || "").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 60)
+    return { kind: o.kind, url: o.url, name: name || o.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0].slice(0, 60) }
+}
+function add(list, o) {
+    var s = source(o), l = list || []
+    if (!s || l.length >= 40 || l.some(function (x) { return x.url === s.url })) return null
+    return l.concat([s])
+}
+
+function parse(text) { try { var j = JSON.parse(text); return j && typeof j === "object" ? j : null } catch (e) { return null } }
+
+// "NOW 1 8.4" -> { n: 1, ms: 8400 }
+function now(l) { var m = /^NOW (\d+) ([\d.]+)$/.exec(String(l)); return m ? { n: Number(m[1]), ms: Math.round(Number(m[2]) * 1000) } : null }

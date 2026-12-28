@@ -1,0 +1,170 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "./news/NewsLines.js" as Lines
+
+// NewsService — the spoken news: what is new from the sources you chose (news sites, YouTube channels, podcasts), as a notification
+// that is also read aloud. Off until switched on (layout.news.enabled). tools/news.py looks at the sources every layout.news.every
+// minutes; tools/news-say.py speaks with the radio's voices, on this computer, and is gone again when it has finished.
+// It keeps quiet in a call, a game, at night and with Do not disturb (hush says why); the notifications still wait in their list.
+Singleton {
+    id: root
+    readonly property var cfg: (ShellState.layout || {}).news || ({})
+    readonly property bool enabled: cfg.enabled === true
+    readonly property bool aloud: cfg.speak !== false
+    readonly property var sources: Array.isArray(cfg.sources) ? cfg.sources.map(Lines.source).filter(s => s !== null) : []
+    readonly property bool live: enabled && sources.length > 0 && ShellState.allDomainsReady
+    property var latest: []              // newest first, from all sources: what "read me the latest" reads
+    property var errors: ({})            // feed address -> what is wrong with it, in words
+    property double checkedAt: 0
+    readonly property bool checking: checker.running
+    readonly property bool speaking: talker.running
+    property string trouble: ""          // why the voice did not work
+    property int _turn: Math.floor(Math.random() * 60)
+
+    // ── when to keep quiet ──
+    property int _hour: new Date().getHours()
+    readonly property string hush: Lines.hushed({ locked: SystemActivityService.locked, dnd: NotificationService.dnd, mic: PrivacyWatch.mic.length > 0,
+        sharing: PrivacyWatch.screen.length > 0, game: GameService.playing, quiet: ContextProfile.quiet, radio: RadioService.on, night: cfg.night ?? "23-8", hour: _hour })
+    onHushChanged: if (hush && speaking && !talker.asked) stop()
+
+    function set(key, value) { const err = ShellState.set("layout", "news." + key, value); if (err) console.warn("chameleon: news:", err); return !err }
+
+    // ── the sources ──
+    property string findError: ""
+    readonly property bool finding: finder.running
+    signal found(string name)
+    function find(words) { const w = String(words || "").trim(); if (!w || finder.running) return; findError = ""; finder.command = [checker.tool, "find", w]; finder.running = true }
+    function remove(url) { set("sources", sources.filter(s => s.url !== url)); latest = latest.filter(i => i.from !== url) }
+
+    Process {
+        id: finder
+        stdout: StdioCollector { id: finds }
+        onExited: {
+            const r = Lines.parse(finds.text)
+            if (!r || !r.ok) { root.findError = r?.error || qsTr("That did not work. Try again."); return }
+            const next = Lines.add(root.sources, r)
+            if (!next) { root.findError = root.sources.length >= 40 ? qsTr("40 sources is the most.") : qsTr("You already follow that one."); return }
+            if (root.set("sources", next)) { root.found(r.name); Qt.callLater(root.check) }      // what is there now is not news; what comes after it is
+        }
+    }
+
+    // ── looking ──
+    readonly property string _watched: sources.map(s => s.url).join("\n")
+    on_WatchedChanged: if (live) soon.restart()
+    onLiveChanged: if (live) soon.restart(); else { soon.stop(); stop() }
+    Timer { id: soon; interval: root.checkedAt ? 1500 : 20000; onTriggered: root.check() }      // after a start the desktop goes first
+    Timer {
+        interval: Math.max(15, Number(root.cfg.every) || 30) * 60000 * Math.max(1, ContextProfile.pollScale)
+        repeat: true; running: root.live
+        onTriggered: root.check()
+    }
+    Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
+    function check() { if (sources.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
+
+    Process {
+        id: checker
+        readonly property string tool: Quickshell.shellDir + "/tools/news.py"
+        property bool again: false
+        command: [tool, "check"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: checks }
+        onStarted: { write(JSON.stringify(root.sources)); stdinEnabled = false }
+        onExited: {
+            stdinEnabled = true
+            const r = Lines.parse(checks.text)
+            root.checkedAt = Date.now()
+            if (r && r.ok) {
+                const mine = i => root.sources.some(s => s.url === i.from)
+                root.latest = r.latest.filter(mine); root.errors = r.errors
+                if (root.enabled) root.announce(r.new.filter(mine))
+            } else console.warn("chameleon: news:", r?.error || "no answer")
+            if (again) { again = false; Qt.callLater(root.check) }
+        }
+    }
+
+    // ── telling ──
+    function announce(fresh) {
+        if (!fresh.length) return
+        const p = Lines.pick(fresh), say = aloud && !hush && !speaking ? p.say : []
+        for (const i of p.show) if (!say.includes(i)) show(i, 0)
+        if (say.length) read(say, true, false)
+    }
+    // read them out. withNotes: each one's notification appears as its turn comes. asked: a person pressed the button, so nothing hushes it
+    function read(items, withNotes, asked) {
+        stop()
+        if (!items.length) return
+        const v = Lines.voice(cfg.voice)
+        trouble = ""
+        talker.items = items; talker.at = -1; talker.withNotes = withNotes; talker.asked = asked
+        talker.job = JSON.stringify({ voice: v.id, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, lines: items.map(i => i.say || Lines.line(i, cfg.style || "host", _turn++)) })
+        talker.running = true
+    }
+    function readLatest() { read(latest.slice(0, 5), false, true) }
+    function sample() { read([{ say: qsTr("Hi. I read you what is new, and then I leave you alone.") }], false, true) }
+    function stop() { if (talker.running) talker.running = false }
+
+    function show(item, ms) {
+        const acts = []
+        if (item.url) acts.push({ id: "default", label: qsTr("Open"), run: () => AppCatalog.open(item.url) })
+        if (item.kind === "podcast" && item.audio) acts.push({ id: "play", label: qsTr("Play"), run: () => AppCatalog.open(item.audio) })
+        else if (item.url) acts.push({ id: "open", label: item.kind === "youtube" ? qsTr("Watch") : qsTr("Open"), run: () => AppCatalog.open(item.url) })
+        if (ms > 0) acts.push({ id: "hush", label: qsTr("Stop talking"), run: () => root.stop() })
+        NotificationService.post({ appName: item.source, summary: item.title, body: item.text, holdMs: ms }, acts)
+    }
+
+    Process {
+        id: talker
+        property var items: []
+        property int at: -1
+        property bool withNotes: false
+        property bool asked: false
+        property string job: ""
+        property string said: ""
+        command: [Quickshell.shellDir + "/tools/news-say.py"]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: l => {
+                const n = Lines.now(l)
+                if (!n || !talker.items[n.n]) return
+                talker.at = n.n
+                root._pause()
+                if (talker.withNotes) root.show(talker.items[n.n], n.ms)
+            }
+        }
+        stderr: SplitParser { onRead: l => { if (l.trim()) talker.said = l.trim() } }
+        onStarted: { said = ""; write(job); stdinEnabled = false }
+        onExited: code => {
+            stdinEnabled = true
+            if (code === 3) { root.trouble = qsTr("The voices are not on this computer yet."); RadioService.measure() }
+            else if (code === 1) { root.trouble = said || qsTr("The voice did not work."); console.warn("chameleon: news:", root.trouble) }
+            // what was not reached is still news: it goes in the list, silently
+            if (withNotes) for (const i of items.slice(at + 1)) root.show(i, 0)
+            items = []
+            root._resume()
+        }
+    }
+
+    // music stops for the voice and goes on after it
+    property var _paused: []
+    function _pause() {
+        if (cfg.pause === false || _paused.length) return
+        _paused = MprisService.players.filter(p => p.isPlaying && p.canPause)
+        for (const p of _paused) p.pause()
+    }
+    function _resume() { for (const p of _paused) if (MprisService.players.includes(p) && !p.isPlaying && p.canPlay) p.play(); _paused = [] }
+
+    // ── the voices, shared with the radio (integrations/radio) ──
+    readonly property bool voices: RadioService.files.voices
+    readonly property bool fetching: voiceGetter.running
+    property string fetchStep: ""
+    function fetchVoices() { if (fetching) return; trouble = ""; fetchStep = ""; voiceGetter.running = true }
+    Process {
+        id: voiceGetter
+        command: [Quickshell.shellDir + "/integrations/radio/station.sh", "voices"]
+        stdout: SplitParser { onRead: l => { const m = /^STEP (.+)$/.exec(l); if (m) root.fetchStep = m[1] + "." } }
+        stderr: SplitParser { onRead: l => { if (l.trim()) root.trouble = l.trim() } }
+        onExited: code => { root.fetchStep = ""; if (code === 0) root.trouble = ""; else if (!root.trouble) root.trouble = qsTr("That did not work. Try again."); RadioService.measure() }
+    }
+}

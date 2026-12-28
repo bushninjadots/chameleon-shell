@@ -11,6 +11,7 @@ After a pull that brings a newer radio, the shell puts it in place by itself, on
     integrations/radio/station.sh setup        # what the panel does, in a terminal
     integrations/radio/station.sh setup --ai   # also a small AI model for open questions on the phone: 2.5 GB, about 5 GB of memory during a call
     integrations/radio/station.sh add ai       # or: add ears, drop ai, drop ears: one part (ears = phoning in by voice)
+    integrations/radio/station.sh voices       # only the voices (400 MB), for the shell's spoken news
     integrations/radio/station.sh stop         # what the switch in Settings › Panels › Radio does: nothing of it runs
     integrations/radio/station.sh remove       # take it all away again, voices included; also a button in Settings › Panels › Radio
 
