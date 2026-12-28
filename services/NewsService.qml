@@ -137,7 +137,7 @@ Singleton {
             if (again) { again = false; Qt.callLater(root._missed, []); return }
             if (!root._telling) return
             root._telling = false
-            const show = Lines.roundup((root.updates ? [root.updates] : []).concat(root.missed), root._turn++)
+            const show = Lines.roundup((root.updates ? [root.updates] : []).concat(root.missed), root._turn++, cfg.voice)
             show[0].show = { appName: qsTr("Spoken news"), summary: qsTr("Catching you up"), body: qsTr("%1 things").arg(root.missed.length + (root.updates ? 1 : 0)), holdMs: show.reduce((t, l) => t + Lines.lasts(l.say), 0) * 1000 }
             root.read(show, false, true)
         }
@@ -242,13 +242,14 @@ Singleton {
         const v = Lines.voice(cfg.voice)
         trouble = ""
         talker.items = items; talker.at = -1; talker.withNotes = withNotes; talker.asked = asked
-        talker.job = JSON.stringify({ voice: v.id, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, asked: asked, lines: items.map(i => Lines.sounded(i.say || Lines.line(i, cfg.style || "host", _turn++))) })
+        talker.job = JSON.stringify({ voice: v.id, manner: v.manner, blend: v.blend, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, asked: asked, lines: items.map(i => Lines.sounded(i.say || Lines.line(i, cfg.style || "host", _turn++, v.v))) })
+        if (asked) NewsVoice.wait(items[0])
         talker.running = true
     }
     property var _waiting: []
     function _settings() { Ui.settingsTab = "panels/news"; Ui.settingsOpen = true }
     function readLatest() { read((updates ? [updates] : []).concat(latest).slice(0, 5), false, true) }
-    function sample() { read([{ say: qsTr("Hi. I read you what is new, and then I leave you alone.") }], false, true) }
+    function sample() { read([{ title: qsTr("This is how I sound"), say: cfg.voice === "dad" ? qsTr("Oh, hey. I'll tell you what's new. Then I'm going back to the couch.") : qsTr("Hi! I'll tell you what's new, and then I'll leave you alone. Deal?") }], false, true) }
     function stop() { if (talker.running) { talker.cut = true; talker.next = null; talker.running = false } }
 
     // its buttons. A click on it reads it out; while it is being read, a click opens it
@@ -265,7 +266,7 @@ Singleton {
     }
     function show(item, ms, soon) {
         if (item.note) NotificationService.dismiss(item.note)
-        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: soon ? qsTr("Getting the voice ready…") : Lines.body(item), holdMs: ms }, _acts(item, ms > 0, soon))
+        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: soon ? qsTr("Getting the voice ready…") : Lines.body(item), holdMs: ms, quiet: ms > 0 && NewsVoice.taken }, _acts(item, ms > 0, soon))
     }
     function _said(item) { if (item?.note) NotificationService.rearm(item.note, _acts(item, false)) }
 
@@ -286,13 +287,15 @@ Singleton {
         stdinEnabled: true
         stdout: SplitParser {
             onRead: l => {
+                if (NewsVoice.hear(l)) return      // a sentence, for the pop-up
                 const n = Lines.now(l)
                 if (!n || !talker.items[n.n]) return
                 if (talker.withNotes) root._said(talker.items[talker.at])
                 talker.heard(talker.at)
                 talker.at = n.n
+                NewsVoice.begin(talker.items[n.n])
                 const show = talker.items[n.n].show
-                if (show) talker.note = NotificationService.post(show, [{ id: "hush", label: qsTr("Stop talking"), run: () => root.stop() }])
+                if (show) talker.note = NotificationService.post(Object.assign({ quiet: NewsVoice.taken }, show), [{ id: "hush", label: qsTr("Stop talking"), run: () => root.stop() }])
                 root._pause()
                 if (talker.withNotes) root.show(talker.items[n.n], n.ms)
             }
@@ -301,6 +304,7 @@ Singleton {
         onStarted: { said = ""; write(job); stdinEnabled = false }
         onExited: code => {
             stdinEnabled = true
+            NewsVoice.end()
             if (code === 3) { root.trouble = qsTr("The voices are not on this computer yet."); RadioService.measure() }
             else if (code !== 0 && !cut && !next) { root.trouble = said || qsTr("The voice did not work."); console.warn("chameleon: news:", root.trouble) }
             // what was not reached is still news: it goes in the list, silently, unless it is there already

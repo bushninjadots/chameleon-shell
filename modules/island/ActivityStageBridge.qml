@@ -27,7 +27,8 @@ Item {
     UsersDemand { service: LyricsService; active: bridge.enabledHere && bridge.onFocusedScreen && ActivityService.lyricsEnabled && ActivityService.hasEvent("music") && MprisService.playing }
 
     property ActivityPresence presence: ActivityPresence { on: bridge.enabledHere; bar: bridge.bar; focusedScreen: bridge.onFocusedScreen }
-    readonly property string wantMode: enabledHere && presence.phase !== "none" ? presence.mode : "idle"
+    readonly property bool newsHere: Boolean(bar && bar.news && bar.news.opens && bar.news.way === "panel")      // the spoken news, also with the activity pill off
+    readonly property string wantMode: enabledHere && presence.phase !== "none" && (presence.isNews || !newsHere) ? presence.mode : newsHere ? "news" : "idle"
 
     function resolveAnchor() {
         const list = (host && host.triggers) || []
@@ -43,7 +44,8 @@ Item {
             if (host.open && host.current !== "activity") return
             if ((bar.bentoView || "") !== "" || bar.herdrPinned) return
             const a = resolveAnchor()
-            if (a) host.show("activity", a.item, a.host, false)
+            if (a && wantMode === "news") { bar.news.beside = a.item; host.show("activity", bar.news.handle, null, false) }
+            else if (a) host.show("activity", a.item, a.host, false)
         } else if (host.open && host.current === "activity" && !host.pinned) {
             host.close()
         }

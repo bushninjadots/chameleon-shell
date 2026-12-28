@@ -18,7 +18,7 @@ Item {
     Timer { interval: 1500; repeat: true; running: pages.coldName !== "" && pages.host.reveal <= 0 && !Ui.editMode; onTriggered: pages.pageFor(pages.coldName).prepared = true }
 
     Loader {
-        active: (ShellState.layout.activityPill || {}).enabled === true
+        active: (ShellState.layout.activityPill || {}).enabled === true || NewsService.enabled && NewsVoice.chosen !== "off"      // or the spoken news
         source: active ? Qt.resolvedUrl("ActivityStageBridge.qml") : ""
         onLoaded: if (item) item.host = pages.host
     }

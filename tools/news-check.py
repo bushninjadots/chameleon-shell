@@ -180,6 +180,20 @@ run = "it goes on and on, " * 20
 check("a long one is cut at a comma, and no word is lost", all(len(p) <= 170 for p in cut(run)) and " ".join(cut(run)) == run.strip(), cut(run))
 check("nothing is nothing", cut("  ") == [] and cut("x" * 400) == ["x" * 400])
 
+# ---- what the pop-up gets of a sentence: words in order inside the sound, and each sentence at its own pace
+try:
+    import numpy as np
+except ImportError:
+    print("SKIP loudness of the voice (numpy)")
+else:
+    sr = 24000; t = np.arange(sr * 2) / sr; x = np.where((t > 0.2) & (t < 0.9) | (t > 1.2) & (t < 1.8), 0.5 * np.sin(2 * np.pi * 300 * t), 0)
+    b, w, secs = S.heard(x, sr, "One two, three four.".split())
+    check("loudness 50 times a second in nine parts", len(b) == 9 * 100 and set(b[:9]) == {"0"} and max(b) == "o" and secs == 2, (len(b), secs))
+    check("the words follow the pause", [i[1] for i in w] == ["One", "two,", "three", "four."] and 0.1 < w[0][0] < 0.3 and w[1][0] < 0.9 and 1.1 < w[2][0] < 1.3, w)
+    check("silence has no words", S.heard(np.zeros(sr), sr, ["a"])[1] == [])
+p = [S.pace(l, 1, False) for l in ("Huh.", "A much longer sentence that goes on for quite a while and then some more until it is over.", "Did you know that?")]
+check("a remark takes its time", p[0][0] < p[1][0] and p[0][2] > p[1][2] and p[2][2] > p[1][2] and all(0.8 < i[0] < 1.1 for i in p), p)
+
 # ---- the website that is open
 import sqlite3
 sp = importlib.util.spec_from_file_location("site", os.path.join(here, "news-site.py")); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W); W.N = N

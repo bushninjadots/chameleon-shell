@@ -3,8 +3,10 @@
 // NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
 
 var KINDS = ["news", "youtube", "podcast", "social", "game", "project", "topic", "group"]      // what a source can be; "music" is only told
-var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
-    { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
+// id: whose voice it is; manner: from whom it borrows some of its ups and downs (0..1 of them), because on its own it is flatter; blend: a second voice in the sound
+var VOICES = [ { v: "max", id: "am_puck", manner: ["am_fenrir", 0.5], speed: 1.06, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.02, t: "VERA" },
+    { v: "george", id: "bm_george", manner: ["bm_fable", 0.6], speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", manner: ["bf_alice", 0.7], speed: 1.05, t: "ISABELLA" },
+    { v: "dad", id: "am_echo", blend: ["am_onyx", 0.45], speed: 0.95, t: "DAD" } ]
 var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
 var MOST_NOTES = 6, MOST_SPOKEN = 3      // of one look at the sources: a busy morning is not read out for ten minutes
 
@@ -19,17 +21,26 @@ function spoken(s) {
 }
 function ended(s) { return !s || /[.!?…]["”']?$/.test(s) ? s : s + "." }
 
+// how people say it: "do not" is for signs. Somebody's own words stay as they are
+var SHORT = [[/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b/gi, "$1n't"], [/\bcannot\b/g, "can't"], [/\bwill not\b/g, "won't"],
+    [/(^|[.!?,;:] )(it|that|there|he|she|what) is (?=[a-z])/gi, "$1$2's "], [/\b(they|we|you) are (?=[a-z])/gi, "$1're "], [/\b(they|we|you|it) will (?=[a-z])/gi, "$1'll "], [/\bI am (?=[a-z])/g, "I'm "]]
+function human(s) {
+    if (/["“”]/.test(s)) return s
+    for (var i = 0; i < SHORT.length; i++) s = s.replace(SHORT[i][0], SHORT[i][1])
+    return s
+}
+
 // names the voice trips over, as they sound
 function sounded(s) { return s.replace(/\bHypr(?=land\b)/gi, "Hyper") }
 
 // nobody says "okay, wow" after these
 var GRAVE = /\b(dead|dies|died|death|deaths|kill|kills|killed|killing|murder|war|attack|attacks|shooting|shot|bomb\w*|crash|victims?|missing|earthquake|flood\w*|fire|wildfire|cancer|suicide|abuse|assault|rape|hostages?|funeral|tribute|rip|obituary|tragedy|tragic|disaster|famine|genocide|terror\w*|arrested|jailed|layoffs?|laid off)\b/i
 var OPEN = {
-    news: ["Coming up, from {s}.", "This just in, from {s}.", "Next, from {s}.", "Here's one from {s}."],
-    youtube: ["Coming up, a new video from {s}.", "{s} just put out a new video.", "Okay, new on YouTube, from {s}."],
-    podcast: ["Coming up, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."],
+    news: ["So, this one's from {s}.", "This just in, from {s}.", "Okay, {s} has something.", "Here's one from {s}."],
+    youtube: ["Oh, there's a new video from {s}.", "{s} just put out a new video.", "Okay, new on YouTube, from {s}."],
+    podcast: ["Oh good, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."],
     social: ["{s} just posted.", "Here's {s}.", "Okay, {s} says."],
-    game: ["{s} just got an update.", "Okay, there's something new in {s}.", "Coming up, an update for {s}."],
+    game: ["{s} just got an update.", "Okay, there's something new in {s}.", "So, {s} has an update."],
     project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."],
     music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."],
     topic: ["Something new about {s}.", "Okay, {s}, in the news.", "On {s}, this just came in."],
@@ -38,14 +49,34 @@ var OPEN = {
     fact: ["Random fact.", "Okay, here's one for you.", "Something you didn't ask for."] }
 var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", group: "New in {s}.", site: "About {s}.", fact: "" }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
+// what each of them thinks of it. The dad is nobody in particular: he would rather be on the couch, and he means well
+var REACTS = {
+    max: REACT.concat(["Oh, I like that one.", "Come on, that's pretty good."]),
+    vera: ["Oh, that's nice.", "Huh. I didn't know that.", "I like that.", "Well, good for them.", "Okay, that made me smile."],
+    george: ["Well. Rather good, that.", "Hm. Make of that what you will.", "I must say, I'm impressed.", "Right then.", "Well, fancy that."],
+    isabella: ["Right, moving on.", "Honestly? Not bad.", "Well, that's one way to do it.", "Hm. I'll take it.", "Lovely."],
+    dad: ["Huh. I was about to say that.", "I don't know what that means, but good for them.", "Boy, that sounds like a lot of work.", "Heh. I like it.", "Well, that's enough thinking for me.", "I should tell somebody about that. Maybe after a nap.", "Now I'm hungry."] }
+var DADS = {
+    news: ["Okay, okay, I'm up. This is from {s}.", "Hey, listen to this one. It's from {s}.", "So I was resting my eyes, and {s} had something."],
+    youtube: ["Hey, {s} made a new video.", "Oh boy, a new one from {s}. Move over."],
+    podcast: ["Hey, there's a new {s}. Perfect for the couch."],
+    social: ["{s} wrote something. Let me find my glasses.", "Hey, {s} says."],
+    game: ["Hey, they fixed up {s}.", "{s} got an update. Now it can beat me faster."],
+    project: ["Hey, there's a new {s}. Shiny."],
+    music: ["Hey, I know this band. {s}.", "Turn it up, it's {s}."],
+    topic: ["Hey, here's something about {s}."],
+    group: ["Somebody over in {s} says this.", "The folks in {s} are at it again."],
+    site: ["So you're on {s}, huh."],
+    fact: ["Okay, I read this on a cereal box.", "Here's one to tell at dinner."] }
 var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", group: "", site: "", fact: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
-function line(item, style, turn) {
+function line(item, style, turn, who) {
     var kind = OPEN[item.kind] ? item.kind : "news", n = Math.abs(Math.floor(turn || 0))
+    var open = (who === "dad" && DADS[kind]) || OPEN[kind], reacts = REACTS[who] || REACT
     var host = style === "host", from = spoken(item.source) || "one of your sources"
-    var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
-    if (kind === "fact") return (out + " Did you know " + spoken(item.text)).trim()
+    var out = (host ? open[n % open.length] : PLAIN[kind]).replace("{s}", function () { return from })
+    if (kind === "fact") return human((out + " Did you know " + spoken(item.text)).trim())
     if (kind !== "music" && kind !== "site") out += " " + ended(spoken(item.title))
     var more = spoken(item.text)
     var all = item.list || []
@@ -54,10 +85,10 @@ function line(item, style, turn) {
         if (all.length > 4) out += " And " + (all.length - 4) + (all.length >= 40 ? " or more" : "") + " more."
     } else if (more) out += " " + ended(more)
     if (host && !GRAVE.test(item.title + " " + item.text)) {
-        if (n % 2 === 0) out += " " + REACT[(n / 2) % REACT.length]
+        if (n % 2 === 0) out += " " + reacts[(n / 2) % reacts.length]
         if (AFTER[kind] && n % 3 === 0) out += " " + AFTER[kind]
     }
-    return out.replace(/\s+/g, " ").trim()
+    return human(out.replace(/\s+/g, " ").trim())
 }
 
 // ── the first word of the day ── now: a Date; weather: "" or "12 degrees and light rain"
@@ -128,7 +159,8 @@ var SPEED = 2.7                     // words a second
 var LEAD = ["First up.", "Next.", "Then this.", "Also.", "Moving on.", "And this one.", "Okay, next."]
 var ORDER = { updates: 0, game: 1, project: 2, news: 3, topic: 4, group: 5, social: 6, youtube: 7, podcast: 8 }
 function lasts(s) { return s.split(/\s+/).length / SPEED + 0.5 }
-function roundup(items, turn) {
+function roundup(items, turn, who) {
+    var reacts = REACTS[who] || REACT
     var n = Math.abs(Math.floor(turn || 0)), all = pick(items, null, 60).show, count = all.length
     if (!count) return [{ say: "You're all caught up. Nothing new since last time.", ids: [] }]
     var told = all.slice(0, 7).sort(function (a, b) { return ORDER[a.kind] - ORDER[b.kind] }), rest = all.slice(7), out = [], time = 6
@@ -138,7 +170,7 @@ function roundup(items, turn) {
         if (i && time + t > 95) { rest.unshift(told[i]); continue }
         time += t
         var grave = GRAVE.test(told[i].title + " " + told[i].text)
-        full.push({ say: (count === 1 ? "" : full.length ? LEAD[1 + (n + i) % (LEAD.length - 1)] + " " : LEAD[0] + " ") + said + (grave || (n + i) % 3 ? "" : " " + REACT[(n + i) % REACT.length]), ids: [told[i].id || ""] })
+        full.push({ say: (count === 1 ? "" : full.length ? LEAD[1 + (n + i) % (LEAD.length - 1)] + " " : LEAD[0] + " ") + said + (grave || (n + i) % 3 ? "" : " " + reacts[(n + i) % reacts.length]), ids: [told[i].id || ""], title: told[i].title, source: told[i].source, url: told[i].url })
     }
     out.push({ say: count === 1 ? "You missed one thing." : "Here's what you missed. " + count + " things.", ids: [] })
     out = out.concat(full)

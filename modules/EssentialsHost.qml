@@ -67,6 +67,7 @@ Scope {
         function read(): void { NewsService.readLatest() }
         function catchup(): void { NewsService.catchUp() }
         function stop(): void { NewsService.stop() }
+        function story(): void { if (NewsVoice.on) NewsVoice.card = !NewsVoice.card }      // the pop-up opened to the whole story, and back
         function add(words: string): void { NewsService.find(words) }
         function state(): string { return (NewsService.live ? "on" : "off") + " " + NewsService.sources.length + (NewsService.speaking ? " speaking" : "") + (NewsService.hush ? " quiet: " + NewsService.hush : "") }
     }
