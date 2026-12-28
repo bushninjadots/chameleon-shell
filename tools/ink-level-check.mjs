@@ -11,7 +11,7 @@ const ok = (name, good) => { console.log((good ? "ok   " : "FAIL ") + name); if 
 
 // ── the shaders ──
 const grainy = ["album-ink", "cybergirl-grains", "cybergirl-smoke", "helix-ink", "games-ink", "ink-grains", "inkform-field", "inkform-pull", "inkhold", "inkline-hop", "inkline-line", "inkline-pour", "inkseal-clock", "inkseal-ring",
-    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "sleeper-breath", "sleeper-grains"]
+    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "overview-ink", "sleeper-breath", "sleeper-grains"]
 const verts = readdirSync(new URL("../components/shaders/", import.meta.url)).filter(f => f.endsWith(".vert"))
 ok("every shader that numbers its grains by column is listed here", verts.filter(f => /grain|mod\(col/.test(read("components/shaders/" + f)) && /qt_MultiTexCoord0\.x/.test(read("components/shaders/" + f)))
     .every(f => grainy.includes(f.slice(0, -5)) || f === "helix.vert"))

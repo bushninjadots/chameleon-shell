@@ -241,7 +241,7 @@ Item {
         anchors.fill: parent
         z: 2
         host: root
-        frontCanvas: frontInkCanvas
+        front: frontInk
     }
 
     // ── Spatial World (Cards + Spine) ─────────────────────────────────────────
@@ -319,16 +319,19 @@ Item {
     }
 
     // Front living-ink pass (drag tethers, drop-slot/search/new morphs, closing edge ripple)
-    Canvas {
-        id: frontInkCanvas
+    OverviewInkMarks {
+        id: frontInk
         anchors.fill: parent
         z: 18
         visible: root.inkActive && inkLayer.hasFrontWork
         opacity: 1 - root.closeP
-        renderTarget: Canvas.Image
-        onPaint: {
-            const ctx = getContext("2d")
-            if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); inkLayer.paintFront(ctx, width, height) }
+        Rectangle {
+            readonly property var wave: { inkLayer.inkTime; return inkLayer.ripple() }     // a new one on every ink tick
+            visible: wave !== null
+            x: wave ? wave.rect.x - wave.pad - wave.line / 2 : 0; y: wave ? wave.rect.y - wave.pad - wave.line / 2 : 0
+            width: wave ? wave.rect.w + wave.pad * 2 + wave.line : 0; height: wave ? wave.rect.h + wave.pad * 2 + wave.line : 0
+            color: "transparent"
+            border { width: wave ? wave.line : 0; color: Qt.alpha(Theme.signal, wave ? wave.alpha : 0); pixelAligned: false }
         }
     }
 
