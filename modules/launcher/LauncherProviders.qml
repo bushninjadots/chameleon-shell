@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
+import qs.modules.visuals
 import qs.components
 import "./CommandPalette.js" as CP
 import "./CalcLogic.js" as Calc
@@ -152,6 +153,7 @@ Scope {
                 else WidgetLayoutService.add(m.name, arg || "clock", bounds)
             } else if (act === "bentoStyle") ControlCenterService.setStyle(arg)
             else if (act === "music") Ui.musicOpen = true
+            else if (act === "visuals") VisualsState.toggle(Hyprland.focusedMonitor?.name || "")
             else if (act === "wallStudio") Ui.wallStudioOpen = true
             else if (act === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh", "--pour"])
             else if (act === "dnd") NotificationService.setDnd(!NotificationService.dnd)

@@ -68,7 +68,7 @@ const P = load("modules/launcher/CommandPalette.js", "parsePrefix, shellActions,
 ok("= prefix", P.parsePrefix(" = 1+1").mode === "calc" && P.parsePrefix("=48px to rem").term === "48px to rem")
 ok(": prefix", P.parsePrefix(":fire").mode === "emoji" && P.parsePrefix(":").term === "")
 const actions = P.shellActions()
-ok("108 unique actions", actions.length === 108 && new Set(actions.map(a => a.id)).size === actions.length)
+ok("109 unique actions", actions.length === 109 && new Set(actions.map(a => a.id)).size === actions.length)
 for (const shape of ["fracture", "bloom", "vortex", "binary", "logogram", "nebula"])
     ok("glyph " + shape, actions.some(a => a.id === "act-glyph-" + shape && a.arg === shape))
 const byId = Object.fromEntries(P.shellActions().map(a => [a.id, a]))

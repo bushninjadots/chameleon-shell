@@ -99,8 +99,8 @@ ShellRoot {
         function record(mode: string): void { CaptureService.recordToggle(mode === "region" ? "region" : "screen") }
         function lens(): void { LensService.openLens() }
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
-        function inkwell(): void { pen.toggleInkwell() }   // Alt+M: open or close Inkwell, the music player, on the focused screen
-        function reactor(): void { pen.toggleInkwell() }   // the music dial's name: keybinds made for it open Inkwell
+        function inkwell(): void { pen.toggleInkwell() }   function reactor(): void { pen.toggleInkwell() }   // Alt+M: open or close Inkwell, the music player, on the focused screen; `reactor` is the old music dial's name
+        function visuals(): void { pen.toggleVisuals() }   // the visualiser screen, on the focused screen
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
         function launcher(): void { if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false; else { Ui.launcherMode = "apps"; Ui.launcherOpen = true } }
         function clipboard(): void { if (Ui.launcherOpen && Ui.launcherMode === "clip") Ui.launcherOpen = false; else { Ui.launcherMode = "clip"; Ui.launcherOpen = true } }

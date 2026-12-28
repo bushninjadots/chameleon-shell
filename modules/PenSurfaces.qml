@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.modules.relay
 import qs.modules.inkwell
+import qs.modules.visuals
 import qs.modules.wallpaper
 import qs.modules.overview
 
@@ -12,6 +13,7 @@ import qs.modules.overview
 Scope {
     id: root
     function toggleInkwell() { InkwellState.toggle(Hyprland.focusedMonitor?.name || "") }   // `inkwell` IPC (and `reactor`, its old name)
+    function toggleVisuals() { VisualsState.toggle(Hyprland.focusedMonitor?.name || "") }  // `visuals` IPC
     // an image picked in the wallpaper switcher replaces a look's procedural background (otherwise it would never show)
     property string _lastWall: ""
     Connections {
@@ -37,6 +39,7 @@ Scope {
         active: InkwellState.wanted          // on in the settings, or opened by its shortcut
         Variants { model: Quickshell.screens; InkwellWindow {} }
     }
+    LazyLoader { active: VisualsState.wanted; VisualsWindow {} }        // the visualiser screen, opened from Inkwell
     WorkspaceOverview {}        // Super+W / `workspaces` (the index switcher was removed with the pen trim)
     MusicSurface {}             // Inkform Music, shown only while Ui.musicOpen (`music` IPC)
 }

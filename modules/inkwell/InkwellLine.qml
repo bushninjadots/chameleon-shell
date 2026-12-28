@@ -55,6 +55,7 @@ Item {
                 InkwellButton { size: 40; icon: "prev"; label: qsTr("Previous song"); visible: MprisService.hasPlayer; enabled: MprisService.canPrevious; onPicked: line.host.skip(-1) }
                 InkwellButton { size: 40; icon: MprisService.playing ? "pause" : "play"; label: MprisService.playing ? qsTr("Pause") : qsTr("Play"); visible: MprisService.hasPlayer; enabled: MprisService.canToggle; onPicked: line.host.togglePlay() }
                 InkwellButton { size: 40; icon: "next"; label: qsTr("Next song"); visible: MprisService.hasPlayer; enabled: MprisService.canNext; onPicked: line.host.skip(1) }
+                InkwellButton { size: 40; icon: "visuals"; label: qsTr("Visualiser screen"); visible: MprisService.hasPlayer; onPicked: line.host.openVisuals() }
                 InkwellButton { size: 40; icon: "dots"; label: qsTr("Volume, lists and more"); onPicked: line.host.setMode("more") }
             }
         }

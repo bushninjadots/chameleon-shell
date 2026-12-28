@@ -172,6 +172,7 @@ QtObject {
         appDock: { enabled: false, autoHide: true, iconSize: 38, magnification: true, showRunning: true },   // auto-hide bottom floating app dock
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
         inkwell: { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" },   // Inkwell, the music player. place: a corner, top or bottom; closed: well | drop | hidden; size / openSize: its circle (px); cover: sharp | ink | theme
+        visuals: { look: "tunnel", auto: true, every: 25, colours: "wallpaper", calm: false },   // the visualiser screen (modules/visuals). every: seconds before the look changes by itself; colours: wallpaper | all
         inkline: { enabled: false, line: "song", sound: true, pictures: true, news: true, search: "bar" },   // Inkline, the ink line along the bar. line: song | day | none; search: bar (the Inkform launcher hangs from the bar) | own
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
