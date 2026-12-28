@@ -84,13 +84,14 @@ print(json.dumps({"clients": json.loads(${JSON.stringify(JSON.stringify(list))})
 }
 
 // ── the rules ──
-const V = {}, files = ["RoomActions", "RoomBackdrop", "RoomDrop", "RoomFoot", "RoomKeys", "RoomMotion", "RoomOverview", "RoomPicture", "RoomPlace", "RoomSearch", "RoomWindow"]
+const V = {}, files = ["RoomActions", "RoomBackdrop", "RoomDrop", "RoomFoot", "RoomLine", "RoomKeys", "RoomMotion", "RoomOverview", "RoomPicture", "RoomPlace", "RoomSearch", "RoomWindow"]
 vm.runInNewContext(read("services/state/StateValidator.js").replace(/^\.pragma library/m, "").replace(/^\.import.*$/mg, ""), V)
 ok("the room is the default and the cards stay a choice", /overviewLook: "room"/.test(read("services/state/LayoutState.qml")) && JSON.stringify(V.enums.overviewLook) === '["room","canvas"]' && /overviewLook/.test(read("modules/customizer/InkBackdropCard.qml")))
 ok("no canvas the size of the screen, no timer that repeats", files.every(f => !/\bCanvas \{|repeat: true/.test(read(`modules/overview/room/${f}.qml`))))
 ok("the clock runs only while something moves", /FrameAnimation \{[^}]*running: motion\.awake && motion\.ov\.running/.test(read("modules/overview/room/RoomMotion.qml")))
-ok("the frame, its notches and its widgets stay in view: every shader of the room keeps to what the frame leaves open", ["overview-sheet.frag", "overview-room.frag"].every(f => /texture\(opening, /.test(read("components/shaders/" + f))) && /outline: contour\.cut\(0\)/.test(read("modules/WorkspaceOverview.qml")))
+ok("the frame, its notches and its widgets stay in view: every shader of the room keeps to what the frame leaves open", ["overview-sheet.frag", "overview-room.frag", "overview-line.frag"].every(f => /texture\(opening, /.test(read("components/shaders/" + f))) && /outline: contour\.cut\(0\)/.test(read("modules/WorkspaceOverview.qml")))
 ok("over a full-screen window the room takes the whole screen", /bezelWidth > 0 && !root\.covered \? win\.inside : null/.test(read("modules/WorkspaceOverview.qml")))
+ok("the music line runs only while music plays or it is still fading", /InkClock \{ live: line\.wanted && \(line\.playing \|\| line\.shown > 0\)/.test(read("modules/overview/room/RoomLine.qml")) && !/VisualsStage/.test(read("modules/overview/room/RoomBackdrop.qml")))
 ok("ink off and less motion take the dust away", /dustSteps: !ink \? 0/.test(read("modules/overview/room/RoomOverview.qml")) && /ink: !InkLevel\.plain/.test(read("modules/overview/room/RoomOverview.qml")))
 
 // ── the room itself ──
