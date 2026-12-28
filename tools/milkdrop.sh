@@ -4,6 +4,7 @@
 #            (tools/milkdrop/milkdrop.c) and download the presets: 9,795 of them, 15 MB to download, about 130 MB on disk
 #   build    only the program
 #   run …    start the program with these arguments; built again first when the shell or projectM brought a new one
+#   covers DIR   an empty folder for the covers of the songs that play, for the presets that show them
 #   remove   take it all away again (the engine stays: sudo pacman -Rs libprojectm)
 # The presets come from the projectM project, sorted by ISOSCELES ("Cream of the Crop"). They were shared freely over twenty
 # years, almost all without a licence, so the shell does not carry them. Everything lies in $XDG_DATA_HOME/chameleon/milkdrop.
@@ -67,6 +68,10 @@ case "${1:-}" in
         shift
         fresh || build >&2
         exec "$DIR/milkdrop" "$@" ;;
+    covers)
+        [[ "${2:-}" == /*/chameleon-covers ]] || die "Not a folder for covers: ${2:-none}"
+        mkdir -p -m 700 -- "$2"
+        find "$2" -maxdepth 1 -type f -name 'cover*.png' -delete ;;
     remove) rm -rf -- "$DIR"; echo "Removed." ;;
-    *) sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 2 ;;
+    *) sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; exit 2 ;;
 esac

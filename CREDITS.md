@@ -20,7 +20,7 @@ The licence texts are beside the files.
 ## Downloaded only when you ask for it
 
 - **Pirate radio:** the voices of Kokoro (Apache-2.0), Moonshine (MIT) and sherpa-onnx (Apache-2.0) to hear you, and Qwen3 (Apache-2.0) with llama.cpp (MIT) to answer. More in [integrations/radio](integrations/radio/README.md).
-- **MilkDrop presets:** [projectM](https://github.com/projectM-visualizer/projectm) (LGPL-2.1) draws them, from your package manager. The presets are the "Cream of the Crop" collection, sorted by ISOSCELES, by hundreds of authors named in their titles; almost all were shared without a licence, so they are not part of this repository. MilkDrop itself is by Ryan Geiss.
+- **MilkDrop presets:** [projectM](https://github.com/projectM-visualizer/projectm) (LGPL-2.1) draws them, from your package manager. The presets are the "Cream of the Crop" collection, sorted by ISOSCELES, by hundreds of authors named in their titles; almost all were shared without a licence, so they are not part of this repository. The three Song cover presets in `tools/milkdrop/presets` are our own. MilkDrop itself is by Ryan Geiss.
 - **Subject finder:** the small U-2-Net model, through [rembg](https://github.com/danielgatis/rembg).
 
 ## Built on

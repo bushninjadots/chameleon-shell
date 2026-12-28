@@ -74,6 +74,13 @@ PanelWindow {
         function onCurrentChanged() { if (win.real && win.started) picture.tell("load " + Milkdrop.file(Milkdrop.current)) }
     }
 
+    // ── the song's cover, for the presets that show it ── any picture the shell can read, saved small, under a new name each time
+    Loader {
+        active: win.real && win.up
+        opacity: 0                               // not hidden: a picture in a hidden item is never drawn
+        sourceComponent: MilkdropCover { onSaved: name => picture.cover = name }
+    }
+
     VisualsScreen {
         id: view
         anchors.fill: parent
