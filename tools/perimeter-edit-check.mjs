@@ -33,7 +33,10 @@ const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "ut
     .replace(/^\.pragma library\s*$/m, "")
     .replace(/^\.import ".*ModuleCatalog\.js" as Catalog\s*$/m, "")
     .replace(/^\.import ".*NotchSize\.js" as NS\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, notchOutline, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog, NS })
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, notchOutline, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog, NS })
+const neditSrc = readFileSync(join(root, "modules/editor/NotchEdit.js"), "utf8")
+    .replace(/^\.pragma library\s*$/m, "").replace(/^\.import ".*ModuleCatalog\.js" as Catalog\s*$/m, "")
+const NEdit = vm.runInNewContext(neditSrc + "\n;({ applyNotchEdit, addNotchToBar, deleteNotchFromBar })", { Math, Object, Number, Array, String, Catalog })
 
 const notchFitSrc = readFileSync(join(root, "modules/bar/NotchFit.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const NotchFit = vm.runInNewContext(notchFitSrc + "\n;({ effectiveBay })", { Math, Object, Number, Array })
@@ -119,7 +122,7 @@ ok(Math.abs(snapped.pos - 0.5) < 0.001 && snapped.snapped === true, "notch drag 
 const resized = PDrag.notchHandleUpdate({ pos: 0.5, width: 260, depth: 14, slope: 16 }, "depth", 0, 12, 1920, "top", false)
 ok(resized.depth === 26, "notch depth handle increases depth cleanly", resized)
 ok(PDrag.detectNotchTransferEdge(960, 1070, 1920, 1080, "top") === "bottom", "detectNotchTransferEdge detects top->bottom pull")
-const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.35, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "bottom")
+const xfer = NEdit.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.35, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "bottom")
 ok(xfer.barId === "bottom" && layout.bars.top.notches.length === 0 && layout.bars.bottom.notches[0].edge === "top" && layout.bars.bottom.notches[0].pos === 0.35,
    "applyNotchEdit transfers notch cleanly across edges with mapped pos")
 ok(PDrag.detectNotchTransferEdge(960, 20, 1920, 1080, "bottom") === "top", "detectNotchTransferEdge switches bottom->top immediately at top screen edge")
@@ -209,7 +212,7 @@ for (const edge of ["top", "bottom", "left", "right"]) {
 // deleting a notch keeps its docked modules (they return to the centre section)
 {
     const L = { bars: { top: { center: ["clock"], notches: [{ pos: 0.5, width: 260, depth: 24, modules: ["volume", "clock"] }] } } }
-    const out = PDrag.deleteNotchFromBar(L, "top", 0)
+    const out = NEdit.deleteNotchFromBar(L, "top", 0)
     ok(out.bars.top.notches.length === 0 && JSON.stringify(out.bars.top.center) === JSON.stringify(["clock", "volume"]), "deleteNotchFromBar returns docked modules to the centre", out.bars.top)
 }
 {
@@ -218,13 +221,13 @@ for (const edge of ["top", "bottom", "left", "right"]) {
                         bottom: { notches: [{ modules: ["x"] }] } },
                 moduleOverrides: { "top.notch0.clock": { tone: "a" }, "top.notch1.volume": { tone: "b" }, "top.notch2.battery": { tone: "c" },
                                    "top.center.net": { tone: "n" }, "bottom.notch1.x": { tone: "keep" }, "top.notch10.y": { tone: "d" } } };
-    const out = PDrag.deleteNotchFromBar(L, "top", 1);
+    const out = NEdit.deleteNotchFromBar(L, "top", 1);
     const o = out.moduleOverrides;
     ok(o["top.notch0.clock"].tone === "a" && o["top.notch1.battery"].tone === "c" && o["top.center.volume"].tone === "b"
        && o["top.notch9.y"].tone === "d" && o["bottom.notch1.x"].tone === "keep" && o["top.center.net"].tone === "n"
        && !o["top.notch2.battery"] && !o["top.notch1.volume"] && !o["top.notch10.y"], "deleting bay 2 moves its overrides to the centre and shifts later bays", o);
     const L2 = { bars: { top: { center: ["clock"], notches: [{ modules: ["clock"] }] } }, moduleOverrides: { "top.notch0.clock": { tone: "bay" }, "top.center.clock": { tone: "centre" } } };
-    const o2 = PDrag.deleteNotchFromBar(L2, "top", 0).moduleOverrides;
+    const o2 = NEdit.deleteNotchFromBar(L2, "top", 0).moduleOverrides;
     ok(o2["top.center.clock"].tone === "centre" && !o2["top.notch0.clock"], "a module already in the centre keeps the centre's override", o2);
 }
 // a resize starts from the saved size, not the extended edit-mode preview (no bake-in on click)
@@ -233,7 +236,7 @@ for (const edge of ["top", "bottom", "left", "right"]) {
     const it = { barId: "top", edge: "top", index: 0, barLen: 1900, vert: false, notch: saved }
     const d = PDrag.makeNotchDrag(it, "end", { x: 0, y: 0 })
     const next = PDrag.notchHandleUpdate(d.base, "end", 0, 0, d.barLen, "top", false, 12)
-    const L = PDrag.applyNotchEdit({ bars: { top: { notches: [saved] } } }, "top", 0, Object.assign({}, d, next), "top").layout
+    const L = NEdit.applyNotchEdit({ bars: { top: { notches: [saved] } } }, "top", 0, Object.assign({}, d, next), "top").layout
     const n = L.bars.top.notches[0]
     ok(n.width === 260 && n.depth === 24 && n.slope === 24, "a zero-move resize keeps the saved size", n)
 }
@@ -253,7 +256,7 @@ const autoHideBay = NotchFit.effectiveBay({ pos: 0.5, width: 120, depth: 14, slo
 ok(autoHideBay.depth >= 32 && autoHideBay.width >= 190, "effectiveBay auto-sizes fold-in bay with modules", autoHideBay)
 const extBay = NotchFit.effectiveBay({ pos: 0.5, width: 120, depth: 14, slope: 12, behavior: "extend", modules: ["net"] }, 1, "static", 22, 140, 160)
 ok(extBay.depth >= 32 && extBay.width >= 210, "effectiveBay expands bay width/depth cleanly to fit modules", extBay)
-const behPreserved = PDrag.applyNotchEdit({
+const behPreserved = NEdit.applyNotchEdit({
     bars: { top: { enabled: true, edge: "top", notches: [{ edge: "bottom", pos: 0.5, width: 200, depth: 16, slope: 12 }] } }
 }, "top", 0, { pos: 0.5, width: 200, depth: 16, slope: 12, behavior: "extend", trigger: "event", events: ["music", "agents"] }, "top")
 ok(behPreserved.layout.bars.top.notches[0].behavior === "extend" && behPreserved.layout.bars.top.notches[0].events.includes("agents"),

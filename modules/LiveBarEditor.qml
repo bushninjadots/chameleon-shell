@@ -6,6 +6,7 @@ import qs.services
 import qs.modules.editor
 import "bar/ModuleCatalog.js" as Catalog
 import "editor/PerimeterDrag.js" as PDrag
+import "editor/NotchEdit.js" as NEdit
 
 // LiveBarEditor — bar edit mode: what the pieces share and every layout edit they make.
 //   • EditPerimeterOverlay: drop zones on all four edges, notch bays and corners; notch grips and handles
@@ -128,7 +129,7 @@ Scope {
         Ui.addOpen = false
     }
     function addNotch() {
-        const res = PDrag.addNotchToBar(ShellState.clone(ShellState.layout), root.barId)
+        const res = NEdit.addNotchToBar(ShellState.clone(ShellState.layout), root.barId)
         ShellState.layout = res.layout
         ShellState.scheduleSave("layout")
         Ui.selected = null
