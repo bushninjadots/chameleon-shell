@@ -13,9 +13,12 @@
 # Logs: <out.tsv>.logs/<name>.log
 set -uo pipefail
 
+# These read the running shell, which no test machine has: there they could only ever be skipped. docs/TESTING.md says how to run them.
+LIVE_ONLY=(perf-active-check.py reload-check.sh)
+
 checks_in() {   # the check scripts a tree has, by file name
     local dir="$1"
-    ( cd "$dir/tools" && ls -1 ./*-check.mjs ./*-check.py lint-contract.mjs audit-sweep-verify.mjs 2>/dev/null | sed 's|^\./||' | sort -u )
+    ( cd "$dir/tools" && ls -1 ./*-check.mjs ./*-check.py lint-contract.mjs audit-sweep-verify.mjs 2>/dev/null | sed 's|^\./||' | grep -vxF "$(printf '%s\n' "${LIVE_ONLY[@]}")" | sort -u )
 }
 
 cmd_run() {
@@ -88,6 +91,7 @@ cmd_compare() {
         echo "|---|---|"
         printf '%s' "$parts"
     fi
+    printf '\nNever run here, only on a desktop with the shell running: %s. How: docs/TESTING.md.\n' "$(printf '`%s` ' "${LIVE_ONLY[@]}" | sed 's/ $//; s/ /, /g')"
     (( regressions == 0 ))
 }
 

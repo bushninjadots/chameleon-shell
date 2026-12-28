@@ -7,7 +7,8 @@ on the base, and compares them. The run's summary page lists what passed, what w
 check was skipped. `tools/check-all.sh` does the same on your own machine, plus a parse of every QML file.
 
 A check that needs something the machine lacks prints `SKIP <reason>` and exits 77. A wrong result is never a skip.
-Expected on GitHub's machines: `keybinds` (no Hyprland), `pen-wall` (no graphics card) and `perf-active` (no running shell) skip.
+Expected on GitHub's machines: `keybinds` (no Hyprland) and `pen-wall` (no graphics card) skip. `perf-active-check.py` and
+`reload-check.sh` read the running shell, so they are not started there at all; the summary says so.
 
 Accessibility is measured in three separate places. None stands in for another:
 
