@@ -8,10 +8,11 @@
 #   news.py missed         the ids that were heard on stdin -> {"ok":true,"items":what came in the last days and nobody heard}
 #   news.py hello          -> {"ok":true,"tell":bool}: the first time today?
 #   news.py trivia         -> {"ok":true,"item":one of Wikipedia's "Did you know" facts, every few hours, or null}
+#   news.py picture <url>  a story's picture for the Front page widget -> {"ok":true,"path":<file, or "">}, kept for a week
 #   news.py fact           what tools/artist-info.py says about a band on stdin -> {"ok":true,"item":one thing about it, or null}
 # A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
 # $XDG_STATE_HOME/chameleon/news.json, readable by you only, because a private podcast feed has its key in the address.
-import concurrent.futures, contextlib, email.utils, fcntl, hashlib, html, http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, contextlib, email.utils, fcntl, hashlib, html, http.client, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 import datetime
 import xml.etree.ElementTree as ET
 
@@ -168,6 +169,31 @@ def tree(body):
     return root if tag(root) in ("rss", "feed", "rdf") else None
 
 
+def picture_in(e, link, base):
+    """The address of a story's own picture: named by the feed, or the first one in its words. Only encrypted, or from the feed's own site."""
+    named, said = [], []
+    for c in e.iter():
+        t, url = tag(c), c.get("url") or ""
+        kind = str(c.get("type") or c.get("medium") or "")
+        if t == "thumbnail" and url or t in ("content", "enclosure") and url and (kind.startswith("image") or not kind and re.search(r"\.(jpe?g|png|webp)(\?|$)", url, re.I)):
+            named.append((int(c.get("width")) if str(c.get("width")).isdigit() else 0, url))
+        elif t == "link" and c.get("rel") == "enclosure" and str(c.get("type")).startswith("image"):
+            named.append((0, c.get("href") or ""))
+        elif t == "image" and c.get("href"):
+            said.append(c.get("href"))
+        elif t in ("description", "encoded", "content", "summary"):
+            for img in re.findall(r"<img\b[^>]*>", "".join(c.itertext())[:60000], re.I)[:6]:
+                src = re.search(r"""\bsrc\s*=\s*["']?([^"'\s>]+)""", img, re.I)
+                if src and not re.search(r"""\b(width|height)\s*=\s*["']?\d\d?\b(?!\d)|avatar|emoji|badge|pixel|feedburner|\.svg|\.gif\b""", img, re.I):
+                    said.append(html.unescape(src[1]))
+    own = urllib.parse.urlsplit(base)[:2]
+    for url in [u for _, u in sorted(named, key=lambda n: -n[0])] + said:
+        url = urllib.parse.urljoin(link or base, url.strip())
+        if web(url) and len(url) < 2000 and (url.lower().startswith("https://") or urllib.parse.urlsplit(url)[:2] == own):
+            return url
+    return ""
+
+
 def read(body, base=""):
     """{"name", "podcast", "items": [newest first as the feed has them]} or None: not a feed"""
     root = tree(body)
@@ -209,7 +235,7 @@ def read(body, base=""):
         if by and title.endswith(" - " + by):
             title, about = title[:-len(by) - 3].strip(), None
         raw = "\n".join(about.itertext()) if about is not None else ""
-        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "Reported by %s." % by if by and about is None else "" if bare else gist(raw, title), "more": "" if bare else gist(raw, title, 900, 1000), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
+        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "Reported by %s." % by if by and about is None else "" if bare else gist(raw, title), "more": "" if bare else gist(raw, title, 900, 1000), "list": changes(raw), "url": link or audio, "audio": audio, "image": picture_in(e, link, base), "at": when(e)})
         if len(items) >= 60:
             break
     return {"name": text(kid(top, "title"), 60), "podcast": sum(1 for i in items if i["audio"]) * 2 > len(items), "items": items}
@@ -446,6 +472,45 @@ def trivia(now=None):
     return {"ok": True, "item": item}
 
 
+PICTURES = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "chameleon", "news")
+KINDS = ((b"\xff\xd8\xff", "jpeg"), (b"\x89PNG", "png"), (b"RIFF", "webp"))
+
+
+def picture(url, now=None):
+    """One story's picture as a small file. What could not be had is asked for again a day later at the earliest."""
+    now = now or time.time()
+    os.makedirs(PICTURES, mode=0o700, exist_ok=True)
+    for name in os.listdir(PICTURES):
+        f = os.path.join(PICTURES, name)
+        with contextlib.suppress(OSError):
+            if now - os.path.getmtime(f) > (7 * 86400 if os.path.getsize(f) else 86400):
+                os.remove(f)
+    path = os.path.join(PICTURES, hashlib.sha1(url.encode()).hexdigest()[:20])
+    if not web(url):
+        raise Trouble("That is not a web address.")
+    if not os.path.exists(path):
+        body = b""
+        try:
+            with OPENER.open(urllib.request.Request(urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]"), headers={"User-Agent": UA, "Accept": "image/jpeg,image/png,image/webp"}), timeout=12) as r:
+                body = r.read(8_000_001)
+        except (OSError, ValueError, http.client.HTTPException, Trouble):
+            pass
+        kind = next((k for m, k in KINDS if body.startswith(m)), "") if len(body) <= 8_000_000 else ""
+        if kind and shutil.which("magick"):         # small, upright, and dark to bright in full
+            try:
+                body = subprocess.run(["magick", "-limit", "memory", "256MiB", "-limit", "map", "256MiB", "-limit", "disk", "0", "-limit", "width", "12KP", "-limit", "height", "12KP",
+                                       kind + ":-[0]", "-auto-orient", "-thumbnail", "800x800>", "-background", "black", "-flatten", "-normalize", "-quality", "86", "jpeg:-"], input=body, capture_output=True, timeout=20).stdout
+            except (OSError, subprocess.SubprocessError):
+                body = b""
+        elif not kind:
+            body = b""
+        tmp = "%s.%d" % (path, os.getpid())
+        with open(tmp, "wb") as f:
+            f.write(body)
+        os.replace(tmp, path)
+    return {"ok": True, "path": path if os.path.getsize(path) else ""}
+
+
 def waiting(kept, now):
     return [i for i in kept["missed"].get("items") or [] if isinstance(i, dict) and i.get("id") and (not i.get("at") or now - i["at"] < FRESH)]
 
@@ -513,6 +578,8 @@ if __name__ == "__main__":
     try:
         if len(sys.argv) == 3 and sys.argv[1] == "find":
             out = find(sys.argv[2])
+        elif len(sys.argv) == 3 and sys.argv[1] == "picture":
+            out = picture(sys.argv[2])
         elif len(sys.argv) == 2 and sys.argv[1] == "check":
             out = check(json.load(sys.stdin))
         elif len(sys.argv) == 2 and sys.argv[1] == "updates":

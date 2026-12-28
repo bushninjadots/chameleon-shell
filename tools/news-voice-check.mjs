@@ -47,7 +47,7 @@ assert.ok(new Set([...Array(12)].map((_, n) => L.line(item, "host", n, "dad"))).
 
 // quiet when it should be
 const voice = read("services/NewsVoice.qml")
-assert.match(voice, /running: root\.on && !root\.still/); assert.match(voice, /still: Theme\.reducedMotion/)
+assert.match(voice, /running: root\.shown && !root\.still/); assert.match(voice, /still: Theme\.reducedMotion/)
 assert.match(voice, /plain \|\| InkLevel\.off/, "no ink when ink is off")
 assert.match(read("modules/news/NewsInk.qml"), /InkLevel\.share/)
 assert.match(read("services/NewsService.qml"), /quiet: ms > 0 && NewsVoice\.taken/, "one pop-up for one story")

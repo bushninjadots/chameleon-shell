@@ -34,6 +34,36 @@ def get(url, extra=None):
     return p, {"ETag": '"%x"' % (hash(p) & 0xffffffff)}, url
 N.get = get
 
+# ---- pictures for the Front page widget
+def pic(more="", text="", base="https://site.test/feed"): return N.read(rss("S", [item(1, text, 60, more)]).replace(b"<rss ", b'<rss xmlns:media="m" ', 1), base)["items"][0]["image"]
+check("a story brings its picture, the biggest one named", pic('<media:thumbnail url="https://p.test/s.jpg" width="90"/><media:content url="https://p.test/b.jpg" type="image/jpeg" width="900"/>') == "https://p.test/b.jpg", pic('<media:thumbnail url="https://p.test/s.jpg" width="90"/>'))
+check("or the first real one in its words, wherever that is", pic(text='<img src="https://t.test/pixel.gif" width="1"><img width="800" src="/a.jpg?x=1&amp;y=2">') == "https://site.test/a.jpg?x=1&y=2", pic(text='<img width="800" src="/a.jpg">'))
+check("a sound is no picture, and nothing unencrypted comes from elsewhere", pic('<enclosure url="https://p.test/a.mp3" type="audio/mpeg"/>') == "" and pic('<media:thumbnail url="http://other.test/s.jpg"/>') == "" and pic('<media:thumbnail url="file:///etc/passwd"/>') == "")
+class Sent:
+    def __init__(self, b): self.b = b
+    def read(self, n): return self.b[:n]
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+wanted, web_opener = [], N.OPENER
+def serve(body):
+    class O:
+        def open(self, r, timeout=0):
+            wanted.append(r.full_url)
+            if body is None: raise OSError("gone")
+            return Sent(body)
+    N.OPENER = O()
+with tempfile.TemporaryDirectory() as d:
+    N.PICTURES, which, N.shutil.which = d + "/news", N.shutil.which, lambda x: None
+    serve(b"\xff\xd8\xff" + b"1" * 50); one = N.picture("https://p.test/b.jpg")["path"]; again = N.picture("https://p.test/b.jpg")["path"]
+    check("a picture is fetched once and kept", one and one == again and len(wanted) == 1 and os.path.getsize(one) == 53, (one, wanted))
+    serve(b"<html>please log in</html>"); check("a web page is not taken for a picture", N.picture("https://p.test/c.jpg")["path"] == "" and N.picture("https://p.test/c.jpg")["path"] == "" and len(wanted) == 2, wanted)
+    serve(b"\x89PNG" + b"0" * 8_000_001); check("nor is one that never ends", N.picture("https://p.test/d.png")["path"] == "")
+    serve(None); check("a picture that is gone is no trouble", N.picture("https://p.test/e.png") == {"ok": True, "path": ""})
+    N.picture("https://p.test/e.png", now + 2 * 86400); check("what failed is tried again a day later, what came is kept a week", os.path.exists(one) and wanted.count("https://p.test/e.png") == 2, wanted)
+    N.picture("https://p.test/e.png", now + 8 * 86400); check("then it goes", not os.path.exists(one))
+    N.shutil.which = which
+N.OPENER = web_opener
+
 # ---- words
 check("the gist skips links, adverts and the title", N.gist("Subscribe at https://x.test\nA clock\nToday we build a clock that runs on water. It took nine weeks.", "A clock") == "Today we build a clock that runs on water. It took nine weeks.")
 check("a web page's own line breaks do not end a sentence", N.gist("<p>Many accounts are\nstill stuck.</p>", "T") == "Many accounts are still stuck.", N.gist("<p>Many accounts are\nstill stuck.</p>", "T"))

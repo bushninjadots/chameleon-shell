@@ -93,6 +93,7 @@ Item {
         : root.widgetData.type === "week" ? Qt.resolvedUrl("WeekWidget.qml")
         : root.widgetData.type === "songs" ? Qt.resolvedUrl("SongsWidget.qml")
         : root.widgetData.type === "wiki" ? Qt.resolvedUrl("WikiWidget.qml")
+        : root.widgetData.type === "paper" ? Qt.resolvedUrl("PaperWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
         : root.widgetData.type === "herdr" ? Qt.resolvedUrl(root.widgetData.style === "heart" ? "HeartMonitorWidget.qml" : "HerdrWidget.qml")

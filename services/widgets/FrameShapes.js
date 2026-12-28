@@ -7,7 +7,7 @@
 // the slim layout of a kind, for when nothing else fits
 var SLIM = {
     clock: [["split", 256, 96]], lyrics: [["line", 560, 96]], games: [["strip", 512, 96]], week: [["strip", 560, 112]],
-    songs: [["strip", 560, 96]], wiki: [["short", 400, 176]], github: [["compact", 288, 144]], weather: [["compact", 240, 112]],
+    songs: [["strip", 560, 96]], wiki: [["short", 400, 176]], paper: [["column", 224, 432], ["strip", 512, 112]], github: [["compact", 288, 144]], weather: [["compact", 240, 112]],
     sysactivity: [["rhythm", 288, 128]]
 }
 // who gets room first when there is not enough for all
