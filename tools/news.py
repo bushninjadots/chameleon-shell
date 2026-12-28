@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Chameleon · tools/news.py — what is new from the sources you chose (services/NewsService.qml). RSS and Atom, no account, no key.
 #   news.py find <words>   a site, a feed, a YouTube channel (@name or its address), a podcast (its name or Apple link),
-#                          a person on Mastodon (@name@server) or Bluesky, a game on Steam or a project on GitHub (their addresses)
-#                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
+#                          a person on Mastodon (@name@server) or Bluesky, a game on Steam or a project on GitHub (their addresses), or a # topic
+#                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project|topic","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
 #   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
 #   news.py hello          -> {"ok":true,"tell":bool}: the first time today?
+#   news.py trivia         -> {"ok":true,"item":one of Wikipedia's "Did you know" facts, every few hours, or null}
 #   news.py fact           what tools/artist-info.py says about a band on stdin -> {"ok":true,"item":one thing about it, or null}
 # A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
 # $XDG_STATE_HOME/chameleon/news.json, readable by you only, because a private podcast feed has its key in the address.
@@ -195,8 +196,11 @@ def read(body, base=""):
             title = title if len(title) <= 240 else title[:238].rsplit(" ", 1)[0].rstrip(",;:") + "…"
         if not title or not own:
             continue
+        by = text(kid(e, "source"), 80)           # a search for a topic: the headline, and which site has it
+        if by and title.endswith(" - " + by):
+            title, about = title[:-len(by) - 3].strip(), None
         raw = "\n".join(about.itertext()) if about is not None else ""
-        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "" if bare else gist(raw, title), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
+        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "Reported by %s." % by if by and about is None else "" if bare else gist(raw, title), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
         if len(items) >= 60:
             break
     return {"name": text(kid(top, "title"), 60), "podcast": sum(1 for i in items if i["audio"]) * 2 > len(items), "items": items}
@@ -230,8 +234,14 @@ def follow(kind, url, name):
     return {"ok": True, "kind": kind, "url": url, "name": words(name, 60)}
 
 
+TOPIC = "https://news.google.com/rss/search?q=%s+when:2d&hl=en-US&gl=US&ceid=US:en"
+
+
 def find(said):
     said = said.strip()[:500]
+    if re.fullmatch(r"#\s*\S.*", said):
+        topic = said[1:].strip()[:80]
+        return follow("topic", TOPIC % urllib.parse.quote_plus(topic), topic)
     if not said:
         raise Trouble("Type a site, a YouTube channel or a podcast.")
     m = re.fullmatch(r"@([\w.-]+)@([\w-]+(\.[\w-]+)+)", said) or re.fullmatch(r"https?://([\w-]+(?:\.[\w-]+)+)/@([\w.-]+)/?", said, re.I)
@@ -315,7 +325,7 @@ def store_path():
 
 @contextlib.contextmanager
 def memory():
-    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}}. Changes to it are kept."""
+    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}}. Changes to it are kept."""
     path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
@@ -325,7 +335,7 @@ def memory():
                 was = json.load(f)
         except (OSError, ValueError):
             was = {}
-        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts")}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia")}
         yield kept
         fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -393,6 +403,36 @@ def fact(who, now=None):
     return {"ok": True, "item": {"id": key(s), "kind": "music", "from": "music", "source": words(name, 60), "title": "Did you know?", "text": s, "url": web(who.get("wiki")), "audio": "", "list": []}}
 
 
+TRIVIA = "https://en.wikipedia.org/w/api.php?action=parse&page=Template:Did_you_know&prop=text&format=json&formatversion=2"
+REST = 4 * 3600             # seconds between two of them
+
+
+def trivia(now=None):
+    """One of the day's "Did you know" facts from Wikipedia's front page, every few hours, or nothing."""
+    now = now or time.time()
+    with memory() as kept:
+        was = kept["trivia"]
+        if now - (was.get("at") or 0) < REST:
+            return {"ok": True, "item": None}
+        try:
+            page = json.loads(get(TRIVIA)[0] or b"{}")["parse"]["text"]
+        except (ValueError, KeyError, TypeError):
+            raise Trouble("Wikipedia's facts could not be read.")
+        told, item = was.get("told") or [], None
+        for li in re.findall(r"<li\b[^>]*>(.*?)</li>", str(page), re.S):
+            s = re.sub(r"\s*\([^()]*(pictured|shown|depicted|audio|video)[^()]*\)", "", words(li, 500).replace("\n", " "))
+            m = re.fullmatch(r"(?:\.\.\.|…)\s*(that\b.{20,260}\?)", s)
+            if not m or SAD.search(s) or hashlib.sha1(s.encode()).hexdigest()[:12] in told:
+                continue
+            link = re.search(r"<b>\s*<a [^>]*href=\"(/wiki/[^\"]+)\"", li)
+            k = hashlib.sha1(s.encode()).hexdigest()[:12]
+            item = {"id": k, "kind": "fact", "from": "fact", "source": "Wikipedia", "title": "Did you know…", "text": m[1], "url": urllib.parse.urljoin("https://en.wikipedia.org", html.unescape(link[1])) if link else "", "audio": "", "list": []}
+            told = (told + [k])[-500:]
+            break
+        kept["trivia"] = {"at": now, "told": told}
+    return {"ok": True, "item": item}
+
+
 def check(sources, now=None):
     now = now or time.time()
     with memory() as kept:
@@ -428,7 +468,8 @@ def check(sources, now=None):
                 seen = (was or {}).get("seen") or []
                 known = set(seen)
                 if was:
-                    new += [dress(i) for i in items if i["id"] not in known and i["at"] < now + 86400 and (not i["at"] or now - i["at"] < FRESH)]
+                    came = [dress(i) for i in items if i["id"] not in known and i["at"] < now + 86400 and (not i["at"] or now - i["at"] < FRESH)]
+                    new += came[:1] if s.get("kind") == "topic" else came      # a topic is in many papers at once: the newest will do
                 ids = [i["id"] for i in feed["items"]]
                 keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
             latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]
@@ -450,8 +491,10 @@ if __name__ == "__main__":
             out = hello()
         elif len(sys.argv) == 2 and sys.argv[1] == "fact":
             out = fact(json.load(sys.stdin))
+        elif len(sys.argv) == 2 and sys.argv[1] == "trivia":
+            out = trivia()
         else:
-            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json | hello | fact < artist.json")
+            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json | hello | trivia | fact < artist.json")
     except Trouble as e:
         out = {"ok": False, "error": str(e)}
     except (OSError, ValueError, TypeError) as e:

@@ -47,6 +47,7 @@ assert.deepEqual(plain(L.games([g("steam:1", 5), g("steam:2", 9), g("steam:30000
 for (const k of L.KINDS) { assert.ok(L.OPEN[k].length && L.PLAIN[k] && k in L.AFTER, k); assert.equal(R1("news.sources", [{ kind: k, url: "https://a.test", name: "" }]), "", k) }
 
 // the band that plays, and hello
+assert.equal(L.line({ kind: "fact", source: "Wikipedia", title: "Did you know…", text: "that bees nap?" }, "plain", 0), "Did you know that bees nap?")
 assert.equal(L.line({ kind: "music", source: "Paper Comets", title: "Did you know?", text: "They began in a kitchen." }, "plain", 0), "About Paper Comets. They began in a kitchen.")
 assert.equal(L.hello(new Date(2026, 11, 28, 9), "12 degrees and light rain").say, "Good morning. It's Monday 28 December, 12 degrees and light rain outside. I'll tell you when something comes in.")
 assert.equal(L.hello(new Date(2026, 11, 28, 20), "").text, "Monday 28 December.")

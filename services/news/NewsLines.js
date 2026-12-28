@@ -2,7 +2,7 @@
 
 // NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
 
-var KINDS = ["news", "youtube", "podcast", "social", "game", "project"]      // what a source can be; "music" is only told
+var KINDS = ["news", "youtube", "podcast", "social", "game", "project", "topic"]      // what a source can be; "music" is only told
 var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
     { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
 var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
@@ -31,16 +31,19 @@ var OPEN = {
     social: ["{s} just posted.", "Here's {s}.", "Okay, {s} says."],
     game: ["{s} just got an update.", "Okay, there's something new in {s}.", "Coming up, an update for {s}."],
     project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."],
-    music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."] }
-var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}." }
+    music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."],
+    topic: ["Something new about {s}.", "Okay, {s}, in the news.", "On {s}, this just came in."],
+    fact: ["Random fact.", "Okay, here's one for you.", "Something you didn't ask for."] }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", fact: "" }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
-var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "" }
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", fact: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
 function line(item, style, turn) {
     var kind = OPEN[item.kind] ? item.kind : "news", n = Math.abs(Math.floor(turn || 0))
     var host = style === "host", from = spoken(item.source) || "one of your sources"
     var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
+    if (kind === "fact") return (out + " Did you know " + spoken(item.text)).trim()
     if (kind !== "music") out += " " + ended(spoken(item.title))
     var more = spoken(item.text)
     var all = item.list || []

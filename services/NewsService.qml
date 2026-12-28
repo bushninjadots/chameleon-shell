@@ -63,7 +63,7 @@ Singleton {
     Timer {
         interval: Math.max(15, Number(root.cfg.every) || 30) * 60000 * Math.max(1, ContextProfile.pollScale)
         repeat: true; running: root.live
-        onTriggered: root.check()
+        onTriggered: { root.check(); root._trivia() }
     }
     Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
     function check() { _tellUpdates(); if (withGames && !GameLibrary.checked) { GameLibrary.freshen(0); games.restart() } else if (withGames) GameLibrary.freshen(6 * 3600000)
@@ -132,6 +132,15 @@ Singleton {
         stdout: StdioCollector { id: factoid }
         onStarted: { write(JSON.stringify({ name: who.name, wiki: who.wiki, story: who.story })); stdinEnabled = false }
         onExited: { stdinEnabled = true; const i = Lines.parse(factoid.text)?.item; if (i && root.live) root.announce([i]) }
+    }
+
+    // ── a fact now and then (news.py keeps the hours between two) ──
+    function _trivia() { if (cfg.facts !== false && live && !(aloud && hush) && !oddity.running) oddity.running = true }
+    Process {
+        id: oddity
+        command: [checker.tool, "trivia"]
+        stdout: StdioCollector { id: odd }
+        onExited: { const i = Lines.parse(odd.text)?.item; if (i && root.live) root.announce([i]) }
     }
 
     // ── the system updates: counted by UpdatesService, which looks every 30 minutes while somebody wants to know ──

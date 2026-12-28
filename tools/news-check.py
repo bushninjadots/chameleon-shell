@@ -130,6 +130,18 @@ t = 2e9
 a = N.fact(band, t)["item"]
 check("one of them, then a pause", a and a["text"] == f[0] and a["source"] == "Paper Comets" and N.fact({**band, "name": "The band"}, t + 60)["item"] is None, a)
 check("the same band again the next day, with another one, and then no more", N.fact(band, t + 7200)["item"] is None and N.fact(band, t + 90000)["item"]["text"] == f[1] and N.fact(band, t + 190000)["item"] is None)
+top = N.TOPIC % "water+clocks"
+head = lambda n: ("Clock %d floods kitchen - The Daily Tick" % n, "https://news.google.com/%d" % n, "t%d" % n, formatdate(now - 60 * n), "<a href='x'>Clock floods kitchen</a> The Daily Tick", '<source url="https://tick.test">The Daily Tick</source>')
+pages[top] = rss("x", [head(5)])
+r = said("# water clocks")
+check("a topic", r == {"ok": True, "kind": "topic", "url": top, "name": "water clocks"}, r)
+N.check([r]); pages[top] = rss("x", [head(3), head(2), head(5)])
+n = N.check([r])["new"]
+check("the newest headline of a topic, and who has it", [(i["title"], i["text"]) for i in n] == [("Clock 2 floods kitchen", "Reported by The Daily Tick.")], n)
+pages[N.TRIVIA] = json.dumps({"parse": {"text": "<ul><li>... that a man was <b>killed</b> by a very large clock in 1850?</li><li>... that <b><a href=\"/wiki/Water_clock\">the water clock</a></b> <i>(pictured)</i> once started every trial in Athens?</li><li>Archive</li></ul>"}}).encode()
+i = N.trivia(t)["item"]
+check("a fact, whole and not sad", i and i["text"] == "that the water clock once started every trial in Athens?" and i["url"] == "https://en.wikipedia.org/wiki/Water_clock", i)
+check("not again, and not in a row", N.trivia(t + 60)["item"] is None and N.trivia(t + 90000)["item"] is None)
 with open(N.store_path(), "w") as f: f.write("{broken")
 check("a broken memory starts over, quietly", N.check(src)["new"] == [])
 print("%d FAILED" % fails if fails else "all cases pass")
