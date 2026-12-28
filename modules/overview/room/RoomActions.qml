@@ -30,6 +30,7 @@ QtObject {
     }
     function look(x, y) {
         ov.hoverAddr = ov.searching ? "" : windowAt(x, y, "")
+        if (ov.nearAddr) { if (ov.hoverAddr !== ov.nearAddr) ov.hoverAddr = ""; ov.hoverWs = -1; return }
         ov.hoverWs = ov.hoverAddr ? ov.wins[ov.hoverAddr].ws : ov.searching ? -1 : placeAt(x, y)
     }
     // everything stands still again: what is under the pointer now?
@@ -59,12 +60,14 @@ QtObject {
         down = { x: x, y: y, button: button }
         ov.pointer = Qt.point(x, y)
         look(x, y)
-        if (button === Qt.LeftButton && ov.hoverAddr) ov.drag = { addr: ov.hoverAddr, from: ov.wins[ov.hoverAddr].ws, x0: x, y0: y, moved: false }
+        if (button === Qt.RightButton) { ov.closeAddr = ov.nearAddr ? "" : ov.hoverAddr; return }
+        if (button === Qt.LeftButton && ov.hoverAddr && !ov.nearAddr) ov.drag = { addr: ov.hoverAddr, from: ov.wins[ov.hoverAddr].ws, x0: x, y0: y, moved: false }
     }
     function release(x, y, button) {
         const d = ov.drag, from = down
         if (!from || from.button !== button) return
         down = null
+        if (button === Qt.RightButton) { ov.closeAddr = ""; look(x, y); return }
         if (!(d && d.moved) && Math.hypot(x - from.x, y - from.y) > 8) { ov.drag = null; return }
         if (button === Qt.MiddleButton) { if (ov.hoverAddr) ov.closeWindowRequested(ov.hoverAddr); return }
         if (d && d.moved) {
@@ -74,12 +77,13 @@ QtObject {
             else cancel()
             return
         }
+        if (ov.nearAddr) { if (ov.hoverAddr) enter(ov.hoverAddr); else ov.closeAddr = ""; return }
         ov.drag = null
         if (d) { enter(d.addr); return }
         if (ov.searching) { if (ov.foundAddr && windowAt(x, y, "") === ov.foundAddr) ov.actions.take(ov.match); else ov.query = ""; return }
         if (ov.hoverWs > 0) visit(ov.hoverWs); else ov.closeRequested()
     }
-    function cancel() { landing.stop(); down = null; ov.drag = null; ov.dropWs = -1; ov.dropOn = ""; ov.dropMode = "split" }
+    function cancel() { landing.stop(); down = null; ov.drag = null; ov.dropWs = -1; ov.dropOn = ""; ov.dropMode = "split"; ov.closeAddr = "" }
     function _where(w) { return [w.ws, w.x, w.y, w.w, w.h, w.tabs.length].join() }
     property Timer landing: Timer {
         property string addr: ""

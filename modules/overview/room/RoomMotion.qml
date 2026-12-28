@@ -61,6 +61,7 @@ Item {
             const d = RM.handDepth(w.w, w.h, W, H) * (hole ? 1.7 : 1), aside = (at, half, size) => hole ? (at + 2 * half + 28 > size ? at - half - 18 : at + half + 18) : at
             return [(aside(ov.pointer.x, w.w / 2 / d, W) - W / 2) * d, (aside(ov.pointer.y, w.h / 2 / d, H) - H / 2) * d, RM.eye(W) * (d - 1), 0, 0, 0, 0].concat(own.slice(3))
         }
+        if (ov.nearAddr === w.addr) return RM.closePlace(w.w, w.h, ov.hole, ov.width, ov.height).concat([0, 0, 0, 0], own.slice(3))
         const p = planes[w.ws] || _plane(w.ws), k = RM.mix(w.fit, 1, n), forward = own[2] * (1 - n)
         // stepping forward it grows where it is, instead of sliding out from the middle of the screen
         const near = 1 + forward / (RM.eye(ov.width) + p[2]), x = own[0] * k, y = own[1] * k

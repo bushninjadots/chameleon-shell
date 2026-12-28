@@ -38,7 +38,7 @@ ShaderEffect {
     readonly property color tint: Theme.signal
 
     anchors.fill: parent
-    z: ov.heldAddr === addr ? 9000 : -Math.round(p[2] + p[6]) - (win && win.ws === ov.frontId ? 0 : 60) + (win ? win.order * 0.001 : 0)
+    z: ov.heldAddr === addr || ov.nearAddr === addr ? 9000 : -Math.round(p[2] + p[6]) - (win && win.ws === ov.frontId ? 0 : 60) + (win ? win.order * 0.001 : 0)
     opacity: win ? (1 - RM.soft(0.46, 0.61, gone)) * (win.ws === ov.frontId ? 1 : 1 - RM.soft(back ? 0.3 : 0.75, 1, ov.motion.n)) : 0
     visible: opacity > 0.002
     cullMode: ShaderEffect.NoCulling
@@ -48,7 +48,7 @@ ShaderEffect {
     ShaderEffectSource {
         id: picture
         // the workspace you stand at is read at full size, because it starts and ends as large as the desktop
-        readonly property real most: sheet.win && sheet.win.ws === sheet.ov.frontId ? 2560 : 1280
+        readonly property real most: sheet.win && (sheet.win.ws === sheet.ov.frontId || sheet.ov.nearAddr === sheet.addr) ? 2560 : 1280
         readonly property real k: Math.min(2, most / Math.max(1, content.width, content.height))
         width: 1; height: 1
         visible: false
@@ -62,7 +62,7 @@ ShaderEffect {
         width: sheet.win ? sheet.win.w : 100; height: sheet.win ? sheet.win.h : 100
         addr: sheet.addr; cls: sheet.win ? sheet.win.cls : ""
         shown: sheet.ov.live && sheet.ov.shown
-        live: shown && sheet.win !== null && (sheet.win.ws === sheet.ov.frontId || sheet.win.ws === sheet.ov.foundWs || sheet.ov.hoverAddr === sheet.addr || sheet.ov.heldAddr === sheet.addr)
+        live: shown && sheet.win !== null && (sheet.win.ws === sheet.ov.frontId || sheet.win.ws === sheet.ov.foundWs || sheet.ov.hoverAddr === sheet.addr || sheet.ov.nearAddr === sheet.addr || sheet.ov.heldAddr === sheet.addr)
         onHasContentChanged: sheet.ov.pictureSoon()
     }
     readonly property alias ready: content.hasContent

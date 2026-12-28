@@ -40,6 +40,8 @@ const second = RM.windows([client("0x1", 1, 1920, 0, 960, 1080), client("0x2", 1
 ok("windows are placed from their own screen's middle", second["0x1"].x === -480 && second["0x1"].y === 0)
 ok("windows past the screen's edge shrink their workspace to one screen", near(second["0x2"].fit, 0.5) && second["0x1"].fit === second["0x2"].fit)
 ok("a full-screen window fills its workspace; hidden and special ones stay out", second["0x3"].w === 1920 && Object.keys(second).length === 3)
+const near1 = RM.closePlace(1896, 1020, { x0: 12, y0: 34, x1: 1908, y1: 1068 }, 1920, 1080), near2 = RM.closePlace(400, 300, { x0: 0, y0: 0, x1: 1920, y1: 1080 }, 1920, 1080)
+ok("a window looked at closely fits inside the frame, and a small one is never blown up", near1[2] > 0 && 1896 / (1 + near1[2] / 1500) <= 0.861 * 1896 && near2[2] === 0)
 ok("found letters", JSON.stringify(RM.found("Low Orbit - Comet", " COM ")) === "[12,3]" && RM.found("abc", "x") === null && RM.found("abc", " ") === null)
 
 // ── a window in your hand ── among the tiles, as Hyprland's dwindle layout would put it
@@ -146,6 +148,12 @@ ShellRoot {
         ["let go there", () => ov.actions.release(ov.pointer.x, ov.pointer.y, Qt.LeftButton), () => root.told("move 0x1b 2 tab@0x2a") && ov.landing],
         ["it waits in its place until Hyprland has moved it", () => root.moved("0x1b", 2), () => ov.drag === null && ov.wins["0x1b"].ws === 2 && root.calm],
         ["an agent that waits steps forward", () => { ov.asks = { addr: "0x1b", app: "Agent", text: "Shall I?" } }, () => ov.motion.poses["0x1b"][6] < -200 * ov.width / 1920 && root.calm],
+        ["Space brings the window under the pointer close, and nothing else moves on", () => { ov.selectedId = 2; ov.hoverAddr = "0x2a"; root.key(Qt.Key_Space) }, () => ov.nearAddr === "0x2a" && ov.motion.poses["0x2a"][7] === ov.wins["0x2a"].w && ov.motion.poses["0x2a"][3] === 0 && ov.motion.poses["0x1b"][9] < 0.4 && root.calm],
+        ["an arrow brings the next one, of the next workspace too", () => root.key(Qt.Key_Right), () => ov.nearAddr !== "0x2a" && ov.nearAddr !== "" && ov.wins[ov.nearAddr].ws === ov.frontId && root.calm],
+        ["Escape puts it back, the room stays", () => root.key(Qt.Key_Escape), () => ov.nearAddr === "" && ov.open && root.calm],
+        ["the right button held does the same", () => { const p = root.middle("0x3a"); ov.selectedId = 3; root.rested = p }, () => ov.frontId === 3 && root.calm],
+        ["(held)", () => { const p = root.middle("0x3a"); ov.actions.press(p.x, p.y, Qt.RightButton) }, () => ov.nearAddr === "0x3a" && root.calm],
+        ["(let go)", () => { root.said = []; ov.actions.release(ov.pointer.x, ov.pointer.y, Qt.RightButton) }, () => ov.nearAddr === "" && root.said.length === 0 && root.calm],
         ["over a side of a window the others make room", () => { ov.selectedId = 2; root.key(Qt.Key_Home) }, () => ov.frontId === 1 && root.calm],
         ["(carried there)", () => { ov.clients = ov.clients.concat([{ address: "0x1c", class: "zen", title: "Wiki", workspace: { id: 1 }, at: [24, 56], size: [920, 980], mapped: true, focusHistoryID: 5 }, { address: "0x1d", class: "zen", title: "Notes", workspace: { id: 1 }, at: [968, 56], size: [928, 980], mapped: true, focusHistoryID: 6 }]) }, () => ov.motion.poses["0x1d"] && root.calm],
         ["on its own workspace too", () => { root.said = []; const p = root.middle("0x1c"), q = root.middle("0x1d"); ov.actions.press(p.x, p.y, Qt.LeftButton); ov.actions.move(p.x + 20, p.y, 0); if (ov.dropWs !== -1) root.fail("own place"); root.rested = Qt.point(q.x + 0.4 * (q.x - p.x), q.y); ov.actions.move(root.rested.x, root.rested.y, 0) }, () => ov.dropMode === "right" && ov.dropOn === "0x1d" && ov.plan.hole.x > ov.plan.rects["0x1d"].x && Math.abs(ov.motion.poses["0x1d"][7] - ov.plan.rects["0x1d"].w * ov.fitOf(1)) < 1 && root.calm],

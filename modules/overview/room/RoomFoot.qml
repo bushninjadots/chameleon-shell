@@ -9,7 +9,7 @@ import "RoomMath.js" as RM
 Item {
     id: foot
     required property var ov                    // RoomOverview
-    readonly property var win: ov.wins[ov.hoverAddr || ov.pickAddr] || null
+    readonly property var win: ov.wins[ov.nearAddr || ov.hoverAddr || ov.pickAddr] || null
     readonly property var target: ov.wsList.find(w => w.id === ov.dropWs) || null
     readonly property bool agent: ov.asks !== null && !ov.heldAddr && !win && !ov.searching
     readonly property string words: {
@@ -23,7 +23,8 @@ Item {
             if (ov.tiling) return qsTr("Let go: workspace %1     Shift floats it").arg(target.id)
             return (mode === "stack" ? qsTr("Let go: workspace %1, stacked with its windows") : qsTr("Let go: workspace %1, beside its windows")).arg(target.id) + "     " + qsTr("Shift floats it, Ctrl stacks it")
         }
-        if (win) return win.tabs.length ? qsTr("%1     1 of %2 tabs, drag it out to part them").arg(win.title).arg(win.tabs.length + 1) : win.title
+        if (win && ov.nearAddr) return win.title + "     " + qsTr("Enter opens it, Space puts it back, arrows show the next")
+        if (win) return win.title + "     " + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
         if (agent) return qsTr("%1 needs you").arg(ov.asks.app) + (ov.asks.text ? ":  " + ov.asks.text : "")
         return ""
     }

@@ -68,13 +68,15 @@ Item {
     readonly property int frontId: wsList[frontIdx] ? wsList[frontIdx].id : -1
     property string keyWin: ""                 // a window picked with the keyboard, on the workspace in front
     readonly property string pickAddr: keyWin && wins[keyWin] && wins[keyWin].ws === frontId ? keyWin : ""
-    function face(i) { if (i >= 0 && i < wsList.length) { keyWin = ""; selectedId = wsList[i].id } }
+    function face(i) { if (i >= 0 && i < wsList.length) { keyWin = ""; closeAddr = ""; selectedId = wsList[i].id } }
+    property string closeAddr: ""              // a closer look at one window: it comes right up to you (Space, or the right button held)
+    readonly property string nearAddr: open && !searching && !heldAddr && wins[closeAddr] ? closeAddr : ""
     function turn(step) { face(RM.clamp(frontIdx + step, 0, wsList.length - 1)) }
 
     // ── search ──
     property string query: ""
     property int selIdx: 0
-    onQueryChanged: selIdx = 0
+    onQueryChanged: { selIdx = 0; closeAddr = "" }
     readonly property bool searching: open && query.trim() !== ""
     readonly property var matches: searching ? CS.filterMatches(wsList, clients, appsList, query, "ALL").filter(m => ["edit", "hud", "fold"].indexOf(m.cmdId) < 0) : []
     readonly property var match: matches.length ? matches[Math.min(selIdx, matches.length - 1)] : null
@@ -104,7 +106,10 @@ Item {
         if (phase === "closing") { shade = 1; blur = -0.6 }
         else if (heldAddr === w.addr) { shade = 1.12; hot = 1 }
         else if (heldAddr && dropMode === "tab" && dropOn === w.addr) { shade = 0.7; blur = 0.4 }
-        else if (searching) {
+        else if (nearAddr) {
+            if (w.addr === nearAddr) { shade = 1.14; hot = 1 }
+            else { shade = 0.3; blur = 2 }
+        } else if (searching) {
             if (w.addr === foundAddr) { fwd = -220 * U; shade = 1.16; hot = 1 }
             else if (w.ws === foundWs) { shade = foundAddr ? 0.7 : 1.1; blur = foundAddr ? 0.6 : -0.6 }
             else { shade = 0.34; blur = 2.2 }
@@ -117,7 +122,7 @@ Item {
         return [r.x, r.y, fwd, r.w, r.h, shade, blur, hot]
     }
     // any of this changed: the same moment may change several, so look once
-    readonly property var layoutKey: [wins, wsList, frontIdx, foundWs, foundAddr, searching, pickAddr, hoverAddr, heldAddr, landing, plan, focusedAddress, asks, width, height]
+    readonly property var layoutKey: [wins, wsList, frontIdx, foundWs, foundAddr, searching, pickAddr, hoverAddr, heldAddr, nearAddr, landing, plan, focusedAddress, asks, width, height]
     onLayoutKeyChanged: Qt.callLater(settle)
     function settle() { if (shown && motion._begun) motion.retarget() }
     onPointerChanged: motion.wake()
@@ -135,7 +140,7 @@ Item {
         } else if (phase !== "idle") {
             actions.cancel()
             const to = goingTo > 0 ? goingTo : activeId
-            goingTo = -1; hoverAddr = ""; keyWin = ""
+            goingTo = -1; hoverAddr = ""; keyWin = ""; closeAddr = ""
             if (phase === "waiting") { finished(); return }
             phase = "closing"; selectedId = to
             motion.retarget(); motion.wake()
@@ -187,7 +192,7 @@ Item {
         anchors.fill: parent; z: -99999
         enabled: root.open
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         cursorShape: root.searching ? Qt.ArrowCursor : root.heldAddr ? Qt.ClosedHandCursor : root.hoverAddr || root.hoverWs > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
         property real turned: 0
         onPositionChanged: m => { if (m.x !== root.pointer.x || m.y !== root.pointer.y) root.actions.move(m.x, m.y, m.modifiers) }
@@ -196,7 +201,7 @@ Item {
         onCanceled: root.actions.cancel()
         onWheel: w => {
             turned += w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x
-            if (Math.abs(turned) >= 120) { const s = turned > 0 ? -1 : 1; turned = 0; if (root.searching) keysApi.choose(s); else root.turn(s) }
+            if (Math.abs(turned) >= 120) { const s = turned > 0 ? -1 : 1; turned = 0; if (root.searching) keysApi.choose(s); else if (root.nearAddr) keysApi.next(s); else root.turn(s) }
         }
     }
     Repeater { model: ScriptModel { values: root.wsList.map(w => w.id) } RoomPlace { required property int modelData; ov: root; wsId: modelData } }
