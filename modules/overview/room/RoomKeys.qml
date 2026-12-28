@@ -32,6 +32,8 @@ QtObject {
         keys.sent = { addr: addr, ws: next.id, until: Date.now() + 2000 }
         keys.ov.moveWindow(addr, next.id, "split")
     }
+    // another one of what the search found
+    function choose(step) { const n = keys.ov.matches.length; if (n) keys.ov.selIdx = (Math.min(keys.ov.selIdx, n - 1) + step + n) % n }
     function handleKey(e) {
         const ov = keys.ov, k = e.key, ctrl = (e.modifiers & Qt.ControlModifier) !== 0, shift = (e.modifiers & Qt.ShiftModifier) !== 0
         if (!ov.open) return true
@@ -45,8 +47,8 @@ QtObject {
         }
         if (ctrl && k >= Qt.Key_1 && k <= Qt.Key_9) { ov.actions.visit(k - Qt.Key_0); return true }
         if (ov.query !== "") {
-            const n = ov.matches.length, down = k === Qt.Key_Down || k === Qt.Key_Tab || ctrl && k === Qt.Key_J, up = k === Qt.Key_Up || k === Qt.Key_Backtab || ctrl && k === Qt.Key_K
-            if (down || up) { if (n) ov.selIdx = (Math.min(ov.selIdx, n - 1) + (down ? 1 : -1) + n) % n; return true }
+            const down = k === Qt.Key_Down || k === Qt.Key_Tab || ctrl && k === Qt.Key_J, up = k === Qt.Key_Up || k === Qt.Key_Backtab || ctrl && k === Qt.Key_K
+            if (down || up) { choose(down ? 1 : -1); return true }
             if (enter) { ov.actions.take(ov.match); return true }
             return false                                    // the text field edits
         }
@@ -63,8 +65,10 @@ QtObject {
         }
         if (enter) { if (ov.pickAddr) ov.actions.enter(ov.pickAddr); else ov.actions.visit(ov.frontId); return true }
         if (k === Qt.Key_Delete || ctrl && k === Qt.Key_W) {
-            const addr = _subject()
-            if (addr && !e.isAutoRepeat) { ov.keyWin = ""; ov.closeWindowRequested(addr) }
+            if (e.isAutoRepeat) return true
+            // the pick goes on to the window beside it, so a second Delete never takes one you did not pick
+            const addr = _subject(), list = _list(), at = list.indexOf(addr)
+            if (addr) { ov.keyWin = list[at + 1] || list[at - 1] || ""; ov.closeWindowRequested(addr) }
             return true
         }
         if (k === Qt.Key_Slash || k === Qt.Key_Space) return true      // "/" is only a habit: you can just type

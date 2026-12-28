@@ -64,9 +64,9 @@ Item {
     // ── what it found ──
     Column {
         id: list
-        readonly property int from: RM.clamp(root.ov.selIdx - 2, 0, Math.max(0, root.ov.matches.length - 5))
+        readonly property int from: RM.clamp(Math.min(root.ov.selIdx, root.ov.matches.length - 1) - 2, 0, Math.max(0, root.ov.matches.length - 5))
         x: root.cx - width / 2; y: root.cy + root.r + 32
-        width: Math.round(root.ov.width * 0.24)
+        width: Math.round(Math.max(root.ov.width * 0.24, Math.min(360, root.ov.width * 0.42)))
         opacity: root.on
         visible: opacity > 0.01
         Repeater {
@@ -75,7 +75,7 @@ Item {
                 id: row
                 required property var modelData
                 required property int index
-                readonly property bool sel: list.from + index === root.ov.selIdx
+                readonly property bool sel: list.from + index === Math.min(root.ov.selIdx, root.ov.matches.length - 1)
                 width: list.width; height: Math.round(Theme.sizeLg * 1.5 + Theme.sizeRead * 1.4 + 12)
                 Rectangle { visible: row.sel; width: 2; height: parent.height - 12; y: 6; color: Theme.signal }
                 Column {

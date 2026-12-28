@@ -22,6 +22,8 @@ Singleton {
     property bool blurEnabled: true
     readonly property var cfg: ShellState.hypr || ShellState.defaultHypr
     readonly property string currentLayout: (cfg && cfg.layout) || "dwindle"
+    readonly property bool placesFreely: lua && String(perimeterOverrides["general:layout"] ?? currentLayout) === "dwindle"      // a window can go to any side of another
+    readonly property bool splitsFree: Boolean(perimeterOverrides["dwindle:preserve_split"] ?? (cfg.dwindle || {}).preserve_split !== false)
     readonly property real columnWidth: Number((cfg && cfg.scrolling && cfg.scrolling.column_width) || 0.65)
     readonly property real masterMfact: Number((cfg && cfg.master && cfg.master.mfact) || 0.55)
     readonly property bool calmWindows: Theme.reducedMotion && (cfg.animations || {}).followReducedMotion !== false   // saved animations.enabled untouched
@@ -372,10 +374,9 @@ Singleton {
         script: root.toolDir + "/overview-place.py"
         onFinished: error => { root.refreshWindows(); if (error) Quickshell.execDetached(["notify-send", "--app-name=Chameleon", qsTr("Window placement"), error]) }
     }
-    function moveWindowWithLayout(address, wsId, mode) {
+    function moveWindowWithLayout(address, wsId, mode) {   // overview drop: move + SPLIT (side by side) / STACK (top-bottom) / FLOAT (centred), or left|right|up|down|tab@0xADDRESS: that side of a window, or its tabs
         if (!/^0x[0-9a-f]+$/i.test(String(address || "")) || !(Number(wsId) > 0)) return
-        // overview drop: move + apply SPLIT (side by side) / STACK (top-bottom) / FLOAT (centred) in one helper
-        if (lua) windowPlacement.submit(String(address), String(Number(wsId)), ["split", "stack", "float"].includes(mode) ? mode : "split")
+        if (lua) windowPlacement.submit(String(address), String(Number(wsId)), /^(split|stack|float|(left|right|up|down|tab)@0x[0-9a-f]+)$/i.test(String(mode)) ? String(mode) : "split")
         else moveWindowToWorkspace(address, wsId, false)
     }
     function focusWindow(address) {

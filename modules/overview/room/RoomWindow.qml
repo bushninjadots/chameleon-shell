@@ -25,9 +25,12 @@ ShaderEffect {
     readonly property real seed: win ? win.order * 3.7 + win.w * 0.013 : 0
     readonly property real lamp: 1 - RM.clamp(ov.motion.n, 0, 1)
     readonly property real steps: Math.max(1, ov.dustSteps)
-    readonly property real corner: ov.hole.r
-    readonly property vector4d hole: Qt.vector4d(ov.hole.x0, ov.hole.y0, ov.hole.x1, ov.hole.y1)
+    readonly property var opening: ov.opening
+    readonly property real corner: win && !win.full ? Math.min(ov.rounding * RM.mix(win.fit, 1, ov.motion.n), size.x / 2, size.y / 2) : 0
     readonly property vector2d size: Qt.vector2d(p[7], p[8])
+    // a window that gets narrower shows less of itself, as the real one will, instead of being squeezed
+    readonly property real k: win ? RM.mix(win.fit, 1, ov.motion.n) : 1
+    readonly property vector2d part: win ? Qt.vector2d(RM.clamp(size.x / (win.w * k), 0.05, 1), RM.clamp(size.y / (win.h * k), 0.05, 1)) : Qt.vector2d(1, 1)
     readonly property vector2d mid: Qt.vector2d(p[0], p[1])
     readonly property vector2d cam: Qt.vector2d(ov.width / 2, ov.height / 2)
     readonly property vector4d pos: Qt.vector4d(p[4], p[5], p[2] + p[6], 0)
