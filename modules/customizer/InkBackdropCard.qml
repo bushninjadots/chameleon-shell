@@ -7,7 +7,7 @@ import qs.services
 CustomizerCard {
     title: "Ink backdrop"
     badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
-    searchWords: "flowy pointer particles shader workspace overview ink"
+    searchWords: "dark room cards super tab flowy pointer particles shader workspace overview ink"
     description: "Moving ink behind the control center, notes, search and the workspace overview."
     InkOffNote {}
     CustomizerFlowPicker {
@@ -39,6 +39,18 @@ CustomizerCard {
         ]
         current: (ShellState.layout || {}).pointerInk || "subtle"
         onChose: v => ShellState.set("layout", "pointerInk", v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        label: qsTr("Workspace overview")
+        settingFile: "layout"
+        settingPath: "overviewLook"
+        options: [
+            { v: "room", t: "DARK ROOM", hint: "Your windows hang in depth, the wallpaper goes dark" },
+            { v: "canvas", t: "CARDS", hint: "Every workspace as a card around a line of ink" }
+        ]
+        current: (ShellState.layout || {}).overviewLook || "room"
+        onChose: v => ShellState.set("layout", "overviewLook", v)
     }
     CustomizerPicker {
         showLabel: true

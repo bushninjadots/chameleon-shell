@@ -51,6 +51,7 @@ var enums = {
     wallView: ["darkroom", "slices", "depth", "hex", "wall", "sandy", "hand", "collection"],
     wallBackdrop: ["backdrop", "transparent"],
     overviewInk: ["off", "subtle", "full"],
+    overviewLook: ["room", "canvas"],
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],
     edge: ["top", "bottom", "left", "right"],   // layout.bars.<id>.edge, layout.penBar.edge

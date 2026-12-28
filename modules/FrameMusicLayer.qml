@@ -82,7 +82,8 @@ PanelWindow {
     color: "transparent"
     mask: Region {}
     WlrLayershell.namespace: "chameleon-frame-music"
-    WlrLayershell.layer: win.cfg.layer === "top" ? WlrLayer.Top : WlrLayer.Bottom
+    // over the dark room while it is open: the room lies inside the frame, moving or not
+    WlrLayershell.layer: Ui.darkRoom === win.outputName && win.outputName !== "" ? WlrLayer.Overlay : win.cfg.layer === "top" ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     FrameMusicSwell {

@@ -146,6 +146,7 @@ QtObject {
         wallView: "darkroom",           // darkroom | slices | depth | hex | wall | sandy | hand | collection
         wallBackdrop: "backdrop",       // wallpaper switcher backdrop: backdrop (dim + SilkField) | transparent
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
+        overviewLook: "room",           // the workspace overview (Super+Tab): room (windows in depth, modules/overview/room) | canvas (cards around a spine)
         skin: "none",                   // none | relay
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
         activityTracking: true,         // local estimated active minutes
