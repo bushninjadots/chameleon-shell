@@ -14,6 +14,9 @@ import qs.modules.overview.room
 Scope {
     id: root
     readonly property bool dark: (ShellState.layout || {}).overviewLook !== "canvas"
+    // a full-screen window hides the frame: the room then takes the whole screen
+    property int openedOn: -1
+    readonly property bool covered: (Hypr.clients || []).some(c => c && c.workspace && c.workspace.id === root.openedOn && Number(c.fullscreen) >= 2)
     // the agent that has waited longest, if its window is open
     readonly property var agentWindow: _held && dark ? (Hypr.clients || []).find(c => c && c["class"] === "herdr-app") || null : null
     readonly property var waiting: {
@@ -50,6 +53,7 @@ Scope {
     }
     function _syncOpen() {
         if (Ui.workspaceOverviewOpen && Hyprland.focusedMonitor) root.heldMonitor = Hyprland.focusedMonitor.name
+        if (Ui.workspaceOverviewOpen) root.openedOn = root.activeId
         root.shownOpen = Ui.workspaceOverviewOpen
     }
 
@@ -106,7 +110,7 @@ Scope {
     Component.onDestruction: { _hold(false); if (_agents) HerdrService.watchers-- }
 
     // once the room stands: the frame's own layer then moves over it (the last to arrive lies on top)
-    Binding { target: Ui; property: "darkRoom"; value: root.dark && view.item && view.item.clock > 0.5 && ShellState.bezelWidth > 0 ? feed.outputName : "" }
+    Binding { target: Ui; property: "darkRoom"; value: root.dark && view.item && view.item.clock > 0.5 && ShellState.bezelWidth > 0 && !root.covered ? feed.outputName : "" }
 
     PanelWindow {
         id: win
@@ -135,9 +139,9 @@ Scope {
             }
         }
         Component { id: canvas; CanvasOverview {} }
-        Component { id: room; RoomOverview { frame: ShellState.bezelWidth > 0 ? win.inside : null; asks: root.waiting } }
+        Component { id: room; RoomOverview { frame: ShellState.bezelWidth > 0 && !root.covered ? win.inside : null; asks: root.waiting; rounding: Number(Hypr.decorationValue("rounding", 0)) || 0; tiling: Hypr.placesFreely; splitsFree: Hypr.splitsFree } }
         BezelContour { id: contour; width: win.width; height: win.height; outputName: feed.outputName }
-        readonly property var inside: ({ x0: contour.x0, y0: contour.y0, x1: contour.x1, y1: contour.y1, r: contour.corner.radius || 0 })
+        readonly property var inside: ({ x0: contour.x0, y0: contour.y0, x1: contour.x1, y1: contour.y1, outline: contour.cut(0) })
         QtObject {
             id: feed
             readonly property bool open: root.shownOpen

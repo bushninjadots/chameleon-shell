@@ -27,6 +27,12 @@ Item {
     property bool _begun: false
     property bool awake: false
 
+    // several slow frames in a row while there is dust: draw less of it, now and the next time
+    property int _slow: 0
+    function _spare(real, dusty) {
+        _slow = dusty && real > 0.045 ? _slow + 1 : 0
+        if (_slow > 5 && ov.spared < 2) { ov.spared++; _slow = 0 }
+    }
     function wake() { if (ov.shown) awake = true }
     function dustOf(addr) { const r = _win[addr]; return rev >= 0 && r ? r.dust : 0 }
 
@@ -46,8 +52,14 @@ Item {
     function _home(w) {
         const own = ov.ownPose(w)                    // [x, y, forward, w, h, shade, blur, hot]
         if (ov.heldAddr === w.addr) {
-            const W = ov.width, H = ov.height, d = RM.handDepth(w.w, w.h, W, H)
-            return [(ov.pointer.x - W / 2) * d, (ov.pointer.y - H / 2) * d, RM.eye(W) * (d - 1), 0, 0, 0, 0].concat(own.slice(3))
+            const hole = ov.plan ? ov.plan.hole : null, W = ov.width, H = ov.height
+            if (ov.landing && hole && planes[hole.ws]) {     // let go: into its place, without waiting for Hyprland
+                const q = planes[hole.ws], f = ov.fitOf(hole.ws)
+                return [q[0], q[1], q[2], q[3], hole.x * f, hole.y * f, 0, hole.w * f, hole.h * f].concat(own.slice(5))
+            }
+            // over a place it could take it hangs small beside the pointer, so you see that place
+            const d = RM.handDepth(w.w, w.h, W, H) * (hole ? 1.7 : 1), aside = (at, half, size) => hole ? (at + 2 * half + 28 > size ? at - half - 18 : at + half + 18) : at
+            return [(aside(ov.pointer.x, w.w / 2 / d, W) - W / 2) * d, (aside(ov.pointer.y, w.h / 2 / d, H) - H / 2) * d, RM.eye(W) * (d - 1), 0, 0, 0, 0].concat(own.slice(3))
         }
         const p = planes[w.ws] || _plane(w.ws), k = RM.mix(w.fit, 1, n), forward = own[2] * (1 - n)
         // stepping forward it grows where it is, instead of sliding out from the middle of the screen
@@ -106,7 +118,7 @@ Item {
     function frame(real) {
         const jump = still, dt = jump ? 0 : Math.min(0.05, real) / speed
         const closing = !ov.open
-        let busy = false
+        let busy = false, dusty = false
         const spring = (x, v, to, k, eps) => {
             if (jump) return [to, 0]
             const s = Sp.step(x, v, to, k, 2 * Math.sqrt(k), dt)
@@ -128,6 +140,7 @@ Item {
             const r = _win[a]
             for (let k = 0; k < RM.POSE; k++) if (r.c[k] !== 0 || r.v[k] !== 0) { const s = spring(r.c[k], r.v[k], 0, 90, k === 3 || k > 8 ? 0.002 : 0.2); r.c[k] = s[0]; r.v[k] = s[1] }
             if (r.dust > 0) {
+                dusty = true
                 if (jump) r.dust = 0
                 else if (r.wait > 0) r.wait -= dt
                 else r.dust = Math.max(0, r.dust - dt * (0.12 + 1.35 * r.dust))
@@ -135,6 +148,7 @@ Item {
                 busy = busy || r.dust > 0
             }
         }
+        _spare(real, dusty)
         // there at once when it opens (the windows still lie on the real ones), gone once you have walked in
         const show = !closing ? 1 : jump ? 0 : 1 - RM.soft(0.955, 0.998, n), fade = Theme.reducedMotion ? 0.12 : 0.07
         if (closing ? veil > show : veil < 1) { veil = RM.clamp(veil + (closing ? -1 : 1) * real / fade, closing ? show : 0, 1); busy = busy || veil < 1 }

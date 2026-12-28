@@ -8,9 +8,10 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix; float qt_Opacity;
     float yaw; float eye; float pad; float shade; float blur; float gone; float seed; float hot; float steps; float corner; float lamp;
     vec2 size; vec2 mid; vec2 cam; vec2 light;
-    vec4 pos; vec4 tint; vec4 hole;
+    vec4 pos; vec4 tint; vec2 part;
 };
 layout(binding = 1) uniform sampler2D src;
+layout(binding = 2) uniform sampler2D opening;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -29,17 +30,18 @@ vec2 current(vec2 q) {
     return vec2(1.0, -0.30) + 0.62 * vec2(sin(p.y * 4.3 + 1.4 * sin(p.x * 2.6 + 1.0)), sin(p.x * 3.9 + 2.0 + 1.3 * sin(p.y * 3.1)));
 }
 void main() {
-    // the screen frame stays where it is: the room is only what lies inside it
-    vec2 s = cam + there.xy * eye / (eye + there.z);
-    vec2 hc = (hole.xy + hole.zw) * 0.5, hq = abs(s - hc) - (hole.zw - hole.xy) * 0.5 + corner;
-    float inside = 1.0 - smoothstep(-0.5, 0.5, length(max(hq, 0.0)) + min(max(hq.x, hq.y), 0.0) - corner);
+    // the screen frame stays where it is: the room is only what it leaves open
+    float inside = texture(opening, 0.5 + there.xy * eye / (eye + there.z) / (2.0 * cam)).a;
     vec2 aa = max(fwidth(at), 1e-4), e = min(at, size - at);
     if (inside <= 0.0) discard;
 
-    float solid = smoothstep(0.0, 1.0, min(e.x / aa.x, e.y / aa.y) + 0.5);
+    // how far inside its edge, in pixels of the screen; its corners are round like the real window's
+    float rim = min(e.x / aa.x, e.y / aa.y);
+    if (corner > 0.0 && e.x < corner && e.y < corner) { vec2 k = corner - e; float l = max(length(k), 1e-4); rim = (corner - l) / dot(k / l, aa); }
+    float solid = smoothstep(0.0, 1.0, rim + 0.5);
     float T = gone * 1.7;
     if (gone > 0.0 && solid > 0.0) solid *= smoothstep(0.0, 0.012, lets(at) - T + 0.02);
-    vec3 col = texture(src, clamp(at / size, 0.0, 1.0), blur).rgb;
+    vec3 col = texture(src, clamp(at / size, 0.0, 1.0) * part, blur).rgb;
     float a = solid;
 
     if (gone > 0.0 && solid < 1.0) {
@@ -59,7 +61,7 @@ void main() {
             float on = smoothstep(w, 0.0, abs(go * (160.0 + 1900.0 * r * r) - float(i) * stride - jit));
             if (on <= 0.0) continue;
             on *= pow(1.0 - smoothstep(0.0, 0.62, go * (0.8 + 0.6 * r)), 1.5);
-            vec3 t = textureLod(src, c * 1.7 / size, 1.0).rgb;
+            vec3 t = textureLod(src, c * 1.7 / size * part, 1.0).rgb;
             g += (mix(t, vec3(dot(t, vec3(0.33))), 0.25) * 1.7 + 0.03) * on;
             ga += on;
         }
@@ -73,7 +75,7 @@ void main() {
     vec2 lp = (light - at) / 900.0;
     float lit = exp(-dot(lp, lp)) * lamp;
     col = (col * (1.0 - 0.05 * lamp + 0.35 * lit) + vec3(0.022, 0.024, 0.027) * solid * lamp) * shade;
-    float edge = (1.0 - smoothstep(0.0, 1.2, min(e.x / aa.x, e.y / aa.y))) * solid;
+    float edge = (1.0 - smoothstep(0.0, 1.2, rim)) * solid;
     col += edge * lamp * mix(vec3(0.20 + 0.35 * lit + 0.18 * smoothstep(3.0, 0.0, at.y / aa.y)) * shade, tint.rgb, hot);
     // the shadow it throws on what is behind
     vec2 b = max(abs(at - size * 0.5 + vec2(0, -18)) - size * 0.5 + 30.0, 0.0);

@@ -14,11 +14,16 @@ Item {
     readonly property bool agent: ov.asks !== null && !ov.heldAddr && !win && !ov.searching
     readonly property string words: {
         if (ov.heldAddr) {
-            const how = ov.dropMode === "float" ? qsTr("floating") : ov.dropMode === "stack" ? qsTr("stacked with its windows") : qsTr("beside its windows")
-            if (!target) return qsTr("Carry it to a workspace, or let go in the open for a new one")
-            return target.isNew ? qsTr("Let go: a new workspace") : qsTr("Let go: workspace %1, %2     Shift floats it, Ctrl stacks it").arg(target.id).arg(how)
+            const mode = ov.dropMode, on = ov.wins[ov.dropOn], name = on ? on.title.length > 40 ? on.title.slice(0, 39) + "…" : on.title : qsTr("its other tabs")
+            if (!target) return ov.tiling ? qsTr("Carry it to a side of a window, onto its middle to join them as tabs, or into the open") : qsTr("Carry it to a workspace, or let go in the open for a new one")
+            if (target.isNew) return qsTr("Let go: a new workspace")
+            if (mode === "float") return qsTr("Let go: floating on workspace %1").arg(target.id)
+            if (ov.dropOn) return (mode === "tab" ? qsTr("Let go: a tab with %1") : mode === "left" ? qsTr("Let go: left of %1") : mode === "right" ? qsTr("Let go: right of %1")
+                                 : mode === "up" ? qsTr("Let go: above %1") : qsTr("Let go: below %1")).arg(name) + "     " + qsTr("Shift floats it")
+            if (ov.tiling) return qsTr("Let go: workspace %1     Shift floats it").arg(target.id)
+            return (mode === "stack" ? qsTr("Let go: workspace %1, stacked with its windows") : qsTr("Let go: workspace %1, beside its windows")).arg(target.id) + "     " + qsTr("Shift floats it, Ctrl stacks it")
         }
-        if (win) return win.title
+        if (win) return win.tabs.length ? qsTr("%1     1 of %2 tabs, drag it out to part them").arg(win.title).arg(win.tabs.length + 1) : win.title
         if (agent) return qsTr("%1 needs you").arg(ov.asks.app) + (ov.asks.text ? ":  " + ov.asks.text : "")
         return ""
     }

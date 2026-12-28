@@ -60,7 +60,8 @@ function windows(clients, screen) {
         const x = full ? 0 : Number(at[0]) - screen.x + w / 2 - screen.w / 2, y = full ? 0 : Number(at[1]) - screen.y + h / 2 - screen.h / 2
         const id = c.workspace.id
         reach[id] = Math.max(reach[id] || 1, (Math.abs(x) + w / 2) / (screen.w / 2), (Math.abs(y) + h / 2) / (screen.h / 2))
-        out[c.address] = { addr: String(c.address), ws: id, x: x, y: y, w: w, h: h, order: i, fit: 1,
+        out[c.address] = { addr: String(c.address), ws: id, x: x, y: y, w: w, h: h, full: full, floating: c.floating === true, order: i, fit: 1,
+            tabs: (c.grouped || []).map(String).filter(a => a !== String(c.address)),   // the others it shares its place with
             title: String(c.title || c["class"] || ""), cls: String(c["class"] || ""), tall: h > w }
     })
     for (const a in out) out[a].fit = 1 / reach[out[a].ws]

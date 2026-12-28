@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import qs.services
 import "RoomMath.js" as RM
+import "RoomLayout.js" as RL
 import "../canvas/CanvasMath.js" as CM
 import "../canvas/CanvasSearch.js" as CS
 
@@ -24,7 +26,11 @@ Item {
     property string outputName: "DP-1"
     property var appsList: []
     property var asks: null                    // the agent that waits for you: { addr, app, text }
-    property var frame: null                   // the screen frame's inside { x0, y0, x1, y1, r }; it stays in view around the room
+    property var frame: null                   // the inside of the screen frame { x0, y0, x1, y1, outline }; the frame, its notches and widgets stay in view around the room
+    property real rounding: 0                  // the windows' own corners, as Hyprland rounds them
+
+    property bool tiling: true                 // the dwindle layout, where a window can be put on any side of another or into its tabs
+    property bool splitsFree: true             // it splits any way you like (dwindle:preserve_split), not only along the longer side
 
     signal closeRequested()
     signal goWorkspace(int id)
@@ -39,9 +45,10 @@ Item {
     readonly property real clock: phase === "idle" ? 0 : Math.max(0.01, motion.veil)
     readonly property bool running: live && shown && phase !== "waiting"
     readonly property bool framed: frame !== null
-    readonly property var hole: frame || ({ x0: 0, y0: 0, x1: width, y1: height, r: 0 })
+    readonly property var hole: frame || ({ x0: 0, y0: 0, x1: width, y1: height, outline: "" })
     readonly property bool ink: !InkLevel.plain && (ShellState.layout || {}).overviewInk !== "off"
-    readonly property int dustSteps: !ink ? 0 : InkLevel.light || BatteryWatch.discharging || (ShellState.layout || {}).overviewInk === "subtle" ? 40 : 72
+    property int spared: 0                     // the dust was too much for this graphics card: 1 less of it, 2 only a torn edge (RoomMotion)
+    readonly property int dustSteps: !ink ? 0 : spared > 0 ? (spared > 1 ? 1 : 24) : InkLevel.light || BatteryWatch.discharging || (ShellState.layout || {}).overviewInk === "subtle" ? 40 : 72
 
     // ── what is there ──
     readonly property var wsList: CM.workspaceList(workspaces, activeId, takenIds, 12)
@@ -82,14 +89,21 @@ Item {
     property var drag: null                    // { addr, from, x0, y0, moved }
     readonly property string heldAddr: drag && drag.moved ? drag.addr : ""
     property int dropWs: -1
-    property string dropMode: "split"
+    property string dropMode: "split"          // split | stack | float, or left | right | up | down | tab of the window dropOn
+    property string dropOn: ""
+    readonly property bool landing: heldAddr !== "" && actions.landing.running      // let go: on its way to its new place
+    // what the workspaces will look like: the windows make room before you let go
+    readonly property var plan: heldAddr && tiling ? RL.plan(wins, heldAddr, dropWs, dropOn, dropMode, screenRect, splitsFree) : null
+    function fitOf(id) { for (const a in wins) if (wins[a].ws === id) return wins[a].fit; return 1 }
 
     // ── how a window looks for what is going on: [x, y, forward, w, h, shade, blur, hot] ──
     function ownPose(w) {
         const U = width / 1920, back = planeBack(w.ws)
+        const r = plan && plan.rects[w.addr] || w
         let fwd = 0, shade = back ? 0.98 : 1.08, blur = back ? 0 : -0.6, hot = 0
         if (phase === "closing") { shade = 1; blur = -0.6 }
         else if (heldAddr === w.addr) { shade = 1.12; hot = 1 }
+        else if (heldAddr && dropMode === "tab" && dropOn === w.addr) { shade = 0.7; blur = 0.4 }
         else if (searching) {
             if (w.addr === foundAddr) { fwd = -220 * U; shade = 1.16; hot = 1 }
             else if (w.ws === foundWs) { shade = foundAddr ? 0.7 : 1.1; blur = foundAddr ? 0.6 : -0.6 }
@@ -100,10 +114,10 @@ Item {
             else if (w.addr === focusedAddress && w.ws === frontId && !pickAddr) hot = Math.max(hot, 0.4)
             if (w.addr === hoverAddr && !drag) { fwd -= 60 * U; shade += 0.08 }
         }
-        return [w.x, w.y, fwd, w.w, w.h, shade, blur, hot]
+        return [r.x, r.y, fwd, r.w, r.h, shade, blur, hot]
     }
     // any of this changed: the same moment may change several, so look once
-    readonly property var layoutKey: [wins, wsList, frontIdx, foundWs, foundAddr, searching, pickAddr, hoverAddr, heldAddr, focusedAddress, asks, width, height]
+    readonly property var layoutKey: [wins, wsList, frontIdx, foundWs, foundAddr, searching, pickAddr, hoverAddr, heldAddr, landing, plan, focusedAddress, asks, width, height]
     onLayoutKeyChanged: Qt.callLater(settle)
     function settle() { if (shown && motion._begun) motion.retarget() }
     onPointerChanged: motion.wake()
@@ -128,7 +142,12 @@ Item {
         }
     }
     property int goingTo: -1                   // the workspace you walk into, before Hyprland has switched to it
-    function start() { if (phase !== "waiting") return; patience.stop(); phase = "room"; motion.begin(); motion.wake() }
+    function start() {
+        if (phase !== "waiting") return
+        patience.stop(); phase = "room"
+        const to = selectedId                  // a key was already pressed: from the desktop first, then turn
+        selectedId = activeId; motion.begin(); selectedId = to; motion.wake()
+    }
     // the windows in front must have their pictures before they cover the real ones; a blink at most
     function pictureCame() {
         if (phase !== "waiting") return
@@ -149,6 +168,18 @@ Item {
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Workspace overview")
     opacity: motion.veil
+    // what the frame leaves open, as a picture: the shaders draw nothing outside it
+    Item {
+        id: openShape
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; visible: root.hole.outline === ""; color: Theme.text }
+        Shape {
+            anchors.fill: parent; visible: root.hole.outline !== ""; preferredRendererType: Shape.CurveRenderer
+            ShapePath { fillColor: Theme.text; strokeColor: "transparent"; PathSvg { path: root.hole.outline } }
+        }
+    }
+    readonly property alias opening: openTex
+    ShaderEffectSource { id: openTex; width: 1; height: 1; visible: false; sourceItem: openShape; hideSource: true; smooth: true }
     RoomBackdrop { anchors.fill: parent; ov: root; z: -100000 }
     MouseArea {
         id: mouse
@@ -156,7 +187,7 @@ Item {
         enabled: root.open
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        cursorShape: root.heldAddr ? Qt.ClosedHandCursor : root.hoverAddr || root.hoverWs > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: root.searching ? Qt.ArrowCursor : root.heldAddr ? Qt.ClosedHandCursor : root.hoverAddr || root.hoverWs > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
         property real turned: 0
         onPositionChanged: m => { if (m.x !== root.pointer.x || m.y !== root.pointer.y) root.actions.move(m.x, m.y, m.modifiers) }
         onPressed: m => root.actions.press(m.x, m.y, m.button)
@@ -164,7 +195,7 @@ Item {
         onCanceled: root.actions.cancel()
         onWheel: w => {
             turned += w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x
-            if (Math.abs(turned) >= 120) { const s = turned > 0 ? -1 : 1; turned = 0; if (!root.searching) root.turn(s) }
+            if (Math.abs(turned) >= 120) { const s = turned > 0 ? -1 : 1; turned = 0; if (root.searching) keysApi.choose(s); else root.turn(s) }
         }
     }
     Repeater { model: ScriptModel { values: root.wsList.map(w => w.id) } RoomPlace { required property int modelData; ov: root; wsId: modelData } }
@@ -174,6 +205,7 @@ Item {
         onItemAdded: root.pictureSoon()
         RoomWindow { required property string modelData; ov: root; addr: modelData }
     }
+    RoomDrop { ov: root }
     RoomSearch { id: search; anchors.fill: parent; z: 20000; ov: root }
     RoomFoot { anchors.fill: parent; z: 20001; ov: root }
 }

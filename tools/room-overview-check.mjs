@@ -42,12 +42,55 @@ ok("windows past the screen's edge shrink their workspace to one screen", near(s
 ok("a full-screen window fills its workspace; hidden and special ones stay out", second["0x3"].w === 1920 && Object.keys(second).length === 3)
 ok("found letters", JSON.stringify(RM.found("Low Orbit - Comet", " COM ")) === "[12,3]" && RM.found("abc", "x") === null && RM.found("abc", " ") === null)
 
+// ── a window in your hand ── among the tiles, as Hyprland's dwindle layout would put it
+const RL = {}
+vm.runInNewContext(read("modules/overview/room/RoomLayout.js").replace(/^\.pragma library/m, ""), RL)
+const desk = { x: 0, y: 0, w: 1920, h: 1080 }, tiled = more => RM.windows([client("0xa", 1, 12, 48, 942, 1020), client("0xb", 1, 966, 48, 942, 504), client("0xc", 1, 966, 564, 942, 504), client("0xd", 2, 12, 48, 1896, 1020)].concat(more || []), desk)
+const T = tiled(), at = (o, a) => o && [o.x + 960 - o.w / 2, o.y + 540 - o.h / 2, o.w, o.h].map(Math.round).join(), spot = (held, ws, x, y, free = true, w = T) => { const p = RL.spot(w, held, ws, x - 960, y - 540, free); return p && (p.own ? "own" : p.side + "@" + p.on) }
+ok("each side of a window, and its middle for a tab", spot("0xd", 1, 60, 500) === "left@0xa" && spot("0xd", 1, 930, 500) === "right@0xa" && spot("0xd", 1, 480, 60) === "up@0xa" && spot("0xd", 1, 480, 1050) === "down@0xa" && spot("0xd", 1, 480, 560) === "tab@0xa")
+ok("between two windows the nearer one counts, over its own place it stays", spot("0xd", 1, 1400, 557) === "down@0xb" && spot("0xa", 1, 100, 100) === "own" && spot("0xa", 3, 100, 100) === null)
+ok("where splits follow the shape, only the sides that can be had", spot("0xd", 1, 930, 60, false) === "up@0xa" && spot("0xd", 1, 1000, 540, false) === "left@0xb")
+const go = (held, ws, on, side, free = true, w = T) => RL.plan(w, held, ws, on, side, desk, free)
+let p1 = go("0xd", 1, "0xa", "left")
+ok("the window makes room and the hole is the other half", at(p1.hole) === "12,48,465,1020" && at(p1.rects["0xa"]) === "489,48,465,1020" && at(p1.rects["0xb"]) === "966,48,942,504", p1)
+p1 = go("0xb", 1, "0xa", "down")
+ok("on its own workspace the rest closes up first", at(p1.rects["0xc"]) === "966,48,942,1020" && at(p1.hole) === "12,564,942,504" && at(p1.rects["0xa"]) === "12,48,942,504", p1)
+p1 = go("0xa", 2, "0xd", "tab", false)
+ok("a tab takes no room; what is left turns to the shape of its space", at(p1.hole) === "12,48,1896,1020" && p1.hole.tabs === 2 && at(p1.rects["0xb"]) === "12,48,942,1020" && at(p1.rects["0xc"]) === "966,48,942,1020", p1)
+const G = tiled([client("0xe", 2, 12, 48, 1896, 1020, { hidden: true, grouped: ["0xd", "0xe"] })].concat()), H2 = RM.windows([client("0xd", 2, 12, 48, 1896, 1020, { grouped: ["0xe", "0xd"] }), client("0xe", 2, 12, 48, 1896, 1020, { hidden: true, grouped: ["0xe", "0xd"] })], desk)
+ok("a tab can be pulled out beside the others", G["0xe"] === undefined && spot("0xd", 2, 60, 500, true, H2) === "left@0xe" && at(go("0xd", 2, "0xe", "left", true, H2).hole) === "12,48,942,1020")
+ok("nothing to join under a window that fills the screen", RL.spot(tiled([client("0xf", 1, 0, 0, 1920, 1080, { fullscreen: 1 })]), "0xd", 1, 0, 0, true) === null)
+
+// the helper that does it: one line to Hyprland, and the focus and the pointer come back
+if (hasProgram("python3")) {
+    const box = mkdtempSync(join(tmpdir(), "place-check-"))
+    try {
+        const set = (list, bool = true) => writeFileSync(join(box, "hyprctl"), `#!/usr/bin/env python3
+import json, sys
+a = sys.argv[1:]
+if a[0] == "eval": open(${JSON.stringify(join(box, "log"))}, "a").write(a[1] + "\\n"); print("ok"); sys.exit()
+print(json.dumps({"clients": json.loads(${JSON.stringify(JSON.stringify(list))}), "activewindow": {"address": "0xa"}, "activeworkspace": {"id": 1}, "cursorpos": {"x": 7, "y": 8}, "getoption": {"bool": ${bool ? "True" : "False"}}}[a[1]]))
+`, { mode: 0o755 })
+        const run = mode => { writeFileSync(join(box, "log"), ""); const r = spawnSync("python3", ["-I", join(root, "tools/overview-place.py"), "0xb", "2", mode], { encoding: "utf8", env: Object.assign({}, process.env, { PATH: box + ":" + process.env.PATH }) }); return { code: r.status, log: readFileSync(join(box, "log"), "utf8").trim().split("\n") } }
+        const order = (line, ...parts) => parts.reduce((from, p) => from < 0 ? -1 : line.indexOf(p, from), 0) >= 0
+        set([client("0xa", 1, 0, 0, 900, 900), client("0xb", 2, 0, 0, 900, 900, { grouped: [] }), client("0xd", 2, 910, 0, 900, 900, { grouped: [] })])
+        let r = run("left@0xd")
+        ok("beside a window: float it, focus the other, choose the side, tile it, then focus and pointer back, in one line", r.code === 0 && r.log.length === 1 && order(r.log[0], 'float({ action = "enable"', 'focus({ window = "address:0xd"', "preselect l", 'float({ action = "disable"', 'focus({ window = "address:0xa"', "cursor.move({ x = 7, y = 8 })") && !/use_active_for_splits/.test(r.log[0]), r)
+        ok("a place Hyprland did not give is reported, not claimed", run("right@0xd").code === 4)
+        set([client("0xa", 1, 0, 0, 900, 900), client("0xb", 2, 0, 0, 1800, 900, { grouped: ["0xd", "0xb"] }), client("0xd", 2, 0, 0, 1800, 900, { grouped: [] })], false)
+        r = run("tab@0xd")
+        ok("as a tab: into the other's group, also where splits follow the pointer", r.code === 0 && order(r.log[0], "use_active_for_splits = true", "group.toggle", "preselect r", 'into_group = "left"', "use_active_for_splits = false") && run("tab@0xzz").code === 2, r)
+    } finally { rmSync(box, { recursive: true, force: true }) }
+}
+
 // ── the rules ──
-const V = {}, files = ["RoomActions", "RoomBackdrop", "RoomFoot", "RoomKeys", "RoomMotion", "RoomOverview", "RoomPicture", "RoomPlace", "RoomSearch", "RoomWindow"]
+const V = {}, files = ["RoomActions", "RoomBackdrop", "RoomDrop", "RoomFoot", "RoomKeys", "RoomMotion", "RoomOverview", "RoomPicture", "RoomPlace", "RoomSearch", "RoomWindow"]
 vm.runInNewContext(read("services/state/StateValidator.js").replace(/^\.pragma library/m, "").replace(/^\.import.*$/mg, ""), V)
 ok("the room is the default and the cards stay a choice", /overviewLook: "room"/.test(read("services/state/LayoutState.qml")) && JSON.stringify(V.enums.overviewLook) === '["room","canvas"]' && /overviewLook/.test(read("modules/customizer/InkBackdropCard.qml")))
 ok("no canvas the size of the screen, no timer that repeats", files.every(f => !/\bCanvas \{|repeat: true/.test(read(`modules/overview/room/${f}.qml`))))
 ok("the clock runs only while something moves", /FrameAnimation \{[^}]*running: motion\.awake && motion\.ov\.running/.test(read("modules/overview/room/RoomMotion.qml")))
+ok("the frame, its notches and its widgets stay in view: every shader of the room keeps to what the frame leaves open", ["overview-sheet.frag", "overview-room.frag"].every(f => /texture\(opening, /.test(read("components/shaders/" + f))) && /outline: contour\.cut\(0\)/.test(read("modules/WorkspaceOverview.qml")))
+ok("over a full-screen window the room takes the whole screen", /bezelWidth > 0 && !root\.covered \? win\.inside : null/.test(read("modules/WorkspaceOverview.qml")))
 ok("ink off and less motion take the dust away", /dustSteps: !ink \? 0/.test(read("modules/overview/room/RoomOverview.qml")) && /ink: !InkLevel\.plain/.test(read("modules/overview/room/RoomOverview.qml")))
 
 // ── the room itself ──
@@ -69,6 +112,7 @@ ShellRoot {
     property int at: 0
     property real since: 0
     property int restRev: 0
+    property point rested
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.exit(1) }
     function key(k, mod) { return ov.handleKey({ key: k, modifiers: mod || 0, text: "", isAutoRepeat: false }) }
     function middle(addr) { const p = ov.motion.poses[addr], d = 1 + (p[2] + p[6]) / (1500 * ov.width / 1920); return Qt.point(ov.width / 2 + (p[0] + p[4]) / d, ov.height / 2 + (p[1] + p[5]) / d) }
@@ -92,28 +136,39 @@ ShellRoot {
         ["a search finds a window by its title", () => { ov.query = "comet" }, () => ov.foundAddr === "0x3a" && ov.foundWs === 3 && root.calm],
         ["Escape empties the search, the room stays", () => root.key(Qt.Key_Escape), () => ov.query === "" && ov.open && root.calm],
         ["a search for nothing is no trouble", () => { ov.query = "zzzz" }, () => ov.match === null && root.key(Qt.Key_Return)],
+        ["a click on the window it found walks in", () => { root.said = []; ov.query = "comet" }, () => ov.foundWs === 3 && root.calm],
+        ["(clicked)", () => { const p = root.middle("0x3a"); ov.actions.press(p.x, p.y, Qt.LeftButton); ov.actions.release(p.x, p.y, Qt.LeftButton) }, () => root.told("focus 0x3a")],
         ["back to the first one", () => { ov.query = ""; root.key(Qt.Key_Home) }, () => ov.frontId === 1 && root.calm],
         ["the pointer finds the window under it", () => { const p = root.middle("0x1b"); ov.actions.move(p.x, p.y, 0) }, () => ov.hoverAddr === "0x1b" && root.calm],
         ["picked up", () => { const p = root.middle("0x1b"); ov.actions.press(p.x, p.y, Qt.LeftButton); ov.actions.move(p.x + 20, p.y, 0) }, () => ov.heldAddr === "0x1b" && ov.dropWs === -1],
-        ["carried to another workspace", () => { const p = ov.motion.planes[2], d = 1 + p[2] / (1500 * ov.width / 1920); ov.actions.move(Math.min(ov.width - 20, ov.width / 2 + p[0] / d), ov.height / 2 + p[1] / d, 0) }, () => ov.dropWs === 2],
-        ["let go there", () => ov.actions.release(ov.pointer.x, ov.pointer.y, Qt.LeftButton), () => root.told("move 0x1b 2 split")],
-        ["it stays in your hand until Hyprland has moved it", () => root.moved("0x1b", 2), () => ov.drag === null && ov.wins["0x1b"].ws === 2 && root.calm],
+        ["carried to another workspace", () => { const p = ov.motion.planes[2], d = 1 + p[2] / (1500 * ov.width / 1920); ov.actions.move(Math.min(ov.width - 20, ov.width / 2 + p[0] / d), ov.height / 2 + p[1] / d, 0) }, () => ov.dropWs === 2 && ov.dropMode === "tab" && ov.dropOn === "0x2a" && ov.plan.hole.tabs === 2],
+        ["let go there", () => ov.actions.release(ov.pointer.x, ov.pointer.y, Qt.LeftButton), () => root.told("move 0x1b 2 tab@0x2a") && ov.landing],
+        ["it waits in its place until Hyprland has moved it", () => root.moved("0x1b", 2), () => ov.drag === null && ov.wins["0x1b"].ws === 2 && root.calm],
         ["an agent that waits steps forward", () => { ov.asks = { addr: "0x1b", app: "Agent", text: "Shall I?" } }, () => ov.motion.poses["0x1b"][6] < -200 * ov.width / 1920 && root.calm],
-        ["Enter walks in", () => { ov.asks = null; root.key(Qt.Key_Right); root.key(Qt.Key_Return) }, () => root.told("go 2") && ov.phase === "closing"],
+        ["over a side of a window the others make room", () => { ov.selectedId = 2; root.key(Qt.Key_Home) }, () => ov.frontId === 1 && root.calm],
+        ["(carried there)", () => { ov.clients = ov.clients.concat([{ address: "0x1c", class: "zen", title: "Wiki", workspace: { id: 1 }, at: [24, 56], size: [920, 980], mapped: true, focusHistoryID: 5 }, { address: "0x1d", class: "zen", title: "Notes", workspace: { id: 1 }, at: [968, 56], size: [928, 980], mapped: true, focusHistoryID: 6 }]) }, () => ov.motion.poses["0x1d"] && root.calm],
+        ["on its own workspace too", () => { root.said = []; const p = root.middle("0x1c"), q = root.middle("0x1d"); ov.actions.press(p.x, p.y, Qt.LeftButton); ov.actions.move(p.x + 20, p.y, 0); if (ov.dropWs !== -1) root.fail("own place"); root.rested = Qt.point(q.x + 0.4 * (q.x - p.x), q.y); ov.actions.move(root.rested.x, root.rested.y, 0) }, () => ov.dropMode === "right" && ov.dropOn === "0x1d" && ov.plan.hole.x > ov.plan.rects["0x1d"].x && Math.abs(ov.motion.poses["0x1d"][7] - ov.plan.rects["0x1d"].w * ov.fitOf(1)) < 1 && root.calm],
+        ["Escape puts it back", () => { root.key(Qt.Key_Escape); ov.clients = ov.clients.filter(c => c.address !== "0x1c" && c.address !== "0x1d") }, () => ov.plan === null && ov.dropOn === "" && root.said.length === 0 && root.calm],
+        ["Escape lets go of a window, and the button coming up does nothing", () => { root.said = []; const p = root.middle("0x1b"); ov.selectedId = 2; ov.actions.press(p.x, p.y, Qt.LeftButton); ov.actions.move(p.x + 60, p.y, 0); root.key(Qt.Key_Escape); ov.actions.release(p.x + 60, p.y, Qt.LeftButton) }, () => ov.drag === null && ov.open && root.said.length === 0 && root.calm],
+        ["a second Delete goes on to the next window, not to the focused one", () => { ov.focusedAddress = "0x2a"; root.key(Qt.Key_Home); root.key(Qt.Key_Right); root.key(Qt.Key_Down); root.key(Qt.Key_Delete) }, () => root.said.filter(s => /^close/.test(s)).length === 1 && ov.pickAddr !== "" && !root.told("close " + ov.pickAddr)],
+        ["Enter walks in", () => { ov.asks = null; ov.keyWin = ""; root.key(Qt.Key_Return) }, () => root.told("go 2") && ov.phase === "closing"],
         ["opened again halfway, it turns around where it is", () => { const n = ov.motion.n; ov.open = true; if (Math.abs(n - ov.motion.n) > 0.001) root.fail("jumped") }, () => root.calm && ov.motion.n === 0],
         ["closes to nothing", () => { ov.open = false }, () => ov.phase === "idle" && !ov.motion.awake && !ov.shown && ov.clock === 0 && Object.keys(ov.motion.poses).length === 0],
+        ["a key pressed while it opens turns only afterwards", () => { ov.open = true; root.key(Qt.Key_Left); if (ov.phase !== "waiting") root.fail("not waiting") }, () => root.calm && ov.motion.n === 0],
+        ["closed again", () => { ov.open = false }, () => ov.phase === "idle"],
         ["with less motion it is there at once", () => { ShellState.set("theme", "reducedMotion", true); ov.open = true }, () => root.calm && ov.motion.n === 0 && ov.dustSteps === 0],
         ["and gone at once", () => { ov.open = false }, () => ov.phase === "idle"],
         ["an empty desktop opens too", () => { ShellState.set("theme", "reducedMotion", false); ov.clients = []; ov.open = true }, () => root.calm],
         ["and closes", () => root.key(Qt.Key_Escape), () => ov.phase === "idle"]
     ]
     FloatingWindow {
-        implicitWidth: 1600; implicitHeight: 900; visible: true
+        implicitWidth: 1920; implicitHeight: 1080; visible: true
         RoomOverview {
             id: ov
             anchors.fill: parent
             activeId: 1
             onCloseRequested: open = false
+            onFocusWindow: addr => root.said.push("focus " + addr)
             onGoWorkspace: id => { root.said.push("go " + id); open = false }
             onMoveWindow: (addr, ws, mode) => root.said.push("move " + addr + " " + ws + " " + mode)
             onCloseWindowRequested: addr => root.said.push("close " + addr)
