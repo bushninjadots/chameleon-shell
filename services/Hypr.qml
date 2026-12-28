@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "./hypr"
 import "./hypr/HyprColor.js" as HyprColor
 import "./hypr/HyprOptions.js" as Options
+import "./state/LayoutNames.js" as LayoutNames
 import "./hypr/HyprGlassConfig.js" as GlassCfg
 import "./hypr/HyprimateConfig.js" as HmCfg
 Singleton {
@@ -149,28 +150,28 @@ Singleton {
         }
         runtimeWriteTimer.restart()
     }
+    // mode "default" (or "") drops the workspace's own layout; returns "" or an "ERR: …" with nothing saved or applied
     function setWorkspaceLayout(wsNum, mode) {
-        if (ShellState.safeMode) return
-        const ws = String(wsNum)
+        if (ShellState.safeMode) return ""
+        const ws = String(wsNum), own = Boolean(mode) && mode !== "default"
+        const err = LayoutNames.error(ws, own ? mode : LayoutNames.names[0])
+        if (err) { console.warn("chameleon:", err); return err }
         const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
         const wl = Object.assign({}, h.workspaceLayouts || {})
-        if (!mode || mode === "default") delete wl[ws]
-        else wl[ws] = mode
+        if (own) wl[ws] = mode
+        else delete wl[ws]
         h.workspaceLayouts = wl
         ShellState.hypr = h
         ShellState.scheduleSave("hypr")
-        if (mode && mode !== "default") {
-            if (lua) {
-                Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(mode) + " })"])
-            } else {
-                Quickshell.execDetached(["hyprctl", "keyword", "workspace", ws + ", layout:" + mode])
-            }
-        }
-        if (!mode || mode === "default") refreshRuntime()
-        else runtimeWriteTimer.restart()
+        if (own) {
+            Quickshell.execDetached(lua ? ["hyprctl", "eval", "pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(mode) + " })"]
+                : ["hyprctl", "keyword", "workspace", ws + ", layout:" + mode])
+            runtimeWriteTimer.restart()
+        } else refreshRuntime()
+        return ""
     }
     function cycleLayout() {
-        const order = ["scrolling", "dwindle", "master"]
+        const order = LayoutNames.names
         const idx = order.indexOf(currentLayout)
         const next = order[(idx + 1) % order.length]
         setHyprOption("layout", next)
@@ -340,9 +341,7 @@ Singleton {
         }
         const wl = h.workspaceLayouts || {}
         for (const ws in wl) {
-            if (wl[ws] && wl[ws] !== "default") {
-                lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
-            }
+            if (!LayoutNames.error(ws, wl[ws])) lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(wl[ws]) + " })")
         }
         lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight))
         runtimeFile.setText(lines.join("\n") + "\n")
