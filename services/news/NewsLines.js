@@ -33,10 +33,11 @@ var OPEN = {
     project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."],
     music: ["You're listening to {s}. Did you know?", "Quick one about {s}.", "Okay, {s}. Here's a thing."],
     topic: ["Something new about {s}.", "Okay, {s}, in the news.", "On {s}, this just came in."],
+    site: ["So, you're on {s}.", "About {s}, while you're there.", "Okay, {s}. Here's its story."],
     fact: ["Random fact.", "Okay, here's one for you.", "Something you didn't ask for."] }
-var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", fact: "" }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}.", music: "About {s}.", topic: "On {s}.", site: "About {s}.", fact: "" }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
-var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", fact: "" }
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "", music: "", topic: "", site: "", fact: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
 function line(item, style, turn) {
@@ -44,7 +45,7 @@ function line(item, style, turn) {
     var host = style === "host", from = spoken(item.source) || "one of your sources"
     var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
     if (kind === "fact") return (out + " Did you know " + spoken(item.text)).trim()
-    if (kind !== "music") out += " " + ended(spoken(item.title))
+    if (kind !== "music" && kind !== "site") out += " " + ended(spoken(item.title))
     var more = spoken(item.text)
     var all = item.list || []
     if (all.length > 1 && (kind === "game" || kind === "project")) {      // what changed: the first few, and how many more there are

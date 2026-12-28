@@ -142,6 +142,28 @@ pages[N.TRIVIA] = json.dumps({"parse": {"text": "<ul><li>... that a man was <b>k
 i = N.trivia(t)["item"]
 check("a fact, whole and not sad", i and i["text"] == "that the water clock once started every trial in Athens?" and i["url"] == "https://en.wikipedia.org/wiki/Water_clock", i)
 check("not again, and not in a row", N.trivia(t + 60)["item"] is None and N.trivia(t + 90000)["item"] is None)
+# ---- the website that is open
+import sqlite3
+sp = importlib.util.spec_from_file_location("site", os.path.join(here, "news-site.py")); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W); W.N = N
+W.HOME = tempfile.mkdtemp(); os.makedirs(W.HOME + "/.zen/p"); os.makedirs(W.HOME + "/.config/chromium/Default")
+def went(url, ago, fox=True):
+    db = sqlite3.connect(W.HOME + ("/.zen/p/places.sqlite" if fox else "/.config/chromium/Default/History"))
+    db.execute("CREATE TABLE IF NOT EXISTS %s" % ("moz_places (url, last_visit_date)" if fox else "urls (url, last_visit_time)"))
+    db.execute("INSERT INTO %s VALUES (?, ?)" % ("moz_places" if fox else "urls"), (url, int((time.time() - ago + (0 if fox else 11644473600)) * 1e6))); db.commit(); db.close()
+went("https://www.hivehub.com/secret/page?q=me", 60); went("https://old.test.com/", 90, False)
+check("the page opened last, in any browser", W.visited(time.time()) == "https://www.hivehub.com/secret/page?q=me" and W.visited(time.time() + 170) == "")
+check("a site by its name", W.site("https://gist.github.com/x") == ("github.com", "github") and W.site("https://www.bbc.co.uk/news") == ("bbc.co.uk", "bbc"))
+check("what is private is not looked up", not any(W.site(u) for u in ("http://localhost:3000", "http://192.168.1.4/", "https://mybank.com", "https://mail.proton.me", "https://nas.lan", "file:///etc/passwd", "about:blank", "")))
+real, sent = N.get, []
+def wiki(link): N.get = lambda u, e=None: (sent.append(u), (json.dumps({"query": {"pages": [{"title": "HiveHub (website)", "fullurl": "https://en.wikipedia.org/wiki/HiveHub", "extlinks": [{"url": link}], "extract": "HiveHub is a site.\n== History ==\nHiveHub was founded in a garage by two beekeepers who had lost their only spreadsheet."}]}}).encode(), {}, u))[1]
+wiki("https://other.test/"); r = W.look()["item"]
+check("an article that does not link to the site is not about it", r is None and len(sent) == 2, r)
+check("only the site's name is sent", not any("secret" in u or "q%3Dme" in u for u in sent), sent)
+with open(N.store_path(), "w") as f: f.write("{}")
+wiki("https://hivehub.com/"); r = W.look()["item"]
+check("the story of the site", r and r["source"] == "HiveHub" and r["text"].startswith("HiveHub was founded in a garage"), r)
+check("once a week", W.look()["item"] is None)
+N.get = real
 with open(N.store_path(), "w") as f: f.write("{broken")
 check("a broken memory starts over, quietly", N.check(src)["new"] == [])
 print("%d FAILED" % fails if fails else "all cases pass")

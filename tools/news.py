@@ -325,7 +325,7 @@ def store_path():
 
 @contextlib.contextmanager
 def memory():
-    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}}. Changes to it are kept."""
+    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}, "sites": {}}. Changes to it are kept."""
     path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
@@ -335,7 +335,7 @@ def memory():
                 was = json.load(f)
         except (OSError, ValueError):
             was = {}
-        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia")}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia", "sites")}
         yield kept
         fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -364,14 +364,14 @@ def hello(today=None):
 
 
 GAP = 45 * 60               # seconds between two facts, whoever plays
-FUN = re.compile(r"\b(first|only|record|number one|no\. 1|originally|named after|name (came|comes)|refused|accident\w*|banned|million|youngest|inspired|nearly|almost|sued|fired|secret\w*|despite|because|instead|garage|school|demo|bet|joke|dream|mistake|lost|broke|won|guinness|kitchen|bathroom|basement)\b", re.I)
+FUN = re.compile(r"\b(first|only|record|founded|started|launched|began|number one|no\. 1|originally|named after|name (came|comes)|refused|accident\w*|banned|million|youngest|inspired|nearly|almost|sued|fired|secret\w*|despite|because|instead|garage|school|demo|bet|joke|dream|mistake|lost|broke|won|guinness|kitchen|bathroom|basement)\b", re.I)
 SAD = re.compile(r"\b(died|dies|death|dead|suicide|kill\w*|murder\w*|abuse\w*|assault\w*|rape\w*|overdos\w*|cancer|crash\w*|lawsuit|alleg\w*|arrest\w*|convicted|addict\w*|heroin|cocaine|funeral)\b", re.I)
 
 
 def facts(who):
     """Whole sentences of the article about a band that make sense on their own, the best first. Nothing is reworded."""
     name, out = str(who.get("name") or ""), []
-    self_said = re.compile(r"\b(%s|the (band|group|duo|trio|singer|rapper|producer|musician))\b" % re.escape(name), re.I)
+    self_said = re.compile(r"\b(%s|the (band|group|duo|trio|singer|rapper|producer|musician|site|website|company|service|project))\b" % re.escape(name), re.I)
     for n, part in enumerate((who.get("story") or [])[:20]):
         text_ = words(part[1] if isinstance(part, list) and len(part) == 2 else "", 24000)
         for s in re.split(r"(?<=[a-z0-9\"”)][.!?])\s+(?=[\"“A-Z0-9])", text_.replace("\n", " \n ")):

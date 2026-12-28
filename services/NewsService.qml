@@ -143,6 +143,15 @@ Singleton {
         onExited: { const i = Lines.parse(odd.text)?.item; if (i && root.live) root.announce([i]) }
     }
 
+    // ── the website that is open, only when that is switched on (tools/news-site.py) ──
+    Timer { interval: 120000; repeat: true; running: root.live && root._awake && root.cfg.site === true && !(root.aloud && root.hush) && !root.speaking; onTriggered: if (!visitor.running) visitor.running = true }
+    Process {
+        id: visitor
+        command: [Quickshell.shellDir + "/tools/news-site.py"]
+        stdout: StdioCollector { id: visit }
+        onExited: { const i = Lines.parse(visit.text)?.item; if (i && root.live && root.cfg.site === true) root.announce([i]) }
+    }
+
     // ── the system updates: counted by UpdatesService, which looks every 30 minutes while somebody wants to know ──
     property bool _awake: false
     readonly property bool _counting: live && withUpdates && _awake

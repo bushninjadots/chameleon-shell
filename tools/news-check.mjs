@@ -88,6 +88,8 @@ const service = read("services/NewsService.qml"), state = read("services/state/L
 assert.match(state, /news: \{ enabled: false,/, "off until someone switches it on")
 assert.match(read("services/state/PresetApply.js"), /"radio", "news"\]/, "a look never changes what you follow")
 assert.match(service, /onHushChanged: \{ if \(hush && speaking && !talker\.asked\) stop\(\)/, "a call that starts silences it")
+assert.match(state, /news: \{[^}]*site: false/, "nobody's history is read unasked")
+assert.match(service, /root\.cfg\.site === true && /)
 assert.match(service, /running: root\.live/, "nothing runs while it is off")
 assert.match(read("services/NotificationService.qml"), /!live\?\.own && Target\.opens/, "its own notes never look for a window")
 assert.match(read("integrations/radio/station.sh"), /== voices \]\]; then get_voices; exit 0/)

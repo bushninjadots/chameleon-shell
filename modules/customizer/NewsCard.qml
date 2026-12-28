@@ -62,6 +62,14 @@ CustomizerCard {
     CustomizerNote { visible: card.on && card.cfg.facts !== false; text: qsTr("From \"Did you know\" on Wikipedia's front page, four hours apart at least.") }
     TacticalToggle {
         settingsRow: true
+        label: qsTr("The story of the website you're on")
+        settingFile: "layout"; settingPath: "news.site"
+        checked: card.cfg.site === true
+        onToggled: on => NewsService.set("site", on)
+    }
+    CustomizerNote { text: qsTr("This reads your browser's history here, on this computer, to see which site is open. Only the site's name is sent, to Wikipedia. Private windows, banks, mail, health and adult sites are left out.") }
+    TacticalToggle {
+        settingsRow: true
         label: qsTr("Hello when the desktop starts")
         settingFile: "layout"; settingPath: "news.hello"
         checked: card.cfg.hello !== false
