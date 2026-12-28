@@ -142,6 +142,15 @@ pages[N.TRIVIA] = json.dumps({"parse": {"text": "<ul><li>... that a man was <b>k
 i = N.trivia(t)["item"]
 check("a fact, whole and not sad", i and i["text"] == "that the water clock once started every trial in Athens?" and i["url"] == "https://en.wikipedia.org/wiki/Water_clock", i)
 check("not again, and not in a row", N.trivia(t + 60)["item"] is None and N.trivia(t + 90000)["item"] is None)
+# ---- catch me up
+with open(N.store_path(), "w") as f: f.write("{}")
+pages[src[0]["url"]] = rss("Site", [item(1)]); N.check(src[:1]); pages[src[0]["url"]] = rss("Site", [item(3), item(2), item(1)])
+N.check(src[:1]); m = N.missed()["items"]
+check("what came is missed until it is heard", len(m) == 2 and [i["title"] for i in N.missed([m[0]["id"]])["items"]] == [m[1]["title"]], m)
+N.check(src[:1]); check("and it is not missed again", len(N.missed()["items"]) == 1)
+check("for three days", N.missed((), time.time() + 5 * 86400)["items"] == [])
+pages[src[0]["url"]] = rss("Site", [item(4)]); N.check(src[:1]); N.check([]); check("a source that is gone takes its things with it", N.missed()["items"] == [])
+
 # ---- the website that is open
 import sqlite3
 sp = importlib.util.spec_from_file_location("site", os.path.join(here, "news-site.py")); W = importlib.util.module_from_spec(sp); sp.loader.exec_module(W); W.N = N

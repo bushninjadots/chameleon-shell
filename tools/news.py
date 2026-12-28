@@ -5,6 +5,7 @@
 #                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project|topic","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
 #   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
+#   news.py missed         the ids that were heard on stdin -> {"ok":true,"items":what came in the last days and nobody heard}
 #   news.py hello          -> {"ok":true,"tell":bool}: the first time today?
 #   news.py trivia         -> {"ok":true,"item":one of Wikipedia's "Did you know" facts, every few hours, or null}
 #   news.py fact           what tools/artist-info.py says about a band on stdin -> {"ok":true,"item":one thing about it, or null}
@@ -325,7 +326,7 @@ def store_path():
 
 @contextlib.contextmanager
 def memory():
-    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}, "sites": {}}. Changes to it are kept."""
+    """What was told before: {"feeds": {}, "updates": {}, "hello": {}, "facts": {}, "trivia": {}, "sites": {}, "missed": {}}. Changes to it are kept."""
     path = store_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:         # a second copy of the shell must not announce the same things
@@ -335,7 +336,7 @@ def memory():
                 was = json.load(f)
         except (OSError, ValueError):
             was = {}
-        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia", "sites")}
+        kept = {k: was[k] if isinstance(was, dict) and isinstance(was.get(k), dict) else {} for k in ("feeds", "updates", "hello", "facts", "trivia", "sites", "missed")}
         yield kept
         fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -433,6 +434,18 @@ def trivia(now=None):
     return {"ok": True, "item": item}
 
 
+def waiting(kept, now):
+    return [i for i in kept["missed"].get("items") or [] if isinstance(i, dict) and i.get("id") and (not i.get("at") or now - i["at"] < FRESH)]
+
+
+def missed(heard=(), now=None):
+    """What came and was not heard yet, the newest first, without the ones in heard."""
+    with memory() as kept:
+        left = [i for i in waiting(kept, now or time.time()) if i["id"] not in set(heard)]
+        kept["missed"] = {"items": left}
+    return {"ok": True, "items": left}
+
+
 def check(sources, now=None):
     now = now or time.time()
     with memory() as kept:
@@ -474,6 +487,9 @@ def check(sources, now=None):
                 keep[s["url"]] = {"seen": (ids + [k for k in seen if k not in set(ids)])[:SEEN], "items": items[:KEPT], "head": feed["head"]}
             latest += [dress(i) for i in ((keep[s["url"]] or {}).get("items") or [])]
         kept["feeds"] = {k: v for k, v in keep.items() if v}
+        here = {s["url"] for s in srcs}             # what nobody has heard yet, for "Catch me up": not of a source that is gone
+        pool = {i["id"]: i for i in waiting(kept, now) if i.get("from") in here}
+        kept["missed"] = {"items": sorted(({**pool, **{i["id"]: i for i in new}}).values(), key=lambda i: -i["at"])[:60]}
     new.sort(key=lambda i: -i["at"])
     latest.sort(key=lambda i: -i["at"])
     return {"ok": True, "new": new, "latest": latest[:40], "errors": errors}
@@ -487,6 +503,8 @@ if __name__ == "__main__":
             out = check(json.load(sys.stdin))
         elif len(sys.argv) == 2 and sys.argv[1] == "updates":
             out = updates(json.load(sys.stdin))
+        elif len(sys.argv) == 2 and sys.argv[1] == "missed":
+            out = missed(json.load(sys.stdin))
         elif len(sys.argv) == 2 and sys.argv[1] == "hello":
             out = hello()
         elif len(sys.argv) == 2 and sys.argv[1] == "fact":
@@ -494,7 +512,7 @@ if __name__ == "__main__":
         elif len(sys.argv) == 2 and sys.argv[1] == "trivia":
             out = trivia()
         else:
-            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json | hello | trivia | fact < artist.json")
+            sys.exit("usage: news.py find <words> | check < sources.json | updates < list.json | missed < heard.json | hello | trivia | fact < artist.json")
     except Trouble as e:
         out = {"ok": False, "error": str(e)}
     except (OSError, ValueError, TypeError) as e:

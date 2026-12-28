@@ -11,6 +11,7 @@ const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFile
 const L = createContext({ qsTr: s => s }); runInContext(read("services/news/NewsLines.js").replace(/^\.pragma.*$/m, ""), L)
 const N = createContext({}), R = createContext({ LayoutNames: N }), code = f => read("services/state/" + f).replace(/^\.(pragma|import).*$/mg, "")
 runInContext(code("LayoutNames.js"), N); runInContext(code("StateRules.js"), R)
+const up0 = () => L.updates(["yay 12.0 -> 12.1"], 1, 1)
 const R1 = (w, v) => R.newsError(w, v)
 const R0 = o => "quiet" in o
 const plain = o => JSON.parse(JSON.stringify(o))
@@ -51,6 +52,17 @@ assert.equal(L.line({ kind: "fact", source: "Wikipedia", title: "Did you know…
 assert.equal(L.line({ kind: "music", source: "Paper Comets", title: "Did you know?", text: "They began in a kitchen." }, "plain", 0), "About Paper Comets. They began in a kitchen.")
 assert.equal(L.hello(new Date(2026, 11, 28, 9), "12 degrees and light rain").say, "Good morning. It's Monday 28 December, 12 degrees and light rain outside. I'll tell you when something comes in.")
 assert.equal(L.hello(new Date(2026, 11, 28, 20), "").text, "Monday 28 December.")
+
+// catch me up
+assert.equal(L.roundup([], 0).length, 1)
+const lot = [...Array(40)].map((_, i) => ({ id: "i" + i, from: "s" + i % 9, kind: L.KINDS[i % L.KINDS.length], source: "Source " + i, title: "Something happened number " + i, text: "It went on for a while and then it stopped, which nobody had expected at all." }))
+for (const size of [1, 2, 7, 12, 40]) for (let n = 0; n < 5; n++) {
+    const show = L.roundup(lot.slice(0, size), n), secs = show.reduce((t, x) => t + L.lasts(x.say), 0)
+    assert.ok(show.length <= 12 && secs < 130, size + " things: " + show.length + " lines, " + secs)
+    assert.deepEqual(plain(show.flatMap(x => x.ids)).sort(), lot.slice(0, size).map(x => x.id).sort(), "each one once")
+    assert.ok(show.every(x => x.say.length < 900 && !/undefined|\{s\}/.test(x.say)))
+}
+assert.match(L.roundup([{ ...up0(), id: "u" }], 0)[1].say, /^There is one system update waiting/)
 
 // system updates
 assert.equal(L.updates([], 0, 0), null)

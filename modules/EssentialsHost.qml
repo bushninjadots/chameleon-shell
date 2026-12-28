@@ -65,6 +65,7 @@ Scope {
         target: "news"
         function check(): void { NewsService.check() }
         function read(): void { NewsService.readLatest() }
+        function catchup(): void { NewsService.catchUp() }
         function stop(): void { NewsService.stop() }
         function add(words: string): void { NewsService.find(words) }
         function state(): string { return (NewsService.live ? "on" : "off") + " " + NewsService.sources.length + (NewsService.speaking ? " speaking" : "") + (NewsService.hush ? " quiet: " + NewsService.hush : "") }

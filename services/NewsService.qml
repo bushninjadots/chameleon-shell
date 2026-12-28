@@ -31,7 +31,7 @@ Singleton {
     property int _hour: new Date().getHours()
     readonly property string hush: Lines.hushed({ locked: SystemActivityService.locked, dnd: NotificationService.dnd, mic: PrivacyWatch.mic.length > 0,
         sharing: PrivacyWatch.screen.length > 0, game: GameService.playing, quiet: ContextProfile.quiet, radio: RadioService.on, night: cfg.night ?? "23-8", hour: _hour })
-    onHushChanged: { if (hush && speaking && !talker.asked) stop(); if (!hush) { Qt.callLater(root._hello); Qt.callLater(root._tellUpdates) } }
+    onHushChanged: { if (hush && speaking && !talker.asked) stop(); if (!hush) { Qt.callLater(root._offer); Qt.callLater(root._hello); Qt.callLater(root._tellUpdates) } }
 
     function set(key, value) { const err = ShellState.set("layout", "news." + key, value); if (err) console.warn("chameleon: news:", err); return !err }
 
@@ -87,8 +87,41 @@ Singleton {
                 const mine = i => root.followed.some(s => s.url === i.from)
                 root.latest = r.latest.filter(mine); root.errors = r.errors
                 if (root.enabled) root.announce(r.new.filter(mine))
+                root._missed([])
             } else console.warn("chameleon: news:", r?.error || "no answer")
             if (again) { again = false; Qt.callLater(root.check) }
+        }
+    }
+
+    // ── catch me up: what came and was not heard, told in two minutes ──
+    property var missed: []
+    property int _held: 0                // came while it had to be quiet
+    property bool _telling: false        // the show waits for its list
+    function catchUp() { _telling = true; _held = 0; _missed([]) }
+    function _missed(heard) { misser.heard = misser.heard.concat(heard); if (!misser.running) misser.running = true; else misser.again = true }
+    function _offer() {
+        const n = _held; _held = 0
+        if (live && aloud && n >= 3) NotificationService.post({ appName: qsTr("Spoken news"), summary: qsTr("%1 things came in while it was quiet").arg(n), body: qsTr("Hear them in two minutes at most.") },
+            [{ id: "default", label: qsTr("Catch me up"), run: catchUp }, { id: "catch", label: qsTr("Catch me up"), run: catchUp }])
+    }
+    Process {
+        id: misser
+        property var heard: []
+        property bool again: false
+        command: [checker.tool, "missed"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: misses }
+        onStarted: { write(JSON.stringify(heard)); heard = []; stdinEnabled = false }
+        onExited: {
+            stdinEnabled = true
+            const r = Lines.parse(misses.text)
+            if (r && r.ok) root.missed = r.items
+            if (again) { again = false; Qt.callLater(root._missed, []); return }
+            if (!root._telling) return
+            root._telling = false
+            const show = Lines.roundup((root.updates ? [root.updates] : []).concat(root.missed), root._turn++)
+            show[0].show = { appName: qsTr("Spoken news"), summary: qsTr("Catching you up"), body: qsTr("%1 things").arg(root.missed.length + (root.updates ? 1 : 0)), holdMs: show.reduce((t, l) => t + Lines.lasts(l.say), 0) * 1000 }
+            root.read(show, false, true)
         }
     }
 
@@ -174,6 +207,7 @@ Singleton {
     // ── telling ──
     function announce(fresh) {
         if (!fresh.length) return
+        if (aloud && hush) _held += fresh.length
         const p = Lines.pick(fresh, i => sources.some(s => s.url === i.from && s.quiet)), say = aloud && !hush ? p.say : []
         if (say.length && speaking) { _waiting = _waiting.concat(fresh); return }      // its turn comes when this has been said
         for (const i of p.show) if (!say.includes(i)) show(i, 0)
@@ -220,6 +254,9 @@ Singleton {
         property bool asked: false
         property bool cut: false            // told to stop: what waits is shown, not said
         property var next: null
+        property int note: 0                // of a whole show
+        property var ears: []               // ids of what was said to its end
+        function heard(n) { const i = items[n]; if (i) ears = ears.concat(i.ids || (i.id ? [i.id] : [])) }
         property string job: ""
         property string said: ""
         command: [Quickshell.shellDir + "/tools/news-say.py"]
@@ -229,7 +266,10 @@ Singleton {
                 const n = Lines.now(l)
                 if (!n || !talker.items[n.n]) return
                 if (talker.withNotes) root._said(talker.items[talker.at])
+                talker.heard(talker.at)
                 talker.at = n.n
+                const show = talker.items[n.n].show
+                if (show) talker.note = NotificationService.post(show, [{ id: "hush", label: qsTr("Stop talking"), run: () => root.stop() }])
                 root._pause()
                 if (talker.withNotes) root.show(talker.items[n.n], n.ms)
             }
@@ -245,6 +285,10 @@ Singleton {
             if (withNotes) for (const i of items.slice(at + 1)) if (!i.note) root.show(i, 0)
             if (code === 3 && asked && withNotes) NotificationService.post({ appName: qsTr("Spoken news"), summary: root.trouble, body: qsTr("Download them once in Settings › Panels › News, and then it can talk.") },
                 [{ id: "default", label: qsTr("Open"), run: root._settings }, { id: "open", label: qsTr("Settings"), run: root._settings }])
+            if (code === 0) heard(at)
+            if (ears.length) root._missed(ears)
+            if (note) NotificationService.dismiss(note)
+            ears = []; note = 0
             const n = next, w = root._waiting, silent = cut || code === 3
             items = []; next = null; cut = false; root._waiting = []
             if (n) { root._waiting = w; Qt.callLater(root.read, n[0], n[1], n[2]); return }

@@ -114,7 +114,7 @@ PanelWindow {
                     checked: NotificationService.dnd
                     onToggled: (on) => NotificationService.setDnd(on)
                 }
-
+                NotifCatchUp {}
                 Item { Layout.fillWidth: true }
 
                 BentoPillChip {
