@@ -113,13 +113,47 @@ function games(list) {
         .map(function (g) { return { kind: "game", url: "https://store.steampowered.com/feeds/news/app/" + g.id.slice(6) + "/?l=english", name: String(g.name || g.title || "").slice(0, 60) } })
 }
 
+// ── catch me up ── everything that was not heard, as one show: the first ones told, the others by their title, and how many are left.
+// [{ say, ids }]: ids are what has been heard once that line is over. About two minutes, and never more than the 12 lines the voice takes
+var SPEED = 2.7                     // words a second
+var LEAD = ["First up.", "Next.", "Then this.", "Also.", "Moving on.", "And this one.", "Okay, next."]
+var ORDER = { updates: 0, game: 1, project: 2, news: 3, topic: 4, social: 5, youtube: 6, podcast: 7 }
+function lasts(s) { return s.split(/\s+/).length / SPEED + 0.5 }
+function roundup(items, turn) {
+    var n = Math.abs(Math.floor(turn || 0)), all = pick(items, null, 60).show, count = all.length
+    if (!count) return [{ say: "You're all caught up. Nothing new since last time.", ids: [] }]
+    var told = all.slice(0, 7).sort(function (a, b) { return ORDER[a.kind] - ORDER[b.kind] }), rest = all.slice(7), out = [], time = 6
+    var full = []
+    for (var i = 0; i < told.length; i++) {
+        var said = told[i].say || line(told[i], "plain", 0), t = lasts(said) + 2
+        if (i && time + t > 95) { rest.unshift(told[i]); continue }
+        time += t
+        var grave = GRAVE.test(told[i].title + " " + told[i].text)
+        full.push({ say: (count === 1 ? "" : full.length ? LEAD[1 + (n + i) % (LEAD.length - 1)] + " " : LEAD[0] + " ") + said + (grave || (n + i) % 3 ? "" : " " + REACT[(n + i) % REACT.length]), ids: [told[i].id || ""] })
+    }
+    out.push({ say: count === 1 ? "You missed one thing." : "Here's what you missed. " + count + " things.", ids: [] })
+    out = out.concat(full)
+    var quick = [], ids = []
+    for (var j = 0; j < rest.length && quick.length < 6; j++) {
+        var s = (spoken(rest[j].source) || "Somebody") + ": " + ended(spoken(rest[j].title))
+        if (time + lasts(s) > 118) break
+        time += lasts(s); quick.push(s); ids.push(rest[j].id || "")
+    }
+    if (quick.length) out.push({ say: "And quickly. " + quick.join(" "), ids: ids })
+    var left = rest.length - quick.length
+    if (left > 0) out.push({ say: "There " + (left === 1 ? "is one more" : "are " + left + " more") + " in your notifications.", ids: rest.slice(quick.length).map(function (r) { return r.id || "" }) })
+    out.push({ say: count === 1 ? "And that's it." : "And that's it. You're all caught up.", ids: [] })
+    return out
+}
+
 // what of a batch is shown and what is read. Every source gets its turn before one gets a second
-function pick(fresh, silent) {
+function pick(fresh, silent, most) {
     var by = {}, order = [], out = []
     for (var i = 0; i < fresh.length; i++) { var k = fresh[i].from; if (!by[k]) { by[k] = []; order.push(k) } by[k].push(fresh[i]) }
-    for (var round = 0; out.length < MOST_NOTES; round++) {
+    most = most || MOST_NOTES
+    for (var round = 0; out.length < most; round++) {
         var any = false
-        for (var j = 0; j < order.length && out.length < MOST_NOTES; j++) if (by[order[j]][round]) { out.push(by[order[j]][round]); any = true }
+        for (var j = 0; j < order.length && out.length < most; j++) if (by[order[j]][round]) { out.push(by[order[j]][round]); any = true }
         if (!any) break
     }
     return { show: out, say: out.filter(function (i) { return !silent || !silent(i) }).slice(0, MOST_SPOKEN), left: fresh.length - out.length }

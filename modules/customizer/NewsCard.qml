@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property var cfg: NewsService.cfg
     readonly property bool on: NewsService.enabled
     title: qsTr("Spoken news")
-    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know"
+    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know catch me up missed"
     badge: !on ? qsTr("OFF") : NewsService.speaking ? qsTr("SPEAKING") : NewsService.checking ? qsTr("LOOKING") : qsTr("%1 FOLLOWED").arg(NewsService.sources.length)
     description: qsTr("When something new comes from a site, YouTube channel or podcast you follow, you get a notification and a voice tells you what it is.")
     function look() { if (visible) RadioService.measure() }   // are the voices here?
@@ -192,6 +192,12 @@ CustomizerCard {
             options: [ { v: "quiet", t: qsTr("QUIET") }, { v: "normal", t: qsTr("NORMAL") }, { v: "loud", t: qsTr("LOUD") } ]
             current: card.cfg.volume || "normal"
             onChose: v => NewsService.set("volume", v)
+        }
+        CustomizerChoice {
+            enabled: NewsService.live && NewsService.voices && !NewsService.speaking
+            text: NewsService.missed.length ? qsTr("CATCH ME UP (%1)").arg(NewsService.missed.length) : qsTr("CATCH ME UP")
+            hint: qsTr("Everything you did not hear, in two minutes. It is in the notification list too")
+            onPicked: NewsService.catchUp()
         }
         RowLayout {
             Layout.fillWidth: true
