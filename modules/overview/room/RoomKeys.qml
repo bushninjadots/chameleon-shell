@@ -1,7 +1,7 @@
 import QtQuick
 
 // RoomKeys — the keyboard in the dark room. Left and Right turn, Up and Down pick a window, Enter walks in, Shift with an
-// arrow takes the picked window along, Delete closes it, Tab goes round; every other key types into the search.
+// arrow takes the picked window along, Space brings a window close, Delete closes it, Tab goes round; every other key types into the search.
 QtObject {
     id: keys
     required property var ov                    // RoomOverview
@@ -32,6 +32,18 @@ QtObject {
         keys.sent = { addr: addr, ws: next.id, until: Date.now() + 2000 }
         keys.ov.moveWindow(addr, next.id, "split")
     }
+    // a closer look, at the window under the pointer or the picked one; then the arrows go on to the next, through every workspace
+    function near() {
+        const ov = keys.ov
+        ov.closeAddr = ov.nearAddr ? "" : ov.hoverAddr || ov.pickAddr || _subject() || _list()[0] || ""
+    }
+    function next(step) {
+        const w = keys.ov.wins, at = a => keys.ov.idxOf(w[a].ws)
+        const all = Object.keys(w).sort((a, b) => at(a) - at(b) || (w[a].x - w[a].w / 2) - (w[b].x - w[b].w / 2) || w[a].y - w[b].y)
+        const addr = all[(all.indexOf(keys.ov.nearAddr) + step + all.length) % all.length]
+        if (w[addr].ws !== keys.ov.frontId) keys.ov.face(at(addr))
+        keys.ov.closeAddr = addr
+    }
     // another one of what the search found
     function choose(step) { const n = keys.ov.matches.length; if (n) keys.ov.selIdx = (Math.min(keys.ov.selIdx, n - 1) + step + n) % n }
     function handleKey(e) {
@@ -40,6 +52,7 @@ QtObject {
         const enter = k === Qt.Key_Return || k === Qt.Key_Enter
         if (k === Qt.Key_Escape) {
             if (ov.drag) ov.actions.cancel()
+            else if (ov.nearAddr) ov.closeAddr = ""
             else if (ov.query !== "") ov.query = ""
             else if (ov.keyWin !== "") ov.keyWin = ""
             else ov.closeRequested()
@@ -53,6 +66,10 @@ QtObject {
             return false                                    // the text field edits
         }
         const dx = k === Qt.Key_Right ? 1 : k === Qt.Key_Left ? -1 : 0, dy = k === Qt.Key_Down ? 1 : k === Qt.Key_Up ? -1 : 0
+        if (ov.nearAddr) {
+            if (dx || dy) { next(dx || dy); return true }
+            if (enter) { ov.actions.enter(ov.nearAddr); return true }
+        }
         if (shift && (dx || dy)) { if (dx) carry(dx); return true }
         if (ctrl && dx) { pick(dx); return true }
         if (dx) { ov.turn(dx); return true }
@@ -67,11 +84,12 @@ QtObject {
         if (k === Qt.Key_Delete || ctrl && k === Qt.Key_W) {
             if (e.isAutoRepeat) return true
             // the pick goes on to the window beside it, so a second Delete never takes one you did not pick
-            const addr = _subject(), list = _list(), at = list.indexOf(addr)
-            if (addr) { ov.keyWin = list[at + 1] || list[at - 1] || ""; ov.closeWindowRequested(addr) }
+            const addr = ov.nearAddr || _subject(), list = _list(), at = list.indexOf(addr)
+            if (addr) { ov.closeAddr = ""; ov.keyWin = at < 0 ? "" : list[at + 1] || list[at - 1] || ""; ov.closeWindowRequested(addr) }
             return true
         }
-        if (k === Qt.Key_Slash || k === Qt.Key_Space) return true      // "/" is only a habit: you can just type
+        if (k === Qt.Key_Space) { if (!e.isAutoRepeat) near(); return true }
+        if (k === Qt.Key_Slash) return true      // "/" is only a habit: you can just type
         return false
     }
 }

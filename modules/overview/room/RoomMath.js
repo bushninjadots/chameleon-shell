@@ -86,6 +86,11 @@ function hits(p, sx, sy, w, h) {
     const t = touch([p[0], p[1], p[2] + p[6], p[3]], sx, sy, w, h)
     return t && Math.abs(t.x - p[4]) <= p[7] / 2 && Math.abs(t.y - p[5]) <= p[8] / 2 ? t.d : -1
 }
+// a closer look: straight in front of you, as large as the frame leaves room for but never larger than it is. [x, y, z]
+function closePlace(ww, wh, hole, w, h) {
+    const d = Math.max(1, ww / (0.86 * (hole.x1 - hole.x0)), wh / (0.80 * (hole.y1 - hole.y0)))
+    return [((hole.x0 + hole.x1 - w) / 2) * d, ((hole.y0 + hole.y1 - h) / 2 - 0.02 * h) * d, eye(w) * (d - 1)]
+}
 // how far away a window in your hand is held: never wider or taller than about a quarter of the screen
 function handDepth(ww, wh, w, h) { return Math.max(1.6, ww / (0.24 * w), wh / (0.34 * h)) }
 
