@@ -34,8 +34,8 @@ ShellRoot {
     LazyLoader { active: Ui.frameLives && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, Inkwell, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
-    // quit or reload: unsaved notes are written before the windows (and their editors) go
-    Component.onDestruction: NotesService.flushNow()
+    // quit or reload: unsaved notes and the last notifications are written before the windows (and their editors) go
+    Component.onDestruction: { NotesService.flushNow(); NotificationService.flushNow() }
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua; DeckKeys.busy; DeckChains.chains   // the Command Deck: changed shortcuts after a Hyprland reload, and chains that start by themselves

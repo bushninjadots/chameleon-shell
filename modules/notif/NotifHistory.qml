@@ -119,37 +119,23 @@ PanelWindow {
 
                 BentoPillChip {
                     compact: true
-                    text: qsTr("CLEAR ALL")
-                    enabled: NotificationService.unreadCount > 0
-                    label: qsTr("Clear notifications")
-                    onActivated: { inkBg.kick(1); NotificationService.dismissAll() }
+                    readonly property bool some: drawerWin.drawer.query !== ""
+                    text: some ? qsTr("CLEAR FOUND") : qsTr("CLEAR ALL")
+                    enabled: some ? drawerWin.drawer.foundIds.length > 0 : NotificationService.unreadCount > 0
+                    label: some ? qsTr("Clear the notifications found") : qsTr("Clear notifications")
+                    onActivated: { inkBg.kick(1); if (some) NotificationService.dismissSome(drawerWin.drawer.foundIds); else NotificationService.dismissAll() }
                 }
             }
 
-            Rectangle {
-                visible: NotificationService.dnd
+            NotifDndNote { Layout.fillWidth: true }
+
+            NotifSearch {
+                id: search
                 Layout.fillWidth: true
-                implicitHeight: 24
-                radius: Theme.corner(6)
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                border.width: 1
-                border.color: Theme.hairline
-
-                HazardBar {
-                    x: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 6
-                    variant: "signal"
-                    intensity: 0.7
-                }
-
-                NotifLabel {
-                    x: 46
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "DO NOT DISTURB // ONLY CRITICAL ALERTS POP UP"
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeXs
-                }
+                visible: NotificationService.unreadCount > 0
+                shown: drawerWin.visible
+                onAsked: words => drawerWin.drawer.query = words
+                onScrolled: by => groupsFlick.nudge(by)
             }
 
             Rectangle {
@@ -169,7 +155,7 @@ PanelWindow {
 
                 NotifLabel {
                     anchors.centerIn: parent
-                    text: "NO NOTIFICATIONS // ALL CLEAR"
+                    text: drawerWin.drawer.query ? qsTr("NOTHING MATCHES") : "NO NOTIFICATIONS // ALL CLEAR"
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium
@@ -181,16 +167,17 @@ PanelWindow {
                 visible: drawerWin.drawer.appGroups.length > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.maximumHeight: Math.max(120, drawerWin.height - 108)
+                Layout.maximumHeight: Math.max(120, drawerWin.height - 140)
                 implicitHeight: Math.min(440, groupsCol.implicitHeight)
                 contentHeight: groupsCol.implicitHeight
                 clip: true
                 activeFocusOnTab: visible
-                Keys.onUpPressed: contentY = Math.max(0, contentY - 48)
-                Keys.onDownPressed: contentY = Math.min(Math.max(0, contentHeight - height), contentY + 48)
+                function nudge(by) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + by)) }
+                Keys.onUpPressed: nudge(-48)
+                Keys.onDownPressed: nudge(48)
                 Keys.onPressed: event => {
-                    if (event.key === Qt.Key_PageUp) { contentY = Math.max(0, contentY - height * 0.8); event.accepted = true }
-                    else if (event.key === Qt.Key_PageDown) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + height * 0.8); event.accepted = true }
+                    if (event.key === Qt.Key_PageUp) { nudge(-height * 0.8); event.accepted = true }
+                    else if (event.key === Qt.Key_PageDown) { nudge(height * 0.8); event.accepted = true }
                 }
                 boundsBehavior: Flickable.StopAtBounds
                 Controls.ScrollBar.vertical: ChameleonScrollBar {}

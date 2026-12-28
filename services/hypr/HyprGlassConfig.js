@@ -1,6 +1,14 @@
 .pragma library
 
-var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|radio|updates|corner-[a-z]+|(left|right)-rail|relay-bar|widgets)$"
+// The windows Hyprland blurs: every one drawn as smoked glass. A window with a name of its own belongs here or in CLEAR_NAMESPACES
+// (tools/blur-list-check.mjs fails otherwise): glass that Hyprland does not blur shows the text behind it.
+var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes-capture|notifications|deck|osd|power|privacy|setups|capture|wallpaper|workspaces|stash|radio|corner-[a-z]+|(left|right)-rail|relay-bar|widgets|displays|drives|drive-toast|tasks|timeline|colorpicker|polkit|app-dock|notch-toolbar|prism-editor)$"
+
+// The windows that stay sharp on purpose: full-screen drawing you look through, backdrops with nothing behind them, and those
+// that lie over a still picture of their own.
+var CLEAR_NAMESPACES = ["launcher-clear", "album-ink", "bezel", "caffeine", "cybergirl", "dropink", "focus", "frame-music", "frame-over", "frame-strip",
+    "ink-flight", "inkwell", "lens", "notes-side", "perimeter-edit", "pet", "pet-crumb", "pet-menu", "pet-nest", "pet-peek", "pet-perch", "procwall",
+    "sleeper", "snip", "wallswap", "windowink"]
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
 
@@ -13,12 +21,8 @@ var LAYER_NAMESPACES = [
     ["chameleon-power", "clear"],
     ["chameleon-osd", "subtle"],
     ["chameleon-notifications", "subtle"],
-    ["chameleon-control-hub", "clear"],
     ["chameleon-widgets", "subtle"],
-    ["chameleon-wallpaper", "subtle"],
-    ["chameleon-notes", "clear"],
-    ["chameleon-dashboard", "clear"],
-    ["chameleon-updates", "subtle"]
+    ["chameleon-wallpaper", "subtle"]
 ]
 
 function num(v, d, lo, hi) {

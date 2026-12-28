@@ -4,11 +4,12 @@ import Quickshell
 import Quickshell.Services.Notifications
 import "notify"
 import "notify/NotifTarget.js" as Target
+import "notify/NotifKeep.js" as Keep
 
 // NotificationService — native freedesktop.org NotificationServer singleton (Quickshell.Services.Notifications).
 // Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd;
 // critical ones still pop up), floating toast state, a read flag (markRead / markAllRead; an updated notification is unread again),
-// and click-to-open / action invocation (notify/NotifJump.qml goes to the sender's window).
+// click-to-open / action invocation (notify/NotifJump.qml goes to the sender's window), and the last 50 over a restart (notify/NotifStore.qml).
 Singleton {
     id: root
 
@@ -16,9 +17,14 @@ Singleton {
     readonly property bool dnd: (ShellState.layout || {}).dnd === true
 
     // Array of plain snapshots (newest first):
-    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, desktopEntry, pid, dismissed, toastActive, read }
+    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, desktopEntry, pid, dismissed, toastActive, read, passing }
+    // One from before the restart has a number below zero, no buttons and no live notification behind it.
     property var notifications: []
     property var _liveMap: ({})
+    readonly property bool keep: (ShellState.layout || {}).notifKeep !== false
+    NotifStore { id: store; on: root.keep; list: root.notifications }
+    Component.onCompleted: root.notifications = store.load()
+    function flushNow() { store.flush() }       // shell.qml, when the shell stops
 
     readonly property var activeNotifications: {
         const out = []
@@ -109,6 +115,9 @@ Singleton {
         root.notifications = []
     }
 
+    // the list searched: only what you see goes
+    function dismissSome(ids) { for (const id of ids) dismiss(id) }
+
     // The sender closed it (CloseNotification, expiry, or a replaced/withdrawn notification). Our own dismiss()
     // and dismissAll() remove the live entry first, so they never reach here; the identity check keeps a stale
     // object from closing a newer notification that reused its id.
@@ -161,8 +170,8 @@ Singleton {
     }
 
     function formatTime(ts) {
-        const d = new Date(ts)
-        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+        const d = new Date(ts), time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), ago = Keep.daysAgo(ts, Date.now())
+        return ago <= 0 ? time : ago === 1 ? qsTr("Yesterday %1").arg(time) : Qt.formatDate(d, "d MMM") + " " + time
     }
 
     readonly property var _parts: ["summary", "body", "urgency", "actions", "image", "appName", "appIcon", "desktopEntry", "hasInlineReply"]
@@ -198,7 +207,8 @@ Singleton {
             inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
             dismissed: false,
             toastActive: (!root.dnd || n.urgency === NotificationUrgency.Critical) && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
-            read: false
+            read: false,
+            passing: n.transient === true      // its sender asks not to keep it
         }
     }
     function _put(entry) {

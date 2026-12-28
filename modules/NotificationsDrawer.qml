@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.notif
+import "../services/notify/NotifKeep.js" as Keep
 
 // NotificationsDrawer — floating live toast stack (WlrLayer.Overlay) + slide-out history drawer.
 // Reuses HudFrame, HazardBar, TacticalToggle, and Theme tokens exclusively (zero hardcoded hex).
@@ -23,6 +24,9 @@ Scope {
     // Active notifications grouped by appName (newest app first), for the history. Every change rebuilds its cards, so
     // the list is empty while the history is closed and is read again at most every 120 ms while it is open.
     property var appGroups: []
+    property string query: ""               // the words in the history's search field
+    onQueryChanged: regroup()
+    readonly property var foundIds: appGroups.reduce((ids, g) => ids.concat(g.items.map(n => n.id)), [])
     function regroup() { appGroups = Ui.notificationsOpen ? grouped() : [] }
     Timer { id: regroupGap; property bool again: false; interval: 120; onTriggered: if (again) { again = false; root.regroup(); start() } }
     Connections { target: Ui; function onNotificationsOpenChanged() { root.regroup() } }
@@ -33,7 +37,7 @@ Scope {
     }
     Component.onCompleted: regroup()
     function grouped() {
-        const list = NotificationService.activeNotifications || []
+        const list = (NotificationService.activeNotifications || []).filter(n => Keep.matches(n, root.query))
         const order = []
         const map = {}
         for (let i = 0; i < list.length; i++) {
