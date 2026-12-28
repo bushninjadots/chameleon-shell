@@ -86,7 +86,7 @@ CustomizerCard {
     }
 
     CustomizerLabel { text: qsTr("What you follow"); font.pixelSize: Theme.sizeRead }
-    CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, a podcast by its name, somebody on Mastodon (@name@server) or Bluesky, a GitHub project by its address, or a topic with a # in front.") }
+    CustomizerNote { visible: NewsService.sources.length === 0; text: qsTr("Nothing yet. Add a news site by its address, a YouTube channel by its @name, a podcast by its name, somebody on Mastodon (@name@server) or Bluesky, a group on Lemmy (!name@server), a GitHub project by its address, or a topic with a # in front.") }
     Repeater {
         model: NewsService.sources.length      // a number: a changed row stays, and with it the focus and the place on the page
         RowLayout {
@@ -94,7 +94,7 @@ CustomizerCard {
             required property int index
             readonly property var modelData: NewsService.sources[index] || ({ url: "", name: "" })
             readonly property string wrong: NewsService.errors[modelData.url] || ""
-            readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : modelData.kind === "social" ? qsTr("Person") : modelData.kind === "game" ? qsTr("Game") : modelData.kind === "project" ? qsTr("Project") : modelData.kind === "topic" ? qsTr("Topic") : qsTr("News site")
+            readonly property string what: modelData.kind === "youtube" ? qsTr("YouTube channel") : modelData.kind === "podcast" ? qsTr("Podcast") : modelData.kind === "social" ? qsTr("Person") : modelData.kind === "game" ? qsTr("Game") : modelData.kind === "project" ? qsTr("Project") : modelData.kind === "topic" ? qsTr("Topic") : modelData.kind === "group" ? qsTr("Group") : qsTr("News site")
             Layout.fillWidth: true
             spacing: 6
             CustomizerLabel { Layout.fillWidth: true; elide: Text.ElideRight; text: (row.wrong ? "[!] " : "") + row.modelData.name + " · " + (row.wrong || row.what); color: row.wrong ? Theme.warning : Theme.text; font.pixelSize: Theme.sizeRead }
@@ -155,6 +155,23 @@ CustomizerCard {
     }
     Connections { target: NewsService; function onFound() { input.text = "" } }
     CustomizerNote { visible: NewsService.findError !== ""; text: "[!] " + NewsService.findError; color: Theme.warning }
+    CustomizerNote { visible: NewsService.ideas.length > 0; text: qsTr("Good ones to start with. Press one to follow it:") }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: NewsService.ideas.length > 0
+        Repeater {
+            model: NewsService.ideas
+            CustomizerChoice {
+                required property var modelData
+                enabled: !NewsService.finding
+                Layout.fillWidth: false; implicitWidth: captionWidth + 14; implicitHeight: 24
+                text: "+ " + modelData.name
+                Accessible.name: qsTr("Follow %1").arg(modelData.name)
+                onPicked: NewsService.find(modelData.what)
+            }
+        }
+    }
 
     TacticalToggle {
         Layout.topMargin: 8

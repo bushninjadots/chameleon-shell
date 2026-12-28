@@ -71,6 +71,10 @@ r = said("@tinkerer")
 check("a YouTube channel by its @name", r == {"ok": True, "kind": "youtube", "url": chan, "name": "Tinkerer"}, r)
 pages["https://itunes.apple.com/search?media=podcast&limit=5&term=bee+hour"] = json.dumps({"results": [{"collectionName": "The Bee Hour", "feedUrl": "https://cdn.test/feed"}]}).encode()
 check("a podcast by its name", said("bee hour") == {"ok": True, "kind": "podcast", "url": "https://cdn.test/feed", "name": "The Bee Hour"})
+pages["https://l.test/feeds/c/linux_gaming.xml?sort=New"] = rss("Lemmy - linux_gaming", [item(1, 'submitted by <a href="x">ana</a> to <a href="y">linux_gaming</a><br>12 points | <a href="z">3 comments</a><br><a href="q">https://q.test/1</a><p>The new driver finally fixes the stutter.</p>')])
+r = said("!linux_gaming@l.test")
+check("a group on Lemmy, or its page", r == {"ok": True, "kind": "group", "url": "https://l.test/feeds/c/linux_gaming.xml?sort=New", "name": "linux gaming"} and said("https://l.test/c/linux_gaming") == r and said("https://other.test/c/linux_gaming@l.test?x=1") == r, r)
+check("only what the post says is read", N.read(pages[r["url"]])["items"][0]["text"] == "The new driver finally fixes the stutter.", N.read(pages[r["url"]])["items"][0]["text"])
 check("Reddit and Spotify say why not", "Reddit" in said("r/linux")["error"] and "Reddit" in said("https://www.reddit.com/r/linux")["error"] and "Spotify" in said("https://open.spotify.com/show/x")["error"])
 
 
@@ -157,6 +161,14 @@ with open(N.store_path()) as f: show = json.load(f)["show"]["items"]
 check("the radio finds the latest, with its source", len(show) == 2 and show[0]["source"] == src[0]["name"] and "more" in show[0], show)
 long = " ".join("Sentence number %d says something of its own." % n for n in range(60))
 check("and more of a long story", 900 < len(N.gist(long, "x", 900, 1000)) <= 1000 and len(N.gist(long, "x")) <= 280)
+
+# ---- a line is spoken sentence by sentence, so that the first is heard at once
+sp = importlib.util.spec_from_file_location("say", os.path.join(here, "news-say.py")); S = importlib.util.module_from_spec(sp); sp.loader.exec_module(S)
+cut = lambda l: S.pieces(l)
+check("sentences", cut("Next, from BBC. Dr. Ana Bee of the U.S. says version 1.4 works. Nobody else has tried it yet!") == ["Next, from BBC.", "Dr. Ana Bee of the U.S. says version 1.4 works.", "Nobody else has tried it yet!"], cut("Next, from BBC. Dr. Ana Bee of the U.S. says version 1.4 works. Nobody else has tried it yet!"))
+run = "it goes on and on, " * 20
+check("a long one is cut at a comma, and no word is lost", all(len(p) <= 170 for p in cut(run)) and " ".join(cut(run)) == run.strip(), cut(run))
+check("nothing is nothing", cut("  ") == [] and cut("x" * 400) == ["x" * 400])
 
 # ---- the website that is open
 import sqlite3
