@@ -92,6 +92,7 @@ class Remote:
         if do == 'on': return self.turn_on()
         if do == 'off': return self.turn_off()
         if do == 'test': self.turn_on(); return self._player({'do': 'alert', 'it': self.st.test_alert()})
+        if do == 'breaking': return self.st.flash(m.get('items'), (self.air or {}).get('station')) if self.on else None
         if do not in ORDERS: return
         with self.lock:
             if do == 'volume': self.keep['vol'] = max(0., min(1., float(m['v'])))

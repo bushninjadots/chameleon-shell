@@ -47,13 +47,13 @@ Press **Phone in**, hold the button and talk, or type. The host of the station y
 
 ## The news
 
-Max Buffer reads the headline and the first sentences of a story, or what changed in a game, and does not joke about bad news. With the AI model a long story is first told again in fewer words, on this computer; a version with a number, a name or a quote that the source does not have is thrown away. The model then stays in memory (about 5 GB) while you listen to him. On the phone, "What's in the news?" and "Tell me more" are answered from the stories themselves.
+Max Buffer reads the headline and the first sentences of a story, or what changed in a game, and does not joke about bad news. With the AI model a long story is first told again in fewer words, on this computer; a version with a number, a name or a quote that the source does not have is thrown away. The model then stays in memory (about 5 GB) while you listen to him. While the spoken news is on, new things also cut into any station as breaking news. On the phone, "What's in the news?" and "Tell me more" are answered from the stories themselves.
 
 ## Without a browser
 
 The radio can play with no page open, controlled by another program on your desktop, such as the radio panel in Chameleon Shell. It then uses about 200 MB of memory, and about 700 MB more while the hosts have something new to say. Three minutes after you turn it off, nothing is left running. Playing your own records this way needs `ffmpeg`; talking on the phone needs `pw-record`, which comes with PipeWire.
 
-The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`. It answers with `{"state": …}` whenever something changes. `systemma-fm start` starts the transmitter if it is not running; it stops by itself after three minutes in which nobody listens.
+The remote control is a socket, `$XDG_RUNTIME_DIR/systemma-fm.sock`, that only your user can open. It takes one JSON object per line: `{"do": "on"}`, `off`, `toggle`, `{"do": "tune", "f": 91.4}`, `{"do": "step", "d": 1}`, `{"do": "volume", "v": 0.8}`, `{"do": "records", "v": true}`, `call`, `{"do": "ask", "q": "Why is it slow?"}`, `hold`, `release`, `hang`, `ok`, `again`, `log`, `hello`, `{"do": "breaking", "items": [{"source": …, "title": …, "text": …}]}`. It answers with `{"state": …}` whenever something changes. `systemma-fm start` starts the transmitter if it is not running; it stops by itself after three minutes in which nobody listens.
 
 ## Adverts
 

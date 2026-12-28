@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property var cfg: NewsService.cfg
     readonly property bool on: NewsService.enabled
     title: qsTr("Spoken news")
-    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know catch me up missed"
+    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know catch me up missed breaking radio"
     badge: !on ? qsTr("OFF") : NewsService.speaking ? qsTr("SPEAKING") : NewsService.checking ? qsTr("LOOKING") : qsTr("%1 FOLLOWED").arg(NewsService.sources.length)
     description: qsTr("When something new comes from a site, YouTube channel or podcast you follow, you get a notification and a voice tells you what it is.")
     function look() { if (visible) RadioService.measure() }   // are the voices here?
@@ -68,6 +68,15 @@ CustomizerCard {
         onToggled: on => NewsService.set("site", on)
     }
     CustomizerNote { text: qsTr("This reads your browser's history here, on this computer, to see which site is open. Only the site's name is sent, to Wikipedia. Private windows are never seen, and sites whose name says bank, mail, health or adult are left out.") }
+    TacticalToggle {
+        settingsRow: true
+        visible: RadioService.enabled
+        label: qsTr("Breaking news on the radio")
+        settingFile: "layout"; settingPath: "news.breaking"
+        checked: card.cfg.breaking !== false
+        onToggled: on => NewsService.set("breaking", on)
+    }
+    CustomizerNote { visible: card.on && RadioService.enabled && card.cfg.breaking !== false; text: qsTr("While the radio plays, new things cut into any station. Max Buffer tells them and hands back.") }
     TacticalToggle {
         settingsRow: true
         label: qsTr("Hello when the desktop starts")

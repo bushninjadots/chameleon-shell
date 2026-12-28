@@ -29,8 +29,11 @@ Singleton {
 
     // ── when to keep quiet ──
     property int _hour: new Date().getHours()
-    readonly property string hush: Lines.hushed({ locked: SystemActivityService.locked, dnd: NotificationService.dnd, mic: PrivacyWatch.mic.length > 0,
+    readonly property var _around: ({ locked: SystemActivityService.locked, dnd: NotificationService.dnd, mic: PrivacyWatch.mic.length > 0,
         sharing: PrivacyWatch.screen.length > 0, game: GameService.playing, quiet: ContextProfile.quiet, radio: RadioService.on, night: cfg.night ?? "23-8", hour: _hour })
+    readonly property string hush: Lines.hushed(_around)
+    // while the radio plays, the news is told on the radio: Max Buffer cuts in (integrations/radio), unless something else asks for quiet too
+    readonly property bool breaking: live && aloud && RadioService.on && cfg.breaking !== false && Lines.hushed(Object.assign({}, _around, { radio: false })) === ""
     onHushChanged: { if (hush && speaking && !talker.asked) stop(); if (!hush) { Qt.callLater(root._offer); Qt.callLater(root._hello); Qt.callLater(root._tellUpdates) } }
 
     function set(key, value) { const err = ShellState.set("layout", "news." + key, value); if (err) console.warn("chameleon: news:", err); return !err }
@@ -66,7 +69,7 @@ Singleton {
         onTriggered: { root.check(); root._trivia() }
     }
     // the radio's news show (96.4) reads the same sources, also with the spoken news switched off
-    readonly property bool aired: RadioService.on && RadioService.st.station === "max" && sources.length > 0 && ShellState.allDomainsReady
+    readonly property bool aired: RadioService.on && RadioService.st.station === "max" && !RadioService.st.flash && sources.length > 0 && ShellState.allDomainsReady
     onAiredChanged: if (aired && Date.now() - checkedAt > 600000) check()
     Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
     function check() { _tellUpdates(); if (withGames && !GameLibrary.checked) { GameLibrary.freshen(0); games.restart() } else if (withGames) GameLibrary.freshen(6 * 3600000)
@@ -195,7 +198,7 @@ Singleton {
     readonly property var updates: withUpdates && UpdatesService.lastMs > 0 ? Lines.updates(UpdatesService.list, UpdatesService.total, UpdatesService.aur) : null
     Connections { target: UpdatesService; enabled: root._counting; function onLastMsChanged() { Qt.callLater(root._tellUpdates) } }
     // once a day at most (news.py remembers). One that would be spoken waits until it may be
-    function _tellUpdates() { if (_counting && updates && !(aloud && hush) && !teller.running) { teller.item = updates; teller.list = UpdatesService.list; teller.running = true } }
+    function _tellUpdates() { if (_counting && updates && (!(aloud && hush) || breaking) && !teller.running) { teller.item = updates; teller.list = UpdatesService.list; teller.running = true } }
     Process {
         id: teller
         property var item: null
@@ -210,7 +213,9 @@ Singleton {
     // ── telling ──
     function announce(fresh) {
         if (!fresh.length) return
-        if (aloud && hush) _held += fresh.length
+        const flash = breaking ? Lines.flash(fresh.filter(i => !sources.some(s => s.url === i.from && s.quiet))) : []
+        if (flash.length) { RadioService.send({ do: "breaking", items: flash }); _missed(flash.map(i => i.id).filter(id => id)) }
+        if (aloud && hush) _held += fresh.length - flash.length
         const p = Lines.pick(fresh, i => sources.some(s => s.url === i.from && s.quiet)), say = aloud && !hush ? p.say : []
         if (say.length && speaking) { _waiting = _waiting.concat(fresh); return }      // its turn comes when this has been said
         for (const i of p.show) if (!say.includes(i)) show(i, 0)

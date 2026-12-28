@@ -12,6 +12,7 @@ from .writer import Writer, clock
 
 WEB = os.path.join(os.path.dirname(__file__), 'web')
 SONGS = ('.mp3', '.ogg', '.opus', '.flac', '.m4a', '.wav')
+HOSTS = {'colonel': 'the Colonel', 'gail': 'Gail', 'dub': 'Mama Cache', 'hop': 'Stack Smash', 'talk': 'Doctor Deadlock', 'synth': 'Vera Volt'}
 MAX_AGE = {'gail': 900, 'colonel': 6 * 3600, 'null': 6 * 3600}
 STALE = {'hour': 300, 'app_open': 900, 'calm': 900, 'write_start': 300, 'usb_in': 1800, 'memory_high': 900, 'battery_low': 900, 'offline': 900}   # news that goes off quickly
 
@@ -111,6 +112,11 @@ class Station:
         for q in targets:
             try: q.put_nowait((name, data))
             except queue.Full: pass
+
+    def flash(self, items, station=None):
+        """Breaking news, from the shell: heard on whatever station is on."""
+        it = self.desk.flash(items, station, HOSTS)
+        if it: self.tell('flash', self.add(it))
 
     def next(self, host):
         now = time.time()

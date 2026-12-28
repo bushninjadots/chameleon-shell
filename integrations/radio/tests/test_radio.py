@@ -175,6 +175,16 @@ class Radio(unittest.TestCase):
         while not D.last: D.next(None, None)
         self.assertIn('It needs a restart', D.answer('Tell me more about that'))
 
+    def test_breaking_news(self):
+        d, st = self.station(); heard = []; st.tell = lambda name, it: heard.append((name, it))
+        for bad in (None, [], 'x', [1, {}, {'title': ''}, {'title': '…'}]): st.flash(bad)
+        self.assertEqual(heard, [])
+        for _ in range(12):
+            st.flash([{k: i[k] for k in ('id', 'kind', 'source', 'title', 'list')} for i in self.NEWS[1:3]] + [dict(kind='updates', source='System updates', title='2 updates waiting', say='There are 2 system updates waiting. The big one is the kernel.')], 'dub')
+            name, it = heard.pop(); self.assertEqual((name, it['host'], it['kind']), ('flash', 'max', 'breaking')); self.assertIn('The big one is the kernel.', it['text']); self.assertIn('Mama Cache', it['text']); self.assertIn('Northern Patch', it['text']); self.assertNotRegex(it['text'], r'[{}]|None|  ')
+        self.assertIn(self.NEWS[1]['id'], st.desk.told)      # his own show does not tell it again
+        st.flash([dict(title='X marks the spot')], 'max'); self.assertNotIn('Max Buffer, ', heard[-1][1]['text'].split('spot')[1])
+
     def test_a_shorter_story_keeps_to_the_facts(self):
         from types import SimpleNamespace as NS
         from systemma_fm.newsroom import faithful
@@ -264,6 +274,10 @@ class Radio(unittest.TestCase):
         self.assertTrue(all(len(p) == h['faces']['w'] * h['faces']['h'] for f in h['faces']['hosts'].values() for p in f))
         p = r.p; other(do='toggle'); self.assertFalse(until(lambda m: 'state' in m and not m['state']['on'])['state']['error']); p.wait(5); self.assertIsNone(r.p)
         with open(d + '/state/remote.json') as f: self.assertEqual(json.load(f)['met'], ['gail'])
+
+    def test_breaking_news_only_while_it_plays(self):
+        r, join, d = self.remote(self.ECHO); got = []; r.st.flash = lambda *a: got.append(a); say, until, c = join(); say(do='breaking', items=[1]); say(do='log'); until(lambda m: 'log' in m); self.assertEqual(got, [])
+        say(do='on'); until(lambda m: m.get('state', {}).get('on')); say(do='breaking', items=[1]); say(do='log'); until(lambda m: 'log' in m); self.assertEqual(got[0][0], [1])
 
     def test_the_first_answer_has_real_readings(self):
         m = machine.Machine(lambda *a: None); m.prime(); self.assertGreater(m.state['mem'], 0); self.assertGreater(m.state['procs'], 0)

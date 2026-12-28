@@ -113,6 +113,14 @@ function games(list) {
         .map(function (g) { return { kind: "game", url: "https://store.steampowered.com/feeds/news/app/" + g.id.slice(6) + "/?l=english", name: String(g.name || g.title || "").slice(0, 60) } })
 }
 
+// what cuts into the radio: news from the sources and system updates, three at most, short enough for its socket
+function flash(fresh) {
+    var cut = function (s, n) { return String(s || "").slice(0, n) }
+    return pick(fresh.filter(function (i) { return i.kind === "updates" || KINDS.indexOf(i.kind) >= 0 }), null, 3).show.map(function (i) {
+        return { id: cut(i.id, 80), kind: i.kind, source: cut(i.source, 60), title: cut(i.title, 300), text: cut(i.text, 400), list: (i.list || []).slice(0, 12).map(function (l) { return cut(l, 200) }), say: cut(i.say, 600) }
+    })
+}
+
 // ── catch me up ── everything that was not heard, as one show: the first ones told, the others by their title, and how many are left.
 // [{ say, ids }]: ids are what has been heard once that line is over. About two minutes, and never more than the 12 lines the voice takes
 var SPEED = 2.7                     // words a second

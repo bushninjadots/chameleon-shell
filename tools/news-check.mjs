@@ -64,6 +64,11 @@ for (const size of [1, 2, 7, 12, 40]) for (let n = 0; n < 5; n++) {
 }
 assert.match(L.roundup([{ ...up0(), id: "u" }], 0)[1].say, /^There is one system update waiting/)
 
+// what cuts into the radio
+const cuts = plain(L.flash([...lot, L.updates(["linux 6.1-1 -> 6.2-1"], 1, 0), L.hello(new Date(), "")].reverse()))
+assert.ok(cuts.length === 3 && cuts[0].kind === "updates" && /kernel/.test(cuts[0].say), JSON.stringify(cuts))
+assert.ok(JSON.stringify(L.flash([{ ...lot[0], title: "x".repeat(9999), text: "y".repeat(9999), list: Array(99).fill("z".repeat(999)) }])).length < 5000, "fits its line")
+
 // system updates
 assert.equal(L.updates([], 0, 0), null)
 const up = L.updates(["firefox 133.0-1 -> 134.0-1", "linux 6.12.1 -> 6.12.3", "zlib 1:1.3-1 -> 1:1.4-1", "hyprland 0.52.1 -> 0.53.0", "steam 1.0 -> 1.1"], 12, 2)
