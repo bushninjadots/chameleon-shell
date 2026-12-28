@@ -18,15 +18,34 @@ PanelWindow {
     required property var host
     function scrollTop() { flick.contentY = 0 }
     function focusSearch() {
-        allTabsLoaded = true
         if (panel.wideMode) sidebar.searchField.focusInput()
         else compactNav.searchField.focusInput()
+        Qt.callLater(panel.beginPreloadTabs)
     }
     property var visitedTabs: ({ home: true })
-    property bool allTabsLoaded: false
+    property bool _preloadStarted: false
+    property var _preloadQueue: []
+    readonly property var _tabKeys: ["home", "look", "bar", "desktop", "windows", "panels", "system"]
+    readonly property bool allTabsLoaded: _preloadStarted && _preloadQueue.length === 0
     property int indexRev: 0
     readonly property bool wideMode: chassis.width >= 620
     onWideModeChanged: host.sidebarSections = panel.wideMode
+    function beginPreloadTabs() {
+        if (_preloadStarted) return
+        _preloadStarted = true
+        _preloadQueue = _tabKeys.filter(k => !visitedTabs[k])
+        if (_preloadQueue.length > 0) preloadTimer.restart()
+    }
+    Timer {
+        id: preloadTimer; interval: 24
+        onTriggered: {
+            if (!panel._preloadQueue.length) return
+            const next = panel._preloadQueue[0]
+            panel._preloadQueue = panel._preloadQueue.slice(1)
+            panel.markVisited(next)
+            if (panel._preloadQueue.length) preloadTimer.restart()
+        }
+    }
     function markVisited(tab) {
         if (!tab || visitedTabs[tab]) return
         const next = Object.assign({}, visitedTabs); next[tab] = true; visitedTabs = next
@@ -34,8 +53,8 @@ PanelWindow {
     Component.onCompleted: {
         host.sidebarSections = panel.wideMode
         markVisited(host.activeTab)
-        if (host.pendingFocusSearch) { host.pendingFocusSearch = false; allTabsLoaded = true; Qt.callLater(focusSearch) }
-        else if (Ui.settingsQuery) allTabsLoaded = true   // opened with a query already set: load every tab so its hits register
+        if (host.pendingFocusSearch) { host.pendingFocusSearch = false; Qt.callLater(focusSearch) }
+        else if (Ui.settingsQuery) Qt.callLater(beginPreloadTabs)   // opened with a query already set: stage unvisited tabs
     }
     visible: Ui.settingsOpen
     onVisibleChanged: {
@@ -95,7 +114,7 @@ PanelWindow {
         function onSettingsAdvancedChanged() { posSave.restart() }
         function onSettingsTipsSeenChanged() { posSave.restart() }
         function onSettingsTabChanged() { searchHighlight.clear(); panel.markVisited(host.activeTab) }
-        function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.allTabsLoaded = true }
+        function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.beginPreloadTabs() }
         function onSettingsOpenChanged() {
             if (Ui.settingsOpen) panel.markVisited(host.activeTab)
             else { searchHighlight.clear(); Ui.settingsSearchError = "" }
@@ -261,13 +280,13 @@ PanelWindow {
                     }
                     FirstRunTips { onHome: panel.host.activeTab === "home" }
 
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["bar"]); onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "desktop"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["desktop"]); onLoaded: panel.indexRev++; sourceComponent: DesktopTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "panels"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["panels"]); onLoaded: panel.indexRev++; sourceComponent: PanelsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look"; active: Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar"; active: Boolean(panel.visitedTabs["bar"]); onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "desktop"; active: Boolean(panel.visitedTabs["desktop"]); onLoaded: panel.indexRev++; sourceComponent: DesktopTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "panels"; active: Boolean(panel.visitedTabs["panels"]); onLoaded: panel.indexRev++; sourceComponent: PanelsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system"; active: Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
                 }
 
                 Rectangle {
