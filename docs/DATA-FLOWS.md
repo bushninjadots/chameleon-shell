@@ -44,6 +44,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 |---|---|---|
 | Installer and updates (`install.sh`, `git pull`) | `raw.githubusercontent.com`, `github.com`, the pacman mirrors | you run it |
 | Subject finder of the Ash figure (`subject-helper.sh`) | `github.com`, PyPI | you press its button |
+| MilkDrop presets of the visualiser screen (`milkdrop.sh`) | `github.com`, your package sources | you choose them in the installer, in Settings or on the screen |
 | Voices of the spoken news (`station.sh voices`) | `github.com`, PyPI | you press "Download the voices" |
 | Radio station (`integrations/radio/station.sh`) | `github.com`, `nodejs.org`, PyPI, `auth.docker.io` and `registry-1.docker.io` (the AI model) | you set the radio up, or add its AI or its ears |
 

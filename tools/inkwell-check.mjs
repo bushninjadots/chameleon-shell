@@ -87,8 +87,8 @@ const load = (p, names) => {
         ok(V.checkKey("layout", k, bad[k], "inkwell." + k).startsWith("ERR"), "rejects inkwell." + k + " " + bad[k])
     }
     for (const k of ["toString", "hasOwnProperty"]) ok(V.checkKey("layout", k, 3, "inkwell." + k) === "", "an inherited name is just an unknown key: " + k)
-    ok(/inkwell: \{ enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" \}/.test(read("services/state/LayoutState.qml")), "defaults")
-    const dflt = { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp" }
+    ok(/inkwell: \{ enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp", show: "cover", look: "tunnel" \}/.test(read("services/state/LayoutState.qml")), "defaults")
+    const dflt = { enabled: false, place: "bottom-left", closed: "well", size: 150, openSize: 480, trigger: "click", cover: "sharp", show: "cover", look: "tunnel" }
     const move = r => { const l = { dnd: true, inkwell: { ...dflt }, ...r }; const changed = H.normalizeLayout(l); return { l, changed } }
     let m = move({ reactor: { enabled: true, corner: "top-right", size: 300, dial: "vinyl", trigger: "hover+click", sections: ["vis"], barLength: 900 } })
     ok(m.changed && !m.l.reactor && m.l.dnd === true, "the dial's settings go, the rest of the file stays")
@@ -145,6 +145,7 @@ ShellRoot {
         property bool listed: false
         property QtObject platter: QtObject { property real angle: 0 }
         property QtObject spare: QtObject { property bool ready: false; property var texture: null }
+        readonly property var face: art
         property QtObject art: QtObject { property var texture: null }
         readonly property var lay: iw.lay
         readonly property real width: 700

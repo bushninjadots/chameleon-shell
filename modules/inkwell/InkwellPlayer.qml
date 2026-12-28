@@ -83,6 +83,8 @@ FocusScope {
     readonly property var art: root.slot ? artB : artA
     readonly property var spare: root.slot ? artA : artB
     readonly property url wantArt: MprisService.artUrl
+    readonly property var face: visual.on ? visual : root.art              // what the round cover shows
+    InkwellVisual { id: visual; host: root }
     function syncArt() {
         if (turn.song) { if (turn.early) root.spare.url = root.wantArt; return }          // later than that: when it is over
         if (String(root.art.url) === String(root.wantArt)) return

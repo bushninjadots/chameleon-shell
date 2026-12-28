@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../visuals/Visuals.js" as V
 
 // InkwellCard — PANELS › MUSIC: Inkwell, the music player (modules/inkwell). Turning it off here only removes the closed
 // player from the desktop: its shortcut still opens it.
@@ -52,6 +53,25 @@ CustomizerCard {
         onChose: v => card.put("Inkwell closed", "closed", v)
     }
     CustomizerPicker {
+        showLabel: true
+        label: qsTr("In the round cover")
+        settingFile: "layout"; settingPath: "inkwell.show"
+        options: [ { v: "cover", t: qsTr("ALBUM COVER") },
+                   { v: "visuals", t: qsTr("VISUALISER"), hint: qsTr("Visuals that move with the music. They stand still while it is paused") } ]
+        current: card.inkwell.show || "cover"
+        onChose: v => card.put("In the round cover", "show", v)
+    }
+    CustomizerPicker {
+        visible: card.inkwell.show === "visuals"
+        showLabel: true
+        label: qsTr("Look in the round cover")
+        settingFile: "layout"; settingPath: "inkwell.look"
+        options: V.looks(InkLevel.off).map(l => ({ v: l.id, t: l.name.toUpperCase() })).concat([{ v: "change", t: qsTr("A NEW ONE WITH EVERY SONG") }])
+        current: card.inkwell.look || "tunnel"
+        onChose: v => card.put("Look in the round cover", "look", v)
+    }
+    CustomizerPicker {
+        visible: card.inkwell.show !== "visuals"
         showLabel: true
         label: qsTr("Album cover")
         settingFile: "layout"; settingPath: "inkwell.cover"

@@ -3,7 +3,7 @@ import qs.services
 import "Inkwell.js" as I
 
 // InkwellPlatter — the cover turns like a record: while a song plays, and by hand. A turn by hand moves through the song (I.TURN seconds each); let go, it plays from there. It stands still while a
-// window lies over the closed player, during a change of song (InkwellTurn then sets it upright) and with reduced motion.
+// window lies over the closed player, while it shows the visualiser, during a change of song (InkwellTurn then sets it upright) and with reduced motion.
 Item {
     id: platter
     required property var host
@@ -11,7 +11,7 @@ Item {
     property real angle: 0
     property real speed: 0                       // degrees a second
     property bool held: false
-    readonly property real goal: MprisService.playing && !platter.host.buried ? I.SPIN : 0
+    readonly property real goal: MprisService.playing && !platter.host.buried && platter.host.face === platter.host.art ? I.SPIN : 0
     readonly property bool moving: !platter.held && !platter.host.turn.song && (platter.goal > 0 || platter.speed !== 0)
     property real _from: 0
     property real _turned: 0

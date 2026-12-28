@@ -21,6 +21,7 @@ for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh", "to
 put(join(origin, "shell.qml"), "// shell\n"); put(join(origin, "modules/a.qml"), "// a\n"); put(join(origin, ".gitignore"), "state/*.json\n__pycache__/\n")
 put(join(origin, "integrations/radio/station.sh"), '#!/bin/sh\necho "STEP radio"; echo "radio $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/subject-helper.sh"), '#!/bin/sh\necho "subject" >> "$LOG"\n', 0o755)
+put(join(origin, "tools/milkdrop.sh"), '#!/bin/sh\necho "milkdrop $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/register-image-viewer.sh"), '#!/bin/sh\necho "viewer" >> "$LOG"\n', 0o755)
 const commit = msg => { sh("git", ["-C", origin, "add", "-A"]); sh("git", ["-C", origin, ...ID, "commit", "-qm", msg]) }
 sh("git", ["init", "-q", "-b", "main", origin]); commit("one")
@@ -63,7 +64,7 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.ok(read(h, lua).startsWith(config) && read(h, lua + ".before-chameleon") === config)
     assert.ok(!read(h, own).includes('"SUPER + W"') && read(h, own).includes('"SUPER + N"'), "a key in use stays the user's; a commented one is free")
     assert.match(read(h, matugen), /\[templates\.chameleon\]/)
-    assert.doesNotMatch(read(h, "log"), /^(radio|subject|viewer)/m, "large extras are opt-in")
+    assert.doesNotMatch(read(h, "log"), /^(radio|subject|viewer|milkdrop)/m, "large extras are opt-in")
     assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*radio=n/)
 
     // the look somebody new starts with: a bar with ways in, and a wallpaper waiting for the first login
@@ -91,11 +92,11 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.equal(r.code, 0, r.out); assert.match(r.out, /Updated: 1 new/)
     assert.equal(read(h, join(shell, "shell.qml")), "// shell 2\n")
     assert.equal(read(h, join(shell, "modules/a.qml")), "// a, mine\n"); assert.equal(read(h, join(shell, "state/theme.json")), "{}")
-    for (const x of ["radio setup", "subject", "viewer"]) assert.ok(read(h, "log").includes(x + "\n"), x)
+    for (const x of ["radio setup", "subject", "viewer", "milkdrop setup"]) assert.ok(read(h, "log").includes(x + "\n"), x)
 
-    const log = read(h, "log").match(/^(radio|subject|viewer)/gm).length
+    const log = read(h, "log").match(/^(radio|subject|viewer|milkdrop)/gm).length
     assert.equal(install(h).code, 1); assert.equal(install(h, "--yes").code, 0)
-    assert.equal(read(h, "log").match(/^(radio|subject|viewer)/gm).length, log, "an update does not fetch an extra the user took away")
+    assert.equal(read(h, "log").match(/^(radio|subject|viewer|milkdrop)/gm).length, log, "an update does not fetch an extra the user took away")
 
     // an update that would touch that edit is left out, and said
     put(join(origin, "modules/a.qml"), "// a 3\n"); commit("three")
