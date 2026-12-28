@@ -3,6 +3,8 @@
 battery power draw, and GPU busy % (no edits to live shell state).
 
   python3 -I tools/perf-active-check.py [--seconds 5] [--audit]
+
+Exit: 0 measured, 1 --audit found errors in the journal, 77 nothing is running (so nothing was measured).
 """
 import glob, json, os, re, subprocess, sys, time
 
@@ -141,7 +143,8 @@ def main():
     pids = find_quickshell_pids()
     if not pids:
         print(json.dumps({"ok": False, "error": "no running quickshell process", "battery": read_battery(), "gpu": read_gpu_busy()}))
-        return 0
+        print("SKIP the live shell's processor and memory use: no running Quickshell to measure")
+        return 77
 
     t0 = time.monotonic()
     s0 = {p: sample_pid(p) for p in pids}

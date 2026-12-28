@@ -4,10 +4,21 @@ from pathlib import Path
 import json
 import os
 import re
-from PIL import Image
 import subprocess
 import sys
 import tempfile
+import shutil
+
+# exit 77 with "SKIP <reason>": this machine lacks something, see tools/check-env.mjs
+try:
+    from PIL import Image
+except ImportError:
+    print("SKIP Pillow (python3-pil) is not installed")
+    sys.exit(77)
+for program in ('qs',):
+    if not shutil.which(program):
+        print("SKIP " + program + " is not installed")
+        sys.exit(77)
 
 root = Path(__file__).resolve().parents[1]
 scene = '''import QtQuick

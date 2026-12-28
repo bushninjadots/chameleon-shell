@@ -109,6 +109,6 @@ check("wall-transition-options", () => {
 
 const live = spawnSync(root + "tools/telemetry-probe.sh", [], { encoding: "utf8", timeout: 10000 })
 if (live.status === 0) check("live-probe-parses", () => { const p = S.parseProbe(live.stdout); assert.ok(p && p.diskSize > 0) })
-else console.log("SKIP live-probe-parses")
+else console.log("SKIP the live disk and GPU probe: tools/telemetry-probe.sh exit " + live.status)
 
 console.log(passed + " checks passed")

@@ -1,4 +1,4 @@
-# Chameleon checks: every tools/*-check.mjs, including the offscreen Quickshell runs, on GitHub's machines.
+# Chameleon checks: every tools/*-check.mjs and *-check.py, including the offscreen Quickshell runs, on GitHub's machines.
 # A check only fails the run when it passes on the base (main, or the pull request's base) and fails, or stops running,
 # here. Checks that need a real Hyprland desktop or a GPU report as skipped, with the reason. Results: the summary page.
 name: checks
@@ -45,7 +45,7 @@ jobs:
       - name: Install Quickshell, qsb, matugen, ImageMagick, qmltestrunner and qmlformat
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q qt6-declarative-dev-tools
+          sudo apt-get install -y -q qt6-declarative-dev-tools python3-pil
           nix build --no-link --print-out-paths "$NIXPKGS#quickshell" "$NIXPKGS#qt6.qtshadertools" "$NIXPKGS#matugen" "$NIXPKGS#imagemagick" "$NIXPKGS#qt6.qtdeclarative" > "$RUNNER_TEMP/nix-paths"
           while read -r p; do
             echo "$p/bin" >> "$GITHUB_PATH"
@@ -94,7 +94,7 @@ jobs:
           set -e
           for name in audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
             echo "Required: $name"
-            if ! grep -Fxq "$(printf '%s\tPASS' "$name.mjs")" "$RUNNER_TEMP/head.tsv"; then
+            if ! grep -Eq "^$name\.mjs"$'\t'"PASS($|"$'\t'")" "$RUNNER_TEMP/head.tsv"; then
               echo "::error::Required deterministic check failed or did not run: $name"
               exit 1
             fi
@@ -116,7 +116,6 @@ jobs:
         if: always() && github.event_name == 'workflow_dispatch' && inputs.visual_regression
         run: |
           set -euo pipefail
-          sudo apt-get install -y -q python3-pil
           out="$RUNNER_TEMP/visual-regression"
           mkdir -p "$out/base" "$out/head"
           capture() {
