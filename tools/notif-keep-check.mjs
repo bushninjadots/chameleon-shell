@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// notif-keep-check — the notifications kept over a restart: what is written and read back, and the search.
+// Run: node tools/notif-keep-check.mjs
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { runInNewContext } from "node:vm"
+import { fileURLToPath } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url)), read = f => readFileSync(join(root, f), "utf8")
+const K = runInNewContext(read("services/notify/NotifKeep.js").replace(/^\.pragma library\s*/m, "") + "\n;({ pack, unpack, matches, daysAgo })", { JSON, Date, Math, isFinite })
+const note = (id, more) => ({ id, appName: "Mail", summary: "Subject " + id, body: "Text", urgency: "normal", timestamp: 1000 + id, actions: [{ id: "x", label: "X" }], image: "image://qsimage/1",
+    appIcon: "mail", desktopEntry: "org.mail", pid: 77, dismissed: false, toastActive: true, read: false, passing: false, ...more })
+
+const back = K.unpack(K.pack([note(3, { urgency: "critical", read: true }), note(2, { dismissed: true }), note(1, { passing: true }), note(9)]))
+assert.equal(back.length, 2, "what you took away, and what its sender marked as passing, is not kept")
+assert.deepEqual([back[0].summary, back[0].urgency, back[0].read, back[0].timestamp, back[0].appIcon, back[0].desktopEntry], ["Subject 3", "critical", true, 1003, "mail", "org.mail"])
+for (const e of back) assert.ok(e.id < -1 && !e.toastActive && !e.dismissed && e.actions.length === 0 && e.pid === 0 && e.image === "", "an old one never pops up, has no buttons and no process")
+assert.equal(new Set(back.map(e => e.id)).size, 2)
+assert.ok(!/77|qsimage/.test(K.pack([note(1)])), "the process and the picture are not written")
+assert.equal(K.unpack(K.pack(back)).length, 2, "kept again at the next restart")
+assert.equal(K.unpack(K.pack(Array.from({ length: 80 }, (_, i) => note(i)))).length, 50)
+assert.equal(K.unpack(K.pack([note(1, { body: "x".repeat(9000) })]))[0].body.length, 2000)
+for (const bad of ["", "{", "[]", "null", "{\"notifications\":3}"]) assert.equal(K.unpack(bad), null)
+assert.equal(K.unpack('{"notifications":[null,3,{"summary":"x"},{"summary":{"a":1},"body":"b","timestamp":5,"urgency":"__proto__"}]}').length, 1)
+assert.equal(K.unpack('{"notifications":[{"summary":{"a":1},"body":"b","timestamp":5,"urgency":"odd"}]}')[0].urgency, "normal")
+
+const n = note(1, { appName: "Señal", summary: "Dinner tonight?", body: "Bring the café beans" })
+for (const q of ["", "  ", "senal", "DINNER cafe", "beans señal"]) assert.ok(K.matches(n, q), q)
+assert.ok(!K.matches(n, "dinner lunch"), "every word has to be there")
+const day = (d, h) => new Date(2026, 9, d, h).getTime()
+assert.deepEqual([K.daysAgo(day(25, 0), day(25, 23)), K.daysAgo(day(24, 23), day(25, 0)), K.daysAgo(day(20, 12), day(26, 1))], [0, 1, 6])
+
+const s = read("services/NotificationService.qml"), store = read("services/notify/NotifStore.qml")
+assert.match(s, /Component\.onCompleted: root\.notifications = store\.load\(\)/, "there before anyone counts them")
+assert.match(read("shell.qml"), /onDestruction: \{ NotesService\.flushNow\(\); NotificationService\.flushNow\(\) \}/)
+assert.match(store, /"-m", "600"/, "only you can read the file")
+assert.match(store, /Keep\.pack\(on \? list : \[\]\)/, "turned off, it is erased")
+console.log("notif-keep-check: OK")
