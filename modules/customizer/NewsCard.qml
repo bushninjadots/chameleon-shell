@@ -62,6 +62,14 @@ CustomizerCard {
     CustomizerNote { visible: card.on && card.cfg.facts !== false; text: qsTr("From \"Did you know\" on Wikipedia's front page, four hours apart at least.") }
     TacticalToggle {
         settingsRow: true
+        label: qsTr("Pictures on the Front page widget")
+        settingFile: "layout"; settingPath: "news.pictures"
+        checked: NewsPage.pictures
+        onToggled: on => NewsService.set("pictures", on)
+    }
+    CustomizerNote { visible: card.on && NewsPage.pictures; text: qsTr("Each story's own picture, fetched from where the story keeps it and only while the widget is on your desktop. Without it Cham stands in. You add the widget under Settings › Desktop › Desktop widgets.") }
+    TacticalToggle {
+        settingsRow: true
         label: qsTr("The story of the website you're on")
         settingFile: "layout"; settingPath: "news.site"
         checked: card.cfg.site === true

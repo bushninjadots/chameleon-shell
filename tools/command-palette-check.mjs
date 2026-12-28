@@ -36,7 +36,7 @@ ok("fuzzyScore exact > prefix > substring > subseq",
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
 const actions = CP.shellActions()
-ok("all 109 actions have unique IDs", actions.length === 109 && new Set(actions.map(a => a.id)).size === actions.length)
+ok("all 110 actions have unique IDs", actions.length === 110 && new Set(actions.map(a => a.id)).size === actions.length)
 for (const [query, action, arg, kind = "CMD"] of [
     ["flow aurora", "backdrop", "aurora"],
     ["flow currents", "backdrop", "vortex"],
@@ -58,6 +58,7 @@ for (const [query, action, arg, kind = "CMD"] of [
     ["widget your week", "widgetAdd", "week"],
     ["widget your songs", "widgetAdd", "songs"],
     ["widget artist wiki", "widgetAdd", "wiki"],
+    ["widget front page", "widgetAdd", "paper"],
     ["widget herdr", "widgetAdd", "herdr"],
     ["widget visualizer", "widgetAdd", "visualizer"],
     ["visualiser horizon", "visStyle", "horizon"],

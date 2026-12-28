@@ -22,8 +22,11 @@ Singleton {
     property bool talking: false          // a voice is at work, or gets ready
     property bool card: false             // tapped: the story and its buttons
     property int held: 0                  // the pointer is on it
-    readonly property bool on: taken && item !== null && (talking || linger.running)
-    readonly property bool waiting: on && talking && !now
+    property bool onPage: false           // asked for on the Front page widget: that shows it, and nothing opens at the bar
+    property int pages: 0                 // Front pages on screen
+    readonly property bool on: taken && !onPage && item !== null && (talking || linger.running)
+    readonly property bool shown: on || pages > 0 && talking
+    readonly property bool waiting: talking && !now
     property var now: null                // the sentence, see NewsWords.sentence
     property real at: -1                  // its second
     property real time: 0                 // runs on across sentences
@@ -43,7 +46,7 @@ Singleton {
         now = s; _from = Date.now(); at = -lag
         return true
     }
-    function end() { talking = false; now = null; loud = 0; if (card) linger.restart() }
+    function end() { talking = false; now = null; loud = 0; onPage = false; if (card) linger.restart(); else gone.restart() }
     function level(k, ago) { return now ? Words.soft(now.b, at - (ago || 0), k) : 0 }
     onOnChanged: if (!on) { card = false; if (!talking) gone.restart() } else gone.stop()
     Timer { id: linger; interval: 2500; onTriggered: if (root.held > 0) restart() }
@@ -52,8 +55,8 @@ Singleton {
     function _tick(dt) { at = (Date.now() - _from) / 1000 - lag; time = (time + dt) % 3600; loud = level(8) }
     FrameAnimation {
         property real due: 0
-        running: root.on && !root.still
+        running: root.shown && !root.still
         onTriggered: { due += Math.min(0.05, frameTime); if (due < (InkLevel.light ? 0.031 : 0.0145)) return; root._tick(due); due = 0 }      // 60 a second are enough, 30 with light ink
     }
-    Timer { interval: 120; repeat: true; running: root.on && root.still; onTriggered: root._tick(0) }
+    Timer { interval: 120; repeat: true; running: root.shown && root.still; onTriggered: root._tick(0) }
 }

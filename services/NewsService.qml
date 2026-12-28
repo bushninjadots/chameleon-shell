@@ -224,7 +224,7 @@ Singleton {
 
     // ── telling ──
     function announce(fresh) {
-        if (!fresh.length) return
+        if (!fresh.length) return; NewsPage.keep(fresh)
         const flash = breaking ? Lines.flash(fresh.filter(i => !sources.some(s => s.url === i.from && s.quiet))) : []
         if (flash.length) { RadioService.send({ do: "breaking", items: flash }); _missed(flash.map(i => i.id).filter(id => id)) }
         if (aloud && hush) _held += fresh.length - flash.length
@@ -233,14 +233,14 @@ Singleton {
         for (const i of p.show) if (!say.includes(i)) show(i, 0)
         if (say.length) read(say, true, false)
     }
-    // read them out. withNotes: each one's notification appears as its turn comes. asked: a person pressed the button, so nothing hushes it
-    function read(items, withNotes, asked) {
+    // read them out. withNotes: each one's notification appears as its turn comes. asked: a person pressed the button, so nothing hushes it. page: on the Front page, which shows the voice itself
+    function read(items, withNotes, asked, page) {
         if (!items.length) return
         if (asked && talker.running && !talker.cut && (talker.next ? talker.next[0] : talker.items)[0] === items[0] && (talker.next || talker.at <= 0)) return      // clicked again while it gets ready
         if (asked && withNotes) show(items[0], 15000, true)
-        if (talker.running) { if (talker.next?.[1] && talker.next[2]) show(talker.next[0][0], 0); talker.next = [items, withNotes, asked]; talker.running = false; return }
+        if (talker.running) { if (talker.next?.[1] && talker.next[2]) show(talker.next[0][0], 0); talker.next = [items, withNotes, asked, page]; talker.running = false; return }
         const v = Lines.voice(cfg.voice)
-        trouble = ""
+        trouble = ""; NewsVoice.onPage = page === true
         talker.items = items; talker.at = -1; talker.withNotes = withNotes; talker.asked = asked
         talker.job = JSON.stringify({ voice: v.id, manner: v.manner, blend: v.blend, speed: v.speed, volume: Lines.VOLUMES[cfg.volume] || Lines.VOLUMES.normal, asked: asked, lines: items.map(i => Lines.sounded(i.say || Lines.line(i, cfg.style || "host", _turn++, v.v))) })
         if (asked) NewsVoice.wait(items[0])
@@ -319,7 +319,7 @@ Singleton {
             ears = []; note = 0
             const n = next, w = root._waiting, silent = cut || code === 3
             items = []; next = null; cut = false; root._waiting = []
-            if (n) { root._waiting = w; Qt.callLater(root.read, n[0], n[1], n[2]); return }
+            if (n) { root._waiting = w; Qt.callLater(root.read, n[0], n[1], n[2], n[3]); return }
             root._resume()
             if (silent) for (const i of w) root.show(i, 0)
             else if (w.length) Qt.callLater(root.announce, w)

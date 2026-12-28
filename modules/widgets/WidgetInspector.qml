@@ -21,7 +21,8 @@ Item {
     readonly property bool isWeek: wd.type === "week"
     readonly property bool isSongs: wd.type === "songs"
     readonly property bool isWiki: wd.type === "wiki"
-    readonly property bool plainFace: isLyrics || isGames || isWeek || isSongs || isWiki      // words, covers and dots have no Visual: they are plain at every size
+    readonly property bool isPaper: wd.type === "paper"
+    readonly property bool plainFace: isLyrics || isGames || isWeek || isSongs || isWiki || isPaper      // words, covers and dots have no Visual: they are plain at every size
     readonly property bool isFull: isVis && Math.abs(host.width - host.bounds.w) <= WM.GRID
     width: 320
     height: col.implicitHeight + 24
@@ -138,6 +139,20 @@ Item {
             choices: [{ v: "both", t: qsTr("BOTH"), hint: qsTr("Games above the days, music below") }, { v: "games", t: qsTr("GAMES"), hint: qsTr("Only what you played") }, { v: "music", t: qsTr("MUSIC"), hint: qsTr("Only what you listened to") }]
             current: ["games", "music"].includes(insp.wd.count) ? insp.wd.count : "both"
             onPicked: v => insp.put({ count: v })
+        }
+        EditorOptionRow {
+            visible: insp.isPaper
+            title: qsTr("PRINTED")
+            choices: [{ v: "panel", t: qsTr("ON THE PANEL"), hint: qsTr("In the colours of your other widgets") }, { v: "print", t: qsTr("ON PAPER"), hint: insp.wd.place === "frame" ? qsTr("Dark ink on a light sheet, on the desktop only") : qsTr("Dark ink on a light sheet") }]
+            current: insp.wd.paper === "print" ? "print" : "panel"
+            onPicked: v => insp.put({ paper: v })
+        }
+        EditorOptionRow {
+            visible: insp.isPaper
+            title: qsTr("TURNS")
+            choices: [{ v: "self", t: qsTr("BY ITSELF"), hint: qsTr("The next story every 45 seconds, unless one is read or the pointer is on it") }, { v: "stay", t: qsTr("WITH THE NEWS"), hint: qsTr("Only when something new comes or you pick a headline") }]
+            current: insp.wd.turns === "stay" ? "stay" : "self"
+            onPicked: v => insp.put({ turns: v })
         }
         EditorOptionRow {
             visible: insp.isWeek && insp.wd.count !== "games" || insp.isSongs || insp.isWiki
