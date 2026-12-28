@@ -139,7 +139,7 @@ Singleton {
         root._put({
             id: id, appName: String(note.appName || "Chameleon"), summary: root._plain(note.summary), body: root._plain(note.body), urgency: "normal", timestamp: Date.now(),
             actions: list.map(a => ({ id: a.id, label: a.label })), image: "", appIcon: "", desktopEntry: "", pid: 0, hasInlineReply: false, inlineReplyPlaceholder: "",
-            dismissed: false, toastActive: !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Number(note.holdMs) || 0
+            dismissed: false, toastActive: !note.quiet && !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Number(note.holdMs) || 0
         })
         return id
     }

@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property var cfg: NewsService.cfg
     readonly property bool on: NewsService.enabled
     title: qsTr("Spoken news")
-    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know catch me up missed breaking radio"
+    searchWords: "news voice read aloud speak talking host rss feed system updates packages youtube channel podcast notification announce headlines mastodon bluesky social github project steam game patch notes topic cool fact did you know catch me up missed breaking radio pop-up popup widget notch talking edge split ink words eclipse quiet pill dad human"
     badge: !on ? qsTr("OFF") : NewsService.speaking ? qsTr("SPEAKING") : NewsService.checking ? qsTr("LOOKING") : qsTr("%1 FOLLOWED").arg(NewsService.sources.length)
     description: qsTr("When something new comes from a site, YouTube channel or podcast you follow, you get a notification and a voice tells you what it is.")
     function look() { if (visible) RadioService.measure() }   // are the voices here?
@@ -208,7 +208,7 @@ CustomizerCard {
         CustomizerFlowPicker {
             showLabel: true; label: qsTr("Voice")
             settingFile: "layout"; settingPath: "news.voice"
-            options: [ { v: "max", t: "MAX", hint: qsTr("Quick, American") }, { v: "vera", t: "VERA", hint: qsTr("Warm, American") }, { v: "george", t: "GEORGE", hint: qsTr("Calm, British") }, { v: "isabella", t: "ISABELLA", hint: qsTr("Brisk, British") } ]
+            options: [ { v: "max", t: "MAX", hint: qsTr("Quick, American") }, { v: "vera", t: "VERA", hint: qsTr("Warm, American") }, { v: "george", t: "GEORGE", hint: qsTr("Calm, British") }, { v: "isabella", t: "ISABELLA", hint: qsTr("Brisk, British") }, { v: "dad", t: qsTr("DAD"), hint: qsTr("Slow, deep and goofy. He would rather be on the couch") } ]
             current: card.cfg.voice || "max"
             onChose: v => { if (NewsService.set("voice", v) && NewsService.voices) NewsService.sample() }
         }
@@ -218,6 +218,19 @@ CustomizerCard {
             options: [ { v: "host", t: qsTr("LIKE A HOST"), hint: qsTr("\"Coming up…\", and what it thinks of it") }, { v: "plain", t: qsTr("JUST THE NEWS"), hint: qsTr("The source, the title and a sentence or two") } ]
             current: card.cfg.style || "host"
             onChose: v => NewsService.set("style", v)
+        }
+        CustomizerFlowPicker {
+            showLabel: true; label: qsTr("Pop-up while it talks")
+            settingFile: "layout"; settingPath: "news.look"
+            options: [ { v: "edge", t: qsTr("TALKING EDGE"), hint: qsTr("The voice shakes the edge of the bar, with the words to read along") }, { v: "split", t: qsTr("SPLIT"), hint: qsTr("The glass cracks open and light comes out") }, { v: "words", t: qsTr("INK WORDS"), hint: qsTr("The words themselves, made of ink") }, { v: "eclipse", t: qsTr("ECLIPSE"), hint: qsTr("A dark drop with light around it, no text") }, { v: "pill", t: qsTr("QUIET PILL"), hint: qsTr("Nothing opens: a small line in the middle of the bar") }, { v: "off", t: qsTr("NOTIFICATION"), hint: qsTr("The ordinary notification") } ]
+            current: NewsVoice.chosen
+            onChose: v => { if (NewsService.set("look", v) && card.on && NewsService.voices && !NewsService.speaking) NewsService.sample() }
+        }
+        CustomizerNote {
+            visible: NewsVoice.chosen !== "off"
+            text: qsTr("It opens from the bar in the place of the notification. Click it for the story and to stop the voice.")
+                + (!NewsVoice.shaders && ["split", "words", "eclipse"].includes(NewsVoice.chosen) ? " " + qsTr("This look needs a graphics card, so you see the words of Talking edge instead.")
+                    : NewsVoice.still && NewsVoice.chosen !== "pill" ? " " + qsTr("With less motion on, it shows only the words.") : NewsVoice.chosen === "words" && InkLevel.off ? " " + qsTr("Ink is switched off, so you see the words of Talking edge.") : "")
         }
         CustomizerFlowPicker {
             showLabel: true; label: qsTr("Loudness of the voice")

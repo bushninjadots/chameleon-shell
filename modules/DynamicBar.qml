@@ -12,6 +12,7 @@ import "./bar/SideFit.js" as SideFit
 import "./bar/BarKeys.js" as BarKeys
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bar/SingleBarBand.js" as SingleBarBand
+import qs.modules.news
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 import qs.modules.island
 
@@ -30,8 +31,7 @@ PanelWindow {
     property string barId: "top"
     property string edge: barId === "bottom" ? "bottom" : "top"
     readonly property bool isBottom: edge === "bottom"
-    readonly property bool vertical: false
-    readonly property bool isCorner: false
+    readonly property bool vertical: false; readonly property bool isCorner: false
     readonly property real screenOriginX: 0
     readonly property real screenOriginY: isBottom && screen ? (screen.height - height) : 0
     readonly property var cfg: ShellState.bar(barId)
@@ -261,7 +261,7 @@ PanelWindow {
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoHostLoader.panel
     BarBentoHost { id: bentoHostLoader; bar: win }          // loader + open/toggle hand-off (modules/bar)
-    readonly property alias popouts: barPopouts; readonly property alias ink: inkMount
+    readonly property alias popouts: barPopouts; readonly property alias ink: inkMount; readonly property alias news: newsMount
     readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
         if (win.pillMode && dynPill.visible) {
@@ -380,7 +380,7 @@ PanelWindow {
     property Region normalMask: Region {
         Region { item: win.isRuler ? rulerBar : null }
         Region { item: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge" ? edgeHotspot : null }
-        Region { item: !win.isRuler && win.single ? singleBox : null; Region { item: notchMotionHost.activity.leftOf; intersection: Intersection.Subtract } Region { item: notchMotionHost.activity.rightOf; intersection: Intersection.Subtract } }
+        Region { item: !win.isRuler && win.single ? singleBox : null; Region { item: notchMotionHost.activity.leftOf; intersection: Intersection.Subtract } Region { item: notchMotionHost.activity.rightOf; intersection: Intersection.Subtract } Region { item: notchMotionHost.news.leftOf; intersection: Intersection.Subtract } Region { item: notchMotionHost.news.rightOf; intersection: Intersection.Subtract } } Region { item: newsMount.hit }
         Region { item: !win.isRuler && win.pillMode && dynPill.visible ? dynPill : null }
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && win.focusFrac < 0.95 && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
@@ -464,7 +464,7 @@ PanelWindow {
     }
     BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
-    BarWheel { bar: win } InklineMount { id: inkMount; bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
+    BarWheel { bar: win } InklineMount { id: inkMount; bar: win } NewsBarMount { id: newsMount; bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
     PointerInkLayer { x: 0; y: win.isBottom ? win.height - win.barSurfaceH : 0; width: win.width; height: win.barSurfaceH; z: 55; barMode: true; active: win.visible && !win.isRuler && !Ui.editMode }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────

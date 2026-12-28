@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Chameleon · tools/news-say.py — reads lines aloud with the voices of the radio, on this computer (services/NewsService.qml).
 # stdin: {"voice": "am_puck", "speed": 1.05, "volume": 0.7, "lines": ["…"], "asked": true}   asked: somebody waits for it
-# stdout: "NOW <n> <seconds>" as each line starts (the seconds are a guess: a line is spoken sentence by sentence, so the first is heard at once). Exit: 0 all said, 1 failed (stderr says why), 3 the voices are not here.
+# stdout: "NOW <n> <seconds>" as each line starts (the seconds are a guess: a line is spoken sentence by sentence, so the first is heard at once),
+#   "SAY {…}" as each sentence starts: what the pop-up draws with (heard() and services/news/NewsWords.js). Exit: 0 all said, 1 failed (stderr says why), 3 the voices are not here.
 # It starts itself again with the Python of the voices (integrations/radio/station.sh voices). The model is in memory only while it speaks.
 import json, os, queue, re, shutil, signal, subprocess, sys, tempfile, threading, wave
 
@@ -26,6 +27,59 @@ def pieces(line, most=170):
             bit = bit[at + 1:].strip()
         cut.append(bit)
     return cut
+
+
+def person(k, job):
+    """Whose voice it is. The second half of a voice is how it moves (melody and rhythm), the first how it sounds: the manner of a livelier one can be lent to it."""
+    own = k.get_voice_style(str(job.get("voice") or "am_puck")).copy()
+    if job.get("blend"):
+        own = own * (1 - float(job["blend"][1])) + k.get_voice_style(str(job["blend"][0])) * float(job["blend"][1])
+    if job.get("manner"):
+        share = float(job["manner"][1])
+        own[..., 128:] = own[..., 128:] * (1 - share) + k.get_voice_style(str(job["manner"][0]))[..., 128:] * share
+    return own.astype("float32")
+
+
+def pace(bit, i, last):
+    """Nobody says every sentence the same: (how fast, how loud, the silence after it in seconds). A short remark takes its time, a long one hurries."""
+    words = len(bit.split())
+    fast = 0.90 if words <= 3 else 0.95 if words <= 6 else 1.03 if words > 16 else 1.0
+    if bit.endswith("?"):
+        fast *= 0.97
+    fast *= (1.0, 1.02, 0.985, 1.01)[(i + words) % 4]
+    rest = 0.45 if last else 0.06 if bit[-1:] in ",;:-–" else (0.34 if words <= 3 or bit[-1:] in "?!" else 0.26 if words > 12 else 0.2)
+    return fast, 0.9 if words <= 4 and i else 1.0, rest
+
+
+def heard(x, sr, words):
+    """What the pop-up needs of a sentence: how loud it is, 50 times a second, in 8 bands and altogether (a character each, "0" is silence, + 63 the
+    loudest), and when each word starts. The voice does not tell when: the words share the time it sounds by their length, cut at the pauses."""
+    import numpy as np
+    hop, n = sr // 50, 1024
+    padded = np.pad(np.asarray(x, dtype="float32"), (n // 2, n))
+    frames = np.stack([padded[p:p + n] for p in range(0, len(x), hop)])
+    power = np.abs(np.fft.rfft(frames * np.hanning(n), axis=1)) ** 2
+    freq, edges = np.fft.rfftfreq(n, 1 / sr), np.geomspace(110, 6500, 9)
+    b = np.stack([np.sqrt(power[:, (freq >= lo) & (freq < hi)].mean(axis=1)) for lo, hi in zip(edges, edges[1:])] + [np.sqrt((frames ** 2).mean(axis=1))], axis=1)
+    b = np.clip(b / np.maximum(1e-4, np.percentile(b, 97, axis=0)), 0, 1) ** 0.75
+    on = np.flatnonzero(b[:, 8] > 0.1)
+    if not len(on) or not words:
+        return "", [], round(len(x) / sr, 2)
+    first, last = on[0] / 50, (on[-1] + 1) / 50
+    gaps = sorted(((a + 1) / 50, (c - a - 1) / 50) for a, c in zip(on, on[1:]) if c - a > 7)      # silent for 0.16 s and more: (start, length)
+    ends = [i for i, w in enumerate(words[:-1]) if re.search(r"[,;:.!?…–]$", w)]
+    gaps = sorted(sorted(gaps, key=lambda g: -g[1])[:len(ends)])
+    ends = ends if len(gaps) == len(ends) else []      # no pause where the comma is: one even run
+    size = [9 if w[:1].isdigit() else len(w) + 1.5 for w in words]
+    at, start, a = [], first, 0
+    for k, e in enumerate(ends + [len(words) - 1]):
+        stop_ = gaps[k][0] if k < len(ends) else last
+        whole, t = sum(size[a:e + 1]), start
+        for i in range(a, e + 1):
+            at.append(round(t, 2))
+            t += max(0.0, stop_ - start) * size[i] / whole
+        a, start = e + 1, sum(gaps[k]) if k < len(ends) else last
+    return "".join(chr(48 + int(v)) for v in np.round(b * 63).ravel()), [[t, w] for t, w in zip(at, words)], round(len(x) / sr, 2)
 
 
 def stop(*_):
@@ -56,18 +110,23 @@ def main():
 
     def speak(folder):          # the next sentence is made while this one plays
         try:
+            own = person(k, job)
             for n, line in enumerate(lines):
-                bits, gain = pieces(line), None
+                bits, gain, before, whole = pieces(line), None, 0, len(line.split())
                 for i, bit in enumerate(bits):
-                    x, sr = k.create(bit, voice=voice, speed=speed, lang="en-gb" if voice[0] == "b" else "en-us")
+                    fast, loud, rest = pace(bit, i, i == len(bits) - 1)
+                    x, sr = k.create(bit, voice=own, speed=speed * fast, lang="en-gb" if voice[0] == "b" else "en-us")
                     top = max(1e-4, float(np.abs(x).max(initial=0)))
                     gain = min(gain or 9e9, 0.9 / top)          # one loudness for the whole line
-                    x = np.concatenate([x * gain, np.zeros(int(sr * (0.35 if i == len(bits) - 1 else 0.14)), dtype="float32")])
+                    x = np.concatenate([x * gain * loud, np.zeros(int(sr * rest), dtype="float32")])
                     f = os.path.join(folder, "%d-%d.wav" % (n, i))
                     with wave.open(f, "wb") as w:
                         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
                         w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
-                    ready.put((n, i, f, len(line.split()) / 3.2 / speed + 0.5))
+                    b, words, secs = heard(x, sr, bit.split())
+                    said = {"n": n, "i": i, "secs": secs, "b": b, "w": words, "from": round(before / whole, 3), "to": round((before + len(bit.split())) / whole, 3)}
+                    before += len(bit.split())
+                    ready.put((n, i, f, whole / 3.2 / speed + 0.5, said))
             ready.put(None)
         except Exception as e:
             ready.put(e)
@@ -83,10 +142,11 @@ def main():
         while (got := ready.get()) is not None:
             if isinstance(got, Exception):
                 raise got
-            n, i, f, secs = got
+            n, i, f, secs, said = got
             if i == 0:
                 print("NOW %d %.1f" % (n, secs), flush=True)
             player = subprocess.Popen(["pw-play", "--volume", "%.2f" % volume, f], stderr=subprocess.PIPE)
+            print("SAY " + json.dumps(said, separators=(",", ":")), flush=True)
             _, err = player.communicate()
             if player.returncode:
                 raise RuntimeError(err.decode("utf-8", "replace").strip()[-200:] or "pw-play failed")

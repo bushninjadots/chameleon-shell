@@ -15,7 +15,7 @@ Loader {
     // how much room a panel page keeps on its left for the ink's picture
     function room(page) { return mount.pictures && mount.pages.indexOf(page) >= 0 ? mount.pictureSize + 14 : 0 }
     readonly property var pages: ["time", "volume", "net", "player", "battery", "weather", "notifications", "power"]
-    readonly property real dim: mount.item ? mount.item.dim : 1
+    readonly property real dim: (mount.item ? mount.item.dim : 1) * (mount.bar.news ? mount.bar.news.dim : 1)
     function hop(a, b) { if (mount.item) mount.item.hop(a, b) }
     onOnChanged: mount.sync()
     Component.onCompleted: mount.sync()
