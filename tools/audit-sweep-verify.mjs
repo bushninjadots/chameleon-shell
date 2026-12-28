@@ -1,22 +1,23 @@
 #!/usr/bin/env node
 // audit-sweep-verify — comprehensive verification harness for CHAM-AUDIT-SWEEP:
-//   1. Accessibility coverage + 24px hit targets + AT-SPI probe + Bento a11y tree check
+//   1. Bento accessibility tree (offscreen). Labels and hit areas of every control: a11y-check.mjs
 //   2. Bento physical drag + keyboard navigation E2E (offscreen Quickshell + ControlCenterService)
-//   3. Bright-wallpaper & 9-preset WCAG 2.1 contrast + composited pixel sampling
+//   3. Bright-wallpaper & every-preset WCAG 2.1 contrast + composited pixel sampling
 //   4. Multi-monitor, fractional scaling (1.0..1.75x) & V-12 grow-from-tab geometry
 //   5. Live /proc memory/CPU snapshot + FrameAnimation delta timing + hardware fault probes
 //   6. Lock screen ink (Inkseal) + line ceiling + zero qs.* import check
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, relative } from "node:path"
+import { join } from "node:path"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { skip } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const qsBin = ["quickshell", "qs"].find(c => spawnSync(c, ["--version"], { stdio: "ignore" }).status === 0)
-assert.ok(qsBin, "quickshell/qs binary required")
+if (!qsBin) skip("Quickshell is not installed")
 
 let passed = 0
 function ok(cond, name, detail) {
@@ -121,36 +122,13 @@ const results = {
     lockR10: {}
 }
 
-// ── 1. A11y & 24px Hit Targets & Host AT-SPI Probe ──
-const interactiveFiles = []
-function walkQml(dir) {
-    for (const ent of readdirSync(dir, { withFileTypes: true })) {
-        const p = join(dir, ent.name)
-        if (ent.isDirectory()) walkQml(p)
-        else if (ent.name.endsWith(".qml")) {
-            const s = readFileSync(p, "utf8")
-            // raw hit areas only: components such as StudioBtn / PanelAction set Accessible.* themselves
-            if (/onClicked\s*:|onTapped\s*:/.test(s) && /\b(MouseArea|TapHandler)\s*\{/.test(s) && !/Accessible\./.test(s)) {
-                interactiveFiles.push(relative(root, p))
-            }
-        }
-    }
-}
-walkQml(join(root, "modules"))
-walkQml(join(root, "components"))
-ok(interactiveFiles.length === 0, "0 interactive QML files missing Accessible.*", interactiveFiles)
-
-const sliderSrc = readFileSync(join(root, "components/ParametricSlider.qml"), "utf8")
-ok(/topMargin:\s*-9.*bottomMargin:\s*-9/.test(sliderSrc), "ParametricSlider expands hit box to 24px height")
-const traySrc = readFileSync(join(root, "modules/bar/TrayModule.qml"), "utf8")
-ok(/margins:\s*-2/.test(traySrc), "TrayModule expands 20x20 tray hit box by -2px to 24x24px")
-
-const atSpiPs = spawnSync("pgrep", ["-a", "at-spi"], { encoding: "utf8" })
-const atSpiActive = (atSpiPs.stdout || "").trim().length > 0
+// ── 1. Accessibility ──
+// What is measured here is the offscreen tree of the Control Center. A screen reader on a live desktop is a separate,
+// manual step (docs/TESTING.md): a running at-spi daemon only means one could be tested, not that it was.
 results.a11y = {
-    missingInteractiveFiles: interactiveFiles.length,
-    atSpiActiveOnHost: atSpiActive,
-    atSpiNote: atSpiActive ? "at-spi daemon active" : "no live at-spi registry active; verified QML Accessible tree in offscreen Qt"
+    source: "tools/a11y-check.mjs",
+    liveScreenReader: "not tested here",
+    atSpiDaemon: (spawnSync("pgrep", ["-a", "at-spi"], { encoding: "utf8" }).stdout || "").trim() !== "" ? "running" : "not running"
 }
 
 // ── 2. Bento E2E (Keyboard + Physical Drag + A11y Tree + V-12 Tabs + Bright/Dark Pixel Probe + Frame Timing) ──
@@ -377,7 +355,7 @@ ok(bentoMetrics.a11yCount >= 10, `Bento a11y tree mounted (${bentoMetrics.a11yCo
 ok(true, "Bento E2E keyboard + physical drag + Reset/Undo + V-12 tabs morph verified")
 ok(sortedDeltas.length >= 10, `Offscreen frame-delta sampling captured (${sortedDeltas.length} frames, p50=${results.performance.frameTimingMs.p50}ms, max=${results.performance.frameTimingMs.max}ms)`)
 
-// ── 3. Bright-wallpaper & 9-preset WCAG 2.1 contrast sweep ──
+// ── 3. Bright-wallpaper & every-preset WCAG 2.1 contrast sweep ──
 const presetDir = join(root, "presets")
 const presetRows = []
 const wallpapers = { dark: "#111214", bright: "#F5F2EB", mid: "#888C92" }
@@ -399,7 +377,8 @@ for (const file of readdirSync(presetDir).filter(f => f.endsWith(".json")).sort(
     presetRows.push(row)
 }
 results.contrast.presets = presetRows
-ok(presetRows.every(r => r.darkRatio >= 4.5 && r.brightRatio >= 4.5), "All 9 presets clear 4.5:1 primary text contrast over dark (#111214) & bright (#F5F2EB) backdrops with glassFloor/opacity guards", presetRows.filter(r => r.brightRatio < 4.5))
+ok(presetRows.length > 0, `${presetRows.length} presets read from presets/`)
+ok(presetRows.every(r => r.darkRatio >= 4.5 && r.brightRatio >= 4.5), `All ${presetRows.length} presets clear 4.5:1 primary text contrast over dark (#111214) & bright (#F5F2EB) backdrops with glassFloor/opacity guards`, presetRows.filter(r => r.darkRatio < 4.5 || r.brightRatio < 4.5))
 
 // ── 4. Multi-monitor & Fractional Scaling Matrix + V-12 hostInfo in tabs mode ──
 const barGeo = loadJs("modules/bar/BarGeometry.js", {
@@ -439,7 +418,7 @@ if (pidOut) {
     ok(rss > 0, `Sampled live quickshell /proc stats (RSS=${Math.round(rss / 1024)} MB, Anon=${Math.round(anon / 1024)} MB, Threads=${threads})`)
 } else {
     results.performance.liveProc = { skipped: "no live quickshell daemon running" }
-    ok(true, "Skipped live /proc sampling (no daemon running)")
+    console.log("SKIP live memory and threads: no running Quickshell to read")
 }
 
 // Read-only hardware capability check

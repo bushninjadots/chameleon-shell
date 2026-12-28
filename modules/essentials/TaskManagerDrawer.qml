@@ -95,7 +95,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.42)
-        MouseArea { anchors.fill: parent; onClicked: Ui.tasksOpen = false }
+        MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: Ui.tasksOpen = false }
     }
 
     FocusScope {

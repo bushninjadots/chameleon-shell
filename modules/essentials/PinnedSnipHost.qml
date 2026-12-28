@@ -119,19 +119,19 @@ Scope {
                                 width: rLbl.implicitWidth + 10; height: 19; radius: Theme.corner(4)
                                 color: rMa.containsMouse ? Theme.surface : "transparent"
                                 Text { id: rLbl; anchors.centerIn: parent; text: "1:1"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                                MouseArea { id: rMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset zoom"); onClicked: { snipWin.zoomFactor = 1.0; snipWin.snipOpacity = 1.0 } }
+                                MouseArea { id: rMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset zoom"); onClicked: { snipWin.zoomFactor = 1.0; snipWin.snipOpacity = 1.0 } }
                             }
                             Rectangle {
                                 width: cLbl.implicitWidth + 10; height: 19; radius: Theme.corner(4)
                                 color: cMa.containsMouse ? Theme.surface : "transparent"
                                 Text { id: cLbl; anchors.centerIn: parent; text: qsTr("COPY"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                                MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy picture"); onClicked: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", snipWin.modelData.path]); InputWatchService.osdRequested("COPY", 1, true, qsTr("PICTURE")) } }
+                                MouseArea { id: cMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy picture"); onClicked: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", snipWin.modelData.path]); InputWatchService.osdRequested("COPY", 1, true, qsTr("PICTURE")) } }
                             }
                             Rectangle {
                                 width: 19; height: 19; radius: Theme.corner(4)
                                 color: xMa.containsMouse ? Theme.signal : "transparent"
                                 LineIcon { anchors.centerIn: parent; name: "close"; width: 9; height: 9; color: xMa.containsMouse ? Theme.base : Theme.textSecondary }
-                                MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Unpin snip"); onClicked: Ui.unpinSnip(snipWin.modelData.id) }
+                                MouseArea { id: xMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Unpin snip"); onClicked: Ui.unpinSnip(snipWin.modelData.id) }
                             }
                         }
                     }

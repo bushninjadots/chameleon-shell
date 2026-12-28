@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "./PerimeterDrag.js" as PDrag
+import "./NotchEdit.js" as NEdit
 import "./NotchSize.js" as NS
 
 // EditPerimeterOverlay — full-screen perimeter drop zones, morphed corner/edge previews,
@@ -57,7 +58,7 @@ PanelWindow {
         if (!d) return
         if (!d.moved) { Ui.notchDrag = null; return }   // a click on a handle selects; only a real drag writes the layout
         const L = ShellState.clone(ShellState.layout)
-        const res = PDrag.applyNotchEdit(L, d.barId, d.index, d, d.targetEdge)
+        const res = NEdit.applyNotchEdit(L, d.barId, d.index, d, d.targetEdge)
         Ui.notchDrag = null
         ShellState.layout = res.layout
         ShellState.scheduleSave("layout")

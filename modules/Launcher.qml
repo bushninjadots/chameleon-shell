@@ -291,9 +291,10 @@ Scope {
         }
         if (item.web) { openWeb(item.url); return }
         if (item.kind === "INFO" || item.kind === "WARN") return
+        // before the launcher closes: closing removes a temp crop that nothing has taken over
+        if (item.kind === "GOOGLE") { CaptureService.webLens(CaptureService.lensFile); Ui.launcherOpen = false; return }
         Ui.launcherOpen = false
-        if (item.kind === "GOOGLE") CaptureService.webLens(CaptureService.lastShot)
-        else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.name])
+        if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.name])
         else Quickshell.execDetached(["wl-copy", "--", item.name])
     }
     property double openedAt: 0   // Enter in the first moment after opening is typing that ran ahead of the window (V-4)

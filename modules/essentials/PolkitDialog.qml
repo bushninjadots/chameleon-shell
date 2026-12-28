@@ -48,7 +48,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.56)
-        MouseArea { anchors.fill: parent; onClicked: win.cancel() }
+        MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: win.cancel() }
     }
 
     WallpaperTex { id: wallTex; visible: false }
@@ -105,7 +105,7 @@ PanelWindow {
                         width: 24; height: 24; radius: Theme.corner(6)
                         color: xMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                         LineIcon { anchors.centerIn: parent; name: "close"; width: 11; height: 11; color: Theme.textSecondary }
-                        MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.cancel() }
+                        MouseArea { id: xMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Cancel"); Accessible.onPressAction: win.cancel(); onClicked: win.cancel() }
                     }
                 }
 
@@ -130,7 +130,12 @@ PanelWindow {
                             color: sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: 1; border.color: sel ? Theme.signal : Theme.hairline
                             Text { id: idLbl; anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (win.flow) win.flow.selectedIdentity = modelData }
+                            MouseArea {
+                                anchors.fill: parent; anchors.margins: -1; cursorShape: Qt.PointingHandCursor
+                                Accessible.role: Accessible.RadioButton; Accessible.name: idLbl.text; Accessible.checked: parent.sel; Accessible.onPressAction: act()
+                                function act() { if (win.flow) win.flow.selectedIdentity = modelData }
+                                onClicked: act()
+                            }
                         }
                     }
                 }

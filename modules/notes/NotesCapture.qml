@@ -100,7 +100,7 @@ FocusScope {
         width: win.rect.w; height: win.rect.h
         opacity: Math.min(1, win.e * 1.6)
         transform: Translate { x: (1 - win.e) * -14 }
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: field.forceActiveFocus() }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; Accessible.ignored: true; onClicked: field.forceActiveFocus() }
         Rectangle {                              // the slim line, sliding out from under the mark
             readonly property color ground: Theme.isLight ? Theme.base : Qt.darker(Theme.base, 1.4)
             x: 5; y: 5

@@ -163,7 +163,12 @@ FocusScope {
         prismWindowOrigin: root.bar ? root.bar.windowOrigin : Qt.point(0, 0)
 
         // Background tap receiver: lower z than centerSec so idle bar modules stay clickable.
-        Item { anchors.fill: parent; z: 0; TapHandler { enabled: root.mode === "idle"; onTapped: root.toggleExpanded() } }
+        Item {
+            anchors.fill: parent; z: 0
+            Accessible.role: Accessible.Button; Accessible.name: qsTr("Expand the pill"); Accessible.ignored: root.mode !== "idle"
+            Accessible.onPressAction: root.toggleExpanded()
+            TapHandler { enabled: root.mode === "idle"; onTapped: root.toggleExpanded() }
+        }
 
         // 1. IDLE: real center BarSection + fallback clock & workspace readout
         BarSection {
@@ -176,7 +181,15 @@ FocusScope {
         }
 
         // Compact activity click overlay (active only on transient overlays)
-        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr" || root.mode === "notify") ActivityService.activateCurrent(); else root.toggleExpanded() } } TapHandler { acceptedButtons: Qt.RightButton; onTapped: ActivityService.clearTransient() } }
+        Item {
+            readonly property bool opens: root.mode === "herdr" || root.mode === "notify"
+            function act() { if (opens) ActivityService.activateCurrent(); else root.toggleExpanded() }
+            anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"
+            Accessible.role: Accessible.Button; Accessible.name: opens ? qsTr("Open what this is about") : qsTr("Expand the pill")
+            Accessible.onPressAction: act()
+            TapHandler { onTapped: parent.act() }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: ActivityService.clearTransient() }
+        }
 
         // 2. ACTIVITY: the same face as in a notch (activity/ActivityFace), one line high; an alert gets its text
         ActivityFace {
@@ -211,7 +224,7 @@ FocusScope {
                     Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(3); color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Close expanded pill")
                     HoverHandler { id: closeHover; blocking: false }
-                    TapHandler { onTapped: root.expanded = false }
+                    TapHandler { margin: 1; onTapped: root.expanded = false }
                     Text { anchors.centerIn: parent; text: "×"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg }
                 }
             }

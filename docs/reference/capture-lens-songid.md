@@ -5,6 +5,9 @@ Everything needed to rebuild Chameleon's three capture tools in a fresh Quickshe
 annotate, read text/QR locally or search Google Lens) and **Song ID** (the music-note button: names the song playing).
 Part 1 explains how it works; Part 2 is the exact source (snapshot 2026-12-04, MIT, ours), ready to copy.
 
+> **A snapshot, not the current code.** Since then the crop goes straight to Google (`lens.google.com/v3/upload`), no longer
+> through `uguu.se`, and temporary crops are removed. What each tool sends today: [DATA-FLOWS.md](../DATA-FLOWS.md).
+
 ---
 
 ## Part 1 — How it works

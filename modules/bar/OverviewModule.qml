@@ -259,7 +259,7 @@ Module {
             }
             MouseArea {
                 id: overviewMouse
-                anchors.fill: parent
+                anchors { fill: parent; leftMargin: -1; rightMargin: -1 }
                 enabled: !Ui.editMode
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor

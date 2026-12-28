@@ -7,7 +7,17 @@ import shutil
 import subprocess
 import tempfile
 import sys
-from PIL import Image, ImageChops
+
+# exit 77 with "SKIP <reason>": this machine lacks something, see tools/check-env.mjs
+try:
+    from PIL import Image, ImageChops
+except ImportError:
+    print("SKIP Pillow (python3-pil) is not installed")
+    sys.exit(77)
+for program in ('qs',):
+    if not shutil.which(program):
+        print("SKIP " + program + " is not installed")
+        sys.exit(77)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENE = """

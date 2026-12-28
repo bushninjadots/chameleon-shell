@@ -1,5 +1,8 @@
 # Chameleon Shell functional and visual audit
 
+> **History.** This describes commit `1ea576f` (2026-11-29), not the shell today. Its open findings, checked again: [STATUS.md](STATUS.md).
+> The tree today: [INVENTORY-CURRENT.md](INVENTORY-CURRENT.md).
+
 Audited commit `1ea576f` on `audit/full-20261129`. Hyprland reported one attached monitor, `eDP-1`, 1920×1080 at scale 1. The audit instance used a copy of the backed-up configuration. The existing bezel setting locks its configuration across presets, so the preset captures include that bezel where enabled.
 
 **Coverage is partial.** The [coverage matrix](inventory.md) records the evidence and untested dimensions per item. A successful IPC reply shows that the method returned. It does not by itself demonstrate that the UI changed or persisted.

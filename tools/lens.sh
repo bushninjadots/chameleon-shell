@@ -8,11 +8,16 @@
 #   google FILE                → uploads FILE to Google Lens, opens the results
 #   region                     → capture + read (slurp); prints {"file","qr","ocr","warn"}; exit 1 cancelled
 #   file PATH                  → the same read on an existing image (local QR + OCR); exit 3 = tools missing
+#   google-own FILE            → the same, then removes FILE when it is one of our temp crops (below)
+#   remove FILE                → removes FILE, only when it is one of our temp crops
+#   sweep                      → removes our temp captures older than an hour (left by a crash)
 #   web FILE                   → copies FILE to the clipboard and opens lens.google.com (paste it yourself)
 # `search`/`google` send the crop straight to Google Lens (lens.google.com/v3/upload) and open the results page
 # Google answers with; no other host sees it. If that upload fails, the crop goes to the clipboard and
 # lens.google.com opens for a paste instead. Nothing is uploaded by `capture`, `crop`, `copy`, `edit`, `region`,
 # `file` or `web`.
+# Our temp captures are chameleon-lens*.png directly in $TMPDIR (/tmp). Whoever asks for a `crop` or `capture` owns the
+# printed file and removes it; anything else, such as a screenshot in ~/Pictures, is never deleted here.
 set -uo pipefail
 umask 077
 owned=""
@@ -20,6 +25,10 @@ trap 'if [[ -n "$owned" ]]; then rm -f -- "$owned"; fi' EXIT
 allocate() {
     owned="$(mktemp -t "$1.XXXXXX.png")" || exit 2
     F="$owned"
+}
+
+ours() { # FILE — a temp capture this shell made: the exact name pattern, a plain file, and yours
+    [[ "${1%/*}" == "${TMPDIR:-/tmp}" && "${1##*/}" =~ ^chameleon-lens(-crop)?\.[[:alnum:]]{6}\.png$ && -f "$1" && ! -L "$1" && -O "$1" ]]
 }
 
 crop_to() { # SRC X Y W H DST
@@ -47,9 +56,14 @@ case "${1:-region}" in
     [[ -f "${2:-}" ]] || exit 2
     wl-copy --type image/png <"$2"
     exec setsid -f "$(dirname "$0")/app-run.sh" xdg-open "https://lens.google.com/" >/dev/null 2>&1 ;;
-  google)
+  google|google-own)
     [[ -f "${2:-}" ]] || exit 2
+    if [[ "$1" == google-own ]] && ours "$2"; then owned="$2"; fi
     upload_and_open "$2" ;;
+  remove) if ours "${2:-}"; then rm -f -- "$2"; fi ;;
+  sweep)
+    find "${TMPDIR:-/tmp}" -maxdepth 1 -type f -user "$(id -u)" -mmin +60 \
+        -regextype posix-extended -regex '.*/chameleon-lens(-crop|-screen)?\.[[:alnum:]]{6}\.png' -delete 2>/dev/null ;;
   crop|copy|edit|search)
     SRC="${2:-}"; X="${3:-0}"; Y="${4:-0}"; W="${5:-0}"; H="${6:-0}"
     [[ -f "$SRC" ]] || exit 2
@@ -87,5 +101,5 @@ case "${1:-region}" in
     if tesseract --list-langs 2>/dev/null | grep -qx eng; then OCR="$(timeout 15 tesseract "$F" - 2>/dev/null)"
     else WARN="OCR needs English data: sudo pacman -S tesseract-data-eng"; fi
     python3 -I -c 'import json,sys; f,q,o,w=sys.argv[1:5]; print(json.dumps({"file":f,"qr":[l for l in q.splitlines() if l.strip()],"ocr":[l.strip() for l in o.splitlines() if l.strip()][:40],"warn":w}))' "$F" "$QR" "$OCR" "$WARN" && owned="" ;;
-  *) echo "usage: lens.sh capture | crop | copy | edit | search SRC X Y W H | google FILE | region | file PATH | web FILE" >&2; exit 2 ;;
+  *) echo "usage: lens.sh capture | crop | copy | edit | search SRC X Y W H | google FILE | google-own FILE | remove FILE | sweep | region | file PATH | web FILE" >&2; exit 2 ;;
 esac

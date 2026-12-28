@@ -66,6 +66,6 @@ check("logo-trims-margin-and-ansi", () => {
 
 const live = spawnSync(root + "tools/sysinfo.sh", ["json"], { encoding: "utf8", timeout: 15000 })
 if (live.status === 0) check("parse-live-fastfetch", () => assert.equal(S.parse(live.stdout, "/bin/sh").ok, true))
-else console.log("SKIP parse-live-fastfetch (fastfetch exit " + live.status + ")")
+else console.log("SKIP reading this machine with fastfetch: tools/sysinfo.sh exit " + live.status)
 
 console.log(passed + " checks passed")

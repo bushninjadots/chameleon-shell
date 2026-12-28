@@ -8,6 +8,14 @@ import runpy
 import subprocess
 import tempfile
 import tomllib
+import shutil
+import sys
+
+# exit 77 with "SKIP <reason>": this machine lacks something, see tools/check-env.mjs
+for program in ('qs', 'matugen'):
+    if not shutil.which(program):
+        print("SKIP " + program + " is not installed")
+        sys.exit(77)
 
 export = runpy.run_path(str(Path(__file__).with_name("desktop-palette.py")))
 root = export["ROOT"]

@@ -193,6 +193,8 @@ function _walk(file, key, value, where, depth) {
     if (glassErr) return glassErr
     var hmErr = R.hyprimateError(file, where, value)
     if (hmErr) return hmErr
+    var wsErr = R.workspaceLayoutsError(file, where, value)
+    if (wsErr) return wsErr
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)

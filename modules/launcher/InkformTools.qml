@@ -33,7 +33,7 @@ RowLayout {
         color: clrMa.containsMouse ? (tools.stage.clear ? tools.stage.wash : Theme.elevated) : (!tools.stage.clear ? Theme.surface : "transparent")
         border.width: !tools.stage.clear ? 1 : 0; border.color: Theme.hairline
         Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
-        MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tools.cleared() }
+        MouseArea { id: clrMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tools.cleared() }
         LauncherLabel { anchors.centerIn: parent; text: "×"; color: tools.stage.fgSub; font.pixelSize: Theme.sizeRead }
     }
 }
