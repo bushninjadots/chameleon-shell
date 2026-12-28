@@ -9,6 +9,9 @@ import assert from "node:assert/strict"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = p => readFileSync(join(root, p), "utf8")
 const L = createContext({ qsTr: s => s }); runInContext(read("services/news/NewsLines.js").replace(/^\.pragma.*$/m, ""), L)
+const N = createContext({}), R = createContext({ LayoutNames: N }), code = f => read("services/state/" + f).replace(/^\.(pragma|import).*$/mg, "")
+runInContext(code("LayoutNames.js"), N); runInContext(code("StateRules.js"), R)
+const R1 = (w, v) => R.newsError(w, v)
 const R0 = o => "quiet" in o
 const plain = o => JSON.parse(JSON.stringify(o))
 
@@ -24,6 +27,7 @@ for (let n = 0; n < 60; n++) {
 assert.ok(new Set([...Array(12)].map((_, n) => L.line(vid, "host", n))).size > 6, "it does not repeat itself")
 assert.equal(L.line({ kind: "news", source: "$& $1", title: "T", text: "" }, "plain", 0), "$ and $1. T.", "a name is only a name")
 assert.equal(L.sounded("the kernel, Hyprland."), "the kernel, Hyperland.")
+assert.equal(L.spoken("@ana posted"), "ana posted")
 assert.equal(L.spoken("see https://x.test/a now"), "see now")
 assert.equal(L.spoken("libstdc++, etc. by next week"), "libstdc plus plus, and so on by next week")
 
@@ -33,6 +37,14 @@ const p = L.pick(many)
 assert.deepEqual(plain(p.show.map(x => x.i)), [0, 7, 1, 2, 3, 4], "every source gets its turn")
 assert.deepEqual(plain(L.pick(many, i => i.from === "a").say.map(x => x.i)), [7], "a silent source is shown and not said")
 assert.equal(p.say.length, 3); assert.equal(p.left, 2)
+
+// games and projects say what changed
+const patch = { kind: "game", source: "Bee Game", title: "Patch 1.2", text: "x", list: [..."abcdef"].map(c => "Change " + c) }
+assert.equal(L.line(patch, "plain", 0), "Update for Bee Game. Patch 1.2. What changed: Change a. Change b. Change c. Change d. And 2 more.")
+assert.equal(L.body(patch).split("\n").length, 6); assert.equal(L.body(vid), vid.text)
+const g = (id, last, more) => ({ id, last, name: id, installed: true, ...more })
+assert.deepEqual(plain(L.games([g("steam:1", 5), g("steam:2", 9), g("steam:3000000000", 9), g("heroic:4", 9), g("steam:5", 9, { installed: false })]).map(x => x.name)), ["steam:2", "steam:1"])
+for (const k of L.KINDS) { assert.ok(L.OPEN[k].length && L.PLAIN[k] && k in L.AFTER, k); assert.equal(R1("news.sources", [{ kind: k, url: "https://a.test", name: "" }]), "", k) }
 
 // system updates
 assert.equal(L.updates([], 0, 0), null)
@@ -57,8 +69,6 @@ assert.equal(L.add([s], s), null, "once is enough"); assert.equal(L.source({ kin
 assert.deepEqual(plain(L.now("NOW 1 8.4")), { n: 1, ms: 8400 }); assert.equal(L.now("hello"), null)
 
 // the settings accept what the card writes, and nothing else
-const N = createContext({}), R = createContext({ LayoutNames: N }), code = f => read("services/state/" + f).replace(/^\.(pragma|import).*$/mg, "")
-runInContext(code("LayoutNames.js"), N); runInContext(code("StateRules.js"), R)
 const card = read("modules/customizer/NewsCard.qml")
 for (const [, path, opts] of card.matchAll(/settingPath: "news\.(\w+)"\s*options: \[([^\]]*)\]/g))
     for (const [, v] of opts.matchAll(/\bv: ("[^"]*"|\d+)/g)) assert.equal(R.newsError("news." + path, JSON.parse(v)), "", path + " " + v)

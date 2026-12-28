@@ -2,7 +2,7 @@
 
 // NewsLines — what the spoken news says and when it keeps quiet (services/NewsService.qml). Pure: tools/news-check.mjs.
 
-var KINDS = ["news", "youtube", "podcast"]
+var KINDS = ["news", "youtube", "podcast", "social", "game", "project"]
 var VOICES = [ { v: "max", id: "am_puck", speed: 1.08, t: "MAX" }, { v: "vera", id: "af_heart", speed: 1.05, t: "VERA" },
     { v: "george", id: "bm_george", speed: 1.05, t: "GEORGE" }, { v: "isabella", id: "bf_isabella", speed: 1.05, t: "ISABELLA" } ]
 var VOLUMES = { quiet: 0.35, normal: 0.65, loud: 1 }
@@ -12,7 +12,7 @@ function voice(v) { for (var i = 0; i < VOICES.length; i++) if (VOICES[i].v === 
 
 // what a sentence sounds like: no links, signs or emoji, and no shouting
 function spoken(s) {
-    return String(s || "").replace(/https?:\S+/g, "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
+    return String(s || "").replace(/https?:\S+/g, "").replace(/(^|\s)@(?=\w)/g, "$1").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
         .replace(/&/g, " and ").replace(/\+\+/g, " plus plus").replace(/\betc\.(?=\s+[a-z])/g, "and so on").replace(/[|•·–—]+/g, ", ").replace(/≥\s*/g, "at least ").replace(/≤\s*/g, "at most ").replace(/[#*_~^`<>\[\]{}]/g, " ")
         .replace(/\b[A-Z]{5,}\b/g, function (w) { return w.charAt(0) + w.slice(1).toLowerCase() })
         .replace(/\s+([,.!?])/g, "$1").replace(/,(\s*,)+/g, ",").replace(/\s+/g, " ").trim()
@@ -27,10 +27,13 @@ var GRAVE = /\b(dead|dies|died|death|deaths|kill|kills|killed|killing|murder|war
 var OPEN = {
     news: ["Coming up, from {s}.", "This just in, from {s}.", "Next, from {s}.", "Here's one from {s}."],
     youtube: ["Coming up, a new video from {s}.", "{s} just put out a new video.", "Okay, new on YouTube, from {s}."],
-    podcast: ["Coming up, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."] }
-var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}." }
+    podcast: ["Coming up, a new episode of {s}.", "There's a new {s}.", "Okay, {s} is back, with a new episode."],
+    social: ["{s} just posted.", "Here's {s}.", "Okay, {s} says."],
+    game: ["{s} just got an update.", "Okay, there's something new in {s}.", "Coming up, an update for {s}."],
+    project: ["{s} has a new version.", "New release from {s}.", "Okay, {s} just shipped something."] }
+var PLAIN = { news: "{s}.", youtube: "New video from {s}.", podcast: "New episode of {s}.", social: "{s} posted.", game: "Update for {s}.", project: "New version of {s}." }
 var REACT = ["Okay. Wow.", "Well, there you go.", "Huh. How about that.", "Okay, I'm interested.", "Right. That's happening."]
-var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready." }
+var AFTER = { news: "", youtube: "It's in your notifications if you want to watch it.", podcast: "Press play when you're ready.", social: "", game: "", project: "" }
 
 // one item as it is read out. `turn` picks the words, so the same item always sounds the same and the next one does not
 function line(item, style, turn) {
@@ -39,7 +42,11 @@ function line(item, style, turn) {
     var out = (host ? OPEN[kind][n % OPEN[kind].length] : PLAIN[kind]).replace("{s}", function () { return from })
     out += " " + ended(spoken(item.title))
     var more = spoken(item.text)
-    if (more) out += " " + ended(more)
+    var all = item.list || []
+    if (all.length > 1 && (kind === "game" || kind === "project")) {      // what changed: the first few, and how many more there are
+        out += " What changed: " + all.slice(0, 4).map(function (c) { return ended(spoken(c)) }).join(" ")
+        if (all.length > 4) out += " And " + (all.length - 4) + (all.length >= 40 ? " or more" : "") + " more."
+    } else if (more) out += " " + ended(more)
     if (host && !GRAVE.test(item.title + " " + item.text)) {
         if (n % 2 === 0) out += " " + REACT[(n / 2) % REACT.length]
         if (AFTER[kind] && n % 3 === 0) out += " " + AFTER[kind]
@@ -75,6 +82,19 @@ function updates(list, total, aur) {
     var text = (few.length ? listed(few).replace(/\bthe /g, "").replace(/^./, function (c) { return c.toUpperCase() }) : one ? String((l[0] || [""])[0]) : "Nothing big") + "."
     return { kind: "updates", from: "updates", source: "System updates", title: one ? "1 update waiting" : total + " updates waiting",
         text: text + (aur ? " " + aur + " from the AUR." : "") + (restart ? " Needs a restart afterwards." : ""), url: "", audio: "", say: say }
+}
+
+// what stands in the notification: the whole list of changes, as far as it fits
+function body(item) {
+    var all = item.list || []
+    if (all.length < 2 || item.kind !== "game" && item.kind !== "project") return item.text
+    return all.slice(0, 12).map(function (c) { return "• " + c }).join("\n") + (all.length > 12 ? "\n" + "+ " + (all.length - 12) : "")
+}
+// the Steam games on this computer as sources, the last played first. A program somebody added to Steam has a number of its own, not Steam's
+function games(list) {
+    return (list || []).filter(function (g) { return /^steam:\d+$/.test(g.id) && Number(g.id.slice(6)) < 2147483648 && g.installed !== false })
+        .sort(function (a, b) { return (b.last || 0) - (a.last || 0) }).slice(0, 12)
+        .map(function (g) { return { kind: "game", url: "https://store.steampowered.com/feeds/news/app/" + g.id.slice(6) + "/?l=english", name: String(g.name || g.title || "").slice(0, 60) } })
 }
 
 // what of a batch is shown and what is read. Every source gets its turn before one gets a second

@@ -73,6 +73,29 @@ pages["https://itunes.apple.com/search?media=podcast&limit=5&term=bee+hour"] = j
 check("a podcast by its name", said("bee hour") == {"ok": True, "kind": "podcast", "url": "https://cdn.test/feed", "name": "The Bee Hour"})
 check("Reddit and Spotify say why not", "Reddit" in said("r/linux")["error"] and "Reddit" in said("https://www.reddit.com/r/linux")["error"] and "Spotify" in said("https://open.spotify.com/show/x")["error"])
 
+
+# ---- people, games, projects
+posts = rss("Someone", []).replace(b"</channel>", ("<item><link>https://m.test/1</link><guid>1</guid><pubDate>%s</pubDate><description>&lt;p&gt;My clock runs on water now.&lt;/p&gt;</description></item><item><title>The second clock is a...</title><link>https://m.test/2</link><guid>2</guid><description>The second clock is a disaster, honestly.</description></item>" % formatdate(now)).encode() + b"</channel>")
+pages["https://m.test/@ana.rss"] = pages["https://bsky.app/profile/ana.bsky.social/rss"] = posts
+r = said("@ana@m.test")
+check("somebody on Mastodon", r == {"ok": True, "kind": "social", "url": "https://m.test/@ana.rss", "name": "@ana"} and said("https://m.test/@ana") == r, r)
+check("somebody on Bluesky", said("ana.bsky.social") == said("https://bsky.app/profile/ana.bsky.social") and said("ana.bsky.social")["name"] == "@ana", said("ana.bsky.social"))
+i = N.read(posts)["items"]
+check("a post is told once, not as a title and again", [(x["title"], x["text"]) for x in i] == [("My clock runs on water now.", ""), ("The second clock is a disaster, honestly.", "")], i)
+pages["https://medium.test/@bo"] = b'<link rel="alternate" type="application/rss+xml" href="/feed/@bo">'; pages["https://medium.test/feed/@bo"] = rss("Bo", [item(1)])
+check("an @page that is not Mastodon is a site", said("https://medium.test/@bo")["url"] == "https://medium.test/feed/@bo")
+notes = "We fixed things.<ul class='bb_ul'><li>Bows are <b>faster</b></li><li>The fishing bug is gone<br></li><li>New boat, with sails</ul>"
+game = N.STEAM % 42
+pages[game] = rss("42", [item(1, notes), item(2, "Half price until Monday, for everyone.")])
+r = said("https://store.steampowered.com/app/42/Bee_Game/")
+check("a game on Steam", r == {"ok": True, "kind": "game", "url": game, "name": "Bee Game"}, r)
+g = N.read(pages[game])["items"]
+check("what changed, line by line", g[0]["list"] == ["Bows are faster", "The fishing bug is gone", "New boat, with sails"] and g[1]["list"] == [], g)
+check("a sale is not an update", N.counts("game", g[0]) and not N.counts("game", g[1]) and N.counts("news", g[1]) and N.counts("game", {"url": "", "title": "Patch 1.2"}))
+check("a plain list of changes too", N.changes("Changes:\n- one thing here\n- another thing\n") == ["one thing here", "another thing"])
+pages["https://github.com/a/b/releases.atom"] = rss("Release notes from b", [item(1)])
+check("a project on GitHub", said("github.com/a/b") == {"ok": True, "kind": "project", "url": "https://github.com/a/b/releases.atom", "name": "b"}, said("github.com/a/b"))
+
 # ---- what is new
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
 src = [{"kind": "news", "url": "https://site.test/news.xml", "name": "Site"}, {"kind": "youtube", "url": chan, "name": "Tinkerer"}, {"kind": "news", "url": "https://gone.test/f", "name": "Gone"}]

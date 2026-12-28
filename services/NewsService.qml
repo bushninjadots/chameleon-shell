@@ -14,8 +14,10 @@ Singleton {
     readonly property bool enabled: cfg.enabled === true
     readonly property bool aloud: cfg.speak !== false      // says new things as they come; otherwise only when a notification is picked
     readonly property var sources: Array.isArray(cfg.sources) ? cfg.sources.map(Lines.source).filter(s => s !== null) : []
-    readonly property bool live: enabled && (sources.length > 0 || withUpdates) && ShellState.allDomainsReady
+    readonly property bool live: enabled && (sources.length > 0 || withUpdates || withGames) && ShellState.allDomainsReady
     readonly property bool withUpdates: cfg.updates !== false
+    readonly property bool withGames: cfg.games !== false
+    readonly property var followed: { const have = sources.map(s => s.url); return sources.concat(withGames ? Lines.games(GameLibrary.found).filter(g => !have.includes(g.url)) : []) }
     property var latest: []              // newest first, from all sources: what "read me the latest" reads
     property var errors: ({})            // feed address -> what is wrong with it, in words
     property double checkedAt: 0
@@ -63,7 +65,10 @@ Singleton {
         onTriggered: root.check()
     }
     Timer { interval: 60000; repeat: true; running: root.live; onTriggered: root._hour = new Date().getHours() }
-    function check() { _tellUpdates(); if (sources.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
+    function check() { _tellUpdates(); if (withGames && !GameLibrary.checked) { GameLibrary.freshen(0); games.restart() } else if (withGames) GameLibrary.freshen(6 * 3600000)
+        if (followed.length === 0) return; if (checker.running) { checker.again = true; return } checker.running = true }
+
+    Timer { id: games; interval: 8000; onTriggered: if (root.live && GameLibrary.checked) root.check() }      // the list of games is read once, then looked at
 
     Process {
         id: checker
@@ -72,13 +77,13 @@ Singleton {
         command: [tool, "check"]
         stdinEnabled: true
         stdout: StdioCollector { id: checks }
-        onStarted: { write(JSON.stringify(root.sources)); stdinEnabled = false }
+        onStarted: { write(JSON.stringify(root.followed)); stdinEnabled = false }
         onExited: {
             stdinEnabled = true
             const r = Lines.parse(checks.text)
             root.checkedAt = Date.now()
             if (r && r.ok) {
-                const mine = i => root.sources.some(s => s.url === i.from)
+                const mine = i => root.followed.some(s => s.url === i.from)
                 root.latest = r.latest.filter(mine); root.errors = r.errors
                 if (root.enabled) root.announce(r.new.filter(mine))
             } else console.warn("chameleon: news:", r?.error || "no answer")
@@ -142,7 +147,7 @@ Singleton {
     }
     function show(item, ms) {
         if (item.note) NotificationService.dismiss(item.note)
-        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: item.text, holdMs: ms }, _acts(item, ms > 0))
+        item.note = NotificationService.post({ appName: item.source, summary: item.title, body: Lines.body(item), holdMs: ms }, _acts(item, ms > 0))
     }
     function _said(item) { if (item?.note) NotificationService.rearm(item.note, _acts(item, false)) }
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Chameleon · tools/news.py — what is new from the sources you chose (services/NewsService.qml). RSS and Atom, no account, no key.
-#   news.py find <words>   a site, a feed, a YouTube channel (@name or its address) or a podcast (its name or Apple link)
-#                          -> {"ok":true,"kind":"news|youtube|podcast","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
+#   news.py find <words>   a site, a feed, a YouTube channel (@name or its address), a podcast (its name or Apple link),
+#                          a person on Mastodon (@name@server) or Bluesky, a game on Steam or a project on GitHub (their addresses)
+#                          -> {"ok":true,"kind":"news|youtube|podcast|social|game|project","url":<feed>,"name":…} or {"ok":false,"error":<for people>}
 #   news.py check          the sources as JSON on stdin [{kind,url,name}] -> {"ok":true,"new":[…],"latest":[…],"errors":{url:words}}
 #   news.py updates        the waiting system updates as JSON lines on stdin -> {"ok":true,"tell":bool}: once a day at most, never twice
 # A source seen for the first time announces nothing: only what comes after it is news. What was seen is kept in
@@ -109,6 +110,27 @@ def gist(raw, title):
     return out
 
 
+def changes(raw):
+    """What a list of changes says, one line each: [] when it is not one."""
+    s = html.unescape(str(raw or ""))
+    got = re.findall(r"<li\b[^>]*>(.*?)(?=<li\b|</li>|</[uo]l>)", s, re.S | re.I) or re.findall(r"^\s*(?:[-*•–]|\[\*\])\s+(.+)$", words(s, 20000), re.M)
+    out = []
+    for g in got:
+        t = words(g, 200).replace("\n", " ").strip()
+        if len(t) > 5 and t not in out:
+            out.append(t if len(t) <= 160 else t[:158].rsplit(" ", 1)[0].rstrip(",;:") + "…")
+    return out[:40]
+
+
+STEAM = "https://store.steampowered.com/feeds/news/app/%s/?l=english"
+UPDATE = re.compile(r"\b(updates?|updated|patch(es)?|hot ?fix(es)?|changelog|release notes|version|build)\b|\bv?\d+\.\d+", re.I)
+
+
+def counts(kind, i):
+    """Is it news of this kind of source? A Short is not, and neither is a sale of a game: only what changed in it."""
+    return "/shorts/" not in i["url"] and (kind != "game" or len(i.get("list") or []) > 2 or bool(UPDATE.search(i["title"])))
+
+
 def when(e):
     t = text(kid(e, "pubdate", "published", "date", "updated"), 80)
     if not t:
@@ -163,9 +185,16 @@ def read(body, base=""):
             about = kid(group, "description")
         g = kid(e, "guid", "id", "videoid")
         own = text(g, 500) or link or title
+        # a post has no title, or its own first words with dots: what it says is all there is
+        cut = re.fullmatch(r"(.{8,}?)\s*(?:…|\.\.\.)", title)
+        bare = about is not None and (not title or bool(cut) and text(about, 1000).startswith(cut[1]))
+        if bare:
+            title = text(about, 1000)
+            title = title if len(title) <= 240 else title[:238].rsplit(" ", 1)[0].rstrip(",;:") + "…"
         if not title or not own:
             continue
-        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": gist("\n".join(about.itertext()) if about is not None else "", title), "url": link or audio, "audio": audio, "at": when(e)})
+        raw = "\n".join(about.itertext()) if about is not None else ""
+        items.append({"id": hashlib.sha1(own.encode()).hexdigest()[:16], "title": title, "text": "" if bare else gist(raw, title), "list": changes(raw), "url": link or audio, "audio": audio, "at": when(e)})
         if len(items) >= 60:
             break
     return {"name": text(kid(top, "title"), 60), "podcast": sum(1 for i in items if i["audio"]) * 2 > len(items), "items": items}
@@ -194,10 +223,32 @@ def podcast(url):
     return {"ok": True, "kind": "podcast", "url": hit["feedUrl"], "name": words(hit.get("collectionName"), 60).replace("\n", " ") or "Podcast"}
 
 
+def follow(kind, url, name):
+    feed = feed_at(url)             # says so when nobody is there
+    return {"ok": True, "kind": kind, "url": url, "name": words(name, 60)}
+
+
 def find(said):
     said = said.strip()[:500]
     if not said:
         raise Trouble("Type a site, a YouTube channel or a podcast.")
+    m = re.fullmatch(r"@([\w.-]+)@([\w-]+(\.[\w-]+)+)", said) or re.fullmatch(r"https?://([\w-]+(?:\.[\w-]+)+)/@([\w.-]+)/?", said, re.I)
+    if m and "youtube.com" not in said.lower():     # @name@server, or its page: Mastodon and what speaks like it
+        name, server = (m[1], m[2]) if said[0] == "@" else (m[2], m[1])
+        try:
+            return follow("social", "https://%s/@%s.rss" % (server, name), "@" + name)
+        except Trouble:
+            if said[0] == "@":
+                raise
+    m = re.fullmatch(r"@?([\w-]+\.bsky\.social)", said, re.I) or re.match(r"(?:https?://)?bsky\.app/profile/([\w.:-]+)", said, re.I)
+    if m:
+        return follow("social", "https://bsky.app/profile/%s/rss" % m[1], "@" + m[1].replace(".bsky.social", ""))
+    m = re.match(r"(?:https?://)?store\.steampowered\.com/(?:news/)?app/(\d+)(?:/([\w-]+))?", said, re.I)
+    if m:
+        return follow("game", STEAM % m[1], (m[2] or "").replace("_", " ").strip() or "Steam game " + m[1])
+    m = re.match(r"(?:https?://)?(?:www\.)?github\.com/([\w-]+)/([\w.-]+)", said, re.I)
+    if m:
+        return follow("project", "https://github.com/%s/%s/releases.atom" % (m[1], m[2]), m[2])
     if re.match(r"(https?://)?((www|old|new|m)\.)?(reddit\.com|redd\.it)\b|/?r/\w+/?$", said, re.I):
         raise Trouble("Reddit closed its feeds in November 2026, so subreddits cannot be followed.")
     if re.match(r"(https?://)?(open\.)?spotify\.com\b|spotify:", said, re.I):
@@ -321,7 +372,7 @@ def check(sources, now=None):
             elif feed is None:
                 keep[s["url"]] = was
             else:
-                items = [i for i in feed["items"] if "/shorts/" not in i["url"]]
+                items = [i for i in feed["items"] if counts(s.get("kind"), i)]
                 items.sort(key=lambda i: -i["at"])  # stable: a feed without dates keeps its order
                 seen = (was or {}).get("seen") or []
                 known = set(seen)

@@ -148,11 +148,11 @@ function hyprimateError(file, where, value) {
 // layout.news, the spoken news. A source is a web address that somebody typed, so it is held to a shape
 function newsError(where, value) {
     var k = String(where).slice(5), one = { style: ["host", "plain"], voice: ["max", "vera", "george", "isabella"], volume: ["quiet", "normal", "loud"], every: [15, 30, 60, 180] }
-    if (["enabled", "speak", "pause", "updates"].indexOf(k) >= 0) return typeof value === "boolean" ? "" : "ERR: " + where + " must be a boolean"
+    if (["enabled", "speak", "pause", "updates", "games"].indexOf(k) >= 0) return typeof value === "boolean" ? "" : "ERR: " + where + " must be a boolean"
     if (Object.prototype.hasOwnProperty.call(one, k)) return one[k].indexOf(value) >= 0 ? "" : "ERR: " + where + " must be one of " + one[k].join("|") + ", got " + JSON.stringify(value)
     if (k === "night") return typeof value === "string" && /^$|^([01]?\d|2[0-3])-([01]?\d|2[0-3])$/.test(value) ? "" : "ERR: " + where + " must be \"\" or two hours like \"23-8\""
     if (k === "sources") return Array.isArray(value) && value.length <= 40 && value.every(function (s) {
-        return s && typeof s === "object" && ["news", "youtube", "podcast"].indexOf(s.kind) >= 0 && typeof s.url === "string" && /^https?:\/\/[^\s]{3,2000}$/.test(s.url) && typeof s.name === "string" && s.name.length <= 60 && (s.quiet === undefined || typeof s.quiet === "boolean")
+        return s && typeof s === "object" && ["news", "youtube", "podcast", "social", "game", "project"].indexOf(s.kind) >= 0 && typeof s.url === "string" && /^https?:\/\/[^\s]{3,2000}$/.test(s.url) && typeof s.name === "string" && s.name.length <= 60 && (s.quiet === undefined || typeof s.quiet === "boolean")
     }) ? "" : "ERR: " + where + " must be a list of at most 40 sources { kind, url, name }"
     return ""
 }
