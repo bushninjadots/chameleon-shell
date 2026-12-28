@@ -36,4 +36,8 @@ function recover(text, disk, known, hash) {
     return some ? { doc: { id: Number(doc.id) || 0, files: doc.files }, left: left } : null
 }
 
+// FileView may suppress a save event when setText receives its current text after a failed write.
+// Alternate between the intended JSON and the same JSON with one extra trailing newline to force a retry.
+function retryText(current, next) { return String(current) === String(next) ? String(next) + "\n" : String(next) }
+
 function clean(text) { return String(text || "").trim() }

@@ -17,7 +17,7 @@ const names = ["theme", "geometry", "layout", "hud", "hypr"], md5 = s => createH
 let fails = 0
 const ok = (name, good, got = "") => { console.log((good ? "ok   " : "FAIL ") + name + (good ? "" : "  got: " + JSON.stringify(got))); if (!good) fails++ }
 const J = {}
-runInNewContext(readFileSync(join(root, "services/state/SaveJournal.js"), "utf8").replace(/^\.pragma.*$/m, "") + "\n;Object.assign(J, { add, recover })", { J, JSON, Object, Array, String, Number })
+runInNewContext(readFileSync(join(root, "services/state/SaveJournal.js"), "utf8").replace(/^\.pragma.*$/m, "") + "\n;Object.assign(J, { add, recover, retryText })", { J, JSON, Object, Array, String, Number })
 const text = v => JSON.stringify({ version: 1, v, note: "señal " + v }, null, 2) + "\n"
 const all = v => Object.fromEntries(names.map(n => [n, text(v)]))
 try {
@@ -25,6 +25,9 @@ try {
     ok("cut off before the first file: all five are left", Object.keys(plan(all(1)).left).length === 5)
     ok("cut off after two: the other three are left", Object.keys(plan({ ...all(1), theme: text(2), geometry: text(2) }).left).join() === "layout,hud,hypr")
     ok("all landed: nothing to do", plan(all(2)) === null)
+    const journalText = JSON.stringify(journal) + "\n"
+    const retry1 = J.retryText("", journalText), retry2 = J.retryText(retry1, journalText), retry3 = J.retryText(retry2, journalText)
+    ok("a failed FileView journal write can be retried with a changed value", retry1 === journalText && retry2 !== retry1 && retry3 !== retry2 && JSON.parse(retry2).id === journal.id, [retry1.slice(-4), retry2.slice(-5), retry3.slice(-4)])
     ok("a file changed by someone else since: hands off", plan({ ...all(1), layout: text(7) }) === null)
     ok("an empty, broken or foreign journal is ignored", ["", "{}", "{ bro", "[]", '{"files":{"passwd":{"was":[],"text":"x"}}}', '{"files":{"theme":{}}}'].every(t => J.recover(t, all(1), names, md5) === null))
     const more = J.add(journal, { theme: text(3) }, { ...all(1), theme: text(2), geometry: text(2) }, { layout: 1, hud: 1, hypr: 1 }, md5)
@@ -86,6 +89,12 @@ ShellRoot {
         ok("cut off after " + k + " of 5 files: the change is complete before anything reads it", ready(out) === "2,2,2,2,2" && disk(d) === "2,2,2,2,2" && left(d) === "{}", [ready(out), disk(d), left(d).slice(0, 200), out.slice(-600)])
     }).concat([
         async () => { const d = app("nojournal", all(1)), out = await start(d); ok("cut off before the journal: the old settings", ready(out) === "1,1,1,1,1" && disk(d) === "1,1,1,1,1", [ready(out), out.slice(-600)]) },
+        async () => {
+            const d = app("journal-failure", all(1))
+            mkdirSync(join(d, "data/pending-save.json"))
+            const out = await start(d, true)
+            ok("a journal write failure never starts unjournalled settings writes", disk(d) === "1,1,1,1,1" && out.includes("settings journal write failed"), [disk(d), out.slice(-1000)])
+        },
         async () => { const d = app("torn", all(1), saved.slice(0, 300)), out = await start(d); ok("a damaged journal: the old settings, and it is emptied", ready(out) === "1,1,1,1,1" && left(d) === "{}", [ready(out), left(d)]) },
         async () => { const mix = { ...all(1), hud: text(7) }, d = app("foreign", mix, saved), out = await start(d); ok("a file someone changed since: nothing is overwritten", ready(out) === "1,1,1,7,1" && disk(d) === "1,1,1,7,1" && left(d) === "{}", [ready(out), left(d)]) }
     ]))
