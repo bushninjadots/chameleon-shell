@@ -6,7 +6,7 @@ import "../../services/notes/NotesPhrase.js" as P
 
 // NotesSheet — one note, open: its title, where it belongs, and a page to write on. Saved 600 ms after the typing stops, when it is
 // left, and when the notes close. A title left empty takes the first line of the page; both empty is never written over the note.
-// A refused save keeps the words and says "[!]"; leaving again then drops them. At a close they wait in Ui.noteSideEditorDraft.
+// Under the page: what it is joined to (NotesTies); [[another note]] in the text joins too (NotesLinks). A refused save keeps the words and says "[!]"; leaving again then drops them. At a close they wait in Ui.noteSideEditorDraft.
 FocusScope {
     id: sheet
     required property var book
@@ -17,14 +17,22 @@ FocusScope {
     property string titleText: ""                // kept here: the fields may be gone at destruction
     property string bodyText: ""
     property bool dirty: false
+    property string calledAs: ""                 // its title when it was opened: the [[ ]] that name it follow when it is left
+    property color ink: Theme.base
     property bool _loading: false
     property bool _armed: false
     readonly property var item: NotesService.items.find(n => n.id === sheet.itemId) ?? null
     property alias titleField: title
     property alias bodyField: body
+    property alias ties: tied
+    property alias links: links
+    property alias placing: placing
     signal leaveAsked()
     signal closeAsked()
     signal dropAsked()
+    signal openAsked(string id)
+    signal joined(string id)
+    signal parted(string id)
 
     function _fill(id, t, b) {
         sheet._loading = true
@@ -40,14 +48,26 @@ FocusScope {
     }
     function open(id) {                          // false: the last one could not be saved, so it stays
         if (!sheet.flush()) return false
+        sheet.settle()
         const n = NotesService.items.find(x => x.id === id)
         if (!n) return false
+        placing.visible = false
+        sheet.calledAs = n.text
         sheet._fill(id, n.text, n.body || "")
         sheet.dirty = false
         return true
     }
     function focusPage() { body.forceActiveFocus() }
-    function clear() { sheet._fill("", "", ""); sheet.dirty = false }
+    function settle() { const n = sheet.item, was = sheet.calledAs; if (n && was !== "" && n.text !== was) { sheet.calledAs = n.text; sheet.book.renamed(was, n.text) } }
+    function refresh() {                         // the text was changed from outside (a cut, an undo): only when nothing typed waits
+        const n = sheet.item
+        if (!n || sheet.dirty || sheet._loading || (n.text === sheet.titleText && (n.body || "") === sheet.bodyText)) return
+        const c = body.cursorPosition
+        sheet._fill(n.id, n.text, n.body || "")
+        body.cursorPosition = Math.min(c, body.length)
+    }
+    onItemChanged: Qt.callLater(sheet.refresh)
+    function clear() { sheet.settle(); sheet.calledAs = ""; sheet._fill("", "", ""); sheet.dirty = false }
     // -> true when saved, unchanged or nothing to keep
     function flush() {
         saveTimer.stop()
@@ -61,7 +81,7 @@ FocusScope {
         return true
     }
     function _clearDraft() { if (Ui.noteSideEditorDraft && Ui.noteSideEditorDraft.id === sheet.itemId) Ui.noteSideEditorDraft = null }
-    function park() { if (!sheet.flush() && sheet.itemId !== "") Ui.noteSideEditorDraft = { id: sheet.itemId, title: sheet.titleText, body: sheet.bodyText } }
+    function park() { if (sheet.flush()) sheet.settle(); else if (sheet.itemId !== "") Ui.noteSideEditorDraft = { id: sheet.itemId, title: sheet.titleText, body: sheet.bodyText } }
     function restoreDraft(d) {
         if (!d || !sheet.open(d.id)) return false
         sheet._fill(d.id, d.title, d.body)
@@ -132,13 +152,26 @@ FocusScope {
             id: what
             role: "sub"
             text: sheet.fault !== "" ? sheet.fault : !meta.n ? "" : (meta.n.kind === "todo" ? (meta.n.done ? qsTr("Done") : qsTr("To-do")) : qsTr("Note"))
-                + (meta.n.day ? ", " + P.when(meta.n.day, P.clockOf(meta.n.remindAt), meta.n.repeat, sheet.book.now) : "") + (meta.src !== "" ? ", " : "")
+                + (meta.n.day ? ", " + P.when(meta.n.day, P.clockOf(meta.n.remindAt), meta.n.repeat, sheet.book.now) : "") + " "
             color: sheet.fault !== "" ? Theme.warning : Theme.textSecondary
+        }
+        NotesText {                              // its place: a click moves it
+            id: spot
+            visible: sheet.fault === "" && meta.n !== null
+            role: "sub"
+            text: qsTr("in %1").arg(NotesVault.nameOf(NotesVault.placeOf(sheet.itemId))) + (meta.src !== "" ? ", " : "")
+            color: spotArea.containsMouse || placing.visible ? Theme.text : Theme.textSecondary
+            font.underline: spotArea.containsMouse
+            MouseArea {
+                id: spotArea; anchors { fill: parent; topMargin: -4; bottomMargin: -4 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Move to another place"); Accessible.onPressAction: placing.visible = !placing.visible
+                onClicked: placing.visible = !placing.visible
+            }
         }
         NotesText {
             visible: sheet.fault === "" && meta.src !== ""
             role: "sub"
-            width: Math.min(implicitWidth, meta.width - what.width)
+            width: Math.min(implicitWidth, meta.width - what.width - spot.width)
             text: qsTr("made with %1").arg(meta.src)
             font.underline: srcArea.containsMouse
             MouseArea {
@@ -151,12 +184,33 @@ FocusScope {
     }
     NotesPad {
         id: body
-        anchors { left: parent.left; right: parent.right; top: meta.bottom; topMargin: 6; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: meta.bottom; topMargin: 6 }
+        height: sheet.height - y - (under.visible ? under.height + 10 : 0)
         focus: true
-        keyFilter: sheet.keyFilter
+        keyFilter: e => links.key(e) || (sheet.keyFilter ? sheet.keyFilter(e) : false)
         hint: qsTr("Keep writing")
         name: qsTr("Note")
         onEdited: sheet._edited()
         onLeftTop: { title.forceActiveFocus(); title.cursorPosition = title.length }
+        NotesLinks { id: links; edit: body.edit; selfId: sheet.itemId; ink: sheet.ink; onOpened: id => sheet.openAsked(id); onLinked: sheet.flush() }
+    }
+    Flickable {                                  // what it is joined to, at the foot; a long list scrolls
+        id: under
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: sheet.itemId !== "" && !!sheet.book.web.near[sheet.itemId]
+        height: Math.min(tied.implicitHeight, sheet.height * 0.46)
+        contentWidth: width; contentHeight: tied.implicitHeight
+        interactive: contentHeight > height
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
+        NotesTies { id: tied; width: under.width; book: sheet.book; selfId: sheet.itemId; ink: sheet.ink; onOpened: id => sheet.openAsked(id); onJoined: id => sheet.joined(id); onParted: id => sheet.parted(id) }
+    }
+    NotesPick {
+        id: placing
+        visible: false
+        ink: sheet.ink
+        x: Math.min(spot.x, sheet.width - width); y: meta.y + meta.height + 6
+        options: NotesVault.places.map(p => ({ id: p.id, text: p.name }))
+        onChosen: id => { placing.visible = false; sheet.book.toPlace(sheet.itemId, id) }
     }
 }

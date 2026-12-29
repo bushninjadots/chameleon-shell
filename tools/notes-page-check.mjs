@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // notes-page-check — the page of notes and the quick note (modules/notes): static wiring (the host keeps each window until its ink
-// has settled, mask, keyboard and grab, the bar module and IPC) and two isolated offscreen Quickshells (fake HOME,
+// has settled, mask, keyboard and grab, the bar module and IPC) and three isolated offscreen Quickshells (fake HOME,
 // CHAMELEON_STATE_DIR in a temp dir, a fake tools/hypr-query.sh fed from a file, real key events) that run at once:
 //   track   the window it lies beside: picked at open, followed, lost, a late first snapshot, reopen, a drop-down; the one-overlay rule
 //   page    writing, ticking, deleting and undoing, opening a note and its saving, wide and narrow, days, scratch, search, drafts
+//   graph   the Vault and the graph with a real pointer: opening, joining, cutting, moving, a new note, [[ ]] in the text, projects, undo
 // The ink itself needs a GPU: here every change is immediate, as with Reduced motion.
 // Run: node tools/notes-page-check.mjs   (DBG=1 prints the shells' logs)
 import assert from "node:assert/strict"
@@ -296,6 +297,116 @@ const PAGE = `
     }
 }
 `
+const GRAPH = `
+    function spot(p, id) { const m = p.map, o = m.dots[id]; return Qt.point(m.sx(o), m.sy(o)) }
+    function pull(p, a, x, y) { const f = root.spot(p, a); keys.mousePress(p.map, f.x, f.y, Qt.LeftButton, Qt.NoModifier, -1); keys.mouseMove(p.map, f.x + 9, f.y + 9, -1, Qt.LeftButton, Qt.NoModifier); keys.mouseMove(p.map, x, y, -1, Qt.LeftButton, Qt.NoModifier) }
+    function let_(p, x, y) { keys.mouseRelease(p.map, x, y, Qt.LeftButton, Qt.NoModifier, -1) }
+    function tap(p, x, y) { keys.mouseClick(p.map, x, y, Qt.LeftButton, Qt.NoModifier, -1) }
+    function joined(b, a, c) { return (b.web.near[a] || []).indexOf(c) >= 0 }
+    function step(p) {
+        const b = p ? p.book : null, l = p ? p.pane : null, s = p ? p.sheet : null, m = p ? p.map : null
+        switch (root.phase) {
+        case 0:
+            if (!NotesService._loaded) return
+            root.feed(root.win("0xa", 100, 100, 800, 600), [root.win("0xa", 100, 100, 800, 600)])
+            loader.active = true; Ui.notesOpen = true
+            root.next(); break
+        case 1: {
+            if (!p.shown || !root.at(3) || m.busy && !root.at(80)) return
+            root.ok(p.mapped && m.visible && b.web.nodes.length === 3 && Object.keys(m.dots).length === 3 && !m.busy, "a dot for all that is open, at rest: " + [p.mapped, p.box.width, m.visible, m.width, m.height, m.live, b.web.nodes.length, Object.keys(m.dots).length, m.heat, m.busy])
+            const at = root.spot(p, "n_two")
+            root.tap(p, at.x, at.y)
+            root.ok(p.openId === "n_two" && s.visible, "a click opens it: " + p.openId)
+            root.next(); break
+        }
+        case 2: {
+            if (!root.at(3) || m.busy && !root.at(120)) return
+            const to = root.spot(p, "n_do")
+            root.pull(p, "n_two", to.x, to.y)
+            root.ok(m.drag && m.drag.over === "n_do", "over the other dot")
+            root.let_(p, to.x, to.y)
+            root.ok(root.joined(b, "n_two", "n_do") && b.undoStep && NotesVault.vault.ties.length === 1, "joined")
+            root.next(); break
+        }
+        case 3: {   // cut on its line, undo, then to Home by its name
+            if (!root.at(4) || m.busy && !root.at(120)) return
+            const a = root.spot(p, "n_two"), c = root.spot(p, "n_do")
+            root.tap(p, (a.x + c.x) / 2, (a.y + c.y) / 2)
+            root.ok(!root.joined(b, "n_two", "n_do"), "a click on the line cuts it")
+            root.ok(b.undo() && root.joined(b, "n_two", "n_do"), "and undo joins them")
+            root.next(); break
+        }
+        case 4: {
+            if (!root.at(4) || m.busy && !root.at(120)) return
+            const h = m.heads.home
+            root.pull(p, "n_note", h.x + 4, h.y + 4); root.ok(m.drag.place === "home", "over the name"); root.let_(p, h.x + 4, h.y + 4)
+            root.ok(NotesVault.placeOf("n_note") === "home" && JSON.stringify(b.item("n_note")).indexOf("home") < 0, "moved, notes.json as it was")
+            root.next(); break
+        }
+        case 5: {   // an empty spot: a new note, joined, its title ready to write
+            if (!root.at(4) || m.busy && !root.at(120)) return
+            root.pull(p, "n_note", m.width - 30, m.height - 60); root.ok(!m.drag.over && !m.drag.place, "nothing there"); root.let_(p, m.width - 30, m.height - 60)
+            root.next(); break
+        }
+        case 6: {
+            if (!root.at(4) || m.busy && !root.at(120)) return
+            root.keep = p.openId
+            root.ok(root.keep !== "n_two" && root.joined(b, root.keep, "n_note") && NotesVault.placeOf(root.keep) === "home" && s.titleField.activeFocus, "a new one beside it")
+            root.type("Harbour")
+            // [[ in the text offers names and joins
+            s.focusPage(); root.type("see [[pai"); root.next(); break
+        }
+        case 7: {
+            if (!root.at(3)) return
+            root.ok(s.links.asking, "names are offered")
+            root.key(Qt.Key_Return)
+            root.ok(s.bodyText === "see [[Paint]]", "finished: " + s.bodyText)
+            root.ok(b.item(root.keep).text === "Harbour" && root.joined(b, root.keep, "n_two"), "joined by its text")
+            root.next(); break
+        }
+        case 8: {   // another title: the text that names it follows; a cut takes the brackets
+            if (!root.at(3)) return
+            root.ok(s.links.marks.length === 3, "a line under it, its brackets step back: " + s.links.marks.length)
+            p.openNote("n_two"); s.titleField.forceActiveFocus(); root.key(Qt.Key_A, Qt.ControlModifier); root.type("Colour")
+            p.openNote(root.keep)
+            root.ok(b.item("n_two").text === "Colour" && s.bodyText === "see [[Colour]]", "follows the title: " + s.bodyText)
+            p.part(root.keep, "n_two")
+            root.ok(b.item(root.keep).body === "see Colour" && !root.joined(b, root.keep, "n_two"), "cut")
+            root.next(); break
+        }
+        case 9: {
+            if (!root.at(3)) return
+            root.ok(s.bodyText === "see Colour" && b.undo() && root.joined(b, root.keep, "n_two"), "the open page shows it; undo")
+            // the Vault: a project, a line written into it, its rows, its end
+            l.setTab("vault")
+            root.ok(b.keys.join() === "p:home,h:Projects,new,p:misc", "places " + b.keys.join())
+            const id = b.addPlace("Radio show"); b.openPlace(id)
+            root.ok(b.place === id && m.sel === id && b.byKey["p:" + id].open, "open, and alone in the graph")
+            l.focusLine(); root.type("jingles"); root.ok(b.hint(l.field.text) === "Note, in Radio show", b.hint(l.field.text)); root.key(Qt.Key_Return)
+            root.ok(NotesVault.placeOf(root.find("jingles").id) === id && b.byKey[root.find("jingles").id], "kept there")
+            root.type("lemons #home"); root.key(Qt.Key_Return)
+            root.ok(NotesVault.placeOf(root.find("lemons").id) === "home" && b.place === "home", "a # names the place")
+            root.ok(b.renamePlace(id, "Late radio") && NotesVault.nameOf(id) === "Late radio" && !b.renamePlace(id, "Home"), "renamed, not to a name that is taken")
+            root.ok(b.dropPlace(id) && NotesVault.placeOf(root.find("jingles").id) === "misc" && b.undo() && NotesVault.placeOf(root.find("jingles").id) === id, "deleted: its notes in Misc; undo")
+            root.key(Qt.Key_G, Qt.ControlModifier)
+            root.ok(p.mapFull && m.width > 1000 && !l.visible && !s.visible, "the graph on the whole page")
+            root.next(); break
+        }
+        case 10: {
+            if (!root.at(4) || m.busy && !root.at(120)) return
+            root.ok(m.dots.n_two && !m.busy, "drawn and at rest")
+            root.key(Qt.Key_Escape); root.ok(!p.mapFull && l.visible && Ui.notesOpen, "Esc goes back to the note")
+            root.ok(b.drop(root.keep) && !b.web.near[root.keep] && b.undo() && root.joined(b, root.keep, "n_note"), "deleted and back, still joined")
+            const f = NotesVault.vault
+            NotesVault._blocked = true
+            root.ok(!b.join("n_note", "n_do") && b.fault !== "" && NotesVault.vault === f, "an unreadable file refuses: " + b.fault)
+            NotesVault._blocked = false
+            console.log("CHECK_PASS"); Qt.quit()
+        }
+        }
+    }
+}
+`
 function run(name, body) {
     const dir = join(top, name), homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run"), shellDir = join(dir, "shell"), stateDir = join(dir, "state"), fake = join(dir, "hypr-windows.txt")
     for (const d of [join(homeDir, ".config"), join(homeDir, ".cache"), binDir, runDir, join(shellDir, "tools"), stateDir]) mkdirSync(d, { recursive: true, mode: 0o700 })
@@ -317,7 +428,7 @@ function run(name, body) {
 }
 try {
     let failed = 0
-    for (const r of await Promise.all([run("track", TRACK), run("page", PAGE)])) {
+    for (const r of await Promise.all([run("track", TRACK), run("page", PAGE), run("graph", GRAPH)])) {
         if (process.env.DBG) console.log(r.out)
         const bad = [...new Set(r.out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL/.test(l)))]
         if (r.code === 0 && !bad.length && r.out.includes("CHECK_PASS")) console.log("PASS offscreen: " + r.name)

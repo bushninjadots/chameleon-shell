@@ -6,7 +6,7 @@ import qs.components
 import "../inkwell"
 import "../../services/notes/NotesPhrase.js" as P
 
-// NotesListPane — the list side of the page: the day, one line to write or search in, the five words (All, To do, Notes, Days,
+// NotesListPane — the list side of the page: the day, one line to write or search in, the five words (All, To do, Vault, Days,
 // Scratch), the rows, and at the foot the way back from the last change. It scrolls plainly; rows only slide when one comes or goes.
 // Keys: Down goes from the line into the rows, Up and Down move, Space ticks, Enter opens, Delete deletes; typing goes to the line.
 FocusScope {
@@ -76,6 +76,7 @@ FocusScope {
         if (words) pane.went(words, true)
         if (pane.cur === key) pane.select(next)
     }
+    function dropPlace(id) { const next = pane.after("p:" + id); if (pane.book.dropPlace(id)) pane.select(next) }
     function after(key) { return pane.book.near(key, 1) || pane.book.near(key, -1) }
     NumberAnimation { id: fade; target: rolls; property: "opacity"; from: 0; to: 1; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
 
@@ -148,7 +149,7 @@ FocusScope {
         spacing: 20
         Accessible.role: Accessible.PageTabList
         Repeater {
-            model: [["all", qsTr("All")], ["todo", qsTr("To do")], ["note", qsTr("Notes")], ["days", qsTr("Days")], ["scratch", qsTr("Scratch")]]
+            model: [["all", qsTr("All")], ["todo", qsTr("To do")], ["vault", qsTr("Vault")], ["days", qsTr("Days")], ["scratch", qsTr("Scratch")]]
             Item {
                 id: tab
                 required property var modelData
@@ -206,6 +207,7 @@ FocusScope {
                 if (e.key === Qt.Key_Down) { const d = pane.book.near(k, 1); if (d) pane.select(d) }
                 else if (e.key === Qt.Key_Up) pane.select(pane.book.near(k, -1))
                 else if (!row) return
+                else if (row.place) { if (e.key === Qt.Key_Delete && row.own) pane.dropPlace(row.place); else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space, Qt.Key_Right, Qt.Key_Left].indexOf(e.key) >= 0) pane.book.openPlace(row.place); else return }
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (row.open) pane.openAsked(k) }
                 else if (e.key === Qt.Key_Space) { if (row.n.kind === "todo") pane.tick(k) }
                 else if (e.key === Qt.Key_Delete) pane.drop(k)

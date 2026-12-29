@@ -170,7 +170,8 @@ ShellRoot {
         case 10:  // no window: the screen's top right corner, and no tag
             if (c.e < 1) { root.ok(!root.at(60), "did not open without a window"); return }
             root.ok(c.rect.x + 480 <= 1912 && c.rect.x > 1300 && c.rect.y < 200, "not in the corner " + JSON.stringify(c.rect))
-            root.type("no window here"); root.key(Qt.Key_Return)
+            root.type("no window here #home"); root.ok(c.aimed.place === "home" && c.line === "no window here", "a # names the place"); root.key(Qt.Key_Return)
+            root.ok(NotesVault.placeOf(NotesService.items.find(i => i.text === "no window here").id) === "home", "kept in Home")
             root.ok(c.saved && c.message === "Kept" && !root.find("no window here").src, "saved " + JSON.stringify(root.find("no window here")))
             root.next(); break
         case 11:
