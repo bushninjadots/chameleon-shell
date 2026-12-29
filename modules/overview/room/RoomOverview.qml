@@ -185,8 +185,25 @@ Item {
     }
     readonly property alias opening: openTex
     ShaderEffectSource { id: openTex; width: 1; height: 1; visible: false; sourceItem: openShape; hideSource: true; smooth: true }
-    RoomBackdrop { anchors.fill: parent; ov: root; z: -100000 }
-    RoomLine { id: musicLine; ov: root }
+    // the room itself. Once it stands still it is kept as one picture, so the music's line and the numbers, which go on
+    // moving, do not draw the wallpaper and every window again with each step
+    Item {
+        id: stage
+        anchors.fill: parent; z: -100000
+        readonly property bool kept: root.phase === "room" && !motionItem.awake && !root.drag
+        layer.enabled: kept
+        RoomBackdrop { anchors.fill: parent; ov: root; z: -100000 }
+        Repeater { model: ScriptModel { values: root.wsList.map(w => w.id) } RoomPlace { required property int modelData; ov: root; wsId: modelData } }
+        Repeater {
+            id: sheets
+            model: ScriptModel { values: root.shown ? Object.keys(root.wins) : [] }
+            onItemAdded: root.pictureSoon()
+            RoomWindow { required property string modelData; ov: root; addr: modelData }
+        }
+        RoomDrop { ov: root }
+    }
+    // behind the windows while they move, on the kept picture when nothing can lie over it
+    RoomLine { id: musicLine; ov: root; parent: stage.kept ? root : stage }
     readonly property real music: musicLine.shown       // the visualiser line is there
     readonly property alias costs: costsItem
     RoomCost { id: costsItem; ov: root }
@@ -207,14 +224,6 @@ Item {
             if (Math.abs(turned) >= 120) { const s = turned > 0 ? -1 : 1; turned = 0; if (root.searching) keysApi.choose(s); else if (root.nearAddr) keysApi.next(s); else root.turn(s) }
         }
     }
-    Repeater { model: ScriptModel { values: root.wsList.map(w => w.id) } RoomPlace { required property int modelData; ov: root; wsId: modelData } }
-    Repeater {
-        id: sheets
-        model: ScriptModel { values: root.shown ? Object.keys(root.wins) : [] }
-        onItemAdded: root.pictureSoon()
-        RoomWindow { required property string modelData; ov: root; addr: modelData }
-    }
-    RoomDrop { ov: root }
     RoomSearch { id: search; anchors.fill: parent; z: 20000; ov: root }
     RoomSwell { z: 19000; ov: root }
     RoomFoot { anchors.fill: parent; z: 20001; ov: root }

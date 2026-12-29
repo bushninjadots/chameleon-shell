@@ -126,6 +126,10 @@ ok("no canvas the size of the screen, no timer that repeats", files.every(f => !
 ok("the clock runs only while something moves", /FrameAnimation \{[^}]*running: motion\.awake && motion\.ov\.running/.test(read("modules/overview/room/RoomMotion.qml")))
 ok("the frame, its notches and its widgets stay in view: every shader of the room keeps to what the frame leaves open", ["overview-sheet.frag", "overview-room.frag", "overview-line.frag"].every(f => /texture\(opening, /.test(read("components/shaders/" + f))) && /outline: contour\.cut\(0\)/.test(read("modules/WorkspaceOverview.qml")))
 ok("over a full-screen window the room takes the whole screen", /bezelWidth > 0 && !root\.covered \? win\.inside : null/.test(read("modules/WorkspaceOverview.qml")))
+ok("standing still, the room and the search ring are kept as pictures: the music's line and the numbers do not draw every window again",
+    /kept: root\.phase === "room" && !motionItem\.awake && !root\.drag\n\s+layer\.enabled: kept/.test(read("modules/overview/room/RoomOverview.qml")) && /parent: stage\.kept \? root : stage/.test(read("modules/overview/room/RoomOverview.qml"))
+    && /layer\.enabled: !root\.inking && root\.on === 1/.test(read("modules/overview/room/RoomSearch.qml")))
+ok("a window's picture is never read larger than the screen shows it", /k: Math\.min\(Screen\.devicePixelRatio, most/.test(read("modules/overview/room/RoomWindow.qml")))
 ok("the music line runs only while music plays or it is still fading", /InkClock \{ live: line\.wanted && \(line\.playing \|\| line\.shown > 0\)/.test(read("modules/overview/room/RoomLine.qml")) && !/VisualsStage/.test(read("modules/overview/room/RoomBackdrop.qml")))
 ok("ink off and less motion take the dust away", /dustSteps: !ink \? 0/.test(read("modules/overview/room/RoomOverview.qml")) && /ink: !InkLevel\.plain/.test(read("modules/overview/room/RoomOverview.qml")))
 

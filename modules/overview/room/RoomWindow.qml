@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
 import qs.services
 import "RoomMath.js" as RM
 
@@ -52,9 +53,11 @@ ShaderEffect {
 
     ShaderEffectSource {
         id: picture
-        // the workspace you stand at is read at full size, because it starts and ends as large as the desktop
-        readonly property real most: sheet.win && (sheet.win.ws === sheet.ov.frontId || sheet.ov.nearAddr === sheet.addr) ? 2560 : 1280
-        readonly property real k: Math.min(2, most / Math.max(1, content.width, content.height))
+        // the workspace you stand at is read as large as the real windows, because it starts and ends as the desktop; the
+        // others hang further away and need less. Never more than the window has: it is read again with each of its frames
+        readonly property bool whole: sheet.win !== null && (sheet.win.ws === sheet.ov.frontId || sheet.ov.nearAddr === sheet.addr)
+        readonly property real most: whole ? 3840 : sheet.back ? 720 * Math.min(2, Screen.devicePixelRatio) : 1280
+        readonly property real k: Math.min(Screen.devicePixelRatio, most / Math.max(1, content.width, content.height))
         width: 1; height: 1
         visible: false
         sourceItem: content
