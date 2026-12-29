@@ -43,10 +43,16 @@ function applyProfile(levels, name, strength) {
 
 // each pass blends a bin with its neighbours (1-2-1), so more passes give a softer outline
 function smoothLevels(levels, passes) {
-    var list = levels || []
-    for (var n = Math.max(0, Math.min(8, Math.round(passes || 0))); n > 0 && list.length > 2; n--) {
-        var from = list
-        list = from.map(function (v, i) { return ((from[i - 1] === undefined ? v : from[i - 1]) + 2 * v + (from[i + 1] === undefined ? v : from[i + 1])) / 4 })
+    var list = levels || [], n = Math.max(0, Math.min(8, Math.round(passes || 0))), last = list.length - 1
+    if (n < 1 || last < 2) return list
+    list = list.slice()
+    for (; n > 0; n--) {
+        var before = list[0]
+        for (var i = 0; i <= last; i++) {
+            var v = list[i]
+            list[i] = (before + 2 * v + (i < last ? list[i + 1] : v)) / 4
+            before = v
+        }
     }
     return list
 }
@@ -57,7 +63,7 @@ function bands(levels) {
     var bins = levels || [], out = []
     for (var b = 0; b < BANDS; b++) {
         var first = Math.floor(b * bins.length / BANDS), end = Math.max(first + 1, Math.floor((b + 1) * bins.length / BANDS)), power = 0
-        for (var i = first; i < end; i++) power += Math.pow(unit(bins[i]), 2)
+        for (var i = first; i < end; i++) { var v = unit(bins[i]); power += v * v }
         var rms = Math.sqrt(power / (end - first))
         out.push((1 - Math.exp(-2.4 * rms)) / (1 - Math.exp(-2.4)))
     }
@@ -71,12 +77,35 @@ function relief(list, amount) {
 }
 
 function loudness(list) {
-    return list.length ? list.reduce(function (sum, v) { return sum + v }, 0) / list.length : 0
+    var sum = 0
+    for (var i = 0; i < list.length; i++) sum += list[i]
+    return list.length ? sum / list.length : 0
+}
+
+// What the frame hears in a spectrum: the twelve bands and their loudness. It holds until the next spectrum or another
+// setting, so FrameMusicSwell asks once for each and not on every picture.
+function hear(levels, sensitivity, compression, profile, accent, smoothing) {
+    var bins = [], list = levels || []
+    for (var i = 0; i < list.length; i++) bins.push(drive(list[i], sensitivity, compression))
+    var heard = bands(smoothLevels(applyProfile(bins, profile, accent), smoothing))
+    return { bands: heard, loud: loudness(heard) }
 }
 
 // Moves a value toward a target. riseTime / fallTime: seconds to cover 63 % of the way, whatever the frame rate.
 function ease(value, target, dt, riseTime, fallTime) {
-    return target + (value - target) * Math.exp(-dt / Math.max(0.001, target > value ? riseTime : fallTime))
+    return target + (value - target) * keep(dt, target > value ? riseTime : fallTime)
+}
+// the share of the way that is still left after dt
+function keep(dt, time) { return Math.exp(-dt / Math.max(0.001, time)) }
+
+// the same for a list, and exactly onto the target once the rest cannot be seen (`least`). riseTime 0: up at once
+function follow(list, targets, dt, riseTime, fallTime, least) {
+    var up = riseTime > 0 ? keep(dt, riseTime) : 0, down = keep(dt, fallTime), out = []
+    for (var i = 0; i < targets.length; i++) {
+        var to = targets[i], next = to + (list[i] - to) * (to > list[i] ? up : down)
+        out.push(Math.abs(next - to) < least ? to : next)
+    }
+    return out
 }
 
 // The frame's bays (Geometry.cutoutBays) as the shader reads them, count per edge: [centre, half width at the floor, depth,

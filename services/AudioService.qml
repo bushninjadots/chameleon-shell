@@ -177,9 +177,9 @@ Singleton {
                 if (raw === root._lastRaw) return
                 root._lastRaw = raw
                 const parts = raw.split(";")
-                const bins = new Array(root.spectrumBins)
+                const count = root.spectrumBins, bins = new Array(count)
                 let any = false
-                for (let i = 0; i < root.spectrumBins; i++) {
+                for (let i = 0; i < count; i++) {
                     const n = i < parts.length ? Number(parts[i]) : 0
                     bins[i] = isNaN(n) ? 0 : Math.max(0, Math.min(1, n / 100.0))
                     if (bins[i] > 0) any = true

@@ -16,7 +16,7 @@ function lib(path, names) {
 let failed = 0, n = 0
 const ok = (name, cond, got) => { n++; if (!cond) { failed++; console.log("FAIL " + name + (got === undefined ? "" : " " + JSON.stringify(got))) } }
 
-const FM = lib("components/FrameMusicMath.js", ["drive", "bayUniforms", "filletOf", "bands", "relief", "loudness", "ease", "demoLevels", "smoothLevels", "applyProfile", "PROFILES", "BANDS"])
+const FM = lib("components/FrameMusicMath.js", ["drive", "bayUniforms", "filletOf", "bands", "relief", "loudness", "ease", "demoLevels", "smoothLevels", "applyProfile", "PROFILES", "BANDS", "hear", "follow"])
 const G = lib("components/Geometry.js", ["cutoutBays", "cutoutPath"])
 const V = lib("services/state/StateValidator.js", ["checkValue"])
 
@@ -32,6 +32,13 @@ ok("louder in, higher out", FM.bands([0.8, 0.2].flatMap(v => Array(6).fill(v))).
 ok("relief spreads bands and keeps their average place", (b => b[0] < 0.4 && b[1] > 0.6 && inRange(b))(FM.relief([0.4, 0.6], 0.6)))
 ok("easing is frame-rate independent", Math.abs(FM.ease(FM.ease(0, 1, 0.01, 0.1, 0.5), 1, 0.01, 0.1, 0.5) - FM.ease(0, 1, 0.02, 0.1, 0.5)) < 1e-9)
 ok("smoothing keeps a flat spectrum flat and softens a spike", FM.smoothLevels([0.5, 0.5, 0.5], 3).every(v => Math.abs(v - 0.5) < 1e-9) && FM.smoothLevels([0, 1, 0], 1)[1] === 0.5)
+// what the swell works out once for each spectrum is what the single steps give, and a list eases like its numbers
+const song = FM.demoLevels(0.3), byHand = FM.bands(FM.smoothLevels(FM.applyProfile(song.map(v => FM.drive(v, 1.2, 0.3)), "bass", 0.7), 3)), same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-12)
+ok("hearing a spectrum in one go changes nothing", (h => same(h.bands, byHand) && h.loud === FM.loudness(byHand))(FM.hear(song, 1.2, 0.3, "bass", 0.7, 3)))
+ok("no sound: twelve zeros", (h => h.bands.length === 12 && h.bands.every(v => v === 0) && h.loud === 0)(FM.hear([], 1, 0.1, "flat", 0.7, 2)))
+ok("the spectrum itself is left alone", (from => (FM.smoothLevels(from, 2), same(from, [0, 1, 0])))([0, 1, 0]))
+ok("a list eases like its numbers", same(FM.follow([0, 1], [1, 0], 0.016, 0.04, 0.3, 0), [FM.ease(0, 1, 0.016, 0.04, 0.3), FM.ease(1, 0, 0.016, 0.04, 0.3)]))
+ok("peaks go up at once and end on their target", same(FM.follow([0.2, 0.501], [0.9, 0.5], 0.001, 0, 0.5, 0.002), [0.9, 0.5]))
 const flat = Array(9).fill(0.5)
 ok("flat profile and zero strength change nothing", FM.applyProfile(flat, "flat", 1) === flat && FM.applyProfile(flat, "bass", 0) === flat)
 ok("bass lifts the low end, treble the high end", (b => b[0] > b[8])(FM.applyProfile(flat, "bass", 1)) && (b => b[0] < b[8])(FM.applyProfile(flat, "treble", 1)))
@@ -55,10 +62,10 @@ ok("early builds' leftover keys still load", !V.checkValue("geometry", "frameMus
 
 // every uniform in the shader source is in the compiled shader and set by the QML
 for (const [shader, user, least] of [["frame-music-swell", "FrameSwellField", 20], ["panel-swell", "PanelSwell", 10]]) {
-    const frag = src("components/shaders/" + shader + ".frag"), qml = src("components/" + user + ".qml")
+    const frag = src("components/shaders/" + shader + ".frag").replace(/#include "([\w-]+\.glsl)"/g, (_, f) => src("components/shaders/" + f)), qml = src("components/" + user + ".qml")
     const uniforms = [...frag.slice(frag.indexOf("uniform buf"), frag.indexOf("} u;")).matchAll(/^\s+(?:vec[24]|float|mat4) (\w+);/gm)].map(m => m[1]).filter(k => !k.startsWith("qt_"))
     ok(shader + ": uniforms found", uniforms.length > least, uniforms.length)
-    for (const k of uniforms) ok(user + " sets " + k, new RegExp("property vector[24]d " + k + ":").test(qml))
+    for (const k of uniforms) ok(user + " sets " + k, new RegExp("property (vector[24]d|matrix4x4) " + k + ":").test(qml))
     ok(shader + ": a compiled shader is there", readFileSync(root + "components/shaders/" + shader + ".frag.qsb").length > 1000)
 }
 
@@ -80,6 +87,14 @@ ok("a panel's corner light follows the corner it draws", /pow\(r - side, 2\.5\)/
 ok("the light reaches up to a floating bar beside its notch", /-10\.0 - u\.cover\.z/.test(field) && /barBeside/.test(src("components/FrameSwellField.qml")))
 ok("a ready style is one change, and none silences the effects", /set\("geometry", "frameMusic", Object\.assign/.test(card) && !/effectStrength: 0\.0,/.test(card))
 ok("a slowed-down swell tries full speed again with the next song", /if \(running\) root\._half = false/.test(src("components/FrameMusicSwell.qml")))
+
+// the empty middle is left out of the mesh by the same sums the pixels use, and closed when something crosses it
+const ring = src("components/shaders/frame-music-swell.vert"), shared = src("components/shaders/frame-music-swell.glsl")
+ok("mesh and pixels agree where the empty middle begins", /float emptyFrom\(/.test(shared) && /emptyFrom\(reach, deepestOf\(\)\)/.test(ring) && /> emptyFrom\(reachMax, deepest\)/.test(field))
+ok("drops, lightning and every widget count for the middle", [0, 1, 2, 3, 4, 5].every(i => ring.includes("u.drop" + i)) && [0, 1, 2, 3, 4, 5, 6, 7].every(i => ring.includes("hung(u.panel" + i + ")")) && /u\.boltGlow/.test(ring) && /u\.pull0\.w, u\.pull1\.w\) \+ u\.crest\.z/.test(ring))
+const mover = src("components/FrameMusicSwell.qml")
+ok("a spectrum is worked out once, again with every setting it depends on", /if \(!root\._heard\) root\._heard = FM\.hear/.test(mover) && /onLevelsChanged: root\._heard = null/.test(mover) && ["sensitivity", "compression", "profile", "accentStrength", "smoothing", "_playing", "demo"].every(k => new RegExp("_hearing: \\[.*root\\." + k + "\\b").test(mover)))
+ok("the moving numbers go to the shader in one go", /field\.take\(bands, peaks\)/.test(mover) && !/swell\.(bands|peaks)/.test(src("components/FrameSwellField.qml")))
 
 const layer = src("modules/FrameMusicLayer.qml")
 ok("it listens only while something plays", /listening: wantAudio && \(AudioService\.playbackStreamRunning \|\| MprisService\.playing\)/.test(layer))

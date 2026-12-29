@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // frame-music-swell.frag — the screen frame, swelling with the music. The frame's inner edge (corners, bar tabs, notches)
 // is a distance field; the sound pushes that edge inward by a height that runs round the whole loop, and the frame's own
@@ -7,87 +8,7 @@
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
-layout(std140, binding = 0) uniform buf {
-    mat4 qt_Matrix;
-    float qt_Opacity;
-    vec2 resolution;
-    vec4 opening;        // the frame's opening: x0, y0, x1, y1
-    vec4 edges;          // top, right, bottom, left: swells (1) or stays still (0)
-    vec4 geometry;       // depth px, span, position, taper
-    vec4 corner;         // how far down an open panel at the top reaches, chamfer, blend, joined
-    vec4 material;       // thickness, detail, glow, materialIndex
-    vec4 appearance;     // bodyOpacity, crestStrength, glowSpread, audioRange
-    vec4 response;       // bassDrive, trebleDrive, transientStrength, beatGlow
-    vec4 effects;        // effectIndex, effectStrength, colorModeIndex, shapeIndex
-    vec4 motion;         // phase, idleMotion, colorSpeed, direction
-    vec4 activity;       // energy, pulse, onset, presence (0 = resting frame)
-    vec4 line;           // width, keyline width, keyline alpha, halo alpha
-    vec4 frame;          // how far a resting line takes the music's colours, swell strength, the swell's height at an open panel's mouth px, reach of a panel at the bottom
-    vec4 hold;           // spans an open panel grows out of: top x0, x1, bottom x0, x1
-    vec4 holdAmount;     // top, bottom, corner radius at the top, at the bottom (a tab near a corner leaves it less room)
-    vec4 cover;          // where an open panel starts, px off the opening: top, bottom (it hangs from a bay's floor); room beside a floating bar's notch; how deep the plate is filled here, for the line
-    vec4 barTop;         // a floating bar the frame flows round while it plays (same layout as a bay)
-    vec4 barBottom;
-    vec4 fillet;         // rounding of the bays' shoulders on the top, bottom, left and right edge
-    vec4 lineColor;
-    vec4 inkColor;       // keyline
-    vec4 plateColor;     // the frame's fill, top and bottom of the screen
-    vec4 plateColorEnd;
-    vec4 top0;           // bays: centre along the edge, half width at the floor, depth, slope run per px of depth (negative: S-curved shoulders)
-    vec4 top1;
-    vec4 top2;
-    vec4 top3;
-    vec4 top4;
-    vec4 top5;
-    vec4 bottom0;
-    vec4 bottom1;
-    vec4 bottom2;
-    vec4 bottom3;
-    vec4 bottom4;
-    vec4 bottom5;
-    vec4 left0;
-    vec4 left1;
-    vec4 right0;
-    vec4 right1;
-    vec4 bandsA;
-    vec4 bandsB;
-    vec4 bandsC;
-    vec4 peaksA;
-    vec4 peaksB;
-    vec4 peaksC;
-    vec4 primaryColor;
-    vec4 secondaryColor;
-    vec4 tertiaryColor;
-    vec4 drop0;          // broken-off drops: x, y, radius, stretch along the way they fly
-    vec4 drop1;
-    vec4 drop2;
-    vec4 drop3;
-    vec4 drop4;
-    vec4 drop5;
-    vec4 pull0;          // the edge raised round a point of it: x, y, half width, height
-    vec4 pull1;
-    vec4 bolt0;          // lightning from one point of the frame to another
-    vec4 bolt1;
-    vec4 bolt2;
-    vec4 boltGlow;       // strength of each
-    vec4 boltSeed;
-    vec4 spark;          // the song: place on the loop, strength (0 = off), and that place as a point: x, y
-    vec4 crest;          // an alert: place on the loop, how far off it its two crests are (loop), height px, urgent
-    vec4 drain;          // battery: how much of the frame is lit from the bottom up, on; seconds; rounding of the widgets below
-    vec4 alertColor;
-    vec4 panel0;         // widgets that hang from the frame: centre along the edge, half width, depth, edge (0 top, 1 right, 2 bottom, 3 left)
-    vec4 panel1;
-    vec4 panel2;
-    vec4 panel3;
-    vec4 panel4;
-    vec4 panel5;
-    vec4 panel6;
-    vec4 panel7;
-    vec4 pointA;         // sharp points on the lower edge (the dark room's numbers): three places along it, how wide they are
-    vec4 pointB;         // three more places
-    vec4 riseA;          // their heights px
-    vec4 riseB;
-} u;
+#include "frame-music-swell.glsl"
 
 const float TAU = 6.28318530718;
 const float FAR = 1.0e6;
@@ -189,8 +110,6 @@ float cornerEdge(vec2 near, float r) {
 // one cell: round, its joint a narrow valley (a plain sqrt is a crack there, and the glow showed it as a ray)
 float scallop(float s) { return sqrt(sqrt(s * s + 0.02)); }
 
-float deepOf(vec4 a, vec4 b, vec4 c) { return max(a.z, max(b.z, c.z)); }
-
 vec3 palette(float t) {
     t = fract(t) * 3.0;
     float f = smoothstep(0.0, 1.0, fract(t));
@@ -280,14 +199,11 @@ void main() {
     vec2 size = max(u.opening.zw - u.opening.xy, vec2(1.0));
     vec2 p = qt_TexCoord0 * u.resolution - u.opening.xy;
     vec2 q = size - p;
-    float presence = clamp(u.activity.w, 0.0, 1.0);
+    float presence = clamp(u.sound[3].w, 0.0, 1.0);
     float depth = u.geometry.x;
 
     // most of the screen is the empty middle: out before any of the work, past the deepest tab and the glow's tail
-    float spread = mix(5.0, 26.0, u.appearance.z);
-    float reachMax = depth * 0.74 + 12.0 + spread * (u.effects.x >= 3.5 && u.effects.x < 4.5 ? 9.0 : 5.0);   // the glow's tail
-    float deepest = max(max(max(deepOf(u.top0, u.top1, u.top2), deepOf(u.top3, u.top4, u.top5)), max(deepOf(u.bottom0, u.bottom1, u.bottom2), deepOf(u.bottom3, u.bottom4, u.bottom5))),
-                        max(max(deepOf(u.left0, u.left1, u.right0), u.right1.z), max(u.barTop.z, u.barBottom.z)));
+    float spread = glowSpread(), reachMax = reachOf(), deepest = deepestOf();
     // the effects reach further in, each only where it is
     float drop = FAR;
     vec4 which = vec4(0.0);
@@ -304,7 +220,7 @@ void main() {
     reachMax += max(u.pull0.w, u.pull1.w) + u.crest.z;
     float hung = min(min(min(beside(u.panel0, p, q), beside(u.panel1, p, q)), min(beside(u.panel2, p, q), beside(u.panel3, p, q))),
                      min(min(beside(u.panel4, p, q), beside(u.panel5, p, q)), min(beside(u.panel6, p, q), beside(u.panel7, p, q))));
-    if (alone && hung > reachMax && min(min(p.x, p.y), min(q.x, q.y)) > reachMax + deepest * 1.5 + depth * 0.1) { fragColor = vec4(0.0); return; }
+    if (alone && hung > reachMax && min(min(p.x, p.y), min(q.x, q.y)) > emptyFrom(reachMax, deepest)) { fragColor = vec4(0.0); return; }
 
     // ── the frame's edge ────────────────────────────────────────────────────────────────────────
     float fill = u.corner.z * depth * 0.22 * presence;          // how far valleys between tabs fill up
@@ -383,15 +299,15 @@ void main() {
     float local = u.corner.w > 0.5 ? (start + at) / loop : clamp(at / len, 0.0, 1.0);
 
     // ── how far the sound pushes it ─────────────────────────────────────────────────────────────
-    float t = u.motion.x * TAU;
-    float flow = local - u.motion.x * u.motion.w;                // the spectrum travels round the frame
+    float t = u.fading[3].x * TAU;
+    float flow = local - u.fading[3].x * u.motion.z;                // the spectrum travels round the frame
     float theta = (start + at) / loop * TAU;                     // waves are one size, joined or not
-    float live = spectrum(u.bandsA, u.bandsB, u.bandsC, flow);
-    float peak = spectrum(u.peaksA, u.peaksB, u.peaksC, flow);
+    float live = spectrum(u.sound[0], u.sound[1], u.sound[2], flow);
+    float peak = spectrum(u.fading[0], u.fading[1], u.fading[2], flow);
     float level = pow(mix(live, peak, 0.15), 0.8);
-    float jump = max(0.0, peak - live) + u.activity.z * live;
-    float bass = max(u.bandsA.x, u.bandsA.y) * u.response.x;
-    float treble = (u.bandsC.x + u.bandsC.y + u.bandsC.z + u.bandsC.w) * 0.25 * u.response.y;
+    float jump = max(0.0, peak - live) + u.sound[3].z * live;
+    float bass = max(u.sound[0].x, u.sound[0].y) * u.response.x;
+    float treble = (u.sound[2].x + u.sound[2].y + u.sound[2].z + u.sound[2].w) * 0.25 * u.response.y;
     float detail = u.material.y;
     float still = 0.08 - 0.08 * cos(theta);                       // "static" colours: they meet where the loop closes
     vec2 ring = vec2(cos(theta), sin(theta)), drift = vec2(cos(t), sin(t));
@@ -407,9 +323,9 @@ void main() {
     float gain = mix(0.4, 1.1, u.appearance.w);
     float push = 0.04 + u.material.x * 0.20
                + level * 0.44 * gain
-               + wave * min(1.0, 220.0 / depth) * (0.016 + detail * 0.02 + u.motion.y * 0.05 + level * 0.09)
-               + u.activity.y * (0.025 + 0.05 * bass)
-               + (jump * 0.07 + u.activity.z * 0.03) * u.response.z;
+               + wave * min(1.0, 220.0 / depth) * (0.016 + detail * 0.02 + u.motion.x * 0.05 + level * 0.09)
+               + u.sound[3].y * (0.025 + 0.05 * bass)
+               + (jump * 0.07 + u.sound[3].z * 0.03) * u.response.z;
     float height = mix(depth * presence * env * clamp(push, 0.0, 0.74), u.frame.z, mouth);   // PanelSwell lowers the panel's shoulders as far
 
     // the frame's own movements, on top of the sound's: reaching for the pointer, and an alert's crests running to its card
@@ -450,9 +366,9 @@ void main() {
     lit *= mix(0.12, 1.0, charged);
     float eff = u.effects.y, kind = u.effects.x;
 
-    float hue = flow + grain * 0.06 + sin(t) * u.motion.z * 0.16;
+    float hue = flow + grain * 0.06 + sin(t) * u.motion.y * 0.16;
     if (u.effects.z > 0.5 && u.effects.z < 1.5) hue = local + level * 0.08;                       // spectrum
-    else if (u.effects.z >= 1.5 && u.effects.z < 2.5) hue = local + u.activity.y * 0.24 + u.activity.z * 0.18;   // pulse
+    else if (u.effects.z >= 1.5 && u.effects.z < 2.5) hue = local + u.sound[3].y * 0.24 + u.sound[3].z * 0.18;   // pulse
     else if (u.effects.z >= 2.5) hue = still;                                                     // static
 
     vec4 plate = mix(u.plateColor, u.plateColorEnd, clamp(qt_TexCoord0.y, 0.0, 1.0));
@@ -460,7 +376,7 @@ void main() {
 
     // light: gathers at the moving edge and is gone where the resting frame begins, so no seam shows between the two
     float body = rel * rel;
-    float light = u.appearance.x * body * (0.30 + level * 0.62 + u.activity.y * u.response.w * 0.20);
+    float light = u.appearance.x * body * (0.30 + level * 0.62 + u.sound[3].y * u.response.w * 0.20);
     if (u.material.w < 0.5) {                                                                     // silk
         float sheen = exp(-pow((rel - 0.62 - 0.12 * sin(theta * 2.0 + t)) / 0.17, 2.0));
         light += u.appearance.x * sheen * (0.08 + level * 0.18);
@@ -478,15 +394,15 @@ void main() {
     // the glow rounds a corner widely: measured from the plain distance it showed a crease along the diagonal
     float off = max(min(s, min(soft(nx, ny, round + spread * 1.5) - height, drop)), 0.0);
     float halo = u.material.z * exp(-off / spread) * (1.0 - clamp(0.5 - s, 0.0, 1.0))
-               * (0.07 + level * 0.20 + u.activity.y * u.response.w * 0.14);
+               * (0.07 + level * 0.20 + u.sound[3].y * u.response.w * 0.14);
     float spark = 0.0;
     if (kind > 0.5 && kind < 1.5) {                                                          // shimmer: glints that run along the line
         spark = clamp(eff * 1.8 * pow(0.5 + 0.5 * sin(theta * 60.0 - 3.0 * t + grain * 9.0), 8.0) * (0.55 + treble), 0.0, 1.0);
         halo += spark * exp(-off / 5.0) * 0.45 * step(0.0, s);
     }
-    else if (kind >= 1.5 && kind < 2.5) halo += eff * exp(-pow((s - 9.0 - u.activity.y * 7.0) / 1.6, 2.0)) * (0.12 + level * 0.30);
+    else if (kind >= 1.5 && kind < 2.5) halo += eff * exp(-pow((s - 9.0 - u.sound[3].y * 7.0) / 1.6, 2.0)) * (0.12 + level * 0.30);
     else if (kind >= 2.5 && kind < 3.5) hue += eff * 0.22 * sin(theta * 8.0 - t + rel * 3.0);
-    else if (kind >= 3.5 && kind < 4.5) halo += eff * u.material.z * exp(-off / (spread * 2.2)) * (0.10 + 0.45 * u.activity.y) * step(0.0, s);
+    else if (kind >= 3.5 && kind < 4.5) halo += eff * u.material.z * exp(-off / (spread * 2.2)) * (0.10 + 0.45 * u.sound[3].y) * step(0.0, s);
     else if (kind >= 4.5 && kind < 5.5) light += eff * smoothstep(0.0, 0.3, rel) * pow(0.5 + 0.5 * sin(rel * 17.0 + theta * 20.0 - t + grain * 8.0), 6.0) * (0.10 + level * 0.34);
     else if (kind >= 5.5) halo += eff * exp(-pow((s - 3.0 - jump * depth * 0.30) / 4.0, 2.0)) * (0.05 + jump * 0.6);
 
@@ -506,7 +422,7 @@ void main() {
 
     // the frame's line, half its width into the frame like the resting one; it takes the music's colour as it lifts
     float mid = abs(s + u.line.x * 0.5);
-    float wake = clamp(lit * u.appearance.y * (0.35 + level * 0.75 + u.activity.y * 0.2) + spark * lit, 0.0, 1.0);
+    float wake = clamp(lit * u.appearance.y * (0.35 + level * 0.75 + u.sound[3].y * 0.2) + spark * lit, 0.0, 1.0);
     wake = max(wake, u.frame.x * mix(0.25, 1.0, charged));
 
     // the song: a hot spark where it is, a tail behind it, and the part already played stays faintly lit
