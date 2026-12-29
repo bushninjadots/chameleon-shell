@@ -2,7 +2,7 @@
 """install-config.py — the edits install.sh makes to other programs' configuration, each undone by "remove".
 
   install-config.py hypr status|add|remove      Hyprland: one line in hyprland.lua that loads chameleon.lua next to it
-  install-config.py matugen add|remove          Matugen: the templates that colour the shell from the wallpaper
+  install-config.py matugen status|add|remove   Matugen: the templates that colour the shell from the wallpaper
 
 status prints new (not connected), ours (connected by this script) or own (the user wired the shell in themselves).
 A file that gets a line is copied to <name>.before-chameleon first, once. chameleon.lua is written once and then the user's.
@@ -47,10 +47,10 @@ KEYS = [
     ("SUPER + SHIFT + R", "Tools: Record a region, again to stop", IPC + "chameleon record region"),
 ]
 START = [
-    "dbus-update-activation-environment --systemd PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP; systemctl --user restart chameleon.service",
-    "pgrep -x awww-daemon || awww-daemon",
+    "dbus-update-activation-environment --systemd PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE; systemctl --user restart chameleon.service",
+    "pgrep -u \"$(id -u)\" -x awww-daemon >/dev/null || awww-daemon",
     f"{SHELL}/tools/starter.py first",      # after a new install: the first wallpaper, and the keys to know; does nothing later
-    "command -v cliphist && wl-paste --watch cliphist store",
+    "command -v cliphist >/dev/null && ! pgrep -u \"$(id -u)\" -f 'wl-paste.*cliphist' >/dev/null && wl-paste --watch cliphist store",
 ]
 MODS = {"SUPER", "SHIFT", "ALT", "CTRL"}
 ALIAS = {"MOD4": "SUPER", "WIN": "SUPER", "LOGO": "SUPER", "META": "SUPER", "CONTROL": "CTRL", "MOD1": "ALT"}
@@ -174,6 +174,19 @@ MATUGEN = HOME / ".config/matugen/config.toml"
 BEGIN, END = f"# Chameleon Shell, {MARK}", "# end of Chameleon Shell"
 
 
+def matugen_status():
+    if not MATUGEN.is_file():
+        return "new"
+    text = MATUGEN.read_text()
+    try:
+        have = tomllib.loads(text).get("templates", {})
+    except tomllib.TOMLDecodeError:
+        return "invalid"
+    if BEGIN in text:
+        return "ours"
+    return "own" if "chameleon" in have else "new"
+
+
 def matugen_add():
     text = MATUGEN.read_text() if MATUGEN.is_file() else ""
     try:
@@ -216,7 +229,7 @@ def matugen_remove():
 
 ACTIONS = {
     ("hypr", "status"): lambda: print(status()), ("hypr", "add"): hypr_add, ("hypr", "remove"): hypr_remove,
-    ("matugen", "add"): matugen_add, ("matugen", "remove"): matugen_remove,
+    ("matugen", "status"): lambda: print(matugen_status()), ("matugen", "add"): matugen_add, ("matugen", "remove"): matugen_remove,
 }
 if __name__ == "__main__":
     action = ACTIONS.get(tuple(sys.argv[1:]))

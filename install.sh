@@ -5,6 +5,7 @@
 #   install.sh --ask                                      ask about the extras again
 #   install.sh --yes | --all                              no questions: the usual answers | every extra
 #   install.sh --dry-run                                  only say what would happen
+#   install.sh status                                     show what is installed, connected and running
 #   install.sh remove                                     take it out of Hyprland and stop it. Your settings and files stay
 # It never changes your shell settings, your own edits to the shell, a chameleon.service or Hyprland setup of your own.
 # A file it adds a line to gets a copy next to it first (….before-chameleon).
@@ -100,7 +101,8 @@ missing_of() {   # the packages of a list that are not there; pacman -T also acc
     local e
     for e in "$@"; do
         [[ "$e" == *=* ]] && have "${e#*=}" && continue
-        if have pacman; then pacman -T "${e%%=*}"; elif [[ "$e" == *=* ]]; then printf '%s\n' "${e%%=*}"; fi
+        if have pacman; then pacman -T "${e%%=*}" 2>/dev/null || true
+        else printf '%s\n' "${e%%=*}"; fi
     done
 }
 packages() {
@@ -191,9 +193,12 @@ connect() {
 service() {
     if ! sc show-environment >/dev/null 2>&1; then note "systemd is not running for your user, so start the shell with: qs -p $DEST"; return 0; fi
     if ! sc cat "$UNIT" >/dev/null 2>&1; then
+        local qs_bin
+        qs_bin="$(command -v quickshell || command -v qs || true)"
+        [[ -n "$qs_bin" ]] || die "Quickshell is not in PATH, so $UNIT could not be written."
         mkdir -p "$(dirname "$UNIT_FILE")"
         printf '%s\n' "$MARK" '[Unit]' 'Description=Chameleon Shell' 'PartOf=graphical-session.target' '' '[Service]' \
-            "ExecStart=$(command -v quickshell) -n -p %h/.config/quickshell/chameleon" 'Restart=on-failure' 'RestartSec=2' > "$UNIT_FILE" || die "$UNIT_FILE could not be written."
+            "ExecStart=$qs_bin -n -p %h/.config/quickshell/chameleon" 'Restart=on-failure' 'RestartSec=2' > "$UNIT_FILE" || die "$UNIT_FILE could not be written."
         sc daemon-reload; changed=1
     fi
     [[ -e "$HOME/.local/bin/chameleon-rescue" ]] || "$DEST/tools/rescue.sh" install >/dev/null 2>&1 || true
@@ -219,11 +224,16 @@ start() {
     if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then say "Log in to Hyprland to see the shell."; return 0; fi
     sc show-environment >/dev/null 2>&1 || return 0
     if (( ! changed )) && [[ "$(sc is-active "$UNIT")" == active ]]; then say "The shell is running."; return 0; fi
-    if [[ -f "$UNIT_FILE" ]] && grep -qF "$MARK" "$UNIT_FILE"; then sc import-environment PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP 2>/dev/null; fi
+    if [[ -f "$UNIT_FILE" ]] && grep -qF "$MARK" "$UNIT_FILE"; then
+        sc import-environment PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null || true
+        if have dbus-update-activation-environment; then
+            dbus-update-activation-environment --systemd PATH WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null || true
+        fi
+    fi
     if [[ "$hypr" == added ]]; then
         # Hyprland's start hook has passed for this session
         if ! pgrep -u "$(id -u)" -x awww-daemon >/dev/null && have awww-daemon; then setsid -f awww-daemon >/dev/null 2>&1; fi
-        if wants clipboard && have cliphist; then setsid -f wl-paste --watch cliphist store >/dev/null 2>&1; fi
+        if wants clipboard && have cliphist && ! pgrep -u "$(id -u)" -f 'wl-paste.*cliphist' >/dev/null; then setsid -f wl-paste --watch cliphist store >/dev/null 2>&1; fi
         hyprctl reload >/dev/null 2>&1 || true
     fi
     python3 -I "$DEST/tools/starter.py" wallpaper || true
@@ -231,14 +241,50 @@ start() {
     python3 -I "$DEST/tools/starter.py" welcome || true
 }
 
+status() {
+    local tool="$DEST/tools/install-config.py" branch="none" h_state="unknown" m_state="unknown" u_state="not set up" x miss=() enabled=()
+    step "Chameleon Shell status"
+    if is_ours; then
+        branch="$(git -C "$DEST" symbolic-ref --quiet --short HEAD || echo detached)"
+        say "Shell:    $DEST (branch: $branch)"
+    elif [[ -e "$DEST" ]]; then
+        say "Shell:    $DEST (present, not a git copy of Chameleon Shell)"
+    else
+        say "Shell:    not installed"
+    fi
+    if sc show-environment >/dev/null 2>&1 && sc cat "$UNIT" >/dev/null 2>&1; then
+        u_state="$(sc is-active "$UNIT" 2>/dev/null || echo inactive)"
+    elif [[ -f "$UNIT_FILE" ]]; then
+        u_state="unit file present (systemd user bus unavailable)"
+    fi
+    say "Service:  $u_state"
+    if [[ -f "$tool" ]] && have python3; then
+        h_state="$(python3 -I "$tool" hypr status 2>/dev/null || echo unknown)"
+        m_state="$(python3 -I "$tool" matugen status 2>/dev/null || echo unknown)"
+    fi
+    say "Hyprland: $h_state"
+    say "Matugen:  $m_state"
+    for x in "${EXTRAS[@]}"; do
+        if installed_already "$x" || [[ "$(sed -n "s/^$x=\([yn]\)$/\1/p" "$CHOICES" 2>/dev/null | tail -n1)" == y ]]; then enabled+=("$x"); fi
+    done
+    say "Extras:   ${enabled[*]:-none}"
+    local list=("${CORE[@]}")
+    mapfile -t miss < <(missing_of "${list[@]}")
+    if (( ${#miss[@]} == 0 )); then say "Core:     all present"
+    else say "Core:     missing ${miss[*]}"; fi
+}
+
 remove() {
     local tool="$DEST/tools/install-config.py"
     [[ -f "$tool" ]] || die "There is no Chameleon Shell in $DEST."
     if (( dry )); then say "Would stop the shell and take it out of Hyprland and Matugen."; return 0; fi
-    if [[ -f "$UNIT_FILE" ]] && grep -qF "$MARK" "$UNIT_FILE"; then sc stop "$UNIT" 2>/dev/null; rm -f -- "$UNIT_FILE"; sc daemon-reload 2>/dev/null
+    if [[ -f "$UNIT_FILE" ]] && grep -qF "$MARK" "$UNIT_FILE"; then
+        sc disable --now "$UNIT" 2>/dev/null || sc stop "$UNIT" 2>/dev/null || true
+        rm -f -- "$UNIT_FILE"; sc daemon-reload 2>/dev/null || true
     elif sc cat "$UNIT" >/dev/null 2>&1; then say "Your own $UNIT stays: systemctl --user disable --now $UNIT"; fi
     python3 -I "$tool" hypr remove; python3 -I "$tool" matugen remove
     [[ "$(readlink -f "$HOME/.local/bin/chameleon-rescue" 2>/dev/null)" != "$(readlink -f "$DEST")/tools/rescue.sh" ]] || rm -f -- "$HOME/.local/bin/chameleon-rescue"
+    [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || ! have hyprctl || say "Run 'hyprctl reload' to clear the old key bindings in this session."
     say "The shell is out of the way. Still there, for you to delete if you want: $DEST (with your settings), $STATE"
     [[ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/systemma-fm" ]] || say "The radio stays too: $DEST/integrations/radio/station.sh remove"
 }
@@ -247,14 +293,16 @@ main() {
     local mode=install a n
     for a in "$@"; do
         case "$a" in
-            --yes|-y) auto=usual ;; --all) auto=all ;; --ask) ask=1 ;; --dry-run) dry=1 ;; remove) mode=remove ;;
-            -h|--help) sed -n '2,12s/^# \{0,1\}//p' "${BASH_SOURCE[0]:-$DEST/install.sh}"; exit 0 ;;
+            --yes|-y) auto=usual ;; --all) auto=all ;; --ask) ask=1 ;; --dry-run) dry=1 ;; status) mode=status ;; remove) mode=remove ;;
+            -h|--help) sed -n '2,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]:-$DEST/install.sh}"; exit 0 ;;
             *) printf '[!] unknown option: %s (see --help)\n' "$a" >&2; exit 2 ;;
         esac
     done
     # CHAMELEON_INSTALL_AS_ROOT: for tools/install-check.mjs in a container
     [[ "$(id -u)" != 0 ]] || [[ "${CHAMELEON_INSTALL_AS_ROOT:-}" == 1 ]] || die "Run this as your own user, not as root. It asks for your password when it needs it."
+    [[ "$mode" != status ]] || { status; exit 0; }
     [[ "$mode" != remove ]] || { remove; exit 0; }
+    have python3 || die "python3 is required to configure the shell. Install python, then run this again."
     if [[ -z "$auto" ]] && ! { : < /dev/tty; } 2>/dev/null; then die "There is no terminal to ask in. Use --yes for the usual answers, or --all for every extra."; fi
 
     if is_ours; then

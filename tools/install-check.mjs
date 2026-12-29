@@ -2,7 +2,7 @@
 // a new computer, an update, a computer the owner set up by hand (nothing of theirs may change), and taking it out again.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -26,9 +26,19 @@ put(join(origin, "tools/register-image-viewer.sh"), '#!/bin/sh\necho "viewer" >>
 const commit = msg => { sh("git", ["-C", origin, "add", "-A"]); sh("git", ["-C", origin, ...ID, "commit", "-qm", msg]) }
 sh("git", ["init", "-q", "-b", "main", origin]); commit("one")
 
-// programs: only these exist, besides the base system's own
+// programs: only these exist (no host desktop packages like satty/awww leaking in from /usr/bin)
 const bin = join(box, "bin")
+mkdirSync(bin, { recursive: true })
 const stub = (name, body) => put(join(bin, name), "#!/bin/bash\n" + body + "\n", 0o755)
+const BASE_TOOLS = [
+    "bash", "sh", "env", "git", "python3", "sed", "grep", "ls", "mkdir", "rm", "cp", "mv", "cat", "chmod", "ln",
+    "readlink", "dirname", "basename", "id", "head", "tail", "sort", "wc", "pgrep", "setsid", "tr", "cut", "tee",
+    "uname", "touch", "sleep", "test", "printf", "find", "xargs", "stat", "date", "true", "false", "mktemp", "which",
+]
+for (const tool of BASE_TOOLS) {
+    const found = spawnSync("which", [tool], { encoding: "utf8" }).stdout.trim()
+    if (found && !existsSync(join(bin, tool))) symlinkSync(found, join(bin, tool))
+}
 stub("sudo", 'echo "sudo $*" >> "$LOG"; "$@"')
 stub("pacman", `case "$1" in
   -T) shift; for p; do grep -qx "$p" "$HOME/packages" 2>/dev/null || echo "$p"; done ;;
@@ -42,7 +52,7 @@ for (const n of ["qs", "quickshell", "xdg-mime"]) stub(n, "exit 0")
 
 const home = name => { const h = join(box, name); put(join(h, "log"), ""); return h }
 const install = (h, ...args) => {
-    const env = { HOME: h, LOG: join(h, "log"), PATH: bin + ":" + process.env.PATH, LANG: "C.UTF-8", CHAMELEON_REPO: "file://" + origin, CHAMELEON_INSTALL_AS_ROOT: "1", XDG_RUNTIME_DIR: h }
+    const env = { HOME: h, LOG: join(h, "log"), PATH: bin, LANG: "C.UTF-8", CHAMELEON_REPO: "file://" + origin, CHAMELEON_INSTALL_AS_ROOT: "1", XDG_RUNTIME_DIR: h }
     const r = spawnSync("setsid", ["-w", "bash", "-s", "--", ...args], { encoding: "utf8", env, input: readFileSync(join(root, "install.sh")) })   // as curl … | bash, with no terminal
     return { code: r.status, out: r.stdout + r.stderr }
 }
@@ -63,7 +73,12 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.match(r.out, /do not have: awww/)
     assert.ok(read(h, lua).startsWith(config) && read(h, lua + ".before-chameleon") === config)
     assert.ok(!read(h, own).includes('"SUPER + W"') && read(h, own).includes('"SUPER + N"'), "a key in use stays the user's; a commented one is free")
+    assert.match(read(h, own), /pgrep -u .*wl-paste/, "clipboard watcher is guarded against duplicates")
     assert.match(read(h, matugen), /\[templates\.chameleon\]/)
+    const st = install(h, "status")
+    assert.equal(st.code, 0, st.out)
+    assert.match(st.out, /Hyprland: ours/)
+    assert.match(st.out, /Matugen:\s+ours/)
     assert.doesNotMatch(read(h, "log"), /^(radio|subject|viewer|milkdrop)/m, "large extras are opt-in")
     assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*radio=n/)
 
