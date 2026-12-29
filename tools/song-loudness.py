@@ -58,7 +58,8 @@ def read(path):
         data = p.stdout.read(LONGEST + 1)
         if len(data) > LONGEST:
             return None
-        p.wait(timeout=10)
+        if p.wait(timeout=10) != 0:
+            return None                # broken half way: its parts would lie in the wrong places
     finally:
         if p.poll() is None:
             p.kill()
@@ -116,7 +117,7 @@ if __name__ == "__main__":
         sys.exit(2)
     try:
         answer = run(sys.argv[1], sys.argv[2])
-    except (OSError, LookupError, ImportError) as e:
+    except (OSError, LookupError, ImportError, subprocess.SubprocessError) as e:
         answer = {"error": str(e)}
     print(json.dumps(answer))
     sys.exit(1 if "error" in answer else 0)

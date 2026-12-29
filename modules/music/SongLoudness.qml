@@ -17,7 +17,7 @@ Item {
     readonly property var source: host.mpdReady && host.mpd.currentFile ? ["mpd", host.mpd.currentFile] : /^file:\/\//.test(address) ? ["file", address] : null
     readonly property string key: host.live && host.player.length > 0 ? host.trackKey + "\n" + (source ? source.join("\n") : "") : ""
 
-    onKeyChanged: { known = false; levels = IM.unknown(); _sum = 0; _count = 0; if (key && source) wait.restart(); else wait.stop() }
+    onKeyChanged: { read.running = false; known = false; levels = IM.unknown(); _part = -1; _sum = 0; _count = 0; if (key && source) wait.restart(); else wait.stop() }
     Timer {      // not for songs you skip past
         id: wait
         interval: 700
@@ -48,10 +48,14 @@ Item {
     property int _count: 0
     function hear(level) {
         if (known || !key) return
-        const part = Math.floor(host.progress * IM.PARTS)
-        if (part !== _part) { _part = part; _sum = 0; _count = 0 }
+        const part = Math.min(IM.PARTS - 1, Math.floor(host.progress * IM.PARTS))
+        if (part !== _part) {
+            // a short song passes several parts between two looks at the clock; a jump is not heard
+            if (_count > 0) levels = IM.heard(levels, _part, part > _part && part - _part <= 12 ? part - 1 : _part, _sum / _count)
+            _part = part; _sum = 0; _count = 0
+        }
         _sum += level; _count++
-        if (_count === 8 || _count % 40 === 0) levels = IM.heard(levels, host.progress, _sum / _count)
+        if (_count % 40 === 0) levels = IM.heard(levels, part, part, _sum / _count)      // a long part shows before it is over
     }
 
     onLevelsChanged: paper.requestPaint()

@@ -42,7 +42,7 @@ Item {
     }
     Text {
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        text: !c.there ? "" : c.p.length > 0 ? IM.fmt(c.host.pos) + " / " + IM.fmt(c.p.length) : qsTr("Live")
+        text: !c.there ? "" : c.p.length > 0 ? IM.fmt(c.host.pos) + " / " + IM.fmt(c.p.length) : c.p.playing ? qsTr("Live") : ""
         color: c.host.soft
         font { family: Theme.fontMono; pixelSize: c.host.tMeta; features: { "tnum": 1 } }
     }

@@ -40,8 +40,8 @@ ok(M.look("bars") === "record" && M.look(undefined) === "record" && M.after("rec
 
 // ── loudness ──
 {
-    const u = M.unknown(), h = M.heard(u, 0.5, 0.8)
-    ok(u.length === 240 && u.every(v => v === -1) && h[120] === 0.8 && h[119] === -1 && u[120] === -1 && M.heard(u, 1, 2)[239] === 1, "a stream fills in where it plays")
+    const u = M.unknown(), h = M.heard(u, 120, 120, 0.8), few = M.heard(u, 238, 400, 2)
+    ok(u.length === 240 && u.every(v => v === -1) && h[120] === 0.8 && h[119] === -1 && u[120] === -1 && few[239] === 1 && few[238] === 1 && few[237] === -1 && few.length === 240, "a stream fills in where it plays")
     ok(M.clean(u) === null && M.clean([1]) === null && M.clean("x") === null && M.clean(h.map(v => Math.abs(v))) !== null, "only 240 numbers count")
     ok(M.glow([0, 0, 0, 255]) === null && M.glow([200, 180, 160, 255])[0] === 1 && near(M.glow([200, 180, 160, 255])[2], 0.8), "a pale cover gives its own pale light")
     const py = `import importlib.util as u, json, sys, array, math
@@ -147,9 +147,12 @@ ShellRoot {
                 s.seekTo(150)
                 if (s.scrubbing || song.sought !== 150) return root.fail("a drag does not seek")
                 if (!s.listening) return root.fail("it does not listen to a song it can't read")
-                s.loudness.hear(0.5)
                 for (let i = 0; i < 8; i++) s.loudness.hear(0.5)
-                if (s.loudness.levels[180] !== 0.5) return root.fail("what is heard is not kept: " + s.loudness.levels[180])
+                song.position = 153; s._place()                          // a few parts further, as in a short song
+                s.loudness.hear(0.2)
+                if (s.loudness.levels[180] !== 0.5 || s.loudness.levels[182] !== 0.5 || s.loudness.levels[183] !== -1) return root.fail("what is heard is not kept: " + s.loudness.levels.slice(178, 185))
+                song.position = 20; s._place(); s.loudness.hear(0.9)
+                if (s.loudness.levels[60] !== -1 || s.loudness.levels[183] !== 0.2) return root.fail("a jump fills what was not heard")
             } else if (n >= 1 && n <= 4) s.setTab(n)
             else if (n === 5) { s.setTab(0); s.setLook("glass"); song.title = "Next" }
             else if (n === 6) {

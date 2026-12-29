@@ -16,6 +16,7 @@ Item {
     property string look: IM.look((ShellState.layout.player || {}).look)
     property real ratio: 1                   // the screen's pixels per point
     signal fullscreenAsked()
+    signal escaped()                         // Escape, with nothing left to close here
 
     readonly property bool reduce: Theme.reducedMotion
     readonly property bool playing: player.playing
@@ -70,7 +71,7 @@ Item {
         player.seekTo(t)
         pos = t
     }
-    function previous() { if (pos > 3 && player.canSeek) seekTo(0); else player.previous() }
+    function previous() { if (pos > 3 && canSeek) seekTo(0); else player.previous() }
 
     // ── the music's levels ── pictures come with them, thirty a second, and stop soon after the music does
     property real bass: 0
@@ -136,7 +137,9 @@ Item {
         const k = e.key
         stage.wake()
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
+        if (e.isAutoRepeat && k !== Qt.Key_Left && k !== Qt.Key_Right && k !== Qt.Key_Up && k !== Qt.Key_Down) return
         if (k === Qt.Key_Space) player.togglePlay()
+        else if (k === Qt.Key_Escape) { if (keyed) forceActiveFocus(); else escaped() }
         else if (k === Qt.Key_Left) seekTo(pos - 5)
         else if (k === Qt.Key_Right) seekTo(pos + 5)
         else if (k === Qt.Key_Up) volumeBy(0.05)

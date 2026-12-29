@@ -83,7 +83,8 @@ Singleton {
     // the position this very moment: the property above only moves when the player says something, or once a second
     function now() { return activePlayer?.positionSupported ? probe.now(activePlayer.position) : 0 }
     PositionProbe { id: probe; player: media.activePlayer; wanted: media.users > 0 || media.exact; mpd: media.mpd }
-    readonly property real length: activePlayer?.lengthSupported ? Math.max(0, activePlayer.length) : 0
+    readonly property real length: activePlayer?.lengthSupported ? _known(activePlayer.length) : 0
+    function _known(seconds) { return seconds > 0 && seconds < 604800 ? seconds : 0 }      // some players give a stream the largest number there is
     readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
     readonly property bool canSeek: Boolean(activePlayer?.canSeek && activePlayer?.positionSupported)
     readonly property bool canNext: Boolean(activePlayer?.canGoNext)

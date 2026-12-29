@@ -48,6 +48,7 @@ Scope {
                 live: win.visible && !win.minimized
                 ratio: win.devicePixelRatio
                 onFullscreenAsked: win.fullscreen = !win.fullscreen
+                onEscaped: win.fullscreen = false
                 Component.onCompleted: forceActiveFocus()
             }
         }

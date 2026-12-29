@@ -14,13 +14,17 @@ Item {
     readonly property alias texture: shot
     readonly property int size: 1280
 
+    // two pictures: the next one loads out of sight, and the one before stays until it is there
     property bool second: false
+    readonly property Image front: second ? two : one
+    readonly property Image back: second ? one : two
     onSourceChanged: {
-        const next = second ? one : two
-        next.source = source
-        second = !second
-        if (source === "") light = plain
+        if (String(front.source) === source) { back.source = ""; return }
+        back.source = source
+        if (source === "") _turn()
     }
+    function _turn() { second = !second; if (front.status !== Image.Ready) light = plain }
+    function _arrived(image) { if (image === back && String(image.source) !== "" && (image.status === Image.Ready || image.status === Image.Error)) _turn() }
     Item {
         id: sleeve
         width: art.size; height: art.size
@@ -29,6 +33,7 @@ Item {
         Image {
             id: one
             readonly property bool on: !art.second && status === Image.Ready
+            onStatusChanged: art._arrived(one)
             anchors.fill: parent; sourceSize: Qt.size(art.size, art.size); fillMode: Image.PreserveAspectCrop; asynchronous: true
             opacity: on ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(600) } }
@@ -36,6 +41,7 @@ Item {
         Image {
             id: two
             readonly property bool on: art.second && status === Image.Ready
+            onStatusChanged: art._arrived(two)
             anchors.fill: parent; sourceSize: Qt.size(art.size, art.size); fillMode: Image.PreserveAspectCrop; asynchronous: true
             opacity: on ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(600) } }
@@ -49,9 +55,10 @@ Item {
         width: 32; height: 32
         opacity: 0
         renderStrategy: Canvas.Immediate
-        readonly property string from: art.source
-        onFromChanged: if (from && available) { if (isImageLoaded(from)) requestPaint(); else loadImage(from) }
-        onAvailableChanged: if (available && from) loadImage(from)
+        readonly property string from: String(art.front.source)        // the cover that shows
+        property string held: ""
+        onFromChanged: if (from && available) { if (held && held !== from) unloadImage(held); held = from; if (isImageLoaded(from)) requestPaint(); else loadImage(from) }
+        onAvailableChanged: if (available && from) { held = from; loadImage(from) }
         onImageLoaded: if (!isImageError(from)) requestPaint()
         onPaint: {
             if (!from || !isImageLoaded(from)) return
