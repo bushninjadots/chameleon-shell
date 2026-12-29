@@ -119,7 +119,7 @@ PanelWindow {
 
                 BentoPillChip {
                     compact: true
-                    readonly property bool some: drawerWin.drawer.query !== ""
+                    readonly property bool some: drawerWin.drawer.query !== "" || drawerWin.drawer.activeSource !== ""
                     text: some ? qsTr("CLEAR FOUND") : qsTr("CLEAR ALL")
                     enabled: some ? drawerWin.drawer.foundIds.length > 0 : NotificationService.unreadCount > 0
                     label: some ? qsTr("Clear the notifications found") : qsTr("Clear notifications")
@@ -136,6 +136,14 @@ PanelWindow {
                 shown: drawerWin.visible
                 onAsked: words => drawerWin.drawer.query = words
                 onScrolled: by => groupsFlick.nudge(by)
+            }
+
+            NotifAppFilter {
+                Layout.fillWidth: true
+                sources: drawerWin.drawer.sourceList
+                totalCount: drawerWin.drawer.matchingCount
+                activeKey: drawerWin.drawer.activeSource
+                onPicked: key => drawerWin.drawer.activeSource = key
             }
 
             Rectangle {
@@ -155,7 +163,7 @@ PanelWindow {
 
                 NotifLabel {
                     anchors.centerIn: parent
-                    text: drawerWin.drawer.query ? qsTr("NOTHING MATCHES") : "NO NOTIFICATIONS // ALL CLEAR"
+                    text: (drawerWin.drawer.query || drawerWin.drawer.activeSource) ? qsTr("NOTHING MATCHES") : "NO NOTIFICATIONS // ALL CLEAR"
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium

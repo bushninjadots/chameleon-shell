@@ -8,7 +8,7 @@ import { runInNewContext } from "node:vm"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = f => readFileSync(join(root, f), "utf8")
-const K = runInNewContext(read("services/notify/NotifKeep.js").replace(/^\.pragma library\s*/m, "") + "\n;({ pack, unpack, matches, daysAgo })", { JSON, Date, Math, isFinite })
+const K = runInNewContext(read("services/notify/NotifKeep.js").replace(/^\.pragma library\s*/m, "") + "\n;({ pack, unpack, matches, daysAgo, sourceOf, sourceKey, sources, inSource })", { JSON, Date, Math, isFinite })
 const note = (id, more) => ({ id, appName: "Mail", summary: "Subject " + id, body: "Text", urgency: "normal", timestamp: 1000 + id, actions: [{ id: "x", label: "X" }], image: "image://qsimage/1",
     appIcon: "mail", desktopEntry: "org.mail", pid: 77, dismissed: false, toastActive: true, read: false, passing: false, ...more })
 
@@ -30,6 +30,25 @@ for (const q of ["", "  ", "senal", "DINNER cafe", "beans señal"]) assert.ok(K.
 assert.ok(!K.matches(n, "dinner lunch"), "every word has to be there")
 const day = (d, h) => new Date(2026, 9, d, h).getTime()
 assert.deepEqual([K.daysAgo(day(25, 0), day(25, 23)), K.daysAgo(day(24, 23), day(25, 0)), K.daysAgo(day(20, 12), day(26, 1))], [0, 1, 6])
+
+// source sorting: native appName preserved, browser web apps named cleanly, empty -> SYSTEM
+const gh = note(10, { appName: "GitHub", summary: "PR #101 merged" })
+const ghWeb = note(11, { appName: "Zen", summary: "github.com: Review requested", body: "chameleon-shell" })
+const ghLow = note(12, { appName: "github", summary: "Issue opened" })
+const dc = note(13, { appName: "Discord", summary: "Message" })
+const empty = note(14, { appName: "  ", summary: "System alert" })
+assert.equal(K.sourceOf(ghWeb), "GitHub")
+assert.equal(K.sourceOf(empty), "SYSTEM")
+assert.equal(K.sourceKey(gh), K.sourceKey(ghLow))
+assert.equal(K.sourceKey(gh), K.sourceKey(ghWeb))
+assert.deepEqual(JSON.parse(JSON.stringify(K.sources([gh, ghWeb, ghLow, dc, empty]))), [
+    { key: "github", label: "GitHub", count: 3 },
+    { key: "discord", label: "Discord", count: 1 },
+    { key: "system", label: "SYSTEM", count: 1 },
+])
+assert.equal(K.inSource(ghWeb, "github"), true)
+assert.equal(K.inSource(dc, "github"), false)
+assert.equal(K.inSource(dc, ""), true)
 
 const s = read("services/NotificationService.qml"), store = read("services/notify/NotifStore.qml")
 assert.match(s, /Component\.onCompleted: root\.notifications = store\.load\(\)/, "there before anyone counts them")

@@ -21,15 +21,25 @@ Scope {
     // Overlay layers already start below the reserved top bar (its height and notch dip): only leave the gap.
     readonly property real topClearance: Ui.panelGap
 
-    // Active notifications grouped by appName (newest app first), for the history. Every change rebuilds its cards, so
+    // Active notifications grouped by source (newest first), for the history. Every change rebuilds its cards, so
     // the list is empty while the history is closed and is read again at most every 120 ms while it is open.
     property var appGroups: []
+    property var sourceList: []
+    property int matchingCount: 0
     property string query: ""               // the words in the history's search field
+    property string activeSource: ""        // "" = all sources, else Keep.sourceKey(n)
     onQueryChanged: regroup()
+    onActiveSourceChanged: regroup()
     readonly property var foundIds: appGroups.reduce((ids, g) => ids.concat(g.items.map(n => n.id)), [])
     function regroup() { appGroups = Ui.notificationsOpen ? grouped() : [] }
     Timer { id: regroupGap; property bool again: false; interval: 120; onTriggered: if (again) { again = false; root.regroup(); start() } }
-    Connections { target: Ui; function onNotificationsOpenChanged() { root.regroup() } }
+    Connections {
+        target: Ui
+        function onNotificationsOpenChanged() {
+            if (!Ui.notificationsOpen) root.activeSource = ""
+            root.regroup()
+        }
+    }
     Connections {
         target: NotificationService
         enabled: Ui.notificationsOpen
@@ -37,14 +47,19 @@ Scope {
     }
     Component.onCompleted: regroup()
     function grouped() {
-        const list = (NotificationService.activeNotifications || []).filter(n => Keep.matches(n, root.query))
+        const searched = (NotificationService.activeNotifications || []).filter(n => Keep.matches(n, root.query))
+        const srcs = Keep.sources(searched)
+        root.sourceList = srcs
+        root.matchingCount = searched.length
+        if (root.activeSource && !srcs.some(s => s.key === root.activeSource)) root.activeSource = ""
+        const list = root.activeSource ? searched.filter(n => Keep.inSource(n, root.activeSource)) : searched
         const order = []
         const map = {}
         for (let i = 0; i < list.length; i++) {
             const n = list[i]
-            const key = n.appName || "SYSTEM"
+            const key = Keep.sourceKey(n)
             if (!map[key]) {
-                map[key] = { appName: key, items: [] }
+                map[key] = { appName: Keep.sourceOf(n), items: [] }
                 order.push(map[key])
             }
             map[key].items.push(n)

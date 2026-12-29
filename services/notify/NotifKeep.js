@@ -43,3 +43,38 @@ function daysAgo(ts, now) {
     var a = new Date(ts), b = new Date(now)
     return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000)
 }
+
+var BROWSERS = /^(firefox|zen|zen browser|chromium|google-chrome|chrome|brave|brave-browser|vivaldi|librewolf)$/
+var WEB_SOURCES = [
+    ["github", "GitHub"], ["gitlab", "GitLab"], ["discord", "Discord"], ["slack", "Slack"],
+    ["reddit", "Reddit"], ["youtube", "YouTube"], ["twitch", "Twitch"], ["linear", "Linear"],
+    ["gmail", "Gmail"], ["outlook", "Outlook"], ["telegram", "Telegram"], ["whatsapp", "WhatsApp"],
+    ["signal", "Signal"],
+]
+
+// friendly source label: preserves native appName, and extracts known web services when sent by a browser
+function sourceOf(n) {
+    var raw = String((n && n.appName) || "").trim()
+    if (!raw) return "SYSTEM"
+    if (BROWSERS.test(plain(raw))) {
+        var text = plain([(n && n.summary) || "", (n && n.body) || ""].join(" "))
+        for (var i = 0; i < WEB_SOURCES.length; i++) {
+            var re = new RegExp("\\b" + WEB_SOURCES[i][0] + "(?:\\.com)?\\b")
+            if (re.test(text)) return WEB_SOURCES[i][1]
+        }
+    }
+    return raw
+}
+function sourceKey(n) { return plain(sourceOf(n)) }
+function inSource(n, key) { return !key || sourceKey(n) === key }
+
+// unique sources ordered by first appearance (newest first), with counts
+function sources(list) {
+    var order = [], map = {}, arr = Array.isArray(list) ? list : []
+    for (var i = 0; i < arr.length; i++) {
+        var label = sourceOf(arr[i]), key = plain(label)
+        if (!map[key]) { map[key] = { key: key, label: label, count: 0 }; order.push(map[key]) }
+        map[key].count++
+    }
+    return order
+}
