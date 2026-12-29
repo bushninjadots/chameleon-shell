@@ -29,6 +29,7 @@ Nothing here runs by itself. Each line says how to do it.
 | Processor, memory, graphics card | `python3 -I tools/perf-active-check.py --seconds 20 --audit`, at rest and with the surface open | compare the two |
 | The overview's ink on a real graphics card | the line above with Super+Tab held open and music playing | the card's `avgBusyPct` stays near the resting value and moving is smooth |
 | The visualiser screen on a real graphics card | the processor line above with the screen open and music playing, once for each look; then close it | every look is smooth, and nothing is used once it is closed |
+| The music player on a real graphics card | the processor line above with Super+M open and music playing, once for each look; then pause | Record turns and Water moves smoothly, and paused it uses nothing |
 | Slow leaks | the line above after an hour, and after a day | memory and `fds` do not keep growing |
 | Screen reader | start Orca, then Tab through the launcher, Settings and the Control Center | each stop is read out with a name |
 | Several monitors, one unplugged, mixed scale | by hand | bars, frame and overview land on the right screen |

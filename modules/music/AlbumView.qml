@@ -7,7 +7,7 @@ import "InkMath.js" as IM
 
 // AlbumView — the owner's replacement for the prototype's Artist tab: the playing album built from MPD's local
 // library (no online look-ups). Round 118 px cover with a double ring, album, artist, stats (tracks, length, year),
-// then the tracklist; the playing track is Theme.signal. A row plays that track; "Play album" makes the album the queue.
+// then the tracklist; the playing track is av.host.accent. A row plays that track; "Play album" makes the album the queue.
 Item {
     id: av
     required property var host
@@ -36,7 +36,7 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         text: !av.host.mpdReady ? qsTr("Albums come from MPD's library.") : !av.albumName ? qsTr("This track has no album tag.") : av.looked ? qsTr("%1 is not in your library.").arg(av.albumName) : qsTr("Looking up %1…").arg(av.albumName)
-        color: Theme.textSecondary
+        color: av.host.soft
         font { family: Theme.font; pixelSize: av.host.tRow }
     }
     Flickable {
@@ -55,12 +55,12 @@ Item {
                 spacing: 20
                 Item {
                     Layout.preferredWidth: 130; Layout.preferredHeight: 130
-                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.hairline }
+                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: av.host.line }
                     ClippingRectangle {
                         anchors.centerIn: parent; width: 118; height: 118; radius: 59
-                        color: Theme.surface
-                        border.width: 2; border.color: Theme.prismPrimary
-                        LineIcon { anchors.centerIn: parent; visible: cov.status !== Image.Ready; width: 24; height: 24; name: "record"; color: Theme.muted }
+                        color: av.host.sheet
+                        border.width: 2; border.color: av.host.accent
+                        LineIcon { anchors.centerIn: parent; visible: cov.status !== Image.Ready; width: 24; height: 24; name: "record"; color: av.host.soft }
                         Image {
                             id: cov
                             anchors { fill: parent; margins: 3 }
@@ -77,26 +77,26 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { Layout.fillWidth: true; text: av.albumName; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
-                    Text { Layout.fillWidth: true; text: av.artistName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: av.host.tRow } }
+                    Text { Layout.fillWidth: true; text: av.albumName; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: av.host.ink; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
+                    Text { Layout.fillWidth: true; text: av.artistName; textFormat: Text.PlainText; elide: Text.ElideRight; color: av.host.soft; font { family: Theme.font; pixelSize: av.host.tRow } }
                     Text {
                         Layout.topMargin: 6
                         textFormat: Text.PlainText
                         text: [qsTr("%1 tracks").arg(av.tracks.length), IM.fmtLong(av.total)].concat(av.tracks[0] && av.tracks[0].date ? [String(av.tracks[0].date).slice(0, 4)] : []).join("  ·  ")
-                        color: Theme.textSecondary
+                        color: av.host.soft
                         font { family: Theme.fontMono; pixelSize: av.host.tMeta; features: { "tnum": 1 } }
                     }
                     Rectangle {
                         id: pill
                         Layout.topMargin: 6
                         Layout.preferredWidth: pillTxt.implicitWidth + 28; Layout.preferredHeight: 30; radius: 15
-                        color: "transparent"; border.width: 1.5; border.color: Theme.prismPrimary
+                        color: "transparent"; border.width: 1.5; border.color: av.host.accent
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Play album — replaces the queue")
                         function go() { av.mpd.replaceWith(av.tracks.map(t => t.file), 0); av.host.setTab(1) }
                         Keys.onReturnPressed: go()
-                        Text { id: pillTxt; anchors.centerIn: parent; text: qsTr("Play album"); color: Theme.text; font { family: Theme.font; pixelSize: av.host.tMeta; weight: Font.DemiBold } }
+                        Text { id: pillTxt; anchors.centerIn: parent; text: qsTr("Play album"); color: av.host.ink; font { family: Theme.font; pixelSize: av.host.tMeta; weight: Font.DemiBold } }
                         FocusRing { shown: pill.activeFocus; controlRadius: 15 }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pill.go() }
                     }
