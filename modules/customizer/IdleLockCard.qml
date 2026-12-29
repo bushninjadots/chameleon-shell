@@ -11,7 +11,7 @@ CustomizerCard {
     id: idleCard
     title: qsTr("Screen & lock")
     badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : IdleService.theirs ? qsTr("YOUR OWN SETUP") : !IdleService.works && IdleService.state !== "" ? qsTr("[!] OFF") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
-    searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend"
+    searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend sound"
     description: qsTr("What happens when you leave the computer alone, and after how long.")
 
     function fmt(s) {
@@ -91,6 +91,13 @@ CustomizerCard {
               ? qsTr("[!] Dimming comes at or after the lock, so it gives no warning. Pick a shorter dim time.") : ""
     }
     CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: IdleService.error; visible: text.length > 0; color: Theme.warning; font.pixelSize: Theme.sizeRead }
+    TacticalToggle {
+        settingsRow: true
+        label: qsTr("Sound when the screen locks and unlocks")
+        checked: IdleService.lockSound
+        enabled: !ShellState.safeMode
+        onToggled: on => IdleService.setLockSound(on)
+    }
     TacticalToggle {
         settingsRow: true
         label: qsTr("Keep awake until I turn this off")

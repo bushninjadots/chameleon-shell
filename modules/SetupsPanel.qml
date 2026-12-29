@@ -7,11 +7,11 @@ import Quickshell.Hyprland
 import qs.services
 
 // SetupsPanel — Super+U: pick a workspace setup from ~/.config/hypr/setups.json (code, gaming, study, chill).
-// Lists with `setup.py list`, launches with `setup.py <id>` (the script opens the apps and turns on its modes).
+// Lists with `tools/setups.py list`, launches with `tools/setups.py <id>` (the script opens the apps and turns on its modes).
 // Keyboard: ↑↓ / JK / Tab to select, Enter to launch, Esc closes.
 Scope {
     id: root
-    readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/setup.py"
+    readonly property string script: Quickshell.shellDir + "/tools/setups.py"
     readonly property var screenNow: {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
@@ -58,7 +58,7 @@ Scope {
                 catch (e) { root.setups = []; root.error = "setups.json unreadable" }
             }
         }
-        onExited: code => { if (code !== 0) root.error = code === 2 ? "no setups yet (setup.py not found)" : "setup.py failed (" + code + ")" }
+        onExited: code => { if (code !== 0) root.error = "setups.json could not be read" }
     }
 
     LazyLoader {

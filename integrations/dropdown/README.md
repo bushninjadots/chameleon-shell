@@ -1,6 +1,7 @@
 # Dropdown terminal + Cham fetch
 
-Live copies, symlinked from `~/.config/hypr/backends/` (Hyprland binds call them there):
+The Command Deck and the installer's Super+` key call `dropdown.sh` here. A `~/.config/hypr/backends/dropdown.sh` of your
+own (or a symlink to this one) goes first in the Command Deck:
 
 - `dropdown.sh` — the kitty dropdown terminal (Super+` toggle, Super+Shift+` tall, `run CMD` for the Command Deck,
   `popout` = Ctrl+Shift+O in the dropdown). A kitty panel hung right under the bar strip (`TOP_PX`), with splits
@@ -14,4 +15,4 @@ function fish_greeting
 end
 ```
 
-Install on a new machine: `ln -s $PWD/integrations/dropdown/{dropdown.sh,cham-fetch.py} ~/.config/hypr/backends/`.
+For the greeting: `mkdir -p ~/.config/hypr/backends; ln -s $PWD/integrations/dropdown/cham-fetch.py ~/.config/hypr/backends/`.

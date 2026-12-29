@@ -70,7 +70,7 @@ if (( pour && private_run )) && [[ -f "$figure" ]] && [[ "$(jq -r '.sleeper.lock
     wait
     if compgen -G "$attempt/breath-*.ppm" >/dev/null; then breath=1; pour=0; fi
 fi
-[[ -x "$S/sound.sh" ]] && setsid -f "$S/sound.sh" lock 9>&- 2>/dev/null
+setsid -f "$ROOT/tools/sound.sh" lock 9>&- 2>/dev/null
 if [[ "$(jq -r '.clipboard.clear_on_lock // false' "$settings" 2>/dev/null)" == true ]]; then
     timeout 1s cliphist wipe 2>/dev/null || true
     timeout 1s wl-copy --clear 2>/dev/null || true
@@ -117,5 +117,5 @@ else
 fi
 if (( private_run )); then rm -f -- "$RUN/chameleon-lock.locked"; fi
 [[ -x "$S/usb-watch.py" ]] && setsid -f "$S/usb-watch.py" unlocked 9>&- >/dev/null 2>&1
-(( unlock_sound )) && [[ -x "$S/sound.sh" ]] && "$S/sound.sh" unlock 2>/dev/null
+(( unlock_sound )) && "$ROOT/tools/sound.sh" unlock 2>/dev/null
 exit 0

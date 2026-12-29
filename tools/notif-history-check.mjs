@@ -36,6 +36,6 @@ assert.equal(at({ a: { screen: "A", x1: 1540, x2: 1900, low: true } }), 14, "a p
 // a burst of notifications: the closed history builds no cards, and both lists take in changes at most every 120 ms
 assert.match(drawer, /function regroup\(\) \{ appGroups = Ui\.notificationsOpen \? grouped\(\) : \[\] \}/, "the closed history holds cards")
 assert.match(drawer, /if \(regroupGap\.running\) regroupGap\.again = true/, "the open history rebuilds on every arrival")
-assert.match(toasts, /function onActiveToastsChanged\(\) \{ toastWin\.queueSync\(\) \}/, "toasts rebuild on every arrival")
+assert.match(toasts, /onVisibleToastsChanged: queueSync\(\)/, "toasts follow the list they show")
 assert.match(toasts, /if \(marked && !leaveTimer\.running\) leaveTimer\.start\(\)/, "a steady stream keeps cards that left on screen")
 console.log("PASS notif history mask + bar alignment")

@@ -8,14 +8,14 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// PrivacyPanel — Super+O: mic, camera, DNS shield, clipboard guard and share mode, plus who is using the
-// mic / camera / screen right now. All logic stays in ~/.config/hypr/backends/privacy-backend.py
-// (`state` → JSON; `mic`, `cam on|off`, `dns on|off`, `set KEY true|false`); this is only the face.
+// PrivacyPanel — Super+O: the microphone, share mode, clipboard and panic switches, plus who is using the mic / camera /
+// screen right now. All logic stays in tools/privacy.py (`state` → JSON; `mic`, `pref KEY true|false`, `panic go|clear`),
+// which hands over to ~/.config/hypr/backends/privacy-backend.py where there is one: that adds a camera switch, a DNS shield
+// and a clipboard guard (`cam on|off`, `dns on|off`, `set KEY true|false`). This is only the face.
 // Keyboard: ↑↓ / JK / Tab to select, Enter/Space toggles, Esc closes. Refreshes every 3 s while open.
 Scope {
     id: root
-    readonly property string backend: Quickshell.env("HOME") + "/.config/hypr/backends/privacy-backend.py"
-    readonly property string panicScript: Quickshell.env("HOME") + "/.config/hypr/scripts/panic.sh"
+    readonly property string backend: Quickshell.shellDir + "/tools/privacy.py"
     readonly property var screenNow: {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
@@ -31,12 +31,28 @@ Scope {
     // usage entries may be strings or {app|name}; show the names
     function names(list) { return (list || []).map(x => typeof x === "string" ? x : (x.app || x.name || "?")) }
 
+    // without a backend of the user's own: only what works without root
+    function builtinRows(s) {
+        const usage = s.usage || {}, cam = names(usage.cam), mic = s.mic_muted
+        return [
+            { id: "mic",   label: "MICROPHONE", on: mic === false, onText: "LIVE", offText: mic === null ? "NONE" : "MUTED", args: mic === null ? null : ["mic"],
+              detail: names(usage.mic).join(", ") || "not in use" },
+            { id: "cam",   label: "CAMERA", on: cam.length > 0, onText: "IN USE", offText: "FREE", args: null, detail: cam.join(", ") || "not in use" },
+            { id: "share", label: "SHARE MODE", on: s.share_mode, onText: "ON", offText: "OFF", args: ["pref", "share_mode", String(!s.share_mode)],
+              detail: names(usage.screen).length ? "screen: " + names(usage.screen).join(", ") : "no pop-ups while you share your screen" },
+            { id: "clip",  label: "CLEAR CLIPBOARD", on: s.clear_on_lock, onText: "ON", offText: "OFF", args: ["pref", "clear_on_lock", String(!s.clear_on_lock)],
+              detail: "and its history, when the screen locks" }
+        ].concat(s.panic ? [] : [{ id: "panicGo", label: "PANIC", on: false, onText: "", offText: "GO", args: ["panic", "go"],
+              detail: "mute, wipe the clipboard, lock" }])
+    }
+
     readonly property var rows: {
         const s = st || {}
         const dns = s.dns || {}
-        // panic.sh's notice says "Super+O → All clear": offer it first while panic mode is on
-        const panic = s.panic ? [{ id: "panic", label: "PANIC MODE", on: true, onText: "ALL CLEAR ⏎", offText: "", run: [root.panicScript, "clear"],
-                                   detail: "mic and camera were cut; restore them" }] : []
+        // the way back from panic mode comes first
+        const panic = s.panic ? [{ id: "panic", label: "PANIC MODE", on: true, onText: "ALL CLEAR ⏎", offText: "", args: ["panic", "clear"],
+                                   detail: s.builtin ? "microphones were muted; restore them" : "mic and camera were cut; restore them" }] : []
+        if (s.builtin) return panic.concat(builtinRows(s))
         return panic.concat([
             { id: "mic",   label: "MICROPHONE", on: !s.mic_muted, onText: "LIVE", offText: "MUTED", args: ["mic"],
               detail: names((s.usage || {}).mic).join(", ") || "not in use" },
@@ -54,10 +70,10 @@ Scope {
     function move(d) { currentIndex = (currentIndex + d + rows.length) % rows.length }
     function toggle(i) {
         const r = rows[i]
-        if (!r || !(r.args || r.run) || runner.running) return
+        if (!r || !r.args || runner.running) return
         busy = r.id
         runError = ""
-        runner.command = r.run || ["python3", root.backend].concat(r.args)
+        runner.command = ["python3", root.backend].concat(r.args)
         runner.running = true
     }
 
@@ -180,7 +196,7 @@ Scope {
                                 required property var modelData
                                 required property int index
                                 readonly property bool selected: index === root.currentIndex
-                                readonly property bool usable: !!(modelData.args || modelData.run)
+                                readonly property bool usable: !!modelData.args
                                 // a live mic/camera that something is using reads as signal; off states stay muted
                                 readonly property color stateColor: modelData.id === "panic" ? Theme.warning
                                                                   : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted

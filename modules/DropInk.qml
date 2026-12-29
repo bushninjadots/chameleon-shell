@@ -9,7 +9,7 @@ import qs.components
 import qs.modules.inkfx
 import "inkfx/InkFx.js" as FX
 
-// DropInk — Inkform around the kitty dropdown terminal (Super+`), played by ~/.config/hypr/backends/dropdown.sh
+// DropInk — Inkform around the kitty dropdown terminal (Super+`), played by integrations/dropdown/dropdown.sh
 // through IPC (dropInk open|close "x,y,w,h"). Kitty draws its own window, so the ink lives on a click-through
 // overlay above it. It is the search's own Inkform (modules/inkfx: InkOrb + InkFx.js, shared with WindowInk).
 //   open  (~1s):  the orb blooms under the bar and pulls the screen's ink dust into itself; ink grains then fly

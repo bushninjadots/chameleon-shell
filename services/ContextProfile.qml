@@ -33,7 +33,8 @@ Singleton {
         MprisService.playing, NotificationService.dnd, { screenSharing: screenSharing, focusTimer: focusTimer,
         game: GameService.playing || GameService.isGame((Hypr.activeWindow || {}).class) }) : selection
     property string settled: "normal"
-    readonly property string current: automatic ? settled : selection
+    readonly property bool sharing: screenSharing && PrivacyWatch.shareMode      // share mode: a shared screen shows no pop-ups, whatever is chosen
+    readonly property string current: sharing ? "presentation" : automatic ? settled : selection
     readonly property var profileFx: Rules.effects(current, overrides, adaptVisuals)
     readonly property var fx: GameService.paused ? Rules.paused(profileFx) : profileFx
     readonly property bool quiet: fx.quietToasts
