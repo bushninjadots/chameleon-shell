@@ -11,10 +11,11 @@ Item {
     Rectangle { anchors.fill: parent; color: "black" }
     VisualsPass {
         anchors.fill: parent
-        visible: face.look !== "" && !face.kind.grains
+        visible: face.look !== "" && !face.kind.grains && !face.kind.item
         stage: face.stage
         shader: visible ? "visuals-" + face.kind.id : ""
     }
+    Loader { anchors.fill: parent; active: face.kind.item === true && face.look !== ""; sourceComponent: SkullLook { stage: face.stage } }
     Repeater {
         model: face.kind.grains === true ? 3 : 0
         VisualsPass {

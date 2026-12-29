@@ -10,6 +10,7 @@ Something missing or wrong? Please open an issue.
 | [ASCII Koi](https://github.com/pursurer/ascii-koi), the koi pond | pursurer | MIT | `modules/wallpaper/koi` |
 | [ascii.rest](https://github.com/bas3line/ascii), text backdrops | bas3line | MIT | `modules/wallpaper/ascii` |
 | [ASCIIGround](https://github.com/Eoic/ASCIIGround), text backdrops | Eoic | MIT | `modules/wallpaper/ascii` |
+| [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science: the bones that the Skull visual is drawn from (as packed in [@dagno/anatomy-model](https://www.npmjs.com/package/@dagno/anatomy-model)); posed, lit and redrawn by `tools/skull` | DBCLS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | `modules/visuals/skull` |
 | [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) and [emojilib](https://github.com/muan/emojilib), the emoji list | Mu-An Chiou | MIT | `modules/launcher` |
 | [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), a font of the radio | The Familjen Grotesk Project Authors | SIL OFL 1.1 | `integrations/radio/systemma_fm/web` |
 | [Big Shoulders Stencil](https://github.com/xotypeco/big_shoulders), a font of the radio | The Big Shoulders Project Authors | SIL OFL 1.1 | `integrations/radio/systemma_fm/web` |

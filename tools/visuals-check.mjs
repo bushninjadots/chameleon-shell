@@ -25,10 +25,10 @@ const V = load("modules/visuals/Visuals.js", "LOOKS, look, looks, step, rest, he
 const ids = V.LOOKS.map(l => l.id)
 
 // ── looks ──
-ok(ids.length === 8 && new Set(ids).size === 8 && V.LOOKS.every(l => l.name), "eight looks, each with a name")
+ok(ids.length === 9 && new Set(ids).size === 9 && V.LOOKS.every(l => l.name), "nine looks, each with a name")
 ok(V.look("silk").id === "silk" && V.look("nope").id === "tunnel" && V.look(undefined).id === "tunnel", "an unknown look is the first one")
 ok(V.step("tunnel", 1) === "silk" && V.step("tunnel", -1) === "storm" && V.step("storm", 1) === "tunnel" && V.step("nope", 1) === "tunnel", "the arrows go round")
-ok(!V.looks(true).some(l => l.grains) && V.step("lightning", 1, true) === "tunnel" && V.step("storm", 0, true) === "tunnel", "without ink there is no Grain storm")
+ok(!V.looks(true).some(l => l.grains) && V.step("skull", 1, true) === "tunnel" && V.step("storm", 0, true) === "tunnel", "without ink there is no Grain storm")
 
 // ── sound ──
 {
@@ -62,6 +62,49 @@ for (const [w, h, r] of [[1920, 1080, 1], [3840, 2160, 1], [2560, 1440, 1.5], [1
 ok(V.trail(320, 320, 102400).w === 320, "the round cover's own picture is small")
 ok(V.drawn(1920, 1080, 1, false).w === 1920 && V.reach(0, 0, 30, 40) === 52 && V.reach(15, 20, 30, 40) === 27, "Full HD is drawn as it is; the circle reaches the far corner")
 
+// ── the Skull look ──
+{
+    const K = load("modules/visuals/Skull.js", "place, rest, step, line, pose, turned, colours, contrast, glide, LAMP, TEETH")
+    const m = K.place(1920, 1080), dt = 1 / 60, hush = { beat: 9, low: 0, loud: 0 }, song = { beat: 1, low: 0.5, loud: 0.4 }
+    const run = (s, n, heard, p, calm) => { let down = false; for (let i = 0; i < n; i++) { const q = p ? { on: true, down: false, ...(typeof p === "function" ? p(i) : p), was: down } : null; s = K.step(s, heard, q, m, dt, calm); down = q ? q.down : false } return s }
+    for (const [w, h] of [[1920, 1080], [3440, 1440], [1080, 1920], [320, 320], [540, 1200]]) {
+        const l = K.place(w, h), top = l.middle - l.high / 2, end = l.middle + l.high / 2
+        ok(near(l.broad / l.high, w / h, 1e-6) && l.ringY - l.ring > top && 257 + l.hang < end && l.ring * 2 < l.broad, `the skull, its rings and its jaw fit on ${w}x${h}`)
+    }
+    let s = run(K.rest(), 200, song)
+    ok(s.jaw > 0.5 && s.jaw <= 1.06, "music opens the mouth: " + s.jaw)
+    const beat = K.step(s, { ...song, beat: 0 }, null, m, dt, false), slow = K.step(s, { ...song, beat: 0 }, null, m, dt, true)
+    ok(beat.jawV > s.jawV + 1.5 && slow.jawV < beat.jawV, "a beat drops the jaw, less when calm")
+    ok(run(s, 240, hush).jaw < 0.02, "silence shuts it")
+    ok(run(s, 120, song, { x: 560, y: 480 }).x > 0.8 && run(s, 120, song, { x: -560, y: 0 }).x < -0.8, "the head follows the pointer")
+    ok(Math.abs(run(s, 900, song, { x: 560, y: 480 }).x) < 0.75, "a resting pointer is forgotten")
+    const plucked = run(s, 6, song, i => ({ x: -120 + i * 50, y: 330 }))
+    ok(Math.abs(K.line(plucked, 0.4) - K.line(run(s, 6, song), 0.4)) > 8, "crossing the line plucks it")
+    ok(Math.abs(run(plucked, 400, song).pluck[0]) < 1, "and it comes to rest")
+    const loudly = run(s, 2, song, { x: 600, y: -200, down: true })
+    ok(loudly.scream > 0.9 && loudly.wave < 0.05 && !loudly.held, "a click is a scream")
+    const teeth = K.TEETH + m.hang * s.jaw, pull = run(s, 40, song, i => ({ x: 40, y: teeth + Math.min(i, 20) * 10, down: true }))
+    ok(pull.held && pull.jaw > s.jaw + 0.1 && pull.jaw <= 1.06, "the jaw can be pulled")
+    ok(!run(pull, 2, song, { x: 40, y: teeth, down: false }).held && !run(pull, 1, song).held, "and let go, also when the pointer leaves")
+    for (const t of [0.001, 0.05, 0.3]) { let z = s; for (let i = 0; i < 600; i++) z = K.step(z, { beat: i % 20 ? 1 : 0, low: 1, loud: 1 }, { x: Math.sin(i) * 900, y: Math.cos(i * 0.7) * 700, down: i % 50 > 40, was: i % 50 > 41, on: true }, m, t, false); ok(JSON.stringify(z).indexOf("null") < 0 && Math.abs(z.x) < 2 && Math.abs(z.nod) < 1, "steady at frames of " + t + " s") }
+    const still = K.turned({ x: 10, y: 20, z: 0 }, { pitch: 0, yaw: 0, roll: 0 })
+    ok(near(still.x, 10) && near(still.y, 20), "a point that does not turn")
+    let least = 99, muddy = 0
+    for (let h = 0; h < 36; h++) for (const [sb, sc] of [[1, 0.6], [0.6, 0], [0, 0]]) for (const far of [0, 0.08, 0.33, 0.5]) {
+        const ink = (hue, sat) => ({ h: hue % 1, s: sat, l: 0.58 }), c = K.colours(ink(h / 36, 0.8), ink(h / 36 + far, sb), ink(h / 36 + 0.6, sc), false)
+        least = Math.min(least, K.contrast(c.ground, c.light)); if (Math.max(...c.ground) < 0.3) muddy++
+        if (![...c.ground, ...c.bone, ...c.light].every(v => v >= 0 && v <= 1)) ok(false, "a colour out of range")
+    }
+    ok(least >= 2.95 && muddy === 0, "the light stands out from the ground with every wallpaper: " + least + " " + muddy)
+    const grey = K.colours({ h: 0, s: 0, l: 0.6 }, { h: 0, s: 0, l: 0.6 }, { h: 0, s: 0, l: 0.6 }, false)
+    ok(near(grey.ground[0], grey.ground[2]) && near(grey.light[0], grey.light[2]), "a grey wallpaper stays grey")
+    const by = f => existsSync(join(root, "modules/visuals/skull", f))
+    ok(["skull.png", "skull-relief.png", "jaw.png", "jaw-relief.png"].every(by) && /BodyParts3D.*CC BY 4\.0/.test(read("CREDITS.md")), "its drawings are there, and where they come from is said")
+    // the drawings' sizes are written down in QML
+    const size = f => { const b = readFileSync(join(root, "modules/visuals/skull", f)); return b.readUInt32BE(16) + " * unit, " + b.readUInt32BE(20) + " * unit" }
+    ok(read("modules/visuals/SkullLook.qml").includes(size("skull.png")) && read("modules/visuals/SkullJaw.qml").includes(size("jaw.png")), "and as large as the look thinks")
+}
+
 // ── the real MilkDrop presets ──
 {
     const M = load("modules/visuals/Milkdrop.js", "parse, folders, pool, search, following, read, write, OWN, COVER, isOwn, inks")
@@ -86,10 +129,10 @@ ok(V.drawn(1920, 1080, 1, false).w === 1920 && V.reach(0, 0, 30, 40) === 52 && V
 }
 
 // ── its files, its setting, its way in ──
-for (const l of V.LOOKS) for (const f of l.grains ? ["visuals-storm.vert"] : [`visuals-${l.id}.frag`, ...(l.bend ? [`visuals-${l.id}-bend.frag`] : [])])
+for (const l of V.LOOKS) for (const f of l.grains ? ["visuals-storm.vert"] : l.item ? ["visuals-skull.frag", "visuals-skull-line.frag", "visuals-skull-bone.vert", "visuals-skull-bone.frag"] : [`visuals-${l.id}.frag`, ...(l.bend ? [`visuals-${l.id}-bend.frag`] : [])])
     ok(existsSync(join(root, "components/shaders", f)) && existsSync(join(root, "components/shaders", f + ".qsb")), f + " and its .qsb are there")
 const block = s => s.match(/uniform buf \{([\s\S]*?)\};/)[1].replace(/\/\/.*$/gm, "").replace(/\s+/g, " ").trim()
-ok(block(read("components/shaders/visuals-storm.vert")).startsWith(block(read("components/shaders/visuals.glsl"))), "every shader reads one block")
+ok(["visuals-storm.vert", "visuals-skull.glsl"].every(f => block(read("components/shaders/" + f)).startsWith(block(read("components/shaders/visuals.glsl")))), "every shader reads one block")
 {
     const C = load("services/state/StateValidator.js", "checkKey, visuals, inkwell")
     ok(C.visuals.look.join() === [...ids, "milkdrop"].join(), "the setting takes the looks there are")
@@ -143,6 +186,9 @@ ShellRoot {
                 if (stage.mix !== 1 || stage.second !== 0 || !stage.trails) return root.fail("the first look does not simply stand there")
                 stage.look = "metal"
                 if (stage.second !== 1 || stage.trails) return root.fail("the next look is not on top")
+                stage.look = "skull"
+                stage.pointer = { x: 1200, y: 200, down: true }
+                for (let i = 0; i < 90; i++) { stage.heard = { bands: Array(12).fill(0.5), time: 20 + i / 60, beat: i % 30 / 60, usual: 0, low: 0.5, loud: 0.5 }; stage.passed = 1 / 60; stage.frames++ }
             } else if (s === 3) {
                 if (v.grown !== 1 || v.cx !== 60 || !VisualsState.wanted) return root.fail("did not open: " + v.grown)
                 if (v.canDraw || v.playing || v.stage.live || AudioService.spectrumUsers !== 0) return root.fail("it draws without a graphics card")
