@@ -32,6 +32,7 @@ Singleton {
 
     function file(path) { return M.isOwn(path) ? Quickshell.shellDir + "/tools/milkdrop/presets/" + path.slice(M.COVER.length + 1) : root.dir + "/presets/" + path }
     function inks(colours) { return M.inks(colours) }
+    function hand(p) { return M.hand(p) }
     function play(path) {
         if (!path) return
         root._past = root._past.slice(0, root._at + 1).concat([path]).slice(-300)

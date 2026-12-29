@@ -49,6 +49,7 @@ PanelWindow {
         output: win.screen ? win.screen.name : ""
         size: V.drawn(win.screen?.width || 1280, win.screen?.height || 720, win.screen?.devicePixelRatio || 1, InkLevel.light)
         calm: VisualsState.calm
+        pointer: view.outside ? view.pointer : null
         onReadyChanged: if (ready) win.arrive()
         onFailed: { Milkdrop.spoil(Milkdrop.current); Milkdrop.next() }
         onExited: win.lost()

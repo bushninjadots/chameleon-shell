@@ -1,7 +1,7 @@
 // milkdrop.c — draws real MilkDrop presets with projectM (libprojectM 4) for the visualiser screen (modules/visuals/).
 //
 // One full-screen Wayland layer of its own, which lies under the shell's window with the controls: it takes no keys and no
-// clicks. It listens to what the speakers play through PipeWire. A preset that brings the engine down takes this program with
+// clicks; the window tells it where the pointer is, and the picture gives way to that like jelly. It listens to what the speakers play through PipeWire. A preset that brings the engine down takes this program with
 // it, never the shell. tools/milkdrop.sh builds it on the user's machine:
 //   milkdrop --output NAME --size WxH --textures DIR --covers DIR   (size: the pixels to draw; stretched over the screen)
 // It reads lines from stdin and ends with it:
@@ -11,6 +11,7 @@
 //   inks R G B R G B R G B   in these three colours (0..1), but a cover keeps its own          plain   in the preset's own
 //   cover NAME       the song's cover is now NAME (without .png) in the covers' folder; a preset that asks for `sampler_cover`
 //                    gets it, and goes over to it at once when it is on
+//   hand X Y D       the pointer lies here (points), D 1: held down          away         it does not lie here any more
 // It writes lines: "ready" (its layer lies on the screen), "loaded PATH", "failed PATH", "gone" (closed or hidden, all of it).
 // VISUALS_PCM=file: sound from a file of 44100 Hz stereo floats, over and over, for tests.
 #define _GNU_SOURCE
@@ -131,6 +132,28 @@ static const struct wl_registry_listener registry_ev = {global, global_gone};
 static void frame(void *d, struct wl_callback *c, uint32_t t) { (void)d; (void)t; wl_callback_destroy(c); due = true; }
 static const struct wl_callback_listener frame_ev = {frame};
 
+// ── the hand in the picture ── lengths are shares of the picture's height, y goes up; time is in seconds
+// The picture lies on a jelly: a small float texture that holds, for every place, how far it was dragged (rg) and how fast
+// it goes (ba). A click sends a ring out; held down, the picture winds up round the pointer and springs back when let go.
+enum { RINGS = 4, JELLY = 96 };
+static struct { float x, y, was_x, was_y, near, grip, still; bool on, down, fresh; } hand;
+static float rings[RINGS * 4];                   // x, y, age, strength
+static void ring_out(float much) {
+    static int slot;
+    float *r = rings + 4 * (slot++ % RINGS);
+    r[0] = hand.x; r[1] = hand.y; r[2] = 0; r[3] = much;
+}
+static void touch(float x, float y, bool down) { // from the shell
+    if (!isfinite(x) || !isfinite(y)) return;
+    if (!hand.on) { hand.was_x = x; hand.was_y = y; }
+    hand.fresh = hand.on = true;
+    hand.x = x; hand.y = y;
+    if (down && !hand.down) ring_out(1);
+    if (!down && hand.down && hand.grip > 0.25f) ring_out(1.4f * hand.grip);
+    hand.down = down;
+}
+static void let_go(void) { hand.on = hand.down = false; }
+
 // ── the last step: projectM's picture, calmed, in the wallpaper's colours, cut to the circle and faded ──
 #define GLF(X) X(PFNGLCREATESHADERPROC, glCreateShader) X(PFNGLSHADERSOURCEPROC, glShaderSource) X(PFNGLCOMPILESHADERPROC, glCompileShader) \
     X(PFNGLCREATEPROGRAMPROC, glCreateProgram) X(PFNGLATTACHSHADERPROC, glAttachShader) X(PFNGLLINKPROGRAMPROC, glLinkProgram) \
@@ -138,59 +161,147 @@ static const struct wl_callback_listener frame_ev = {frame};
     X(PFNGLUNIFORM4FPROC, glUniform4f) X(PFNGLUNIFORM1IPROC, glUniform1i) X(PFNGLGENVERTEXARRAYSPROC, glGenVertexArrays) \
     X(PFNGLBINDVERTEXARRAYPROC, glBindVertexArray) X(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer) X(PFNGLBINDSAMPLERPROC, glBindSampler) \
     X(PFNGLBLENDEQUATIONPROC, glBlendEquation) X(PFNGLUNIFORM1FPROC, glUniform1f) X(PFNGLUNIFORM3FVPROC, glUniform3fv) X(PFNGLGENFRAMEBUFFERSPROC, glGenFramebuffers) \
-    X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus)
+    X(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D) X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, glCheckFramebufferStatus) \
+    X(PFNGLUNIFORM4FVPROC, glUniform4fv) X(PFNGLUNIFORM2FPROC, glUniform2f)
 #define DECLARE(T, n) static T my_##n;
 GLF(DECLARE)
 static GLuint program, vao, shot, held, held_fbo; // shot: this frame; held: the calm picture, which follows it slowly
 static bool can_hold;
-static GLint u_cut, u_keep, u_ink, u_much;
+static GLint u_cut, u_keep, u_ink, u_much, u_jelly, u_hand, u_rings;
+static GLuint wobble, jelly[2], jelly_fbo[2];    // the program that moves the jelly; its two states, by turns
+static GLint u_from, u_drag, u_step;
+static int jelly_w, turn;
+static bool can_wobble;
 static float ink[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, ink_to[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, inked, inked_to, soft;   // they glide
-static void prepare(int w, int h) {
-#define GET(T, n) if (!(my_##n = (T)eglGetProcAddress(#n))) die("this OpenGL is too old: no " #n);
-    GLF(GET)
-    const char *vs = "#version 330 core\nout vec2 at; void main() { at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); }";
-    // cut: middle, radius (below 0: no circle), all in shares of the height; how much of it is there
-    // inks: light and dark stay as the preset drew them. Its colours, wherever they lie on the wheel, become the three inks;
-    // what is grey runs through them from dark to light; only the brightest goes to white
-    const char *fs = "#version 330 core\nin vec2 at; out vec4 c; uniform sampler2D shot; uniform vec4 cut; uniform float keep, much; uniform vec3 ink[3];\n"
-        "vec3 inks(vec3 p) { float hi = max(p.r, max(p.g, p.b)), lo = min(p.r, min(p.g, p.b)), l = mix(dot(p, vec3(0.3, 0.55, 0.15)), hi, 0.6);\n"
-        "  float h = atan(1.7320508 * (p.g - p.b), 2.0 * p.r - p.g - p.b); vec3 w = pow(0.5 + 0.5 * cos(h - vec3(0.0, 2.0943951, 4.1887902)), vec3(2.0)); w /= w.x + w.y + w.z;\n"
-        "  vec3 g = vec3(max(0.0, 1.0 - 2.0 * l), 1.0 - abs(2.0 * l - 1.0), max(0.0, 2.0 * l - 1.0)); w = mix(g, w, smoothstep(0.04, 0.3, hi - lo));\n"
-        "  vec3 k = ink[0] * w.x + ink[1] * w.y + ink[2] * w.z; return mix(k * min(1.0, l * 1.25), vec3(1.0), 0.75 * smoothstep(0.72, 1.0, l)); }\n"
-        "void main() { vec2 s = vec2(textureSize(shot, 0)); vec3 p = texture(shot, at).rgb; if (keep >= 0.0) { c = vec4(p, keep); return; }\n"
-        "  float d = cut.z < 0.0 ? 1.0 : clamp((cut.z - distance(vec2(at.x * s.x / s.y, 1.0 - at.y), cut.xy)) * s.y + 0.5, 0.0, 1.0);\n"
-        "  if (much > 0.0) p = mix(p, inks(p), much); c = vec4(p, 1.0) * d * cut.w; }";
-    program = my_glCreateProgram();
+static GLuint built(const char *vs, const char *fs) {
+    GLuint p = my_glCreateProgram();
     for (int i = 0; i < 2; i++) {
         GLuint s = my_glCreateShader(i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
         my_glShaderSource(s, 1, i ? &fs : &vs, NULL);
         my_glCompileShader(s);
-        my_glAttachShader(program, s);
+        my_glAttachShader(p, s);
     }
-    my_glLinkProgram(program);
+    my_glLinkProgram(p);
     GLint good = 0;
-    my_glGetProgramiv(program, GL_LINK_STATUS, &good);
+    my_glGetProgramiv(p, GL_LINK_STATUS, &good);
     if (!good) die("the last shader did not build");
+    return p;
+}
+static void prepare(int w, int h) {
+#define GET(T, n) if (!(my_##n = (T)eglGetProcAddress(#n))) die("this OpenGL is too old: no " #n);
+    GLF(GET)
+    const char *vs = "#version 330 core\nout vec2 at; void main() { at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); }";
+    // hand: where, how near (below 0: nothing moves), how far wound up. bent() tells where the picture is taken from, and in z
+    // how much brighter the crest of a ring is
+    // cut: middle, radius (below 0: no circle), all in shares of the height; how much of it is there
+    // inks: light and dark stay as the preset drew them. Its colours, wherever they lie on the wheel, become the three inks;
+    // what is grey runs through them from dark to light; only the brightest goes to white
+    const char *fs = "#version 330 core\nin vec2 at; out vec4 c; uniform sampler2D shot, jelly; uniform vec4 cut, hand, rings[4]; uniform float keep, much; uniform vec3 ink[3];\n"
+        "vec3 inks(vec3 p) { float hi = max(p.r, max(p.g, p.b)), lo = min(p.r, min(p.g, p.b)), l = mix(dot(p, vec3(0.3, 0.55, 0.15)), hi, 0.6);\n"
+        "  float h = atan(1.7320508 * (p.g - p.b), 2.0 * p.r - p.g - p.b); vec3 w = pow(0.5 + 0.5 * cos(h - vec3(0.0, 2.0943951, 4.1887902)), vec3(2.0)); w /= w.x + w.y + w.z;\n"
+        "  vec3 g = vec3(max(0.0, 1.0 - 2.0 * l), 1.0 - abs(2.0 * l - 1.0), max(0.0, 2.0 * l - 1.0)); w = mix(g, w, smoothstep(0.04, 0.3, hi - lo));\n"
+        "  vec3 k = ink[0] * w.x + ink[1] * w.y + ink[2] * w.z; return mix(k * min(1.0, l * 1.25), vec3(1.0), 0.75 * smoothstep(0.72, 1.0, l)); }\n"
+        "vec3 bent(vec2 p) { vec2 q = p - texture(jelly, at).xy, d = q - hand.xy; float l = dot(d, d), glow = 0.0;\n"
+        "  float a = 2.6 * hand.w * exp(-l / 0.03), z = 1.0 - 0.22 * hand.z * exp(-l / 0.016) + 0.35 * hand.w * exp(-l / 0.02);\n"
+        "  q = hand.xy + mat2(cos(a), sin(a), -sin(a), cos(a)) * d * z;\n"
+        "  for (int i = 0; i < 4; i++) { if (rings[i].w <= 0.0) continue; vec2 o = p - rings[i].xy; float r = length(o), k = (r - 1.15 * rings[i].z) / (0.045 + 0.05 * rings[i].z);\n"
+        "    float f = rings[i].w * exp(-2.2 * rings[i].z - k * k) * smoothstep(0.0, 0.05, r); q -= o / max(r, 1e-4) * f * 0.07 * k; glow += f; }\n"
+        "  return vec3(q, glow); }\n"
+        "void main() { vec2 s = vec2(textureSize(shot, 0)), w = at; float lit = 0.0;\n"
+        "  if (keep < 0.0 && hand.z >= 0.0) { vec3 b = bent(vec2(at.x * s.x / s.y, at.y)); w = vec2(b.x * s.y / s.x, b.y); lit = b.z; }\n"
+        "  vec3 p = texture(shot, w).rgb; if (keep >= 0.0) { c = vec4(p, keep); return; } p *= 1.0 + 0.45 * lit;\n"
+        "  float d = cut.z < 0.0 ? 1.0 : clamp((cut.z - distance(vec2(at.x * s.x / s.y, 1.0 - at.y), cut.xy)) * s.y + 0.5, 0.0, 1.0);\n"
+        "  if (much > 0.0) p = mix(p, inks(p), much); c = vec4(p, 1.0) * d * cut.w; }";
+    // one step of the jelly. drag: from .. to of the pointer; its springs pull back, its neighbours pull along
+    const char *js = "#version 330 core\nin vec2 at; out vec4 c; uniform sampler2D from; uniform vec4 drag; uniform vec2 step;\n"
+        "void main() { vec2 e = 1.0 / vec2(textureSize(from, 0)); vec4 s = texture(from, at);\n"
+        "  vec2 n = texture(from, at + vec2(e.x, 0.0)).xy + texture(from, at - vec2(e.x, 0.0)).xy + texture(from, at + vec2(0.0, e.y)).xy + texture(from, at - vec2(0.0, e.y)).xy - 4.0 * s.xy;\n"
+        "  vec2 v = s.zw + (n * 900.0 - s.xy * 42.0) * step.x; v *= exp(-3.2 * step.x); vec2 d = s.xy + v * step.x;\n"
+        "  vec2 p = vec2(at.x * e.y / e.x, at.y), m = drag.zw - drag.xy; float l = dot(m, m), t = l > 0.0 ? clamp(dot(p - drag.xy, m) / l, 0.0, 1.0) : 0.0;\n"
+        "  vec2 o = p - drag.xy - m * t; d += m * step.y * exp(-dot(o, o) / 0.012);\n"
+        "  float k = length(d); if (k > 0.24) d *= 0.24 / k; c = vec4(d, clamp(v, -4.0, 4.0)); }";
+    program = built(vs, fs);
+    wobble = built(vs, js);
     u_cut = my_glGetUniformLocation(program, "cut");
     u_keep = my_glGetUniformLocation(program, "keep");
     u_ink = my_glGetUniformLocation(program, "ink");
     u_much = my_glGetUniformLocation(program, "much");
+    u_jelly = my_glGetUniformLocation(program, "jelly");
+    u_hand = my_glGetUniformLocation(program, "hand");
+    u_rings = my_glGetUniformLocation(program, "rings");
+    u_from = my_glGetUniformLocation(wobble, "from");
+    u_drag = my_glGetUniformLocation(wobble, "drag");
+    u_step = my_glGetUniformLocation(wobble, "step");
     my_glGenVertexArrays(1, &vao);
     for (int i = 0; i < 2; i++) {
         GLuint *t = i ? &held : &shot;
         glGenTextures(1, t);
         glBindTexture(GL_TEXTURE_2D, *t);            // held: in eight bits, slow changes would stop halfway
         glTexImage2D(GL_TEXTURE_2D, 0, i ? GL_RGBA16F : GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);       // bent beyond its edge
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
     }
     my_glGenFramebuffers(1, &held_fbo);
     my_glBindFramebuffer(GL_FRAMEBUFFER, held_fbo);
     my_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, held, 0);
     can_hold = my_glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    jelly_w = (JELLY * w + h / 2) / h;
+    if (jelly_w < 8) jelly_w = 8;
+    glGenTextures(2, jelly);
+    my_glGenFramebuffers(2, jelly_fbo);
+    can_wobble = true;
+    for (int i = 0; i < 2; i++) {
+        glBindTexture(GL_TEXTURE_2D, jelly[i]);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, jelly_w, JELLY, 0, GL_RGBA, GL_FLOAT, NULL);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        my_glBindFramebuffer(GL_FRAMEBUFFER, jelly_fbo[i]);
+        my_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, jelly[i], 0);
+        if (my_glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { can_wobble = false; continue; }
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
     my_glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 static float glide(float is, float to, float step) { return is < to ? fminf(to, is + step) : fmaxf(to, is - step); }
+// moves all of that on; false: nothing is bent, so the picture can be taken as it is
+static bool stir(float dt, bool calm) {
+    float k = calm ? 0.4f : 1, dx = hand.on ? hand.x - hand.was_x : 0, dy = hand.on ? hand.y - hand.was_y : 0;
+    bool moved = hand.fresh && (fabsf(dx) + fabsf(dy) > 1e-5f || hand.down);
+    hand.still = moved || hand.down ? 0 : fminf(hand.still + dt, 99);
+    hand.near = glide(hand.near, hand.on && hand.still < 2.5f, dt / 0.5f);
+    hand.grip += ((hand.down ? 1.0f : 0) - hand.grip) * (1 - expf(-dt / (hand.down ? 0.45f : 0.16f)));
+    bool ringing = false;
+    for (int i = 0; i < RINGS; i++) {
+        float *r = rings + 4 * i;
+        if (r[3] > 0 && (r[2] += dt) > 2.5f) r[3] = 0;
+        ringing |= r[3] > 0;
+    }
+    hand.fresh = false;
+    if (hand.still > 5 && hand.near <= 0 && !ringing) { hand.was_x = hand.x; hand.was_y = hand.y; return false; }
+    if (can_wobble) {                                // in steps short enough to stay steady
+        int n = (int)ceilf(dt * 60);
+        n = n < 1 ? 1 : n > 6 ? 6 : n;
+        glViewport(0, 0, jelly_w, JELLY);
+        my_glUseProgram(wobble);
+        my_glUniform1i(u_from, 0);
+        my_glUniform4f(u_drag, hand.was_x, hand.was_y, hand.was_x + dx, hand.was_y + dy);
+        my_glUniform2f(u_step, dt / (float)n, 1.1f * k / (float)n);
+        for (int i = 0; i < n; i++) {
+            glBindTexture(GL_TEXTURE_2D, jelly[turn]);
+            turn = !turn;
+            my_glBindFramebuffer(GL_FRAMEBUFFER, jelly_fbo[turn]);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+        }
+        my_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+    hand.was_x = hand.x; hand.was_y = hand.y;
+    return true;
+}
 static void finish(int w, int h, float x, float y, float r, float much, float dt, bool calm, bool covered) {
     soft = glide(soft, calm && can_hold, dt / 0.6f);
     inked = glide(inked, covered ? 0 : inked_to, dt / 0.9f);
@@ -205,8 +316,18 @@ static void finish(int w, int h, float x, float y, float r, float much, float dt
     glBindTexture(GL_TEXTURE_2D, shot);
     glReadBuffer(GL_BACK);
     glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-    my_glUseProgram(program);
     my_glBindVertexArray(vao);
+    bool bend = stir(dt, calm);
+    if (bend) {
+        glViewport(0, 0, w, h);
+        glActiveTexture(GL_TEXTURE1);
+        my_glBindSampler(1, 0);
+        glBindTexture(GL_TEXTURE_2D, jelly[turn]);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, shot);
+    }
+    my_glUseProgram(program);
+    my_glUniform1i(u_jelly, 1);
     if (soft > 0) {                                  // the calm picture takes on this much of the new one
         my_glBindFramebuffer(GL_FRAMEBUFFER, held_fbo);
         glEnable(GL_BLEND);
@@ -222,6 +343,13 @@ static void finish(int w, int h, float x, float y, float r, float much, float dt
     my_glUniform4f(u_cut, x, y, r, much);
     my_glUniform3fv(u_ink, 3, ink);
     my_glUniform1f(u_much, inked);
+    my_glUniform4f(u_hand, hand.x, hand.y, bend ? hand.near * (calm ? 0.5f : 1) : -1, hand.grip * (calm ? 0.4f : 1));
+    if (bend) {
+        float r[RINGS * 4];
+        memcpy(r, rings, sizeof r);
+        if (calm) for (int i = 0; i < RINGS; i++) r[4 * i + 3] *= 0.4f;
+        my_glUniform4fv(u_rings, RINGS, r);
+    }
     glDrawArrays(GL_TRIANGLES, 0, 3);
     my_glBindVertexArray(0);
     my_glUseProgram(0);
@@ -280,6 +408,12 @@ static void obey(char *l) {
     else if (!strcmp(l, "hide")) begin(HIDING);
     else if (!strcmp(l, "calm")) calm = *rest == '1';
     else if (!strcmp(l, "plain")) inked_to = 0;
+    else if (!strcmp(l, "away")) let_go();
+    else if (!strcmp(l, "hand")) {
+        float x, y;
+        int down;
+        if (sscanf(rest, "%f %f %d", &x, &y, &down) == 3 && view_h > 0) touch(x / (float)view_h, 1 - y / (float)view_h, down != 0);
+    }
     else if (!strcmp(l, "inks")) {
         float *k = ink_to;
         if (sscanf(rest, "%f %f %f %f %f %f %f %f %f", k, k + 1, k + 2, k + 3, k + 4, k + 5, k + 6, k + 7, k + 8) != 9) return;

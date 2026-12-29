@@ -25,6 +25,7 @@ FocusScope {
     readonly property bool playing: root.canDraw && !root.still && root.grown > 0
     readonly property bool shown: root.open && root.grown > 0.5 && (awake.running || root.choosing || !root.playing || overControls.hovered)
     readonly property alias stage: stage
+    readonly property alias pointer: hand.at     // { x, y, down }, or null
     readonly property bool drawing: root.playing && !root.blank && view.opacity > 0
 
     // ── opening and closing ──
@@ -90,7 +91,7 @@ FocusScope {
             look: VisualsState.look
             all: VisualsState.all
             calm: VisualsState.calm
-            pointer: hand.at
+            pointer: root.outside ? null : hand.at
         }
     }
     Column {
@@ -114,8 +115,8 @@ FocusScope {
 
     MouseArea {
         id: hand
-        property var at: null                    // the pointer, for a look that takes it
-        readonly property bool plays: V.look(VisualsState.look).item === true && !root.outside
+        property var at: null                    // the pointer, for a look that takes it and for MilkDrop
+        readonly property bool plays: root.outside || V.look(VisualsState.look).item === true
         function feel(down) { hand.at = hand.plays ? { x: hand.mouseX, y: hand.mouseY, down: down } : null }
         anchors.fill: parent
         hoverEnabled: true
