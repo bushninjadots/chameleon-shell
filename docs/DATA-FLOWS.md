@@ -33,7 +33,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 | Translate in the launcher (`launcher-translate.py`) | the text after `tr` | `translate.googleapis.com`; `api.mymemory.translated.net` only if you allowed it and Google fails | "Press Enter to translate with Google"; typing alone sends nothing |
 | Web search and links in the launcher | the words, or the address | `www.google.com`, or that address, in your browser | the row names it |
 | Wallhaven (`wallhaven.py`) | search words, filters, your key if you saved one | `wallhaven.cc` and its picture servers | the tab names it. The key stays in `~/.local/state/chameleon/wallhaven.json`, readable by you only |
-| Pinterest (`pinterest-wall.py`) | the link you paste | `pinterest.com`, `i.pinimg.com` | the page names it |
+| Pinterest and other galleries (`gallery-dl`, `pinterest-wall.py`) | the link you paste | `pinterest.com`, `i.pinimg.com`, or the site of that link | the page names it |
 | Send to phone (Stash) | the file or text | your phone, over the local network (LocalSend) | the button names it |
 | Follow a podcast by its name (`news.py`) | the words you typed | `itunes.apple.com` | the box asks for a podcast's name |
 | Links in widgets | the address | `github.com`, `musicbrainz.org`, in your browser | it is a link |

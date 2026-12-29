@@ -16,6 +16,7 @@ Scope {
         InputWatchService.refreshDevices()
         DriveService.refresh()
         DisplayService.refresh()
+        IdleService.start()          // dim, lock and screen off when idle, unless this computer has its own setup for that
     }
 
     // the gamepad and the radio came later than most saved bars: put them beside the clock once. Taking them off again stays that way
@@ -45,6 +46,15 @@ Scope {
     LazyLoader { active: Ui.colorPickerOpen; source: Qt.resolvedUrl("essentials/ColorPickerPopup.qml") }
     LazyLoader { active: Ui.pinnedSnips.length > 0; source: Qt.resolvedUrl("essentials/PinnedSnipHost.qml") }
     LazyLoader { active: Boolean((ShellState.layout.appDock || {}).enabled); source: Qt.resolvedUrl("essentials/AppDock.qml") }
+
+    // the dark layer before the lock, for screens without a backlight (tools/idle-do.sh asks)
+    property bool idleDim: false
+    LazyLoader { id: dimmer; active: root.idleDim; source: Qt.resolvedUrl("IdleDim.qml") }
+    Connections { target: dimmer.item; ignoreUnknownSignals: true; function onDone() { root.idleDim = false } }
+    IpcHandler {
+        target: "idle"
+        function dim(on: bool): void { root.idleDim = on }
+    }
 
     // here and not in TimelineService: a service is only built once something uses it, and this has to answer before that
     IpcHandler {

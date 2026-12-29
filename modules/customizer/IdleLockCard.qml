@@ -1,16 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.services
 import qs.components
 
 // IdleLockCard — SYS.CFG › SYSTEM › LOCK & PRIVACY: how long the session sits idle before hypridle dims, locks, turns the
-// screen off and suspends (IdleService → tools/idle-settings.sh → hypridle.conf), plus keep-awake and lock-now.
+// screen off and suspends (IdleService → tools/idle-settings.sh → hypridle.conf), plus keep-awake and lock-now. The times only
+// show while something runs them; else the card says what is wrong.
 CustomizerCard {
     id: idleCard
     title: qsTr("Screen & lock")
-    badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
+    badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : IdleService.theirs ? qsTr("YOUR OWN SETUP") : !IdleService.works && IdleService.state !== "" ? qsTr("[!] OFF") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
     searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend"
     description: qsTr("What happens when you leave the computer alone, and after how long.")
 
@@ -30,8 +30,23 @@ CustomizerCard {
         return key === "dim" ? IdleService.dim : key === "lock" ? IdleService.lock : key === "screen_off" ? IdleService.screenOff : IdleService.suspend
     }
 
+    Component.onCompleted: IdleService.check()
+    CustomizerNote {
+        visible: text.length > 0
+        color: IdleService.works ? Theme.textSecondary : Theme.warning
+        text: {
+            switch (IdleService.state) {
+            case "own": return qsTr("You have an idle setup of your own (hypridle or swayidle), so the times are set there. Chameleon leaves it alone.")
+            case "own-stopped": return qsTr("[!] You have an idle setup of your own (hypridle or swayidle), but it is not running, so the screen does not dim, lock or turn off by itself.")
+            case "missing": return qsTr("[!] hypridle is not installed, so the screen does not dim, lock or turn off by itself. Run ~/.config/quickshell/chameleon/install.sh to add it.")
+            case "stopped": return qsTr("[!] hypridle does not run, so the screen does not dim, lock or turn off by itself. Pick a time to start it.")
+            case "copy": return qsTr("[!] This is a copy of the shell, not the installed one, so it leaves dimming and locking alone.")
+            }
+            return ""
+        }
+    }
     Repeater {
-        model: idleCard.rows
+        model: IdleService.theirs ? [] : idleCard.rows
         ColumnLayout {
             id: row
             required property var modelData
@@ -60,7 +75,7 @@ CustomizerCard {
         }
     }
     TacticalToggle {
-        visible: IdleService.suspend > 0
+        visible: IdleService.suspend > 0 && !IdleService.theirs
         settingsRow: true
         label: qsTr("Also suspend while plugged in")
         checked: IdleService.suspendOnAc
@@ -70,7 +85,7 @@ CustomizerCard {
     CustomizerLabel {   // order mistakes that leave a gap someone could walk up to
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.warning; font.pixelSize: Theme.sizeRead
         visible: text.length > 0
-        text: IdleService.lock > 0 && IdleService.screenOff > 0 && IdleService.screenOff < IdleService.lock
+        text: IdleService.theirs ? "" : IdleService.lock > 0 && IdleService.screenOff > 0 && IdleService.screenOff < IdleService.lock
               ? qsTr("[!] The screen turns off before it locks: until then the session is unlocked behind a dark screen.")
               : IdleService.dim > 0 && IdleService.lock > 0 && IdleService.dim >= IdleService.lock
               ? qsTr("[!] Dimming comes at or after the lock, so it gives no warning. Pick a shorter dim time.") : ""
@@ -84,6 +99,6 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 6
-        CustomizerChoice { text: qsTr("LOCK NOW"); hint: qsTr("Lock the screen now"); onPicked: Quickshell.execDetached(["loginctl", "lock-session"]) }
+        CustomizerChoice { text: qsTr("LOCK NOW"); hint: qsTr("Lock the screen now"); onPicked: SessionService.leave("lock") }
     }
 }

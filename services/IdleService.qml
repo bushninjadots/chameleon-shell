@@ -3,9 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// IdleService — the idle timeouts hypridle runs (dim, lock, screen off, suspend), read from ~/.config/hypr/settings.json
-// and changed through tools/idle-settings.sh (writes the file, regenerates hypridle.conf, restarts hypridle).
-// Missing keys read as what hypridle runs today; suspend reads "never" (it was turned off by hand on 2026-12-13).
+// IdleService — the idle times (dim, lock, screen off, suspend) hypridle runs, read from ~/.config/hypr/settings.json and
+// changed through tools/idle-settings.sh, which also says who runs them (`state`: running, backend, own, missing, …) and
+// starts hypridle on a computer that has no idle setup of its own. Missing keys read as the script's defaults; suspend: never.
 Singleton {
     id: root
     property int dim: 270
@@ -16,6 +16,11 @@ Singleton {
     property string error: ""
     readonly property bool busy: writer.running || root._queue.length > 0
     property var _queue: []
+    property string state: ""              // the word idle-settings.sh status prints; "" = not asked yet
+    readonly property bool theirs: state === "own" || state === "own-stopped"      // the user's own setup: ours changes nothing
+    readonly property bool works: state === "running" || state === "backend" || state === "own"
+    function check() { if (!asker.running) asker.running = true }
+    function start() { starter.running = true }
 
     function _read(t) {
         let idle = {}
@@ -58,7 +63,17 @@ Singleton {
         onExited: code => {
             if (code !== 0) root.error = err.text.trim() || qsTr("[!] Could not save the idle settings (exit %1)").arg(code)
             if (root._queue.length > 0) root._next()
-            else file.reload()
+            else { file.reload(); root.check() }
         }
+    }
+    Process {
+        id: starter
+        command: [Quickshell.shellDir + "/tools/idle-settings.sh", "start"]
+        onExited: root.check()
+    }
+    Process {
+        id: asker
+        command: [Quickshell.shellDir + "/tools/idle-settings.sh", "status"]
+        stdout: StdioCollector { onStreamFinished: root.state = text.trim() }
     }
 }

@@ -23,9 +23,9 @@ MARK="# Written by Chameleon's install.sh"
 # package, or package=command when the command alone will do (built by hand, or from another package)
 CORE=(quickshell=qs hyprland=Hyprland git=git curl=curl jq=jq python=python3 imagemagick=magick ttf-jetbrains-mono qt6-svg
     qt6-imageformats kimageformats matugen=matugen awww=awww grim=grim slurp=slurp wl-clipboard=wl-copy libnotify=notify-send
-    xdg-utils=xdg-open xdg-user-dirs=xdg-user-dir hyprlock=hyprlock pipewire wireplumber=wpctl cava=cava zenity=zenity kitty=kitty
+    xdg-utils=xdg-open xdg-user-dirs=xdg-user-dir hyprlock=hyprlock hypridle=hypridle pipewire wireplumber=wpctl cava=cava zenity=zenity kitty=kitty fish=fish
     python-gobject python-pillow python-requests xdg-desktop-portal-hyprland diffutils=cmp hyprpicker=hyprpicker fastfetch=fastfetch
-    pacman-contrib=checkupdates)
+    pacman-contrib=checkupdates gallery-dl=gallery-dl)
 CONTROLS=(networkmanager=nmcli bluez-utils=bluetoothctl bluez brightnessctl=brightnessctl power-profiles-daemon=powerprofilesctl)
 CAPTURE=(satty=satty gpu-screen-recorder=gpu-screen-recorder tesseract=tesseract tesseract-data-eng zbar=zbarimg songrec=songrec)
 CLIPBOARD=(cliphist=cliphist)
@@ -282,6 +282,7 @@ remove() {
         sc disable --now "$UNIT" 2>/dev/null || sc stop "$UNIT" 2>/dev/null || true
         rm -f -- "$UNIT_FILE"; sc daemon-reload 2>/dev/null || true
     elif sc cat "$UNIT" >/dev/null 2>&1; then say "Your own $UNIT stays: systemctl --user disable --now $UNIT"; fi
+    [[ ! -x "$DEST/tools/idle-settings.sh" ]] || "$DEST/tools/idle-settings.sh" stop 2>/dev/null
     python3 -I "$tool" hypr remove; python3 -I "$tool" matugen remove
     [[ "$(readlink -f "$HOME/.local/bin/chameleon-rescue" 2>/dev/null)" != "$(readlink -f "$DEST")/tools/rescue.sh" ]] || rm -f -- "$HOME/.local/bin/chameleon-rescue"
     [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || ! have hyprctl || say "Run 'hyprctl reload' to clear the old key bindings in this session."
