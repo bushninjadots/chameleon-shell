@@ -5,7 +5,7 @@ import qs.modules.widgets.herdr
 import "RoomMath.js" as RM
 
 // RoomFoot — the one line at the foot of the dark room: what the window under the pointer is, what letting go will do, or
-// which agent waits for you, with its pulse. With nothing to say: what the whole computer is doing.
+// which agent waits for you, with its pulse.
 Item {
     id: foot
     required property var ov                    // RoomOverview
@@ -26,10 +26,9 @@ Item {
         if (win && ov.nearAddr) return win.title + "     " + qsTr("Enter opens it, Space puts it back, arrows show the next")
         if (win) return win.title + "     " + (cost ? cost + "     " : "") + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
         if (agent) return qsTr("%1 needs you").arg(ov.asks.app) + (ov.asks.text ? ":  " + ov.asks.text : "")
-        return ov.searching ? "" : ov.costs.machine
+        return ""
     }
     readonly property string cost: win ? ov.costs.say(win) : ""
-    readonly property bool resting: !win && !agent && !ov.heldAddr
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         y: foot.ov.hole.y1 - height - 24
@@ -45,8 +44,8 @@ Item {
         Text {
             text: foot.words
             textFormat: Text.PlainText
-            width: Math.min(implicitWidth, foot.width * 0.6); elide: Text.ElideRight
-            color: foot.resting ? Theme.muted : Theme.text
+            width: Math.min(implicitWidth, foot.width * 0.38); elide: Text.ElideRight
+            color: Theme.text
             font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg }
         }
     }

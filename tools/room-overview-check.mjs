@@ -87,6 +87,17 @@ print(json.dumps(c.costs({10, 20, 99}, a, b, 2.0)))`
     ok("a window costs what it and everything it started use, not another window it opened, and never the old count of a new process", Object.entries({ 10: [0.5, 1], 20: [0.5, 1], 99: [0, 0] }).every(([p, c]) => String((JSON.parse(said.stdout || "{}"))[p]) === String(c)), said)
     rmSync(proc, { recursive: true, force: true })
 
+    // and the whole computer: a real network card and disk count, a tunnel and a partition on top of them do not
+    const pc = mkdtempSync(join(tmpdir(), "machine-"))
+    for (const d of ["proc/net", "sys/class/net/eth0/device", "sys/class/net/tun0", "sys/block/sda/device", "sys/block/dm-0", "sys/class/drm/card1/device"]) mkdirSync(join(pc, d), { recursive: true })
+    writeFileSync(join(pc, "proc/net/dev"), "Inter-| Receive\n face |bytes\n  eth0: 1000 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n  tun0: 900 1 0 0 0 0 0 0 900 1 0 0 0 0 0 0\n")
+    writeFileSync(join(pc, "proc/diskstats"), " 8 0 sda 1 0 10 0 1 0 20 0 0 0 0\n 8 1 sda1 1 0 10 0 1 0 20 0 0 0 0\n 253 0 dm-0 1 0 10 0 1 0 20 0 0 0 0\n")
+    writeFileSync(join(pc, "sys/class/drm/card1/device/gpu_busy_percent"), "37\n")
+    const machine = spawnSync("python3", ["-I", "-c", code.split("c.TICK")[0] + `c.PROC, c.SYS = sys.argv[2] + "/proc", sys.argv[2] + "/sys"
+print(json.dumps([c.moved(), c.graphics()])); c.SYS = "/nowhere"; print(json.dumps([c.moved(), c.graphics()]))`, join(root, "tools/window-cost.py"), pc], { encoding: "utf8" })
+    ok("network and disk count once, graphics says when it cannot tell", machine.stdout === "[[1500, 15360], 0.37]\n[[0, 0], -1.0]\n", machine)
+    rmSync(pc, { recursive: true, force: true })
+
     const box = mkdtempSync(join(tmpdir(), "place-check-"))
     try {
         const set = (list, bool = true) => writeFileSync(join(box, "hyprctl"), `#!/usr/bin/env python3
@@ -171,6 +182,11 @@ ShellRoot {
         ["it waits in its place until Hyprland has moved it", () => root.moved("0x1b", 2), () => ov.drag === null && ov.wins["0x1b"].ws === 2 && root.calm],
         ["an agent that waits steps forward", () => { ov.asks = { addr: "0x1b", app: "Agent", text: "Shall I?" } }, () => ov.motion.poses["0x1b"][6] < -200 * ov.width / 1920 && root.calm],
         ["what a window costs is measured, and shared by the windows of one process", () => {}, () => { const c = ov.costs.of(ov.wins["0x2a"]); return c !== null && c[0] >= 0 && c[1] > 0 && c[2] === 2 && ov.costs.of(ov.wins["0x1a"]) === null }],
+        ["without a frame no edge rises", () => {}, () => ov.costs.machine !== null && ov.costs.machine.total > 0 && !Ui.framePoints[ov.outputName]],
+        ["the frame's lower edge rises under the computer's numbers, clear of a notch, and stands still again",
+            () => { ov.frame = { x0: 12, y0: 40, x1: ov.width - 12, y1: ov.height - 12, outline: "", below: [{ x0: 0, x1: ov.width * 0.11 }] } },
+            () => { const p = Ui.framePoints[ov.outputName]; return Boolean(p) && p.rises[0] === 0 && p.rises.slice(1, 3).some(v => v > 1) && p.rises.every(v => v >= 0 && v <= 88) && p.xs.every((x, i) => i === 0 || x > p.xs[i - 1]) && !p.moving }],
+        ["and lets go of it", () => { ov.frame = null }, () => !Ui.framePoints[ov.outputName]],
         ["Space brings the window under the pointer close, and nothing else moves on", () => { ov.selectedId = 2; ov.hoverAddr = "0x2a"; root.key(Qt.Key_Space) }, () => ov.nearAddr === "0x2a" && ov.motion.poses["0x2a"][7] === ov.wins["0x2a"].w && ov.motion.poses["0x2a"][3] === 0 && ov.motion.poses["0x1b"][9] < 0.4 && root.calm],
         ["an arrow brings the next one, of the next workspace too", () => root.key(Qt.Key_Right), () => ov.nearAddr !== "0x2a" && ov.nearAddr !== "" && ov.wins[ov.nearAddr].ws === ov.frontId && root.calm],
         ["Escape puts it back, the room stays", () => root.key(Qt.Key_Escape), () => ov.nearAddr === "" && ov.open && root.calm],

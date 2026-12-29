@@ -17,7 +17,7 @@ ShaderEffect {
 
     // between the front workspace's name and the words at the foot
     readonly property real under: ov.height * 0.75 + (RM.places(ov.wsList.length, ov.frontIdx, ov.width, ov.height)[ov.frontIdx] || { y: 0 }).y / 2 + 48
-    readonly property real base: Math.min(ov.hole.y1 - 62, Math.max(ov.height * 0.914, under + 32))
+    readonly property real base: Math.min(ov.hole.y1 - 62, Math.max(ov.height * 0.9, under + 32))
     readonly property real reach: RM.clamp(base - under, 8, 32)
     x: ov.hole.x0 + 24; width: Math.max(1, ov.hole.x1 - ov.hole.x0 - 48)
     y: Math.round(base) - height / 2; height: 120

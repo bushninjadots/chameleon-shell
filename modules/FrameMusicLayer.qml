@@ -10,14 +10,15 @@ import "../services/frame/FrameRoom.js" as FrameRoom
 // It is the screen frame, not a second one: this draws the frame's own fill and line (BezelContour + BezelPaint: corners, bar tabs, notches, every
 // finish) at an edge the sound pushes inward, and ScreenBezelLayer leaves its line out meanwhile (Ui.frameSwell). One frame, one
 // line. A bar in the frame moves with it; a floating bar is wrapped while it plays; an open panel grows out of it (PanelSwell).
-// Without a frame there is nothing to move and this window does not exist (Ui.frameLives).
+// Without a frame there is nothing to move and this window does not exist (Ui.frameLives, or the dark room's numbers).
 // Listens (AudioService.spectrumUsers) only while something plays and reads ShellState.geometry.frameMusic.
 PanelWindow {
     id: win
 
     readonly property string outputName: win.screen?.name ?? ""
     readonly property var cfg: (ShellState.geometry && ShellState.geometry.frameMusic) || ({})
-    readonly property bool on: Ui.frameLives && !ContextProfile.suspendOverlays
+    readonly property var points: ShellState.bezelWidth > 0 && Ui.framePoints[outputName] || null    // the dark room's numbers
+    readonly property bool on: (Ui.frameLives || points !== null) && !ContextProfile.suspendOverlays
     readonly property bool wantAudio: on && (Ui.frameMoves || swell.fx.hears) && !Theme.reducedMotion
     readonly property bool listening: wantAudio && (AudioService.playbackStreamRunning || MprisService.playing)
     property bool _counted: false
@@ -100,7 +101,7 @@ PanelWindow {
         span: Number(win.cfg.span ?? 1.0)
         position: Number(win.cfg.position ?? 0.5)
         taper: Number(win.cfg.taper ?? 0.0)
-        opening: win.opening
+        opening: win.opening; points: win.points
         cornerRadius: win.bays ? win.bays.corner.radius : 0
         cornerChamfer: win.bays ? win.bays.corner.chamfer : 0
         topBays: win.bays ? win.local(win.bays.top, contour.x0) : []

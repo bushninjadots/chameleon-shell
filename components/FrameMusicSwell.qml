@@ -14,7 +14,8 @@ Item {
     property bool demo: false
     property bool swells: true                // false: the music does not push the edge, only the effects below change the frame
     property alias fx: fx                     // the frame's own effects (drops, reach, lightning, spark, alerts, battery)
-    readonly property bool drawn: root.presence > 0.002 || fx.shown
+    property var points: null                 // the dark room's numbers the lower edge rises to (Ui.framePoints)
+    readonly property bool drawn: root.presence > 0.002 || fx.shown || points !== null
     // the edge's height at a place on the loop (0..1), close to what the shader draws, and whether that edge may move
     function heightAt(place) {
         const at = ((place - root.phase * (root.flow === "counterclockwise" ? -1 : 1)) % 1 + 1) % 1 * FM.BANDS, i = Math.floor(at) % FM.BANDS

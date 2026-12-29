@@ -26,7 +26,7 @@ Item {
     property string outputName: "DP-1"
     property var appsList: []
     property var asks: null                    // the agent that waits for you: { addr, app, text }
-    property var frame: null                   // the inside of the screen frame { x0, y0, x1, y1, outline }; the frame, its notches and widgets stay in view around the room
+    property var frame: null                   // the inside of the screen frame { x0, y0, x1, y1, outline, below }; the frame, its notches and widgets stay in view around the room
     property real rounding: 0                  // the windows' own corners, as Hyprland rounds them
 
     property bool tiling: true                 // the dwindle layout, where a window can be put on any side of another or into its tabs
@@ -186,7 +186,8 @@ Item {
     readonly property alias opening: openTex
     ShaderEffectSource { id: openTex; width: 1; height: 1; visible: false; sourceItem: openShape; hideSource: true; smooth: true }
     RoomBackdrop { anchors.fill: parent; ov: root; z: -100000 }
-    RoomLine { ov: root }
+    RoomLine { id: musicLine; ov: root }
+    readonly property real music: musicLine.shown       // the visualiser line is there
     readonly property alias costs: costsItem
     RoomCost { id: costsItem; ov: root }
     MouseArea {
@@ -215,5 +216,6 @@ Item {
     }
     RoomDrop { ov: root }
     RoomSearch { id: search; anchors.fill: parent; z: 20000; ov: root }
+    RoomSwell { z: 19000; ov: root }
     RoomFoot { anchors.fill: parent; z: 20001; ov: root }
 }

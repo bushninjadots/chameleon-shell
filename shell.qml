@@ -31,7 +31,7 @@ ShellRoot {
     readonly property var frameModes: WFR.modes(ShellState.geometry)
     LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused || WFR.litEdge(ShellState.geometry).on) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
-    LazyLoader { active: Ui.frameLives && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }
+    LazyLoader { active: (Ui.frameLives || Ui.framePointed) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, Inkwell, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
     // quit or reload: unsaved notes and the last notifications are written before the windows (and their editors) go
