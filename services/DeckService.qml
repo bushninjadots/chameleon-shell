@@ -14,6 +14,7 @@ Singleton {
 
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     property var scanned: []
+    property string scanText: ""         // what deck-scan.py said the last time
     readonly property var items: DeckChains.items.concat(scanned, DeckRuns.items)     // your chains first
     property bool rescan: false
     readonly property var ownKeys: {        // deck row id to the keys it was given ("SUPER+J")
@@ -57,7 +58,8 @@ Singleton {
         command: ["python3", "-I", root.toolDir + "/deck-scan.py", Quickshell.shellDir]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.scanned = JSON.parse(text) } catch (e) { console.warn("chameleon: deck scan unreadable") }
+                // the same answer as last time: keep the rows instead of reading and ranking them again while the deck opens
+                if (text !== root.scanText) try { root.scanned = JSON.parse(text); root.scanText = text } catch (e) { console.warn("chameleon: deck scan unreadable") }
                 root.scanning = false
             }
         }
