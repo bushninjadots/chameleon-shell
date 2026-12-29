@@ -13,6 +13,7 @@ Singleton {
     property int screenOff: 600
     property int suspend: 0
     property bool suspendOnAc: false
+    property bool lockSound: true          // sounds.lock in the same file, kept by tools/privacy.py
     property string error: ""
     readonly property bool busy: writer.running || root._queue.length > 0
     property var _queue: []
@@ -23,12 +24,15 @@ Singleton {
     function start() { starter.running = true }
 
     function _read(t) {
-        let idle = {}
-        try { idle = (JSON.parse(t || "{}") || {}).idle || {} } catch (e) { return }
+        let all = {}
+        try { all = JSON.parse(t || "{}") || {} } catch (e) { return }
+        const idle = all.idle || {}
+        root.lockSound = (all.sounds || {}).lock !== false
         const n = (v, d) => (v === undefined || v === null || !isFinite(Number(v))) ? d : Math.max(0, Math.round(Number(v)))
         root.dim = n(idle.dim, 270); root.lock = n(idle.lock, 300); root.screenOff = n(idle.screen_off, 600)
         root.suspend = n(idle.suspend, 0); root.suspendOnAc = idle.suspend_on_ac === true
     }
+    function setLockSound(on) { root.lockSound = on; Quickshell.execDetached(["python3", Quickshell.shellDir + "/tools/privacy.py", "pref", "lock_sound", String(on)]) }
     // key: dim | lock | screen_off | suspend (seconds, 0 = never) or suspend_on_ac (bool); shown at once, saved in order
     function set(key, value) {
         if (key === "dim") root.dim = value

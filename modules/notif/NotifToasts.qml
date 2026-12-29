@@ -77,22 +77,9 @@ PanelWindow {
         // briefly between a list change and syncToasts() removing the row
         return { id: id, appName: "", summary: "", body: "", urgency: "normal", actions: [], hasInlineReply: false, timestamp: 0 }
     }
-    Connections {
-        target: NotificationService
-        function onActiveToastsChanged() { toastWin.queueSync() }
-    }
-    Connections {
-        target: Ui
-        function onNotchOwnsNotificationsChanged() { toastWin.queueSync() }
-    }
-    Connections {
-        target: ActivityService
-        function onOwnsNotificationsChanged() { toastWin.queueSync() }
-    }
-    Connections {
-        target: ContextProfile
-        function onQuietChanged() { toastWin.queueSync() }
-    }
+    // its own signal, not those of what it is made of: they can come before it has its new value, and then the first toast after
+    // a quiet profile (Focus, a shared screen) never showed
+    onVisibleToastsChanged: queueSync()
     Component.onCompleted: syncToasts()
 
     Column {

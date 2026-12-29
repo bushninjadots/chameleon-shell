@@ -21,10 +21,9 @@ fi
 if (( ${#LOG[@]} )); then set -- "${LOG[@]}" "$MODE" "$CMD" "$@"; CMD='command $argv'; fi
 case "$MODE" in
   # terminals start in their own scope (app-run.sh), not inside chameleon.service (chameleon-e9o)
-  # the dropdown's own launcher places it under the bar strip; plain quick-access-terminal if it is missing
-  term|split) DROP="$HOME/.config/hypr/backends/dropdown.sh"; SPLIT=(); [[ $MODE == split ]] && SPLIT=(--split)
-        if [[ -x "$DROP" ]]; then exec setsid -f "$(dirname "$0")/app-run.sh" "$DROP" run "${SPLIT[@]}" fish -c "$CMD" -- "$@" >/dev/null 2>&1
-        else exec setsid -f "$(dirname "$0")/app-run.sh" kitten quick-access-terminal --if-running=new-tab --hold fish -c "$CMD" -- "$@" >/dev/null 2>&1; fi ;;
+  # the dropdown's own launcher places it under the bar strip
+  term|split) DROP="$HOME/.config/hypr/backends/dropdown.sh"; [[ -x "$DROP" ]] || DROP="$(dirname "$(readlink -f "$0")")/../integrations/dropdown/dropdown.sh"; SPLIT=(); [[ $MODE == split ]] && SPLIT=(--split)
+        exec setsid -f "$(dirname "$0")/app-run.sh" "$DROP" run "${SPLIT[@]}" fish -c "$CMD" -- "$@" >/dev/null 2>&1 ;;
   tui)  exec setsid -f "$(dirname "$0")/app-run.sh" kitty --title "Chameleon Command Deck" fish -c "$CMD" -- "$@" >/dev/null 2>&1 ;;
   quiet) setsid -f fish -c "$CMD" -- "$@" </dev/null >/dev/null 2>&1 ;;
   bg)

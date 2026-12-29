@@ -140,7 +140,7 @@ ShellRoot {
     function unlock() {
         if (phase === "ok") return
         phase = "ok"; pass = ""; pamPrompt = ""; pamInfo = ""
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/sound.sh", "unlock"])
+        Quickshell.execDetached([Quickshell.shellDir + "/../tools/sound.sh", "unlock"])
         green.start(); patience.start()
     }
     function refuse(why) { green.stop(); patience.stop(); over = false; ink.hold = false; phase = "bad"; failMsg = why }

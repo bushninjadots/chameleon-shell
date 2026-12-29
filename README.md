@@ -57,6 +57,9 @@ On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or 
 | `Super+Tab` | Workspaces |
 | `Super+,` | Settings |
 | `Super+Shift+E` | Edit the bar |
+| `Super+O` | Privacy: who uses the microphone, camera or screen |
+| `Super+U` | Workspace setups |
+| ``Super+` `` | Dropdown terminal |
 | `Super+H` | All keys |
 
 Settings opens on **Home**, where the eight looks are.

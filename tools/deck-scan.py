@@ -427,11 +427,8 @@ def app_keys():
 
 def setups():
     """Workspace setups from ~/.config/hypr/setups.json (the Setups panel, Super+U): one deck row each, launched with
-    hypr/scripts/setup.py <id>. Read every scan (not cached): the file is small and edited by hand."""
+    tools/setups.py <id>. Read every scan (not cached): the file is small and edited by hand."""
     path = os.path.join(HOME, ".config", "hypr", "setups.json")
-    script = os.path.join(HOME, ".config", "hypr", "scripts", "setup.py")
-    if not os.access(script, os.X_OK):
-        return []
     try:
         with open(path) as fh:
             data = json.load(fh)
@@ -443,7 +440,7 @@ def setups():
         if not re.fullmatch(r"[a-z0-9_-]{1,32}", sid):
             continue
         out.append(item("setup." + sid, "cmd", "COMMANDS", "Workspace setups", str(s.get("name") or sid),
-                        str(s.get("desc", "")), "~/.config/hypr/scripts/setup.py " + sid, source="setups", words="setup"))
+                        str(s.get("desc", "")), SHELL_RUN + "/tools/setups.py " + sid, source="setups", words="setup"))
     return out
 
 

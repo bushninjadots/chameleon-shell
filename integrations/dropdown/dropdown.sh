@@ -40,7 +40,7 @@ OVR=(--override="listen_on unix:@chameleon-dropdown" --override="allow_remote_co
      --override="map alt+up neighboring_window up" --override="map alt+down neighboring_window down"
      --override="map ctrl+shift+z toggle_layout stack"
      # pop out: Ctrl+Shift+O → `dropdown.sh popout` (below)
-     --override="map ctrl+shift+o launch --type=background $HOME/.config/hypr/backends/dropdown.sh popout"
+     --override="map ctrl+shift+o launch --type=background $(readlink -f "$0") popout"
      # always fish, whatever shell started the dropdown (its greeting in config.fish: cham-fetch.py)
      --override="shell fish")
 running() { [[ -n "$PID" ]] && kitten @ --to "$SOCK" ls >/dev/null 2>&1; }
