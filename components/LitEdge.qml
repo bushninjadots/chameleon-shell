@@ -27,26 +27,42 @@ Item {
     readonly property real end: (upright ? width : height) - 2 - 3 * glow                     // bottom and right
     Accessible.ignored: true
 
-    ShaderEffect {
-        visible: root.reveal > 0.001 && root.run > 8
+    readonly property bool shown: root.reveal > 0.001 && root.run > 8
+    readonly property bool gpu: root.GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property color ink: root.urgent ? Theme.warning : root.color
+
+    // software renderer fallback: plain crisp line with the same reveal and opacity
+    Rectangle {
+        visible: root.shown && !root.gpu
+        width: root.upright ? root.thickness : root.run * root.reveal
+        height: root.upright ? root.run * root.reveal : root.thickness
+        x: root.upright ? (root.edge === "left" ? -root.thickness : root.width) : (root.width - width) / 2
+        y: root.upright ? (root.height - height) / 2 : (root.edge === "top" ? -root.thickness : root.height)
+        opacity: root.strength
+        color: root.ink
+    }
+
+    Loader {
+        active: root.shown && root.gpu
         width: root.upright ? root.deep : root.run
         height: root.upright ? root.run : root.deep
         x: root.upright ? (root.edge === "left" ? root.start : root.end) : root.clear
         y: root.upright ? root.clear : (root.edge === "top" ? root.start : root.end)
-        opacity: root.strength
-        blending: true
-        fragmentShader: Qt.resolvedUrl("shaders/lit-edge.frag.qsb")
+        sourceComponent: ShaderEffect {
+            opacity: root.strength
+            blending: true
+            fragmentShader: Qt.resolvedUrl("shaders/lit-edge.frag.qsb")
 
-        function rgba(c, a) { return Qt.vector4d(c.r, c.g, c.b, a) }
-        function slot(base) { const b = visible && root.music > 0 ? root.bands : null; return b ? Qt.vector4d(b[base] || 0, b[base + 1] || 0, b[base + 2] || 0, b[base + 3] || 0) : Qt.vector4d(0, 0, 0, 0) }
-        readonly property color ink: root.urgent ? Theme.warning : root.color
-        property vector2d resolution: Qt.vector2d(width, height)
-        property vector4d shape: Qt.vector4d(root.thickness, root.glow, root.reveal, root.upright ? 1 : 0)
-        property vector4d mood: Qt.vector4d(root.music, root.urgent ? 1 : 0, 0, 0)
-        property vector4d lineColor: rgba(ink, 1)
-        property vector4d hotColor: Qt.vector4d((ink.r + Theme.text.r) / 2, (ink.g + Theme.text.g) / 2, (ink.b + Theme.text.b) / 2, 1)
-        property vector4d bandsA: slot(0)
-        property vector4d bandsB: slot(4)
-        property vector4d bandsC: slot(8)
+            function rgba(c, a) { return Qt.vector4d(c.r, c.g, c.b, a) }
+            function slot(base) { const b = visible && root.music > 0 ? root.bands : null; return b ? Qt.vector4d(b[base] || 0, b[base + 1] || 0, b[base + 2] || 0, b[base + 3] || 0) : Qt.vector4d(0, 0, 0, 0) }
+            property vector2d resolution: Qt.vector2d(width, height)
+            property vector4d shape: Qt.vector4d(root.thickness, root.glow, root.reveal, root.upright ? 1 : 0)
+            property vector4d mood: Qt.vector4d(root.music, root.urgent ? 1 : 0, 0, 0)
+            property vector4d lineColor: rgba(root.ink, 1)
+            property vector4d hotColor: Qt.vector4d((root.ink.r + Theme.text.r) / 2, (root.ink.g + Theme.text.g) / 2, (root.ink.b + Theme.text.b) / 2, 1)
+            property vector4d bandsA: slot(0)
+            property vector4d bandsB: slot(4)
+            property vector4d bandsC: slot(8)
+        }
     }
 }

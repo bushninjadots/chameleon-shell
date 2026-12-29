@@ -71,6 +71,11 @@ ColumnLayout {
                 }
                 resetAction: () => root.setFrames(root.frameDefaults.active, root.frameDefaults.others)
                 resetOffered: root.frameMode !== root.frameDefaults.active || root.otherFrameMode !== root.frameDefaults.others }
+            QuickSwitch { ctx: root.ctx; label: "Lit window edge"; tab: "windows"; section: "frames"
+                checked: ((ShellState.geometry.frame || {}).litEdge || {}).enabled === true
+                onToggled: on => ShellState.set("geometry", "frame.litEdge.enabled", on)
+                resetAction: () => ShellState.set("geometry", "frame.litEdge.enabled", false)
+                resetOffered: ((ShellState.geometry.frame || {}).litEdge || {}).enabled === true }
             QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "visualiser"
                 visible: root.classicBar                 // a module of the classic bar; themed bars have their own
                 checked: root.visOn
