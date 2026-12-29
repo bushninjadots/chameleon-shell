@@ -105,7 +105,8 @@ Item {
         : runs ? qsTr("Playing for %1").arg(GameLibrary.runTime) : starts ? qsTr("Starting") : subject.progress >= 0 ? qsTr("Downloading, %1 % done").arg(Math.round(subject.progress * 100))
         : subject.installed === false ? qsTr("Not fully installed yet") : Rules.ago(subject.last, today.date.getTime() / 1000)
     readonly property var facts: subject ? [Rules.total(subject.secs), Rules.sourceWord(subject)].filter(Boolean) : []
-    readonly property string line2: say || !subject ? "" : starts ? qsTr("The first start can take a while") : factsWide.advanceWidth <= plan.text.w ? factsWide.text : facts[0] || ""
+    readonly property string factsText: facts.join(" · ")
+    readonly property string line2: say || !subject ? "" : starts ? qsTr("The first start can take a while") : factsWide.advanceWidth <= plan.text.w ? root.factsText : (facts[0] || "")
 
     // ── words that fit: a long name gets a little smaller, then a second line where there is one, and only then is it cut ──
     readonly property string title: subject ? subject.name : GameLibrary.checked ? qsTr("No games yet") : qsTr("Looking for your games")
@@ -113,7 +114,7 @@ Item {
     readonly property bool wraps: squeeze < 0.75 && Boolean(plan.text.wrap)
     readonly property int titlePx: squeeze < 0.75 ? plan.text.px : Math.floor(plan.text.px * squeeze)
     TextMetrics { id: titleWide; text: root.title; font { family: Theme.fontDisplay; weight: Font.ExtraBold; pixelSize: root.plan.text.px; letterSpacing: -root.plan.text.px * 0.02 } }
-    TextMetrics { id: factsWide; text: root.facts.join(" · "); font { family: Theme.font; weight: Font.Medium; pixelSize: root.plan.text.meta } }
+    TextMetrics { id: factsWide; text: root.factsText; font { family: Theme.font; weight: Font.Medium; pixelSize: root.plan.text.meta } }
 
     Repeater {
         model: ScriptModel { values: root.ids }

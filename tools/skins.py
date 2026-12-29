@@ -87,10 +87,17 @@ def take_picture(source, sid):
     if not RUN or not real.startswith(os.path.realpath(RUN) + os.sep) or not os.path.isfile(real) or os.path.islink(source):
         return ""
     name = f"{sid}-{time.time_ns() // 1000000:x}.jpg"
+    dest = os.path.join(DIR, name)
+    tmp = dest + ".tmp"
     try:
-        shutil.copyfile(real, os.path.join(DIR, name))
+        shutil.copyfile(real, tmp)
+        os.replace(tmp, dest)
         os.unlink(real)
     except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         return ""
     return name
 

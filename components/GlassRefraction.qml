@@ -66,7 +66,13 @@ Item {
             captureSource: root.captureScreen
             live: root.isCaptureHost
         }
-        onItemChanged: LiveBackdrop.reportTexture(root.captureScreenName, root.hostWindow, root, item ? capturedTexture : null, Boolean(item && item.hasContent))
+        onItemChanged: {
+            const screenName = root.captureScreenName
+            const win = root.hostWindow
+            const tex = item ? capturedTexture : null
+            const ready = Boolean(item && item.hasContent)
+            Qt.callLater(() => LiveBackdrop.reportTexture(screenName, win, root, tex, ready))
+        }
     }
     Connections {
         target: captureLoader.item

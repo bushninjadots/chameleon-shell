@@ -51,15 +51,17 @@ Item {
             }
         }
     }
-    ShaderEffectSource { id: wholeTex; anchors.fill: parent; sourceItem: root.mixed ? whole : null; hideSource: true; visible: root.mixed }      // the mix covers it
-    ShaderEffect {
+    ShaderEffectSource { id: wholeTex; anchors.fill: parent; sourceItem: root.mixed ? whole : null; hideSource: true; visible: false }      // the mix covers it
+    Loader {
         anchors.fill: parent
-        visible: root.mixed
-        property var pic: picture
-        property var its: itsImg
-        property var wall: wallImg
-        property var panels: wholeTex
-        property vector2d dot1: Qt.vector2d(1 / Math.max(1, root.width), 1 / Math.max(1, root.height))
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/skin-matte.frag.qsb")
+        active: root.mixed
+        sourceComponent: ShaderEffect {
+            property var pic: picture
+            property var its: itsImg
+            property var wall: wallImg
+            property var panels: wholeTex
+            property vector2d dot1: Qt.vector2d(1 / Math.max(1, root.width), 1 / Math.max(1, root.height))
+            fragmentShader: Qt.resolvedUrl("../../components/shaders/skin-matte.frag.qsb")
+        }
     }
 }

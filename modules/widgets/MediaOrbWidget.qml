@@ -85,7 +85,7 @@ Item {
     }
     Text {
         visible: root.style === "liquid" && root.loaded && !liquid.live   // no live levels: the pool is track progress
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 18 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16 }
         text: qsTr("PROGRESS")
         color: root.widgetInk.muted
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 1 }

@@ -55,24 +55,26 @@ Item {
     // what is on the screen, kept the moment something new begins
     ShaderEffectSource {
         id: held
-        sourceItem: root.canDraw ? scales : null
+        sourceItem: root.canDraw ? scalesLoader.item : null
         visible: false; live: false; recursive: true
         textureSize: { const s = Math.min(1, 2560 / Math.max(1, root.width * ratio)); return Qt.size(Math.round(root.width * ratio * s), Math.round(root.height * ratio * s)) }
         readonly property real ratio: Math.max(1, root.Window.window ? root.Window.window.devicePixelRatio : 1)
         onScheduledUpdateCompleted: root._held()
     }
-    ShaderEffect {
-        id: scales
+    Loader {
+        id: scalesLoader
         anchors.fill: parent
-        visible: root.canDraw
-        property var a: held
-        property var b: root._at === 0 ? oneTex : twoTex
-        property real progress: root.progress
-        property real cell: Math.max(8, root.cell)
-        property vector2d size: Qt.vector2d(width, height)
-        property vector2d origin: Qt.vector2d(root._from.x * width, root._from.y * height)
-        property color hot: root.light
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/skin-scales.frag.qsb")
+        active: root.canDraw
+        sourceComponent: ShaderEffect {
+            property var a: held
+            property var b: root._at === 0 ? oneTex : twoTex
+            property real progress: root.progress
+            property real cell: Math.max(8, root.cell)
+            property vector2d size: Qt.vector2d(width, height)
+            property vector2d origin: Qt.vector2d(root._from.x * width, root._from.y * height)
+            property color hot: root.light
+            fragmentShader: Qt.resolvedUrl("../../components/shaders/skin-scales.frag.qsb")
+        }
     }
     NumberAnimation {
         id: turn

@@ -43,7 +43,7 @@ Item {
 
         StudioThumb {
             id: thumbnail
-            anchors { fill: parent; margins: 2; bottomMargin: 23 }
+            anchors { fill: parent; margins: 2; bottomMargin: 24 }
             entry: root.itemData
         }
 
