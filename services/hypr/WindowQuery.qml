@@ -1,17 +1,24 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell.Hyprland
 import Quickshell.Io
 
-Process {
+// The workspace, the focused window and all windows, as Hyprland tells them. Asked over Quickshell's own Hyprland socket: no
+// program is started, however often a window opens, moves or takes the focus. Only when that socket cannot be reached does
+// `command` (tools/hypr-query.sh windows) ask instead, for the rest of the session.
+QtObject {
     id: query
     required property bool wanted
+    required property var command
+    property string path: Hyprland.requestSocketPath
     property var workspace: ({ id: 1, name: "1" })
     property var window: null
     property var clients: []
     property var previousSections: []
     property bool pending: false
     property bool fresh: false
-    property string payload: ""
+    property bool running: false
+    property bool lineDead: false
     property int generation: 0
     property int runningGeneration: -1
     signal snapshotReady()
@@ -25,17 +32,19 @@ Process {
         }
         pending = false
         runningGeneration = generation
-        payload = ""
         running = true
+        if (path === "" || lineDead) { script.payload = ""; script.running = true; return }
+        patience.restart()
+        line.connected = true
     }
 
-    onWantedChanged: {
-        generation++
-        if (!wanted) { pending = false; fresh = false }
-        else request()
-    }
-    onExited: (code, status) => {
-        if (wanted && runningGeneration === generation && code === 0 && status === 0) publish(payload)
+    // parts: the three answers, or null when there was none
+    function finish(parts) {
+        if (!running) return
+        running = false
+        patience.stop()
+        line.connected = false          // the answer is whole. Left to Hyprland, every closed line is a warning in the log
+        if (wanted && runningGeneration === generation && parts) publish(parts)
         else fresh = false
         if (pending || (wanted && runningGeneration !== generation)) {
             pending = true
@@ -43,13 +52,52 @@ Process {
         }
     }
 
+    property Socket line: Socket {
+        path: query.path
+        parser: StdioCollector {
+            waitForEnd: false
+            onDataChanged: {
+                const parts = text.split("\n\n\n")
+                if (query.running && parts.length === 3 && query.whole(parts[2])) query.finish(parts.map(part => part.trim()))
+            }
+        }
+        onConnectedChanged: {
+            if (!connected) { query.finish(null); return }
+            write("[[BATCH]]j/activeworkspace;j/activewindow;j/clients")      // at once: Hyprland waits for it
+            flush()
+        }
+        onError: {
+            if (connected || !query.running || query.lineDead) return
+            console.warn("chameleon: Hyprland's socket cannot be reached, asking hyprctl for the windows instead")
+            query.lineDead = true
+            query.patience.stop()
+            query.script.payload = ""
+            query.script.running = true
+        }
+    }
+    property Timer patience: Timer { interval: 5000; onTriggered: query.finish(null) }
+    function whole(list) {
+        if (!/\]\s*$/.test(list)) return false      // cheap, before the real test
+        try { JSON.parse(list); return true } catch (error) { return false }
+    }
+
+    property Process script: Process {
+        property string payload: ""
+        command: query.command
+        stdout: StdioCollector { onStreamFinished: query.script.payload = text }
+        onExited: (code, status) => query.finish(code === 0 && status === 0 ? payload.split(/^---$/m).map(part => part.trim()) : null)
+    }
+
+    onWantedChanged: {
+        generation++
+        if (!wanted) { pending = false; fresh = false }
+        else request()
+    }
     function flushPending() {
         if (pending && !running) request()
     }
 
-    function publish(text) {
-        if (!wanted) return
-        const parts = text.split(/^---$/m).map(part => part.trim())
+    function publish(parts) {
         if (parts.length !== 3) { fresh = false; return }
         let ws, win, list
         try {
@@ -85,9 +133,5 @@ Process {
         if (list.some((c, i) => c !== clients[i])) { clients = list; previousSections[2] = "" }
         if (win !== window) { window = win; previousSections[1] = "" }
         retitled()
-    }
-
-    stdout: StdioCollector {
-        onStreamFinished: query.payload = text
     }
 }

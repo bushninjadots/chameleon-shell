@@ -73,14 +73,15 @@ Item {
 
     QtObject {
         id: ink
-        // straight on the wallpaper the words take its hue (WallInk). Those of the widgets that are mostly words are light
-        // over a soft shade (TextShade), unless even its darker parts are bright: then they are
+        // straight on the wallpaper everything takes its hue (WallInk) and is light over a soft shade
+        // (TextShade), unless even its darker parts are bright: then they are
         // dark, and need none. So on one wallpaper they do not differ from widget to widget.
         readonly property bool straight: root.isFrameless && !root.hung
         readonly property var tint: straight ? root.wallTint : null
-        readonly property bool wordy: ["lyrics", "games", "week", "songs", "wiki", "notes"].includes(root.widgetData.type)
-            && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
-        readonly property bool shaded: straight && (wordy || SL.STILL.includes(root.widgetData.type)) && vctx.gpu && SL.look(root.widgetData.shadow) !== "off" && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
+        // not the visualiser, which can be as wide as the screen and never stands still, nor what brings its own ground
+        readonly property bool bare: root.widgetData.type !== "visualizer" && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
+            && monolithLoader.item?.printed !== true
+        readonly property bool shaded: straight && bare && vctx.gpu && SL.look(root.widgetData.shadow) !== "off" && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
         readonly property bool light: shaded || Contrast.luminance(root.plan.ink) > 0.18
         readonly property var wall: WallInk.inks(tint || { h: 0, c: 0 }, light)
         readonly property bool coloured: tint !== null && tint.c > 0.02
@@ -208,7 +209,7 @@ Item {
                     readonly property var how: root.letters
                     pad: root.widgetData.type === "lyrics" ? 48 : Math.ceil(reach) + 2        // the lyrics' ink flies past the edges
                     shade: how ? Qt.rgba(how.shade.r, how.shade.g, how.shade.b, 1) : ink.shade; ink: ink.text
-                    strength: how ? how.strength : 0.85; reach: how ? how.reach : 13; lift: how ? how.lift : 5.5
+                    strength: how ? how.strength : 0.85; reach: how ? how.reach : 13; lift: how ? how.lift : 8; faint: 0.2
                     cast: Qt.point(how ? how.x : 0, how ? how.y : 0)
                 }
             }

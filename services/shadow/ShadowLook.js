@@ -86,10 +86,8 @@ function toggled(shadows, cls, on) {
 function ofWidget(w) { return { shadow: look((w || {}).shadow), shadowSize: dial("size", (w || {}).shadowSize), shadowStrength: dial("strength", (w || {}).shadowStrength), shadowDrop: dial("drop", (w || {}).shadowDrop) } }
 
 // ── widgets without a panel ── their shadow has the shape of their letters and drawings (components/TextShade.qml)
-var WORDS = ["lyrics", "games", "week", "songs", "wiki", "notes"]
-var STILL = ["clock", "weather", "calendar", "workspaces", "gitinfo", "github", "paper"]
-// by itself (auto) only what rests has one: a shadow under a moving drawing is worked out again with every picture
-function byItself(type) { return WORDS.indexOf(type) >= 0 || STILL.indexOf(type) >= 0 }
+// by itself (auto) all but the visualiser have one: that can be as wide as the screen and never stands still
+function byItself(type) { return type !== "visualizer" }
 // want: the widget. shade: the wallpaper's own dark (WallInk). -> null, or { shade, strength, reach, lift, x, y }
 function letters(want, shade, tint) {
     var w = want || {}, l = look(w.shadow)
@@ -99,5 +97,5 @@ function letters(want, shade, tint) {
     if (l === "halo") return { shade: Ok.fromOklch({ l: pale ? 0.97 : 0.52, c: Math.min(pale ? 0.03 : 0.16, Math.max(0, tint ? tint.c : 0) * 2.4), h: tint ? tint.h : 0, a: 1 }),
                                strength: Math.min(1, 0.7 * strong), reach: 16 * size, lift: 5.5, x: 0, y: 0 }
     if (l === "hard") return { shade: shade, strength: Math.min(1, 0.6 * strong), reach: 0.4, lift: 2.2, x: Math.round(2 * size * drop), y: Math.round(2 * size * drop) }   // the letters again, as thin as they are
-    return { shade: shade, strength: Math.min(1, 0.85 * strong), reach: 13 * size, lift: 5.5, x: 0, y: Math.round((l === "soft" ? 4 : 0) * drop + (l === "auto" ? (drop - 1) * 6 : 0)) }
+    return { shade: shade, strength: Math.min(1, 0.85 * strong), reach: 13 * size, lift: 8, x: 0, y: Math.round((l === "soft" ? 4 : 0) * drop + (l === "auto" ? (drop - 1) * 6 : 0)) }
 }
