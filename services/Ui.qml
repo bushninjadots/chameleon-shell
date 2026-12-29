@@ -270,6 +270,11 @@ Singleton {
     // frameSwells: output → its FrameMusicSwell, so an open panel's outline can move with it (components/PanelSwell.qml).
     property var frameSwells: ({})
     function setFrameSwellItem(output, item) { frameSwells = Object.assign({}, frameSwells, { [output]: item }) }
+    // framePoints: output → the item whose numbers the frame's lower edge rises to while the dark room is open
+    // (modules/overview/room/RoomSwell.qml: xs and rises in px, reach), so the frame itself draws them
+    property var framePoints: ({})
+    readonly property bool framePointed: ShellState.bezelWidth > 0 && Object.values(framePoints).some(Boolean)
+    function setFramePoints(output, item) { if ((framePoints[output] || null) !== item) framePoints = Object.assign({}, framePoints, { [output]: item }) }
     // px a panel's outline may swell outward; popups keep this much of their window free round the panel
     readonly property real swellRoom: frameMoves && !Theme.reducedMotion ? Math.min(18, Number(ShellState.geometry.frameMusic.depth ?? 142) * 0.45) : 0
     // where the frame and a panel growing out of it meet, px off the bar's edge (a bar in the frame only)

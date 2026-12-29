@@ -83,6 +83,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 panel5;
     vec4 panel6;
     vec4 panel7;
+    vec4 pointA;         // sharp points on the lower edge (the dark room's numbers): three places along it, how wide they are
+    vec4 pointB;         // three more places
+    vec4 riseA;          // their heights px
+    vec4 riseB;
 } u;
 
 const float TAU = 6.28318530718;
@@ -414,6 +418,11 @@ void main() {
     float crest = u.crest.z * exp(-pow((away - u.crest.y) * loop / 120.0, 2.0));
     float own = (pull + crest) * (1.0 - mouth);
     height += own;
+    // the points: hollow sides that end in a tip and run out flat; no light of their own, the frame just stands higher there
+    if (p.y > size.y * 0.5) {
+        vec3 tips = u.riseA.xyz * exp(-abs(p.x - u.pointA.xyz) / u.pointA.w) + u.riseB.xyz * exp(-abs(p.x - u.pointB.xyz) / u.pointA.w);
+        height += (tips.x + tips.y + tips.z) * (1.0 - mouth);
+    }
 
     // rounded where two swollen edges meet, by as much as they are swollen
     float round = 2.0 * u.corner.z * height;

@@ -24,10 +24,11 @@ Item {
             return (mode === "stack" ? qsTr("Let go: workspace %1, stacked with its windows") : qsTr("Let go: workspace %1, beside its windows")).arg(target.id) + "     " + qsTr("Shift floats it, Ctrl stacks it")
         }
         if (win && ov.nearAddr) return win.title + "     " + qsTr("Enter opens it, Space puts it back, arrows show the next")
-        if (win) return win.title + "     " + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
+        if (win) return win.title + "     " + (cost ? cost + "     " : "") + (win.tabs.length ? qsTr("1 of %1 tabs, drag it out to part them").arg(win.tabs.length + 1) : qsTr("Space looks closer"))
         if (agent) return qsTr("%1 needs you").arg(ov.asks.app) + (ov.asks.text ? ":  " + ov.asks.text : "")
         return ""
     }
+    readonly property string cost: win ? ov.costs.say(win) : ""
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         y: foot.ov.hole.y1 - height - 24
@@ -43,7 +44,7 @@ Item {
         Text {
             text: foot.words
             textFormat: Text.PlainText
-            width: Math.min(implicitWidth, foot.width * 0.6); elide: Text.ElideRight
+            width: Math.min(implicitWidth, foot.width * 0.38); elide: Text.ElideRight
             color: Theme.text
             font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg }
         }

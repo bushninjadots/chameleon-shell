@@ -141,7 +141,7 @@ Scope {
         Component { id: canvas; CanvasOverview {} }
         Component { id: room; RoomOverview { frame: ShellState.bezelWidth > 0 && !root.covered ? win.inside : null; asks: root.waiting; rounding: Number(Hypr.decorationValue("rounding", 0)) || 0; tiling: Hypr.placesFreely; splitsFree: Hypr.splitsFree } }
         BezelContour { id: contour; width: win.width; height: win.height; outputName: feed.outputName }
-        readonly property var inside: ({ x0: contour.x0, y0: contour.y0, x1: contour.x1, y1: contour.y1, outline: contour.cut(0) })
+        readonly property var inside: ({ x0: contour.x0, y0: contour.y0, x1: contour.x1, y1: contour.y1, outline: contour.cut(0), below: (contour.bays() || {}).bot || [] })
         QtObject {
             id: feed
             readonly property bool open: root.shownOpen

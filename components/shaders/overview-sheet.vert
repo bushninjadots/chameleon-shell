@@ -9,7 +9,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix; float qt_Opacity;
     float yaw; float eye; float pad; float shade; float blur; float gone; float seed; float hot; float steps; float corner; float lamp;
     vec2 size; vec2 mid; vec2 cam; vec2 light;
-    vec4 pos; vec4 tint; vec2 part;
+    vec4 pos; vec4 tint; vec2 part; float cost;
 };
 void main() {
     vec2 l = (qt_MultiTexCoord0 - 0.5) * (size + 2.0 * pad);

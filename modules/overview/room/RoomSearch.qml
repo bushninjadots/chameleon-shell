@@ -29,6 +29,7 @@ Item {
         anchors.fill: parent
         active: root.on > 0
         opacity: root.on
+        layer.enabled: !root.inking && root.on === 1       // resting it is one picture: the numbers at the foot change every two seconds
         sourceComponent: InkformCanvas {
             advancing: root.inking
             ground: ground; clear: true

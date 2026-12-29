@@ -65,6 +65,39 @@ ok("nothing to join under a window that fills the screen", RL.spot(tiled([client
 
 // the helper that does it: one line to Hyprland, and the focus and the pointer come back
 if (hasProgram("python3")) {
+    // what windows cost (tools/window-cost.py), on a small made-up /proc: 10 is a terminal that opened 11 and the browser 20,
+    // which has a helper 21; a hundred ticks a second
+    const proc = mkdtempSync(join(tmpdir(), "cost-"))
+    const world = (name, rows) => {
+        for (const [pid, parent, ticks, start, kib] of rows) {
+            const at = join(proc, name, String(pid)); mkdirSync(at, { recursive: true })
+            writeFileSync(join(at, "stat"), `${pid} (a (b) c) S ${parent} 0 0 0 0 0 0 0 0 0 ${ticks} 0 0 0 0 0 0 0 ${start} 0`)
+            writeFileSync(join(at, "status"), `RssAnon:\t${kib} kB\nRssFile:\t999999 kB\nRssShmem:\t0 kB\n`)
+        }
+        return join(proc, name)
+    }
+    const code = `import importlib.util, json, sys
+s = importlib.util.spec_from_file_location("c", sys.argv[1]); c = importlib.util.module_from_spec(s); s.loader.exec_module(c)
+c.TICK = 100
+c.PROC = sys.argv[2]; a = c.table(); c.PROC = sys.argv[3]; b = c.table()
+print(json.dumps(c.costs({10, 20, 99}, a, b, 2.0)))`
+    const one = world("a", [[10, 1, 100, 5, 0], [11, 10, 0, 6, 0], [20, 10, 50, 7, 0], [21, 20, 10, 8, 0]])
+    const two = world("b", [[10, 1, 120, 5, 1048576], [11, 10, 80, 6, 0], [20, 10, 150, 7, 524288], [21, 20, 9000, 9, 524288]])
+    const said = spawnSync("python3", ["-I", "-c", code, join(root, "tools/window-cost.py"), one, two], { encoding: "utf8" })
+    ok("a window costs what it and everything it started use, not another window it opened, and never the old count of a new process", Object.entries({ 10: [0.5, 1], 20: [0.5, 1], 99: [0, 0] }).every(([p, c]) => String((JSON.parse(said.stdout || "{}"))[p]) === String(c)), said)
+    rmSync(proc, { recursive: true, force: true })
+
+    // and the whole computer: a real network card and disk count, a tunnel and a partition on top of them do not
+    const pc = mkdtempSync(join(tmpdir(), "machine-"))
+    for (const d of ["proc/net", "sys/class/net/eth0/device", "sys/class/net/tun0", "sys/block/sda/device", "sys/block/dm-0", "sys/class/drm/card1/device"]) mkdirSync(join(pc, d), { recursive: true })
+    writeFileSync(join(pc, "proc/net/dev"), "Inter-| Receive\n face |bytes\n  eth0: 1000 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n  tun0: 900 1 0 0 0 0 0 0 900 1 0 0 0 0 0 0\n")
+    writeFileSync(join(pc, "proc/diskstats"), " 8 0 sda 1 0 10 0 1 0 20 0 0 0 0\n 8 1 sda1 1 0 10 0 1 0 20 0 0 0 0\n 253 0 dm-0 1 0 10 0 1 0 20 0 0 0 0\n")
+    writeFileSync(join(pc, "sys/class/drm/card1/device/gpu_busy_percent"), "37\n")
+    const machine = spawnSync("python3", ["-I", "-c", code.split("c.TICK")[0] + `c.PROC, c.SYS = sys.argv[2] + "/proc", sys.argv[2] + "/sys"
+print(json.dumps([c.moved(), c.graphics()])); c.SYS = "/nowhere"; print(json.dumps([c.moved(), c.graphics()]))`, join(root, "tools/window-cost.py"), pc], { encoding: "utf8" })
+    ok("network and disk count once, graphics says when it cannot tell", machine.stdout === "[[1500, 15360], 0.37]\n[[0, 0], -1.0]\n", machine)
+    rmSync(pc, { recursive: true, force: true })
+
     const box = mkdtempSync(join(tmpdir(), "place-check-"))
     try {
         const set = (list, bool = true) => writeFileSync(join(box, "hyprctl"), `#!/usr/bin/env python3
@@ -93,6 +126,10 @@ ok("no canvas the size of the screen, no timer that repeats", files.every(f => !
 ok("the clock runs only while something moves", /FrameAnimation \{[^}]*running: motion\.awake && motion\.ov\.running/.test(read("modules/overview/room/RoomMotion.qml")))
 ok("the frame, its notches and its widgets stay in view: every shader of the room keeps to what the frame leaves open", ["overview-sheet.frag", "overview-room.frag", "overview-line.frag"].every(f => /texture\(opening, /.test(read("components/shaders/" + f))) && /outline: contour\.cut\(0\)/.test(read("modules/WorkspaceOverview.qml")))
 ok("over a full-screen window the room takes the whole screen", /bezelWidth > 0 && !root\.covered \? win\.inside : null/.test(read("modules/WorkspaceOverview.qml")))
+ok("standing still, the room and the search ring are kept as pictures: the music's line and the numbers do not draw every window again",
+    /kept: root\.phase === "room" && !motionItem\.awake && !root\.drag\n\s+layer\.enabled: kept/.test(read("modules/overview/room/RoomOverview.qml")) && /parent: stage\.kept \? root : stage/.test(read("modules/overview/room/RoomOverview.qml"))
+    && /layer\.enabled: !root\.inking && root\.on === 1/.test(read("modules/overview/room/RoomSearch.qml")))
+ok("a window's picture is never read larger than the screen shows it", /k: Math\.min\(Screen\.devicePixelRatio, most/.test(read("modules/overview/room/RoomWindow.qml")))
 ok("the music line runs only while music plays or it is still fading", /InkClock \{ live: line\.wanted && \(line\.playing \|\| line\.shown > 0\)/.test(read("modules/overview/room/RoomLine.qml")) && !/VisualsStage/.test(read("modules/overview/room/RoomBackdrop.qml")))
 ok("ink off and less motion take the dust away", /dustSteps: !ink \? 0/.test(read("modules/overview/room/RoomOverview.qml")) && /ink: !InkLevel\.plain/.test(read("modules/overview/room/RoomOverview.qml")))
 
@@ -148,6 +185,12 @@ ShellRoot {
         ["let go there", () => ov.actions.release(ov.pointer.x, ov.pointer.y, Qt.LeftButton), () => root.told("move 0x1b 2 tab@0x2a") && ov.landing],
         ["it waits in its place until Hyprland has moved it", () => root.moved("0x1b", 2), () => ov.drag === null && ov.wins["0x1b"].ws === 2 && root.calm],
         ["an agent that waits steps forward", () => { ov.asks = { addr: "0x1b", app: "Agent", text: "Shall I?" } }, () => ov.motion.poses["0x1b"][6] < -200 * ov.width / 1920 && root.calm],
+        ["what a window costs is measured, and shared by the windows of one process", () => {}, () => { const c = ov.costs.of(ov.wins["0x2a"]); return c !== null && c[0] >= 0 && c[1] > 0 && c[2] === 2 && ov.costs.of(ov.wins["0x1a"]) === null }],
+        ["without a frame no edge rises", () => {}, () => ov.costs.machine !== null && ov.costs.machine.total > 0 && !Ui.framePoints[ov.outputName]],
+        ["the frame's lower edge rises under the computer's numbers, clear of a notch, and stands still again",
+            () => { ov.frame = { x0: 12, y0: 40, x1: ov.width - 12, y1: ov.height - 12, outline: "", below: [{ x0: 0, x1: ov.width * 0.11 }] } },
+            () => { const p = Ui.framePoints[ov.outputName]; return Boolean(p) && p.rises[0] === 0 && p.rises.slice(1, 3).some(v => v > 1) && p.rises.every(v => v >= 0 && v <= 88) && p.xs.every((x, i) => i === 0 || x > p.xs[i - 1]) && !p.moving }],
+        ["and lets go of it", () => { ov.frame = null }, () => !Ui.framePoints[ov.outputName]],
         ["Space brings the window under the pointer close, and nothing else moves on", () => { ov.selectedId = 2; ov.hoverAddr = "0x2a"; root.key(Qt.Key_Space) }, () => ov.nearAddr === "0x2a" && ov.motion.poses["0x2a"][7] === ov.wins["0x2a"].w && ov.motion.poses["0x2a"][3] === 0 && ov.motion.poses["0x1b"][9] < 0.4 && root.calm],
         ["an arrow brings the next one, of the next workspace too", () => root.key(Qt.Key_Right), () => ov.nearAddr !== "0x2a" && ov.nearAddr !== "" && ov.wins[ov.nearAddr].ws === ov.frontId && root.calm],
         ["Escape puts it back, the room stays", () => root.key(Qt.Key_Escape), () => ov.nearAddr === "" && ov.open && root.calm],
@@ -162,7 +205,7 @@ ShellRoot {
         ["a second Delete goes on to the next window, not to the focused one", () => { ov.focusedAddress = "0x2a"; root.key(Qt.Key_Home); root.key(Qt.Key_Right); root.key(Qt.Key_Down); root.key(Qt.Key_Delete) }, () => root.said.filter(s => /^close/.test(s)).length === 1 && ov.pickAddr !== "" && !root.told("close " + ov.pickAddr)],
         ["Enter walks in", () => { ov.asks = null; ov.keyWin = ""; root.key(Qt.Key_Return) }, () => root.told("go 2") && ov.phase === "closing"],
         ["opened again halfway, it turns around where it is", () => { const n = ov.motion.n; ov.open = true; if (Math.abs(n - ov.motion.n) > 0.001) root.fail("jumped") }, () => root.calm && ov.motion.n === 0],
-        ["closes to nothing", () => { ov.open = false }, () => ov.phase === "idle" && !ov.motion.awake && !ov.shown && ov.clock === 0 && Object.keys(ov.motion.poses).length === 0],
+        ["closes to nothing", () => { ov.open = false }, () => ov.phase === "idle" && !ov.motion.awake && !ov.shown && ov.clock === 0 && Object.keys(ov.motion.poses).length === 0 && Object.keys(ov.costs.byPid).length === 0],
         ["a key pressed while it opens turns only afterwards", () => { ov.open = true; root.key(Qt.Key_Left); if (ov.phase !== "waiting") root.fail("not waiting") }, () => root.calm && ov.motion.n === 0],
         ["closed again", () => { ov.open = false }, () => ov.phase === "idle"],
         ["with less motion it is there at once", () => { ShellState.set("theme", "reducedMotion", true); ov.open = true }, () => root.calm && ov.motion.n === 0 && ov.dustSteps === 0],
@@ -187,8 +230,8 @@ ShellRoot {
             clients: [
                 { address: "0x1a", class: "kitty", title: "nvim", workspace: { id: 1 }, at: [24, 56], size: [920, 980], mapped: true, focusHistoryID: 0 },
                 { address: "0x1b", class: "zen", title: "Hyprland", workspace: { id: 1 }, at: [968, 56], size: [928, 980], mapped: true, focusHistoryID: 1 },
-                { address: "0x2a", class: "blender", title: "Workshop.blend", workspace: { id: 2 }, at: [24, 56], size: [1872, 980], mapped: true, focusHistoryID: 2 },
-                { address: "0x3a", class: "mpv", title: "Low Orbit - Comet", workspace: { id: 3 }, at: [24, 56], size: [1872, 980], mapped: true, focusHistoryID: 3 }
+                { address: "0x2a", class: "blender", title: "Workshop.blend", workspace: { id: 2 }, at: [24, 56], size: [1872, 980], mapped: true, focusHistoryID: 2, pid: ${process.pid} },
+                { address: "0x3a", class: "mpv", title: "Low Orbit - Comet", workspace: { id: 3 }, at: [24, 56], size: [1872, 980], mapped: true, focusHistoryID: 3, pid: ${process.pid} }
             ]
         }
     }

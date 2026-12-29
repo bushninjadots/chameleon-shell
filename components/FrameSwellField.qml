@@ -89,6 +89,12 @@ ShaderEffect {
     property vector4d spark: own.spark
     property vector4d crest: Qt.vector4d(own.crest[0], own.crest[1], own.crest[2], own.crest[3])
     property vector4d drain: Qt.vector4d(own.shownLife, own.shownLife < 1 ? 1 : 0, own.clock, swell.panelRound)
+    // sharp points on the lower edge: three and three places from the opening's corner with their reach, and their heights
+    function tip(list, i, last) { const p = swell.points; return p ? Qt.vector4d(p[list][i], p[list][i + 1], p[list][i + 2], last) : Qt.vector4d(0, 0, 0, last) }
+    property vector4d pointA: tip("xs", 0, swell.points ? swell.points.reach : 1)
+    property vector4d pointB: tip("xs", 3, 0)
+    property vector4d riseA: tip("rises", 0, 0)
+    property vector4d riseB: tip("rises", 3, 0)
     property vector4d alertColor: rgba(Theme.warning)
     property vector4d panel0: v4(_panels[0])
     property vector4d panel1: v4(_panels[1])
