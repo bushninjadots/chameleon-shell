@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 place;      // this item in the picture behind: x, y, width, height, 0..1
     vec4 sharpPlace; // and in the sharp one
     float behindOn;
+    float faint;     // what covers less than this gets no shade: a thin tint is not writing
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D behind;
@@ -33,7 +34,7 @@ void main() {
     float sum = 0.0, all = 0.0;
     for (int i = 0; i < 48; i++) {
         float r = sqrt((float(i) + 0.5) / 48.0), a = 2.39996323 * float(i), w = exp(-3.2 * r * r);
-        sum += w * texture(source, qt_TexCoord0 + vec2(cos(a), sin(a)) * r * px).a;
+        sum += w * max(0.0, texture(source, qt_TexCoord0 + vec2(cos(a), sin(a)) * r * px).a - faint) / (1.0 - faint);
         all += w;
     }
     float c = sum / all, need = 1.0, written = 0.0;

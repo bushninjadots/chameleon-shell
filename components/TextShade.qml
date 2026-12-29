@@ -10,6 +10,7 @@ ShaderEffect {
     property real reach: 13
     property real strength: 0.84
     property real lift: 6.5
+    property real faint: 0                     // how see-through a part may be and still get none (a chart's fill would make a box)
     property color shade: Theme.base
     property color ink: Theme.text
     property var behind: picture                 // a picture of what lies behind `field`: the shade takes its colour and its strength from it
@@ -40,6 +41,6 @@ ShaderEffect {
     width: root.target.width + 2 * pad; height: root.target.height + 2 * pad
     opacity: root.target.opacity
     visible: root.target.visible && root.target.width > 0 && GraphicsInfo.api !== GraphicsInfo.Software
-    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=4"
+    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=5"
     Accessible.ignored: true
 }

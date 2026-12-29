@@ -72,14 +72,15 @@ Item {
 
     QtObject {
         id: ink
-        // straight on the wallpaper the words take its hue (WallInk). Those of the widgets that are mostly words are light
-        // over a soft shade (TextShade), unless even its darker parts are bright: then they are
+        // straight on the wallpaper everything takes its hue (WallInk) and is light over a soft shade
+        // (TextShade), unless even its darker parts are bright: then they are
         // dark, and need none. So on one wallpaper they do not differ from widget to widget.
         readonly property bool straight: root.isFrameless && !root.hung
         readonly property var tint: straight ? WallZonesService.rectTint(root.x / root._sw, root.y / root._sh, root.width / root._sw, root.height / root._sh) : null
-        readonly property bool wordy: ["lyrics", "games", "week", "songs", "wiki", "notes"].includes(root.widgetData.type)
-            && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
-        readonly property bool shaded: straight && wordy && vctx.gpu && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
+        // not the visualiser, which can be as wide as the screen and never stands still, nor what brings its own ground
+        readonly property bool bare: root.widgetData.type !== "visualizer" && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
+            && monolithLoader.item?.printed !== true
+        readonly property bool shaded: straight && bare && vctx.gpu && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
         readonly property bool light: shaded || Contrast.luminance(root.plan.ink) > 0.18
         readonly property var wall: WallInk.inks(tint || { h: 0, c: 0 }, light)
         readonly property bool coloured: tint !== null && tint.c > 0.02
@@ -193,12 +194,12 @@ Item {
                 margins: 10
             }
             Loader {
-                active: ink.shaded && monolithLoader.item !== null
+                active: ink.shaded && (monolithLoader.item ?? cardLoader.item) !== null
                 sourceComponent: TextShade {
-                    target: monolithLoader.item.lettering ?? monolithLoader
+                    target: monolithLoader.item ? monolithLoader.item.lettering ?? monolithLoader : cardLoader
                     pad: root.widgetData.type === "lyrics" ? 48 : 15        // the lyrics' ink flies past the edges
                     shade: ink.shade; ink: ink.text
-                    strength: 0.85; reach: 13; lift: 5.5
+                    strength: 0.85; reach: 13; lift: 8; faint: 0.2
                 }
             }
             Loader {
