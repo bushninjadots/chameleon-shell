@@ -48,6 +48,9 @@ function following(list, path, shuffled, lately, bad, dice) {
 // three colours for the program: "0.1 0.2 …", red, green and blue of each
 function inks(colours) { return colours.map(function (c) { return [c.r, c.g, c.b].map(function (v) { return v.toFixed(3) }).join(" ") }).join(" ") }
 
+// the pointer, for the program: "hand x y down"
+function hand(p) { return "hand " + Math.round(p.x) + " " + Math.round(p.y) + " " + (p.down ? 1 : 0) }
+
 // ── the file ── { version, favourites: [path], last, only, shuffle, bad: [path] }
 function read(text) {
     var o = null
