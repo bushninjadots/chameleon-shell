@@ -20,7 +20,7 @@ Rectangle {
         height: parent.height
         spacing: 4
         Repeater {
-            model: ["record", "water", "glass"]
+            model: bar.host.plain ? [] : ["record", "water", "glass"]      // without a graphics card they are all the same
             Item {
                 id: key
                 required property string modelData
@@ -45,7 +45,7 @@ Rectangle {
                 MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.host.setLook(key.modelData) }
             }
         }
-        Item { width: 8; height: 1 }
+        Item { visible: !bar.host.plain; width: 8; height: 1 }
         MusicButton { host: bar.host; anchors.verticalCenter: parent.verticalCenter; size: Math.max(28, Math.round(36 * bar.host.k)); icon: bar.host.audio.muted ? "volMute" : "vol"; label: qsTr("Mute (M)"); checkable: true; on: bar.host.audio.muted; onColor: bar.host.soft; onClicked: bar.host.audio.toggleMute() }
         MusicSlider {
             anchors.verticalCenter: parent.verticalCenter

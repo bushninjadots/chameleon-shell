@@ -45,7 +45,8 @@ Item {
         id: hand
         property real lastX: 0
         property real lastY: 0
-        property real gone: 0                    // radians since it was touched
+        property bool turning: false             // it moved far enough to be no click
+        property point from: Qt.point(0, 0)
         property real to: 0
         readonly property real cx: look.place.x * look.place.unit
         readonly property real cy: look.place.y * look.place.unit
@@ -56,19 +57,20 @@ Item {
         Accessible.ignored: true                 // the buttons, the line and the keys do the same
         onPressed: m => {
             m.accepted = away(m.x, m.y) <= IM.RIM
-            lastX = m.x; lastY = m.y; gone = 0; to = look.host.pos
+            lastX = m.x; lastY = m.y; from = Qt.point(m.x, m.y); turning = false; to = look.host.pos
         }
         onPositionChanged: m => {
             if (!pressed) return
-            const d = IM.angleDelta(cx, cy, lastX, lastY, m.x, m.y)
+            if (!turning && Math.hypot(m.x - from.x, m.y - from.y) < 6) return
+            turning = true
+            const d = away(m.x, m.y) < 30 ? 0 : IM.angleDelta(cx, cy, lastX, lastY, m.x, m.y)      // over the middle it has no direction
             lastX = m.x; lastY = m.y
-            gone += Math.abs(d)
             look.turn += d
-            if (gone > 0.02 && look.host.canSeek) { to = IM.clamp(to + d / (Math.PI * 2) * IM.TURN, 0, look.host.player.length); look.host.scrub(to) }
+            if (look.host.canSeek) { to = IM.clamp(to + d / (Math.PI * 2) * IM.TURN, 0, look.host.player.length); look.host.scrub(to) }
         }
         onReleased: m => {
             const r = away(m.x, m.y)
-            if (gone > 0.02) { if (look.host.canSeek) look.host.seekTo(to) }
+            if (turning) { if (look.host.canSeek) look.host.seekTo(to) }
             else if (r <= IM.LABEL) look.host.player.togglePlay()
             else if (r >= IM.LAST - 20) look.host.seekTo(IM.groove(r) * look.host.player.length)
             look.host.stir(2)

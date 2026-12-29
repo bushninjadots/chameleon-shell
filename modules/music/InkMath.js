@@ -91,10 +91,10 @@ function onWater(x, y, side) {
 
 // ── the loudness of the song ── parts 0..1; -1: not known yet
 function unknown() { var a = []; for (var i = 0; i < PARTS; i++) a.push(-1); return a }
-// a stream or another player: what is heard now fills the part that plays now
-function heard(levels, progress, level) {
-    var i = clamp(Math.floor(progress * PARTS), 0, PARTS - 1), a = levels.slice()
-    a[i] = clamp(level, 0, 1)
+// a stream or another player: what was heard fills the parts it played in, both included
+function heard(levels, from, to, level) {
+    var a = levels.slice()
+    for (var i = Math.max(0, from); i <= Math.min(PARTS - 1, to); i++) a[i] = clamp(level, 0, 1)
     return a
 }
 function clean(list) { return Array.isArray(list) && list.length === PARTS && list.every(function (v) { return typeof v === "number" && v >= 0 && v <= 1 }) ? list : null }
