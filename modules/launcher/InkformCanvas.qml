@@ -139,7 +139,7 @@ Item {
         s.clearRect(0, 0, 56, 56); s.drawImage(url, 0, 0, 56, 56)
         const res = IE.extractIconMask(II.stripPlate(s.getImageData(0, 0, 56, 56).data, 56, 56, 1), 56, 56, 1, root._fallbackRgb, root._inkRgb)
         _iconCache["url:" + url] = res
-        if (url === _pendingUrl && res.pts.length > 0) { _iconMask = res.pts; _iconAccent = res.accent; _remorph() }
+        if (url === _pendingUrl && res.pts.length > 0) { _iconMask = res.pts; _iconAccent = res.accent; _soon(false) }
     }
 
     // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt); its targets cover
@@ -148,12 +148,8 @@ Item {
         if (!root._alive || !gpu) return
         if (root.liveMotion) root.motionRequested()
         const now = root._now || Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart, slow: root.gathering }
-        for (const p of root._particles) {
-            if (p.airborne) continue
-            const at = IG.posAt(p, st, now, root._time, root.ringCx, root.ringCy, root.ringR)
-            if (root._scatter) { p.x = p.s * root.width; p.y = ((p.o * 7.3 + p.a) % 1) * root.height }
-            else if (at) { p.x = at[0]; p.y = at[1] }
-        }
+        if (root._scatter) IG.scatter(root._particles, root.width, root.height)
+        else IG.settle(root._particles, st, now, root._time, root.ringCx, root.ringCy, root.ringR)
         root._scatter = false; root.gathering = now < root._gatherEnd && root.query === ""
         _glyphStart = now
         const center = { x: root.iconX, y: root.iconY, size: root.iconSize }
@@ -161,15 +157,22 @@ Item {
         gpu.commit(root._particles, root.formed, root._iconMask.length > 0, Date.now())
     }
 
+    // Opening and every typed letter move the word, the icon and the selection one after the other: one morph answers them
+    // all, before the next frame (all: the query's points are read again too), and none while the launcher is still unseen
+    property bool _readAll: false; property bool held: false; onHeldChanged: if (!held) _soon(true)
+    function _soon(all) { if (all) root._readAll = true; Qt.callLater(root._settle) }
+    function _settle() { if (root._alive && !root.held && (!root._readAll || !syncAll())) _remorph() }
+
     // as the launcher opens: the grains start all over the screen, in its colours, and gather into the ring
     function gather() {
         if (!root.liveMotion || InkLevel.light || root.query !== "") return
         root._scatter = true; root._gatherEnd = Date.now() + 1100
-        _remorph()
+        _soon(false)
     }
 
-    function syncAll() {
-        if (!root._alive || !sampler || !sampler.available || root.width < 10) return
+    function syncAll() {   // false: not yet
+        root._readAll = false
+        if (!root._alive || !sampler || !sampler.available || root.width < 10) return false
         const prev = root._prevQuery, next = root.query
         root._wordPoints = next.length > 0 ? _sampleTextPoints(next, root.scrollOffset) : []
         if (next !== prev) {
@@ -198,16 +201,14 @@ Item {
         }
         _resolveActiveMask()
         _remorph()
+        return true
     }
 
-    onQueryChanged: Qt.callLater(syncAll)
-    onWordXChanged: if (sampler.available && query.length > 0) { root._wordPoints = _sampleTextPoints(query, root.scrollOffset); _remorph() }
-    onIconXChanged: _remorph()
-    onActiveItemChanged: { _resolveActiveMask(); _remorph() }
-    onClipModeChanged: Qt.callLater(syncAll)
-    onWidthChanged: Qt.callLater(syncAll)
-    onHeightChanged: Qt.callLater(syncAll)
-    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _remorph() } else { _forming = []; _mouseStrength = 0; _wakeStrength = 0; _ptrIn = false }
+    onQueryChanged: _soon(true)
+    onWordXChanged: if (query.length > 0) _soon(true); onIconXChanged: _soon(false)
+    onActiveItemChanged: { _resolveActiveMask(); _soon(false) }
+    onClipModeChanged: _soon(true); onWidthChanged: _soon(true); onHeightChanged: _soon(true)
+    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _soon(false) } else { _forming = []; _mouseStrength = 0; _wakeStrength = 0; _ptrIn = false }
     Connections { target: WallpaperService; function onCurrentChanged() { root._syncBgSampler() } }
 
     HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
@@ -287,7 +288,7 @@ Item {
     Canvas {
         id: sampler
         visible: false; width: 480; height: 96; renderTarget: Canvas.Image
-        onAvailableChanged: if (available) Qt.callLater(() => { if (!root._alive) return; root._syncBgSampler(); root.syncAll() })
+        onAvailableChanged: if (available) Qt.callLater(() => { if (!root._alive) return; root._syncBgSampler(); root._resolveActiveMask(); root._soon(true) })
         onImageLoaded: {
             if (root._pendingUrl && isImageLoaded(root._pendingUrl)) root._captureLoadedUrl(root._pendingUrl)
             if (root._pendingBgUrl && isImageLoaded(root._pendingBgUrl)) root._captureBgUrl(root._pendingBgUrl)

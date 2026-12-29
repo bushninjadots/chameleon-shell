@@ -112,7 +112,7 @@ Item {
             Text { x: -4; y: parent.height - 9; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
             InkformCanvas {
                 id: inkCanvas
-                advancing: activity.advancing; clear: stage.clear || !!stage.dock; ink: stage.ink; ground: ground
+                advancing: activity.advancing; clear: stage.clear || !!stage.dock; ink: stage.ink; ground: ground; held: !stage.revealed
                 anchors.fill: parent
                 visible: !stage.emptyMatches
                 opacity: 1 - stage.imprintT

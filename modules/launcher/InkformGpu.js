@@ -34,26 +34,51 @@ function posAt(p, st, now, t, cx, cy, R) {
     return [p.ox + (tg[0] - p.ox) * ease + bend, p.oy + (tg[1] - p.oy) * ease - bend * 0.6]
 }
 
+// every grain's place now, where its next morph starts; dust has none
+function settle(parts, st, now, t, cx, cy, R) {
+    for (var i = 0; i < parts.length; i++) {
+        var at = parts[i].airborne ? null : posAt(parts[i], st, now, t, cx, cy, R)
+        if (at) { parts[i].x = at[0]; parts[i].y = at[1] }
+    }
+}
+// or anywhere in a W x H field
+function scatter(parts, W, H) {
+    for (var i = 0; i < parts.length; i++) {
+        var p = parts[i]
+        if (!p.airborne) { p.x = p.s * W; p.y = ((p.o * 7.3 + p.a) % 1) * H }
+    }
+}
+
 // "rgb(r,g,b)" (IE.extractIconMask's accent) → a Qt color
 function toColor(s, fallback) {
     var m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(s || ""))
     return m ? Qt.rgba(m[1] / 255, m[2] / 255, m[3] / 255, 1) : fallback
 }
 
-function xy(x, y) {
+function put(d, i, r, g, b) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255 }
+function putXY(d, i, x, y) {
     var X = Math.max(0, Math.min(4095, Math.round(x) + 512)), Y = Math.max(0, Math.min(4095, Math.round(y) + 512))
-    return "rgb(" + (X >> 4) + "," + (((X & 15) << 4) | (Y >> 8)) + "," + (Y & 255) + ")"
+    put(d, i, X >> 4, ((X & 15) << 4) | (Y >> 8), Y & 255)
+}
+// "rgb(r,g,b)" as bytes; an icon has few colours, so each is read once per write
+function bytesOf(s, seen) {
+    if (seen[s]) return seen[s]
+    var m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(s)
+    return (seen[s] = m ? [+m[1], +m[2], +m[3]] : [0, 0, 0])
 }
 
-// the whole texture (seeds too: a repaint does not have to keep the canvas's old pixels)
-function write(c, parts) {
+// the whole texture into d, the bytes of a TEX_W x TEX_H picture (setting bytes takes less than half the time of a
+// fillRect per texel, and this runs for every morph)
+function write(d, parts) {
+    var seen = {}
     for (var i = 0; i < parts.length; i++) {
-        var p = parts[i], x = (i % PER_ROW) * 5, y = Math.floor(i / PER_ROW)
-        c.fillStyle = "rgb(" + q8(p.a) + "," + q8((p.lane + 1) / 2) + "," + q8((p.j + 1.5) / 3) + ")"; c.fillRect(x, y, 1, 1)
-        c.fillStyle = "rgb(" + q8(p.s) + "," + q8(p.o) + "," + (p.spread > 0.1 ? 255 : 0) + ")"; c.fillRect(x + 1, y, 1, 1)
+        var p = parts[i], at = (Math.floor(i / PER_ROW) * TEX_W + (i % PER_ROW) * 5) * 4
+        put(d, at, q8(p.a), q8((p.lane + 1) / 2), q8((p.j + 1.5) / 3))
+        put(d, at + 4, q8(p.s), q8(p.o), p.spread > 0.1 ? 255 : 0)
         if (p.airborne) continue
-        c.fillStyle = xy(p.ox, p.oy); c.fillRect(x + 2, y, 1, 1)
-        c.fillStyle = xy(p.dx, p.dy); c.fillRect(x + 3, y, 1, 1)
-        c.fillStyle = p.color || "rgb(0,0,0)"; c.fillRect(x + 4, y, 1, 1)
+        putXY(d, at + 8, p.ox, p.oy)
+        putXY(d, at + 12, p.dx, p.dy)
+        var ink = p.color ? bytesOf(p.color, seen) : null
+        put(d, at + 16, ink ? ink[0] : 0, ink ? ink[1] : 0, ink ? ink[2] : 0)
     }
 }

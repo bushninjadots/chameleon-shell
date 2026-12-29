@@ -65,10 +65,13 @@ ShaderEffect {
         id: dataCanvas
         width: IG.TEX_W; height: IG.TEX_H
         renderTarget: Canvas.Image
+        property var image: null
         onPaint: {
             const c = getContext("2d"), m = field._pending
             if (!c || !m) return
-            IG.write(c, m.parts)
+            if (!image) image = c.createImageData(IG.TEX_W, IG.TEX_H)
+            IG.write(image.data, m.parts)
+            c.drawImage(image, 0, 0)            // Qt draws nothing with putImageData(image, 0, 0)
         }
         onPainted: {
             const m = field._pending; if (!m) return
