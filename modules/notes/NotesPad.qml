@@ -13,6 +13,8 @@ FocusScope {
     property alias cursorPosition: edit.cursorPosition
     property alias edit: edit
     property var keyFilter: null                 // (event) -> true when the page took the key
+    default property alias marks: edit.data      // drawn on the text
+    readonly property real textHeight: edit.contentHeight
     property bool _own: false
     signal edited()
     signal leftTop()                             // Up on the first line

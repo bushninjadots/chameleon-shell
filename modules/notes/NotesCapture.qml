@@ -4,10 +4,11 @@ import qs.services
 import "../inkwell"
 import "../../services/notes/NotesLogic.js" as N
 import "../../services/notes/NotesPhrase.js" as P
+import "../../services/notes/NotesWeb.js" as W
 
 // NotesCapture — the quick note (Super+Shift+T, the bar's pen): a round mark and one slim line beside the top of the window that
 // was focused (NotesTrack; without one, the screen's top right corner). Ready to type in at once. A day or a time at the end of
-// the line is understood as written ("ring the dentist friday 14:30", NotesPhrase), and the mark shows it. Enter keeps the line,
+// the line is understood as written ("ring the dentist friday 14:30", NotesPhrase), and the mark shows it; #home puts it in that place. Enter keeps the line,
 // tagged with that window: the words turn to ink and run into the pen on the bar (NotesFly), the line says "Kept" and goes.
 // Tab or the mark: a to-do. Up brings back what was written last. Shift+Enter takes the words to the notes. Esc closes; words not
 // kept wait in Ui.noteCaptureDraft. A refused line stays, with the reason.
@@ -31,7 +32,9 @@ FocusScope {
     property int back: -1
     property double now: Date.now()
     property int holdMs: 720                     // how long "Kept" can be read
-    readonly property var parsed: P.read(field.text, win.todo, win.now)
+    readonly property var aimed: W.tag(NotesVault.vault, field.text)            // the line without its #place, and that place
+    readonly property string line: win.aimed.text === "" ? field.text : win.aimed.text
+    readonly property var parsed: P.read(win.line, win.todo, win.now)
     readonly property bool blank: field.text.trim() === ""
     readonly property real wordsIn: Math.max(0, win.e * 2.5 - 1.5)
     readonly property bool shown: Ui.noteCaptureOpen && track.ready
@@ -55,10 +58,11 @@ FocusScope {
         if (win.saved || win.blank) return
         if (!track.ready) { win.waiting = true; return }        // kept a moment later, with its window's name
         win.waiting = false
-        const p = P.read(field.text, win.todo, Date.now()), r = NotesService.capture(field.text, win.todo ? "jot-todo" : "jot", track.tag)
+        const p = P.read(win.line, win.todo, Date.now()), to = win.aimed.place, r = NotesService.capture(win.line, win.todo ? "jot-todo" : "jot", track.tag)
         win.fault = !r.ok
         win.message = !r.ok ? P.plain(r.message) : p.day ? qsTr("Kept for %1").arg(P.when(p.day, p.clock, p.repeat, win.now)) : qsTr("Kept")
         if (!r.ok) return
+        if (to) NotesVault.move(r.id, to)
         win.saved = true
         win.last = [field.text.trim()].concat(win.last.filter(t => t !== field.text.trim())).slice(0, 20)
         const o = field.mapToItem(win, field.positionToRectangle(0).x, 0)
@@ -158,7 +162,7 @@ FocusScope {
             text: win.saved || win.fault ? win.message
                 : win.blank ? (NotesService.saveError ? P.plain("[!] " + NotesService.saveError) : win.todo ? qsTr("To-do. Tab makes it a note again") : qsTr("Enter keeps it, Tab makes it a to-do"))
                 : win.parsed.error ? P.plain(win.parsed.hint)
-                : (win.parsed.kind === "todo" ? qsTr("To-do") : qsTr("Note"))
+                : (win.parsed.kind === "todo" ? qsTr("To-do") : qsTr("Note")) + (win.aimed.place ? qsTr(", in %1").arg(NotesVault.nameOf(win.aimed.place)) : "")
                     + (win.parsed.day ? ", " + P.when(win.parsed.day, win.parsed.clock, win.parsed.repeat, win.now) : track.tag ? qsTr(", with %1").arg(N.srcLabel(track.tag)) : "")
             color: text.indexOf("[!]") === 0 ? Theme.warning : win.saved || win.parsed.day ? Theme.text : Theme.textSecondary
         }
