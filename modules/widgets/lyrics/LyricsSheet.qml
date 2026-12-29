@@ -86,9 +86,10 @@ Item {
                                 x: sheet.centred ? Math.round((parent.width - width) / 2) : 0
                                 horizontalAlignment: sheet.centred ? Text.AlignHCenter : Text.AlignLeft
                                 textFormat: Text.PlainText
+                                renderType: Text.CurveRendering      // the usual one gives these letters coloured fringes
                                 wrapMode: Text.Wrap
                                 text: line.modelData.text
-                                color: hit.containsMouse || hit.activeFocus ? sheet.host.ink.signal : sheet.host.ink.text
+                                color: hit.containsMouse || hit.activeFocus ? sheet.host.widgetInk.signal : sheet.host.widgetInk.text
                                 style: sheet.host.contour ? Text.Outline : Text.Normal
                                 styleColor: sheet.host.contourColor
                                 lineHeight: ruler.leading

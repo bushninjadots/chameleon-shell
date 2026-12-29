@@ -28,7 +28,7 @@ Item {
             wrapMode: Text.WordWrap
             horizontalAlignment: cloud.ink.centred ? Text.AlignHCenter : Text.AlignLeft
             text: cloud.words?.text ?? ""
-            color: cloud.ink.host.ink.text
+            color: cloud.ink.host.widgetInk.text
             lineHeight: cloud.ink.leading
             font { family: Theme.fontDisplay; pixelSize: cloud.words?.px ?? Theme.sizeXl; weight: Font.ExtraBold; letterSpacing: -(cloud.words?.px ?? 0) * 0.02 }
             Accessible.ignored: true
@@ -44,8 +44,8 @@ Item {
             Accessible.ignored: true
             readonly property var pic: tex
             readonly property vector4d box: Qt.vector4d(cloud.box.x, cloud.box.y, cloud.box.width, cloud.box.height)
-            readonly property color tint: cloud.ink.host.ink.text
-            readonly property color hot: cloud.ink.host.accent
+            readonly property color tint: cloud.ink.host.widgetInk.text
+            readonly property color hot: cloud.ink.host.accentPrimary
             readonly property vector2d to: Qt.vector2d(cloud.drift * -10, cloud.drift * Math.min(56, 16 + cloud.box.height * 0.2))
             readonly property vector2d grid: Qt.vector2d(cloud.grid.width, cloud.grid.height)
             readonly property real block: Math.floor(index / 2)

@@ -3,7 +3,8 @@
 
 wall-zones.py IMAGE [--screen WxH] [--cache PATH]
 zones: nine coarse zones + global (HUD scrims). grid: GW x GH linear luminance cells over the image as the screen shows
-it (cropped to fill WxH, centred, like the wallpaper daemon), so a desktop widget can read what is behind it."""
+it (cropped to fill WxH, centred, like the wallpaper daemon), so a desktop widget can read what is behind it; rgb: the
+same cells as 0xRRGGBB, for its colours."""
 import json, os, re, shutil, subprocess, sys
 
 ZONES_FALLBACK = {k: 0.15 for k in ("top", "bottom", "left", "right", "center", "tl", "tr", "bl", "br", "global")}
@@ -38,7 +39,7 @@ def save_cache(path, cache):
 
 
 GW, GH = 48, 27
-VERSION = 2
+VERSION = 3
 
 
 def compute_zones(img_path, screen):
@@ -55,7 +56,7 @@ def compute_zones(img_path, screen):
     )
     if res.returncode != 0:
         return dict(ZONES_FALLBACK), None
-    grid = [0.0] * (gw * gh)
+    grid, rgb = [0.0] * (gw * gh), [0] * (gw * gh)
     buckets = {k: [] for k in ZONES_FALLBACK}
     for line in res.stdout.splitlines():
         m = re.match(r"^\s*(\d+),(\d+):\s*\((\d+),(\d+),(\d+)", line)
@@ -64,7 +65,9 @@ def compute_zones(img_path, screen):
         gx, gy = int(m.group(1)), int(m.group(2))
         if gx >= gw or gy >= gh:
             continue
-        lum = luma(int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        r, g, b = (int(m.group(i)) for i in (3, 4, 5))
+        lum = luma(r, g, b)
+        rgb[gy * gw + gx] = r << 16 | g << 8 | b
         grid[gy * gw + gx] = round(lum, 4)
         x, y = gx * 12 // gw, gy * 8 // gh   # the coarse 12x8 zone layout
         buckets["global"].append(lum)
@@ -87,7 +90,7 @@ def compute_zones(img_path, screen):
         if x >= 8 and y >= 5:
             buckets["br"].append(lum)
     zones = {k: round(sum(v) / len(v), 4) if v else 0.15 for k, v in buckets.items()}
-    return zones, {"w": gw, "h": gh, "cells": grid}
+    return zones, {"w": gw, "h": gh, "cells": grid, "rgb": rgb}
 
 
 def main():
