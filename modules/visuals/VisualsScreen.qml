@@ -90,6 +90,7 @@ FocusScope {
             look: VisualsState.look
             all: VisualsState.all
             calm: VisualsState.calm
+            pointer: hand.at
         }
     }
     Column {
@@ -112,14 +113,23 @@ FocusScope {
     }
 
     MouseArea {
+        id: hand
+        property var at: null                    // the pointer, for a look that takes it
+        readonly property bool plays: V.look(VisualsState.look).item === true && !root.outside
+        function feel(down) { hand.at = hand.plays ? { x: hand.mouseX, y: hand.mouseY, down: down } : null }
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: root.shown || !root.open ? Qt.ArrowCursor : Qt.BlankCursor
         Accessible.ignored: true                 // the buttons and keys do the same
-        onPositionChanged: root.wake()
+        onPositionChanged: { root.wake(); hand.feel(hand.pressedButtons & Qt.LeftButton) }
+        onPressed: hand.feel(hand.pressedButtons & Qt.LeftButton)
+        onReleased: hand.feel(false)
+        onCanceled: hand.at = null
+        onExited: hand.at = null
+        onPlaysChanged: hand.at = null
         onClicked: { if (root.shown && awake.running && root.choosing) root.choosing = false; root.wake() }
-        onDoubleClicked: root.move(1)
+        onDoubleClicked: if (!hand.plays) root.move(1)
         onWheel: w => root.volume((w.angleDelta.y || w.angleDelta.x) / 120 * 0.05)
     }
     Item {

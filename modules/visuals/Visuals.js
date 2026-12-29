@@ -4,6 +4,7 @@
 // colours and how large they are drawn. Checked by tools/visuals-check.mjs.
 
 // bend: it is made from its own last picture (visuals-<id>-bend.frag), then drawn by visuals-<id>.frag.
+// item: an item of its own (modules/visuals/VisualsLayer.qml); it also takes the pointer
 // grains: drawn as a sheet of ink grains (visuals-storm.vert)
 var LOOKS = [
     { id: "tunnel", name: "Deep tunnel", bend: true },
@@ -13,6 +14,7 @@ var LOOKS = [
     { id: "fractal", name: "Fractal echo", bend: true },
     { id: "nova", name: "Supernova", bend: true },
     { id: "lightning", name: "Lightning" },
+    { id: "skull", name: "Skull", item: true },
     { id: "storm", name: "Grain storm", grains: true }
 ]
 function look(id) { return LOOKS.find(function (l) { return l.id === id }) || LOOKS[0] }

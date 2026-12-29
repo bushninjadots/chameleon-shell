@@ -16,6 +16,8 @@ Item {
     property int pixels: 420000                  // of the picture that is bent again and again
     property string output: ""
     property string look: ""
+    property var pointer: null                   // { x, y, down }, for the looks that take it
+    property real passed: 0.016                  // seconds since the frame before
     property int frames: 0                       // drawn so far
     readonly property alias listening: ears.listening
 
@@ -56,6 +58,7 @@ Item {
         stage.turned = (stage.turned + dt) % 3600
         if (stage.mix < 1) stage.mix = Math.min(1, stage.mix + dt / 1.6)
         if (stage.trails) kept.scheduleUpdate()
+        stage.passed = dt
         stage.frames++
     }
     FrameAnimation {

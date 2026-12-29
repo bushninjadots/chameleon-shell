@@ -27,7 +27,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            VisualsKey { Layout.fillWidth: true; Layout.preferredWidth: 1; text: qsTr("Own looks"); on: looks.own; hint: qsTr("The eight that come with the shell"); onPicked: looks.own = true }
+            VisualsKey { Layout.fillWidth: true; Layout.preferredWidth: 1; text: qsTr("Own looks"); on: looks.own; hint: qsTr("The nine that come with the shell"); onPicked: looks.own = true }
             VisualsKey { Layout.fillWidth: true; Layout.preferredWidth: 1; text: qsTr("MilkDrop"); on: !looks.own; hint: qsTr("Thousands of real presets, made by fans"); onPicked: { looks.own = false; if (Milkdrop.there && !VisualsState.real) { VisualsState.strikes = 0; looks.host.pick("milkdrop") } } }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
