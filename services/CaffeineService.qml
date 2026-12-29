@@ -13,6 +13,13 @@ Singleton {
         root.enabled = Boolean(on)
         if (root._restored) saved.setText(root.enabled ? "on" : "off")
     }
+    // the same request to systemd, which hypridle also follows: not every compositor counts a window that small.
+    // cat ends with its input, so nothing is left behind when the shell goes
+    Process {
+        running: root.enabled
+        stdinEnabled: true
+        command: ["systemd-inhibit", "--what=idle", "--who=Chameleon", "--why=Keep awake", "cat"]
+    }
     FileView {
         id: saved
         path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/chameleon-caffeine"
