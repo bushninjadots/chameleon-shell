@@ -2,16 +2,17 @@ import QtQuick
 import qs.services
 import qs.components
 
-// MusicButton — round icon button for Inkform Music (44 px; the play button is 72 px with a ring). ON state
-// (shuffle / repeat / like) is Theme.nominal, mute sets its own onColor; disabled is Theme.muted; focus shows the FocusRing.
+// MusicButton — round icon button for Inkform Music. ON state
+// (shuffle / repeat / like) is Theme.nominal, mute sets its own onColor; disabled is b.host.soft; focus shows the FocusRing.
 Item {
     id: b
+    required property var host
     property string icon: "play"
     property real size: 44
     property bool on: false
     property color onColor: Theme.nominal
     property bool checkable: false
-    property bool ring: false
+    property real glyph: 0.46                // the sign's share of the button
     property bool filled: false
     property bool enabledState: true
     property string label: ""
@@ -36,24 +37,22 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: width / 2
-        color: ma.containsMouse && b.enabledState ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent"
-        border.width: b.ring ? 2.5 : 0
-        border.color: Theme.prismPrimary
+        color: ma.containsMouse && b.enabledState ? Qt.alpha(b.host.ink, 0.06) : "transparent"
     }
     LineIcon {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: b.icon === "play" ? 1.5 : 0
-        width: Math.round(b.size * (b.ring ? 0.32 : 0.4))
+        width: Math.round(b.size * b.glyph)
         height: width
         name: b.icon
-        color: !b.enabledState ? Theme.muted : b.on ? b.onColor : Theme.text
+        color: b.on ? b.onColor : b.host.ink
         fill: b.filled ? color : "transparent"
     }
     Text {
         visible: b.sub !== ""
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 1 }
         text: b.sub
-        color: b.enabledState ? Theme.textSecondary : Theme.muted
+        color: b.host.soft
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold }
     }
     FocusRing { shown: b.activeFocus; controlRadius: b.width / 2 }

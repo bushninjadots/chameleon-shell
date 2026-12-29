@@ -15,17 +15,6 @@ Scope {
     UsersDemand { service: MprisService; active: Ui.musicOpen }
     UsersDemand { service: LyricsService; active: Ui.musicOpen }
     UsersDemand { service: MpdService; active: Ui.musicOpen }
-    property bool _specHeld: false
-    readonly property bool _wantSpec: Ui.musicOpen && MprisService.playing
-    on_WantSpecChanged: _syncSpec()
-    function _syncSpec() {
-        if (_wantSpec === _specHeld) return
-        _specHeld = _wantSpec
-        AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (_wantSpec ? 1 : -1))
-    }
-    Component.onCompleted: _syncSpec()
-    Component.onDestruction: { if (_specHeld) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1) }
-
     // built only while open, so a closed player costs nothing and reopening gives a fresh window
     LazyLoader {
         active: Ui.musicOpen
@@ -35,16 +24,30 @@ Scope {
             implicitWidth: 1440
             implicitHeight: 900
             minimumSize: Qt.size(960, 640)
-            color: Theme.base
+            color: stage.ground
             visible: true
             // closed by the compositor (Super+Q, the close button): keep the toggle in step
             onClosed: Ui.musicOpen = false
             onVisibleChanged: if (!visible) Ui.musicOpen = false
 
+            // the music's levels, only while the picture moves with them
+            readonly property bool listening: stage.listening
+            property bool _held: false
+            onListeningChanged: _hold(listening)
+            function _hold(on) {
+                if (on === _held) return
+                _held = on
+                AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (on ? 1 : -1))
+            }
+            Component.onCompleted: _hold(listening)
+            Component.onDestruction: _hold(false)
+
             MusicStage {
                 id: stage
                 anchors.fill: parent
                 live: win.visible && !win.minimized
+                ratio: win.devicePixelRatio
+                onFullscreenAsked: win.fullscreen = !win.fullscreen
                 Component.onCompleted: forceActiveFocus()
             }
         }

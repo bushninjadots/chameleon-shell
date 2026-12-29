@@ -5,7 +5,7 @@ import qs.components
 import "InkMath.js" as IM
 
 // TrackRow — one track line in Inkform Music's Queue / Playlist / Album views: number (a grip on hover when
-// reorderable), 44 px art, title + artist, duration. Hover adds a 4 % wash; the current track's title is Theme.signal.
+// reorderable), 44 px art, title + artist, duration. Hover adds a 4 % wash; the current track's title is row.host.accent.
 Item {
     id: row
     required property var host
@@ -31,9 +31,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.corner(6)
-        color: row.hovered || row.activeFocus ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent"
+        color: row.hovered || row.activeFocus ? Qt.alpha(row.host.ink, 0.04) : "transparent"
     }
-    InkPointerReaction { active: row.hovered || row.activeFocus; selected: row.current; showRail: true; radius: Theme.corner(6) }
     RowLayout {
         anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
         spacing: 12
@@ -44,10 +43,10 @@ Item {
                 anchors.centerIn: parent
                 visible: !(row.reorderable && row.hovered)
                 text: row.num
-                color: row.current ? Theme.signal : Theme.muted
+                color: row.current ? row.host.accent : row.host.soft
                 font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } }
             }
-            LineIcon { anchors.centerIn: parent; visible: row.reorderable && row.hovered; width: 14; height: 14; name: "grip"; color: Theme.textSecondary }
+            LineIcon { anchors.centerIn: parent; visible: row.reorderable && row.hovered; width: 14; height: 14; name: "grip"; color: row.host.soft }
             MouseArea { id: gripMa; anchors.fill: parent; enabled: row.reorderable; hoverEnabled: true; cursorShape: Qt.SizeVerCursor; preventStealing: true }
         }
         Rectangle {
@@ -55,18 +54,18 @@ Item {
             Layout.preferredWidth: 44
             Layout.preferredHeight: 44
             radius: Theme.corner(4)
-            color: Theme.surface
+            color: row.host.sheet
             clip: true
-            LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 14; height: 14; name: "note"; color: Theme.muted }
+            LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 14; height: 14; name: "note"; color: row.host.soft }
             Image { id: artImg; anchors.fill: parent; source: row.art; sourceSize: Qt.size(88, 88); fillMode: Image.PreserveAspectCrop; asynchronous: true }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Text { Layout.fillWidth: true; text: row.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: row.current ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: row.host.tRow; weight: row.current ? Font.DemiBold : Font.Normal } }
-            Text { Layout.fillWidth: true; visible: text !== ""; text: row.meta; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: row.host.tMeta } }
+            Text { Layout.fillWidth: true; text: row.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: row.current ? row.host.accent : row.host.ink; font { family: Theme.font; pixelSize: row.host.tRow; weight: row.current ? Font.DemiBold : Font.Normal } }
+            Text { Layout.fillWidth: true; visible: text !== ""; text: row.meta; textFormat: Text.PlainText; elide: Text.ElideRight; color: row.host.soft; font { family: Theme.font; pixelSize: row.host.tMeta } }
         }
-        Text { visible: row.seconds > 0; text: IM.fmt(row.seconds); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } } }
+        Text { visible: row.seconds > 0; text: IM.fmt(row.seconds); color: row.host.soft; font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } } }
     }
     FocusRing { shown: row.activeFocus; controlRadius: Theme.corner(6) }
     MouseArea { id: ma; anchors { fill: parent; leftMargin: 36 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.activated() }

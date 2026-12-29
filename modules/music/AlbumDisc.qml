@@ -4,7 +4,7 @@ import Quickshell.Widgets
 import qs.components
 
 // AlbumDisc — one discography entry in the Artist tab: round cover that turns 40° on hover, title, year. Albums you
-// have locally play on click; the rest are dimmed and say so. The playing album's title is Theme.signal.
+// have locally play on click; the rest are dimmed and say so. The playing album's title is d.host.accent.
 Item {
     id: d
     required property var host
@@ -27,10 +27,10 @@ Item {
     ClippingRectangle {
         id: disc
         width: parent.width; height: width; radius: width / 2
-        color: Theme.surface
+        color: d.host.sheet
         border.width: d.playing ? 2 : 0
-        border.color: Theme.signal
-        LineIcon { anchors.centerIn: parent; visible: img.status !== Image.Ready; width: 22; height: 22; name: "record"; color: Theme.muted }
+        border.color: d.host.accent
+        LineIcon { anchors.centerIn: parent; visible: img.status !== Image.Ready; width: 22; height: 22; name: "record"; color: d.host.soft }
         Image {
             id: img
             anchors { fill: parent; margins: d.playing ? 2 : 0 }
@@ -41,12 +41,12 @@ Item {
             rotation: d.hot ? 40 : 0
             Behavior on rotation { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(1200); easing.type: Easing.OutCubic } }
         }
-        Rectangle { anchors.centerIn: parent; width: parent.width * 0.16; height: width; radius: width / 2; color: Theme.base }
+        Rectangle { anchors.centerIn: parent; width: parent.width * 0.16; height: width; radius: width / 2; color: d.host.ground }
     }
     Column {
         anchors { left: parent.left; right: parent.right; top: disc.bottom; topMargin: 8 }
-        Text { width: parent.width; text: d.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: d.playing ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: d.host.tRow; weight: d.playing ? Font.DemiBold : Font.Normal } }
-        Text { width: parent.width; text: d.sub; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: d.host.tMeta } }
+        Text { width: parent.width; text: d.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: d.playing ? d.host.accent : d.host.ink; font { family: Theme.font; pixelSize: d.host.tRow; weight: d.playing ? Font.DemiBold : Font.Normal } }
+        Text { width: parent.width; text: d.sub; textFormat: Text.PlainText; elide: Text.ElideRight; color: d.host.soft; font { family: Theme.font; pixelSize: d.host.tMeta } }
     }
     FocusRing { shown: d.activeFocus; controlRadius: d.width / 2 }
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: d.mine ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (d.mine) d.picked() }

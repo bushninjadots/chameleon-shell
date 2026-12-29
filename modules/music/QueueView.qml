@@ -51,7 +51,7 @@ Item {
         text: !qv.host.player.hasPlayer ? qsTr("Nothing playing.")
             : !qv.mpd.isMpd ? qsTr("The queue comes from MPD. %1 doesn't share its queue.").arg(qv.host.playerName)
             : qsTr("Connecting to MPD…")
-        color: Theme.textSecondary
+        color: qv.host.soft
         font { family: Theme.font; pixelSize: qv.host.tRow }
     }
 
@@ -73,25 +73,25 @@ Item {
                 width: col.width
                 height: 88
                 visible: qv.cur !== null
-                Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: Theme.signal }
+                Rectangle { width: 2; height: parent.height - 16; anchors.verticalCenter: parent.verticalCenter; color: qv.host.accent }
                 Rectangle {
                     id: npArt
                     x: 14; width: 64; height: 64; radius: 32
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.surface
+                    color: qv.host.sheet
                     clip: true
-                    LineIcon { anchors.centerIn: parent; visible: npImg.status !== Image.Ready; width: 16; height: 16; name: "note"; color: Theme.muted }
+                    LineIcon { anchors.centerIn: parent; visible: npImg.status !== Image.Ready; width: 16; height: 16; name: "note"; color: qv.host.soft }
                     Image { id: npImg; anchors.fill: parent; source: qv.host.artUrl; sourceSize: Qt.size(128, 128); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }
                 ColumnLayout {
                     anchors { left: npArt.right; leftMargin: 12; right: meter.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     spacing: 3
-                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.title : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.signal; font { family: Theme.font; pixelSize: qv.host.tRow; weight: Font.DemiBold } }
-                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.artist : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: qv.host.tMeta } }
+                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.title : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: qv.host.accent; font { family: Theme.font; pixelSize: qv.host.tRow; weight: Font.DemiBold } }
+                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.artist : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: qv.host.soft; font { family: Theme.font; pixelSize: qv.host.tMeta } }
                     Item {
                         Layout.fillWidth: true; Layout.preferredHeight: 3; Layout.topMargin: 4
-                        Rectangle { anchors.fill: parent; radius: 1.5; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
-                        Rectangle { width: Math.round(parent.width * qv.host.progress); height: 3; radius: 1.5; color: Theme.prismPrimary }
+                        Rectangle { anchors.fill: parent; radius: 1.5; color: Qt.alpha(qv.host.ink, 0.14) }
+                        Rectangle { width: Math.round(parent.width * qv.host.progress); height: 3; radius: 1.5; color: qv.host.accent }
                     }
                 }
                 Item {
@@ -105,10 +105,10 @@ Item {
                         spacing: 3
                         Repeater {
                             model: [qv.host.bass, qv.host.mid, qv.host.high]
-                            Rectangle { required property real modelData; width: 4; height: 20 * (0.25 + 0.75 * Math.min(1, modelData * 1.6)); anchors.bottom: parent.bottom; color: Theme.prismPrimary }
+                            Rectangle { required property real modelData; width: 4; height: 20 * (0.25 + 0.75 * Math.min(1, modelData * 1.6)); anchors.bottom: parent.bottom; color: qv.host.accent }
                         }
                     }
-                    Text { id: durTxt; visible: !qv.host.player.playing; anchors.verticalCenter: parent.verticalCenter; text: IM.fmt(qv.cur ? qv.cur.time : 0); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: qv.host.tMeta } }
+                    Text { id: durTxt; visible: !qv.host.player.playing; anchors.verticalCenter: parent.verticalCenter; text: IM.fmt(qv.cur ? qv.cur.time : 0); color: qv.host.soft; font { family: Theme.fontMono; pixelSize: qv.host.tMeta } }
                 }
             }
 
@@ -125,14 +125,14 @@ Item {
                 wrapMode: Text.Wrap
                 bottomPadding: 6
                 text: qsTr("Shuffle is on: MPD picks the next track at random, so this is queue order.")
-                color: Theme.textSecondary
+                color: qv.host.soft
                 font { family: Theme.font; pixelSize: qv.host.tMeta }
             }
             Text {
                 visible: qv.mpd.remaining === 0
                 topPadding: 8
                 text: qsTr("Nothing queued — pick a playlist.")
-                color: Theme.textSecondary
+                color: qv.host.soft
                 font { family: Theme.font; pixelSize: qv.host.tRow }
             }
             Item {
@@ -182,14 +182,14 @@ Item {
                     visible: qv.dragFrom >= 0 && qv.dropAt !== qv.dragFrom
                     width: parent.width; height: 2
                     y: (qv.dropAt + (qv.dropAt > qv.dragFrom ? 1 : 0)) * 56 - 1
-                    color: Theme.signal
+                    color: qv.host.accent
                 }
             }
             Text {
                 visible: qv.mpd.remaining > qv.mpd.upNext.length
                 topPadding: 6
                 text: qsTr("+ %1 more in the queue").arg(qv.mpd.remaining - qv.mpd.upNext.length)
-                color: Theme.textSecondary
+                color: qv.host.soft
                 font { family: Theme.font; pixelSize: qv.host.tMeta }
             }
 

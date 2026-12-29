@@ -74,7 +74,7 @@ check("lyrics-view-readability", () => {
     assert.ok(fadeBottom > 0 && fadeBottom <= 0.15, "lyrics bottom fade ~0.12: " + fadeBottom)
     const pastOpacity = Number((src.match(/opacity: line\.past \? (0\.\d+) : 1/) || [])[1])
     assert.ok(pastOpacity >= 0.7, "past lyric opacity >= 0.7: " + pastOpacity)
-    assert.match(src, /color: line\.isCur \? Theme\.text : Theme\.textSecondary/, "current lyric keeps Theme.text on Theme.textSecondary")
+    assert.match(src, /color: line\.isCur \? lv\.host\.ink : lv\.host\.soft/, "current lyric keeps the ink, the others the soft ink")
 })
 
 check("offset-counts-for-every-line", () => {

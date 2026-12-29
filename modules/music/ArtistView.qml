@@ -42,7 +42,7 @@ Item {
             : ArtistService.failed === av.name ? qsTr("[!] Couldn't reach MusicBrainz. Try again later.")
             : av.info && av.info.none ? qsTr("No MusicBrainz entry for %1.").arg(av.name)
             : !ArtistService.online ? qsTr("Online music lookups are turned off in Privacy.") : ""
-        color: ArtistService.failed === av.name ? Theme.warning : Theme.textSecondary
+        color: ArtistService.failed === av.name ? Theme.warning : av.host.soft
         font { family: Theme.font; pixelSize: av.host.tRow }
     }
 
@@ -62,27 +62,27 @@ Item {
                 spacing: 20
                 Item {
                     Layout.preferredWidth: 130; Layout.preferredHeight: 130
-                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.hairline }
+                    Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: av.host.line }
                     ClippingRectangle {
                         anchors.centerIn: parent; width: 118; height: 118; radius: 59
-                        color: Theme.surface
-                        border.width: 2; border.color: Theme.prismPrimary
-                        LineIcon { anchors.centerIn: parent; visible: portrait.status !== Image.Ready; width: 24; height: 24; name: "note"; color: Theme.muted }
+                        color: av.host.sheet
+                        border.width: 2; border.color: av.host.accent
+                        LineIcon { anchors.centerIn: parent; visible: portrait.status !== Image.Ready; width: 24; height: 24; name: "note"; color: av.host.soft }
                         Image { id: portrait; anchors { fill: parent; margins: 3 } source: !av.found || !av.info.image ? "" : av.info.image.charAt(0) === "/" ? "file://" + av.info.image : av.info.image; sourceSize: Qt.size(236, 236); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                     }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { Layout.fillWidth: true; text: av.found ? av.info.name : ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
+                    Text { Layout.fillWidth: true; text: av.found ? av.info.name : ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: av.host.ink; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
                         text: !av.found ? "" : [av.info.type, av.info.country, av.info.begin ? av.info.begin.slice(0, 4) + "–" + (av.info.end ? av.info.end.slice(0, 4) : "") : ""].filter(x => x).join("  ·  ")
-                        color: Theme.textSecondary; elide: Text.ElideRight
+                        color: av.host.soft; elide: Text.ElideRight
                         font { family: Theme.font; pixelSize: av.host.tMeta }
                     }
-                    Text { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: av.found ? av.info.tags.join(", ") : ""; color: Theme.textSecondary; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
+                    Text { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: av.found ? av.info.tags.join(", ") : ""; color: av.host.soft; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
                     Row {
                         Layout.topMargin: 8
                         spacing: 24
@@ -94,8 +94,8 @@ Item {
                             ]
                             Column {
                                 required property var modelData
-                                Text { text: modelData.n; color: Theme.text; font { family: Theme.fontMono; pixelSize: av.host.tRow; weight: Font.DemiBold; features: { "tnum": 1 } } }
-                                Text { text: modelData.l.toUpperCase(); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: av.host.tLabel; letterSpacing: 1.2 } }
+                                Text { text: modelData.n; color: av.host.ink; font { family: Theme.fontMono; pixelSize: av.host.tRow; weight: Font.DemiBold; features: { "tnum": 1 } } }
+                                Text { text: modelData.l.toUpperCase(); color: av.host.soft; font { family: Theme.fontMono; pixelSize: av.host.tLabel; letterSpacing: 1.2 } }
                             }
                         }
                     }
@@ -112,7 +112,7 @@ Item {
                 maximumLineCount: open ? 40 : 5
                 elide: Text.ElideRight
                 lineHeight: 1.25
-                color: Theme.textSecondary
+                color: av.host.soft
                 font { family: Theme.font; pixelSize: av.host.tMeta }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: bio.open = !bio.open }
                 Accessible.role: Accessible.Button

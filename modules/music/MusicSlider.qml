@@ -2,13 +2,14 @@ import QtQuick
 import qs.services
 import qs.components
 
-// MusicSlider — 4 px rail with a 16 px knob (1.25× on hover/drag) for Inkform Music's seek and volume. Drag scrubs
+// MusicSlider — 4 px rail with a 16 px knob (1.25× on hover/drag) for Inkform Music's volume. Drag scrubs
 // with a local value; `moved` fires live (volume), `committed` on release / key (seek). Read-only hides the knob.
 Item {
     id: s
     property real value: 0
     property bool readOnly: false
-    property color fillColor: Theme.prismPrimary
+    property color ink: Theme.text
+    property color fillColor: ink
     property string label: ""
     property real step: 0.03
     property bool dragging: false
@@ -41,7 +42,7 @@ Item {
         width: parent.width
         height: 4
         radius: 2
-        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+        color: Qt.alpha(s.ink, 0.14)
     }
     Rectangle {
         anchors { left: rail.left; verticalCenter: rail.verticalCenter }
@@ -57,7 +58,7 @@ Item {
         radius: 8
         x: Math.round(s.shown * s.width - 8)
         anchors.verticalCenter: parent.verticalCenter
-        color: Theme.text
+        color: s.ink
         scale: ma.containsMouse || s.dragging ? 1.25 : 1
         Behavior on scale { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
     }
