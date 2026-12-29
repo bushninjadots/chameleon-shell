@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import "../bento"
 import "../../services/theme/Contrast.js" as Contrast
+import "../../services/theme/WallInk.js" as WallInk
 import "../../services/widgets/WidgetLayoutMath.js" as WM
 
 // WidgetFrame — interactive desktop widget host with drag, grid/sibling snap, resize handle, and Bento card loader.
@@ -56,32 +57,50 @@ Item {
     readonly property string fillType: root.widgetData.fill || "tinted"
     readonly property string toneType: root.widgetData.tone || "prism"
     readonly property bool isFrameless: hung || fillType === "frameless"
-    readonly property color accentPrimary: toneType === "signal" ? ink.signal : toneType === "mono" ? ink.text : ink.adapt(Theme.prismPrimary)
-    readonly property color accentSecondary: toneType === "prism" ? ink.adapt(Theme.prismSecondary) : ink.textSecondary
+    readonly property color accentPrimary: toneType === "signal" ? ink.signal : toneType === "mono" ? ink.text : ink.adapt(ink.coloured ? ink.accent : Theme.prismPrimary)
+    readonly property color accentSecondary: toneType === "prism" ? ink.adapt(ink.coloured ? ink.second : Theme.prismSecondary) : ink.textSecondary
 
     // the wallpaper right under this widget (not the zone's average: a busy wall has bright and dark patches in one zone)
     readonly property real _sw: root.parent && root.parent.width > 0 ? root.parent.width : 1920
     readonly property real _sh: root.parent && root.parent.height > 0 ? root.parent.height : 1080
     readonly property var wallStats: WallZonesService.rectStats(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh,
         Theme.zoneLuma(frame.contrastZone))
-    // No backing is ever added for contrast (frameless = nothing outside the content; filled = the user's own fill and
-    // opacity): only the foreground adapts to the wall seen through the real fill (Contrast.foregroundPlan).
+    // No backing is ever added for contrast (frameless = nothing but the content and the soft shade of its own letters;
+    // filled = the user's own fill and opacity): only the foreground adapts to the wall seen through the real fill (Contrast.foregroundPlan).
     readonly property var plan: Contrast.foregroundPlan(root.wallStats, Theme.text, Theme.base,
         root.hung ? root.ground : root.isFrameless ? Qt.rgba(0, 0, 0, 0) : frame.fillColor)
 
     QtObject {
         id: ink
-        readonly property var background: root.plan.background
-        readonly property bool contour: root.plan.contour        // mixed wall: faces outline display glyphs in contourColor
-        readonly property color contourColor: root.plan.inverse ? Theme.text : Theme.base
+        // straight on the wallpaper the words take its hue (WallInk). Those of the widgets that are mostly words are light
+        // over a soft shade (TextShade), unless even its darker parts are bright: then they are
+        // dark, and need none. So on one wallpaper they do not differ from widget to widget.
+        readonly property bool straight: root.isFrameless && !root.hung
+        readonly property var tint: straight ? WallZonesService.rectTint(root.x / root._sw, root.y / root._sh, root.width / root._sw, root.height / root._sh) : null
+        readonly property bool wordy: ["lyrics", "games", "week", "songs", "wiki", "notes"].includes(root.widgetData.type)
+            && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
+        readonly property bool shaded: straight && wordy && vctx.gpu && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
+        readonly property bool light: shaded || Contrast.luminance(root.plan.ink) > 0.18
+        readonly property var wall: WallInk.inks(tint || { h: 0, c: 0 }, light)
+        readonly property bool coloured: tint !== null && tint.c > 0.02
+        property color accent: Qt.rgba(wall.accent.r, wall.accent.g, wall.accent.b, 1)
+        property color second: Qt.rgba(wall.second.r, wall.second.g, wall.second.b, 1)
+        property color shade: Qt.rgba(wall.shade.r, wall.shade.g, wall.shade.b, 1)
+        property color sourceInk: tint ? Qt.rgba(wall.text.r, wall.text.g, wall.text.b, 1) : shaded ? Qt.rgba(0.94, 0.94, 0.94, 1) : root.plan.ink
+        Behavior on accent { ColorAnimation { duration: Theme.animMs(420) } }
+        Behavior on second { ColorAnimation { duration: Theme.animMs(420) } }
+        Behavior on shade { ColorAnimation { duration: Theme.animMs(420) } }
+        Behavior on sourceInk { ColorAnimation { duration: Theme.animMs(420) } }
+        readonly property var background: shaded ? wall.shade : root.plan.background
+        readonly property bool contour: root.plan.contour && !shaded        // mixed wall: faces outline display glyphs in contourColor
+        readonly property color contourColor: tint ? shade : root.plan.inverse ? Theme.text : Theme.base
         function adapt(c) {
             const v = Contrast.widgetInk(c, background)
             return Qt.rgba(v.r, v.g, v.b, v.a)
         }
-        readonly property color sourceInk: root.plan.ink
         readonly property color text: adapt(sourceInk)
-        readonly property color textSecondary: adapt(Qt.rgba(sourceInk.r, sourceInk.g, sourceInk.b, Theme.secondaryAlpha))
-        readonly property color muted: root.plan.inverse ? adapt(Qt.rgba(sourceInk.r, sourceInk.g, sourceInk.b, 0.55)) : adapt(Theme.muted)
+        readonly property color textSecondary: adapt(Qt.rgba(sourceInk.r, sourceInk.g, sourceInk.b, shaded ? Math.max(0.86, Theme.secondaryAlpha) : Theme.secondaryAlpha))
+        readonly property color muted: tint || root.plan.inverse ? adapt(Qt.rgba(sourceInk.r, sourceInk.g, sourceInk.b, shaded ? 0.76 : 0.55)) : adapt(Theme.muted)
         readonly property color signal: adapt(Theme.signal)
         readonly property color nominal: adapt(Theme.nominal)
         readonly property color warning: adapt(Theme.warning)
@@ -172,6 +191,15 @@ Item {
             anchors {
                 fill: parent
                 margins: 10
+            }
+            Loader {
+                active: ink.shaded && monolithLoader.item !== null
+                sourceComponent: TextShade {
+                    target: monolithLoader.item.lettering ?? monolithLoader
+                    pad: root.widgetData.type === "lyrics" ? 48 : 15        // the lyrics' ink flies past the edges
+                    shade: ink.shade; ink: ink.text
+                    strength: 0.85; reach: 13; lift: 5.5
+                }
             }
             Loader {
                 id: monolithLoader

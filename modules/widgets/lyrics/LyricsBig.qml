@@ -37,6 +37,7 @@ Item {
         visible: big.spec !== null && !ink.busy
         x: big.spec?.x ?? 0; y: big.spec?.y ?? 0; width: big.spec?.w ?? 0
         textFormat: Text.PlainText
+        renderType: Text.CurveRendering
         wrapMode: Text.WordWrap
         horizontalAlignment: big.centred ? Text.AlignHCenter : Text.AlignLeft
         text: big.spec?.text ?? ""

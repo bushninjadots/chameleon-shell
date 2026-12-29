@@ -17,7 +17,7 @@ ShaderEffect {
     property vector4d sharpView: Qt.vector4d(0, 0, 1, 1)
     property Item field: null
     property point shift: Qt.point(0, 0)       // where this item's parent lies in `field`
-    readonly property int pad: 15
+    property int pad: 15                       // room around the target; more for one that draws past its edges
     readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
     readonly property var source: picture
     readonly property real behindOn: root.field ? 1 : 0
