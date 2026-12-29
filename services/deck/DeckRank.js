@@ -258,7 +258,7 @@ var GLYPHS = [[/terminal|shell|console/i, "lines"], [/browser|web/i, "cloud"], [
     [/note/i, "note"], [/stash/i, "stash"], [/clipboard|copy|paste/i, "list"], [/lock/i, "lock"], [/log ?out/i, "logout"], [/power|shut|restart|sleep/i, "power"], [/setting|config/i, "gear"],
     [/wallpaper|colou?r|look|theme/i, "eyedropper"], [/game/i, "gamepad"], [/radio/i, "radio"], [/calendar|clock|time/i, "clock"], [/keyboard|keys?\b|deck/i, "keyboard"],
     [/update|upgrade|install|download/i, "download"], [/clos|kill|quit/i, "close"], [/workspace|overview/i, "bento"], [/window|split|float|focus|full/i, "panels"], [/search|find/i, "lens"], [/file|folder/i, "tray"]]
-var GROUPS = [[/^your chains/i, "list"], [/git/i, "stash"], [/package|update/i, "download"], [/looks|wallpaper/i, "eyedropper"], [/system/i, "cpu"], [/screen|hyprland/i, "monitor"], [/setups|window/i, "panels"],
+var GROUPS = [[/^your chains/i, "list"], [/git/i, "stash"], [/package|update/i, "download"], [/looks|skins|wallpaper/i, "eyedropper"], [/system/i, "cpu"], [/screen|hyprland/i, "monitor"], [/setups|window/i, "panels"],
     [/media/i, "vol"], [/chameleon/i, "gear"], [/keys|^in /i, "keyboard"]]
 function glyph(item) {
     if (item.kind === "make") return "plus"

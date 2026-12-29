@@ -13,6 +13,7 @@ A desktop shell for [Hyprland](https://hyprland.org/) that takes its colours fro
 
 - **Colours from your wallpaper.** Change the picture and everything follows, through Matugen.
 - **A bar you shape yourself.** Eight looks to start from. Then drag parts around, and change corners, borders and glass while you watch; a risky change undoes itself unless you keep it.
+- **Skins** (`Super+Shift+S`): save how the whole desktop looks, wallpaper and all, try your other skins on in a picture of it, and switch in one go. You can always go back.
 - **One launcher** for programs, files, sums, units, emoji, translation and the clipboard.
 - **Capture:** screenshots, recording, text and picture search on the screen, and the Stash, a shelf for files and pictures you want at hand.
 - **Notes and reminders** that you write as you say them: "gym every monday 07:00".
@@ -52,6 +53,7 @@ On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or 
 | `Super+Space` | Launcher |
 | `Super+N` | Control centre |
 | `Super+W` | Wallpapers |
+| `Super+Shift+S` | Skins |
 | `Super+Tab` | Workspaces |
 | `Super+,` | Settings |
 | `Super+Shift+E` | Edit the bar |

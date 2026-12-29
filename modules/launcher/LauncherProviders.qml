@@ -165,6 +165,7 @@ Scope {
             else if (act === "record") CaptureService.recordToggle("screen")
             else if (act === "wallpaper") Ui.wallpaperOpen = true
             else if (act === "setups") Ui.setupsOpen = true
+            else if (act === "skins") Ui.skinsOpen = true
             else if (act === "herdr") HerdrService.toggleRequested(HerdrService.ipcOwner)
             else if (act === "deck") Ui.openDeck("TOOLS", "")
             else if (act === "power") Ui.powerOpen = true

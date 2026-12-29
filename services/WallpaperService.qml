@@ -268,6 +268,9 @@ Singleton {
         const owner = source || (root.skwdActive ? "skwd-apply" : "native")
         backend.enqueue(path, activeScheme, hasMatugen, type, pos, WT.durationSec(transitionMs), opts || {}, owner, activeMode)
     }
+    // a skin's wallpaper (services/SkinsService.qml), at once: its picture is on the screen already. The settings changed a moment
+    // ago, so a palette run for the wallpaper that is leaving is waiting: it would finish last and win.
+    function wear(path, requestId) { matugenTimer.stop(); root.shaderJob = null; root.commit(path, "none", "center", { requestId: requestId }) }
     Process { id: previewProc }
     function _awwwPreview(path, opts, instant) {
         const o = opts || ({})

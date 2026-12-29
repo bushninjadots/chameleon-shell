@@ -156,6 +156,7 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
+    property bool skinsOpen: false               // the skins (modules/skins): saved looks of the whole desktop
     property bool drivesOpen: false
     property bool tasksOpen: false
     property bool displaysOpen: false
@@ -299,12 +300,13 @@ Singleton {
     // One keyboard-owning overlay at a time: opening one closes the others, so a menu can't linger half-hidden under
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are
     // work surfaces the overlays are opened from.
-    readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen",
+    readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen", "skinsOpen",
         "privacyOpen", "notificationsOpen", "timelineOpen", "radioOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "notesSideOpen", "noteCaptureOpen"]
     function _only(name) { for (const k of ui.exclusiveOverlays) if (k !== name && ui[k]) ui[k] = false }
     onPowerOpenChanged: if (powerOpen) _only("powerOpen")
     onLauncherOpenChanged: if (launcherOpen) _only("launcherOpen")
     onSetupsOpenChanged: if (setupsOpen) _only("setupsOpen")
+    onSkinsOpenChanged: if (skinsOpen) _only("skinsOpen")
     onPrivacyOpenChanged: if (privacyOpen) _only("privacyOpen")
     onNotificationsOpenChanged: if (notificationsOpen) _only("notificationsOpen")
     onTimelineOpenChanged: if (timelineOpen) _only("timelineOpen")

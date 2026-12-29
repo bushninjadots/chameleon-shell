@@ -44,6 +44,12 @@ CustomizerCard {
     badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : (card.everyday.length + card.themed.length) + " LOOKS"
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
+    CustomizerChoice {
+        Layout.fillWidth: true
+        text: qsTr("YOUR SKINS")
+        hint: qsTr("Save how your desktop looks now, wallpaper and all, and switch between them")
+        onPicked: Ui.skinsOpen = true
+    }
     Repeater {
         model: [ { g: "Everyday", list: card.everyday } ]
         ColumnLayout {

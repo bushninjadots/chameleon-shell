@@ -32,6 +32,7 @@ KEYS = [
     ("SUPER + N", "Shell: Control centre", IPC + "chameleon bento home"),
     ("SUPER + TAB", "Shell: Workspaces", IPC + "chameleon workspaces"),
     ("SUPER + W", "Shell: Wallpapers", IPC + "chameleon wallpaper"),
+    ("SUPER + SHIFT + S", "Shell: Skins", IPC + "skins toggle"),
     ("SUPER + COMMA", "Shell: Settings", IPC + "cfg toggle"),
     ("SUPER + SHIFT + E", "Shell: Edit the bar", IPC + "chameleon edit"),
     ("SUPER + H", "Shell: All keys", IPC + "chameleon keys"),

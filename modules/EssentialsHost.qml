@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.services
 import "essentials"
 import "radio"
+import "skins"
 import "../services/state/StateHelpers.js" as StateHelpers
 
 // EssentialsHost — lazy Wayland hosts and `essentials` IPC handler for desktop utilities.
@@ -33,6 +34,7 @@ Scope {
 
     readonly property bool weekCounts: WeekService.counting      // the Your week widget's history goes on when no widget is drawn
 
+    LazyLoader { active: true; source: Qt.resolvedUrl("skins/SkinsHost.qml") }     // saved looks of the whole desktop, and putting one on
     PolkitOverlay { id: polkit }
     DriveToast {}
 
