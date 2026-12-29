@@ -60,6 +60,7 @@ function shellActions() {
         { id: "act-rec", name: "Toggle Screen Recording", sub: "Start or stop screen capture", keywords: "record video screen capture", action: "record", arg: "" },
         { id: "act-wall", name: "Open Wallpaper Switcher", sub: "Browse wallpapers & Matugen schemes", keywords: "wallpaper background theme", action: "wallpaper", arg: "" },
         { id: "act-setups", name: "Workspace Setups & Sessions", sub: "Launch setups or save/restore window sessions", keywords: "setups sessions workspace layout", action: "setups", arg: "" },
+        { id: "act-skins", name: "Skins", sub: "Save how your desktop looks and switch between them", keywords: "skins look theme desktop save switch setup chameleon", action: "skins", arg: "" },
         { id: "act-herdr", name: "Open Herdr Agent Hub", sub: "Inspect active coding agents & jump to pane", keywords: "herdr agents terminal claude", action: "herdr", arg: "" },
         { id: "act-deck", name: "Open Command Deck", sub: "Keys, tools & curated terminal commands", keywords: "deck shortcuts keys commands", action: "deck", arg: "" },
         { id: "act-power", name: "Open Power Menu", sub: "Lock, suspend, reboot or shutdown", keywords: "power lock sleep reboot", action: "power", arg: "" },

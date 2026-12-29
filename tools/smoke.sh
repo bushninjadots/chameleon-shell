@@ -69,6 +69,7 @@ toggle "deck: tools"         chameleon deck TOOLS
 toggle "deck: commands"      chameleon deck COMMANDS
 toggle "privacy panel"       chameleon privacy
 toggle "setups panel"        chameleon setups
+toggle "skins"               skins toggle
 toggle "power menu"          chameleon power
 for tab in bar geometry theme hypr frames; do
   step "SYS.CFG $tab"; call cfg open "$tab"; sleep 0.8; echo ok

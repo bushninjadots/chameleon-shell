@@ -447,6 +447,30 @@ def setups():
     return out
 
 
+def skins():
+    """Your skins (tools/skins.py): the view with all of them, the way back, and one row to put each on straight away."""
+    call = "qs ipc -p %s call skins " % SHELL_RUN
+    out = [item("skins.toggle", "ipc", "COMMANDS", "Skins", "Skins", "Save how your desktop looks and switch between them.", call + "toggle", words="look theme")]
+    folder = os.path.join(os.environ.get("CHAMELEON_STATE_DIR") or HOME + "/.local/state/chameleon", "skins")
+    try:
+        files = sorted(os.listdir(folder))
+    except OSError:
+        return out
+    if "before.json" in files:
+        out.append(item("skins.back", "ipc", "COMMANDS", "Skins", "Go back to the look before", "What you had before the last skin.", call + "back", words="skin undo"))
+    for f in files:
+        sid = f[:-5]
+        if not f.endswith(".json") or not re.fullmatch(r"s[a-z0-9]{1,31}", sid):
+            continue
+        try:
+            with open(os.path.join(folder, f)) as fh:
+                name = str(json.load(fh).get("name") or sid)
+        except (OSError, ValueError, AttributeError):
+            continue
+        out.append(item("skin." + sid, "ipc", "COMMANDS", "Skins", name, "Put this skin on. You can go back.", call + "wear " + sid, source="skins", words="skin look"))
+    return out
+
+
 def slow():
     sig = signature()
     try:
@@ -471,4 +495,4 @@ def slow():
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "chameleon"), exist_ok=True)
-    json.dump(app_keys() + keys() + setups() + slow(), sys.stdout, separators=(",", ":"))
+    json.dump(app_keys() + keys() + setups() + skins() + slow(), sys.stdout, separators=(",", ":"))

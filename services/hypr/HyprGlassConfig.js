@@ -8,7 +8,7 @@ var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts
 // that lie over a still picture of their own.
 var CLEAR_NAMESPACES = ["launcher-clear", "album-ink", "bezel", "caffeine", "cybergirl", "dropink", "focus", "frame-music", "frame-over", "frame-strip",
     "ink-flight", "inkwell", "lens", "notes-side", "perimeter-edit", "pet", "pet-crumb", "pet-menu", "pet-nest", "pet-peek", "pet-perch", "procwall",
-    "sleeper", "snip", "visuals", "wallswap", "windowink"]
+    "skins", "sleeper", "snip", "visuals", "wallswap", "windowink"]
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
 
@@ -37,7 +37,7 @@ function blurLayerLua() {
     return 'pcall(hl.layer_rule, { name = "chameleon-blur", match = { namespace = "'
         + BLUR_NAMESPACE_REGEX + '" }, blur = true, blur_popups = true, ignore_alpha = 0.05 }) '
         // the lock's ink takes over from the lock surface mid-frame: a fade of Hyprland's own would show the desktop first
-        + 'pcall(hl.layer_rule, { name = "chameleon-lock-pour", match = { namespace = "^(chameleon-(lock-pour|ink-flight|visuals|visuals-picture))$" }, no_anim = true })'
+        + 'pcall(hl.layer_rule, { name = "chameleon-lock-pour", match = { namespace = "^(chameleon-(lock-pour|ink-flight|visuals|visuals-picture|skins))$" }, no_anim = true })'
 }
 
 function luaLines(hg, isLight, loadInLua) {
