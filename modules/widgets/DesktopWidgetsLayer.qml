@@ -52,6 +52,8 @@ PanelWindow {
         }
     }
 
+    WidgetShadows { screen: win.screen; frames: frameHosts.all; editing: win.editing }
+
     WidgetEditCanvas {
         id: widgetCanvas
         anchors.fill: parent
@@ -61,6 +63,11 @@ PanelWindow {
         items: win.items
 
         Repeater {
+            id: frameHosts
+            property var all: []
+            function gather() { const l = []; for (let i = 0; i < count; i++) if (itemAt(i)) l.push(itemAt(i)); all = l }
+            onItemAdded: Qt.callLater(gather)
+            onItemRemoved: Qt.callLater(gather)
             model: win.widgetIds
             delegate: WidgetFrame {
                 required property var modelData

@@ -128,7 +128,7 @@ Scope {
         readonly property real editRoom: Ui.editMode && !lMode ? 18 : 0          // the ◈ button sits beside the modules, not over them
         implicitWidth: editRoom + Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? singleBox.implicitWidth + 28 : (singleBox.implicitWidth + padCut * 2)))
         // the stepped border, on the pod or on the level arm of an L; an arc has no level edge to put it in
-        readonly property bool stepped: borderMode === "stepped" && line.on && !arcMode
+        readonly property bool stepped: borderMode === "stepped" && (line.on || ShellState.lineless) && !arcMode
         readonly property string stepShow: ShellState.barValue(vBarId, "stepShow") || "line"
         readonly property string stepShape: ShellState.barValue(vBarId, "stepShape") || "original"
         readonly property real stepRoom: stepped ? StepShape.room(stepShape, stepShow, false) : 0

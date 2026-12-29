@@ -23,7 +23,7 @@ Item {
     readonly property real chamfer: borderless ? 0 : Math.min(8, Math.max(0, Number(globalGeo.chamferSize ?? 0)))
     readonly property real radius: borderless || chamfer > 0 ? 0 : Math.min(8, Math.max(0, Number(globalGeo.cornerRadius ?? 8)))
     readonly property real strokeW: borderless || borderMode === "none" ? 0
-        : (active || highlight) ? 1.5 : Math.max(0, Number(globalGeo.borderSize ?? 1))
+        : (active || highlight) ? 1.5 : ShellState.lineless ? 0 : Math.max(0, Number(globalGeo.borderSize ?? 1))
     readonly property color strokeColor: {
         if (borderless || borderMode === "none") return "transparent"
         if (active || highlight) return surface.accentOverride

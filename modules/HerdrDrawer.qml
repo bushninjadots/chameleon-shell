@@ -181,7 +181,7 @@ PopupWindow {
         Rectangle {
             x: pop.ox + pop.margin + 12; width: pop.dw - 24
             y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 5 : pop.topPad + pop.gapY + 3)
-            height: 1; color: Theme.glassSheenTop; z: 2
+            height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop; z: 2
         }
 
         GridLayout {
@@ -259,7 +259,7 @@ PopupWindow {
                         Layout.preferredWidth: chipLabel.implicitWidth + 10
                         radius: Theme.corner(5)
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
-                        border { width: 1; color: on ? Theme.signal : pop.edge }
+                        border { width: 1; color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.16) }
                         HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
                         PanelAction { anchors.fill: parent; label: chip.modelData; onActivated: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }

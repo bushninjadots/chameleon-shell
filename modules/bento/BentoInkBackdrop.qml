@@ -158,7 +158,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks && root.openEdge !== "top"
+        visible: root.edgeMarks && !ShellState.lineless && root.openEdge !== "top"
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -170,7 +170,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks && root.openEdge !== "bottom"
+        visible: root.edgeMarks && !ShellState.lineless && root.openEdge !== "bottom"
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -182,7 +182,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks
+        visible: root.edgeMarks && !ShellState.lineless
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
@@ -190,7 +190,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks
+        visible: root.edgeMarks && !ShellState.lineless
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs }

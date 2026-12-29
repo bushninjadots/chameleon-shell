@@ -37,7 +37,7 @@ Item {
                 width: hero.d * (0.92 - index * 0.11); height: width; radius: width / 2
                 color: "transparent"
                 border.width: 1
-                border.color: hero.host ? Qt.rgba(hero.host.widgetInk.text.r, hero.host.widgetInk.text.g, hero.host.widgetInk.text.b, 0.22 + 0.06 * (index % 2)) : Theme.hairline
+                border.color: hero.host ? Qt.rgba(hero.host.widgetInk.text.r, hero.host.widgetInk.text.g, hero.host.widgetInk.text.b, 0.22 + 0.06 * (index % 2)) : Theme.outline
             }
         }
         Rectangle {   // a glint line so the spin reads

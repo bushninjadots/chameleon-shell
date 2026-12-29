@@ -234,7 +234,7 @@ Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 24; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
-                    border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                    border.color: replyInput.activeFocus ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                     TextInput {
                         id: replyInput
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
@@ -255,7 +255,7 @@ Item {
                     readonly property bool canSend: replyInput.text.trim().length > 0 && !sender.busy
                     Layout.preferredWidth: sendLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: Theme.corner(5)
                     color: canSend ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
-                    border.width: 1; border.color: canSend ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                    border.width: 1; border.color: canSend ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
                     HerdrLabel { id: sendLbl; anchors.centerIn: parent; text: sender.busy ? "…" : qsTr("SEND"); size: "xs"; color: parent.canSend ? Theme.base : Theme.muted }
                     HoverHandler { cursorShape: parent.canSend ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     PanelAction { anchors.fill: parent; enabled: parent.canSend; label: qsTr("Send quick reply"); onActivated: sender.send(card.activeAddr, replyInput.text) }
@@ -280,7 +280,7 @@ Item {
                 visible: card.activeAgent && card.activeAgent.state === "needs"
                 Layout.preferredWidth: ackLabel.implicitWidth + 14
                 Layout.preferredHeight: 20
-                Rectangle { anchors.fill: parent; radius: Theme.corner(5); color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) }
+                Rectangle { anchors.fill: parent; radius: Theme.corner(5); color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16) }
                 HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("ACK"); size: "xs"; color: Theme.textSecondary }
                 HoverHandler { id: ackHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Acknowledge agent"); onActivated: if (card.activeAddr) HerdrService.acknowledge(card.activeAddr) }

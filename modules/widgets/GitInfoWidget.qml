@@ -111,7 +111,7 @@ Item {
                     Layout.preferredWidth: Math.min(140, brLbl.implicitWidth + 12)
                     Layout.preferredHeight: 18; radius: Theme.corner(4)
                     color: root.isFrameless ? "transparent" : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
-                    border.width: root.isFrameless ? 0 : 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
+                    border.width: root.isFrameless ? 0 : 1; border.color: Theme.outlineOf(root.accentPrimary, 0.45)
                     Text {
                         id: brLbl; anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle

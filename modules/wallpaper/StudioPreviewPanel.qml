@@ -48,7 +48,7 @@ ColumnLayout {
         Layout.preferredHeight: root.settingsOpen ? 112 : 0
         Layout.minimumHeight: root.settingsOpen ? 96 : root.compact ? 84 : 150
         color: Theme.surface
-        border.color: Theme.hairline
+        border.color: Theme.outline
         border.width: 1
         radius: Theme.corner(4)
         clip: true

@@ -44,7 +44,7 @@ CustomizerCard {
                 Keys.onReturnPressed: visCard.ctx.setG("visStyle", tile.modelData)
                 Keys.onEnterPressed: visCard.ctx.setG("visStyle", tile.modelData)
                 Layout.fillWidth: true; implicitHeight: 26 + tileName.implicitHeight + 6; color: Theme.base
-                border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.hairline)
+                border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.outline)
                 SpectrumVis { x: 4; y: 4; width: parent.width - 8; height: 20; style: tile.modelData; preview: true; wanted: false; levels: visCard.visSample }
                 CustomizerLabel { id: tileName; x: 6; y: 26; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: visCard.ctx.setG("visStyle", tile.modelData) }

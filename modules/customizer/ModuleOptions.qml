@@ -98,7 +98,7 @@ ColumnLayout {
         implicitHeight: 22
         color: Theme.base
         border.width: 1
-        border.color: placeInput.activeFocus ? Theme.signal : Theme.hairline
+        border.color: placeInput.activeFocus ? Theme.signal : Theme.outline
         TextInput {
             id: placeInput
             anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
@@ -195,7 +195,7 @@ ColumnLayout {
         implicitHeight: 22
         color: Theme.base
         border.width: 1
-        border.color: pinInput.activeFocus ? Theme.signal : Theme.hairline
+        border.color: pinInput.activeFocus ? Theme.signal : Theme.outline
         TextInput {
             id: pinInput
             anchors.fill: parent

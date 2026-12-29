@@ -87,7 +87,7 @@ FocusScope {
         anchors.fill: parent
         radius: Theme.corner(6)
         color: Theme.surface
-        border.width: 1; border.color: Theme.hairline
+        border.width: 1; border.color: Theme.outline
     }
     Column {
         id: col
@@ -127,7 +127,7 @@ FocusScope {
                         anchors.fill: parent; radius: Theme.corner(4)
                         color: "transparent"
                         border.width: cell.chosen ? 2 : 1
-                        border.color: cell.activeFocus ? Theme.text : cell.chosen ? Theme.signal : Theme.hairline
+                        border.color: cell.activeFocus ? Theme.text : cell.chosen ? Theme.signal : Theme.outline
                     }
                     WidgetGlyph {
                         anchors.centerIn: parent
@@ -172,7 +172,7 @@ FocusScope {
                     readonly property string value: WV.normalize(modelData, picker.visualCtx.effective[modelData])
                     width: (grid.width - 6) / 3; height: 30; radius: Theme.corner(4)
                     color: "transparent"
-                    border.color: cycleButton.containsMouse ? Theme.signal : Theme.hairline
+                    border.color: cycleButton.containsMouse ? Theme.signal : Theme.outline
                     Text {
                         anchors.centerIn: parent
                         text: option.title + "\n" + option.value.toUpperCase()
@@ -204,7 +204,7 @@ FocusScope {
                     width: bl.implicitWidth + 12; height: 18; radius: Theme.corner(4)
                     color: "transparent"
                     border.width: 1
-                    border.color: btnMa.activeFocus || btnMa.containsMouse ? Theme.signal : Theme.hairline
+                    border.color: btnMa.activeFocus || btnMa.containsMouse ? Theme.signal : Theme.outline
                     Text {
                         id: bl; anchors.centerIn: parent; text: btn.modelData.t
                         color: btn.modelData.k === "apply" ? Theme.text : Theme.textSecondary

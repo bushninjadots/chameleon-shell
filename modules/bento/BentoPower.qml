@@ -62,7 +62,7 @@ ColumnLayout {
             clip: true
             color: selected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : action.containsMouse ? Theme.elevated : Theme.base
             border.width: 1
-            border.color: selected ? Theme.nominal : Theme.hairline
+            border.color: selected ? Theme.nominal : Theme.outline
             InkPointerReaction { z: 0; radius: Theme.corner(6); selected: row.selected; accent: Theme.nominal; showRail: true }
             BentoLabel {
                 anchors.fill: parent

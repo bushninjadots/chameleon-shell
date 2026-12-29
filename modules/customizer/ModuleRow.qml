@@ -52,7 +52,7 @@ ColumnLayout {
             Rectangle {
                 radius: Theme.corner(3)
                 visible: !row.all
-                Layout.preferredWidth: row.sectionLabel.length > 1 ? 20 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
+                Layout.preferredWidth: row.sectionLabel.length > 1 ? 20 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.outline
                 CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             }
             CustomizerLabel {
@@ -151,7 +151,7 @@ ColumnLayout {
                         visible: row.ov.glyph === "custom"
                         Layout.fillWidth: true; implicitHeight: 24
                         color: Theme.base; border.width: 1
-                        border.color: customLabelInput.activeFocus ? Theme.signal : Theme.hairline
+                        border.color: customLabelInput.activeFocus ? Theme.signal : Theme.outline
                         TextInput {
                             id: customLabelInput
                             property bool edited: false

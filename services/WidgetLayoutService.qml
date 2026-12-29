@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "./widgets/WidgetLayoutMath.js" as WM
 import "./widgets/WidgetVisuals.js" as WV
+import "./shadow/ShadowLook.js" as SL
 
 // WidgetLayoutService — manages per-monitor desktop widget placement, edit mode, and HudState persistence.
 Singleton {
@@ -205,6 +206,14 @@ Singleton {
         _write(output, list.map(it => it ? Object.assign({}, it, { tone: tn }) : it))
     }
 
+    // the shadow of one widget, given to every widget here
+    function setAllShadow(output, from) {
+        const own = SL.ofWidget(from)
+        const list = savedWidgets(output)
+        if (list.length) _write(output, list.map(it => it ? Object.assign({}, it, own) : it))
+        return list.length > 0
+    }
+
     // Visual axis (WidgetVisuals.js): one validated field on one widget, or the visual of every widget on one output
     function setVisualField(output, id, field, value, bounds) {
         const p = WV.patch(field, value)
@@ -263,6 +272,9 @@ Singleton {
         function fill(f: string): void {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]
             if (m) root.setAllFill(m.name, f, root._defaultBounds(m))
+        }
+        function shadow(look: string): string {
+            return SL.LOOKS.includes(look) && root.setAllShadow(root.focusedOutput, { shadow: look }) ? "OK" : "ERR: no widgets here, or not auto / soft / halo / hard / off"
         }
         function tone(t: string): void {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]

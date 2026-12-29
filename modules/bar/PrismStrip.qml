@@ -318,7 +318,7 @@ Item {
         x: prism.width - width - 2; y: 2
         width: 20; height: 20; radius: 10
         color: Ui.prismEditOpen ? Theme.signal : editMa.containsMouse ? Theme.elevated : Theme.surface
-        border.width: 1; border.color: Ui.prismEditOpen ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: Ui.prismEditOpen ? Theme.signal : Theme.outline
         Accessible.role: Accessible.Button
         Accessible.name: prism.wing ? qsTr("%1 wing settings").arg(prism.wing) : qsTr("Prism settings")
         Accessible.onPressAction: prism.toggleEdit()

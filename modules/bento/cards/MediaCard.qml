@@ -47,7 +47,7 @@ ColumnLayout {
             radius: Theme.corner(8)
             color: Theme.base
             border.width: 1
-            border.color: root.playing ? Theme.signal : Theme.hairline
+            border.color: root.playing ? Theme.signal : Theme.outline
             clip: true
             Layout.preferredWidth: root.loaded ? 56 : 36
             Layout.preferredHeight: Layout.preferredWidth

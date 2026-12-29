@@ -93,7 +93,7 @@ Item {
                 y: tg.oy + (tg.fromY + (tg.landY - tg.fromY) * tg.t * tg.t) * (1 - tg.eat) + tg.mouthY * tg.eat - height / 2
                 scale: 1 - tg.eat * 0.6
                 rotation: tg.t * 540
-                color: Theme.surface; border.width: 1; border.color: Theme.hairline
+                color: Theme.surface; border.width: 1; border.color: Theme.outline
                 IconImage { anchors.centerIn: parent; implicitSize: 14; source: tg.src(tg.icon); visible: status === Image.Ready }
             }
         }
@@ -106,7 +106,7 @@ Item {
         opacity: 0
         x: tg.pet.phys.x + 8; y: tg.pet.phys.y - 64
         width: burpRow.implicitWidth + 12; height: 22; radius: 11
-        color: Theme.surface; border.width: 1; border.color: Theme.hairline
+        color: Theme.surface; border.width: 1; border.color: Theme.outline
         Row {
             id: burpRow
             anchors.centerIn: parent; spacing: 4

@@ -33,7 +33,7 @@ Rectangle {
          ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
          : (hit.pressed && enabled && root.interactive ? Theme.base : hit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
     border.width: 1
-    border.color: root.active ? accentColor : (hit.activeFocus || hit.containsMouse ? Theme.signal : Theme.hairline)
+    border.color: root.active ? accentColor : (hit.activeFocus || hit.containsMouse ? Theme.signal : Theme.outline)
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
 
     FocusRing { shown: hit.activeFocus; controlRadius: Theme.corner(6) }

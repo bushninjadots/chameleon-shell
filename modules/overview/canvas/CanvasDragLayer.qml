@@ -173,7 +173,7 @@ Item {
                         anchors.fill: parent
                         color: chip.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.1) : Theme.elevated
                         border.width: 1
-                        border.color: chip.on ? Theme.signal : Theme.hairline
+                        border.color: chip.on ? Theme.signal : Theme.outline
                         Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                     }
                     Item {
@@ -190,7 +190,7 @@ Item {
                                 height: Math.round(modelData[3] * wireBox.height)
                                 color: mine ? (chip.on ? Theme.signal : Theme.textSecondary) : "transparent"
                                 border.width: mine ? 0 : 1
-                                border.color: Theme.hairline
+                                border.color: Theme.outline
                                 opacity: mine && !chip.on ? 0.55 : 1
                                 Rectangle {    // the carried window's title strip
                                     visible: parent.mine

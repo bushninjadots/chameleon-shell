@@ -15,7 +15,7 @@ Rectangle {
     implicitWidth: cap.bare ? legend.implicitWidth : Math.max(implicitHeight, legend.implicitWidth + 8)
     radius: Theme.corner(2)
     color: Qt.alpha(Theme.text, cap.bare ? 0 : 0.06)
-    border { width: cap.bare ? 0 : 1; color: Theme.hairline }
+    border { width: cap.bare ? 0 : 1; color: Theme.outline }
 
     Accessible.role: Accessible.StaticText
     Accessible.name: text

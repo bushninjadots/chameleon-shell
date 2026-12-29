@@ -24,7 +24,7 @@ Rectangle {
          : button.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
          : (hit.pressed ? Theme.base : hit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
     border.width: button.primary ? 0 : 1
-    border.color: enabled && (selected || hit.activeFocus || hit.containsMouse) ? Theme.signal : Theme.hairline
+    border.color: enabled && (selected || hit.activeFocus || hit.containsMouse) ? Theme.signal : Theme.outline
     Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
 
     FocusRing { shown: hit.activeFocus; controlRadius: button.radius }

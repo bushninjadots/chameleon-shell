@@ -49,6 +49,7 @@ ColumnLayout {
         advanced: true
         description: "The outline of every bar and panel. For one bar, use BAR › STYLE. For the frame around the screen, use BAR › SCREEN FRAME."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
+        LinesOffNote { text: qsTr("The shell draws no borders now, shadows hold everything. Stepped still gives the bars their step; the rest shows when the lines are back.") }
         CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, seven values: three structural forms and four finishes
         GridLayout {

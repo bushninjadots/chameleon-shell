@@ -89,7 +89,7 @@ Item {
             width: instr.implicitWidth + 14; height: 18
             radius: Theme.corner(4)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
-            border.width: 1; border.color: Theme.hairline
+            border.width: 1; border.color: Theme.outline
             Text {
                 id: instr
                 anchors.centerIn: parent

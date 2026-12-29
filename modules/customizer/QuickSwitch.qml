@@ -35,7 +35,7 @@ Rectangle {
     radius: Theme.corner(6)
     color: Theme.base
     border.width: 1
-    border.color: sw.activeFocus || tog.activeFocus ? Theme.signal : Theme.hairline
+    border.color: sw.activeFocus || tog.activeFocus ? Theme.signal : Theme.outline
 
     Item {
         anchors { fill: parent; leftMargin: 10; rightMargin: 4; topMargin: 4; bottomMargin: 4 }

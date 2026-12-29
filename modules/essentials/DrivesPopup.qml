@@ -49,7 +49,7 @@ PanelWindow {
         color: primary
             ? (ma.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22))
             : (ma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
-        border.width: 1; border.color: primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, ma.containsMouse ? 0.34 : 0.14)
+        border.width: 1; border.color: primary ? Theme.signal : Theme.outlineOf(Theme.text, ma.containsMouse ? 0.34 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Row {
             id: btnRow; anchors.centerIn: parent; spacing: 4
@@ -146,7 +146,7 @@ PanelWindow {
                         readonly property bool busy: DriveService.busyDev === modelData.devPath
                         Layout.fillWidth: true; Layout.preferredHeight: rowCol.implicitHeight + 16; radius: Theme.corner(8)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
-                        border.width: 1; border.color: modelData.mounted ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.35) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        border.width: 1; border.color: modelData.mounted ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.35) : Theme.outlineOf(Theme.text, 0.14)
                         InkPointerReaction { radius: parent.radius }
 
                         ColumnLayout {

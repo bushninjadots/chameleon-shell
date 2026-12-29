@@ -33,7 +33,7 @@ Rectangle {
     color: Theme.surface
     radius: Theme.corner(7)
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Theme.outline
 
     Item {
         id: inner
@@ -208,7 +208,7 @@ Rectangle {
                                 radius: Theme.corner(5)
                                 color: subOn ? Theme.base : (subHov.containsMouse ? Theme.elevated : "transparent")
                                 border.width: subOn || subRow.activeFocus ? 1 : 0
-                                border.color: subRow.activeFocus ? Theme.signal : Theme.hairline
+                                border.color: subRow.activeFocus ? Theme.signal : Theme.outline
 
                                 activeFocusOnTab: true
                                 Accessible.role: Accessible.PageTab
@@ -280,7 +280,7 @@ Rectangle {
                 radius: Theme.corner(5)
                 color: Theme.base
                 border.width: 1
-                border.color: Theme.hairline
+                border.color: Theme.outline
                 CustomizerLabel {
                     anchors.centerIn: parent
                     text: sidebar.host.changedCount + " CHANGED"

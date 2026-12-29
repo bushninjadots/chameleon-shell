@@ -12,7 +12,7 @@ Rectangle {
     visible: onHome && !Ui.settingsTipsSeen
     color: Theme.surface
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Theme.outline
 
     ColumnLayout {
         id: col

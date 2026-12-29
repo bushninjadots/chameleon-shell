@@ -256,7 +256,7 @@ Item {
                                 spacing: 10
                                 Rectangle {
                                     Layout.preferredWidth: 44; Layout.preferredHeight: 44; Layout.alignment: Qt.AlignBottom
-                                    radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
+                                    radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.outline; clip: true
                                     Image { anchors.fill: parent; source: ControlCenterService.effectiveAvatarUrl; sourceSize: Qt.size(96, 96); visible: status === Image.Ready; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                     PanelAction { anchors.fill: parent; label: qsTr("Choose profile picture"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.pickImage("avatar") }
                                 }

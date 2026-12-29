@@ -73,7 +73,7 @@ ColumnLayout {
             Layout.preferredHeight: 28
             color: Theme.surface
             border.width: 1
-            border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
+            border.color: searchInput.activeFocus ? Theme.signal : Theme.outline
             radius: Theme.corner(3)
             TextInput {
                 id: searchInput

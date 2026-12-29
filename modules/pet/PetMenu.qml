@@ -133,7 +133,7 @@ PanelWindow {
         radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.outline
         focus: true
         Keys.onEscapePressed: menu.open = false
 
@@ -203,7 +203,7 @@ PanelWindow {
                                  : row.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                                  : Theme.base
                             border.width: 1
-                            border.color: row.hovered || row.isActive ? Theme.signal : Theme.hairline
+                            border.color: row.hovered || row.isActive ? Theme.signal : Theme.outline
 
                             Text {
                                 anchors.centerIn: parent

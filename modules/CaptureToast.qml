@@ -108,7 +108,7 @@ Scope {
         signal hit()
         width: actT.implicitWidth + 16; height: 24; radius: Theme.corner(5)
         color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-        border.width: 1; border.color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+        border.width: 1; border.color: actM.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0 }
         MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.hint || act.text; onClicked: act.hit() }
@@ -159,7 +159,7 @@ Scope {
 
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
-                height: 1; color: Theme.glassSheenTop
+                height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop
             }
             Rectangle {
                 anchors { left: parent.left; leftMargin: 1; verticalCenter: parent.verticalCenter }
@@ -191,7 +191,7 @@ Scope {
                             property var shot: null          // keeps the drag picture alive
                             visible: root.kind === "shot" && root.filePath.length > 0
                             implicitWidth: 148; implicitHeight: 96; radius: Theme.corner(6)
-                            color: Theme.base; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                            color: Theme.base; border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16)
                             Drag.dragType: Drag.Automatic
                             Drag.supportedActions: Qt.CopyAction
                             Drag.mimeData: { "text/uri-list": Placement.fileFace(root.filePath).value + "\r\n" }

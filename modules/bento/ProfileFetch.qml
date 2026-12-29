@@ -20,7 +20,7 @@ Rectangle {
     radius: Theme.corner(3)
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62)
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Theme.outline
 
     // a user only while shown: FETCH off (hidden) runs no fastfetch
     property bool _counted: false

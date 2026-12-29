@@ -47,7 +47,7 @@ PanelWindow {
         width: pbTxt.implicitWidth + 14; height: 24; radius: Theme.corner(5)
         color: primary ? (pma.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22))
                        : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
-        border.width: 1; border.color: primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+        border.width: 1; border.color: primary ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: primary && pma.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pb.label; onClicked: pb.triggered() }
@@ -126,7 +126,7 @@ PanelWindow {
                         required property var modelData
                         Layout.fillWidth: true; height: 30; radius: Theme.corner(6)
                         color: fma.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.88) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.56)
-                        border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, fma.containsMouse ? 0.28 : 0.12)
+                        border.width: 1; border.color: Theme.outlineOf(Theme.text, fma.containsMouse ? 0.28 : 0.12)
                         InkPointerReaction { radius: parent.radius; showRail: false }
                         RowLayout {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

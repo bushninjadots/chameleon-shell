@@ -86,7 +86,7 @@ PanelWindow {
         Keys.onSpacePressed: if (enabled) triggered()
         width: pbTxt.implicitWidth + 14; height: 24; radius: Theme.corner(5)
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
-        border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
+        border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Theme.outlineOf(Theme.text, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pb.forceActiveFocus(Qt.MouseFocusReason); pb.triggered() } }
@@ -134,7 +134,7 @@ PanelWindow {
                     Rectangle {
                         width: 24; height: 24; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.12)
-                        border.width: 1; border.color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.4)
+                        border.width: 1; border.color: Theme.outlineOf(Theme.decor, 0.4)
                         LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.text }
                     }
                     Text { text: qsTr("TASK MANAGER"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
@@ -156,7 +156,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true; height: 30; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.8)
-                        border.width: 1; border.color: searchInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                        border.width: 1; border.color: searchInput.activeFocus ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                         LineIcon {
                             id: sIcon
                             anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
@@ -222,7 +222,7 @@ PanelWindow {
                         readonly property bool hot: cpu >= 10
                         width: procList.width - (procList.contentHeight > procList.height ? 6 : 0); height: 36; radius: Theme.corner(6)
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
-                        border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
+                        border.width: 1; border.color: armedKill ? Theme.warning : Theme.outlineOf(Theme.text, rowMa.containsMouse ? 0.22 : 0.1)
                         InkPointerReaction { radius: parent.radius; showRail: false }
                         MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
@@ -236,7 +236,7 @@ PanelWindow {
                                     anchors.centerIn: parent; width: 16; height: 16; radius: Theme.corner(4)
                                     visible: rowItem.appEntry === null
                                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
-                                    border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                    border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.14)
                                     Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                                 }
                             }

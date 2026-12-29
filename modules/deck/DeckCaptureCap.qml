@@ -26,13 +26,13 @@ Item {
     // large text or a small screen: the picture gives its room to the buttons
     readonly property bool tight: 98 + acts.implicitWidth > width
     readonly property real textX: tight ? 12 : 86
-    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.hairline }
+    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.outline }
     Mono { x: 12; y: 8; text: qsTr("CAPTURE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Rectangle {
         visible: !cap.tight
         radius: Theme.corner(4)
         x: 12; y: 26; width: 64; height: 36
-        color: Theme.elevated; border.width: 1; border.color: Theme.hairline
+        color: Theme.elevated; border.width: 1; border.color: Theme.outline
         Image {
             anchors.fill: parent; anchors.margins: 1
             // encode each path segment ('#', '%' in a filename), and hide the frame content if the file is gone

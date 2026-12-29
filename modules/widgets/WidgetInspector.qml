@@ -104,6 +104,7 @@ Item {
                 color: Theme.text; font.pixelSize: Theme.sizeXs
             }
         }
+        WidgetShadowSection { insp: insp }
         EditorOptionRow {
             title: qsTr("PLACE")
             choices: [{ v: "desktop", t: qsTr("ON THE DESKTOP"), hint: qsTr("Stays where you put it") },

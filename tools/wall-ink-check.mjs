@@ -29,6 +29,6 @@ ok("a grey wallpaper gives neutral words", Ok.toOklch(grey.text).c < 0.002 && Ok
 ok("a grey spot takes the rest of the wallpaper's hue", Ok.hueDist(W.tint([0x808080], [0x2255cc]).h, W.tint([0x2255cc], []).h) < 2)
 ok("nothing under it: no colour, no crash", W.tint([], []).c === 0)
 const frame = read("modules/widgets/WidgetFrame.qml")
-ok("the widgets made of words share one shade, drawn by their frame", /wordy: \["lyrics", "games", "week", "songs", "wiki", "notes"\]/.test(frame) && /active: ink\.shaded/.test(frame))
+ok("the widgets made of words share one shade, drawn by their frame", /wordy: \["lyrics", "games", "week", "songs", "wiki", "notes"\]/.test(frame) && /active: root\.letters !== null/.test(frame))
 ok("the hard outline is left only where there is no shade", /contour: root\.plan\.contour && !shaded/.test(frame))
 process.exit(bad ? 1 : 0)

@@ -192,7 +192,7 @@ Flickable {
             about: qsTr("Paste a link to a Pinterest board or pin. Its pictures go to the results folder.")
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 28; radius: Theme.corner(3); color: Theme.base
-                border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
+                border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.outline
                 TextInput {
                     id: urlIn
                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }

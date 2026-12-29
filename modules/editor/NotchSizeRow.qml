@@ -24,7 +24,7 @@ RowLayout {
     Rectangle {
         Layout.preferredWidth: 56; Layout.preferredHeight: 24
         radius: Theme.corner(4); color: "transparent"
-        border.width: 1; border.color: wheelHover.hovered ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: wheelHover.hovered ? Theme.signal : Theme.outline
         Accessible.role: Accessible.SpinBox
         Accessible.name: row.label + " " + row.value
         EditorLabel { anchors.centerIn: parent; text: row.value; color: Theme.text; font.pixelSize: Theme.sizeXs }

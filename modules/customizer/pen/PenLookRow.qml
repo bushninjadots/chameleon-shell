@@ -24,7 +24,7 @@ Rectangle {
     implicitHeight: col.implicitHeight + 14
     color: area.pressed ? Theme.surface : area.containsMouse ? Theme.elevated : "transparent"
     border.width: 1
-    border.color: activeFocus || row.active ? Theme.signal : Theme.hairline
+    border.color: activeFocus || row.active ? Theme.signal : Theme.outline
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: "Preview look " + row.name + ": " + row.desc
@@ -73,7 +73,7 @@ Rectangle {
                         width: 10; height: 10
                         color: row.tokens[modelData] || "transparent"
                         border.width: 1
-                        border.color: Theme.hairline
+                        border.color: Theme.outline
                     }
                 }
             }

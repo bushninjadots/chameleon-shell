@@ -110,7 +110,7 @@ Item {
         Rectangle {
             width: backLbl.implicitWidth + 18; height: 26; radius: Theme.corner(5)
             color: backMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
-            border.width: 1; border.color: backMa.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+            border.width: 1; border.color: backMa.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
             Text {
                 id: backLbl
                 anchors.centerIn: parent
@@ -210,7 +210,7 @@ Item {
                 width: Math.min(parent.width, infoTxt.implicitWidth + 20)
                 height: 24; radius: Theme.corner(5)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
-                border.width: 1; border.color: stackItem.sel ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                border.width: 1; border.color: stackItem.sel ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                 Text {
                     id: infoTxt
                     anchors.centerIn: parent

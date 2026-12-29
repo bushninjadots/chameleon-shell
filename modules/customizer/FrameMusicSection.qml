@@ -100,7 +100,7 @@ ColumnLayout {
                         radius: Theme.corner(4)
                         color: eBtn.active ? Theme.signal : Theme.elevated
                         border.width: 1
-                        border.color: eBtn.activeFocus ? Theme.text : eBtn.active ? Theme.signal : Theme.hairline
+                        border.color: eBtn.activeFocus ? Theme.text : eBtn.active ? Theme.signal : Theme.outline
                         activeFocusOnTab: true
                         Accessible.role: Accessible.CheckBox
                         Accessible.name: qsTr("Swell on the %1 edge").arg(eBtn.name)

@@ -83,14 +83,14 @@ Item {
                 width: Math.max(1, nn.liveBay.width - 2 * (nn.liveBay.slope + nn.liveBay.radius)); height: 44
                 x: parent.cx - width / 2
                 y: parent.up ? 5 - height : nn.bar.barH + nn.liveBay.depth - 5
-                edge: 5; open: nn.p; upturned: parent.up; skin: nn.skin; stroke: nn.hostBox.lineColor || Theme.rimLine
+                edge: 5; open: nn.p; upturned: parent.up; skin: nn.skin; stroke: ShellState.lineless ? "transparent" : nn.hostBox.lineColor || Theme.rimLine
             }
             NewsEdge {
                 visible: !(nn.bar.bezelMerged && Ui.frameSwell[nn.bar.outputName] === true)      // the frame moves with the music there
                 width: Math.min(1040, 2 * Math.min(parent.cx, nn.hostBox.width - parent.cx)); height: 32
                 x: parent.cx - width / 2
                 y: parent.up ? nn.liveBay.depth + 5 - height : nn.bar.barH - 5
-                edge: 5; along: true; high: 4.6; from: nn.liveBay.width / 2 + 10; open: nn.p; upturned: parent.up; skin: nn.skin; stroke: nn.hostBox.lineColor || Theme.rimLine
+                edge: 5; along: true; high: 4.6; from: nn.liveBay.width / 2 + 10; open: nn.p; upturned: parent.up; skin: nn.skin; stroke: ShellState.lineless ? "transparent" : nn.hostBox.lineColor || Theme.rimLine
             }
         }
     }

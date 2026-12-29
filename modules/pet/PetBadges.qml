@@ -51,7 +51,7 @@ Item {
         radius: 9
         color: Theme.surface
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.outline
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("%n agent(s) waiting for you", "", badges.waiting)
         ChamLabel {

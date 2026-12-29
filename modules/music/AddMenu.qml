@@ -21,7 +21,7 @@ Controls.Popup {
     focus: true
     closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
     onOpened: { list.currentIndex = 0; list.forceActiveFocus() }
-    background: Rectangle { radius: Theme.corner(6); color: menu.host.sheet; border.width: 1; border.color: menu.host.line }
+    background: Rectangle { radius: Theme.corner(6); color: menu.host.sheet; border.width: 1; border.color: Theme.outlineOf(menu.host.ink, 0.12) }
     contentItem: ColumnLayout {
         Text { text: qsTr("Add to"); color: menu.host.soft; font { family: Theme.font; pixelSize: menu.host.tMeta } bottomPadding: 6; leftPadding: 8 }
         ListView {

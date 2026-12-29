@@ -205,7 +205,7 @@ Item {
                 }
                 Rectangle { id: circleMask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true; antialiasing: true }
                 MultiEffect { anchors.fill: parent; source: artSrc; maskEnabled: true; maskSource: circleMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-                Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.7) }
+                Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.outlineOf(Theme.hairline, 0.7) }
                 PanelAction { anchors.fill: parent; label: qsTr("Open Inkform Music"); cursorShape: Qt.PointingHandCursor; onActivated: { root.panel.requestClose(); Ui.musicOpen = true } }
             }
 

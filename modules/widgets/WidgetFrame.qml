@@ -8,6 +8,7 @@ import "../bento"
 import "../../services/theme/Contrast.js" as Contrast
 import "../../services/theme/WallInk.js" as WallInk
 import "../../services/widgets/WidgetLayoutMath.js" as WM
+import "../../services/shadow/ShadowLook.js" as SL
 
 // WidgetFrame — interactive desktop widget host with drag, grid/sibling snap, resize handle, and Bento card loader.
 Item {
@@ -76,10 +77,10 @@ Item {
         // over a soft shade (TextShade), unless even its darker parts are bright: then they are
         // dark, and need none. So on one wallpaper they do not differ from widget to widget.
         readonly property bool straight: root.isFrameless && !root.hung
-        readonly property var tint: straight ? WallZonesService.rectTint(root.x / root._sw, root.y / root._sh, root.width / root._sw, root.height / root._sh) : null
+        readonly property var tint: straight ? root.wallTint : null
         readonly property bool wordy: ["lyrics", "games", "week", "songs", "wiki", "notes"].includes(root.widgetData.type)
             && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
-        readonly property bool shaded: straight && wordy && vctx.gpu && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
+        readonly property bool shaded: straight && (wordy || SL.STILL.includes(root.widgetData.type)) && vctx.gpu && SL.look(root.widgetData.shadow) !== "off" && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
         readonly property bool light: shaded || Contrast.luminance(root.plan.ink) > 0.18
         readonly property var wall: WallInk.inks(tint || { h: 0, c: 0 }, light)
         readonly property bool coloured: tint !== null && tint.c > 0.02
@@ -105,6 +106,13 @@ Item {
         readonly property color nominal: adapt(Theme.nominal)
         readonly property color warning: adapt(Theme.warning)
     }
+    // the shadow: a panel's is drawn under it by another window (WidgetShadows), or here while editing; without a panel it has
+    // the shape of the letters
+    readonly property var wallTint: WallZonesService.rectTint(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh)
+    readonly property var shadow: root.hung || root.isFrameless ? null : Shadows.forWidget(root.widgetData, root.wallStats.mean, root.wallTint)
+    readonly property var letters: ink.straight && vctx.gpu && (ink.shaded || SL.look(root.widgetData.shadow) !== "auto") ? SL.letters(root.widgetData, ink.shade, root.wallTint) : null
+    readonly property alias panel: frame
+
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "lyrics" ? Qt.resolvedUrl("LyricsWidget.qml")
@@ -138,6 +146,7 @@ Item {
     // The clock face tracks the same pointer for its ring, including the frame padding.
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
+    Loader { active: root.editing && root.shadow !== null; sourceComponent: SoftShadow { spec: root.shadow; of: Qt.rect(0, 0, root.width, root.height); radius: frame.effRadius; chamfer: frame.effChamfer } }
     AdaptiveContainer {
         id: frame
         // Glass widgets follow the user's opacity even when the global HUD uses a scrim.
@@ -162,7 +171,7 @@ Item {
         selected: !root.isFrameless && root.selected
 
         Rectangle {
-            visible: !root.isFrameless
+            visible: !root.isFrameless && !ShellState.lineless
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
             height: 1
             color: Theme.glassSheenTop
@@ -193,12 +202,14 @@ Item {
                 margins: 10
             }
             Loader {
-                active: ink.shaded && monolithLoader.item !== null
+                active: root.letters !== null && (monolithLoader.item !== null || cardLoader.item !== null)
                 sourceComponent: TextShade {
-                    target: monolithLoader.item.lettering ?? monolithLoader
-                    pad: root.widgetData.type === "lyrics" ? 48 : 15        // the lyrics' ink flies past the edges
-                    shade: ink.shade; ink: ink.text
-                    strength: 0.85; reach: 13; lift: 5.5
+                    target: monolithLoader.item?.lettering ?? (monolithLoader.item ? monolithLoader : cardLoader)
+                    readonly property var how: root.letters
+                    pad: root.widgetData.type === "lyrics" ? 48 : Math.ceil(reach) + 2        // the lyrics' ink flies past the edges
+                    shade: how ? Qt.rgba(how.shade.r, how.shade.g, how.shade.b, 1) : ink.shade; ink: ink.text
+                    strength: how ? how.strength : 0.85; reach: how ? how.reach : 13; lift: how ? how.lift : 5.5
+                    cast: Qt.point(how ? how.x : 0, how ? how.y : 0)
                 }
             }
             Loader {

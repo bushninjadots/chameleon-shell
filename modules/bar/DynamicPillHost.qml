@@ -232,7 +232,7 @@ FocusScope {
             RowLayout {
                 Layout.fillWidth: true; spacing: 12
                 Rectangle {
-                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
+                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.outline; clip: true
                     Image { id: artImg; anchors.fill: parent; anchors.margins: 1; sourceSize: Qt.size(96, 96); source: MprisService.hasPlayer ? MprisService.artUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready }
                     LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 18; height: 18; name: "note"; color: Theme.textSecondary }
                 }
@@ -243,7 +243,7 @@ FocusScope {
                     Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(3); color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
+                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(3); color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.outline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Close expanded pill")
                     HoverHandler { id: closeHover; blocking: false }
                     TapHandler { margin: 1; onTapped: root.expanded = false }
@@ -270,7 +270,7 @@ FocusScope {
                         required property var modelData
                         Layout.preferredWidth: 34; Layout.preferredHeight: 24; radius: Theme.corner(4)
                         color: ctlHover.hovered ? Theme.elevated : Theme.surface
-                        border.width: 1; border.color: modelData.act === "play" ? Theme.signal : Theme.hairline
+                        border.width: 1; border.color: modelData.act === "play" ? Theme.signal : Theme.outline
                         Accessible.role: Accessible.Button; Accessible.name: ctlBtn.modelData.act
                         HoverHandler { id: ctlHover; blocking: false }
                         TapHandler {

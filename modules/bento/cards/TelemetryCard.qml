@@ -69,7 +69,7 @@ ColumnLayout {
         radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         border.width: 1
-        border.color: tile.fault ? Theme.warning : Theme.hairline
+        border.color: tile.fault ? Theme.warning : Theme.outline
         Accessible.role: Accessible.StaticText
         Accessible.name: tile.title + " " + tile.value + " " + tile.sub
         ColumnLayout {

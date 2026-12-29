@@ -62,7 +62,7 @@ ColumnLayout {
         clip: true
         color: mouse.containsMouse ? Theme.surface : Theme.base
         border.width: 1
-        border.color: k.activeFocus ? Theme.signal : k.on ? Theme.warning : Theme.hairline
+        border.color: k.activeFocus ? Theme.signal : k.on ? Theme.warning : Theme.outline
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("%1, hold to confirm").arg(k.text)

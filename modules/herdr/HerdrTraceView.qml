@@ -268,7 +268,7 @@ Item {
         x: Math.round(Math.max(0, Math.min(trace.width - width, trace.tipAt.x - width / 2)))
         y: Math.round(trace.tipAt.y - height - 4 < 0 ? trace.tipAt.y + 16 : trace.tipAt.y - height - 4)
         color: Theme.elevated
-        border { width: 1; color: Theme.hairline }
+        border { width: 1; color: Theme.outline }
         HerdrLabel { id: tipLabel; anchors.centerIn: parent; text: trace.tipText; size: "xs"; strong: false; color: Theme.text }
     }
 }

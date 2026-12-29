@@ -66,8 +66,8 @@ Item {
             height: 1; opacity: 0.55
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
         }
-        Text { visible: !bar.host.borderless; x: -4; y: -8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
-        Text { visible: !bar.host.borderless; x: -4; y: parent.height - 8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+        Text { visible: !bar.host.borderless && !ShellState.lineless; x: -4; y: -8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+        Text { visible: !bar.host.borderless && !ShellState.lineless; x: -4; y: parent.height - 8; text: "+"; color: Theme.muted; opacity: 0.5; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
     }
 
     // Living-ink C-ring orb, icon morph, typed-letter bursts, and result tendrils
@@ -170,7 +170,7 @@ Item {
                 visible: host.query.length > 0
                 Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: bar.host.borderless ? 0 : Theme.corner(3)
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
-                border.width: bar.host.borderless ? 0 : 1; border.color: Theme.hairline
+                border.width: bar.host.borderless ? 0 : 1; border.color: Theme.outline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
                 MouseArea {
                     id: clrMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -194,7 +194,7 @@ Item {
                     radius: bar.host.borderless ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: bar.host.borderless ? 0 : 1
-                    border.color: on ? bar.accentTint : Theme.hairline
+                    border.color: on ? bar.accentTint : Theme.outline
                     Text {
                         id: tabTxt; anchors.centerIn: parent; text: tabBtn.modelData.label
                         font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold }
@@ -232,7 +232,7 @@ Item {
                     Layout.preferredWidth: Math.max(44, toolTxt.implicitWidth + 14); Layout.preferredHeight: 20 + toolTxt.implicitHeight; radius: bar.host.borderless ? 0 : Theme.corner(3)
                     color: on ? bar.accentTint : (toolMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.52))
                     border.width: bar.host.borderless ? 0 : 1
-                    border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.hairline
+                    border.color: on || toolMa.containsMouse ? bar.accentTint : Theme.outline
                     Column {
                         anchors.centerIn: parent; spacing: 1
                         LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: toolBtn.modelData.icon; width: 11; height: 11; color: toolBtn.on ? Theme.base : (toolMa.containsMouse ? bar.accentTint : Theme.text) }
@@ -286,7 +286,7 @@ Item {
                             Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(18, 18); asynchronous: true; fillMode: Image.PreserveAspectFit; source: resRow.iconUrl; visible: resRow.iconUrl.length > 0 && status === Image.Ready; smooth: true }
                             Rectangle {
                                 anchors.fill: parent; radius: Theme.corner(2); visible: !rImg.visible
-                                color: Theme.elevated; border.width: 1; border.color: resRow.sel ? bar.accentTint : Theme.hairline
+                                color: Theme.elevated; border.width: 1; border.color: resRow.sel ? bar.accentTint : Theme.outline
                                 Text { anchors.centerIn: parent; text: resRow.modelData.badge; font { family: Theme.fontMono; pixelSize: resRow.modelData.badge.length > 2 ? Theme.sizeXs : Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                             }
                         }

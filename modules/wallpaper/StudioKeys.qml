@@ -19,7 +19,7 @@ Rectangle {
     Rectangle {
         anchors.centerIn: parent
         width: Math.min(root.width - 24, sheet.width + 40); height: Math.min(root.height - 24, sheet.height + 40)
-        radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.hairline
+        radius: Theme.corner(4); color: Theme.surface; border.width: 1; border.color: Theme.outline
         clip: true
         Flickable {
             anchors { fill: parent; margins: 20 }

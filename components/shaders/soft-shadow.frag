@@ -1,0 +1,40 @@
+#version 440
+// soft-shadow.frag — the shadow of one panel (components/SoftShadow.qml), worked out from its shape: no blur, one draw.
+// It fades across its own edge, half inside and half outside, as a blurred copy of the panel would; nothing lies under the
+// panel itself: it can be seen through.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    vec2 size;       // this item, px
+    vec4 panel;      // x, y, width, height in it
+    vec4 fall;       // the shadow's own shape before it fades: x, y, width, height
+    vec4 colour;     // premultiplied by nothing; its alpha is how dark it is against the panel
+    float radius;
+    float chamfer;   // cut corners instead of round ones
+    float range;     // px; 0: a hard edge
+    float hug;      // a second, tight shadow at the edge
+};
+
+float box(vec2 p, vec4 r, float round, float cut) {
+    vec2 h = r.zw * 0.5, q = abs(p - r.xy - h) - h + round;
+    float d = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - round;
+    return cut > 0.0 ? max(d, (q.x + q.y + cut - 2.0 * round) * 0.70710678) : d;
+}
+// ordered noise under one step of 8 bits: a wide shadow on a flat wallpaper would show its steps
+float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
+
+void main() {
+    vec2 p = qt_TexCoord0 * size;
+    float a;
+    if (range > 0.0) {
+        float soft = min(range, 0.9 * min(fall.z, fall.w));          // a small panel's middle stays dark
+        float v = clamp(0.5 - box(p, fall, min(radius + 0.3 * soft, 0.5 * min(fall.z, fall.w)), 0.0) / (1.3 * soft), 0.0, 1.0);
+        a = v * v * (3.0 - 2.0 * v) * colour.a;
+        a = max(a, 1.0 - (1.0 - a) * (1.0 - hug * pow(clamp(1.0 - box(p, vec4(panel.xy + vec2(0.0, 3.0), panel.zw), radius, chamfer) / 16.0, 0.0, 1.0), 2.0)));
+    } else a = clamp(0.5 - box(p, fall, radius, chamfer), 0.0, 1.0) * colour.a;
+    a *= clamp(0.5 + box(p, panel, radius, chamfer), 0.0, 1.0) * qt_Opacity;
+    a = a > 0.0 ? clamp(a + grain(gl_FragCoord.xy) / 255.0, 0.0, 1.0) : 0.0;
+    fragColor = vec4(colour.rgb * a, a);
+}

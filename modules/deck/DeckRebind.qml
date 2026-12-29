@@ -52,7 +52,7 @@ FocusScope {
     component Cap: Rectangle {
         property alias text: capT.text
         width: Math.max(30, capT.implicitWidth + 14); height: 30; radius: Theme.corner(5)
-        color: Theme.elevated; border.width: 1; border.color: Theme.hairline
+        color: Theme.elevated; border.width: 1; border.color: Theme.outline
         Mono { id: capT; anchors.centerIn: parent; font.pixelSize: Theme.sizeMd }
     }
 
@@ -74,7 +74,7 @@ FocusScope {
                     required property int index
                     readonly property bool on: pane.which === index
                     width: oldT.implicitWidth + 18; height: 26; radius: Theme.corner(5)
-                    color: Theme.surface; border.width: 1; border.color: on && pane.now.length > 1 ? Theme.signal : Theme.hairline
+                    color: Theme.surface; border.width: 1; border.color: on && pane.now.length > 1 ? Theme.signal : Theme.outline
                     Mono { id: oldT; anchors.centerIn: parent; text: old.modelData.split("+").join(" + "); font.pixelSize: Theme.sizeXs; color: old.on ? Theme.text : Theme.textSecondary }
                     PanelAction { anchors.fill: parent; label: qsTr("Change %1").arg(old.modelData); onActivated: { pane.which = old.index; pane.forceActiveFocus() } }
                 }

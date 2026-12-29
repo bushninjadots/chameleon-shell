@@ -23,7 +23,7 @@ Item {
         radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+        border.color: Theme.outlineOf(Theme.text, 0.12)
     }
 
     ConnLabel {

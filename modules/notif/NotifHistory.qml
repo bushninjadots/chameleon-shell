@@ -234,7 +234,7 @@ PanelWindow {
                                     clip: true
                                     color: cardMouse.containsMouse ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.82) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
                                     border.width: 1
-                                    border.color: isCritical ? Theme.warning : Theme.hairline
+                                    border.color: isCritical ? Theme.warning : Theme.outline
 
                                     InkPointerReaction {
                                         z: 0; radius: Theme.corner(7)
@@ -310,7 +310,7 @@ PanelWindow {
                                                     radius: Theme.corner(5)
                                                     color: hActMouse.containsMouse ? Theme.signal : Theme.base
                                                     border.width: 1
-                                                    border.color: hActMouse.containsMouse ? Theme.signal : Theme.hairline
+                                                    border.color: hActMouse.containsMouse ? Theme.signal : Theme.outline
 
                                                     NotifLabel {
                                                         id: hActLbl

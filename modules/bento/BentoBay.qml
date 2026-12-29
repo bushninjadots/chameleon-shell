@@ -157,7 +157,7 @@ Item {
                                 readonly property alias slotFocus: slotFocus
                                 width: slot.width; height: 22; radius: Theme.corner(6)
                                 color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
-                                border.width: 1; border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
+                                border.width: 1; border.color: slotFocus.activeFocus ? Theme.signal : Theme.outline
                                 RowLayout {
                                     spacing: 6; anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     BentoLabel {
@@ -208,7 +208,7 @@ Item {
                                 radius: Theme.corner(9)
                                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
                                 border.width: ControlCenterService.cardBorders ? 1 : 0
-                                border.color: Theme.hairline
+                                border.color: Theme.outline
                             }
                             HoverHandler { id: cardHover; enabled: !root.panel.editLayout && root.panel.dragCardId === "" }
                             PrismRim {
@@ -267,7 +267,7 @@ Item {
                     radius: Theme.corner(4)
                     color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.elevated : Theme.surface
                     border.width: 1
-                    border.color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.signal : Theme.hairline
+                    border.color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.signal : Theme.outline
 
                     BentoLabel {
                         anchors.centerIn: parent
@@ -290,7 +290,7 @@ Item {
             radius: Theme.corner(9)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             border.width: 1
-            border.color: Theme.hairline
+            border.color: Theme.outline
             function focusDetail() { drillFlick.contentY = 0; backAction.action.forceActiveFocus() }
             function pageItem(name) {
                 return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null

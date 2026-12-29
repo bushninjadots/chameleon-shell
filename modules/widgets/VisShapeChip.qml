@@ -9,7 +9,7 @@ Rectangle {
     signal hit()
     width: Math.max(44, ctext.implicitWidth + 14); height: 20; radius: Theme.corner(4)
     color: chip.on ? Theme.signal : Theme.surface
-    border.width: 1; border.color: cma.activeFocus ? Theme.text : chip.on ? Theme.signal : Theme.hairline
+    border.width: 1; border.color: cma.activeFocus ? Theme.text : chip.on ? Theme.signal : Theme.outline
     opacity: chip.enabled ? 1 : 0.45
     Text { id: ctext; anchors.centerIn: parent; text: chip.text; color: chip.on ? Theme.base : Theme.textSecondary
            font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: chip.on ? Font.Bold : Font.Normal }

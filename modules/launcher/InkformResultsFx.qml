@@ -42,7 +42,7 @@ Item {
     Rectangle {
         anchors.fill: parent; radius: Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.42, Math.min(0.68, Theme.glassFloor * 0.78)) : 0.9)
-        border.width: 1; border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
+        border.width: ShellState.lineless ? 0 : 1; border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
     }
 
     // Gliding left-edge radial landing glow where C-ring tendrils touch the selected result row

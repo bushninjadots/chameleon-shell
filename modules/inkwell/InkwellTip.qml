@@ -18,7 +18,7 @@ Rectangle {
     radius: Theme.corner(8)
     color: Theme.elevated
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Theme.outline
     visible: opacity > 0.01
     opacity: tip.hit.ringHot && !tip.host.turn.busy ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }

@@ -12,7 +12,7 @@ Item {
     opacity: stage.openT
     Rectangle {
         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-        height: spHdr.implicitHeight + 16; radius: Theme.corner(8); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16); z: 10
+        height: spHdr.implicitHeight + 16; radius: Theme.corner(8); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16); z: 10
         MouseArea { anchors.fill: parent }
         WallStageHeader { id: spHdr; stage: root.stage; anchors { fill: parent; margins: 10; topMargin: 8; bottomMargin: 8 } }
     }

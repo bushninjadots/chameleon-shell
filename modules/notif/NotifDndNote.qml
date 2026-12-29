@@ -9,7 +9,7 @@ Rectangle {
     radius: Theme.corner(6)
     color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Theme.outline
 
     HazardBar {
         x: 8

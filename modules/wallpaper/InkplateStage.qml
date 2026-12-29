@@ -267,7 +267,7 @@ Item {
                 height: root.expandedPreview ? Math.min(760, parent.height - 48) : Math.min(620, Math.max(468, parent.height - 110))
                 anchors.centerIn: parent; opacity: root.openT; scale: Theme.reducedMotion ? 1.0 : (0.975 + 0.025 * root.openT)
                 MouseArea { anchors.fill: parent; z: -2 }
-                Rectangle { anchors.fill: parent; z: -1; visible: root.backdropOn; radius: Theme.corner(10); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84); border.width: 1; border.color: Theme.hairline }
+                Rectangle { anchors.fill: parent; z: -1; visible: root.backdropOn; radius: Theme.corner(10); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84); border.width: 1; border.color: Theme.outline }
                 ColumnLayout {
                     anchors { fill: parent; margins: 12 }
                     spacing: 8
@@ -276,7 +276,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12; z: 1
                         Rectangle {
-                            id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: Theme.corner(6); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+                            id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: Theme.corner(6); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34); border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.18)
                             InkplateCanvas { id: proofCanvas; anchors.fill: parent; sourceUrl: root.curPreviewUrl; sampleUrl: root.curSampleUrl; fitMode: root.fitMode; speedMode: root.speedMode; direction: root.browseDir; active: root.active }
                             Text { visible: text !== ""; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; textFormat: Text.PlainText; text: root.emptyText; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeLg } }
                             MouseArea { visible: root.expandedPreview; anchors { top: parent.top; right: parent.right; margins: 10 } width: 24; height: 24; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close preview"); onClicked: root.expandedPreview = false; Rectangle { anchors.fill: parent; radius: Theme.corner(3); color: Theme.signal; Text { anchors.centerIn: parent; text: "✕"; color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } } } }

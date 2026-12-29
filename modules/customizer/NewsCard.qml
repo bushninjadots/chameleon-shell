@@ -132,7 +132,7 @@ CustomizerCard {
             implicitHeight: 30
             radius: Theme.corner(4)
             color: Theme.base
-            border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.outline
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }

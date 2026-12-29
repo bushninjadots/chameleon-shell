@@ -30,7 +30,7 @@ GridLayout {
             radius: Theme.corner(3)
             color: chosen ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : mouse.containsMouse ? Theme.elevated : Theme.surface
             border.width: chosen ? 1.5 : 1
-            border.color: chosen || activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.hairline
+            border.color: chosen || activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.outline
             activeFocusOnTab: true
             Accessible.role: Accessible.RadioButton
             Accessible.name: modelData.t

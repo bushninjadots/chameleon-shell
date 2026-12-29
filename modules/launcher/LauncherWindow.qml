@@ -64,7 +64,7 @@ PanelWindow {
                     implicitHeight: 26
                     color: Theme.base
                     border.width: 1
-                    border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
+                    border.color: searchInput.activeFocus ? Theme.signal : Theme.outline
 
                     RowLayout {
                         anchors.fill: parent
@@ -230,7 +230,7 @@ PanelWindow {
                                 visible: !appImg.visible
                                 Layout.preferredWidth: rowItem.modelData.command ? 44 : (rowItem.modelData.smart ? 30 : 14); Layout.preferredHeight: 14
                                 color: Theme.elevated
-                                border.width: 1; border.color: Theme.hairline
+                                border.width: 1; border.color: Theme.outline
                                 LauncherLabel {
                                     anchors.centerIn: parent
                                     text: rowItem.modelData.smart ? rowItem.modelData.kind : (rowItem.modelData.name || "?").charAt(0).toUpperCase()

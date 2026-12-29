@@ -49,7 +49,7 @@ Item {
         radius: Theme.corner(4)
         color: Theme.surface
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.outline
         clip: true
 
         Rectangle {
@@ -101,7 +101,7 @@ Item {
                 radius: Theme.corner(4)
                 color: Theme.elevated
                 border.width: 1
-                border.color: avatarBtn.activeFocus ? Theme.signal : Theme.hairline
+                border.color: avatarBtn.activeFocus ? Theme.signal : Theme.outline
                 clip: true
                 Layout.preferredWidth: root.avatarPx; Layout.preferredHeight: root.avatarPx
                 Layout.alignment: Qt.AlignBottom
@@ -269,7 +269,7 @@ Item {
         implicitWidth: chipLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(2)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1
-        border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.hairline
+        border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.outline
         BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeXs; color: chip.on ? Theme.nominal : Theme.textSecondary }
         PanelAction { id: chipAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: chip.activated() }
     }

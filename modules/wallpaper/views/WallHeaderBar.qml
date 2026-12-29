@@ -51,7 +51,7 @@ ColumnLayout {
         implicitWidth: pLbl.implicitWidth + 14; implicitHeight: 24; radius: Theme.corner(3); activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: pc.labelName || pc.text; Accessible.description: pc.hint; Accessible.onPressAction: pc.clicked()
         color: pc.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
-        border.width: 1; border.color: pc.active ? Theme.signal : (pm.containsMouse ? Theme.signal : Theme.hairline)
+        border.width: 1; border.color: pc.active ? Theme.signal : (pm.containsMouse ? Theme.signal : Theme.outline)
         FocusRing { shown: pc.activeFocus; controlRadius: Theme.corner(3) }
         Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pc.clicked() }
@@ -70,7 +70,7 @@ ColumnLayout {
             visible: !root.whActive          // Wallhaven has its own search below
             Layout.preferredWidth: 184; Layout.preferredHeight: 24; radius: Theme.corner(3)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
-            border.width: 1; border.color: searchField.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: searchField.activeFocus ? Theme.signal : Theme.outline
             TextInput {
                 id: searchField; anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true
                 color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead }

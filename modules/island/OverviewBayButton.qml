@@ -14,7 +14,7 @@ Rectangle {
     radius: Math.min(Theme.corner(4), height / 2)
     color: area.containsMouse ? Theme.elevated : "transparent"
     border.width: 1
-    border.color: btn.activeFocus ? Theme.signal : Theme.hairline
+    border.color: btn.activeFocus ? Theme.signal : Theme.outline
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: btn.a11yName

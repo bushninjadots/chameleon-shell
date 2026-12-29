@@ -283,7 +283,7 @@ ColumnLayout {
             readonly property bool on: root.wakeMode !== "off"
             implicitWidth: wakeLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
             color: on ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
-            border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.hairline)
+            border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.outline)
             BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: "WAKE · " + root.wakeMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
             PanelAction {
                 id: wakeAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

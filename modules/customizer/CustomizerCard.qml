@@ -25,7 +25,7 @@ Rectangle {
     radius: Theme.corner(8)
     color: Theme.surface
     border.width: card.flashAmount > 0.02 ? 1.5 : 1
-    border.color: card.flashAmount > 0.02 ? Theme.signal : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.52)
+    border.color: card.flashAmount > 0.02 ? Theme.signal : Theme.outlineOf(Theme.hairline, 0.52)
 
     // search-jump flash overlay
     Rectangle {
@@ -107,7 +107,7 @@ Rectangle {
                     radius: Theme.corner(4)
                     color: Theme.base
                     border.width: 1
-                    border.color: Theme.hairline
+                    border.color: Theme.outline
                     id: badgeBox
                     implicitHeight: Math.max(18, badgeText.implicitHeight + 4)
                     implicitWidth: badgeText.width + 10

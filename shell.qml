@@ -28,7 +28,7 @@ ShellRoot {
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
     Variants { id: bars; model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "top"; edge: "top" } }
     Variants { model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "bottom"; edge: "bottom" } }
-    readonly property var frameModes: WFR.modes(ShellState.geometry)
+    readonly property var frameModes: WFR.modes(ShellState.geometry, ShellState.lineless)
     LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused || WFR.litEdge(ShellState.geometry).on) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
     LazyLoader { active: (Ui.frameLives || Ui.framePointed) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; FrameMusicLayer { required property var modelData; screen: modelData } } }

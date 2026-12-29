@@ -108,7 +108,7 @@ ColumnLayout {
             Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : Theme.corner(5)
             color: root.isFrameless ? "transparent" : prevBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
             border.width: root.isFrameless ? (prevBtn.activeFocus ? 1 : 0) : 1
-            border.color: prevBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline
+            border.color: prevBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.outline
             BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevBtn.containsMouse ? root.widgetInk.text : root.widgetInk.textSecondary }
             PanelAction { id: prevBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
         }
@@ -116,7 +116,7 @@ ColumnLayout {
             Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : Theme.corner(5)
             color: root.isFrameless ? "transparent" : nextBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
             border.width: root.isFrameless ? (nextBtn.activeFocus ? 1 : 0) : 1
-            border.color: nextBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline
+            border.color: nextBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.outline
             BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextBtn.containsMouse ? root.widgetInk.text : root.widgetInk.textSecondary }
             PanelAction { id: nextBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Next month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(1) }
         }

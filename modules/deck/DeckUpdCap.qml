@@ -16,7 +16,7 @@ Item {
         font.weight: Font.Bold; font.letterSpacing: 0.5; color: Theme.text
     }
 
-    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: cap.failed ? Theme.warning : Theme.hairline }
+    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: cap.failed ? Theme.warning : Theme.outline }
     HazardBar {
         visible: cap.failed
         x: parent.width - 30; y: 8; implicitWidth: 18; implicitHeight: 10

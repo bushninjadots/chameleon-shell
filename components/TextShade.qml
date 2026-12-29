@@ -17,6 +17,7 @@ ShaderEffect {
     property vector4d sharpView: Qt.vector4d(0, 0, 1, 1)
     property Item field: null
     property point shift: Qt.point(0, 0)       // where this item's parent lies in `field`
+    property point cast: Qt.point(0, 0)        // how far beside the letters the shade falls
     property int pad: 15                       // room around the target; more for one that draws past its edges
     readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
     readonly property var source: picture
@@ -28,7 +29,7 @@ ShaderEffect {
         visible: false
         width: root.width; height: root.height
         sourceItem: root.target
-        textureSize: Qt.size(Math.ceil(root.width / 2), Math.ceil(root.height / 2))   // blurred anyway: half size is smoother
+        textureSize: { const k = root.reach < 4 ? 1 : 2; return Qt.size(Math.ceil(root.width / k), Math.ceil(root.height / k)) }   // blurred anyway: half size is smoother
         smooth: true
         sourceRect: Qt.rect(-root.pad, -root.pad, root.width, root.height)
     }
@@ -36,7 +37,7 @@ ShaderEffect {
         root.target.x; root.target.y; root.target.parent.x; root.target.parent.y      // follow it
         return root.target.parent.mapToItem(root.parent, root.target.x, root.target.y)
     }
-    x: root.origin.x - pad; y: root.origin.y - pad
+    x: root.origin.x - pad + cast.x; y: root.origin.y - pad + cast.y
     width: root.target.width + 2 * pad; height: root.target.height + 2 * pad
     opacity: root.target.opacity
     visible: root.target.visible && root.target.width > 0 && GraphicsInfo.api !== GraphicsInfo.Software

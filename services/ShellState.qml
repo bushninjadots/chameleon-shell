@@ -78,7 +78,8 @@ Singleton {
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
     readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
-    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(bezelCfg, !attached ? {} : {
+    readonly property bool lineless: (layout.shadows || {}).lines !== true      // no border around windows, widgets, bars or panels: the shadow holds them
+    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(lineless ? Object.assign({}, bezelCfg, { border: "none" }) : bezelCfg, !attached ? {} : {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
         border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")

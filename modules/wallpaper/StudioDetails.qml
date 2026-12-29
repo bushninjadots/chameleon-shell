@@ -14,7 +14,7 @@ Rectangle {
     height: col.implicitHeight + 20
     radius: Theme.corner(4)
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
-    border.width: 1; border.color: Theme.hairline
+    border.width: 1; border.color: Theme.outline
 
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Picture details: %1").arg(rows.map(r => r.label + " " + r.value).join(", "))

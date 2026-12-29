@@ -230,7 +230,7 @@ Scope {
                                     color: confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
                                          : selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                                          : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
-                                    border.width: 1; border.color: confirming ? Theme.warning : selected ? Theme.signal : Theme.hairline
+                                    border.width: 1; border.color: confirming ? Theme.warning : selected ? Theme.signal : Theme.outline
 
                                     InkPointerReaction { z: 0; radius: Theme.corner(8); selected: tile.selected || tile.confirming; accent: tile.confirming ? Theme.warning : Theme.signal; showRail: false }
                                     Rectangle { visible: tile.selected || tile.confirming; anchors { top: parent.top; left: parent.left; right: parent.right } height: 2; color: tile.confirming ? Theme.warning : Theme.signal }

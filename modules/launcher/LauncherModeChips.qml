@@ -19,7 +19,7 @@ Row {
             height: 26
             color: chip.active ? Theme.signal : (mcMouse.containsMouse ? Theme.surface : Theme.base)
             border.width: 1
-            border.color: chip.active ? Theme.signal : Theme.hairline
+            border.color: chip.active ? Theme.signal : Theme.outline
 
             LauncherLabel {
                 anchors.centerIn: parent

@@ -8,7 +8,7 @@ import "StepShape.js" as S
 Item {
     id: root
     required property Item box
-    readonly property bool on: box.borderMode === "stepped" && box.edged && box.effSkew === 0
+    readonly property bool on: box.borderMode === "stepped" && box.borderSize > 0 && box.effSkew === 0
     readonly property bool bar: on && box.barId !== "" && box.chassisProfile !== "panel" && Math.min(width, height) < 100
     readonly property StepHost host: loader.item as StepHost
     readonly property var corners: host ? host.corners : on ? S.sides(S.plain(G.stepSpec(width, height))) : null

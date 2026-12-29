@@ -203,7 +203,7 @@ Item {
         width: Math.min(card.width * card.editK, footerRow.implicitWidth + 16)
         height: card.host.cardLabelH - 9; radius: Theme.corner(4)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
-        border.width: 1; border.color: label.lit ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: label.lit ? Theme.signal : Theme.outline
         opacity: card.frontFacing * card.openPose.opacity * CM.clamp(1 - card.host.closeP * 1.8, 0, 1)
         RowLayout {
             id: footerRow

@@ -133,7 +133,7 @@ Module {
         id: tagBox
         property string label: ""
         property color ink: Theme.muted
-        property color edge: Theme.hairline
+        property color edge: Theme.outline
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: tagText.implicitWidth + 8
         height: 13

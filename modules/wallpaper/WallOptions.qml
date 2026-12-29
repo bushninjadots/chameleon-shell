@@ -20,7 +20,7 @@ Rectangle {
     height: Math.min(col.implicitHeight + 24, parent ? parent.height - y - 12 : 600)
     radius: Theme.corner(8)
     color: Theme.base                // solid: it opens over pictures and other controls
-    border.width: 1; border.color: Theme.hairline
+    border.width: 1; border.color: Theme.outline
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Wallpaper switcher options")
 

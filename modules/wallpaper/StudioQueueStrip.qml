@@ -15,7 +15,7 @@ Item {
             required property int index
             x: index * root.cell; width: root.cell - 4; height: 40
             visible: index >= root.collage.queue.length
-            radius: Theme.corner(2); color: "transparent"; border.width: 1; border.color: Theme.hairline
+            radius: Theme.corner(2); color: "transparent"; border.width: 1; border.color: Theme.outline
         }
     }
     Repeater {
@@ -32,7 +32,7 @@ Item {
             radius: Theme.corner(2); color: Theme.base
             opacity: mouse.pulling ? 0.8 : 1
             border.width: picked ? 2 : 1
-            border.color: picked || activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.hairline
+            border.color: picked || activeFocus ? Theme.signal : mouse.containsMouse ? Theme.text : Theme.outline
             activeFocusOnTab: true
             Accessible.role: Accessible.RadioButton
             Accessible.checked: picked

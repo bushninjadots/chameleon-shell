@@ -39,7 +39,7 @@ Item {
         radius: Theme.corner(4)
         color: cardMa.containsMouse || root.selected ? Theme.elevated : Theme.surface
         border.width: root.selected ? 1.5 : 1
-        border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
+        border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.outline
 
         StudioThumb {
             id: thumbnail
@@ -79,7 +79,7 @@ Item {
             visible: root.composing || root.queuePos >= 0
             x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: Theme.corner(2)
             color: root.queuePos >= 0 ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
-            border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.hairline)
+            border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.outline)
             Accessible.role: Accessible.Button
             Accessible.name: root.queuePos >= 0 ? qsTr("Take out of the collage") : qsTr("Add to the collage")
             Accessible.onPressAction: root.queueToggled(root.itemData.path)

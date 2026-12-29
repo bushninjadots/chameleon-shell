@@ -74,7 +74,7 @@ Item {
         height: line.implicitHeight + 12
         radius: Theme.corner(4)
         color: Theme.base
-        border.width: 1; border.color: asking ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: asking ? Theme.signal : Theme.outline
         Row {
             id: line
             anchors.centerIn: parent
@@ -168,7 +168,7 @@ Item {
                 radius: Theme.corner(3)
                 color: Theme.surface
                 border.width: current ? 2 : 1
-                border.color: current ? Theme.signal : cellMouse.containsMouse ? Theme.textSecondary : Theme.hairline
+                border.color: current ? Theme.signal : cellMouse.containsMouse ? Theme.textSecondary : Theme.outline
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.name
                 Accessible.onPressAction: root.viewer.picked(index)
