@@ -40,7 +40,7 @@ ShellRoot {
     Component.onCompleted: {
         Hypr.lua; DeckKeys.busy; DeckChains.chains   // the Command Deck: changed shortcuts after a Hyprland reload, and chains that start by themselves
         BatteryWatch.check()            // starts the low-battery watcher (event driven)
-        NightLightService.enabled       // restores a night light that was on before a shell restart
+        NightLightService.enabled; EqualiserService.on   // restore a night light and the equaliser that were on before a shell restart
         StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)
         SystemActivityService.streak    // start 60s daily activity tracking eagerly from login
         LockModeSync.light              // tells the standalone lock whether theme.mode "auto" resolved to light

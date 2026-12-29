@@ -30,6 +30,7 @@ Nothing here runs by itself. Each line says how to do it.
 | The overview's ink on a real graphics card | the line above with Super+Tab held open and music playing | the card's `avgBusyPct` stays near the resting value and moving is smooth |
 | The visualiser screen on a real graphics card | the processor line above with the screen open and music playing, once for each look; then close it | every look is smooth, and nothing is used once it is closed |
 | The music player on a real graphics card | the processor line above with Super+M open and music playing, once for each look; then pause | Record turns and Water moves smoothly, and paused it uses nothing |
+| The equaliser on real speakers | Super+M, `E`, pull the left end of the line up while music plays; then change the output, close the player, and lock the screen | the bass grows at once and without clicks, each output has its own curve, and the sound stays that way with the player closed |
 | Slow leaks | the line above after an hour, and after a day | memory and `fds` do not keep growing |
 | Screen reader | start Orca, then Tab through the launcher, Settings and the Control Center | each stop is read out with a name |
 | Several monitors, one unplugged, mixed scale | by hand | bars, frame and overview land on the right screen |

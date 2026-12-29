@@ -83,9 +83,9 @@ Item {
     property real _rest: 0                   // seconds the picture still moves without music
     function stir(s) { if (s > _rest) _rest = s }
     onPlayingChanged: stir(3)
-    readonly property bool still: look === "glass" || plain
-    readonly property bool moving: live && !reduce && (playing || _rest > 0) && (!still || tab === 1)
-    readonly property bool listening: live && playing && ((!reduce && (!still || tab === 1)) || (!loudness.known && player.length > 0))
+    readonly property bool still: look === "glass" || plain || eq      // the equaliser listens for itself
+    readonly property bool moving: live && !reduce && (playing || _rest > 0) && (!still || (tab === 1 && !eq))
+    readonly property bool listening: live && playing && ((!reduce && (!still || (tab === 1 && !eq))) || (!loudness.known && player.length > 0))
     function tick(d) {
         const b = IM.bands(playing ? audio.spectrum : null), m = Math.min(1, d * 12)
         bass = IM.follow(bass, b.bass, m); mid = IM.follow(mid, b.mid, m); high = IM.follow(high, b.high, m)
@@ -119,7 +119,7 @@ Item {
     // ── the buttons leave with the pointer ──
     readonly property bool awake: rest.running || controls.busy || scrubbing || keyed
     readonly property bool keyed: {          // the keyboard is on one of them
-        for (let i = Window.activeFocusItem; i; i = i.parent) if (i === controls || i === tools || i === rail) return true
+        for (let i = Window.activeFocusItem; i; i = i.parent) if (i === controls || i === tools || i === rail || i === tune.item) return true
         return false
     }
     function wake() { rest.restart() }
@@ -128,6 +128,10 @@ Item {
         property point last: Qt.point(-1, -1)
         onPointChanged: { const p = point.position; if (p.x !== last.x || p.y !== last.y) { last = p; stage.wake() } }     // Qt repeats a still pointer's point
     }
+
+    // ── the equaliser ── (E) takes the place of the picture and the words
+    property bool eq: false
+    function toggleEq() { eq = !eq; forceActiveFocus(); wake() }
 
     // ── keys ──
     property int tab: 0
@@ -139,7 +143,7 @@ Item {
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
         if (e.isAutoRepeat && k !== Qt.Key_Left && k !== Qt.Key_Right && k !== Qt.Key_Up && k !== Qt.Key_Down) return
         if (k === Qt.Key_Space) player.togglePlay()
-        else if (k === Qt.Key_Escape) { if (keyed) forceActiveFocus(); else escaped() }
+        else if (k === Qt.Key_Escape) { if (keyed) forceActiveFocus(); else if (eq) toggleEq(); else escaped() }
         else if (k === Qt.Key_Left) seekTo(pos - 5)
         else if (k === Qt.Key_Right) seekTo(pos + 5)
         else if (k === Qt.Key_Up) volumeBy(0.05)
@@ -152,7 +156,8 @@ Item {
         else if (k === Qt.Key_R) player.cycleLoop()
         else if (k === Qt.Key_V) setLook(IM.after(look))
         else if (k === Qt.Key_F) fullscreenAsked()
-        else if (k >= Qt.Key_1 && k <= Qt.Key_5) setTab(k - Qt.Key_1)
+        else if (k === Qt.Key_E) toggleEq()
+        else if (k >= Qt.Key_1 && k <= Qt.Key_5 && !eq) setTab(k - Qt.Key_1)
         else return
         e.accepted = true
     }
@@ -165,6 +170,7 @@ Item {
         id: picture
         property string shown: stage.look
         anchors.fill: parent
+        active: !stage.eq
         sourceComponent: stage.plain ? plainLook : shown === "water" ? waterLook : shown === "glass" ? glassLook : recordLook
         onLoaded: arrive.restart()
         NumberAnimation on opacity { id: arrive; from: 0; to: 1; duration: Theme.animMs(420); easing.type: Easing.OutCubic }
@@ -175,15 +181,17 @@ Item {
     Component { id: plainLook; LookPlain { host: stage } }
 
     // ── the words ──
-    SongTitle { host: stage; x: stage.shape.x; y: stage.shape.title; width: stage.shape.w }
+    SongTitle { host: stage; visible: !stage.eq; x: stage.shape.x; y: stage.shape.title; width: stage.shape.w }
     TabRail {
         id: rail
         host: stage
+        visible: !stage.eq
         x: stage.shape.x; y: stage.shape.tabs; width: stage.shape.w
         opacity: stage.awake ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
     }
     Item {
+        visible: !stage.eq
         x: stage.shape.x; y: stage.shape.body
         width: stage.shape.w; height: stage.shape.bodyH
         MusicSlot { host: stage; index: 0; LyricsView { anchors.fill: parent; host: stage } }
@@ -195,20 +203,22 @@ Item {
     MusicControls {
         id: controls
         host: stage
+        visible: !stage.eq
         x: stage.shape.x; y: stage.shape.controls; width: stage.shape.w
         opacity: stage.awake ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
     }
     SongLine {
         host: stage
-        visible: stage.player.length > 0 && (stage.look !== "glass" || stage.plain)
+        visible: !stage.eq && stage.player.length > 0 && (stage.look !== "glass" || stage.plain)
         x: stage.shape.x; y: stage.shape.line; width: stage.shape.w; height: 96 * stage.k
     }
+    Loader { id: tune; anchors.fill: parent; active: stage.eq; sourceComponent: EqPane { host: stage } }
     LookBar {
         id: tools
         host: stage
-        x: 24
-        y: stage.shape.wide ? stage.height - height - 24 : 16
+        x: stage.eq ? stage.width - width - 24 : 24
+        y: stage.shape.wide && !stage.eq ? stage.height - height - 24 : 16
         opacity: stage.awake ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
     }

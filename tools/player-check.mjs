@@ -153,6 +153,20 @@ ShellRoot {
                 if (s.loudness.levels[180] !== 0.5 || s.loudness.levels[182] !== 0.5 || s.loudness.levels[183] !== -1) return root.fail("what is heard is not kept: " + s.loudness.levels.slice(178, 185))
                 song.position = 20; s._place(); s.loudness.hear(0.9)
                 if (s.loudness.levels[60] !== -1 || s.loudness.levels[183] !== 0.2) return root.fail("a jump fills what was not heard")
+                // the equaliser: opened, a point, a shape, undo, a ready-made curve, and closed again
+                s.toggleEq()
+                const find = (o, name) => { if (o.toString().startsWith(name)) return o; for (const c of o.children || []) { const f = find(c, name); if (f) return f } return null }
+                const eq = find(s, "EqPane"), E = EqualiserService
+                if (!eq || E.editors !== 1) return root.fail("the equaliser does not open: " + eq + " " + E.editors)
+                E.outputs = ({})
+                if (E.output) {
+                    if (eq.add(1000, 6) !== 0 || !E.on || E.points.length !== 1 || Math.abs(eq.curveAt(1000) - 6) > 0.1) return root.fail("a point: " + JSON.stringify(E.points))
+                    eq.change(0, ["low", 100, 5, 0.7]); eq.undo()
+                    if (E.points.length !== 0) return root.fail("undo: " + JSON.stringify(E.points))
+                }
+                eq.even(); if (!eq.note) return root.fail("Even out has nothing to go by and does not say so")
+                E.setOn(false); s.toggleEq()
+                if (E.editors !== 0 || E.wanted) return root.fail("it stays behind when it closes: " + E.editors)
             } else if (n >= 1 && n <= 4) s.setTab(n)
             else if (n === 5) { s.setTab(0); s.setLook("glass"); song.title = "Next" }
             else if (n === 6) {

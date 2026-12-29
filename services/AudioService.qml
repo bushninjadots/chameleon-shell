@@ -48,7 +48,7 @@ Singleton {
         const list = root._allNodes || []
         for (let i = 0; i < list.length; i++) {
             const n = list[i]
-            if (n && n.audio && n.isSink && !n.isStream) out.push(n)
+            if (n && n.audio && n.isSink && !n.isStream && n.name !== "chameleon_eq") out.push(n)      // not the equaliser's own (tools/equaliser.py)
         }
         return out
     }
@@ -67,7 +67,7 @@ Singleton {
             const mclass = p["media.class"] || ""
             if (mclass && mclass !== "Stream/Output/Audio") continue
             const app = (p["application.name"] || "").toLowerCase()
-            if (app === "cava") continue
+            if (app === "cava" || n.name === "chameleon_eq_out") continue
             out.push(n)
         }
         return out

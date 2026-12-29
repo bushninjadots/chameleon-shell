@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// LookBar — the player's lower left corner: which look it has, and how loud it is. It leaves with the buttons.
+// LookBar — the player's lower left corner: which look it has, the equaliser, and how loud it is. It leaves with the buttons.
 Rectangle {
     id: bar
     required property var host
@@ -46,6 +46,7 @@ Rectangle {
             }
         }
         Item { visible: !bar.host.plain; width: 8; height: 1 }
+        MusicButton { host: bar.host; anchors.verticalCenter: parent.verticalCenter; size: Math.max(28, Math.round(36 * bar.host.k)); icon: "gear"; label: qsTr("Equaliser (E)"); checkable: true; on: bar.host.eq; onColor: bar.host.accent; onClicked: bar.host.toggleEq() }
         MusicButton { host: bar.host; anchors.verticalCenter: parent.verticalCenter; size: Math.max(28, Math.round(36 * bar.host.k)); icon: bar.host.audio.muted ? "volMute" : "vol"; label: qsTr("Mute (M)"); checkable: true; on: bar.host.audio.muted; onColor: bar.host.soft; onClicked: bar.host.audio.toggleMute() }
         MusicSlider {
             anchors.verticalCenter: parent.verticalCenter
