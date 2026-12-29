@@ -4,6 +4,7 @@ import qs.services
 import "FrameMusicMath.js" as FM
 
 // FrameSwellField — the uniforms of shaders/frame-music-swell.frag, read from a FrameMusicSwell. Nothing is decided here.
+// What moves with every picture (the bands, their peaks, the loudness, the phase) is taken in one go when the swell has stepped; the rest is bound.
 ShaderEffect {
     id: fx
     required property var swell
@@ -13,7 +14,10 @@ ShaderEffect {
     function room(bays) { return (bays || []).reduce((r, b) => Math.min(r, Math.max(0, b.x0 / 2), Math.max(0, (swell.opening[2] - swell.opening[0] - b.x1) / 2)), swell.cornerRadius) }
     function v4(a) { return Qt.vector4d(a[0], a[1], a[2], a[3]) }
     function rgba(c) { return Qt.vector4d(c.r, c.g, c.b, c.a) }
-    function slot(src, base) { return Qt.vector4d(src[base] || 0, src[base + 1] || 0, src[base + 2] || 0, src[base + 3] || 0) }
+    function take(b, p) {      // a column of the shader's matrix is a column here: bands 0-3, 4-7, 8-11, then the single numbers
+        sound = Qt.matrix4x4(b[0], b[4], b[8], swell.energy, b[1], b[5], b[9], swell.pulse, b[2], b[6], b[10], swell.onset, b[3], b[7], b[11], swell.presence)
+        fading = Qt.matrix4x4(p[0], p[4], p[8], swell.phase, p[1], p[5], p[9], 0, p[2], p[6], p[10], 0, p[3], p[7], p[11], 0)
+    }
     function has(name) { return (swell.edges || []).indexOf(name) >= 0 ? 1 : 0 }
 
     readonly property var own: swell.fx
@@ -22,6 +26,8 @@ ShaderEffect {
     function boltPower(k) { return Qt.vector4d(own.bolts[0]?.[k] ?? 0, own.bolts[1]?.[k] ?? 0, own.bolts[2]?.[k] ?? 0, 0) }
 
     blending: true
+    mesh: GridMesh { resolution: Qt.size(4, 1) }          // bent into a ring: the empty middle of the screen is not drawn
+    vertexShader: Qt.resolvedUrl("shaders/frame-music-swell.vert.qsb")
     fragmentShader: Qt.resolvedUrl("shaders/frame-music-swell.frag.qsb")
 
     property vector2d resolution: Qt.vector2d(width, height)
@@ -34,8 +40,9 @@ ShaderEffect {
     property vector4d response: Qt.vector4d(swell.bassDrive, swell.trebleDrive, swell.transientStrength, swell.beatGlow)
     property vector4d effects: Qt.vector4d(FM.indexOf(FM.EFFECTS, swell.effect, 0), swell.effectStrength,
                                            FM.indexOf(FM.COLOR_MODES, swell.colorMode, 0), FM.indexOf(FM.SHAPES, swell.shape, 0))
-    property vector4d motion: Qt.vector4d(swell.phase, swell.idleMotion, swell.colorSpeed, swell.flow === "counterclockwise" ? -1 : 1)
-    property vector4d activity: Qt.vector4d(swell.energy, swell.pulse, swell.onset, swell.presence)
+    property vector4d motion: Qt.vector4d(swell.idleMotion, swell.colorSpeed, swell.flow === "counterclockwise" ? -1 : 1, 0)
+    property matrix4x4 sound: Qt.matrix4x4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    property matrix4x4 fading: sound
     property vector4d line: Qt.vector4d(swell.lineWidth, swell.keyline.width, swell.keyline.alpha, swell.lineGlow ? 0.18 : 0)
     property vector4d frame: Qt.vector4d(own.tint, swell.strength, swell.mouth, swell.holdBottomReach)
     property vector4d hold: Qt.vector4d(swell.holdTop[0], swell.holdTop[1], swell.holdBottom[0], swell.holdBottom[1])
@@ -64,12 +71,6 @@ ShaderEffect {
     property vector4d left1: v4(_bays[13])
     property vector4d right0: v4(_bays[14])
     property vector4d right1: v4(_bays[15])
-    property vector4d bandsA: slot(swell.bands, 0)
-    property vector4d bandsB: slot(swell.bands, 4)
-    property vector4d bandsC: slot(swell.bands, 8)
-    property vector4d peaksA: slot(swell.peaks, 0)
-    property vector4d peaksB: slot(swell.peaks, 4)
-    property vector4d peaksC: slot(swell.peaks, 8)
     property vector4d primaryColor: rgba(own.inks ? own.inks[0] : Theme.prismPrimary)
     property vector4d secondaryColor: rgba(own.inks ? own.inks[1] : Theme.prismSecondary)
     property vector4d tertiaryColor: rgba(own.inks ? own.inks[2] : Theme.prismTertiary)

@@ -112,13 +112,17 @@ Item {
 
     readonly property var _zero: new Array(FM.BANDS).fill(0)
     property var _eased: root._zero
+    property var _heard: null                 // FM.hear of the last spectrum; null: listen again
+    readonly property var _hearing: [root.sensitivity, root.compression, root.profile, root.accentStrength, root.smoothing, root._playing, root.demo]
+    onLevelsChanged: root._heard = null
+    on_HearingChanged: root._heard = null
     property real _usual: 0                   // loudness over the last second or so, what a sudden rise is measured against
     property real _motion: 0                  // 1 while sound plays, then runs down, and the travel round the frame with it
     property real _demoTime: 0
     readonly property bool _playing: root.active && (root.demo || (root.levels || []).some(v => v > 0.008))
     readonly property bool playing: _playing
     readonly property real _presenceGoal: !root.swells ? 0 : root._playing ? 1 : root.active && root.idleMode === "ambient" ? root.restPresence : 0
-    readonly property bool _still: root.presence === root._presenceGoal && root._motion === 0 && root.energy === 0
+    readonly property bool _still: root._motion === 0 && root.presence === root._presenceGoal && root.energy === 0
 
     // Every frame costs a full-screen repaint. A machine that cannot keep 60 a second gets 30, evenly, until the
     // music starts again: one busy moment does not slow it for good.
@@ -126,14 +130,16 @@ Item {
     Timer {
         id: ticker
         property real last: 0
+        property int beat: 0
         property real late: 0                 // smoothed share of ticks that came more than half a tick late
         interval: root._half ? 33 : root._playing && root.swells || fx.lively ? 16 : root._playing || !root._still ? 33 : 50
         running: root.active && root.visible && !Theme.reducedMotion && (root._playing && (root.swells || fx.hears) || !root._still || fx.busy)
         repeat: true
         onRunningChanged: { last = 0; late = 0; if (running) root._half = false; if (!running && Theme.reducedMotion) root.reset() }
         onTriggered: {
-            // a repaint can get lost while a panel opens over a message; Qt then asks for no other, and the frame would stand still
-            if (root.Window.window) root.Window.window.requestUpdate()
+            // a repaint can get lost while a panel opens over a message; Qt then asks for no other, and the frame would stand
+            // still. Asking costs as much as the sums of a step, so every fourth time
+            if (++beat % 4 === 0 && root.Window.window) root.Window.window.requestUpdate()
             const now = Date.now(), dt = last > 0 ? (now - last) / 1000 : interval / 1000
             last = now
             if (root._playing && !root._half) {
@@ -146,7 +152,7 @@ Item {
 
     function reset() {
         bands = _zero; peaks = _zero; _eased = _zero
-        energy = 0; pulse = 0; onset = 0; presence = 0; _usual = 0; _motion = 0; _half = false; fx.reset()
+        energy = 0; pulse = 0; onset = 0; presence = 0; _usual = 0; _motion = 0; _half = false; fx.reset(); field.take(_zero, _zero)
     }
     onActiveChanged: if (!active) reset()
 
@@ -156,20 +162,23 @@ Item {
         return Math.abs(next - target) < 0.002 ? target : next
     }
 
+    // 60 of these a second, so: a spectrum is worked out once (30 come a second), and every property is written once
     function step(dt) {
-        if (root.demo) root._demoTime += dt
-        const bins = !root._playing ? [] : root.demo ? FM.demoLevels(root._demoTime) : root.levels
-        const heard = FM.smoothLevels(FM.applyProfile(bins.map(v => FM.drive(v, root.sensitivity, root.compression)), root.profile, root.accentStrength), root.smoothing)
-        const now = FM.bands(heard)
+        if (root.demo) { root._demoTime += dt; root._heard = null }
+        const smoothing = root.smoothing
+        if (!root._heard) root._heard = FM.hear(!root._playing ? [] : root.demo ? FM.demoLevels(root._demoTime) : root.levels,
+                                                root.sensitivity, root.compression, root.profile, root.accentStrength, smoothing)
+        const now = root._heard.bands, loud = root._heard.loud
 
         // smoothing also slows the movement; attack and release are speeds
-        const soft = 1 + root.smoothing * 0.2
+        const soft = 1 + smoothing * 0.2
         const rise = 0.04 * soft / Math.max(0.2, root.attack), fall = 0.13 * soft / Math.max(0.2, root.release)
-        root._eased = now.map((v, i) => root.glide(root._eased[i], v, dt, rise, fall))
-        root.bands = FM.relief(root._eased, 0.6)
-        root.peaks = root.bands.map((v, i) => Math.max(v, root.glide(root.peaks[i], v, dt, rise, fall * 4)))
+        const eased = FM.follow(root._eased, now, dt, rise, fall, 0.002), bands = FM.relief(eased, 0.6)
+        const peaks = FM.follow(root.peaks, bands, dt, 0, fall * 4, 0.002)
+        root._eased = eased
+        root.peaks = peaks
+        root.bands = bands
 
-        const loud = FM.loudness(now)
         root.energy = root.glide(root.energy, loud, dt, rise * 2, fall * 2)
         root._usual = root.glide(root._usual, loud, dt, 0.9, 0.9)
         root.onset = root.glide(root.onset, Math.min(1, Math.max(0, loud - root._usual - 0.04) * 5), dt, 0.03, 0.2)
@@ -180,11 +189,13 @@ Item {
         // one trip round the frame takes about 15 s in quiet music and about 6 s in loud
         root.phase = (root.phase + dt * root.motionSpeed * root._motion * (0.065 + root.energy * 0.1)) % 1
         fx.step(dt)
+        field.take(bands, peaks)
     }
 
     FrameFx { id: fx; anchors.fill: parent; swell: root; awake: root.active }
 
     FrameSwellField {
+        id: field
         swell: root
         anchors.fill: parent
         visible: root.active && root.drawn && root.width > 1 && root.height > 1
