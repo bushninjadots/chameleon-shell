@@ -17,13 +17,13 @@ Item {
         host: button.host
         anchors.centerIn: parent
         text: button.text
-        color: action.containsMouse || button.lit ? button.host.widgetInk.signal : button.host.widgetInk.textSecondary
+        color: action.containsMouse || button.lit ? button.host.ink.signal : button.host.ink.textSecondary
         font.weight: Font.Bold
     }
     WidgetAction {
         id: action
         anchors.fill: parent
-        focusInk: button.host.widgetInk.signal
+        focusInk: button.host.ink.signal
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         Accessible.name: button.label

@@ -71,6 +71,8 @@ ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "fore
     const add = style => WM.addWidget([], "lyrics", { x: 24, y: 56, w: 1872, h: 980 }, "l", style ? { style } : undefined)[0]
     const s = add(), l = add("line")
     ok("lyrics start as a song sheet, words straight on the wallpaper", s.style === "sheet" && s.w === 560 && s.h === 432 && s.fill === "frameless" && WM.stylesFor("lyrics").join() === "sheet,line,poster")
+    const face = readFileSync(new URL("../modules/widgets/LyricsWidget.qml", import.meta.url), "utf8")
+    ok("lyrics on a wallpaper: a soft shade under light words; the hard outline only where the shade can't be drawn", /TextShade \{ target: words;/.test(face) && /shaded: gpu && isFrameless/.test(face) && /contour: mixed && !shaded/.test(face))
     ok("one line of lyrics starts at the bottom centre", Math.abs(l.x + l.w / 2 - 960) <= 16 && l.y > 700, l)
     ok("another lyrics layout brings its own size, a chosen size stays", WM.restyled(s, "poster").w === 640 && WM.restyled({ ...s, w: 600 }, "poster").w === undefined && WM.restyled({ type: "clock", w: 256, h: 116, style: "orb" }, "split").w === undefined)
 }

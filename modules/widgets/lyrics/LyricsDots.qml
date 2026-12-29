@@ -15,7 +15,7 @@ Row {
         Rectangle {
             required property int index
             width: dots.size; height: width; radius: width / 2
-            color: dots.host.widgetInk.text
+            color: dots.host.ink.text
             border.width: dots.host.contour ? 1 : 0; border.color: dots.host.contourColor
             opacity: 0.3 + 0.7 * Math.max(0, Math.min(1, dots.part * 3 - index))
         }

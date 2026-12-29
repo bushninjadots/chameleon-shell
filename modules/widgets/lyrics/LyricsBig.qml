@@ -40,7 +40,7 @@ Item {
         wrapMode: Text.WordWrap
         horizontalAlignment: big.centred ? Text.AlignHCenter : Text.AlignLeft
         text: big.spec?.text ?? ""
-        color: big.host.widgetInk.text
+        color: big.host.ink.text
         style: big.host.contour ? Text.Outline : Text.Normal
         styleColor: big.host.contourColor
         lineHeight: ruler.leading
