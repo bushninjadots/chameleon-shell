@@ -12,6 +12,11 @@ LOG=(); if [[ "${1:-}" == --log ]]; then LOG=("$(dirname "$0")/deck-log.py" "${2
 MODE="${1:-term}"; CMD="${2:-}"
 [[ -z "$CMD" ]] && exit 2
 shift 2
+if ! command -v fish >/dev/null; then
+  SAY="fish is not installed, and the Command Deck runs its commands in it. Run ~/.config/quickshell/chameleon/install.sh to add it."
+  if [[ $MODE == watch ]]; then echo "[!] $SAY"; else notify-send -a chameleon -u critical "[!] Command Deck" "$SAY"; fi
+  exit 127
+fi
 # the deck-log wrapper is itself a fish command, so what starts it (the dropdown's launcher, kitty) sees what it always did
 if (( ${#LOG[@]} )); then set -- "${LOG[@]}" "$MODE" "$CMD" "$@"; CMD='command $argv'; fi
 case "$MODE" in

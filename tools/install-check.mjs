@@ -6,6 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { hasProgram } from "./check-env.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const box = mkdtempSync(join(tmpdir(), "chameleon-install-"))
@@ -17,7 +18,7 @@ const ID = ["-c", "user.name=check", "-c", "user.email=check@localhost", "-c", "
 // a small repository with what the installer touches
 const origin = join(box, "origin")
 mkdirSync(origin)
-for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh", "tools/starter.py", "presets/rounded-islands.json", "presets/wallpapers"]) { mkdirSync(dirname(join(origin, f)), { recursive: true }); cpSync(join(root, f), join(origin, f), { recursive: true }) }
+for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh", "tools/starter.py", "tools/idle-settings.sh", "presets/rounded-islands.json", "presets/wallpapers"]) { mkdirSync(dirname(join(origin, f)), { recursive: true }); cpSync(join(root, f), join(origin, f), { recursive: true }) }
 put(join(origin, "shell.qml"), "// shell\n"); put(join(origin, "modules/a.qml"), "// a\n"); put(join(origin, ".gitignore"), "state/*.json\n__pycache__/\n")
 put(join(origin, "integrations/radio/station.sh"), '#!/bin/sh\necho "STEP radio"; echo "radio $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/subject-helper.sh"), '#!/bin/sh\necho "subject" >> "$LOG"\n', 0o755)
@@ -60,6 +61,7 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.equal(r.code, 0, r.out)
     assert.ok(existsSync(join(h, shell, "shell.qml")) && existsSync(join(h, unit)), r.out)
     assert.match(read(h, "log"), /sudo pacman -S --needed --noconfirm .*satty/)
+    for (const p of ["hypridle", "fish", "gallery-dl"]) assert.ok(hasProgram(p) || read(h, "packages").split("\n").includes(p), p + " comes with the shell")
     assert.match(r.out, /do not have: awww/)
     assert.ok(read(h, lua).startsWith(config) && read(h, lua + ".before-chameleon") === config)
     assert.ok(!read(h, own).includes('"SUPER + W"') && read(h, own).includes('"SUPER + N"'), "a key in use stays the user's; a commented one is free")

@@ -7,7 +7,7 @@ var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts
 // The windows that stay sharp on purpose: full-screen drawing you look through, backdrops with nothing behind them, and those
 // that lie over a still picture of their own.
 var CLEAR_NAMESPACES = ["launcher-clear", "album-ink", "bezel", "caffeine", "cybergirl", "dropink", "focus", "frame-music", "frame-over", "frame-strip",
-    "ink-flight", "inkwell", "lens", "notes-side", "perimeter-edit", "pet", "pet-crumb", "pet-menu", "pet-nest", "pet-peek", "pet-perch", "procwall",
+    "idle-dim", "ink-flight", "inkwell", "lens", "notes-side", "perimeter-edit", "pet", "pet-crumb", "pet-menu", "pet-nest", "pet-peek", "pet-perch", "procwall",
     "skins", "sleeper", "snip", "visuals", "wallswap", "windowink"]
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
