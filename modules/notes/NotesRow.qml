@@ -4,7 +4,7 @@ import qs.components
 import "../inkwell"
 
 // NotesRow — one row of the page's list: a group's name, or an item: its sign (a to-do's ring ticks it), its words, a second line,
-// and its time. Pointed at or selected, three dots take the time's place; behind them: pin, note or to-do, delete.
+// and its time; or a place of the Vault (NotesPlaceRow). Pointed at or selected, three dots take the time's place; behind them: pin, note or to-do, delete.
 Item {
     id: row
     required property string modelData           // the row's key
@@ -24,21 +24,29 @@ Item {
     signal opened()
     signal dropped()
     onItChanged: if (row.it.key !== "") row._last = row.it
-    height: row.n ? Math.max(44, body.height) : 32
+    readonly property bool placed: !!row.it.place || !!row.it.field
+    readonly property int deep: row.it.deep ? 18 : 0
+    height: row.n ? Math.max(44, body.height) : row.placed ? 46 : 32
     Accessible.role: Accessible.ListItem
-    Accessible.name: row.n ? row.n.text : row.it.head
+    Accessible.name: row.n ? row.n.text : row.it.head ?? ""
     HoverHandler { id: over; enabled: row.n !== null }
 
     NotesText {
-        visible: !row.n
+        visible: !row.n && !row.placed
         role: "sub"
         x: 32; anchors.bottom: parent.bottom
         text: row.it.head ?? ""
+    }
+    Loader {
+        anchors.fill: parent
+        active: row.placed
+        sourceComponent: NotesPlaceRow { it: row.it; book: row.book; current: row.current }
     }
     MouseArea { anchors.fill: parent; enabled: row.n !== null; cursorShape: row.it.open ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (row.it.open) row.opened() }
     Item {
         id: sign
         visible: row.n !== null
+        x: row.deep
         width: 22; height: 44
         LineIcon {
             anchors.centerIn: parent
@@ -61,7 +69,7 @@ Item {
     Item {
         id: body
         visible: row.n !== null
-        x: 32
+        x: 32 + row.deep
         width: row.width - x - (row.menu ? tools.width : Math.max(28, time.implicitWidth + 12))
         height: main.implicitHeight + (small.visible ? small.implicitHeight : 0) + 20
         opacity: row.away ? 0 : 1
