@@ -362,11 +362,10 @@ Singleton {
         const sel = "address:" + address
         const ws = Number(wsId)
         if (lua) {
-            const call = "hl.dispatch(hl.dsp.window.move({ workspace = " + (isFinite(ws) ? ws : JSON.stringify(String(wsId)))
-                + ", window = " + JSON.stringify(sel) + ", follow = " + (follow ? "true" : "false") + " }))"
-            Quickshell.execDetached(["hyprctl", "eval", call])
+            Hyprland.dispatch("hl.dsp.window.move({ workspace = " + (isFinite(ws) ? ws : JSON.stringify(String(wsId)))
+                + ", window = " + JSON.stringify(sel) + ", follow = " + (follow ? "true" : "false") + " })")
         } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "movetoworkspacesilent", ws + "," + sel])
+            Hyprland.dispatch("movetoworkspacesilent " + ws + "," + sel)
         }
     }
     WindowPlacement {
@@ -387,8 +386,7 @@ Singleton {
     function closeWindow(address) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
         const sel = "address:" + address
-        if (lua) Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.close({ window = " + JSON.stringify(sel) + " }))"])
-        else Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", sel])
+        Hyprland.dispatch(lua ? "hl.dsp.window.close({ window = " + JSON.stringify(sel) + " })" : "closewindow " + sel)
     }
     readonly property var glassPosition: lensProbe.position
     readonly property bool glassMoving: lensProbe.moving
