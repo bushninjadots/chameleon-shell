@@ -43,7 +43,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    BentoLabel { text: qsTr("POWER PROFILE"); font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
+    BentoLabel { text: qsTr("Power profile"); font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
     BentoLabel {
         visible: BentoPowerService.profiles.length === 0
         text: BentoPowerService.busy ? qsTr("Checking profiles…") : qsTr("Power profiles unavailable")
@@ -69,7 +69,7 @@ ColumnLayout {
                 anchors.leftMargin: 10
                 verticalAlignment: Text.AlignVCenter
                 text: BentoPowerService.label(row.modelData) + (row.selected ? qsTr(" · Active") : "")
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeText
                 color: row.selected ? Theme.nominal : Theme.text
             }
             PanelAction {

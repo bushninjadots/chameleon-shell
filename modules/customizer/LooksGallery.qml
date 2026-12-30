@@ -57,7 +57,7 @@ CustomizerCard {
             required property var modelData
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: grp.modelData.g; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerLabel { text: grp.modelData.g; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3; rowSpacing: 4; columnSpacing: 4
@@ -75,7 +75,7 @@ CustomizerCard {
             }
         }
     }
-    CustomizerLabel { text: "Themed"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: "Themed"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     Repeater {
         model: card.themed
         PenLookRow {

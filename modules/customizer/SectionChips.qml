@@ -85,7 +85,7 @@ Item {
                     elide: Text.ElideRight
                     text: chip.modelData.t
                     color: chip.on ? Theme.text : Theme.textSecondary
-                    font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: chip.on ? Font.Bold : Font.Medium
+                    font.family: Theme.font; font.pixelSize: Theme.sizeText; font.weight: chip.on ? Font.Bold : Font.Medium
                     font.letterSpacing: 0.6
                 }
                 Rectangle {                              // selection underline

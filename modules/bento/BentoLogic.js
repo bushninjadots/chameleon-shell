@@ -23,20 +23,20 @@ function toggleView(current, requested) {
 // the panel's one fault line, first fault wins: network, thermal, battery
 function faultLine(s) {
     if (s.lastError && String(s.lastError).length > 0) return "[!] " + s.lastError
-    if (!s.connected) return "[!] NET // OFFLINE — no active link"
-    if (s.cpuTemp > 85) return "[!] THERMAL // " + Math.round(s.cpuTemp) + "°C — throttling likely"
-    if (s.battPct >= 0 && s.battPct < 0.15 && !s.charging) return "[!] BAT // " + Math.round(s.battPct * 100) + "% — plug in"
+    if (!s.connected) return "[!] No internet connection"
+    if (s.cpuTemp > 85) return "[!] Running hot, " + Math.round(s.cpuTemp) + "°C"
+    if (s.battPct >= 0 && s.battPct < 0.15 && !s.charging) return "[!] Battery at " + Math.round(s.battPct * 100) + "%, plug in"
     return ""
 }
 
 // the audio view's fault: no PipeWire output sink at all (kept from the retired Mixer drawer)
 function audioFault(hasSink) {
-    return hasSink ? "" : "[!] AUDIO // NO PIPEWIRE OUTPUT SINK"
+    return hasSink ? "" : "[!] No sound output found"
 }
 
-// the Wi-Fi view's list meta: OFF with the radio off (kept from the retired Connections drawer)
+// the Wi-Fi view's list meta: off with the radio off (kept from the retired Connections drawer)
 function wifiMeta(wifiOn, count) {
-    return wifiOn ? count + " FOUND" : "OFF"
+    return wifiOn ? count + " found" : "off"
 }
 
 var keys = { "1": "toggle-net", "2": "toggle-bt", "3": "toggle-dnd", "4": "toggle-glass",

@@ -20,7 +20,7 @@ CustomizerCard {
             required property int modelData
             readonly property string cur: tab.wl[String(modelData)] || "default"
             Layout.fillWidth: true; spacing: 4
-            CustomizerLabel { text: "Workspace " + wsRow.modelData; color: wsRow.cur === "default" ? Theme.textSecondary : Theme.text; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 88 }
+            CustomizerLabel { text: "Workspace " + wsRow.modelData; color: wsRow.cur === "default" ? Theme.textSecondary : Theme.text; font.pixelSize: Theme.sizeText; Layout.preferredWidth: 88 }
             CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
             CustomizerChoice { text: "SCROLLING"; active: wsRow.cur === "scrolling"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
             CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }

@@ -208,8 +208,8 @@ PanelWindow {
                             RowLayout {
                                 anchors.fill: parent; spacing: 6
                                 CustomizerLabel { text: panel.activeTabTitle; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text }
-                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: "/"; color: Theme.muted; font.pixelSize: Theme.sizeMd }
-                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: Nav.sectionTitle(panel.host.activeTab, sec); color: Theme.signal; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: "/"; color: Theme.muted; font.pixelSize: Theme.sizeText }
+                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: Nav.sectionTitle(panel.host.activeTab, sec); color: Theme.signal; font.pixelSize: Theme.sizeText; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
                                 Item { Layout.fillWidth: true }
                             }
                             DragHandler {
@@ -269,7 +269,7 @@ PanelWindow {
                         RowLayout {
                             id: statusRow; anchors.fill: parent; anchors.margins: 8
                             CustomizerLabel {
-                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeMd; color: Theme.warning
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeText; color: Theme.warning
                                 text: Object.keys(ShellState.saveErrors).length ? qsTr("Unsaved settings: %1").arg(Object.keys(ShellState.saveErrors).join(", ")) : Ui.settingsSearchError
                             }
                             CustomizerChoice {
@@ -333,11 +333,11 @@ PanelWindow {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 8 }
                 height: 24; spacing: 6
                 Kbd { text: "ALT+1-" + panel.allTabs.length }
-                CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
                 Kbd { text: "CTRL+K" }
-                CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
                 Kbd { text: "ESC" }
-                CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
                 Item { Layout.fillWidth: true }
                 CustomizerChoice { visible: flick.contentY > 140; text: "↑ TOP"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
             }

@@ -24,7 +24,7 @@ Item {
     MixerLabel {
         visible: AudioService.streams.length === 0
         anchors.centerIn: parent
-        text: "NO ACTIVE PLAYBACK STREAMS"
+        text: "Nothing is playing sound"
         color: Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
@@ -91,7 +91,7 @@ Item {
                                 MixerLabel {
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: streamCard.appName.toUpperCase()
+                                    text: streamCard.appName
                                     color: streamCard.isMuted ? Theme.muted : Theme.text
                                     font.pixelSize: Theme.sizeSm
                                 }
@@ -109,7 +109,7 @@ Item {
 
                             TacticalToggle { settingsRow: true
                                 label: ""
-                                labelOff: "MUT"
+                                labelOff: "Muted"
                                 Accessible.name: streamCard.isMuted
                                                  ? qsTr("Unmute %1").arg(streamCard.appName)
                                                  : qsTr("Mute %1").arg(streamCard.appName)

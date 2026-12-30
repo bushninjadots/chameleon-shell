@@ -21,7 +21,7 @@ Flow {
                 textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font.family: Theme.font; font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.5
+                font.pixelSize: Theme.sizeRead
             }
         }
     }

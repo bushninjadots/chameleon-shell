@@ -29,7 +29,7 @@ CustomizerCard {
     CustomizerLabel {
         visible: (ShellState.layout || {}).appImageAutoRegister === true && AppCatalog.appImageSyncStatus.length > 0
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: AppCatalog.appImageSyncStatus; color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+        text: AppCatalog.appImageSyncStatus; color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     TacticalToggle {
         settingsRow: true
@@ -42,7 +42,7 @@ CustomizerCard {
         visible: ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("The silk needs the INKFORM launcher. Your choice is kept for when you go back to it.")
-        color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {
         showLabel: true

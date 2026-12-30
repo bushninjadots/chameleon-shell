@@ -47,7 +47,7 @@ ColumnLayout {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: Theme.wantLight && !Theme.canLight
                 ? (tab.locked ? qsTr("This look has no light version, so it stays dark.") : qsTr("Making the light palette…"))
                 : qsTr("AUTO goes light on bright wallpapers. Apps themed by the wallpaper (terminal, GTK, browser) follow.")
@@ -55,7 +55,7 @@ ColumnLayout {
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !tab.locked && !Theme.matugenData
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: Theme.warning; font.pixelSize: Theme.sizeRead
+            color: Theme.warning; font.pixelSize: Theme.sizeText
             text: qsTr("[!] No wallpaper colours loaded — showing the fixed palette")
         }
         CustomizerFlowPicker {
@@ -72,7 +72,7 @@ ColumnLayout {
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !tab.locked
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: qsTr("MATCH uses the image's own colours. SOFT calms them, BOLD and VIVID strengthen them, MONO is greyscale.")
         }
         // theme.palette: "oklch" builds the palette perceptually (services/theme/Oklch.js); off = the classic HSL pipeline
@@ -91,7 +91,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 3
                     Rectangle { Layout.fillWidth: true; implicitHeight: 14; color: parent.modelData.c; border.width: 1; border.color: Theme.hairline }
-                    CustomizerLabel { text: parent.modelData.n; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { text: parent.modelData.n; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
                 }
             }
         }
@@ -125,7 +125,7 @@ ColumnLayout {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: qsTr("DotMatrix Mono and Code share the same letter shapes. Code enables programming ligatures; the dotted strokes can be harder to read at small sizes.")
         }
         Text {
@@ -154,7 +154,7 @@ ColumnLayout {
             onToggled: on => Shadows.set("lines", on)
         }
         CustomizerNote { visible: ShellState.lineless; text: qsTr("No lines: shadows hold your windows and widgets. The colours below are kept for when the lines are back. What is focused or picked still gets one.") }
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         RowLayout {
             Layout.fillWidth: true
             spacing: 4

@@ -61,7 +61,7 @@ Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 4 }
         text: root.modelData.name
         color: root.selected ? Theme.text : Theme.textSecondary
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideMiddle
     }

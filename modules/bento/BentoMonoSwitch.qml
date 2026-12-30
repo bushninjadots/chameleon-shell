@@ -109,13 +109,13 @@ Item {
             BentoLabel {
                 Layout.fillWidth: true
                 text: sw.label
-                font.pixelSize: Theme.sizeSm; font.weight: sw.on ? Font.Bold : Font.Medium
+                font.pixelSize: Theme.sizeText; font.weight: sw.on ? Font.Bold : Font.Medium
                 color: !sw.canToggle ? Theme.muted : sw.on ? Theme.text : (body.containsMouse ? Theme.text : Theme.textSecondary)
             }
             BentoLabel {
                 Layout.fillWidth: true
-                text: sw.busy ? qsTr("WORKING…") : (sw.sub || (sw.on ? qsTr("ON") : qsTr("OFF")))
-                font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                text: sw.busy ? qsTr("Working…") : (sw.sub || (sw.on ? qsTr("On") : qsTr("Off")))
+                font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                 color: sw.busy ? Theme.signal
                      : sw.sub.indexOf("[!]") === 0 ? Theme.warning
                      : sw.on ? Theme.nominal : Theme.muted

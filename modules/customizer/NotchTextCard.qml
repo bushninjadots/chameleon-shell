@@ -27,7 +27,7 @@ CustomizerCard {
         visible: !textCard.tab.motionCanMorph
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: "This bar has no notch. Give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT."
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     readonly property bool pillAlerts: ActivityService.enabled && ActivityService.hasEvent("notifications")
     readonly property bool pillSongs: ActivityService.enabled && ActivityService.hasEvent("music")
@@ -35,7 +35,7 @@ CustomizerCard {
         visible: textCard.pillAlerts || textCard.pillSongs
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("The activity pill is on and shows %1 larger, in the same notch. Lyrics stay here.").arg(textCard.pillAlerts && textCard.pillSongs ? qsTr("alerts and songs") : textCard.pillAlerts ? qsTr("alerts") : qsTr("songs"))
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerNote { text: qsTr("Show") }
     RowLayout {
@@ -63,6 +63,6 @@ CustomizerCard {
              : "Fade: the line appears whole.")
             + (Theme.reducedMotion ? " Reduced motion is on, so lines appear whole." : "")
             + " How long a line stays is set in Notch motion › Size and delays. Lyrics stay while they keep coming."
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
 }

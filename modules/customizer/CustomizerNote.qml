@@ -7,5 +7,5 @@ CustomizerLabel {
     Layout.fillWidth: true
     wrapMode: Text.WordWrap
     color: Theme.textSecondary
-    font.pixelSize: Theme.sizeRead
+    font.pixelSize: Theme.sizeText
 }

@@ -21,12 +21,12 @@ Item {
     property real lensShift: 0
     readonly property bool narrow: width < 560
     readonly property bool showingSubView: root.panel.view !== "home"
-    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO", agenda: "AGENDA", power: "POWER", media: "MEDIA" })
+    readonly property var viewTitles: ({ wifi: "Wi-Fi", bt: "Bluetooth", audio: "Audio", agenda: "Agenda", power: "Power", media: "Media" })
     readonly property var lenses: [
-        { id: "control", label: qsTr("CONTROL") },
-        { id: "desk", label: qsTr("DESK") },
-        { id: "vitals", label: qsTr("VITALS") },
-        { id: "sys", label: qsTr("SYS") }
+        { id: "control", label: qsTr("Control") },
+        { id: "desk", label: qsTr("Desk") },
+        { id: "vitals", label: qsTr("Vitals") },
+        { id: "sys", label: qsTr("System") }
     ]
 
     ParallelAnimation {
@@ -81,7 +81,7 @@ Item {
 
         BentoLabel {
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
-            text: "+"; font.pixelSize: Theme.sizeXs; color: Theme.muted; opacity: 0.65
+            text: "+"; font.pixelSize: Theme.sizeRead; color: Theme.muted; opacity: 0.65
             Accessible.ignored: true
         }
         Rectangle {
@@ -96,7 +96,7 @@ Item {
         }
         BentoLabel {
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-            text: "+"; font.pixelSize: Theme.sizeXs; color: Theme.muted; opacity: 0.65
+            text: "+"; font.pixelSize: Theme.sizeRead; color: Theme.muted; opacity: 0.65
             Accessible.ignored: true
         }
     }
@@ -134,7 +134,7 @@ Item {
 
             BentoLabel {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                text: "+"; font.pixelSize: Theme.sizeXs; color: Theme.muted; opacity: 0.65; Accessible.ignored: true
+                text: "+"; font.pixelSize: Theme.sizeRead; color: Theme.muted; opacity: 0.65; Accessible.ignored: true
             }
 
             Row {
@@ -157,7 +157,7 @@ Item {
                             id: lensLbl
                             anchors.centerIn: parent
                             text: lensTab.modelData.label
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeRead
                             font.weight: lensTab.selected ? Font.Bold : Font.Medium
                             color: lensTab.selected ? Theme.text : (lensHit.containsMouse ? Theme.text : Theme.textSecondary)
                         }
@@ -183,7 +183,7 @@ Item {
 
             BentoLabel {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                text: "+"; font.pixelSize: Theme.sizeXs; color: Theme.muted; opacity: 0.65; Accessible.ignored: true
+                text: "+"; font.pixelSize: Theme.sizeRead; color: Theme.muted; opacity: 0.65; Accessible.ignored: true
             }
         }
 
@@ -262,11 +262,11 @@ Item {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; Layout.alignment: Qt.AlignBottom; spacing: 1
-                                    BentoLabel { text: (ControlCenterService.hostName || ControlCenterService.userName).toUpperCase(); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text; Layout.fillWidth: true }
-                                    BentoLabel { text: ControlCenterService.userName + (ControlCenterService.syncBannerWithWallpaper ? " // WALLPAPER SYNC" : ""); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
+                                    BentoLabel { text: (ControlCenterService.hostName || ControlCenterService.userName); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text; Layout.fillWidth: true }
+                                    BentoLabel { text: ControlCenterService.userName; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
                                 }
-                                BentoPillChip { compact: true; text: qsTr("BANNER"); label: qsTr("Choose banner image"); Layout.alignment: Qt.AlignBottom; onActivated: ControlCenterService.pickImage("banner") }
-                                BentoPillChip { compact: true; checkable: true; active: ControlCenterService.syncBannerWithWallpaper; text: qsTr("SYNC"); label: qsTr("Sync banner with wallpaper"); Layout.alignment: Qt.AlignBottom; onActivated: ControlCenterService.setSyncBanner(!ControlCenterService.syncBannerWithWallpaper) }
+                                BentoPillChip { compact: true; text: qsTr("Banner"); label: qsTr("Choose banner image"); Layout.alignment: Qt.AlignBottom; onActivated: ControlCenterService.pickImage("banner") }
+                                BentoPillChip { compact: true; checkable: true; active: ControlCenterService.syncBannerWithWallpaper; text: qsTr("Match wallpaper"); label: qsTr("Sync banner with wallpaper"); Layout.alignment: Qt.AlignBottom; onActivated: ControlCenterService.setSyncBanner(!ControlCenterService.syncBannerWithWallpaper) }
                             }
                         }
 
@@ -304,11 +304,11 @@ Item {
                     spacing: 8
                     BentoPillChip {
                         id: backChip
-                        compact: true; text: qsTr("‹ BACK"); label: qsTr("Back to Control Centre")
+                        compact: true; text: qsTr("‹ Back"); label: qsTr("Back to Control Centre")
                         onActivated: root.panel.back()
                     }
                     BentoLabel {
-                        text: root.viewTitles[root.panel.view] || "DETAILS"
+                        text: root.viewTitles[root.panel.view] || "Details"
                         font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
                         color: Theme.text; Layout.fillWidth: true
                     }

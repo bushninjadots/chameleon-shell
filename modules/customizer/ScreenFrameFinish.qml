@@ -18,7 +18,7 @@ ColumnLayout {
     spacing: 4
     Layout.fillWidth: true
 
-    CustomizerLabel { text: qsTr("Frame fill"); color: Theme.text; font.pixelSize: Theme.sizeMd }
+    CustomizerLabel { text: qsTr("Frame fill"); color: Theme.text; font.pixelSize: Theme.sizeText }
     // one picker for the one key: two half-pickers used to share geometry.bezel.fill, so the sibling row always
     // looked unset and the panel could never show which of the five modes was active
     CustomizerFlowPicker {
@@ -53,7 +53,7 @@ ColumnLayout {
         onMoved: v => root.setValue("opacity", v)
     }
 
-    CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeMd }
+    CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeText }
     LinesOffNote {}
     CustomizerPicker {
         showLabel: true

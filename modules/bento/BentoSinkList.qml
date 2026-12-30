@@ -12,12 +12,12 @@ ColumnLayout {
     readonly property var devices: input ? AudioService.sources : AudioService.sinks
     readonly property var defaultNode: input ? AudioService.source : AudioService.sink
     spacing: 4
-    MixerSectionHeader { title: sinks.input ? qsTr("INPUTS") : qsTr("OUTPUTS"); meta: String(sinks.devices.length) }
+    MixerSectionHeader { title: sinks.input ? qsTr("Inputs") : qsTr("Outputs"); meta: String(sinks.devices.length) }
     BentoLabel {
         visible: sinks.devices.length === 0
-        text: sinks.input ? qsTr("NO MICROPHONES") : qsTr("NO OUTPUT DEVICES")
+        text: sinks.input ? qsTr("No microphones") : qsTr("No output devices")
         color: Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
     }
     Repeater {
         model: sinks.devices
@@ -43,7 +43,7 @@ ColumnLayout {
                     color: sinkRow.isDefault ? Theme.nominal : Theme.text
                     font.weight: sinkRow.isDefault ? Font.Bold : Font.Medium
                 }
-                BentoLabel { text: sinkRow.isDefault ? "DEFAULT" : "USE"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: sinkRow.isDefault ? "Default" : "Use"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeSm }
             }
             PanelAction {
                 id: sinkMouse

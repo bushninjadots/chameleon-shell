@@ -14,11 +14,11 @@ RowLayout {
     required property var slab
     required property var panel
     readonly property alias editButton: editChip.action
-    readonly property var ctxCodes: ({ coding: "CODE", gaming: "GAME", battery: "BATT", focus: "FOCUS", music: "MUSIC", presentation: "PRES", normal: "NORM" })
+    readonly property var ctxCodes: ({ coding: "Coding", gaming: "Gaming", battery: "Battery", focus: "Focus", music: "Music", presentation: "Presenting", normal: "Normal" })
     readonly property string ctxText: {
-        if (ContextProfile.selection === "off") return "CTX"
-        const code = ctxCodes[ContextProfile.current] || ContextProfile.current.toUpperCase()
-        return ContextProfile.automatic ? "AUTO · " + code : code
+        if (ContextProfile.selection === "off") return "Modes"
+        const code = ctxCodes[ContextProfile.current] || ContextProfile.current
+        return ContextProfile.automatic ? "Auto · " + code : code
     }
 
     spacing: 6
@@ -66,7 +66,7 @@ RowLayout {
             anchors.centerIn: parent
             visible: avatarImg.status !== Image.Ready
             text: ControlCenterService.userName.slice(0, 2).toUpperCase()
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Bold
             color: Theme.text
         }
@@ -86,7 +86,7 @@ RowLayout {
         Layout.minimumWidth: 60
 
         BentoLabel {
-            text: (ControlCenterService.hostName || ControlCenterService.userName).toUpperCase()
+            text: (ControlCenterService.hostName || ControlCenterService.userName)
             font.family: Theme.fontDisplay
             font.pixelSize: Theme.sizeMd
             font.weight: Font.Bold
@@ -95,9 +95,9 @@ RowLayout {
         }
         BentoLabel {
             text: ControlCenterService.userName
-                + (SystemStats.cpuAvailable ? " · CPU " + Math.round(SystemStats.cpu * 100) + "%" : " // CONTROL")
-                + (SystemStats.memTotalGiB > 0 ? " · MEM " + Math.round(SystemStats.mem * 100) + "%" : "")
-            font.pixelSize: Theme.sizeXs
+                + (SystemStats.cpuAvailable ? " · CPU " + Math.round(SystemStats.cpu * 100) + "%" : "")
+                + (SystemStats.memTotalGiB > 0 ? " · Memory " + Math.round(SystemStats.mem * 100) + "%" : "")
+            font.pixelSize: Theme.sizeRead
             color: Theme.textSecondary
             Layout.fillWidth: true
         }
@@ -106,7 +106,7 @@ RowLayout {
     BentoPillChip {
         id: sysChip
         visible: !hdr.slab.monolithActive
-        text: qsTr("SYS")
+        text: qsTr("System")
         compact: true
         checkable: true
         active: hdr.slab.showSystemDrawer
@@ -161,8 +161,8 @@ RowLayout {
                 color: act ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                      : (monoAct.containsMouse ? Theme.elevated : "transparent")
                 BentoLabel {
-                    id: monoLbl; anchors.centerIn: parent; text: qsTr("MONO")
-                    font.pixelSize: Theme.sizeXs; font.weight: parent.act ? Font.Bold : Font.Medium
+                    id: monoLbl; anchors.centerIn: parent; text: qsTr("Mono")
+                    font.pixelSize: Theme.sizeRead; font.weight: parent.act ? Font.Bold : Font.Medium
                     color: parent.act ? Theme.signal : Theme.textSecondary
                 }
                 PanelAction {
@@ -178,8 +178,8 @@ RowLayout {
                 color: act ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                      : (gridAct.containsMouse ? Theme.elevated : "transparent")
                 BentoLabel {
-                    id: gridLbl; anchors.centerIn: parent; text: qsTr("GRID")
-                    font.pixelSize: Theme.sizeXs; font.weight: parent.act ? Font.Bold : Font.Medium
+                    id: gridLbl; anchors.centerIn: parent; text: qsTr("Grid")
+                    font.pixelSize: Theme.sizeRead; font.weight: parent.act ? Font.Bold : Font.Medium
                     color: parent.act ? Theme.signal : Theme.textSecondary
                 }
                 PanelAction {
@@ -194,7 +194,7 @@ RowLayout {
 
     BentoPillChip {
         id: editChip
-        text: hdr.panel.editLayout ? qsTr("DONE") : qsTr("EDIT")
+        text: hdr.panel.editLayout ? qsTr("Done") : qsTr("Edit")
         compact: true
         checkable: true
         active: hdr.panel.editLayout
@@ -209,7 +209,7 @@ RowLayout {
     BentoPillChip {
         id: resetChip
         visible: hdr.panel.editLayout
-        text: hdr.slab.resetSnapshot ? qsTr("UNDO") : qsTr("RESET")
+        text: hdr.slab.resetSnapshot ? qsTr("Undo") : qsTr("Reset")
         compact: true
         label: hdr.slab.resetSnapshot ? qsTr("Undo layout reset") : qsTr("Reset layout")
         onActivated: {
@@ -228,7 +228,7 @@ RowLayout {
     BentoPillChip {
         id: outlineChip
         visible: hdr.panel.editLayout
-        text: qsTr("OUTLINE")
+        text: qsTr("Outline")
         compact: true
         checkable: true
         nominal: true
@@ -244,7 +244,7 @@ RowLayout {
         id: mediaChip
         visible: !hdr.slab.monolithActive && hdr.panel.twoCol && hdr.panel.view === "home"
             && !hdr.panel.editLayout && !ControlCenterService.hidden.includes("media")
-        text: qsTr("MEDIA ›")
+        text: qsTr("Media ›")
         compact: true
         label: qsTr("Open full media controls")
         onActivated: hdr.panel.openSubView("media", mediaChip.action)

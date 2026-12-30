@@ -31,9 +31,9 @@ Item {
     RowLayout {
         anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
         spacing: 6
-        CustomizerLabel { text: row.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerLabel { id: caption; Layout.fillWidth: true; text: row.text; color: Theme.text; font.pixelSize: Theme.sizeRead }
-        CustomizerLabel { visible: text.length > 0; text: row.status; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: row.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
+        CustomizerLabel { id: caption; Layout.fillWidth: true; text: row.text; color: Theme.text; font.pixelSize: Theme.sizeText }
+        CustomizerLabel { visible: text.length > 0; text: row.status; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     }
     MouseArea {
         id: hover

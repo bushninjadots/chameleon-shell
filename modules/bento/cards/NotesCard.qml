@@ -16,7 +16,7 @@ ColumnLayout {
     spacing: 4
 
     readonly property string day: Ui.noteDay
-    readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM").toUpperCase() : ""
+    readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM") : ""
     readonly property var dated: { TimeService.notes; NotesService.items; return root.day ? TimeService.notesFor(root.day).concat(NotesService.onDay(root.day)) : [] }
     readonly property var lines: NotesService.items.filter(n => n.kind === "scratch" || n.kind === "todo")
     property string status: ""
@@ -38,8 +38,8 @@ ColumnLayout {
         else if (raw) {
             const m = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/)
             const ok = m ? TimeService.addNote(root.day, m[2], m[1].replace(".", ":")) : TimeService.addNote(root.day, raw, "")
-            if (ok) { newInput.clear(); added = true; root.status = m ? qsTr("SAVED · REMINDER %1").arg(m[1]) : qsTr("SAVED FOR %1").arg(root.dayLabel) }
-            else root.status = "[!] " + qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")
+            if (ok) { newInput.clear(); added = true; root.status = m ? qsTr("Saved, reminder at %1").arg(m[1]) : qsTr("Saved for %1").arg(root.dayLabel) }
+            else root.status = "[!] " + qsTr("Not saved: check the time (HH:MM)")
         }
         if (added && root.panel && root.panel.boxItem && root.panel.boxItem.burstAt) root.panel.boxItem.burstAt(newInput, 36)
         newInput.forceActiveFocus()
@@ -55,8 +55,8 @@ ColumnLayout {
             PanelAction { id: prevDay; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Previous day"); cursorShape: Qt.PointingHandCursor; onActivated: root.shiftDay(-1) }
         }
         BentoLabel {
-            text: root.day ? root.dayLabel : qsTr("NO DATE · SCRATCHPAD")
-            font.pixelSize: Theme.sizeXs
+            text: root.day ? root.dayLabel : qsTr("Notes without a date")
+            font.pixelSize: Theme.sizeSm
             color: root.day ? Theme.signal : Theme.textSecondary
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
@@ -137,7 +137,7 @@ ColumnLayout {
     BentoLabel {
         visible: root.status !== "" && root.status.indexOf("[!]") !== 0
         text: root.status
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
         color: Theme.textSecondary
         Layout.fillWidth: true
     }
@@ -157,8 +157,8 @@ ColumnLayout {
 
             BentoLabel {
                 visible: root.day ? root.dated.length === 0 : root.lines.length === 0
-                text: root.day ? qsTr("NO NOTES FOR THIS DAY — TYPE ABOVE") : qsTr("NO NOTES YET — TYPE ABOVE")
-                font.pixelSize: Theme.sizeXs
+                text: root.day ? qsTr("No notes for this day. Type above.") : qsTr("No notes yet. Type above.")
+                font.pixelSize: Theme.sizeSm
                 color: Theme.muted
                 Layout.fillWidth: true
             }
@@ -182,19 +182,19 @@ ColumnLayout {
                         BentoLabel {
                             visible: dayRow.modelData.remindAt > 0
                             text: dayRow.modelData.remindAt > 0 ? Qt.formatTime(new Date(dayRow.modelData.remindAt), ChronoService.timeFormat(false)) : ""
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeSm
                             color: dayRow.modelData.fired ? Theme.muted : Theme.textSecondary
                         }
                         BentoLabel {
                             text: dayRow.modelData.text
-                            font { pixelSize: Theme.sizeSm; weight: Font.Normal; strikeout: dayRow.modelData.done === true }
+                            font { pixelSize: Theme.sizeRead; weight: Font.Normal; strikeout: dayRow.modelData.done === true }
                             color: dayRow.modelData.done === true ? Theme.muted : Theme.text
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         BentoLabel {
                             text: "×"
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             color: dayDel.containsMouse ? Theme.warning : Theme.muted
                             PanelAction { id: dayDel; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note: %1").arg(dayRow.modelData.text); cursorShape: Qt.PointingHandCursor; onActivated: dayRow.modelData.kind ? NotesService.remove(dayRow.modelData.id) : TimeService.removeNote(dayRow.modelData.id) }
                         }
@@ -223,14 +223,14 @@ ColumnLayout {
 
                         BentoLabel {
                             text: noteRow.modelData.pinned ? "★" : "·"
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             color: noteRow.modelData.pinned ? Theme.signal : Theme.muted
                             PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Pin note"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.togglePin(noteRow.modelData.id) }
                         }
 
                         BentoLabel {
                             text: noteRow.modelData.done ? "✓" : "○"
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeSm
                             color: noteRow.modelData.done ? Theme.nominal : Theme.textSecondary
                             PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Toggle note done"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.toggleDone(noteRow.modelData.id) }
                         }
@@ -242,7 +242,7 @@ ColumnLayout {
                                 visible: !noteRow.editing
                                 text: noteRow.modelData.text
                                 color: noteRow.modelData.done ? Theme.muted : Theme.text
-                                font { pixelSize: Theme.sizeSm; weight: Font.Normal; strikeout: noteRow.modelData.done }
+                                font { pixelSize: Theme.sizeRead; weight: Font.Normal; strikeout: noteRow.modelData.done }
                                 PanelAction {
                                     anchors.fill: parent
                                     label: qsTr("Edit note")
@@ -262,7 +262,7 @@ ColumnLayout {
                                 visible: noteRow.editing
                                 Accessible.name: qsTr("Edit note")
                                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                                font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                                font.family: Theme.font; font.pixelSize: Theme.sizeRead
                                 clip: true
                                 onActiveFocusChanged: {
                                     if (activeFocus !== heldFocus) {
@@ -288,7 +288,7 @@ ColumnLayout {
 
                         BentoLabel {
                             text: "×"
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             color: delHit.containsMouse ? Theme.warning : Theme.muted
                             PanelAction { id: delHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.remove(noteRow.modelData.id) }
                         }

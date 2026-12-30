@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.components
 import qs.services
 
-// SetupsProfileBar — compact live contextual visual override strip inside SetupsSheet (Super+U › Profile only).
+// SetupsProfileBar — compact live contextual visual override strip inside SetupsSheet (Super+U › Modes).
 Item {
     id: bar
     required property string profileId
@@ -33,7 +33,7 @@ Item {
         property string a11y: ""
         signal hit()
         Layout.preferredWidth: lbl.implicitWidth + 14
-        Layout.preferredHeight: 20
+        Layout.preferredHeight: 24
         radius: Theme.corner(4)
         color: p.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
              : ma.containsMouse ? Theme.elevated : Theme.surface
@@ -46,7 +46,7 @@ Item {
             id: lbl
             anchors.centerIn: parent
             text: p.label
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeSm
             color: p.active ? Theme.signal : Theme.text
         }
         MouseArea {
@@ -66,19 +66,19 @@ Item {
 
         Pill {
             active: ContextProfile.adaptVisuals
-            label: qsTr("ADAPT: %1").arg(ContextProfile.adaptVisuals ? qsTr("ON") : qsTr("OFF"))
+            label: ContextProfile.adaptVisuals ? qsTr("Changes the look: on") : qsTr("Changes the look: off")
             a11y: qsTr("Toggle adaptive profile visuals")
             onHit: ShellState.set("layout", "contextAdaptVisuals", !ContextProfile.adaptVisuals)
         }
         Pill {
             visible: bar.customizable && ContextProfile.adaptVisuals
-            label: qsTr("GLYPH · %1").arg(bar.effGlyph.toUpperCase())
+            label: qsTr("Shape: %1").arg(bar.effGlyph)
             a11y: qsTr("Cycle %1 profile glyph").arg(bar.profileId)
             onHit: bar.cycleKey("inkGlyph", ContextProfile.inkGlyphs, bar.effGlyph)
         }
         Pill {
             visible: bar.customizable && ContextProfile.adaptVisuals
-            label: qsTr("FLOW · %1").arg(bar.effFlow.toUpperCase())
+            label: qsTr("Backdrop: %1").arg(bar.effFlow)
             a11y: qsTr("Cycle %1 profile ink flow").arg(bar.profileId)
             onHit: bar.cycleKey("inkBackdrop", ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"], bar.effFlow)
         }

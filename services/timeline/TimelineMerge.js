@@ -48,7 +48,7 @@ function merge(sources, filterKind, query, now) {
                 badge: cl.isImage ? "IMG" : "CLIP",
                 ts: Math.max(0, tNow - (c + 1) * 1000),   // cliphist preserves recency order without epoch ms
                 title: String(cl.text || ""),
-                body: cl.isImage ? String(cl.imgMeta || "Image") : "Clipboard",
+                body: cl.isImage ? String(cl.imgMeta || "Copied picture") : "Copied text",
                 path: "",
                 payload: cl
             })
@@ -66,7 +66,7 @@ function merge(sources, filterKind, query, now) {
                 badge: cp.kind === "rec" ? "REC" : "SHOT",
                 ts: Number(cp.tsMs) || 0,
                 title: String(cp.name || cp.path),
-                body: String(cp.path),
+                body: String(cp.path).replace(/^\/home\/[^/]+/, "~"),
                 path: String(cp.path),
                 payload: cp
             })
@@ -84,7 +84,7 @@ function merge(sources, filterKind, query, now) {
                 badge: nt.kind === "todo" ? (nt.done ? "DONE" : "TODO") : "NOTE",
                 ts: Number(nt.doneAt || nt.updatedAt || nt.createdAt) || 0,
                 title: String(nt.text),
-                body: String(nt.day || nt.kind || "note"),
+                body: String(nt.day || (nt.kind === "todo" ? "Task" : "Note")),
                 path: "",
                 payload: nt
             })

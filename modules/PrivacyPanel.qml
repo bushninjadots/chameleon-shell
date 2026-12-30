@@ -35,14 +35,14 @@ Scope {
     function builtinRows(s) {
         const usage = s.usage || {}, cam = names(usage.cam), mic = s.mic_muted
         return [
-            { id: "mic",   label: "MICROPHONE", on: mic === false, onText: "LIVE", offText: mic === null ? "NONE" : "MUTED", args: mic === null ? null : ["mic"],
+            { id: "mic",   label: "Microphone", on: mic === false, onText: "On", offText: mic === null ? "None" : "Muted", args: mic === null ? null : ["mic"],
               detail: names(usage.mic).join(", ") || "not in use" },
-            { id: "cam",   label: "CAMERA", on: cam.length > 0, onText: "IN USE", offText: "FREE", args: null, detail: cam.join(", ") || "not in use" },
-            { id: "share", label: "SHARE MODE", on: s.share_mode, onText: "ON", offText: "OFF", args: ["pref", "share_mode", String(!s.share_mode)],
+            { id: "cam",   label: "Camera", on: cam.length > 0, onText: "In use", offText: "Free", args: null, detail: cam.join(", ") || "not in use" },
+            { id: "share", label: "Share mode", on: s.share_mode, onText: "On", offText: "Off", args: ["pref", "share_mode", String(!s.share_mode)],
               detail: names(usage.screen).length ? "screen: " + names(usage.screen).join(", ") : "no pop-ups while you share your screen" },
-            { id: "clip",  label: "CLEAR CLIPBOARD", on: s.clear_on_lock, onText: "ON", offText: "OFF", args: ["pref", "clear_on_lock", String(!s.clear_on_lock)],
+            { id: "clip",  label: "Clear clipboard", on: s.clear_on_lock, onText: "On", offText: "Off", args: ["pref", "clear_on_lock", String(!s.clear_on_lock)],
               detail: "and its history, when the screen locks" }
-        ].concat(s.panic ? [] : [{ id: "panicGo", label: "PANIC", on: false, onText: "", offText: "GO", args: ["panic", "go"],
+        ].concat(s.panic ? [] : [{ id: "panicGo", label: "Panic", on: false, onText: "", offText: "Go", args: ["panic", "go"],
               detail: "mute, wipe the clipboard, lock" }])
     }
 
@@ -50,19 +50,19 @@ Scope {
         const s = st || {}
         const dns = s.dns || {}
         // the way back from panic mode comes first
-        const panic = s.panic ? [{ id: "panic", label: "PANIC MODE", on: true, onText: "ALL CLEAR ⏎", offText: "", args: ["panic", "clear"],
+        const panic = s.panic ? [{ id: "panic", label: "Panic mode", on: true, onText: "All clear ⏎", offText: "", args: ["panic", "clear"],
                                    detail: s.builtin ? "microphones were muted; restore them" : "mic and camera were cut; restore them" }] : []
         if (s.builtin) return panic.concat(builtinRows(s))
         return panic.concat([
-            { id: "mic",   label: "MICROPHONE", on: !s.mic_muted, onText: "LIVE", offText: "MUTED", args: ["mic"],
+            { id: "mic",   label: "Microphone", on: !s.mic_muted, onText: "On", offText: "Muted", args: ["mic"],
               detail: names((s.usage || {}).mic).join(", ") || "not in use" },
-            { id: "cam",   label: "CAMERA", on: !s.cam_off, onText: "CONNECTED", offText: "UNPLUGGED", args: ["cam", s.cam_off ? "on" : "off"],
+            { id: "cam",   label: "Camera", on: !s.cam_off, onText: "Connected", offText: "Unplugged", args: ["cam", s.cam_off ? "on" : "off"],
               detail: names((s.usage || {}).cam).join(", ") || "not in use" },
-            { id: "dns",   label: "DNS SHIELD", on: !!dns.on, onText: "ON", offText: s.setup ? "OFF" : "NOT SET UP", args: s.setup ? ["dns", dns.on ? "off" : "on"] : null,
+            { id: "dns",   label: "DNS shield", on: !!dns.on, onText: "On", offText: s.setup ? "Off" : "Not set up", args: s.setup ? ["dns", dns.on ? "off" : "on"] : null,
               detail: s.setup ? (dns.today || 0) + " blocked today" : "run privacy-root-setup.sh once" },
-            { id: "clip",  label: "CLIPBOARD GUARD", on: !!s.clipguard, onText: "ON", offText: "OFF", args: ["set", "clipguard", s.clipguard ? "false" : "true"],
+            { id: "clip",  label: "Clipboard guard", on: !!s.clipguard, onText: "On", offText: "Off", args: ["set", "clipguard", s.clipguard ? "false" : "true"],
               detail: "clears copied secrets" },
-            { id: "share", label: "SHARE MODE", on: !!s.share_mode, onText: "ON", offText: "OFF", args: ["set", "share_mode", s.share_mode ? "false" : "true"],
+            { id: "share", label: "Share mode", on: !!s.share_mode, onText: "On", offText: "Off", args: ["set", "share_mode", s.share_mode ? "false" : "true"],
               detail: "screen: " + (names((s.usage || {}).screen).join(", ") || "not shared") }
         ])
     }
@@ -157,7 +157,6 @@ Scope {
                     spacing: 6
                     PanelHeader {
                         Layout.fillWidth: true
-                        eyebrow: "SYS.PRIVACY"
                         title: qsTr("Privacy")
                         onCloseRequested: Ui.privacyOpen = false
                     }
@@ -189,7 +188,7 @@ Scope {
                             readonly property string fault: root.readError || root.runError
                             visible: fault.length > 0 || root.st === null
                             Layout.fillWidth: true; wrapMode: Text.Wrap
-                            text: fault ? "[!] " + fault : "READING SENSORS…"
+                            text: fault ? "[!] " + fault : qsTr("Checking…")
                             color: fault ? Theme.warning : Theme.muted
                         }
 
@@ -205,7 +204,7 @@ Scope {
                                 readonly property color stateColor: modelData.id === "panic" ? Theme.warning
                                                                   : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
                                 Layout.fillWidth: true
-                                implicitHeight: 36
+                                implicitHeight: 42
                                 radius: Theme.corner(6)
                                 // smoked-glass row: a translucent surface over the HudFrame, hairline edge from the ink so it
                                 // holds on light and dark Matugen schemes alike
@@ -237,18 +236,18 @@ Scope {
                                     x: 12; anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - stateTag.width - 30
                                     spacing: 2
-                                    Label { text: row.modelData.label; color: row.selected ? Theme.text : Theme.textSecondary }
+                                    Label { text: row.modelData.label; font.pixelSize: Theme.sizeRead; color: row.selected ? Theme.text : Theme.textSecondary }
                                     Label {
                                         width: parent.width; elide: Text.ElideRight
                                         text: row.modelData.detail
-                                        color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Normal
+                                        color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Normal
                                     }
                                 }
                                 Rectangle {
                                     id: stateTag
                                     anchors.right: parent.right; anchors.rightMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: tagText.implicitWidth + 16; height: 18; radius: height / 2
+                                    width: tagText.implicitWidth + 16; height: 20; radius: height / 2
                                     // pill: tinted fill + crisp edge; nominal = on/healthy, warning = panic (always with [!])
                                     color: Qt.rgba(row.stateColor.r, row.stateColor.g, row.stateColor.b, row.modelData.on && row.usable ? 0.16 : 0.06)
                                     border.width: 1
@@ -259,7 +258,7 @@ Scope {
                                         text: root.busy === row.modelData.id ? "…"
                                             : (row.modelData.id === "panic" ? "[!] " : "") + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
                                         color: row.stateColor
-                                        font.pixelSize: Theme.sizeXs
+                                        font.pixelSize: Theme.sizeSm
                                     }
                                 }
                                 MouseArea {

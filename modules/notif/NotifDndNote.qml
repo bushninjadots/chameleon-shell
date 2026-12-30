@@ -22,7 +22,7 @@ Rectangle {
     NotifLabel {
         x: 46
         anchors.verticalCenter: parent.verticalCenter
-        text: "DO NOT DISTURB // ONLY CRITICAL ALERTS POP UP"
+        text: qsTr("Do not disturb is on. Only urgent alerts pop up.")
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeXs
     }

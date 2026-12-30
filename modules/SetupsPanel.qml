@@ -87,7 +87,7 @@ Scope {
                 anchors { fill: parent; margins: win.room }
                 focus: true
                 setups: root.mergedSetups
-                status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("No workspace setups configured")
+                status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("Nothing saved yet. Arrange your windows, then choose Save these windows.")
                 onDismiss: Ui.setupsOpen = false
                 onLaunch: index => root.launch(index)
                 notice: SessionService.status

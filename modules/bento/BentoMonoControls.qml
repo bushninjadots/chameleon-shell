@@ -27,18 +27,18 @@ ColumnLayout {
     readonly property real battPct: root.batt && root.batt.isPresent
         ? (root.batt.percentage > 1 ? root.batt.percentage / 100 : root.batt.percentage) : -1
     readonly property var labels: ({
-        wifi: qsTr("WI-FI"), bt: qsTr("BLUETOOTH"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
-        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"),
-        caffeine: qsTr("CAFFEINE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE"), ink: qsTr("INK FLOW")
+        wifi: qsTr("Wi-Fi"), bt: qsTr("Bluetooth"), dnd: qsTr("Do not disturb"), glass: qsTr("Glass"),
+        mic: qsTr("Mute microphone"), power: qsTr("Power"), vpn: qsTr("VPN"), night: qsTr("Night light"),
+        caffeine: qsTr("Keep awake"), privacy: qsTr("Privacy"), air: qsTr("Airplane mode"), ink: qsTr("Ink flow")
     })
     readonly property var icons: ({
         wifi: "wifi", bt: "bt", dnd: "bell", glass: "panels", mic: "volMute",
         power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane", ink: "panels"
     })
     readonly property var flowModes: ([
-        { v: "ribbons", t: qsTr("RIBBONS") }, { v: "sea", t: qsTr("SEA") }, { v: "threads", t: qsTr("THREADS") },
-        { v: "aurora", t: qsTr("AURORA") }, { v: "contours", t: qsTr("CONTOURS") }, { v: "vortex", t: qsTr("CURRENTS") },
-        { v: "off", t: qsTr("OFF") }
+        { v: "ribbons", t: qsTr("Ribbons") }, { v: "sea", t: qsTr("Sea") }, { v: "threads", t: qsTr("Threads") },
+        { v: "aurora", t: qsTr("Aurora") }, { v: "contours", t: qsTr("Contours") }, { v: "vortex", t: qsTr("Currents") },
+        { v: "off", t: qsTr("Off") }
     ])
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property string wakeMode: (ShellState.layout || {}).pointerInk || "subtle"
@@ -101,22 +101,22 @@ ColumnLayout {
     }
 
     function subtitle(key) {
-        if (!available(key)) return qsTr("UNAVAILABLE")
+        if (!available(key)) return qsTr("Unavailable")
         if (key === "power") return BentoPowerService.label(BentoPowerService.current)
-        if (key === "vpn" && NetworkService.vpns.length === 0) return qsTr("NO PROFILES")
-        if (key === "night" && NightLightService.error) return "[!] " + qsTr("NO HYPRSUNSET")
+        if (key === "vpn" && NetworkService.vpns.length === 0) return qsTr("Nothing set up")
+        if (key === "night" && NightLightService.error) return "[!] " + qsTr("hyprsunset is missing")
         if (key === "night" && NightLightService.enabled) return NightLightService.temperature + "K"
         if (key === "caffeine" && CaffeineService.enabled) return qsTr("Awake")
         if (key === "air" && NetworkService.airplaneError) return NetworkService.airplaneError
-        if (key === "air" && NetworkService.airplaneHard) return "[!] " + qsTr("HW SWITCH")
-        if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("IN USE") : qsTr("Clear")
+        if (key === "air" && NetworkService.airplaneHard) return "[!] " + qsTr("Off by a switch")
+        if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("in use") : qsTr("Clear")
         if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return NetworkService.ssid
         if (key === "bt" && NetworkService.btOn) {
             const n = NetworkService.btDevices.filter(d => d.connected).length
             return n > 0 ? qsTr("%1 connected").arg(n) : qsTr("Ready")
         }
         if (key === "glass") return glassOn ? qsTr("Prism") : qsTr("Flat")
-        if (key === "ink") { const m = flowModes.find(x => x.v === inkLook); return m ? m.t : inkLook.toUpperCase() }
+        if (key === "ink") { const m = flowModes.find(x => x.v === inkLook); return m ? m.t : inkLook }
         if (key === "dnd") return NotificationService.dnd ? qsTr("Silent") : qsTr("Off")
         return state(key) ? qsTr("On") : qsTr("Off")
     }
@@ -150,14 +150,14 @@ ColumnLayout {
     // VOL + LUM hairline sliders
     ParametricSlider {
         id: volRow
-        settingsRow: true; label: "VOL"; striped: root.panel.cockpit
+        settingsRow: true; label: "Volume"; striped: root.panel.cockpit
         value: AudioService.volume; to: 1; Layout.fillWidth: true
         onMoved: v => AudioService.setVolume(v)
-        TextMetrics { id: volMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; text: volRow.label }
+        TextMetrics { id: volMetrics; font.family: Theme.font; font.pixelSize: volRow.textSize; font.weight: Font.Bold; text: volRow.label }
         BentoLabel {
             x: Math.ceil(volMetrics.advanceWidth + volRow.label.length * 0.8) + 10
             y: volRow.inlineHeader ? Math.round((volRow.height - height) / 2) : Math.round((13 - height) / 2)
-            text: qsTr("AUDIO ›"); font.pixelSize: Theme.sizeXs
+            text: qsTr("Audio ›"); font.pixelSize: Theme.sizeRead
             color: appsHit.containsMouse || appsHit.activeFocus ? Theme.signal : Theme.textSecondary
             PanelAction {
                 id: appsHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true
@@ -170,7 +170,7 @@ ColumnLayout {
     ParametricSlider {
         id: lumRow
         settingsRow: true; visible: BrightnessService.available
-        label: "LUM"; striped: root.panel.cockpit
+        label: "Brightness"; striped: root.panel.cockpit
         value: BrightnessService.brightness; from: 0.01; to: 1; Layout.fillWidth: true
         onMoved: v => BrightnessService.set(v)
     }
@@ -198,7 +198,7 @@ ColumnLayout {
                 id: sw
                 required property string modelData
                 readonly property string destination: root.detail(modelData)
-                label: root.labels[modelData] || modelData.toUpperCase()
+                label: root.labels[modelData] || modelData
                 iconName: root.icons[modelData] || "dots"
                 checkable: modelData !== "power" && modelData !== "vpn"
                 drill: destination !== "" && checkable
@@ -223,12 +223,13 @@ ColumnLayout {
         Layout.fillWidth: true
         id: inkRow
         spacing: 6
-        readonly property bool compact: width < flowOptions.implicitWidth + wakeChip.implicitWidth + glyphChip.implicitWidth + 52
+        readonly property bool compact: width < flowOptions.implicitWidth + wakeChip.implicitWidth + glyphChip.implicitWidth + 40 + backdropMetrics.advanceWidth
+        TextMetrics { id: backdropMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.5; text: qsTr("Backdrop") }
         BentoLabel {
             Layout.fillWidth: inkRow.compact
-            Layout.preferredWidth: inkRow.compact ? implicitWidth : 28
-            text: inkRow.compact ? "FLOW · " + root.flowModes.find(m => m.v === root.inkLook)?.t : qsTr("FLOW")
-            font.pixelSize: Theme.sizeXs
+            Layout.preferredWidth: inkRow.compact ? implicitWidth : backdropMetrics.advanceWidth
+            text: inkRow.compact ? qsTr("Backdrop: %1").arg(root.flowModes.find(m => m.v === root.inkLook)?.t ?? "") : qsTr("Backdrop")
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Bold
             color: flowCycle.activeFocus ? Theme.signal : inkRow.compact ? Theme.text : Theme.muted
             PanelAction {
@@ -254,7 +255,7 @@ ColumnLayout {
                         id: flowLbl
                         anchors.centerIn: parent
                         text: flowOpt.modelData.t
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeRead
                         font.weight: flowOpt.act ? Font.Bold : Font.Medium
                         color: flowOpt.act ? Theme.signal : (flowAct.containsMouse || flowAct.activeFocus ? Theme.text : Theme.textSecondary)
                     }
@@ -281,10 +282,10 @@ ColumnLayout {
         Rectangle {
             id: wakeChip
             readonly property bool on: root.wakeMode !== "off"
-            implicitWidth: wakeLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
+            implicitWidth: wakeLbl.implicitWidth + 12; implicitHeight: 22; radius: Theme.corner(4)
             color: on ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
             border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.outline)
-            BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: "WAKE · " + root.wakeMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
+            BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: qsTr("Pointer ink: %1").arg(root.wakeMode); font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
             PanelAction {
                 id: wakeAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 label: qsTr("Pointer ink wake: %1 — click to cycle").arg(root.wakeMode)
@@ -293,10 +294,10 @@ ColumnLayout {
         }
         Rectangle {
             id: glyphChip
-            implicitWidth: glyphLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.corner(4)
+            implicitWidth: glyphLbl.implicitWidth + 12; implicitHeight: 22; radius: Theme.corner(4)
             color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16)
             border.width: 1; border.color: glyphAct.activeFocus ? Theme.signal : Theme.prismPrimary
-            BentoLabel { id: glyphLbl; anchors.centerIn: parent; text: "GLYPH · " + root.glyphMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: Theme.text }
+            BentoLabel { id: glyphLbl; anchors.centerIn: parent; text: qsTr("Shape: %1").arg(root.glyphMode); font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.text }
             PanelAction {
                 id: glyphAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 label: qsTr("Arrival glyph shape: %1 — click to cycle").arg(root.glyphMode)
@@ -323,10 +324,10 @@ ColumnLayout {
         BentoLabel {
             Layout.fillWidth: true
             text: (SystemStats.cpuAvailable ? "CPU " + Math.round(SystemStats.cpu * 100) + "%" : "CPU —")
-                + "  ·  " + (SystemStats.memTotalGiB > 0 ? "MEM " + Math.round(SystemStats.mem * 100) + "%" : "MEM —")
+                + "  ·  " + (SystemStats.memTotalGiB > 0 ? "Memory " + Math.round(SystemStats.mem * 100) + "%" : "Memory —")
                 + (SystemStats.cpuTemp > 0 ? "  ·  " + Math.round(SystemStats.cpuTemp) + "°C" : "")
-                + (SystemStats.diskSize > 0 ? "  ·  DISK " + Math.round(SystemStats.diskUsed / SystemStats.diskSize * 100) + "%" : "")
-            font.pixelSize: Theme.sizeXs
+                + (SystemStats.diskSize > 0 ? "  ·  Disk " + Math.round(SystemStats.diskUsed / SystemStats.diskSize * 100) + "%" : "")
+            font.pixelSize: Theme.sizeRead
             color: vitalsHit.containsMouse || vitalsHit.activeFocus ? Theme.text : Theme.textSecondary
             PanelAction {
                 id: vitalsHit; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true
@@ -335,8 +336,8 @@ ColumnLayout {
             }
         }
         BentoLabel {
-            text: (root.battPct < 0 ? "AC" : "BAT " + Math.round(root.battPct * 100) + "%") + " ›"
-            font.pixelSize: Theme.sizeXs
+            text: (root.battPct < 0 ? "Plugged in" : "Battery " + Math.round(root.battPct * 100) + "%") + " ›"
+            font.pixelSize: Theme.sizeRead
             color: batHit.containsMouse || batHit.activeFocus ? Theme.signal : Theme.textSecondary
             PanelAction {
                 id: batHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true

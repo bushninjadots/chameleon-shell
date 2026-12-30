@@ -10,7 +10,7 @@ import qs.modules.bento
 
 // PowerMenu — Inkform keyboard-first power control overlay (Ui.powerOpen).
 // Opens with nothing selected and honors keyGraceMs before accepting Enter/Space; destructive actions
-// require a second confirmation within confirmMs (amber [!] CONFIRM + HazardBar countdown).
+// require a second confirmation within confirmMs (amber [!] tile + HazardBar countdown).
 Scope {
     id: root
 
@@ -18,20 +18,20 @@ Scope {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
-    readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
 
     readonly property var actions: [
-        { id: "lock",     label: "LOCK",     icon: "lock",   destructive: false },
-        { id: "suspend",  label: "SUSPEND",  icon: "moon",   destructive: true  },
-        { id: "logout",   label: "LOGOUT",   icon: "logout", destructive: true  },
-        { id: "reboot",   label: "REBOOT",   icon: "repeat", destructive: true  },
-        { id: "shutdown", label: "SHUTDOWN", icon: "power",  destructive: true  }
+        { id: "lock",     label: qsTr("Lock"),      icon: "lock",   destructive: false },
+        { id: "suspend",  label: qsTr("Sleep"),     icon: "moon",   destructive: true  },
+        { id: "logout",   label: qsTr("Log out"),   icon: "logout", destructive: true  },
+        { id: "reboot",   label: qsTr("Restart"),   icon: "repeat", destructive: true  },
+        { id: "shutdown", label: qsTr("Shut down"), icon: "power",  destructive: true  }
     ]
 
     property int currentIndex: -1
     property double openedAt: 0
     readonly property int keyGraceMs: 400
     property string pendingId: ""
+    readonly property string pendingLabel: root.actions.find(a => a.id === root.pendingId)?.label ?? ""
     readonly property int confirmMs: 3000
     property real remainingMs: confirmMs
     property real openT: 0
@@ -106,7 +106,7 @@ Scope {
             Connections { target: root; function onKick(direction) { inkBg.kick(direction) } }
             screen: root.screenNow
             readonly property real room: Shadows.room      // around the panel, for its shadow
-            implicitWidth: 468 + 2 * room
+            implicitWidth: frame.width + 2 * room
             implicitHeight: Math.max(120, Math.round(frame.implicitHeight)) + 2 * room
             mask: Region { item: frame }
             exclusiveZone: 0
@@ -125,8 +125,8 @@ Scope {
             AdaptiveContainer {
                 id: frame; casts: true
                 x: win.room; y: win.room
-                width: 468
-                implicitHeight: Math.round(mainCol.implicitHeight + 28)
+                width: Math.min(528, (win.screen?.width ?? 1920) - 16)
+                implicitHeight: Math.round(mainCol.implicitHeight + 32)
                 barId: "top"
                 radius: Theme.corner(10)
                 panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
@@ -151,8 +151,8 @@ Scope {
 
                 Item {
                     id: keyBox
-                    x: 14; y: 14
-                    width: frame.width - 28
+                    x: 16; y: 16
+                    width: frame.width - 32
                     height: mainCol.implicitHeight
                     focus: true
 
@@ -182,36 +182,12 @@ Scope {
                     ColumnLayout {
                         id: mainCol
                         width: parent.width
-                        spacing: 10
+                        spacing: 12
 
-                        RowLayout {
+                        PanelHeader {
                             Layout.fillWidth: true
-                            spacing: 8
-                            Item {
-                                Layout.preferredWidth: 14; Layout.preferredHeight: 14
-                                Rectangle {
-                                    anchors.fill: parent; radius: 7; color: "transparent"
-                                    border.width: 1.5; border.color: root.pendingId.length > 0 ? Theme.warning : Theme.prismPrimary
-                                    Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: root.pendingId.length > 0 ? Theme.warning : Theme.signal }
-                                }
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true; spacing: 0
-                                Label {
-                                    text: root.pendingId.length > 0 ? "SYS.POWER // CONFIRM" : "SYS.POWER // CONTROL"
-                                    color: root.pendingId.length > 0 ? Theme.warning : Theme.textSecondary
-                                    font.pixelSize: Theme.sizeXs
-                                }
-                                Label {
-                                    text: root.pendingId.length > 0 ? qsTr("Press again to confirm") : qsTr("Power")
-                                    font.family: Theme.fontDisplay
-                                    font.pixelSize: Theme.sizeLg
-                                    font.weight: Font.Bold
-                                    color: Theme.text
-                                }
-                            }
-                            Item { Layout.fillWidth: true }
-                            BentoPillChip { iconName: "close"; compact: true; label: qsTr("Close"); onActivated: Ui.powerOpen = false }
+                            title: qsTr("Power")
+                            onCloseRequested: Ui.powerOpen = false
                         }
 
                         RowLayout {
@@ -228,7 +204,7 @@ Scope {
                                     readonly property bool selected: index === root.currentIndex
                                     readonly property bool confirming: root.pendingId === modelData.id
 
-                                    Layout.fillWidth: true; implicitHeight: 66; radius: Theme.corner(8); clip: true
+                                    Layout.fillWidth: true; implicitHeight: tileCol.implicitHeight + 24; radius: Theme.corner(8); clip: true
                                     scale: Theme.reducedMotion ? 1.0 : (tileMouse.pressed ? 0.95 : 1.0)
                                     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
                                     color: confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
@@ -240,18 +216,18 @@ Scope {
                                     Rectangle { visible: tile.selected || tile.confirming; anchors { top: parent.top; left: parent.left; right: parent.right } height: 2; color: tile.confirming ? Theme.warning : Theme.signal }
 
                                     Column {
-                                        anchors.centerIn: parent; spacing: 6
+                                        id: tileCol; anchors.centerIn: parent; spacing: 8
                                         Rectangle {
-                                            anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 28; radius: Theme.corner(7)
+                                            anchors.horizontalCenter: parent.horizontalCenter; width: 36; height: 36; radius: Theme.corner(8)
                                             color: tile.confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.22) : tile.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.20) : Theme.base
-                                            LineIcon { visible: !tile.confirming; anchors.centerIn: parent; name: tile.modelData.icon; width: 14; height: 14; color: tile.selected ? Theme.signal : Theme.textSecondary }
-                                            Label { visible: tile.confirming; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                                            LineIcon { visible: !tile.confirming; anchors.centerIn: parent; name: tile.modelData.icon; width: 18; height: 18; color: tile.selected ? Theme.signal : Theme.text }
+                                            Label { visible: tile.confirming; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeText; font.weight: Font.Bold }
                                         }
                                         Label {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            text: tile.confirming ? "CONFIRM" : tile.modelData.label
-                                            color: tile.confirming ? Theme.warning : tile.selected ? Theme.text : Theme.textSecondary
-                                            font.pixelSize: Theme.sizeXs; font.weight: tile.selected || tile.confirming ? Font.DemiBold : Font.Medium
+                                            text: tile.confirming ? qsTr("Press again") : tile.modelData.label
+                                            color: tile.confirming ? Theme.warning : Theme.text
+                                            font.pixelSize: Theme.sizeRead; font.letterSpacing: 0; font.weight: tile.selected || tile.confirming ? Font.DemiBold : Font.Medium
                                         }
                                     }
 
@@ -261,7 +237,7 @@ Scope {
                                         onClicked: root.activate(tile.index)
                                     }
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: tile.confirming ? ("Confirm " + tile.modelData.label) : tile.modelData.label
+                                    Accessible.name: tile.confirming ? (qsTr("Press again: %1").arg(tile.modelData.label)) : tile.modelData.label
                                     Accessible.onPressAction: root.activate(tile.index)
                                 }
                             }
@@ -270,7 +246,7 @@ Scope {
                         Rectangle {
                             visible: root.pendingId.length > 0
                             Layout.fillWidth: true
-                            implicitHeight: 26
+                            implicitHeight: 32
                             radius: Theme.corner(6)
                             color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.10)
                             border.width: 1
@@ -286,10 +262,9 @@ Scope {
                             Label {
                                 x: 52
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "[!] CONFIRM " + root.pendingId.toUpperCase()
-                                    + " — PRESS ENTER (" + Math.ceil(root.remainingMs / 1000) + "s)"
+                                text: "[!] " + qsTr("%1? Press again within %2 s").arg(root.pendingLabel).arg(Math.ceil(root.remainingMs / 1000))
                                 color: Theme.warning
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead; font.letterSpacing: 0
                             }
 
                             Rectangle {
@@ -305,7 +280,7 @@ Scope {
                             Layout.fillWidth: true
                             hints: root.currentIndex < 0
                                 ? [{ k: "←→", t: qsTr("choose") }, { k: "Esc", t: qsTr("close") }]
-                                : [{ k: "←→", t: qsTr("choose") }, { k: "⏎", t: root.pendingId ? qsTr("confirm") : qsTr("run") }, { k: "Esc", t: qsTr("close") }]
+                                : [{ k: "←→", t: qsTr("choose") }, { k: "⏎", t: root.pendingId ? qsTr("confirm") : qsTr("select") }, { k: "Esc", t: qsTr("close") }]
                         }
                     }
                 }

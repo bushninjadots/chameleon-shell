@@ -158,7 +158,7 @@ CustomizerCard {
         visible: desktopCard.visWidgets.length > 0
         CustomizerLabel {
             visible: desktopCard.visHero
-            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: desktopCard.visHelix ? qsTr("HELIX has no bars to shape. Its own options are here; pick another visualiser style to use the greyed-out ones.")
                 : qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
         }

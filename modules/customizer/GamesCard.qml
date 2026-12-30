@@ -34,7 +34,7 @@ CustomizerCard {
     CustomizerNote { visible: !card.onBar && (GameLibrary.cfg.away === true); text: qsTr("This look has its own bar with no place for the gamepad. It comes back with the next look that has one.") }
     CustomizerNote { visible: card.counts !== ""; text: card.counts }
 
-    CustomizerLabel { text: qsTr("Folders with games"); font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Folders with games"); font.pixelSize: Theme.sizeText }
     CustomizerNote { text: qsTr("Every folder inside them is one game, such as the ready-to-play ones from Anker Games. Folders called Games or Anker Games are found on their own; add any other here.") }
     Flow {
         Layout.fillWidth: true

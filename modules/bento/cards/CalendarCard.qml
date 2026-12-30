@@ -37,7 +37,7 @@ ColumnLayout {
     readonly property string todayKey: Qt.formatDate(root.zonedNow, "yyyy-MM-dd")
     readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, new Date(root.todayKey + "T12:00:00"))
     readonly property var noteDays: NotesService.days   // TimeService.noteDays + notes.json items with a day
-    readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
+    readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy")
 
     spacing: root.widgetVisual && height < 211 ? 2 : 4
 
@@ -66,7 +66,8 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
         BentoLabel {
-            text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
+            visible: !/d/.test(root.clockFmt)      // the clock already shows the date
+            text: Qt.formatDate(root.zonedNow, "ddd dd MMM")
             font.pixelSize: Math.round(Theme.sizeXs * root.ts)
             color: root.widgetInk.textSecondary
         }
@@ -74,7 +75,7 @@ ColumnLayout {
             id: agendaAction
             visible: root.panel.editLayout || ControlCenterService.calendarPath.length > 0
             compact: true
-            text: qsTr("AGENDA ›")
+            text: qsTr("Agenda ›")
             label: qsTr("Open calendar agenda")
             onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaAction.action)
         }

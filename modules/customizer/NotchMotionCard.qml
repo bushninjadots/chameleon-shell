@@ -32,7 +32,7 @@ CustomizerCard {
         text: nmCard.edgeMode === "tabs"
             ? "With the screen frame in TABS mode the notch does not open. Choose FLOATING or FUSED in BAR › SCREEN FRAME."
             : "Turn this bar on and give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT first."
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {
         showLabel: true
@@ -96,7 +96,7 @@ CustomizerCard {
             }
         }
     }
-    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Modules in the notch (click one to move it in or out)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Modules in the notch (click one to move it in or out)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     Flow {
         Layout.fillWidth: true; spacing: 3
         Repeater {

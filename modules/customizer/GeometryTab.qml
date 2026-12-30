@@ -50,7 +50,7 @@ ColumnLayout {
         description: "The outline of every bar and panel. For one bar, use BAR › STYLE. For the frame around the screen, use BAR › SCREEN FRAME."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         LinesOffNote { text: qsTr("The shell draws no borders now, shadows hold everything. Stepped still gives the bars their step; the rest shows when the lines are back.") }
-        CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         // one enum, seven values: three structural forms and four finishes
         GridLayout {
             Layout.fillWidth: true
@@ -69,7 +69,7 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
     }
 }

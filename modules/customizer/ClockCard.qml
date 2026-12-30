@@ -25,13 +25,13 @@ CustomizerCard {
         color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.outline
         TextInput {
             id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
-            color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeRead
+            color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeText
             activeFocusOnTab: true
             Accessible.role: Accessible.EditableText
             Accessible.name: fieldBox.placeholder
             onAccepted: fieldBox.accepted(text.trim())
         }
-        CustomizerLabel { id: hint; visible: !input.text; x: 6; width: parent.width - 12; wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { id: hint; visible: !input.text; x: 6; width: parent.width - 12; wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     }
 
     CustomizerPicker {
@@ -54,7 +54,7 @@ CustomizerCard {
 
     CustomizerLabel {
         visible: card.error !== "" || !ChronoService.tzValid
-        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeRead; color: Theme.warning
+        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeText; color: Theme.warning
         text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] There is no timezone called " + card.tz + ", so the clock shows local time."
     }
 }
