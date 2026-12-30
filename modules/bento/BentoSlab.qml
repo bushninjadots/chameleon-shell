@@ -30,7 +30,7 @@ AdaptiveContainer {
     property var resetSnapshot: null
 
     chassisProfile: "panel"
-    barId: root.panel.bar.barId
+    barId: root.panel.bar.barId; onBar: true
     width: root.panel.panelW
     height: root.slabHeight
     radius: Math.min(inh("cornerRadius", 8), 8)

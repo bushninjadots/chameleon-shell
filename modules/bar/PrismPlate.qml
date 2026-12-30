@@ -25,7 +25,7 @@ Item {
     opacity: target ? target.opacity : 1.0
 
     AdaptiveContainer {
-        id: chassis
+        id: chassis; onBar: true
         anchors.fill: parent
         chassisProfile: "island"
         edge: plate.barWin.edge

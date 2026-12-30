@@ -9,9 +9,9 @@ import "../../services/shadow/ShadowLook.js" as SL
 CustomizerCard {
     id: card
     title: qsTr("Desktop style")
-    searchWords: "preset shadows only no borders no boxes panels widgets windows frameless lines style"
-    description: qsTr("One click for all windows, widgets and panels. Your bar, colours and wallpaper stay as they are.")
-    badge: styles.find(s => s.v === Shadows.style).t
+    searchWords: "preset shadows only no borders no boxes panels widgets windows frameless lines style border bar windows only"
+    description: qsTr("One click for all windows, widgets, panels and the bar's border. Shapes, colours and wallpaper stay as they are.")
+    badge: styles.find(s => s.v === Shadows.style)?.t ?? qsTr("YOUR OWN MIX")
     readonly property var styles: [
         { v: "shadows", t: qsTr("ONLY SHADOWS"), d: qsTr("No lines, no boxes") },
         { v: "boxes", t: qsTr("BOXES"), d: qsTr("Widgets in boxes, no lines") },
@@ -92,5 +92,21 @@ CustomizerCard {
             }
         }
     }
+    CustomizerLabel { text: qsTr("Borders around"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: [ { v: "bar", t: qsTr("BAR"), d: qsTr("The bars, what opens from them, and the screen frame") }, { v: "windows", t: qsTr("APP WINDOWS"), d: qsTr("The windows of your apps") },
+                     { v: "widgets", t: qsTr("WIDGETS"), d: qsTr("Desktop widgets. A border needs a box, so if none has one they get theirs back") }, { v: "panels", t: qsTr("PANELS"), d: qsTr("Launcher, notifications, Settings and other panels, and the buttons in them") } ]
+            CustomizerChoice {
+                required property var modelData
+                text: modelData.t; hint: modelData.d
+                active: Shadows.lined[modelData.v]
+                onPicked: Shadows.setLines(modelData.v, !active)
+            }
+        }
+    }
+    CustomizerNote { text: qsTr("Click a part to give it a border or take it away. A picture above sets all four again.") }
     CustomizerNote { text: qsTr("Switch back any time: every widget gets the box it had. One widget alone: DESKTOP › WIDGETS, edit, and select it.") }
 }

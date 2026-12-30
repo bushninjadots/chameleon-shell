@@ -54,7 +54,7 @@ ok("but it gets the one that is picked", S.letters({ type: "visualizer" }, { r: 
 ok("none is none for letters too", S.letters({ type: "clock", shadow: "off" }, { r: 0, g: 0, b: 0 }, orange) === null)
 ok("word widgets keep the shade they had", JSON.stringify(S.letters({ type: "lyrics" }, 0, orange)) === JSON.stringify({ shade: 0, strength: 0.85, reach: 13, lift: 8, x: 0, side: 0, y: 0 }))
 
-const D = lib("services/shadow/DeskStyle.js", "STYLES, dress, current"), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const D = lib("services/shadow/DeskStyle.js", "STYLES, EDGES, lined, edged, mixed, dress, current"), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const mixed = [{ id: "a", fill: "glass", shadow: "off" }, { id: "b", fill: "frameless" }, { id: "c", shadow: "hard" }], plain = D.dress(mixed, "shadows")
 ok("only shadows: no widget has a box, and none is without a shadow", plain.every(w => w.fill === "frameless" && w.shadow !== "off") && plain[2].shadow === "hard", plain)
 ok("back to boxes: each has the one it had, and what had none still has none", same(D.dress(plain, "boxes").map(w => [w.fill, w.fillWas]), [["glass", undefined], ["frameless", undefined], ["tinted", undefined]].map(r => [r[0], undefined])), D.dress(plain, "boxes"))
@@ -90,9 +90,15 @@ ok("in the editor the frame draws it, over the backdrop", /visible: !editing/.te
 const light = src("services/ShadowLight.qml")
 ok("the light rests with the mouse, with less motion and without widgets", /if \(there && \(!root\.parts \|\| SLi\.closed\(root\.holes\)\)\) running = false/.test(light) && /calm: Theme\.reducedMotion \|\| ShellState\.safeMode/.test(light)
     && /wanted: users > 0 && \(follows \|\| parts\)/.test(light) && /lit: !editing && frames\.length > 0 && Hypr\.activeWindow\?\.fullscreen !== true/.test(layer))
-ok("no borders: containers, popouts, the screen frame, window frames and Hyprland's own all ask the one switch",
-    /edged: lineBorder && borderSize > 0 && !ShellState\.lineless/.test(src("components/AdaptiveContainer.qml")) && /if \(ShellState\.lineless \|\| mode === "none"/.test(theme)
-    && /bezelFinish\(lineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.lineless\)/.test(src("shell.qml")) && /if \(ShellState\.lineless\) tree\.general\.border_size = 0/.test(hypr))
+ok("no borders: containers, popouts, the screen frame, window frames and Hyprland's own ask the switch of their part",
+    /edged: lineBorder && borderSize > 0 && !lineless/.test(src("components/AdaptiveContainer.qml")) && /if \(ShellState\.barLineless \|\| mode === "none"/.test(theme)
+    && /bezelFinish\(barLineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.windowLineless\)/.test(src("shell.qml")) && /if \(ShellState\.windowLineless\) tree\.general\.border_size = 0/.test(hypr))
+{ const none = { lines: false }, bar = Object.assign({}, none, D.edged(none, "bar", true)), at = s => D.EDGES.filter(p => D.lined(s, p)).join()
+  ok("a border on the bar and none on the windows", at(none) === "" && at(bar) === "bar" && D.mixed(bar) && !D.mixed(none), bar)
+  const all = D.EDGES.reduce((s, p) => Object.assign({}, s, D.edged(s, p, true)), none)
+  ok("once every part has one it is the one switch again", all.lines === true && Object.keys(all.edges).length === 0 && at({ lines: true, edges: { windows: false } }) === "bar,widgets,panels") }
+const barBoxes = ["DynamicBar", "SideRailBar", "bar/SectionStrip", "bar/PrismStrip", "bar/PrismPlate", "bar/RailIsland", "bar/DynamicPillHost", "bar/BarModuleSlot", "bar/ExpanderModule", "island/IslandPopup", "bento/BentoSlab"]
+ok("the bars and what grows out of them ask the bar's switch, widgets their own", barBoxes.every(f => /onBar: true/.test(src("modules/" + f + ".qml"))) && /lineless: ShellState\.widgetLineless/.test(frame))
 ok("the stepped bar keeps its step without the lines", /box\.borderMode === "stepped" && box\.borderSize > 0/.test(src("components/StepBorder.qml")) && !/edged/.test(src("components/StepBorder.qml")))
 ok("saved in the runtime file and sent live from the same numbers", /Shadows\.hyprOptions/.test(hypr) && /lines\.push\(\.\.\.Shadows\.ruleLua\)/.test(hypr) && /Shadows\.hyprOptions/.test(src("services/hypr/WindowShadow.qml")))
 

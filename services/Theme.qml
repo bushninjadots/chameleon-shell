@@ -116,7 +116,9 @@ Singleton {
     property color hairline: _hairline
     property color text: _text
     readonly property color outline: ShellState.lineless ? "transparent" : hairline       // the resting outline of cards, fields and buttons; focus and state lines are drawn anyway
-    function outlineOf(c, alpha) { return ShellState.lineless ? "transparent" : Qt.rgba(c.r, c.g, c.b, alpha) }
+    readonly property color barOutline: ShellState.barLineless ? "transparent" : hairline       // the same on a bar, and in a widget: each has its own switch
+    readonly property color widgetOutline: ShellState.widgetLineless ? "transparent" : hairline
+    function outlineOf(c, alpha, off) { return off ?? ShellState.lineless ? "transparent" : Qt.rgba(c.r, c.g, c.b, alpha) }
     readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
     property color muted: _muted
     property color signal: _signal
@@ -134,7 +136,6 @@ Singleton {
     readonly property color glassSheenTop: isLight ? Qt.rgba(text.r, text.g, text.b, 0.04) : Qt.rgba(1, 1, 1, 0.09)
     readonly property color glassSheenMid: isLight ? Qt.rgba(text.r, text.g, text.b, 0.015) : Qt.rgba(1, 1, 1, 0.025)
     readonly property color glassSheenEdge: Qt.rgba(1, 1, 1, 0)
-
     // named token resolver for per-panel & per-module overrides
     function namedColor(name, fallback) {
         if (!name || name === "inherit" || name === "auto") return fallback
@@ -190,7 +191,6 @@ Singleton {
         const a = mode === "glass" ? Math.max(Math.min(opacity, 0.85), glassFloor) : opacity
         return Qt.rgba(b.r, b.g, b.b, a)
     }
-
     // popup fill: keep glass legibility floor and accent tinting aligned with AdaptiveContainer/ScreenBezelLayer
     function popupFill(mode, opacity, fillInk, accentInk) {
         if (mode === "none") return "transparent"
@@ -212,7 +212,7 @@ Singleton {
         const dock = Boolean(bar && bar.isBottom && bar.barMode === "dock")
         const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
         const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
-        if (ShellState.lineless || mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
+        if (ShellState.barLineless || mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
         const accentInk = namedColor(finish ? finish.accent : prop("accent"), rim)
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)

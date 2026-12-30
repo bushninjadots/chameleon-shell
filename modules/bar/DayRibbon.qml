@@ -303,7 +303,7 @@ Item {
         y: rib.fromTop ? Math.max(2, rib.height - height - 2) : 2
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
         border.width: 1
-        border.color: rib.hoverMarker ? Theme.signal : Theme.outline
+        border.color: rib.hoverMarker ? Theme.signal : Theme.barOutline
         Text {
             id: tipTxt
             anchors.centerIn: parent

@@ -173,7 +173,7 @@ Item {
             if (cy > 2 / 3) return cx < 1 / 3 ? "bl" : cx > 2 / 3 ? "br" : "bottom"
             return cx < 1 / 3 ? "left" : cx > 2 / 3 ? "right" : "center"
         }
-        chassisProfile: "panel"
+        chassisProfile: "panel"; lineless: ShellState.widgetLineless
         fillMode: root.isFrameless ? "none" : root.fillType
         accentName: root.toneType === "mono" ? "text" : root.toneType
         borderColorName: root.toneType === "mono" ? "text" : root.toneType
@@ -182,7 +182,7 @@ Item {
         selected: !root.isFrameless && root.selected
 
         Rectangle {
-            visible: !root.isFrameless && !ShellState.lineless
+            visible: !root.isFrameless && !ShellState.widgetLineless
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
             height: 1
             color: Theme.glassSheenTop
@@ -190,6 +190,7 @@ Item {
         }
 
         BentoInkBackdrop {
+            lineless: ShellState.widgetLineless
             visible: !root.isFrameless
             anchors.fill: parent
             anchors.margins: 2

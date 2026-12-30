@@ -11,7 +11,7 @@ CustomizerCard {
     searchWords: "nameplate link geometry chamfer stroke padding"
     description: "A line the shell draws around your windows, on top of the border Hyprland draws."
     badge: frameMode.toUpperCase()
-    LinesOffNote {}
+    LinesOffNote { part: "windows" }
     CustomizerPicker {
         showLabel: true
         label: qsTr("Focused window")

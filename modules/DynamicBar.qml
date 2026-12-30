@@ -499,7 +499,7 @@ PanelWindow {
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
 
     AdaptiveContainer {
-        id: singleBox; casts: true
+        id: singleBox; casts: true; onBar: true
         chassisProfile: (win.shape === "pill" || Number(inh("cornerRadius", 8)) >= 99) ? "inherit" : "island"
         readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single

@@ -59,7 +59,7 @@ Module {
                         radius: Math.min(root.wellRadius, 6)
                         color: Theme.elevated
                         border.width: 1
-                        border.color: mouse.activeFocus ? Theme.signal : (root.accentName ? root.accentColor : Theme.outline)
+                        border.color: mouse.activeFocus ? Theme.signal : (root.accentName ? root.accentColor : Theme.barOutline)
                     }
 
                     IconImage {

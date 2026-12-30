@@ -17,43 +17,38 @@ import "./state/StateDiff.js" as SD
 import "./state/PresetApply.js" as PA
 import "./state/LayoutEdits.js" as LE
 import "./state/ModuleStyle.js" as MS
+import "./shadow/DeskStyle.js" as DS
 
 // ShellState — the single source of truth for every setting.
 // Composes focused state slices (ThemeState, GeometryState, LayoutState, HudState)
 // while preserving the exact public singleton API and 200ms debounced persistence.
 Singleton {
     id: root
-
     readonly property bool safeMode: Quickshell.env("CHAMELEON_SAFE_MODE") === "1"
     readonly property string dir: Quickshell.shellDir + "/state"
     readonly property int saveDebounceMs: store.saveDebounceMs
     readonly property int schemaVersion: 1
-
     ThemeState    { id: themeSlice }
     GeometryState { id: geometrySlice }
     LayoutState   { id: layoutSlice }
     HudState      { id: hudSlice }
-
     // ── defaults & live state aliases (100% backwards-compatible) ──────────────────────────────────
     readonly property var defaultTheme:    themeSlice.defaults
     readonly property var defaultGeometry: geometrySlice.defaults
     readonly property var defaultLayout:   layoutSlice.defaults
     readonly property var defaultHud:      hudSlice.defaultHud
     readonly property var defaultHypr:     hudSlice.defaultHypr
-
     property alias theme:    themeSlice.data
     property alias geometry: geometrySlice.data
     property alias layout:   layoutSlice.data
     property alias hud:      hudSlice.hud
     property alias hypr:     hudSlice.hypr
-
     property bool loaded: false
     property bool themeLoaded: false   // set after theme.json is applied (Theme.animMs waits for it: WS3 V6)
     property bool _geometryReady: false
     property bool _hyprReady: false
     readonly property bool barGeometryReady: loaded && _geometryReady
     readonly property bool bezelGapsReady: barGeometryReady && _hyprReady
-
     // ── unified bezel geometry (CHAM-23): one perimeter chassis shared by bezel, bars, arc and gaps ──
     readonly property var bezelCfg: (geometry && geometry.bezel) || ({})
     readonly property real bezelWidth: {
@@ -78,8 +73,12 @@ Singleton {
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
     readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
-    readonly property bool lineless: (layout.shadows || {}).lines !== true      // no border around windows, widgets, bars or panels: the shadow holds them
-    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(lineless ? Object.assign({}, bezelCfg, { border: "none" }) : bezelCfg, !attached ? {} : {
+    // no border around that part of the desktop, the shadow holds it (shadow/DeskStyle.js). lineless: panels and everything in them
+    readonly property bool lineless: !DS.lined(layout.shadows, "panels")
+    readonly property bool barLineless: !DS.lined(layout.shadows, "bar")
+    readonly property bool windowLineless: !DS.lined(layout.shadows, "windows")
+    readonly property bool widgetLineless: !DS.lined(layout.shadows, "widgets")
+    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(barLineless ? Object.assign({}, bezelCfg, { border: "none" }) : bezelCfg, !attached ? {} : {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
         border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")

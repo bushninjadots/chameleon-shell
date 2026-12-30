@@ -127,7 +127,7 @@ Scope {
         implicitHeight: stepRoom + podH + marginY + room
         readonly property real podW: editRoom + Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? singleBox.implicitWidth + 28 : (singleBox.implicitWidth + padCut * 2)))
         // the stepped border, on the pod or on the level arm of an L; an arc has no level edge to put it in
-        readonly property bool stepped: borderMode === "stepped" && (line.on || ShellState.lineless) && !arcMode
+        readonly property bool stepped: borderMode === "stepped" && (line.on || ShellState.barLineless) && !arcMode
         readonly property string stepShow: ShellState.barValue(vBarId, "stepShow") || "line"
         readonly property string stepShape: ShellState.barValue(vBarId, "stepShape") || "original"
         readonly property real stepRoom: stepped ? StepShape.room(stepShape, stepShow, false) : 0

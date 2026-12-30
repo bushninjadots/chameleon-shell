@@ -180,7 +180,7 @@ Item {
     PrismReact { prism: prism }
 
     AdaptiveContainer {
-        id: chassis; casts: true
+        id: chassis; casts: true; onBar: true
         anchors.fill: parent
         chassisProfile: "island"
         edge: prism.barWin.edge

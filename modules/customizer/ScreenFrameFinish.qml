@@ -54,7 +54,7 @@ ColumnLayout {
     }
 
     CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeText }
-    LinesOffNote {}
+    LinesOffNote { part: "bar" }
     CustomizerPicker {
         showLabel: true
         label: qsTr("Border style")

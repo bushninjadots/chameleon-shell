@@ -51,14 +51,17 @@ Item {
     // border: hairline | double-bevel | stepped | accent | glow | dashed | none  (a saved "brackets" is migrated to hairline on load: StateRepair.retired)
     property bool useBezelFinish: false
     readonly property bool _bezelOn: useBezelFinish && ShellState.bezelMerged
+    property bool onBar: false                          // the bar itself, or something that grows out of it
+    property bool lineless: onBar ? ShellState.barLineless : ShellState.lineless       // each has its own switch (layout.shadows.edges)
+    readonly property bool _bezelLine: _bezelOn && (onBar || !ShellState.barLineless)   // a panel keeps its line when the frame has none
     property string fillMode: _bezelOn ? ShellState.bezelFinish.fill : inh("fill", "solid")
-    property string borderMode: _bezelOn ? ShellState.bezelFinish.border : inh("border", "hairline")
+    property string borderMode: _bezelLine ? ShellState.bezelFinish.border : inh("border", "hairline")
     property string accentName: _bezelOn ? ShellState.bezelFinish.accent : inh("accent", "")
     property string borderColorName: _bezelOn ? ShellState.bezelFinish.borderColor : inh("borderColor", "")
     readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.rim)   // unset: the wallpaper prism
     readonly property color _fillBase: _bezelOn ? Theme.namedColor(ShellState.bezelFinish.fillColor, Theme.base) : Theme.base
     property real panelOpacity: _bezelOn ? ShellState.bezelFinish.opacity : inh("opacity", 0.92)
-    property real borderSize: _bezelOn ? ShellState.bezelFinish.borderWidth : inh("borderSize", 1)
+    property real borderSize: _bezelLine ? ShellState.bezelFinish.borderWidth : inh("borderSize", 1)
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
     // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
     property real textFloor: 0
@@ -78,7 +81,7 @@ Item {
     property bool prismRim: false
     property string optics: ShellState.theme.glassOptics || "refract"
     readonly property bool liquid: optics === "liquid" && (fillMode === "glass" || fillMode === "tinted")
-    readonly property bool edged: lineBorder && borderSize > 0 && !ShellState.lineless
+    readonly property bool edged: lineBorder && borderSize > 0 && !lineless
     readonly property bool hasSheen: liquid || fillMode === "glass"
     property string finishStyle: Theme.colorStyle
     property color sheenA: Theme.prismPrimary

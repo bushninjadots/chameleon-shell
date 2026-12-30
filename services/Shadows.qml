@@ -61,13 +61,27 @@ Singleton {
     function clearPart(id) { set("parts." + id, undefined); _sync() }
     // the whole desktop at once: "shadows", "boxes" or "borders" (shadow/DeskStyle.js)
     property string _picked: ""
-    readonly property string style: DS.current(ShellState.lineless, WidgetLayoutService.allLists, _picked)
+    readonly property string style: DS.mixed(cfg) ? "mix" : DS.current(ShellState.lineless, WidgetLayoutService.allLists, _picked)
     function setStyle(style) {
         if (!DS.STYLES.includes(style)) return false
-        _picked = style
+        _picked = style; _boxed = false
         if (style !== "borders" && !windowsOn) pick("auto")
-        set("lines", style === "borders")
+        _setEdges({ lines: style === "borders", edges: {} })
         WidgetLayoutService.dressAll(list => DS.dress(list, style))
+        return true
+    }
+    // borders around one part ("bar", "windows", "widgets", "panels") or "" for all of them
+    property bool _boxed: false
+    readonly property var lined: ({ bar: !ShellState.barLineless, windows: !ShellState.windowLineless, widgets: !ShellState.widgetLineless, panels: !ShellState.lineless })
+    function _setEdges(change) { ShellState.set("layout", "shadows", Object.assign({}, cfg, change)) }
+    function setLines(part, on) {
+        if (part && !DS.EDGES.includes(part)) return false
+        _setEdges(part ? DS.edged(cfg, part, on) : { lines: on, edges: {} })
+        if (part !== "widgets") return true
+        // a border needs a box to go around: widgets without one get theirs, and lose it again with the border
+        const lists = WidgetLayoutService.allLists
+        if (on && DS.current(true, lists, "boxes") === "shadows") { _boxed = true; WidgetLayoutService.dressAll(list => DS.dress(list, "boxes")) }
+        else if (!on && _boxed) { _boxed = false; WidgetLayoutService.dressAll(list => DS.dress(list, "shadows")) }
         return true
     }
     function skips(cls) { return SL.skipped(cfg).includes(cls) }

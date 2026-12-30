@@ -50,7 +50,7 @@ Item {
         visible: root.plated && opacity > 0
         opacity: root.up ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
-        barId: root.bar.barId
+        barId: root.bar.barId; onBar: true
         edge: root.bar.edge
         chassisProfile: Number(inh("cornerRadius", 0)) >= 99 || root.bar.shape === "pill" ? "inherit" : "island"
         fillMode: inh("fill", "solid"); borderMode: inh("border", "hairline"); textFloor: 0

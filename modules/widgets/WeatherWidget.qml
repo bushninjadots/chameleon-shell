@@ -163,7 +163,7 @@ Item {
                         ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14)
                         : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.05)
                     border.width: !root.isFrameless && hrBox.index === 0 ? 1 : 0
-                    border.color: Theme.outlineOf(root.accentPrimary, 0.40)
+                    border.color: Theme.outlineOf(root.accentPrimary, 0.40, ShellState.widgetLineless)
 
                     Column {
                         anchors.centerIn: parent

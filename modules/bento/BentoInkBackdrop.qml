@@ -11,6 +11,7 @@ Item {
     required property bool shown
     property real cornerRadius: Theme.corner(8)
     property bool edgeMarks: true
+    property bool lineless: ShellState.lineless      // a widget has a switch of its own
     property string openEdge: ""   // "top" | "bottom": that edge opens into the bar, so it draws no hairline (it read as a seam)
     property bool showAmbientOrb: true
     property bool scrimAll: false   // cover the ink with the readable Theme.base scrim (dense card views)
@@ -158,7 +159,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks && !ShellState.lineless && root.openEdge !== "top"
+        visible: root.edgeMarks && !root.lineless && root.openEdge !== "top"
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -170,7 +171,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks && !ShellState.lineless && root.openEdge !== "bottom"
+        visible: root.edgeMarks && !root.lineless && root.openEdge !== "bottom"
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -182,7 +183,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks && !ShellState.lineless
+        visible: root.edgeMarks && !root.lineless
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
@@ -190,7 +191,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks && !ShellState.lineless
+        visible: root.edgeMarks && !root.lineless
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }

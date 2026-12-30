@@ -124,7 +124,7 @@ Item {
         function focusEntry() { closeBtn.forceActiveFocus(Qt.TabFocusReason) }
 
         barId: badge.barId
-        chassisProfile: "panel"
+        chassisProfile: "panel"; onBar: true
         useBezelFinish: Boolean(badge.barWin && badge.barWin.bezelMerged)
         edge: badge.isBottom ? "bottom" : "top"
         prismRim: Boolean(badge.barWin && badge.barWin.prismRimOn)

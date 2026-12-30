@@ -234,7 +234,7 @@ Module {
                 color: exp.pinned ? Qt.rgba(exp.accentColor.r, exp.accentColor.g, exp.accentColor.b, 0.16)
                      : (toggleHover.hovered || exp.isOpen ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.7) : "transparent")
                 border.width: (toggleChip.activeFocus || exp.pinned || toggleHover.hovered) ? 1 : 0
-                border.color: toggleChip.activeFocus ? Theme.text : exp.pinned ? exp.accentColor : Theme.outline
+                border.color: toggleChip.activeFocus ? Theme.text : exp.pinned ? exp.accentColor : Theme.barOutline
             }
 
             Grid {
@@ -299,7 +299,7 @@ Module {
         AdaptiveContainer {
             focus: true
             Keys.onEscapePressed: exp.closeFromKeyboard()
-            anchors.fill: parent; chassisProfile: "panel"; barId: exp.barId
+            anchors.fill: parent; chassisProfile: "panel"; barId: exp.barId; onBar: true
             useBezelFinish: Boolean(exp.bar && exp.bar.bezelMerged)
             moduleKey: exp.panelStyle === "detached" ? exp.moduleKey : ""
             edge: exp.isBottom ? "bottom" : "top"

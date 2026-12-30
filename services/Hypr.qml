@@ -123,7 +123,7 @@ Singleton {
         else if (path === "master.orientation") live["master:orientation"] = String(value)
         else if (path === "decoration.gaps_in") live["general:gaps_in"] = Math.round(Number(value))
         else if (path === "decoration.gaps_out") syncBezelGaps()
-        else if (path === "decoration.border_size") live["general:border_size"] = ShellState.lineless ? 0 : Math.round(Number(value))
+        else if (path === "decoration.border_size") live["general:border_size"] = ShellState.windowLineless ? 0 : Math.round(Number(value))
         else if (path === "decoration.rounding") live["decoration:rounding"] = Math.round(Number(value))
         else if (path === "decoration.rounding_power") live["decoration:rounding_power"] = Number(value)
         else if (path === "decoration.active_opacity") live["decoration:active_opacity"] = Number(value)
@@ -192,7 +192,7 @@ Singleton {
         const path = (["gaps_in", "gaps_out", "border_size"].includes(name) ? "general:" : "decoration:") + name
         return perimeterOverrides[path] ?? decoration[name] ?? fallback
     }
-    readonly property int borderSize: ShellState.lineless ? 0 : Math.max(0, Math.round(Number(decorationValue("border_size", 1)) || 0))   // no lines anywhere: the saved width stays saved (sent by WindowShadow)
+    readonly property int borderSize: ShellState.windowLineless ? 0 : Math.max(0, Math.round(Number(decorationValue("border_size", 1)) || 0))   // no lines anywhere: the saved width stays saved (sent by WindowShadow)
     property bool _reloadAfterSave: false; property string runtimeSaveError: ""
     function saveRuntime() { runtimeWriteTimer.restart() }
     function refreshRuntime() {
@@ -331,7 +331,7 @@ Singleton {
         }
         if (migratedBorderGradient) _reloadAfterSave = true
         if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
-        tree.general.gaps_out = effectiveGaps; if (ShellState.lineless) tree.general.border_size = 0
+        tree.general.gaps_out = effectiveGaps; if (ShellState.windowLineless) tree.general.border_size = 0
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
             "-- Loaded last by hyprland.lua; delete this file to drop all Chameleon overrides.",
