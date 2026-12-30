@@ -5,7 +5,7 @@ import "vis/circuitVisPaint.mjs" as VP
 import "vis/visShape.mjs" as VS
 import "vis/visVisual.mjs" as VV
 
-// SpectrumVis — the one audio visualiser, drawn by evil-disco's own code (vis/*.mjs, ported unchanged):
+// SpectrumVis — the one audio visualiser, drawn by evil-disco's own code (vis/*.mjs, ported):
 //   style:  waves · bars · mirror · strands · led · spikes · dots · scope
 //           (default = SYS.CFG → HUD Frames & Presets → VISUALISER, geometry.global.visStyle)
 //   colour: gradient (signal → nominal across the width; follows matugen) · accent (signal) · mono (text)
@@ -29,7 +29,8 @@ Canvas {
     // a tall face gets as many LED / dot rows as fit; the bar's strip keeps its own 5 / 4
     readonly property int rows: height < 60 ? 0 : style === "led" ? Math.round(height / 12) : style === "dots" ? Math.round(height / 10) : 0
     readonly property bool shaped: rows > 0 || shape !== null && !VS.isPlain(shape)
-    readonly property var lv: levels !== null ? levels : AudioService.spectrum
+    readonly property var silence: []
+    readonly property var lv: levels !== null ? levels : onScreen ? AudioService.spectrum : silence      // a hidden one hears nothing
     readonly property bool live: preview || lv.some(v => v > 0.02)
     property real t: 0
     property var peaks: []
@@ -107,6 +108,7 @@ Canvas {
             peaks = V.fallPeaks(lv, peaks, cols, 0.04)
             o.peaks = peaks
         }
+        o.flat = visual === "original"
         const ops = VV.dress(VP.visPlan(style, lv, w, h, o), visual, h)
         VP.paintOps(g, ops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
     }
