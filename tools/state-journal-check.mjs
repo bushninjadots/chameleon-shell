@@ -82,6 +82,23 @@ ShellRoot {
     })
     const ready = out => out.match(/READY (\S+)/)?.[1], disk = d => names.map(n => JSON.parse(readFileSync(join(d, "data", n + ".json"), "utf8")).v).join()
     const left = d => { const f = join(d, "data/pending-save.json"); return existsSync(f) ? readFileSync(f, "utf8").trim() : "{}" }
+    // The journal must be on disk before the first settings file is written, also when the last change was cleared from it a
+    // moment ago: saves without a pause, and at every write the journal is read back from the disk.
+    async function order() {
+        const d = app("order", all(1)), store = join(d, "state-src/StateStore.qml"), shell = join(d, "shell.qml")
+        const src = readFileSync(store, "utf8"), probe = src.replace("    function _write(batch) {\n", `    function _write(batch) {
+        const v = Qt.createQmlObject('import Quickshell.Io; FileView { blockLoading: true; printErrors: false }', store)
+        v.path = store.host.dir + "/pending-save.json"
+        let doc = {}; try { doc = JSON.parse(v.text()) } catch (e) {}
+        v.destroy()
+        const held = Object.keys(batch).every(f => doc.files && doc.files[f] && doc.files[f].text === batch[f])
+        console.log(held ? "JOURNAL-HELD" : "JOURNAL-MISSING")
+`)
+        writeFileSync(store, probe)
+        writeFileSync(shell, qml.replace("saveDebounceMs: 5", "saveDebounceMs: 0").replace("interval: 12;", "interval: 1;"))
+        const out = await start(d, true, 4000), held = (out.match(/JOURNAL-HELD/g) || []).length, missing = (out.match(/JOURNAL-MISSING/g) || []).length
+        ok("the journal is on disk before every write (" + held + " held)", probe !== src && held > 20 && missing === 0, { held, missing, out: out.slice(-400) })
+    }
     async function pool(jobs) { const q = jobs.slice(), out = []; await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, async () => { while (q.length) out.push(await q.shift()()) })); return out }
 
     await pool([0, 1, 2, 3, 4, 5].map(k => async () => {
@@ -98,6 +115,7 @@ ShellRoot {
         async () => { const d = app("torn", all(1), saved.slice(0, 300)), out = await start(d); ok("a damaged journal: the old settings, and it is emptied", ready(out) === "1,1,1,1,1" && left(d) === "{}", [ready(out), left(d)]) },
         async () => { const mix = { ...all(1), hud: text(7) }, d = app("foreign", mix, saved), out = await start(d); ok("a file someone changed since: nothing is overwritten", ready(out) === "1,1,1,7,1" && disk(d) === "1,1,1,7,1" && left(d) === "{}", [ready(out), left(d)]) }
     ]))
+    await order()
     let mixed = 0
     const kills = await pool(Array.from({ length: 12 }, (_, i) => async () => {
         const d = app("kill" + i, all(1)); await start(d, true, 150 + i * 37)
