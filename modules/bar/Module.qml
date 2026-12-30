@@ -140,7 +140,7 @@ Item {
             }
         }
         // Corner pods are not bars: the pod IS the island, so anchor to its inner edge instead of barH.
-        if (b.isCorner) T = b.isBottom ? 0 : b.height
+        if (b.isCorner) T = b.isBottom ? b.plateY : b.plateY + b.podH + b.stepRoom
         return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
                  inset: b.inset,
                  radius: mod.barCr,

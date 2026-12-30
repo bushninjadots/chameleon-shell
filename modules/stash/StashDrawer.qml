@@ -18,10 +18,10 @@ PanelWindow {
     readonly property var trigger: StashService.anchorModule
     readonly property var bar: trigger?.bar ?? null
     readonly property var placement: {
-        const displayWidth = screen?.width ?? implicitWidth
-        const displayHeight = screen?.height ?? implicitHeight
+        const displayWidth = screen?.width ?? panelW
+        const displayHeight = screen?.height ?? panelH
         const inset = Math.max(Ui.panelInset, ShellState.bezelWidth + 8)
-        const fallback = { x: displayWidth - implicitWidth - inset,
+        const fallback = { x: displayWidth - panelW - inset,
                            y: ShellState.topBarReservedHeight + Ui.panelGap }
         if (!bar || !trigger) return fallback
         const point = trigger.mapToItem(bar.contentItem, 0, 0)
@@ -31,22 +31,28 @@ PanelWindow {
             x: bar.screenOriginX + point.x, y: bar.screenOriginY + point.y,
             width: trigger.width, height: trigger.height,
             edgeY: host ? bar.screenOriginY + host.T : null
-        }, displayWidth, displayHeight, implicitWidth, implicitHeight, inset)
+        }, displayWidth, displayHeight, panelW, panelH, inset)
     }
     screen: bar?.screen ?? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; left: true }
-    margins { left: root.placement.x; top: root.placement.y }
-    implicitWidth: Math.min(404, Math.max(240, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
-    implicitHeight: content.implicitHeight + 20
+    margins { left: root.placement.x - room; top: root.placement.y - room }
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: panelW + 2 * room
+    implicitHeight: panelH + 2 * room
+    mask: Region { item: panel }
+    readonly property real panelW: Math.min(404, Math.max(240, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
+    readonly property real panelH: content.implicitHeight + 20
     exclusionMode: ExclusionMode.Ignore
-    CornerClaim { name: "stash"; low: root.placement.y >= (root.screen?.height ?? 0) / 2; active: root.visible; screen: root.screen; x1: root.placement.x; x2: x1 + root.implicitWidth }
+    CornerClaim { name: "stash"; low: root.placement.y >= (root.screen?.height ?? 0) / 2; active: root.visible; screen: root.screen; x1: root.placement.x; x2: x1 + root.panelW }
     color: "transparent"
     WlrLayershell.namespace: "chameleon-stash"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+    PanelShadows {}
     HudFrame {   // same chassis as the other floating panels (notifications, privacy, clipboard)
-        anchors.fill: parent
+        id: panel
+        anchors { fill: parent; margins: root.room }
         barId: root.bar?.barId ?? ""
         frameStyle: "hairline"
         radiusOverride: Theme.corner(10)
@@ -63,7 +69,7 @@ PanelWindow {
             extMouseStrength: stashPtrInk.pointerStrength
         }
     }
-    PointerInkLayer { id: stashPtrInk; anchors.fill: parent; z: 55; active: root.visible }   // pointer ink wake (layout.pointerInk)
+    PointerInkLayer { id: stashPtrInk; anchors.fill: panel; z: 55; active: root.visible }   // pointer ink wake (layout.pointerInk)
 
     // No focus grab here, unlike the other floating panels: picking a file, reading a note or starting a drag all press
     // outside the drawer, and a grab would close the drop target first. Esc, × or the bar button close it.
@@ -75,7 +81,7 @@ PanelWindow {
     property var note: null                                 // the note being read
     function rectFor(id) {
         const p = grid.mapToItem(null, 0, 0)
-        return Placement.tileRect(StashService.items.findIndex(item => item.id === id), root.placement.x + p.x, root.placement.y + p.y, grid.width, grid.height, grid.contentY)
+        return Placement.tileRect(StashService.items.findIndex(item => item.id === id), root.placement.x - root.room + p.x, root.placement.y - root.room + p.y, grid.width, grid.height, grid.contentY)
     }
     function origin(x, y) { return { screen: root.screenName, x: root.placement.x + x, y: root.placement.y + y } }
     function openItem(item) { if (item.kind === "text") root.note = item; else StashService.openItem(item) }
@@ -101,14 +107,14 @@ PanelWindow {
 
     DropArea {
         id: drop
-        anchors.fill: parent
+        anchors.fill: panel
         onEntered: event => { event.accepted = StashService.accepts(event) }
         onDropped: event => StashService.drop(event, false, root.origin(event.x, event.y))
     }
 
     ColumnLayout {
         id: content
-        anchors.fill: parent
+        anchors.fill: panel
         anchors.margins: 10
         spacing: 8
         focus: true
@@ -130,7 +136,7 @@ PanelWindow {
                 text: qsTr("Paste")
                 onActivated: {
                     const p = paste.mapToItem(null, paste.width / 2, paste.height / 2)
-                    StashService.run("paste", "", false, root.origin(p.x, p.y))
+                    StashService.run("paste", "", false, root.origin(p.x - root.room, p.y - root.room))
                 }
             }
             IslandButton { text: qsTr("Phone"); selected: root.phoneShown; onActivated: root.phoneShown = !root.phoneShown }
@@ -254,7 +260,7 @@ PanelWindow {
     }
     Rectangle {
         visible: drop.containsDrag
-        anchors.fill: parent
+        anchors.fill: panel
         anchors.margins: 1
         color: "transparent"
         radius: Theme.corner(10)

@@ -125,15 +125,17 @@ Scope {
         // placed from the screen's own edges, so the ink knows where the picture is; clears the bars and the desk pet
         readonly property var rail: ShellState.bar(win.playerBottomRight ? "left" : "right")
         readonly property int side: 16 + ShellState.bezelWidth + (BarKeys.railActive(win.rail) ? (Number(win.rail.width) || 38) + (Number(win.rail.gapsOut) || 6) : 0)
-        margins { bottom: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelWidth) + 18 + Ui.petLift(win.screen); left: win.side; right: win.side }
+        margins { bottom: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelWidth) + 18 + Ui.petLift(win.screen) - room; left: win.side - room; right: win.side - room }
         exclusionMode: ExclusionMode.Ignore
         function pictureRect() {
             const p = thumb.mapToItem(null, 0, 0)
-            const box = Qt.rect((win.playerBottomRight ? win.side : win.screen.width - win.side - win.implicitWidth) + p.x, win.screen.height - win.margins.bottom - win.implicitHeight + p.y, thumb.width, thumb.height)
+            const box = Qt.rect((win.playerBottomRight ? win.margins.left : win.screen.width - win.margins.right - win.implicitWidth) + p.x, win.screen.height - win.margins.bottom - win.implicitHeight + p.y, thumb.width, thumb.height)
             return Placement.fit(root.origin ? root.origin.rect.width : thumb.implicitWidth, root.origin ? root.origin.rect.height : thumb.implicitHeight, box)
         }
-        implicitWidth: 440
-        implicitHeight: Math.max(64, Math.round(col.implicitHeight + 24))
+        readonly property real room: Shadows.room      // around the panel, for its shadow
+        implicitWidth: 440 + 2 * room
+        implicitHeight: Math.max(64, Math.round(col.implicitHeight + 24)) + 2 * room
+        mask: Region { item: card }
         color: "transparent"
         WlrLayershell.namespace: "chameleon-capture"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -145,9 +147,10 @@ Scope {
             onTriggered: { root.remainingMs -= 100; if (root.remainingMs <= 0) root.leave() }
         }
 
+        PanelShadows {}
         AdaptiveContainer {
-            id: card
-            anchors.fill: parent
+            id: card; casts: true
+            anchors { fill: parent; margins: win.room }
             contrastZone: win.playerBottomRight ? "bl" : "br"
             fillMode: "glass"
             radius: Theme.corner(10)

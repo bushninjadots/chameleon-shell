@@ -27,7 +27,6 @@ PanelWindow {
     readonly property alias dotPlaying: dotState.dotPlaying
     readonly property alias dotEnabled: dotState.dotEnabled
     readonly property alias dotPointer: dotState.dotPointer
-
     property string barId: "top"
     property string edge: barId === "bottom" ? "bottom" : "top"
     readonly property bool isBottom: edge === "bottom"
@@ -494,12 +493,13 @@ PanelWindow {
     function singleBarBand() { return SingleBarBand.of(win, singleBox, [secL, win.isCutout ? null : secC, secR, win.centerPill]) }
     DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar && !win.prismPillOn; visible: win.pillMode && !win.isRuler && !win.prismPillOn; z: 5 }
     PrismPillHost { id: prismPill; barWin: win }
+    PanelShadows { visible: win.popoutStageH > 0 }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
 
     AdaptiveContainer {
-        id: singleBox
+        id: singleBox; casts: true
         chassisProfile: (win.shape === "pill" || Number(inh("cornerRadius", 8)) >= 99) ? "inherit" : "island"
         readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single

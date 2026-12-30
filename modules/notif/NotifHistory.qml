@@ -15,8 +15,9 @@ PanelWindow {
     visible: Ui.notificationsOpen
     screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
-    margins { top: drawerWin.drawer.topClearance; right: Ui.panelInset; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) }
-    implicitWidth: 376
+    margins { top: drawerWin.drawer.topClearance - room; right: Ui.panelInset - room; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) - room }
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 376 + 2 * room
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -32,10 +33,12 @@ PanelWindow {
         onCleared: { Ui.notificationsGrabClosedAt = Date.now(); Ui.notificationsOpen = false }
     }
 
+    PanelShadows {}
     AdaptiveContainer {
-        id: drawerFrame
-        width: parent.width
-        height: Math.min(parent.height, Math.max(180, drawerCol.implicitHeight + 24))
+        id: drawerFrame; casts: true
+        x: drawerWin.room; y: drawerWin.room
+        width: 376
+        height: Math.min(parent.height - 2 * drawerWin.room, Math.max(180, drawerCol.implicitHeight + 24))
         barId: "top"
         radius: Theme.corner(10)
         panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)

@@ -53,6 +53,7 @@ PanelWindow {
 
     WallpaperTex { id: wallTex; visible: false }
 
+    PanelShadows { z: 0 }
     FocusScope {
         anchors.centerIn: parent
         width: Math.min(430, win.width - 32)
@@ -60,7 +61,7 @@ PanelWindow {
         Keys.onEscapePressed: { win.cancel(); e.accepted = true }
 
         AdaptiveContainer {
-            id: card
+            id: card; casts: true
             anchors.fill: parent
             barId: "top"; fillMode: "glass"
             radius: Theme.corner(10)

@@ -113,6 +113,12 @@ Item {
     readonly property real leftDepth: G.maxDepth(height, notches, "left", false)
     readonly property real rightDepth: G.maxDepth(height, notches, "right", false)
     readonly property alias body: bodyItem
+    property bool casts: false                           // a shadow of its own (PanelShadows.qml in the same window draws it)
+    Loader {
+        x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
+        active: root.casts && root.fillMode !== "none"
+        sourceComponent: ShadowCaster { radius: root.effRadius; chamfer: root.effChamfer }
+    }
     default property alias content: bodyItem.data
 
     readonly property var shapeOpts: ({

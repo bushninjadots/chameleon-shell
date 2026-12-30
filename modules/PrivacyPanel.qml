@@ -126,25 +126,29 @@ Scope {
             screen: root.screenNow
             anchors.top: true
             anchors.right: true
-            margins.top: Ui.panelGap   // the layer already starts below the bar's reserved strip
-            margins.right: Ui.panelInset
-            implicitWidth: 340
-            implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
+            readonly property real room: Shadows.room      // around the panel, for its shadow
+            margins.top: Ui.panelGap - room   // the layer already starts below the bar's reserved strip
+            margins.right: Ui.panelInset - room
+            implicitWidth: 340 + 2 * room
+            implicitHeight: Math.max(60, Math.round(frame.implicitHeight)) + 2 * room
+            mask: Region { item: frame }
             exclusiveZone: 0
             color: "transparent"
             WlrLayershell.namespace: "chameleon-privacy"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-            CornerClaim { name: "privacy"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
+            CornerClaim { name: "privacy"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - 340 : 0; x2: x1 + 340 }
             HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.privacyOpen = false }
             // a fresh window each open: take key focus once it is mapped (Exclusive focus alone can race the grab)
             onVisibleChanged: if (visible) Qt.callLater(() => { if (keyBox) keyBox.forceActiveFocus() })
 
-            PointerInkLayer { anchors.fill: parent; z: 55; active: win.visible }
+            PanelShadows {}
+            PointerInkLayer { anchors.fill: frame; z: 55; active: win.visible }
             HudFrame {
                 id: frame
-                width: win.implicitWidth
+                x: win.room; y: win.room
+                width: 340
                 radiusOverride: Theme.corner(10)
                 frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
 

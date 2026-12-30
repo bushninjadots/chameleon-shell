@@ -19,6 +19,12 @@ var ON_WIDGET = {
     halo: { range: 84, scale: 1, x: 0, y: 0, alpha: 0.54, near: 0 },
     hard: { range: 0, scale: 1, x: 9, y: 9, alpha: 0.72, near: 0 }
 }
+// and under a bar or a panel: those are thin, and lie right on top of windows
+var ON_PANEL = {
+    soft: { range: 72, scale: 1, x: 0, y: 14, alpha: 0.56, near: 0.1 },
+    halo: { range: 60, scale: 1, x: 0, y: 0, alpha: 0.5, near: 0 },
+    hard: { range: 0, scale: 1, x: 7, y: 7, alpha: 0.72, near: 0 }
+}
 var LIMITS = { size: [0.4, 1.8], strength: [0.2, 1.6], drop: [0, 2] }
 var BRIGHT = 0.18      // linear luminance: a darker wallpaper than this swallows a dark shadow
 
@@ -54,7 +60,7 @@ function together(w, all) {
 
 // want: { look, size, strength, drop }. lit: the mouse is a lamp there, so that a dark shadow shows. -> null when there is none, else everything a drawer needs
 function resolve(want, luma, tint, widget, lit) {
-    var w = want || {}, name = lit && look(w.look) === "auto" ? "soft" : kind(w.look, luma), k = (widget ? ON_WIDGET : KINDS)[name]
+    var w = want || {}, name = lit && look(w.look) === "auto" ? "soft" : kind(w.look, luma), k = (widget === "panel" ? ON_PANEL : widget ? ON_WIDGET : KINDS)[name]
     if (!k) return null
     var size = dial("size", w.size), drop = dial("drop", w.drop), hard = name === "hard"
     return {
@@ -66,6 +72,22 @@ function resolve(want, luma, tint, widget, lit) {
         near: Math.min(0.6, (k.near || 0) * dial("strength", w.strength)),
         colour: colour(name, luma, tint)
     }
+}
+
+// ── bars and panels ── Hyprland frosts what lies behind a glass window wherever that is less clear than ignore_alpha. The panel is
+// to be frosted, its shadow in the same window is not: so the line goes between the two. opacities: those of the bars.
+var FROST = 0.05
+function frostFrom(opacities) {
+    var low = opacities.reduce(function (m, o) { var n = Number(o); return o !== null && isFinite(n) ? Math.min(m, n) : m }, 1)
+    return Math.round(Math.max(FROST, Math.min(0.41, low - 0.08)) * 100) / 100
+}
+// a panel's shadow (resolve(…, "panel")), no darker than stays under that line. A hard one lies so close that frost does not show
+function forPanel(s, frost) {
+    if (!s || s.sharp) return s
+    var peak = 0.93 * s.alpha + s.near, k = Math.min(1, Math.max(0, frost - 0.02) / peak), o = {}
+    for (var key in s) o[key] = s[key]
+    o.alpha = s.alpha * k; o.near = s.near * k
+    return o
 }
 
 // shadows: ShellState.layout.shadows, s: resolve() of it, rgba: a function that writes { r, g, b }, alpha for Hyprland.

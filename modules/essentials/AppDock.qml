@@ -43,10 +43,13 @@ PanelWindow {
 
     visible: dockEnabled
     anchors.bottom: true
-    margins.bottom: ShellState.bottomBarReservedHeight + 6 + Ui.petLift(win.screenNow)
+    margins.bottom: ShellState.bottomBarReservedHeight + 6 + Ui.petLift(win.screenNow) - room
+    readonly property bool tucked: autoHide && !revealed && revealT <= 0.02
+    readonly property real room: tucked ? 0 : Shadows.room      // around the dock, for its shadow
     readonly property int barH: iconSize + 24
-    implicitWidth: Math.min(win.screen ? win.screen.width - 32 : 1600, Math.max(240, rowLay.implicitWidth + 36))
-    implicitHeight: (autoHide && !revealed && revealT <= 0.02) ? 6 : (barH + (menuIdx >= 0 ? 38 : 6))
+    implicitWidth: 2 * room + Math.min(win.screen ? win.screen.width - 32 : 1600, Math.max(240, rowLay.implicitWidth + 36))
+    implicitHeight: tucked ? 6 : 2 * room + barH + (menuIdx >= 0 ? 38 : 6)
+    mask: Region { item: stage }
     exclusiveZone: autoHide ? 0 : (barH + 10)
     color: "transparent"
     WlrLayershell.namespace: "chameleon-app-dock"
@@ -91,8 +94,10 @@ PanelWindow {
 
     readonly property var menuItem: (menuIdx >= 0 && menuIdx < items.length) ? items[menuIdx] : null
 
+    PanelShadows {}
     Item {
-        anchors.fill: parent
+        id: stage
+        anchors { fill: parent; margins: win.room }
 
         Rectangle {
             visible: win.menuItem !== null && win.revealed
@@ -138,7 +143,7 @@ PanelWindow {
         }
 
         AdaptiveContainer {
-            id: dockCard
+            id: dockCard; casts: true
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
             width: Math.min(parent.width, rowLay.implicitWidth + 24)
             height: win.barH

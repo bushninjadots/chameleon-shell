@@ -77,9 +77,9 @@ Item {
     readonly property real winY: Math.round(pop.host ? pop.hostT : 0) - bandLift
     readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? Object.assign({}, s, { start: f(s.start), end: f(s.end) }) : null }
     x: winX - hostOff.x; y: winY - hostOff.y
-    width: pop.implicitWidth; height: seam.cutOpen ? (bandLift + 1) : (bandLift + Math.max(dip, 2)); clip: true; opacity: pop.revealAlpha
+    width: pop.boxW; height: seam.cutOpen ? (bandLift + 1) : (bandLift + Math.max(dip, 2)); clip: true; opacity: pop.revealAlpha
     Item {
-        y: pop.anchor.rect.y - seam.winY; width: pop.implicitWidth; height: pop.implicitHeight
+        y: pop.boxY - seam.winY; width: pop.boxW; height: pop.boxH
         transform: Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
         Rectangle {
             visible: seam.bevel > 0 && seam.seamSpec !== null && !seam.cutOpen
@@ -114,7 +114,7 @@ Item {
         }
         PrismRim {
             visible: Boolean(pop.bar && pop.bar.prismRimOn && seam.bw > 0 && !seam.lowered); active: seam.visible && visible
-            width: pop.implicitWidth; height: pop.implicitHeight; path: pop.outline ? pop.outline.stroke : ""; rimWidth: Math.max(1.25, seam.bw); windowOrigin: pop.prismOrigin
+            width: pop.boxW; height: pop.boxH; path: pop.outline ? pop.outline.stroke : ""; rimWidth: Math.max(1.25, seam.bw); windowOrigin: pop.prismOrigin
         }
     }
 }

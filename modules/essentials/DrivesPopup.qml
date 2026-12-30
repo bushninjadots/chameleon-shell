@@ -18,10 +18,12 @@ PanelWindow {
     screen: screenNow
     visible: Ui.drivesOpen
     anchors { top: true; right: true }
-    margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
-    implicitWidth: 420
-    implicitHeight: Math.min(540, Math.max(180, Math.ceil(rootCol.implicitHeight + 24)))
-    CornerClaim { name: "drives"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
+    margins { top: Ui.panelGap - room; right: Ui.panelInset - room }   // the layer already starts below the bar's reserved strip
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 420 + 2 * room
+    implicitHeight: Math.min(540, Math.max(180, Math.ceil(rootCol.implicitHeight + 24))) + 2 * room
+    mask: Region { item: rootScope }
+    CornerClaim { name: "drives"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - 420 : 0; x2: x1 + 420 }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-drives"
@@ -63,12 +65,14 @@ PanelWindow {
         }
     }
 
+    PanelShadows {}
     FocusScope {
         id: rootScope
-        anchors.fill: parent
+        anchors { fill: parent; margins: win.room }
         Keys.onEscapePressed: e => { Ui.drivesOpen = false; e.accepted = true }
 
         AdaptiveContainer {
+            casts: true
             id: card
             anchors.fill: parent
             contrastZone: "tr"

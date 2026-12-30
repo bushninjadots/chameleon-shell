@@ -40,8 +40,8 @@ PopupWindow {
     readonly property real contPad: (pop.bar.bezelMerged || pop.bar.attach === "flush") ? 0 : pop.bar.inset
     readonly property real hostX1: pop.host ? (pop.continuousHost ? pop.contPad : pop.host.x1) : 0
     readonly property real hostX2: pop.host ? (pop.continuousHost ? pop.bar.width - pop.contPad : pop.host.x2) : pop.bar.width
-    readonly property real growAnchorX: pop.morph ? Math.max(0, Math.min(pop.implicitWidth, (pop.centerAnchored ? pop.bar.width / 2 : pop.host.mid) - pop.x0)) : pop.panelW / 2
-    readonly property real growAnchorY: pop.opensUp ? pop.implicitHeight - pop.topPad : pop.topPad
+    readonly property real growAnchorX: pop.morph ? Math.max(0, Math.min(pop.boxW, (pop.centerAnchored ? pop.bar.width / 2 : pop.host.mid) - pop.x0)) : pop.panelW / 2
+    readonly property real growAnchorY: pop.opensUp ? pop.boxH - pop.topPad : pop.topPad
     readonly property real growYScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.90 + 0.10 * pop.openT) : M.revealScale(pop.openT, Theme.motionStyle, Theme.reducedMotion)
     readonly property real growXScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.96 + 0.04 * pop.openT) : pop.growYScale
     readonly property real revealAlpha: pop.morph ? M.revealOpacity(pop.openT, Theme.motionStyle, Theme.reducedMotion) : pop.openT
@@ -80,11 +80,11 @@ PopupWindow {
     readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays,
         pop.view === "agenda" ? "calendar" : pop.view === "power" ? "telemetry" : pop.view === "media" ? "media" : "controls")
     readonly property alias boxItem: slab
-    readonly property point prismOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.anchor.rect.x,
-                                                  (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.anchor.rect.y)
-    readonly property point dotPointer: bentoHover.hovered ? bentoHover.point.position : Qt.point(-1, -1)
-    readonly property real mouthX1: pop.morph ? (pop.dx1 - pop.st.s) : pop.anchor.rect.x
-    readonly property real mouthX2: pop.morph ? (pop.dx1 + pop.panelW + pop.st.s) : (pop.anchor.rect.x + pop.panelW)
+    readonly property point prismOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.boxX,
+                                                  (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.boxY)
+    readonly property point dotPointer: bentoHover.hovered ? Qt.point(bentoHover.point.position.x - pop.room, bentoHover.point.position.y - pop.roomTop) : Qt.point(-1, -1)
+    readonly property real mouthX1: pop.morph ? (pop.dx1 - pop.st.s) : pop.boxX
+    readonly property real mouthX2: pop.morph ? (pop.dx1 + pop.panelW + pop.st.s) : (pop.boxX + pop.panelW)
     // the module islands' notch rule (M.notchJoinFor): a mouth touching a notch hangs from its floor (NotchMotionHost widens it)
     readonly property var notchJoin: pop.morph ? M.notchJoinFor(pop.bar, pop.mouthX1, pop.mouthX2) : null; readonly property real hostT: pop.notchJoin ? pop.notchJoin.T : pop.host ? pop.host.T : 0
 
@@ -119,8 +119,14 @@ PopupWindow {
     signal changed()
     onChanged: panelGlint.trigger()
 
-    implicitWidth: pop.morph ? pop.panelW + pop.margin * 2 : pop.panelW
-    implicitHeight: pop.morph ? pop.topPad + slab.height + pop.line.bleed + Ui.swellRoom : slab.height + pop.gap
+    readonly property real boxW: pop.morph ? pop.panelW + pop.margin * 2 : pop.panelW
+    readonly property real boxH: pop.morph ? pop.topPad + slab.height + pop.line.bleed + Ui.swellRoom : slab.height + pop.gap
+    // around it, free window for its shadow; none towards the bar it hangs from. boxX, boxY: the box's place in the bar's window
+    readonly property real room: Shadows.room; readonly property real roomTop: pop.opensUp || pop.isRail ? pop.room : 0
+    readonly property real boxX: pop.anchor.rect.x + pop.room; readonly property real boxY: pop.anchor.rect.y + pop.roomTop
+    implicitWidth: pop.boxW + 2 * pop.room
+    implicitHeight: pop.boxH + pop.roomTop + (pop.opensUp ? 0 : pop.room)
+    mask: Region { item: unroll }
     color: "transparent"
     visible: !pop.parked
     grabFocus: pop.keyboardOpened
@@ -134,17 +140,17 @@ PopupWindow {
 
     anchor {
         window: pop.bar
-        rect.x: pop.morph ? Math.round(pop.x0) : pop.isRail
-            ? (pop.bar.isRight ? -pop.panelW - 6 : pop.bar.width + 6)
-            : pop.isCorner ? (pop.bar.isRight ? pop.bar.width - pop.panelW : 0)
+        rect.x: -pop.room + (pop.morph ? Math.round(pop.x0) : pop.isRail
+            ? (pop.bar.isRight ? Shadows.room - pop.panelW - 6 : pop.bar.width - Shadows.room + 6)
+            : pop.isCorner ? (pop.bar.plateX + (pop.bar.isRight ? pop.bar.podW - pop.panelW : 0))
             : pop.centerAnchored ? Math.round((pop.bar.width - pop.panelW) / 2)
-            : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-        rect.y: pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.implicitHeight + pop.topPad : pop.hostT - pop.topPad)
-              : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.implicitHeight) / 2))
-              : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.implicitHeight : 0))
-              : pop.opensUp ? (pop.host ? Math.round(pop.host.T) - pop.implicitHeight : -pop.implicitHeight + 2)      // the bar window also holds the islands' room above the bar
-              : pop.isCorner ? pop.bar.height - 2
-              : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2)
+            : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2))))
+        rect.y: -pop.roomTop + (pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.boxH + pop.topPad : pop.hostT - pop.topPad)
+              : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.boxH) / 2))
+              : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.boxH : 0))
+              : pop.opensUp ? (pop.host ? Math.round(pop.host.T) - pop.boxH : (pop.bar.plateY || 0) - pop.boxH + 2)      // the bar window also holds the islands' room above the bar
+              : pop.isCorner ? pop.bar.plateY + pop.bar.podH + pop.bar.stepRoom - 2
+              : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2))
     }
 
     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
@@ -237,7 +243,7 @@ PopupWindow {
     BentoPark { id: park; pop: pop }
     CornerClaim {   // the notification stack opens beside the slab
         name: "bento"; low: pop.opensUp; active: pop.visible; screen: pop.bar ? pop.bar.screen : null
-        x1: (pop.bar ? pop.bar.screenOriginX || 0 : 0) + pop.anchor.rect.x + (pop.morph ? pop.margin : 0); x2: x1 + pop.panelW
+        x1: (pop.bar ? pop.bar.screenOriginX || 0 : 0) + pop.boxX + (pop.morph ? pop.margin : 0); x2: x1 + pop.panelW
     }
 
     GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
@@ -267,14 +273,19 @@ PopupWindow {
     Item {
         id: unroll
         visible: !pop.parked
-        width: pop.implicitWidth; height: pop.implicitHeight
+        x: pop.room; y: pop.roomTop
+        width: pop.boxW; height: pop.boxH
+        Item {
+            x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: pop.revealAlpha
+            ShadowCaster { on: grow.height > 8; radius: pop.morph ? grow.br : slab.effRadius; chamfer: pop.morph ? 0 : slab.effChamfer }
+        }
         Item {
             id: finishClip
             y: pop.morph && !pop.opensUp && pop.bar && (pop.bar.chassis || (pop.host && pop.host.item)) ? pop.topPad + 1 : 0
-            width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
+            width: pop.boxW; height: pop.boxH - y; clip: y > 0
             PopoutOutline {                                     // the fused island + slab outline (morph; shared popout finish)
                 visible: pop.morph
-                y: -finishClip.y; width: pop.implicitWidth; height: pop.implicitHeight
+                y: -finishClip.y; width: pop.boxW; height: pop.boxH
                 opacity: pop.revealAlpha
                 line: pop.line; fillSpec: pop.windowFillSpec; swell: pop.swell
                 fillPath: pop.outline ? pop.outline.fill : ""
@@ -284,7 +295,7 @@ PopupWindow {
                 innerCorner: pop.st.bst === "square" ? 0 : grow.br; innerChamfer: pop.st.bst !== "round"
                 gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + grow.height
                 transform: [
-                    Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
+                    Scale { origin.y: pop.boxH / 2; yScale: pop.opensUp ? -1 : 1 },
                     Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
                 ]
             }
@@ -297,7 +308,7 @@ PopupWindow {
                 panel: pop
                 views: viewsObj
                 x: pop.morph ? pop.margin : 0
-                y: pop.morph ? (pop.opensUp ? pop.implicitHeight - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
+                y: pop.morph ? (pop.opensUp ? pop.boxH - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
                 useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
                 fillMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
                 borderMode: pop.morph || pop.detached && !pop.line.on ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
@@ -313,23 +324,24 @@ PopupWindow {
         Item {
             id: rimClip
             y: finishClip.y
-            width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
+            width: pop.boxW; height: pop.boxH - y; clip: y > 0
             PrismRim {
                 readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
                 visible: rimOn
                 active: rimOn
-                y: -rimClip.y; width: pop.implicitWidth; height: pop.implicitHeight
+                y: -rimClip.y; width: pop.boxW; height: pop.boxH
                 opacity: pop.revealAlpha
                 path: pop.outline ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(grow.x, pop.topPad - pop.strokeHalf, grow.width, grow.height + pop.strokeHalf)
                 rimWidth: Math.max(1.25, pop.line.width)
                 windowOrigin: pop.prismOrigin; glint: pop.glintValue; phase: pop.openT < 1 || pop.slideT < 1 ? 1 : 0
                 transform: [
-                    Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
+                    Scale { origin.y: pop.boxH / 2; yScale: pop.opensUp ? -1 : 1 },
                     Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
                 ]
             }
         }
     }
+    PanelShadows { nearTop: pop.opensUp ? 0 : pop.roomTop + (pop.morph ? pop.topPad : 0) }
     BentoMouthGap { host: pop }                        // bars without island metrics (side rails, corner docks)
 
     BentoSeam { id: seam; pop: pop; slab: slab; grow: grow }

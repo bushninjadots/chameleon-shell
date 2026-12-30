@@ -18,16 +18,18 @@ PanelWindow {
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
     margins {
-        top: toastWin.drawer.topClearance
+        top: toastWin.drawer.topClearance - room
         right: ToastPlace.rightMargin(Ui.cornerPanels, toastWin.screen ? toastWin.screen.name : "", toastWin.screen ? toastWin.screen.width : 0,
-            toastWin.implicitWidth, Ui.panelInset, Ui.panelGap)
+            332, Ui.panelInset, Ui.panelGap) - room
     }
-    implicitWidth: 332
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 332 + 2 * room
+    mask: Region { item: toastCol }
     // the surface keeps its old height until the cards below a dismissed one have glided up: shrinking it at once
     // makes Hyprland squash the buffer mid-move (R8)
     property real _hold: 0
     property real _lastH: 0
-    implicitHeight: Math.max(1, Math.max(toastCol.implicitHeight, _hold) + 8)
+    implicitHeight: Math.max(1, Math.max(toastCol.implicitHeight, _hold) + 8) + 2 * room
     Timer { id: holdTimer; interval: Theme.animMs(240); onTriggered: toastWin._hold = 0 }
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore   // topClearance already clears the bar; Normal let Hyprland push it down a second time
@@ -82,9 +84,11 @@ PanelWindow {
     onVisibleToastsChanged: queueSync()
     Component.onCompleted: syncToasts()
 
+    PanelShadows {}
     Column {
         id: toastCol
-        width: parent.width
+        x: toastWin.room; y: toastWin.room
+        width: 332
         spacing: 8
         onImplicitHeightChanged: {
             if (implicitHeight < toastWin._lastH && !Theme.reducedMotion) { toastWin._hold = toastWin._lastH; holdTimer.restart() }
@@ -135,7 +139,7 @@ PanelWindow {
                 HoverHandler { id: cardHover; enabled: toastWin.visible; blocking: false }
 
                 AdaptiveContainer {
-                    id: cardFrame
+                    id: cardFrame; casts: true
                     anchors.fill: parent
                     barId: "top"; edge: "none"; fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
                     panelOpacity: inh("opacity", 0.86)

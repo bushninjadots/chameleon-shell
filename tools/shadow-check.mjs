@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url)), src = f => readFileSync(join(root, f), "utf8")
 const lib = (f, names, ctx = {}) => runInNewContext(src(f).replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "") + `\n;({ ${names} })`, { Math, Number, Array, Object, JSON, isFinite, ...ctx })
 const Ok = lib("services/theme/Oklch.js", "fromOklch, toOklch")
-const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together", { Ok })
+const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together, frostFrom, forPanel, FROST", { Ok })
 const O = lib("services/hypr/HyprOptions.js", "command, validPath")
 let bad = 0
 const ok = (what, cond, got) => { if (!cond) { bad++; console.error("[!] " + what + (got === undefined ? "" : " · got " + JSON.stringify(got))) } }
@@ -96,5 +96,13 @@ ok("no borders: containers, popouts, the screen frame, window frames and Hyprlan
 ok("the stepped bar keeps its step without the lines", /box\.borderMode === "stepped" && box\.borderSize > 0/.test(src("components/StepBorder.qml")) && !/edged/.test(src("components/StepBorder.qml")))
 ok("saved in the runtime file and sent live from the same numbers", /Shadows\.hyprOptions/.test(hypr) && /lines\.push\(\.\.\.Shadows\.ruleLua\)/.test(hypr) && /Shadows\.hyprOptions/.test(src("services/hypr/WindowShadow.qml")))
 
+// ── bars and panels ── the frost of the glass starts above their shadow and below their own opacity
+ok("the frost starts between a panel and its shadow", S.frostFrom([0.92, 0.78, null, undefined]) === 0.41 && S.frostFrom([0.3, 0.9]) === 0.22 && S.frostFrom([0]) === S.FROST && S.frostFrom([]) <= 0.41)
+for (const look of ["soft", "halo"]) for (const strength of [0.2, 1, 1.6]) for (const low of [0.92, 0.4, 0.1]) {
+    const line = S.frostFrom([low]), s = S.forPanel(S.resolve({ look, strength }, 0.5, orange, "panel"), line), at = 1 - (1 - 0.93 * s.alpha) * (1 - s.near)
+    ok("a panel's shadow is never frosted", at < line, [look, strength, low, at, line])
+}
+{ const s = S.resolve({ look: "soft" }, 0.5, orange, "panel"); ok("without blur a panel's shadow is as dark as chosen", S.forPanel(s, 1).alpha === s.alpha); ok("no look, no shadow", S.forPanel(S.resolve({ look: "off" }, 0.5, orange, "panel"), 0.4) === null) }
+ok("the bars and panels can be switched off by themselves", /panels: true/.test(src("services/state/LayoutState.qml")) && /cfg\.panels !== false/.test(src("services/Shadows.qml")))
 if (bad) { console.error(`shadow-check: ${bad} failed`); process.exit(1) }
 console.log("shadow-check: ok")

@@ -18,10 +18,12 @@ PanelWindow {
     screen: screenNow
     visible: Ui.displaysOpen
     anchors { top: true; right: true }
-    margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
-    implicitWidth: 500
-    implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 24)))
-    CornerClaim { name: "displays"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
+    margins { top: Ui.panelGap - room; right: Ui.panelInset - room }   // the layer already starts below the bar's reserved strip
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 500 + 2 * room
+    implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 24))) + 2 * room
+    mask: Region { item: rootScope }
+    CornerClaim { name: "displays"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - 500 : 0; x2: x1 + 500 }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-displays"
@@ -52,12 +54,14 @@ PanelWindow {
         MouseArea { id: cma; anchors.fill: parent; enabled: !cb.disabled; hoverEnabled: true; cursorShape: cb.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: cb.label; onClicked: cb.triggered() }
     }
 
+    PanelShadows {}
     FocusScope {
         id: rootScope
-        anchors.fill: parent
+        anchors { fill: parent; margins: win.room }
         Keys.onEscapePressed: e => { Ui.displaysOpen = false; e.accepted = true }
 
         AdaptiveContainer {
+            casts: true
             anchors.fill: parent
             contrastZone: "tr"
             barId: "top"; fillMode: "glass"

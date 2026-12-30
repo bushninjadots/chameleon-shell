@@ -114,7 +114,7 @@ Item {
             id: clRep
             model: strip.clusters
             AdaptiveContainer {
-                id: cl
+                id: cl; casts: true
                 // radius 999 = pill intent (glass-pills, GLASS chip): islands become capsules; smaller radii keep the 4px island bound
                 readonly property bool pillShape: Number(cl.inh("cornerRadius", 0)) >= 99 || (cl.win.shape === "pill" && !cl.isSplit)
                 chassisProfile: cl.pillShape ? "inherit" : "island"

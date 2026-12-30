@@ -31,6 +31,9 @@ ShaderEffect {
     property real drift: parting > 0 ? ShadowLight.drift : 0
     property matrix4x4 holesA: parting > 0 ? ShadowLight.holesA : Qt.matrix4x4()
     property matrix4x4 holesB: parting > 0 ? ShadowLight.holesB : Qt.matrix4x4()
+    // other pieces it must not show through, up to four: a column each, x, y, width and height in this item (PanelShadows.qml)
+    property matrix4x4 keep: Qt.matrix4x4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    property vector4d keepRound: Qt.vector4d(0, 0, 0, 0)
     fragmentShader: Qt.resolvedUrl("shaders/soft-shadow.frag.qsb")
     Accessible.ignored: true
 }
