@@ -163,7 +163,7 @@ PanelWindow {
                 LauncherLabel {
                     visible: win.launcher.results.length === 0
                     anchors.centerIn: parent
-                    text: win.launcher.clipMode ? "CLIPBOARD HISTORY EMPTY" : "NO MATCHING APPLICATIONS"
+                    text: win.launcher.clipMode ? qsTr("Nothing copied yet") : qsTr("No app by that name")
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium

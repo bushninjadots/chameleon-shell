@@ -63,6 +63,15 @@ Scope {
         }
     }
 
+    // where the sheet hangs: just under the bar's strip and over a notch. dropdown.sh reads it
+    readonly property string under: {
+        if (!ShellState.barGeometryReady) return ""
+        const b = ShellState.bar("top"), deep = b.shape === "notch" && b.attach !== "center-flush" && b.notches ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+        return String(Math.max(0, Math.round(ShellState.topBarReservedHeight - deep)))
+    }
+    onUnderChanged: if (under) topFile.setText(under + "\n")
+    FileView { id: topFile; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/chameleon-dropdown-top"; atomicWrites: true; printErrors: false }
+
     signal replay()
     // one overlay for the effect and the rim, kept mapped for as long as the dropdown is shown: a layer that
     // unmaps makes Hyprland refocus, and kitty (hide_on_focus_loss) would hide again right after opening

@@ -21,13 +21,17 @@ GEO_FILE="${XDG_RUNTIME_DIR:-/tmp}/chameleon-dropdown-geo"
 geo() { hyprctl layers -j 2>/dev/null | jq -r '[.[].levels[][] | select(.namespace=="kitty-quick-access")][0] | select(.) | "\(.x),\(.y),\(.w),\(.h)"'; }
 # Chameleon's Inkform ink around the sheet (modules/DropInk.qml); in the background so the terminal never waits
 ink() { qs ipc -p "$HOME/.config/quickshell/chameleon" call chameleon dropInk "$1" "$2" >/dev/null 2>&1 & }
-TOP_PX=42   # bottom of the top bar strip (islands, 30px + 6px gap + rim)
+# bottom of the top bar strip: the shell says where that is (modules/DropInk.qml); 42 = islands, 30px + 6px gap + rim
+TOP_PX="$(cat "${XDG_RUNTIME_DIR:-/tmp}/chameleon-dropdown-top" 2>/dev/null)"; [[ "$TOP_PX" =~ ^[0-9]{1,3}$ ]] || TOP_PX=42
+# 15 % of the screen free on each side: 288 on 1920
+SIDE_PX="$(hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused)][0] | select(.) | (if .transform % 2 == 1 then .height else .width end) / .scale * 0.15 | floor')"; [[ "$SIDE_PX" =~ ^[0-9]{1,4}$ ]] || SIDE_PX=288
+command -v kitty >/dev/null || { notify-send -a chameleon -u critical "[!] Dropdown terminal" "It needs kitty (sudo pacman -S kitty)"; exit 127; }
 # the same panel kitten quick-access-terminal starts, same instance group, plus the margin past the bar's reserved zone
 panel() {
   exec kitty +kitten panel --toggle-visibility --single-instance --instance-group=quick-access \
     --edge=top --layer=overlay --focus-policy=exclusive --app-id=kitty-quick-access \
     --override-exclusive-zone --exclusive-zone=-1 \
-    --margin-top=$TOP_PX --margin-left=288 --margin-right=288 --columns=80 "$@"
+    --margin-top=$TOP_PX --margin-left=$SIDE_PX --margin-right=$SIDE_PX --columns=80 "$@"
 }
 OVR=(--override="listen_on unix:@chameleon-dropdown" --override="allow_remote_control socket-only"
      --override="font_size 9" --override="window_padding_width 6 12" --override="tab_bar_min_tabs 2" --override="tab_bar_edge bottom"
@@ -41,8 +45,8 @@ OVR=(--override="listen_on unix:@chameleon-dropdown" --override="allow_remote_co
      --override="map ctrl+shift+z toggle_layout stack"
      # pop out: Ctrl+Shift+O → `dropdown.sh popout` (below)
      --override="map ctrl+shift+o launch --type=background $(readlink -f "$0") popout"
-     # always fish, whatever shell started the dropdown (its greeting in config.fish: cham-fetch.py)
-     --override="shell fish")
+     # fish where there is one, whatever shell started the dropdown (its greeting in config.fish: cham-fetch.py)
+     --override="shell $(command -v fish || echo "${SHELL:-bash}")")
 running() { [[ -n "$PID" ]] && kitten @ --to "$SOCK" ls >/dev/null 2>&1; }
 case "${1:-toggle}" in
   toggle)

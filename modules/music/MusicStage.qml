@@ -45,7 +45,7 @@ Item {
     readonly property int tSub: Math.round(Theme.sizeLg * k * 1.95)
     readonly property int tRow: Math.round(Theme.sizeMd * k * 1.9)
     readonly property int tMeta: Math.round(Theme.sizeSm * k * 1.75)
-    readonly property int tLabel: Math.round(Theme.sizeXs * k * 1.6)
+    readonly property int tLabel: Math.round(Theme.sizeSm * k * 1.6)
 
     // ── the place in the song ── moved on by a clock as slow as the picture allows
     property real pos: 0

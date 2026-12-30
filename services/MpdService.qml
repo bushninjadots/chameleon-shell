@@ -10,9 +10,10 @@ Singleton {
     id: root
 
     property int users: 0
+    property bool coverWanted: false   // AlbumInk: the song's cover alone, for as long as it draws one
     readonly property bool isMpd: MprisService.mpd
     readonly property bool active: users > 0 && isMpd
-    readonly property bool metaActive: (users > 0 || MprisService.users > 0 || MprisService.exact) && isMpd
+    readonly property bool metaActive: (users > 0 || coverWanted || MprisService.users > 0 || MprisService.exact) && isMpd
     property var _meta: null           // lightweight current-track lookup when metaActive && !active
 
     property bool reachable: false

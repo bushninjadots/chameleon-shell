@@ -342,7 +342,7 @@ function symbolForItem(item, clipMode) {
     if (item.smart) {
         if (item.web) return "W"
         const k = String(item.kind || "*").toUpperCase()
-        return k === "SONG" ? "♪" : k.slice(0, 3)
+        return k === "SONG" ? "♪" : k === "WARN" ? "!" : k === "INFO" ? "…" : k.slice(0, 3)
     }
     if (item.web) return "W"
     const n = String(item.name || "").trim()

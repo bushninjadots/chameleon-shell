@@ -19,8 +19,8 @@ Item {
 
     readonly property var machineIds: HerdrService.machineIDs || []
     // Queue is global. The machine selector applies to Workspaces and Trace.
-    readonly property var pills: (tab !== 2 && machineIds.length > 1 ? [{ id: "", t: "ALL", kind: "m" }].concat(machineIds.map(m => ({ id: m || "@local", t: m ? String(m).toUpperCase() : qsTr("LOCAL"), kind: "m" }))) : [])
-        .concat(tab === 1 ? [{ id: "1H", t: "1H", kind: "z" }, { id: "6H", t: "6H", kind: "z" }, { id: "24H", t: "24H", kind: "z" }] : [])
+    readonly property var pills: (tab !== 2 && machineIds.length > 1 ? [{ id: "", t: qsTr("All"), kind: "m" }].concat(machineIds.map(m => ({ id: m || "@local", t: m ? String(m) : qsTr("This computer"), kind: "m" }))) : [])
+        .concat(tab === 1 ? [{ id: "1H", t: "1 h", kind: "z" }, { id: "6H", t: "6 h", kind: "z" }, { id: "24H", t: "24 h", kind: "z" }] : [])
 
     readonly property real filterWidth: pills.reduce((total, pill) =>
         total + Math.ceil(pillFont.advanceWidth(pill.t)) + 12, Math.max(0, pills.length - 1) * filters.spacing)
@@ -37,7 +37,7 @@ Item {
         spacing: 12
 
         Repeater {
-            model: [qsTr("WORKSPACES"), qsTr("TRACE"), qsTr("QUEUE")]
+            model: [qsTr("Workspaces"), qsTr("Trace"), qsTr("Waiting")]
             delegate: Item {
                 id: tabItem
                 required property string modelData
@@ -106,7 +106,7 @@ Item {
             size: "xs"; strong: false; color: HerdrService.needsYouCount > 0 ? Theme.signal : Theme.muted
         }
         HerdrLabel {
-            text: "◆ PIN"
+            text: hdr.pinned ? "◆ Pinned" : "◆ Pin"
             size: "xs"
             color: hdr.pinned ? Theme.signal : Theme.textSecondary
             HoverHandler { cursorShape: Qt.PointingHandCursor }

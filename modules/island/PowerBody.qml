@@ -14,8 +14,8 @@ ColumnLayout {
     property bool active: true
     property bool cockpit: false
     property real panelW: 330
-    readonly property string title: qsTr("POWER")
-    readonly property string meta: root.held ? qsTr("KEEP HOLDING") : ""
+    readonly property string title: qsTr("Power")
+    readonly property string meta: root.held ? qsTr("Keep holding") : ""
     readonly property color metaColor: Theme.textSecondary
     property string held: ""
     readonly property int holdMs: 1000

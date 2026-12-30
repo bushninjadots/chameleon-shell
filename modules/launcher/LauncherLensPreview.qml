@@ -5,7 +5,7 @@ import qs.services
 import "../../components/FileUrl.js" as FileUrl
 
 // LauncherLensPreview — the still Lens just captured, shown above its QR/OCR rows.
-// Visible from the moment the region is lifted ("READING THE CAPTURE…") so the launcher opens with the image
+// Visible from the moment the region is lifted ("Reading the picture…") so the launcher opens with the image
 // already in it; the counts replace the status when the read finishes. Clicking the still opens the PNG.
 Item {
     id: root
@@ -66,7 +66,7 @@ Item {
             spacing: 3
 
             LauncherLabel {
-                text: "LENS // CAPTURE"
+                text: qsTr("Your picture")
                 color: Theme.signal
                 font.pixelSize: Theme.sizeXs
                 font.letterSpacing: 0.8

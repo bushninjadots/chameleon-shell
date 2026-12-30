@@ -148,13 +148,13 @@ Item {
             WidgetGlyph {
                 visualCtx: face.host?.widgetVisual ?? null
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: face.isLive ? Math.round((face.host ? face.host.energy : 0) * 100) + "%" : "HALO"
+                text: face.isLive ? Math.round((face.host ? face.host.energy : 0) * 100) + "%" : "—"
                 color: face.isLive ? face.widgetInk.text : face.widgetInk.textSecondary
                 family: Theme.fontMono; pixelSize: Math.round(Theme.sizeMd * (face.host?.widgetVisual?.typeScale || 1)); weight: Font.Bold
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: face.isLive ? "LIVE" : "IDLE"
+                text: face.isLive ? qsTr("Loudness") : qsTr("Quiet")
                 color: face.isLive ? face.colB : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }

@@ -22,12 +22,12 @@ ColumnLayout {
         spacing: 6
         Layout.alignment: Qt.AlignHCenter
         IslandButton {
-            text: TimeService.swRunning ? qsTr("PAUSE") : TimeService.swElapsed > 0 ? qsTr("RESUME") : qsTr("START")
+            text: TimeService.swRunning ? qsTr("Pause") : TimeService.swElapsed > 0 ? qsTr("Resume") : qsTr("Start")
             on: TimeService.swRunning
             onActivated: TimeService.swToggle()
         }
-        IslandButton { text: qsTr("LAP"); enabled: TimeService.swRunning; onActivated: TimeService.swLap() }
-        IslandButton { text: qsTr("RESET"); enabled: TimeService.swElapsed > 0; onActivated: TimeService.swReset() }
+        IslandButton { text: qsTr("Lap"); enabled: TimeService.swRunning; onActivated: TimeService.swLap() }
+        IslandButton { text: qsTr("Reset"); enabled: TimeService.swElapsed > 0; onActivated: TimeService.swReset() }
     }
     Rectangle { visible: TimeService.stopwatch.laps.length > 0; implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
     Repeater {
@@ -37,7 +37,7 @@ ColumnLayout {
             required property real modelData
             required property int index
             Layout.fillWidth: true
-            BentoLabel { text: qsTr("LAP %1").arg(String(TimeService.stopwatch.laps.length - lap.index).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
+            BentoLabel { text: qsTr("Lap %1").arg(String(TimeService.stopwatch.laps.length - lap.index).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
             BentoLabel { text: TimeService.fmt(lap.modelData, true); font.pixelSize: Theme.sizeSm }
         }
     }

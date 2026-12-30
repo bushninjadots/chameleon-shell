@@ -86,7 +86,7 @@ Item {
         Text {
             y: parent.height + 4
             width: parent.width
-            text: EqualiserService.error || pane.note || (EqualiserService.outputLabel ? qsTr("Equaliser for %1").arg(EqualiserService.outputLabel) : qsTr("No sound output"))
+            text: EqualiserService.error || pane.note || (EqualiserService.outputLabel ? pane.points.length ? qsTr("Equaliser for %1").arg(EqualiserService.outputLabel) : qsTr("Equaliser for %1. Press on the line and pull it up or down.").arg(EqualiserService.outputLabel) : qsTr("No sound output"))
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: EqualiserService.error ? Theme.warning : pane.host.soft

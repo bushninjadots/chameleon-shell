@@ -94,7 +94,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             BentoLabel {
-                text: !root.loaded ? qsTr("MEDIA") : root.playing ? qsTr("PLAYING · %1").arg(root.playerName(root.player)) : qsTr("PAUSED · %1").arg(root.playerName(root.player))
+                text: !root.loaded ? qsTr("Media") : root.playing ? qsTr("Playing · %1").arg(root.playerName(root.player)) : qsTr("Paused · %1").arg(root.playerName(root.player))
                 color: root.playing ? Theme.nominal : Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
                 Layout.fillWidth: true

@@ -15,9 +15,9 @@ ColumnLayout {
     property bool cockpit: false
     property real panelW: 380
     property int streamDragCount: 0
-    readonly property string title: qsTr("AUDIO")
-    readonly property string meta: !AudioService.sink ? "[!] " + qsTr("NO OUTPUT")
-                                 : AudioService.muted ? qsTr("MUTED")
+    readonly property string title: qsTr("Audio")
+    readonly property string meta: !AudioService.sink ? "[!] " + qsTr("No output")
+                                 : AudioService.muted ? qsTr("Muted")
                                  : Math.round(AudioService.volume * 100) + "%"
     readonly property color metaColor: !AudioService.sink ? Theme.warning : Theme.textSecondary
     readonly property bool isBusy: root.active && (masterSlider.dragging || root.streamDragCount > 0)
@@ -41,7 +41,7 @@ ColumnLayout {
         ParametricSlider {
             id: masterSlider
             settingsRow: true
-            label: "VOLUME"
+            label: "Volume"
             value: AudioService.volume
             to: 1
             striped: root.cockpit
@@ -50,7 +50,7 @@ ColumnLayout {
         }
         TacticalToggle {
             settingsRow: true
-            label: "SOUND"
+            label: "Sound"
             checked: !AudioService.muted
             onToggled: () => AudioService.toggleMute()
         }
@@ -66,7 +66,7 @@ ColumnLayout {
     }
 
     BentoSinkList { Layout.fillWidth: true }
-    MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
+    MixerSectionHeader { title: "Apps"; meta: AudioService.streams.length + " streams" }
     MixerStreamList { drawer: root; Layout.fillWidth: true }
     BentoSinkList { input: true; Layout.fillWidth: true }
 }

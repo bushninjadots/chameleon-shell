@@ -26,7 +26,7 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 | Feature | Sent | To | What it says beforehand |
 |---|---|---|---|
 | Google Lens (`lens.sh`) | the picture you selected, or the whole screenshot from its pop-up | `lens.google.com`, then the browser opens the results | "GOOGLE LENS: uploads the crop, opens the results"; the pop-up's button says it sends the picture. If the upload fails the picture is only copied, for you to paste |
-| Song ID (`song-id.sh`) | a sound fingerprint of 8 seconds of what the speakers play, not the sound; the recording is deleted | Shazam, through `songrec` | the button's name, and "THEN ASKING SHAZAM" while it listens |
+| Song ID (`song-id.sh`) | a sound fingerprint of 8 seconds of what the speakers play, not the sound; the recording is deleted | Shazam, through `songrec` | the button's name, and "then asking Shazam" while it listens |
 | Translate in the launcher (`launcher-translate.py`) | the text after `tr` | `translate.googleapis.com`; `api.mymemory.translated.net` only if you allowed it and Google fails | "Press Enter to translate with Google"; typing alone sends nothing |
 | Web search and links in the launcher | the words, or the address | `www.google.com`, or that address, in your default browser | the row names it |
 | Wallhaven (`wallhaven.py`) | search words, filters, your key if you saved one | `wallhaven.cc` and its picture servers | the tab names it. The key stays in `~/.local/state/chameleon/wallhaven.json`, readable by you only |

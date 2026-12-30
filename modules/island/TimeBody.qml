@@ -14,7 +14,7 @@ ColumnLayout {
     property real panelW: 340
     property string tab: "calendar"
     readonly property string todayKey: TimeService.dayKey(clock.date)
-    readonly property string title: Qt.formatDate(new Date(todayKey + "T12:00:00"), "dddd d MMMM").toUpperCase()
+    readonly property string title: Qt.formatDate(new Date(todayKey + "T12:00:00"), "dddd d MMMM")
     readonly property string meta: TimeService.pillText
     readonly property color metaColor: Theme.nominal
     signal changed()
@@ -27,7 +27,7 @@ ColumnLayout {
         spacing: 4
         Layout.fillWidth: true
         Repeater {
-            model: [{ k: "calendar", t: qsTr("CALENDAR") }, { k: "stopwatch", t: qsTr("STOPWATCH") }, { k: "timer", t: qsTr("TIMER") }]
+            model: [{ k: "calendar", t: qsTr("Calendar") }, { k: "stopwatch", t: qsTr("Stopwatch") }, { k: "timer", t: qsTr("Timer") }]
             IslandButton {
                 required property var modelData
                 text: modelData.t

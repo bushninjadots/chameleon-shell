@@ -108,7 +108,7 @@ Item {
                             Accessible.ignored: true
                         }
                         HerdrLabel {
-                            text: row.modelData.spaceName + (row.modelData.isChild ? " · CHILD" : "")
+                            text: row.modelData.spaceName + (row.modelData.isChild ? " · " + qsTr("helper") : "")
                             size: "xs"
                             color: Theme.textSecondary
                             elide: Text.ElideRight

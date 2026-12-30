@@ -77,10 +77,13 @@ QtObject {
     }
 
     // ── the journal (SaveJournal.js) ──
+    // Never setText() on the journal while it is still writing, nor from its own saved(): FileView then sends saved() once
+    // more for the old text, and the settings would be written without a journal behind them. Hence _clearing and callLater.
     property var _doc: null         // what the journal on disk holds
     property var _left: ({})        // its files that have not reached the disk yet
     property var _batch: null       // texts waiting for the journal to be written
     property bool _journalWriting: false
+    property bool _clearing: false  // the journal is being emptied: its saved() must never pass for the next change's
     property bool _recovered: false
     function _onDisk() { const v = _views(), out = {}; for (const f of V.files) out[f] = v[f].onDisk; return out }
     function _landed(file) {
@@ -88,9 +91,10 @@ QtObject {
         const l = Object.assign({}, _left); delete l[file]; _left = l
         if (!Object.keys(l).length && !_batch) _clearJournal()
     }
-    function _clearJournal() { _doc = { id: _doc ? _doc.id : 0, files: {} }; journalFile.setText("{}\n") }
+    function _clearJournal() { _doc = { id: _doc ? _doc.id : 0, files: {} }; _clearing = true; Qt.callLater(_emptyJournal) }
+    function _emptyJournal() { journalFile.setText(J.retryText(journalFile.text(), "{}\n")) }
     function _writeJournal() {
-        if (!_batch || _journalWriting) return
+        if (!_batch || _journalWriting || _clearing) return
         _journalWriting = true
         const next = JSON.stringify(_doc) + "\n"
         try { journalFile.setText(J.retryText(journalFile.text(), next)) }
@@ -121,6 +125,7 @@ QtObject {
         path: store.host.safeMode ? "" : store.host.dir + "/pending-save.json"
         blockLoading: true; atomicWrites: true; printErrors: false
         function proceed() {
+            if (store._clearing) { store._clearing = false; Qt.callLater(store._writeJournal); return }   // a change may have waited for this
             store._journalWriting = false
             const batch = store._batch
             if (!batch) return
@@ -130,11 +135,13 @@ QtObject {
         }
         onSaved: proceed()
         onSaveFailed: error => {
-            store._journalWriting = false
-            if (!store._batch) {
+            if (store._clearing) {
+                store._clearing = false
                 console.warn("chameleon: completed settings journal could not be cleared; all settings are already saved:", error)
+                Qt.callLater(store._writeJournal)
                 return
             }
+            store._journalWriting = false
             console.warn("chameleon: settings journal write failed; keeping the whole change pending and retrying:", error)
             store.retryTimer.restart()
         }

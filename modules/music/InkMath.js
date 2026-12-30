@@ -25,6 +25,7 @@ function fmt(sec) {
     var s = Math.max(0, Math.floor(Number(sec) || 0)), m = Math.floor(s / 60)
     return m + ":" + (s % 60 < 10 ? "0" : "") + (s % 60)
 }
+function songs(n) { return n === 1 ? "1 song" : n + " songs" }
 function fmtLong(sec) {
     var s = Math.max(0, Math.floor(Number(sec) || 0)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60)
     return h ? h + " h " + m + " min" : m + " min"

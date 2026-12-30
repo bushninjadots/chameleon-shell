@@ -26,8 +26,8 @@ Item {
     readonly property int battPct: root.batt && root.batt.isPresent
         ? Math.round((root.batt.percentage > 1 ? root.batt.percentage / 100 : root.batt.percentage) * 100) : -1
     readonly property bool charging: !!root.batt && root.batt.state === UPowerDeviceState.Charging
-    readonly property string battText: (battPct >= 0 ? (charging ? "CHG " : BatteryWatch.discharging ? "BAT " : "AC ") + battPct + "%" : "AC")
-        + (ContextProfile.current === "off" ? "" : " · " + ContextProfile.current.toUpperCase())   // "BAT 85% · OFF" read as a battery state
+    readonly property string battText: [battPct < 0 ? "" : (charging ? qsTr("Charging ") : BatteryWatch.discharging ? qsTr("Battery ") : qsTr("Plugged in ")) + battPct + "%",
+        ContextProfile.current === "off" ? "" : ContextProfile.current.charAt(0).toUpperCase() + ContextProfile.current.slice(1)].filter(t => t).join(" · ")   // "BAT 85% · OFF" read as a battery state
 
     readonly property bool needSeconds: (style === "analog" || style === "split") && (widgetVisual?.motionOn ?? !Theme.reducedMotion)
     SystemClock {
@@ -38,14 +38,14 @@ Item {
 
     readonly property var nowDate: ChronoService.zoned(wClock.date)
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
-    readonly property bool use24h: fmt.indexOf("H") >= 0
-    readonly property string hoursStr: Qt.formatDateTime(nowDate, use24h ? "HH" : "hh")
+    readonly property bool use24h: !/ap/i.test(fmt)
+    readonly property string hoursStr: use24h ? Qt.formatDateTime(nowDate, "HH") : String(nowDate.getHours() % 12 || 12).padStart(2, "0")      // "hh" alone counts to 24
     readonly property string minsStr: Qt.formatDateTime(nowDate, "mm")
     readonly property string ampmStr: use24h ? "" : Qt.formatDateTime(nowDate, "AP")
-    readonly property string timeStr: Qt.formatDateTime(nowDate, fmt)
-    readonly property string dateStr: Qt.formatDateTime(nowDate, "ddd dd MMM").toUpperCase()
-    readonly property string dayShort: Qt.formatDateTime(nowDate, "ddd").toUpperCase()
-    readonly property string dateNum: Qt.formatDateTime(nowDate, "dd MMM").toUpperCase()
+    readonly property string timeStr: hoursStr + ":" + minsStr + (ampmStr ? " " + ampmStr : "")      // the bar's format can hold the date too, and that has its own line
+    readonly property string dateStr: Qt.formatDateTime(nowDate, "ddd d MMM")
+    readonly property string dayShort: Qt.formatDateTime(nowDate, "ddd")
+    readonly property string dateNum: Qt.formatDateTime(nowDate, "d MMM")
     readonly property int secVal: nowDate.getSeconds()
     readonly property int minVal: nowDate.getMinutes()
     readonly property int hourVal: nowDate.getHours()

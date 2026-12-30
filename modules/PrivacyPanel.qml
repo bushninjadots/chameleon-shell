@@ -127,7 +127,7 @@ Scope {
             anchors.top: true
             anchors.right: true
             readonly property real room: Shadows.room      // around the panel, for its shadow
-            margins.top: Ui.panelGap - room   // the layer already starts below the bar's reserved strip
+            margins.top: Ui.panelTop - room   // the layer already starts below the bar's reserved strip
             margins.right: Ui.panelInset - room
             implicitWidth: 340 + 2 * room
             implicitHeight: Math.max(60, Math.round(frame.implicitHeight)) + 2 * room

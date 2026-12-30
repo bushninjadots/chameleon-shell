@@ -52,7 +52,7 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon preset neon-noir
 
 # Short preset names, wallpaper switcher, persistent Hyprland option
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset classic-island
-# preset arms a 10 s auto-revert (press KEEP CHANGES on the toast); presetKeep applies for good (scripts)
+# preset arms a 10 s auto-revert (press Keep changes on the toast); presetKeep applies for good (scripts)
 qs ipc -p ~/.config/quickshell/chameleon call chameleon presetKeep minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
 qs ipc -p ~/.config/quickshell/chameleon call chameleon hypr general:gaps_in 4

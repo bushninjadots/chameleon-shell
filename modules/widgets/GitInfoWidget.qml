@@ -63,8 +63,8 @@ Item {
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: root.style === "radar"
-                    ? ("GIT // " + root.repos.length + " REPOS")
-                    : (root.repo ? root.repo.name.toUpperCase() : "GIT // REPOS")
+                    ? (root.repos.length === 1 ? qsTr("1 project") : root.repos.length ? qsTr("%1 projects").arg(root.repos.length) : qsTr("Projects"))
+                    : (root.repo ? root.repo.name : qsTr("Projects"))
                 color: repoTitleMa.containsMouse && root.style === "focus" && !!root.repo ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeSm * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
                 WidgetAction {
@@ -138,7 +138,7 @@ Item {
                 }
                 Text {
                     visible: root.repo && !root.repo.dirty
-                    text: root.repo && root.repo.stashes > 0 ? ("CLEAN · ⚑" + root.repo.stashes) : "CLEAN"
+                    text: root.repo && root.repo.stashes > 0 ? (qsTr("All saved") + " · ⚑" + root.repo.stashes) : qsTr("All saved")
                     color: root.widgetInk.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
             }
@@ -216,7 +216,7 @@ Item {
                         Text {
                             text: rRow.modelData.dirty
                                 ? ("+" + rRow.modelData.staged + " ~" + rRow.modelData.modified + " ?" + rRow.modelData.untracked)
-                                : "CLEAN"
+                                : qsTr("All saved")
                             color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
@@ -236,8 +236,8 @@ Item {
             visible: root.repos.length === 0
             Layout.fillWidth: true; Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            text: GitActivityService.reposBusy ? qsTr("SCANNING REPOSITORIES...") : qsTr("NO GIT REPOS FOUND")
-            color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+            text: GitActivityService.reposBusy ? qsTr("Looking for projects…") : qsTr("No git projects found")
+            color: root.widgetInk.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeText
         }
     }
 }

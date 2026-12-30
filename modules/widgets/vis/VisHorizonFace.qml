@@ -56,12 +56,12 @@ Item {
             Text {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // HORIZON"
+                text: face.host ? face.host.trackLabel : ""
                 color: face.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
-                text: face.isLive ? "HORIZON" : "IDLE"
+                text: face.isLive ? "" : qsTr("Quiet")
                 color: face.isLive ? face.colB : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
             }

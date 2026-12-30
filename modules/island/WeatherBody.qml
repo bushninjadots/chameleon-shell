@@ -21,9 +21,9 @@ ColumnLayout {
     readonly property color wellFill: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
     readonly property color wellLine: Theme.outlineOf(Theme.text, 0.12)
 
-    readonly property string title: qsTr("WEATHER")
-    readonly property string meta: WeatherService.ok ? WeatherService.placeName.toUpperCase()
-        : WeatherService.loading ? qsTr("FETCHING") : qsTr("OFFLINE")
+    readonly property string title: qsTr("Weather")
+    readonly property string meta: WeatherService.ok ? WeatherService.placeName
+        : WeatherService.loading ? qsTr("Fetching") : qsTr("Offline")
     readonly property color metaColor: Theme.textSecondary
 
     spacing: 8
@@ -73,7 +73,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 Small {
-                    text: qsTr("FEELS %1 · H %2 · L %3").arg(WeatherService.temp(root.cur.feels))
+                    text: qsTr("Feels %1 · ↑ %2 · ↓ %3").arg(WeatherService.temp(root.cur.feels))
                         .arg(WeatherService.temp(root.today.max)).arg(WeatherService.temp(root.today.min))
                     Layout.fillWidth: true
                 }
@@ -97,7 +97,7 @@ ColumnLayout {
                     required property int index
                     spacing: 4
                     Layout.fillWidth: true
-                    Small { text: (WeatherService.isSevere(hourCol.modelData.code) ? "[!] " : "") + (hourCol.index === 0 ? qsTr("NOW") : WeatherService.hour(hourCol.modelData.time)); color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.textSecondary; Layout.alignment: Qt.AlignHCenter }
+                    Small { text: (WeatherService.isSevere(hourCol.modelData.code) ? "[!] " : "") + (hourCol.index === 0 ? qsTr("Now") : WeatherService.hour(hourCol.modelData.time)); color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.textSecondary; Layout.alignment: Qt.AlignHCenter }
                     WeatherGlyph {
                         name: WeatherService.kindIcon(hourCol.modelData.code, hourCol.modelData.day)
                         color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.text
@@ -192,10 +192,10 @@ ColumnLayout {
                 BentoLabel { text: tile.value; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight; width: parent.width }
             }
         }
-        Tile { label: qsTr("WIND"); value: root.cur.wind === undefined ? "--" : Math.round(root.cur.wind) + " " + WeatherService.windUnit }
-        Tile { label: qsTr("HUMIDITY"); value: root.cur.humidity === undefined ? "--" : root.cur.humidity + "%" }
+        Tile { label: qsTr("Wind"); value: root.cur.wind === undefined ? "--" : Math.round(root.cur.wind) + " " + WeatherService.windUnit }
+        Tile { label: qsTr("Humidity"); value: root.cur.humidity === undefined ? "--" : root.cur.humidity + "%" }
         Tile { label: qsTr("UV"); value: WeatherService.uvWord(root.today.uv) }
-        Tile { label: qsTr("SUN"); value: WeatherService.clock(root.today.sunrise) + "–" + WeatherService.clock(root.today.sunset) }
+        Tile { label: qsTr("Sun"); value: WeatherService.clock(root.today.sunrise) + "–" + WeatherService.clock(root.today.sunset) }
     }
 
     RowLayout {
@@ -203,12 +203,12 @@ ColumnLayout {
         spacing: 6
         Small {
             text: WeatherService.lastMs > 0
-                ? qsTr("UPDATED %1 · OPEN-METEO").arg(Qt.formatTime(new Date(WeatherService.lastMs), "HH:mm"))
-                : qsTr("OPEN-METEO")
+                ? qsTr("Updated %1 · Open-Meteo").arg(Qt.formatTime(new Date(WeatherService.lastMs), "HH:mm"))
+                : qsTr("Open-Meteo")
             Layout.fillWidth: true
         }
         IslandButton {
-            text: WeatherService.loading ? qsTr("…") : qsTr("REFRESH")
+            text: WeatherService.loading ? qsTr("…") : qsTr("Refresh")
             label: qsTr("Refresh the forecast")
             enabled: !WeatherService.loading
             onActivated: WeatherService.refresh()

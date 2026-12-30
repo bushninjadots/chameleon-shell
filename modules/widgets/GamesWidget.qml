@@ -216,8 +216,8 @@ Item {
             Text {
                 visible: !go.narrow
                 textFormat: Text.PlainText
-                text: !root.aim ? qsTr("ADD A FOLDER") : root.aimRuns ? qsTr("GO TO GAME") : GameLibrary.starting === root.aim.id ? qsTr("STARTING")
-                    : root.aim.progress >= 0 && !go.on ? Math.round(root.aim.progress * 100) + " %" : qsTr("PLAY")
+                text: !root.aim ? qsTr("Add a folder") : root.aimRuns ? qsTr("Go to game") : GameLibrary.starting === root.aim.id ? qsTr("Starting")
+                    : root.aim.progress >= 0 && !go.on ? Math.round(root.aim.progress * 100) + " %" : qsTr("Play")
                 color: go.type
                 font { family: Theme.font; pixelSize: Theme.sizeLg; weight: Font.Bold; features: Theme.fontFeatures }
             }

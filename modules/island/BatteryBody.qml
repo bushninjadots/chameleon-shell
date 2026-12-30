@@ -31,12 +31,12 @@ ColumnLayout {
     readonly property real healthPct: healthDevice ? Math.max(0, Number(healthDevice.healthPercentage) || 0) : 0
     readonly property color barTint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.textSecondary
 
-    readonly property string title: qsTr("BATTERY")
-    readonly property string meta: !present ? qsTr("NO BATTERY")
-        : charging ? qsTr("CHARGING")
-        : onMains ? qsTr("ON MAINS")
-        : low ? "[!] " + qsTr("LOW")
-        : qsTr("ON BATTERY")
+    readonly property string title: qsTr("Battery")
+    readonly property string meta: !present ? qsTr("No battery")
+        : charging ? qsTr("Charging")
+        : onMains ? qsTr("On mains")
+        : low ? "[!] " + qsTr("Low")
+        : qsTr("On battery")
     readonly property color metaColor: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.textSecondary
 
     spacing: 8
@@ -134,25 +134,25 @@ ColumnLayout {
         }
 
         MetricTile {
-            label: qsTr("POWER DRAW")
+            label: qsTr("Power draw")
             value: root.powerW > 0.05 ? root.powerW.toFixed(1) + " W" : "0.0 W"
         }
         MetricTile {
-            label: qsTr("HEALTH")
+            label: qsTr("Health")
             value: root.healthPct > 0 ? Math.round(root.healthPct) + "%" : "--"
         }
         MetricTile {
-            label: qsTr("CAPACITY")
+            label: qsTr("Capacity")
             value: root.capacityWh > 0 ? root.energyWh.toFixed(1) + " / " + root.capacityWh.toFixed(1) + " Wh" : "--"
         }
         MetricTile {
-            label: qsTr("STATE")
+            label: qsTr("State")
             value: root.present ? UPowerDeviceState.toString(root.device.state) : "--"
         }
     }
 
     // Power profile selector
-    BentoLabel { text: qsTr("POWER PROFILE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+    BentoLabel { text: qsTr("Power profile"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
     BentoLabel {
         visible: BentoPowerService.profiles.length === 0
         text: BentoPowerService.busy ? qsTr("Checking profiles…") : qsTr("Power profiles unavailable")

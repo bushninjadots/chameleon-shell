@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.services
 import Quickshell.Widgets
 import qs.components
+import "InkMath.js" as IM
 
 // ArtistView — Inkform Music's Artist tab (HANDOVER §3.4 "Artist"): round portrait with a double ring, name,
 // MusicBrainz facts, stats (releases, tracks in your library, liked), the Wikipedia bio, then the discography as
@@ -95,7 +96,7 @@ Item {
                             Column {
                                 required property var modelData
                                 Text { text: modelData.n; color: av.host.ink; font { family: Theme.fontMono; pixelSize: av.host.tRow; weight: Font.DemiBold; features: { "tnum": 1 } } }
-                                Text { text: modelData.l.toUpperCase(); color: av.host.soft; font { family: Theme.fontMono; pixelSize: av.host.tLabel; letterSpacing: 1.2 } }
+                                Text { text: modelData.l; color: av.host.soft; font { family: Theme.fontMono; pixelSize: av.host.tLabel; letterSpacing: 1.2 } }
                             }
                         }
                     }
@@ -143,8 +144,8 @@ Item {
                         required property var modelData
                         width: (grid.width - 32) / 3
                         host: av.host
-                        title: modelData.album || qsTr("Untagged tracks")
-                        sub: [modelData.date, qsTr("%1 tracks").arg(modelData.count)].filter(x => x).join("  ·  ")
+                        title: modelData.album || qsTr("Songs without an album")
+                        sub: [modelData.date, IM.songs(modelData.count)].filter(x => x).join("  ·  ")
                         cover: av.mpd.artUrl(modelData.first) || CoverService.url(av.name, modelData.album)
                         mine: modelData
                         playing: av.norm(modelData.album) === av.norm(av.host.player.album)

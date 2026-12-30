@@ -10,6 +10,7 @@ Singleton {
     readonly property var cfg: A.tidy(ShellState.hud.albumInk)
     readonly property bool on: cfg.enabled && !InkLevel.off && !ContextProfile.suspendOverlays
     readonly property bool playing: MprisService.playing
+    Binding { target: MpdService; property: "coverWanted"; value: root.on }        // MPD tells no cover to other programs: ask for it
     readonly property bool instead: on && cfg.alone && playing && cover !== ""      // the figure of ash steps aside
     // between two songs a player has no cover for a moment: the last one counts until that lasts
     readonly property string given: MprisService.hasPlayer ? String(MprisService.artUrl) : ""

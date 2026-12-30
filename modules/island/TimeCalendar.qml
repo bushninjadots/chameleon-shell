@@ -16,15 +16,14 @@ ColumnLayout {
     property string selected: TimeService.dayKey(today)
     readonly property var cells: Cal.monthGrid(root.year, root.month, root.today)
     readonly property var dayNotes: TimeService.notesFor(root.selected)
-    readonly property var monthNames: [qsTr("JAN"), qsTr("FEB"), qsTr("MAR"), qsTr("APR"), qsTr("MAY"), qsTr("JUN"), qsTr("JUL"), qsTr("AUG"), qsTr("SEP"), qsTr("OCT"), qsTr("NOV"), qsTr("DEC")]
     property string fault: ""
     spacing: 6
 
     RowLayout {
         Layout.fillWidth: true
-        BentoLabel { text: root.monthNames[root.month] + " " + root.year; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
+        BentoLabel { text: Qt.formatDate(new Date(root.year, root.month, 1), "MMMM yyyy"); font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
         IslandButton { text: "‹"; label: qsTr("Previous month"); onActivated: root.shift(-1) }
-        IslandButton { text: qsTr("TODAY"); label: qsTr("This month"); onActivated: { root.year = root.today.getFullYear(); root.month = root.today.getMonth(); root.selected = TimeService.dayKey(root.today) } }
+        IslandButton { text: qsTr("Today"); label: qsTr("This month"); onActivated: { root.year = root.today.getFullYear(); root.month = root.today.getMonth(); root.selected = TimeService.dayKey(root.today) } }
         IslandButton { text: "›"; label: qsTr("Next month"); onActivated: root.shift(1) }
     }
 
@@ -39,7 +38,7 @@ ColumnLayout {
                 required property string modelData
                 text: modelData
                 color: Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeSm
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
             }
@@ -89,8 +88,8 @@ ColumnLayout {
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
     BentoLabel {
         text: root.selected === TimeService.dayKey(root.today)
-              ? qsTr("NOTES")
-              : Qt.formatDate(new Date(root.selected + "T12:00:00"), "dddd d MMMM").toUpperCase()
+              ? qsTr("Notes")
+              : Qt.formatDate(new Date(root.selected + "T12:00:00"), "dddd d MMMM")
         font.pixelSize: Theme.sizeSm
         Layout.fillWidth: true
     }
@@ -122,7 +121,7 @@ ColumnLayout {
         visible: root.dayNotes.length === 0
         text: qsTr("No notes for this day")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
     }
     RowLayout {
         spacing: 4
@@ -131,7 +130,7 @@ ColumnLayout {
         IslandField { id: timeField; placeholder: qsTr("HH:MM"); maximumLength: 5; Layout.preferredWidth: 58; onAccepted: root.add() }
         IslandButton { text: "+"; label: qsTr("Add note"); onActivated: root.add() }
     }
-    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeSm }
 
     function shift(delta) {
         const d = new Date(root.year, root.month + delta, 1)

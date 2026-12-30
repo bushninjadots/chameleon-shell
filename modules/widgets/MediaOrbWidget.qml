@@ -86,7 +86,7 @@ Item {
     Text {
         visible: root.style === "liquid" && root.loaded && !liquid.live   // no live levels: the pool is track progress
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16 }
-        text: qsTr("PROGRESS")
+        text: qsTr("Progress")
         color: root.widgetInk.muted
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 1 }
     }
@@ -230,7 +230,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: root.loaded ? (MprisService.artist || qsTr("Unknown Artist")) : qsTr("MEDIA // IDLE")
+                text: root.loaded ? (MprisService.artist || qsTr("Unknown artist")) : qsTr("Start a song in any player")
                 color: root.widgetInk.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 elide: Text.ElideRight
             }

@@ -14,6 +14,7 @@ Singleton {
     property int aur: 0
     readonly property int total: repo + aur
     property var list: []
+    property string helper: ""             // yay | paru | "" (pacman alone)
     property bool ok: true
     property string error: ""
     property bool checking: false
@@ -48,7 +49,7 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    // The upgrade terminal runs outside the shell; its wrapper sends an IPC refresh when yay exits.
+    // The upgrade terminal runs outside the shell; its wrapper sends an IPC refresh when it ends.
     // Keep a 5-minute visible-user fallback in case the terminal cannot reach the shell IPC socket.
     function upgrade() {
         upgradePending = true
@@ -80,13 +81,14 @@ Singleton {
                 try { j = JSON.parse(payload) } catch (e) {}
                 root.checked = true      // a failed check is a result too: say so instead of "checking" for ever
                 if (code !== 0) { root.ok = false; root.error = (j && j.error) || qsTr("Update check failed (%1)").arg(code); return }
-                if (!j) { root.ok = false; root.error = "unreadable result"; return }
+                if (!j) { root.ok = false; root.error = qsTr("The update check gave no readable answer"); return }
                 root.ok = j.ok === true
                 root.error = j.error || ""
                 if (!root.ok) return // retain last successful results on a failed check
                 root.repo = Math.max(0, Number(j.repo) || 0)
                 root.aur = Math.max(0, Number(j.aur) || 0)
                 root.list = Array.isArray(j.list) ? j.list : []
+                root.helper = String(j.helper || "")
                 root.lastMs = Date.now()
         }
         onExited: code => {

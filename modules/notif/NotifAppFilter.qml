@@ -38,7 +38,7 @@ Item {
             spacing: 4
 
             Repeater {
-                model: [{ key: "", label: qsTr("ALL"), count: root.totalCount }].concat(root.sources || [])
+                model: [{ key: "", label: qsTr("All"), count: root.totalCount }].concat(root.sources || [])
 
                 Rectangle {
                     id: chip
@@ -56,7 +56,7 @@ Item {
                     NotifLabel {
                         id: lbl
                         anchors.centerIn: parent
-                        text: chip.modelData.label.toUpperCase() + " · " + chip.modelData.count
+                        text: chip.modelData.label + " · " + chip.modelData.count
                         color: chip.selected ? Theme.signal : Theme.textSecondary
                         font.pixelSize: Theme.sizeXs
                     }

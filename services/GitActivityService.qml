@@ -18,6 +18,10 @@ Singleton {
     property bool ghBusy: false
     property bool ghStale: false
     property string ghError: ""
+    readonly property string ghMessage: ghBusy && !ghError ? qsTr("Asking GitHub…") : !ghError ? qsTr("Nothing from GitHub yet")   // for people, not the raw error
+        : /not installed/.test(ghError) ? qsTr("This needs GitHub's own program: sudo pacman -S github-cli")
+        : /GH_TOKEN|gh auth login/.test(ghError) ? qsTr("Not signed in to GitHub. Run: gh auth login")
+        : /dial tcp|resolve|network|timed? ?out|connect/i.test(ghError) ? qsTr("GitHub can't be reached. It tries again by itself.") : qsTr("GitHub gave no answer. It tries again by itself.")
     property string ghLogin: ""
     property int ghOpenPrs: 0
     property int ghTotal: 0

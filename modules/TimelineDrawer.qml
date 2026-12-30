@@ -27,7 +27,7 @@ PanelWindow {
     // icon and name per kind; a badge that says more (a picture, a recording, a task) has its own
     readonly property var looks: ({
         notif: { icon: "bell", t: qsTr("Notification") }, clip: { icon: "list", t: qsTr("Copied text") }, IMG: { icon: "camera", t: qsTr("Copied picture") },
-        shot: { icon: "camera", t: qsTr("Screenshot") }, REC: { icon: "record", t: qsTr("Recording") }, note: { icon: "note", t: qsTr("Note") },
+        shot: { icon: "camera", t: qsTr("Screenshot") }, REC: { icon: "record", t: qsTr("Recording") }, note: { icon: "pen", t: qsTr("Note") },
         DONE: { icon: "check", t: qsTr("Finished task") }, TODO: { icon: "ring", t: qsTr("Task") }, agent: { icon: "agents", t: qsTr("Coding agent") }
     })
     readonly property var entries: TimelineService.entriesFor(filterKind, searchField.text)
@@ -190,7 +190,7 @@ PanelWindow {
                         id: rowText
                         Layout.fillWidth: true; spacing: 2
                         BentoLabel { Layout.fillWidth: true; text: row.modelData.title; font.pixelSize: Theme.sizeText; font.weight: Font.Medium; font.letterSpacing: 0; color: Theme.text; elide: Text.ElideRight }
-                        BentoLabel { Layout.fillWidth: true; text: row.modelData.body; font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; font.letterSpacing: 0; color: Theme.textSecondary; elide: Text.ElideRight }
+                        BentoLabel { Layout.fillWidth: true; text: /^\d{4}-\d\d-\d\d$/.test(row.modelData.body) ? qsTr("For %1").arg(Qt.formatDate(new Date(row.modelData.body + "T12:00:00"), "d MMM")) : row.modelData.body; font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; font.letterSpacing: 0; color: Theme.textSecondary; elide: Text.ElideRight }
                     }
                     BentoLabel { text: row.modelData.kind === "clip" ? "" : TimelineService.ageLabel(row.modelData.ts);   /* the clipboard keeps no times */ font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; color: Theme.textSecondary }
                 }

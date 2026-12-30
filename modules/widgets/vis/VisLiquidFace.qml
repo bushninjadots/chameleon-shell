@@ -26,13 +26,13 @@ Item {
             Text {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // LIQUID"
+                text: face.host ? face.host.trackLabel : ""
                 color: face.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
                 textFormat: Text.PlainText
-                text: face.isLive ? "LIQUID" : (MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE")
+                text: face.isLive ? "" : MprisService.hasPlayer && MprisService.title ? qsTr("Paused") : qsTr("Quiet")
                 color: face.isLive ? (face.host ? face.host.accentSecondary : Theme.prismSecondary) : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
             }

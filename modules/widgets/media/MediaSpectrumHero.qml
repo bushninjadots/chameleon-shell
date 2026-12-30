@@ -40,7 +40,7 @@ Item {
     Text {
         visible: !spec.live && !!hero.host?.loaded
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-        text: qsTr("PROGRESS")
+        text: qsTr("Progress")
         color: hero.host ? hero.host.widgetInk.muted : Theme.muted
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 1 }
     }

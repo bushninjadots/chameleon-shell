@@ -16,10 +16,10 @@ ColumnLayout {
     property real panelW: 380
     readonly property string btBusyMac: NetworkService.btBusyMac
     property string pwTargetSsid: ""
-    readonly property string title: qsTr("NETWORK")
-    readonly property string meta: !NetworkService.connected ? "[!] " + qsTr("OFFLINE")
-                                 : NetworkService.state === "limited" ? "[!] " + qsTr("LIMITED")
-                                 : qsTr("CONNECTED")
+    readonly property string title: qsTr("Network")
+    readonly property string meta: !NetworkService.connected ? "[!] " + qsTr("Offline")
+                                 : NetworkService.state === "limited" ? "[!] " + qsTr("Limited")
+                                 : qsTr("Connected")
     readonly property color metaColor: !NetworkService.connected || NetworkService.state === "limited"
                                      ? Theme.warning : Theme.nominal
     signal changed()
@@ -45,14 +45,14 @@ ColumnLayout {
         Layout.fillWidth: true
         TacticalToggle {
             settingsRow: true
-            label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
+            label: NetworkService.wifiRadioBusy ? qsTr("Working") : qsTr("Wi-Fi")
             enabled: !NetworkService.wifiRadioBusy
             checked: NetworkService.wifiOn
             Layout.fillWidth: true
             onToggled: on => { root.pwTargetSsid = ""; NetworkService.setWifi(on) }
         }
         IslandButton {
-            text: NetworkService.scanning ? qsTr("SCAN…") : qsTr("SCAN")
+            text: NetworkService.scanning ? qsTr("Scan…") : qsTr("Scan")
             label: qsTr("Scan networks")
             enabled: NetworkService.wifiOn && !NetworkService.scanning
             Layout.minimumWidth: 56
@@ -61,7 +61,7 @@ ColumnLayout {
     }
 
     BentoFault { message: NetworkService.wifiRadioError; Layout.fillWidth: true }
-    ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
+    ConnSectionHeader { title: "Networks"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
     ConnWifiList { drawer: root; Layout.fillWidth: true }
     BentoVpnList { Layout.fillWidth: true }
     BentoFault { message: NetworkService.vpnActionError; Layout.fillWidth: true }
@@ -69,7 +69,7 @@ ColumnLayout {
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: 2 }
     TacticalToggle {
         settingsRow: true
-        label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
+        label: NetworkService.btRadioBusy ? qsTr("Working") : qsTr("Bluetooth")
         enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
         checked: NetworkService.btOn
         Layout.fillWidth: true
@@ -82,11 +82,11 @@ ColumnLayout {
         spacing: 6
         ConnSectionHeader {
             Layout.fillWidth: true
-            title: "DEVICES"
-            meta: NetworkService.btDevices.length + " PAIRED · " + NetworkService.btNearby.length + " NEARBY"
+            title: "Devices"
+            meta: NetworkService.btDevices.length + " paired · " + NetworkService.btNearby.length + " nearby"
         }
         IslandButton {
-            text: NetworkService.btScanning ? qsTr("SCAN…") : qsTr("SCAN")
+            text: NetworkService.btScanning ? qsTr("Scan…") : qsTr("Scan")
             label: qsTr("Find nearby Bluetooth devices")
             enabled: NetworkService.btOn && !NetworkService.btScanning
             Layout.minimumWidth: 50
@@ -95,7 +95,7 @@ ColumnLayout {
     }
     ConnLabel {
         visible: NetworkService.btBusyMac !== ""
-        text: qsTr("WAITING — CONFIRM ON THE DEVICE")
+        text: qsTr("Waiting. Confirm on the device")
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
