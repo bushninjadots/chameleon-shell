@@ -341,7 +341,7 @@ Item {
         }
     }
     PopoutGrow { id: grow; stage: root; panel: panel }
-    Item { x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: stage.opacity; ShadowCaster { on: root.reveal > 0 && parent.height > 8; radius: grow.corner } }
+    Item { x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: stage.opacity; ShadowCaster { part: "popups"; on: root.reveal > 0 && parent.height > 8; radius: grow.corner } }
     Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
     BarPopoutSeam { id: seam; popouts: root; panel: grow; stageOpacity: stage.opacity }
 }

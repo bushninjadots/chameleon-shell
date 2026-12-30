@@ -5,55 +5,72 @@ import qs.services
 import qs.components
 import "../../services/shadow/ShadowLook.js" as SL
 
-// ShadowCard — THEME › SHADOWS: how every shadow looks: under app windows, desktop widgets, the bars and the panels. A widget can still have its own,
-// in the widget editor (widgets/WidgetShadowSection.qml).
+// ShadowCard — THEME › SHADOWS: how the shadows look. Click a part of the small desktop, then its look and its sliders; around the
+// parts is the one for all. A single widget can still have its own, in the widget editor (widgets/WidgetShadowSection.qml).
 CustomizerCard {
     id: card
-    readonly property bool on: Shadows.windowsOn
-    readonly property string look: SL.look(Shadows.cfg.look)
-    readonly property string drawn: Shadows.windows ? Shadows.windows.kind : "off"
+    property string part: ""             // one of ShadowLook.PARTS; "" is everything
+    readonly property var own: Shadows.own(part)
+    readonly property string path: part ? "shadows.parts." + part + "." : "shadows."
+    readonly property string look: SL.look(own.look)
+    // what is drawn there now: "auto" of a part is the look for all
+    readonly property string real: part === "windows" && !Shadows.windowsOn ? "off" : part ? Shadows.parts[part].look : SL.look(Shadows.cfg.look)
+    readonly property bool on: real !== "off"
+    readonly property string drawn: on ? SL.kind(real, Shadows.wallLuma) : "off"
+    readonly property bool some: part !== "" && Object.keys(own).length > 0
+    readonly property var names: ({ "": qsTr("EVERYTHING"), bar: qsTr("BAR"), popups: qsTr("BAR POP-UPS"), control: qsTr("CONTROL CENTER"), launcher: qsTr("LAUNCHER"), notes: qsTr("NOTIFICATIONS"),
+        windows: qsTr("APP WINDOWS"), widgets: qsTr("WIDGETS"), words: qsTr("WORDS ON THE WALLPAPER"), panels: qsTr("OTHER PANELS"), dock: qsTr("APP DOCK") })
     title: qsTr("Shadow look")
-    searchWords: "window widget bar panel launcher pop-up shadow halo glow soft hard depth border hyprland app size strength drop"
-    description: qsTr("One look for app windows, desktop widgets, bars and panels.")
-    badge: !on ? qsTr("OFF") : drawn.toUpperCase()
+    searchWords: "window widget words text bar panel launcher control center notification dock pop-up shadow halo glow soft hard depth border hyprland app size strength drop sideways part own"
+    description: qsTr("Click any part of the little desktop, then change its shadow. Click the wallpaper for everything at once.")
+    badge: names[part]
+
+    ShadowMap { Layout.fillWidth: true; part: card.part; onChose: part => card.part = part }
 
     CustomizerPicker {
         // units-check: allow the look and Hyprland's own switch are one choice
         showLabel: true
-        label: qsTr("Look")
-        options: [ { v: "auto", t: qsTr("LIKE THE WALLPAPER") }, { v: "soft", t: qsTr("SOFT") }, { v: "halo", t: qsTr("HALO") }, { v: "hard", t: qsTr("HARD") }, { v: "off", t: qsTr("NONE") } ]
-        current: card.on ? card.look : "off"
-        onChose: v => Shadows.pick(v)
+        label: card.part ? qsTr("Look: %1").arg(card.names[card.part].toLowerCase()) : qsTr("Look: everything")
+        options: [ { v: "auto", t: card.part ? qsTr("SAME AS EVERYTHING") : qsTr("LIKE THE WALLPAPER") }, { v: "soft", t: qsTr("SOFT") }, { v: "halo", t: qsTr("HALO") }, { v: "hard", t: qsTr("HARD") }, { v: "off", t: qsTr("NONE") } ]
+        current: card.on || card.part && card.look === "auto" && card.own.look !== undefined ? card.look : card.part && SL.look(Shadows.cfg.look) === "off" && card.look === "auto" ? "auto" : "off"
+        onChose: v => Shadows.setPart(card.part, "look", v)
         changed: current !== "auto"
-        resetAction: () => Shadows.pick("auto")
+        resetAction: () => Shadows.setPart(card.part, "look", "auto")
     }
     CustomizerNote {
-        text: !card.on ? qsTr("Nothing has a shadow.")
-            : card.look === "auto" ? (card.drawn === "soft" ? qsTr("Your wallpaper is bright, so the shadow is soft and dark, in its own dark tone. On a dark wallpaper it becomes a glow.")
-                : qsTr("Your wallpaper is dark, where a dark shadow would not show, so windows glow in its colour. On a bright one the shadow is soft and dark.")
-                    + (Shadows.lamp ? " " + qsTr("Widgets cast a dark one here too, in the light of the mouse.") : ""))
-            : card.look === "soft" ? qsTr("Dark, wide and falling down. It hardly shows on a dark wallpaper.")
-            : card.look === "halo" ? qsTr("A glow all around, in the wallpaper's colour.") : qsTr("A sharp copy, down and to the right. It shows through see-through windows.")
+        text: !card.on ? (card.part ? qsTr("This part has no shadow.") : qsTr("Nothing has a shadow, except a part with a look of its own."))
+            : card.real === "auto" && card.part === "words" ? qsTr("A soft shade in the shape of the letters, so that they stay easy to read.")
+            : card.real === "auto" ? (card.drawn === "soft" ? qsTr("Your wallpaper is bright, so the shadow is soft and dark, in its own dark tone. On a dark wallpaper it becomes a glow.")
+                : qsTr("Your wallpaper is dark, where a dark shadow would not show, so it is a glow in the wallpaper's colour. On a bright one the shadow is soft and dark.")
+                    + (Shadows.lamp && (!card.part || card.part === "widgets") ? " " + qsTr("Widgets cast a dark one here too, in the light of the mouse.") : ""))
+            : card.real === "soft" ? qsTr("Dark, wide and falling down. It hardly shows on a dark wallpaper.")
+            : card.real === "halo" ? qsTr("A glow all around, in the wallpaper's colour.") : qsTr("A sharp copy, down and to the right. It shows through see-through windows.")
     }
-    RowLayout {
+    component Dial: CustomizerSlider {
+        id: dial
+        required property string name       // size | strength | drop | side
+        Layout.fillWidth: true
+        settingFile: "layout"; settingPath: card.path + name
+        from: SL.LIMITS[name][0]; to: SL.LIMITS[name][1]; step: 0.05
+        value: SL.dial(name, card.own[name])
+        onMoved: v => Shadows.setPart(card.part, dial.name, v)
+    }
+    GridLayout {
         visible: card.on
-        Layout.fillWidth: true; spacing: 16
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Shadow size"); settingFile: "layout"; settingPath: "shadows.size"; from: SL.LIMITS.size[0]; to: SL.LIMITS.size[1]; step: 0.05
-                           value: SL.dial("size", Shadows.cfg.size); onMoved: v => Shadows.set("size", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Shadow strength"); settingFile: "layout"; settingPath: "shadows.strength"; from: SL.LIMITS.strength[0]; to: SL.LIMITS.strength[1]; step: 0.05
-                           value: SL.dial("strength", Shadows.cfg.strength); onMoved: v => Shadows.set("strength", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: qsTr("Shadow drop"); enabled: card.drawn !== "halo" || Shadows.lamp; settingFile: "layout"; settingPath: "shadows.drop"; from: SL.LIMITS.drop[0]; to: SL.LIMITS.drop[1]; step: 0.05
-                           value: SL.dial("drop", Shadows.cfg.drop); onMoved: v => Shadows.set("drop", v) }
+        Layout.fillWidth: true; columns: 2; uniformCellWidths: true; columnSpacing: 16; rowSpacing: 8
+        Dial { name: "size"; label: qsTr("Shadow size") }
+        Dial { name: "strength"; label: qsTr("Shadow strength") }
+        Dial { name: "drop"; label: qsTr("Shadow drop") }
+        Dial { name: "side"; label: qsTr("Shadow sideways") }
     }
-    TacticalToggle { visible: card.on; settingsRow: true; label: qsTr("App windows: only the focused one"); settingFile: "layout"; settingPath: "shadows.focusedOnly"
+    CustomizerNote { visible: card.part !== "" && card.on; text: qsTr("100% is the same as everything. Sideways: left is below 0, right is above.") }
+    CustomizerChoice { visible: card.some; text: qsTr("SAME AS EVERYTHING AGAIN"); onPicked: Shadows.clearPart(card.part) }
+    TacticalToggle { visible: card.on && (!card.part || card.part === "windows"); settingsRow: true; label: qsTr("App windows: only the focused one"); settingFile: "layout"; settingPath: "shadows.focusedOnly"
                      checked: Shadows.cfg.focusedOnly === true; onToggled: on => Shadows.set("focusedOnly", on) }
-
-    TacticalToggle { visible: card.on; settingsRow: true; label: qsTr("Bars and panels too"); settingFile: "layout"; settingPath: "shadows.panels"
-                     checked: Shadows.cfg.panels !== false; onToggled: on => Shadows.set("panels", on) }
 
     CustomizerMore {
         id: more
-        visible: card.on
+        visible: card.on && (!card.part || card.part === "windows")
         text: qsTr("Choose for one app")
         status: SL.skipped(Shadows.cfg).length ? qsTr("%1 WITHOUT").arg(SL.skipped(Shadows.cfg).length) : ""
         WindowFeedHold { when: card.visible && more.open }
@@ -80,5 +97,5 @@ CustomizerCard {
             }
         }
     }
-    CustomizerNote { text: qsTr("One widget can look different: DESKTOP › WIDGETS, edit, and select it. Its sliders then work on top of these.") }
+    CustomizerNote { visible: !card.part || card.part === "widgets" || card.part === "words"; text: qsTr("One widget can look different: DESKTOP › WIDGETS, edit, and select it. Its sliders then work on top of these.") }
 }

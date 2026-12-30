@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url)), src = f => readFileSync(join(root, f), "utf8")
 const lib = (f, names, ctx = {}) => runInNewContext(src(f).replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "") + `\n;({ ${names} })`, { Math, Number, Array, Object, JSON, isFinite, ...ctx })
 const Ok = lib("services/theme/Oklch.js", "fromOklch, toOklch")
-const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together, frostFrom, forPanel, FROST", { Ok })
+const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together, frostFrom, forPanel, FROST, forPart, PARTS, PANELS", { Ok })
 const O = lib("services/hypr/HyprOptions.js", "command, validPath")
 let bad = 0
 const ok = (what, cond, got) => { if (!cond) { bad++; console.error("[!] " + what + (got === undefined ? "" : " · got " + JSON.stringify(got))) } }
@@ -46,13 +46,13 @@ ok("without shadows, no rule of ours holds", S.ruleLua({ skip: ["x"] }, false).e
 ok("an app is taken out and put back", S.toggled({ skip: ["a"] }, "b", false).join() === "a,b" && S.toggled({ skip: ["a", "b"] }, "a", true).join() === "b")
 
 const own = S.ofWidget({ shadow: "hard", shadowDrop: 1.5, x: 4 })
-ok("what goes to all widgets is the shadow, whole, and nothing else", JSON.stringify(own) === JSON.stringify({ shadow: "hard", shadowSize: 1, shadowStrength: 1, shadowDrop: 1.5 }), own)
+ok("what goes to all widgets is the shadow, whole, and nothing else", JSON.stringify(own) === JSON.stringify({ shadow: "hard", shadowSize: 1, shadowStrength: 1, shadowDrop: 1.5, shadowSide: 0 }), own)
 ok("only the visualiser has no shadow of its letters by itself", !S.byItself("visualizer") && S.byItself("telemetry") && S.byItself("clock") && S.byItself("lyrics"))
 ok("but it gets the one that is picked", S.letters({ type: "visualizer" }, { r: 0, g: 0, b: 0 }, orange) === null && S.letters({ type: "visualizer", shadow: "soft" }, { r: 0, g: 0, b: 0 }, orange) !== null)
 { const pale = { r: 0.95, g: 0.95, b: 0.93 }, k = S.letters({ type: "clock" }, pale, orange, true)
   ok("dark words on a calm bright wallpaper cast a dark shadow, and on a busy one they keep their pale shade", k.shade.g < 0.3 && k.y > 0 && S.letters({ type: "clock" }, pale, orange, false).shade === pale) }
 ok("none is none for letters too", S.letters({ type: "clock", shadow: "off" }, { r: 0, g: 0, b: 0 }, orange) === null)
-ok("word widgets keep the shade they had", JSON.stringify(S.letters({ type: "lyrics" }, 0, orange)) === JSON.stringify({ shade: 0, strength: 0.85, reach: 13, lift: 8, x: 0, y: 0 }))
+ok("word widgets keep the shade they had", JSON.stringify(S.letters({ type: "lyrics" }, 0, orange)) === JSON.stringify({ shade: 0, strength: 0.85, reach: 13, lift: 8, x: 0, side: 0, y: 0 }))
 
 const D = lib("services/shadow/DeskStyle.js", "STYLES, dress, current"), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const mixed = [{ id: "a", fill: "glass", shadow: "off" }, { id: "b", fill: "frameless" }, { id: "c", shadow: "hard" }], plain = D.dress(mixed, "shadows")
@@ -103,6 +103,19 @@ for (const look of ["soft", "halo"]) for (const strength of [0.2, 1, 1.6]) for (
     ok("a panel's shadow is never frosted", at < line, [look, strength, low, at, line])
 }
 { const s = S.resolve({ look: "soft" }, 0.5, orange, "panel"); ok("without blur a panel's shadow is as dark as chosen", S.forPanel(s, 1).alpha === s.alpha); ok("no look, no shadow", S.forPanel(S.resolve({ look: "off" }, 0.5, orange, "panel"), 0.4) === null) }
-ok("the bars and panels can be switched off by themselves", /panels: true/.test(src("services/state/LayoutState.qml")) && /cfg\.panels !== false/.test(src("services/Shadows.qml")))
+// ── one part of the desktop with a shadow of its own ──
+{ const all = { look: "auto", size: 1.2, strength: 1, drop: 1, side: 0.5, skip: ["x"], parts: { bar: { look: "hard", strength: 1.5, side: -1 }, words: { size: 1.4 } } }
+  const bar = S.forPart(all, "bar"), dock = S.forPart(all, "dock"), words = S.forPart(all, "words")
+  ok("a part's own look wins, and its sliders work on top of those for all", bar.look === "hard" && bar.size === 1.2 && bar.strength === 1.5 && bar.side === -0.5 && words.look === "auto" && words.size === 1.2 * 1.4, bar)
+  ok("a part without anything of its own is as all", dock.look === "auto" && dock.size === 1.2 && dock.side === 0.5 && dock.skip[0] === "x", dock)
+  ok("no shadow for all, but one for the part that asks", S.forPart({ look: "off" }, "bar").look === "off" && S.forPart({ look: "off", parts: { bar: { look: "soft" } } }, "bar").look === "soft")
+  const old = { panels: false }
+  ok("the older switch for bars and panels still counts, until a part chooses", S.PANELS.every(p => S.forPart(old, p).look === "off") && S.forPart(old, "windows").look === "auto" && S.forPart({ ...old, parts: { bar: { look: "auto" } } }, "bar").look === "auto")
+  for (const look of ["soft", "halo", "hard"]) { const at = side => S.resolve({ look, side }, 0.5, orange, "panel").x; ok("sideways goes left and right", at(-1) < at(0) && at(1) > at(0) && at(1) - at(0) === at(0) - at(-1), look) }
+  const s = S.resolve({ look: "soft", side: 1 }, 0.5, orange, true), lit = L.live(s, { x: -40, y: 10, far: 0.5 }, 1, 0, 0)
+  ok("the light moves the shadow, and sideways stays on top", lit.x === -40 + s.side && s.side > 0, lit.x)
+  const files = ["DynamicBar", "SideRailBar", "CornerDock", "island/IslandPopup", "BentoControlCenter", "launcher/LauncherWindow", "notif/NotifToasts", "essentials/AppDock"].map(f => src(`modules/${f}.qml`).match(/PanelShadows \{ part: "(\w+)"/)?.[1])
+  ok("every window says which part it is", files.every(p => S.PANELS.includes(p)) && new Set(files).size === 6, files)
+  const map = src("modules/customizer/ShadowMap.qml"); ok("every part can be clicked", S.PARTS.every(p => map.includes(`id: "${p}"`))) }
 if (bad) { console.error(`shadow-check: ${bad} failed`); process.exit(1) }
 console.log("shadow-check: ok")

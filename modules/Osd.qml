@@ -90,7 +90,7 @@ PanelWindow {
         }
     }
 
-    PanelShadows {}
+    PanelShadows { part: "notes" }
     Item {
         anchors { fill: parent; margins: win.room }
         transform: Translate { y: Theme.reducedMotion ? 0 : (1 - win.openT) * 8 }

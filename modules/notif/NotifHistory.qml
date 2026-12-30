@@ -33,7 +33,7 @@ PanelWindow {
         onCleared: { Ui.notificationsGrabClosedAt = Date.now(); Ui.notificationsOpen = false }
     }
 
-    PanelShadows {}
+    PanelShadows { part: "notes" }
     AdaptiveContainer {
         id: drawerFrame; casts: true
         x: drawerWin.room; y: drawerWin.room

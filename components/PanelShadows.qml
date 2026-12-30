@@ -9,10 +9,11 @@ import qs.services
 Item {
     id: root
     anchors { fill: parent; topMargin: nearTop }
+    property string part: "panels"      // which part of the desktop this window is (ShadowLook.PANELS)
     property real nearTop: 0             // the bar a panel hangs from ends here: none above it
     clip: nearTop > 0
     z: -10
-    readonly property var here: Shadows.panel ? Shadows.casters.filter(c => c && root.place(c) !== null) : []
+    readonly property var here: Shadows.panelsOn ? Shadows.casters.filter(c => c && root.place(c) !== null) : []
     // where an item is in this window, and how much of it shows; null when it is in another window or hidden.
     // Read property by property, so that the shadow follows whatever moves, grows or fades on the way up
     function place(item) {
@@ -46,7 +47,7 @@ Item {
             id: shade
             required property var modelData
             readonly property var at: root.place(modelData)
-            spec: at ? Shadows.panel : null
+            spec: at ? Shadows.panels[modelData.part || root.part] ?? null : null
             of: at ? Qt.rect(at.x, at.y - root.nearTop, at.w, at.h) : Qt.rect(0, 0, 0, 0)
             radius: at ? Math.min(modelData.radius * at.k, at.w / 2, at.h / 2) : 0
             chamfer: at ? modelData.chamfer * at.k : 0

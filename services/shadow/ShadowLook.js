@@ -25,13 +25,16 @@ var ON_PANEL = {
     halo: { range: 60, scale: 1, x: 0, y: 0, alpha: 0.5, near: 0 },
     hard: { range: 0, scale: 1, x: 7, y: 7, alpha: 0.72, near: 0 }
 }
-var LIMITS = { size: [0.4, 1.8], strength: [0.2, 1.6], drop: [0, 2] }
+var LIMITS = { size: [0.4, 1.8], strength: [0.2, 1.6], drop: [0, 2], side: [-2, 2] }
+// The parts of the desktop that can each have a shadow of their own (layout.shadows.parts); what a part does not choose is as for all
+var PANELS = ["bar", "popups", "control", "launcher", "notes", "dock", "panels"]
+var PARTS = ["windows", "widgets", "words"].concat(PANELS)
 var BRIGHT = 0.18      // linear luminance: a darker wallpaper than this swallows a dark shadow
 
 function look(v, fallback) { return LOOKS.indexOf(v) >= 0 ? v : fallback || "auto" }
 function dial(name, v) {
     var n = Number(v), l = LIMITS[name]
-    return v === undefined || v === null || v === "" || !isFinite(n) ? 1 : Math.max(l[0], Math.min(l[1], n))
+    return v === undefined || v === null || v === "" || !isFinite(n) ? (name === "side" ? 0 : 1) : Math.max(l[0], Math.min(l[1], n))
 }
 // the look to draw: "auto" is a soft dark shadow on a bright wallpaper, a glow in its own colour on a dark one
 function kind(v, luma) { var l = look(v); return l === "auto" ? (Number(luma) > BRIGHT ? "soft" : "halo") : l }
@@ -55,6 +58,17 @@ function together(w, all) {
     o.shadowSize = dial("size", w.shadowSize) * dial("size", a.size)
     o.shadowStrength = dial("strength", w.shadowStrength) * dial("strength", a.strength)
     o.shadowDrop = dial("drop", w.shadowDrop) * dial("drop", a.drop)
+    o.shadowSide = dial("side", w.shadowSide) + dial("side", a.side)
+    return o
+}
+// One part's: its own choice on top of the one for all, in the same way. -> { look, size, strength, drop, side }, and the rest of `shadows`.
+// panels: false is an older switch that took the shadow from all bars and panels
+function forPart(shadows, id) {
+    var all = shadows || {}, own = (all.parts || {})[id] || {}, o = {}
+    var t = together({ shadow: own.look, shadowSize: own.size, shadowStrength: own.strength, shadowDrop: own.drop, shadowSide: own.side }, all)
+    for (var k in all) o[k] = all[k]
+    o.look = own.look === undefined && all.panels === false && PANELS.indexOf(id) >= 0 ? "off" : t.shadow
+    o.size = t.shadowSize; o.strength = t.shadowStrength; o.drop = t.shadowDrop; o.side = t.shadowSide
     return o
 }
 
@@ -63,11 +77,12 @@ function resolve(want, luma, tint, widget, lit) {
     var w = want || {}, name = lit && look(w.look) === "auto" ? "soft" : kind(w.look, luma), k = (widget === "panel" ? ON_PANEL : widget ? ON_WIDGET : KINDS)[name]
     if (!k) return null
     var size = dial("size", w.size), drop = dial("drop", w.drop), hard = name === "hard"
+    var side = Math.round(dial("side", w.side) * (hard ? k.x : k.y || 14) * Math.min(1.3, size))
     return {
         kind: name, sharp: hard, power: k.power || 1, scale: k.scale,
         range: hard ? 0 : Math.round(Math.max(4, Math.min(100, k.range * size))),        // Hyprland stops at 100
-        x: Math.round(hard ? k.x * size * drop : 0),
-        y: Math.round((hard ? k.y : k.y * Math.min(1.3, size)) * drop),
+        x: Math.round(hard ? k.x * size * drop : 0) + side, side: side,       // side: the part of x that no light moves
+        y: Math.round(name === "halo" ? Math.max(0, drop - 1) * 28 : (hard ? k.y : k.y * Math.min(1.3, size)) * drop),
         alpha: Math.min(1, k.alpha * dial("strength", w.strength)),
         near: Math.min(0.6, (k.near || 0) * dial("strength", w.strength)),
         colour: colour(name, luma, tint)
@@ -118,7 +133,7 @@ function toggled(shadows, cls, on) {
 }
 
 // what a widget saves about its shadow, all of it, so that giving it to another widget also takes back what that one had
-function ofWidget(w) { return { shadow: look((w || {}).shadow), shadowSize: dial("size", (w || {}).shadowSize), shadowStrength: dial("strength", (w || {}).shadowStrength), shadowDrop: dial("drop", (w || {}).shadowDrop) } }
+function ofWidget(w) { return { shadow: look((w || {}).shadow), shadowSize: dial("size", (w || {}).shadowSize), shadowStrength: dial("strength", (w || {}).shadowStrength), shadowDrop: dial("drop", (w || {}).shadowDrop), shadowSide: dial("side", (w || {}).shadowSide) } }
 
 // ── widgets without a panel ── their shadow has the shape of their letters and drawings (components/TextShade.qml)
 // by itself (auto) all but the visualiser have one: that can be as wide as the screen and never stands still
@@ -128,12 +143,12 @@ function byItself(type) { return type !== "visualizer" }
 function letters(want, shade, tint, calm) {
     var w = want || {}, l = look(w.shadow)
     if (l === "off" || l === "auto" && !byItself(w.type)) return null
-    var size = dial("size", w.shadowSize), strong = dial("strength", w.shadowStrength), drop = dial("drop", w.shadowDrop)
+    var size = dial("size", w.shadowSize), strong = dial("strength", w.shadowStrength), drop = dial("drop", w.shadowDrop), side = Math.round(5 * dial("side", w.shadowSide))
     var pale = shade && shade.g > 0.5      // dark words on a bright wallpaper: they glow pale
     if (l === "halo") return { shade: Ok.fromOklch({ l: pale ? 0.97 : 0.52, c: Math.min(pale ? 0.03 : 0.16, Math.max(0, tint ? tint.c : 0) * 2.4), h: tint ? tint.h : 0, a: 1 }),
-                               strength: Math.min(1, 0.7 * strong), reach: 16 * size, lift: 5.5, x: 0, y: 0 }
-    if (l === "hard") return { shade: shade, strength: Math.min(1, 0.6 * strong), reach: 0.4, lift: 2.2, x: Math.round(2 * size * drop), y: Math.round(2 * size * drop) }   // the letters again, as thin as they are
+                               strength: Math.min(1, 0.7 * strong), reach: 16 * size, lift: 5.5, x: side, side: side, y: Math.round(Math.max(0, drop - 1) * 6) }
+    if (l === "hard") return { shade: shade, strength: Math.min(1, 0.6 * strong), reach: 0.4, lift: 2.2, x: Math.round(2 * size * drop) + side, side: side, y: Math.round(2 * size * drop) }   // the letters again, as thin as they are
     if (pale && (l === "soft" || calm)) return { shade: Ok.fromOklch({ l: 0.27, c: Math.min(0.05, Math.max(0, tint ? tint.c : 0)), h: tint ? tint.h : 0, a: 1 }),
-                                                 strength: Math.min(0.8, 0.42 * strong), reach: 9 * size, lift: 3.2, x: 0, y: Math.round(6 * size * drop) }
-    return { shade: shade, strength: Math.min(1, 0.85 * strong), reach: 13 * size, lift: 8, x: 0, y: Math.round((l === "soft" ? 4 : 0) * drop + (l === "auto" ? (drop - 1) * 6 : 0)) }
+                                                 strength: Math.min(0.8, 0.42 * strong), reach: 9 * size, lift: 3.2, x: side, side: side, y: Math.round(6 * size * drop) }
+    return { shade: shade, strength: Math.min(1, 0.85 * strong), reach: 13 * size, lift: 8, x: side, side: side, y: Math.round((l === "soft" ? 4 : 0) * drop + (l === "auto" ? (drop - 1) * 6 : 0)) }
 }

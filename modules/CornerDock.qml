@@ -165,7 +165,7 @@ Scope {
         mask: Ui.editMode ? null : plateMask
         Region { id: plateMask; item: plate }
         // the pod itself; the rest of its window is room for a step that comes out
-        PanelShadows {}
+        PanelShadows { part: "bar" }
         Item {
         id: plate
         CornerCaster { pod: pod }

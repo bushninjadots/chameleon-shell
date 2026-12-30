@@ -37,7 +37,7 @@ PanelWindow {
         onCleared: if (Date.now() - win.openedAt > 250) Ui.launcherOpen = false
     }
 
-    PanelShadows {}
+    PanelShadows { part: "launcher" }
     HudFrame {
         id: frame
         x: win.room; y: win.room

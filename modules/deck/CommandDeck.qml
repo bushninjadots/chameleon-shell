@@ -149,7 +149,7 @@ Scope {
             }
             MouseArea { anchors.fill: parent; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close command deck"); Accessible.onPressAction: win.close(); onClicked: win.close() }
 
-            PanelShadows { z: 0 }
+            PanelShadows { part: "launcher"; z: 0 }
             Item {
                 id: stage
                 width: Math.min(1180, win.usableWidth - 32)

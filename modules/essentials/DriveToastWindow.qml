@@ -37,7 +37,7 @@ PanelWindow {
         onTriggered: { win.host.remainingMs -= 100; if (win.host.remainingMs <= 0) win.host.dismiss() }
     }
 
-    PanelShadows {}
+    PanelShadows { part: "notes" }
     AdaptiveContainer {
         id: card; casts: true
         anchors { fill: parent; margins: win.room }
