@@ -1,17 +1,19 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import "../../../services/shadow/ShadowLook.js" as SL
 
 // LightSheet — where the light comes from. The shadows of everything under it fall away from the lamp.
 Item {
     id: root
     property var sheet: null
-    readonly property var at: lamp.at
-    QtObject {
-        id: lamp
-        // the dials say where a shadow falls; the lamp is on the other side
-        readonly property var cfg: Shadows.cfg || ({})
-        readonly property var at: ({ x: 0.5 - Math.max(-2, Math.min(2, Number(cfg.side ?? 0))) * 0.22, y: 0.62 - Math.max(0, Math.min(2, Number(cfg.drop ?? 1))) * 0.24 })
+    clip: sheet !== null && sheet.mine
+    readonly property var cfg: Shadows.cfg || ({})
+    // the dials say where a shadow falls; the lamp is on the other side
+    readonly property var at: ({ x: 0.5 - SL.dial("side", cfg.side) * 0.22, y: 0.62 - SL.dial("drop", cfg.drop) * 0.24 })
+    function put(x, y) {
+        const near = v => Math.round(v / 0.05) * 0.05
+        ShellState.set("layout", "shadows", Object.assign({}, cfg, { side: SL.dial("side", near((0.5 - x) / 0.22).toFixed(2)), drop: SL.dial("drop", near((0.62 - y) / 0.24).toFixed(2)) }))
     }
     Rectangle {
         visible: NightLightService.enabled
@@ -32,5 +34,28 @@ Item {
             PathAngleArc { centerX: root.height * 0.31; centerY: centerX; radiusX: centerX; radiusY: centerX; startAngle: 0; sweepAngle: 360 }
         }
     }
-    Rectangle { x: root.at.x * root.width - width / 2; y: root.at.y * root.height - height / 2; width: 46; height: 46; radius: width / 2; antialiasing: true; color: Theme.text }
+    Rectangle {
+        id: lamp
+        readonly property real px: root.sheet ? root.sheet.px : 1
+        readonly property bool live: root.sheet !== null && root.sheet.mine
+        x: root.at.x * root.width - width / 2; y: root.at.y * root.height - height / 2; width: 46; height: 46; radius: width / 2; antialiasing: true
+        color: live && (hand.containsMouse || activeFocus) ? Theme.signal : Theme.text
+        activeFocusOnTab: live || activeFocus
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("The lamp")
+        Accessible.description: qsTr("Arrow keys carry it. The shadows fall away from it")
+        Keys.onLeftPressed: root.put(root.at.x - 0.022, root.at.y)
+        Keys.onRightPressed: root.put(root.at.x + 0.022, root.at.y)
+        Keys.onUpPressed: root.put(root.at.x, root.at.y - 0.024)
+        Keys.onDownPressed: root.put(root.at.x, root.at.y + 0.024)
+        MouseArea {
+            id: hand
+            anchors.fill: parent; anchors.margins: -8
+            enabled: lamp.live; hoverEnabled: enabled; preventStealing: true
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            Accessible.ignored: true
+            onPressed: lamp.forceActiveFocus()
+            onPositionChanged: e => { if (pressed) { const p = mapToItem(root, e.x, e.y); root.put(p.x / root.width, p.y / root.height) } }
+        }
+    }
 }

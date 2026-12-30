@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.apart.hands
 import "../../music/InkMath.js" as IM
 
 // PanelsSheet — what opens over your windows, each in the look it has now: a notification, search, the control centre and
@@ -16,8 +17,9 @@ Item {
     readonly property string song: MprisService.title || qsTr("Your music")
     component Line: Rectangle { height: 14 * root.k; radius: height / 2; antialiasing: true }
     component Words: Text { textFormat: Text.PlainText; property real size: Theme.sizeXl; color: Theme.text; elide: Text.ElideRight; font { family: Theme.font; pixelSize: Math.max(6, Math.round(size * root.k)) } }
-    component Pane: Item {
+    component Pane: Turn {
         id: pane
+        sheet: root.sheet
         property string part: "panels"
         property real round: Math.min(34, (Number(ShellState.barValue("top", "cornerRadius")) || 0) * 1.6) * root.k
         property color fill: Qt.alpha(Theme.base, 0.94)
@@ -28,6 +30,7 @@ Item {
 
     Pane {
         part: "notes"
+        name: qsTr("Messages"); now: NotificationService.dnd ? qsTr("quiet") : qsTr("shown"); onTurned: NotificationService.setDnd(!NotificationService.dnd)
         x: 30 * root.k; y: 100 * root.k; width: 246 * root.k; height: 104 * root.k
         opacity: NotificationService.dnd ? 0.6 : 1
         Rectangle { x: 18 * root.k; y: 22 * root.k; width: 60 * root.k; height: width; radius: 10 * root.k; antialiasing: true; color: Theme.elevated; LineIcon { anchors.centerIn: parent; name: NotificationService.dnd ? "bellOff" : "bell"; width: 26 * root.k; height: width; color: Theme.signal } }
@@ -36,6 +39,7 @@ Item {
     }
     Pane {
         part: "launcher"
+        name: qsTr("Search"); now: ink ? qsTr("in ink") : qsTr("a list"); onTurned: ShellState.set("layout", "launcherStyle", ink ? "classic" : "inkform")
         readonly property bool ink: root.launcher === "inkform"
         x: 330 * root.k; y: 100 * root.k; width: 340 * root.k; height: (ink ? 76 : 250) * root.k
         round: ink ? height / 2 : Math.min(34 * root.k, 16 * root.k)
@@ -52,6 +56,7 @@ Item {
     }
     Pane {
         part: "control"
+        name: qsTr("Control centre"); now: root.centre === "monolith" ? qsTr("one tall panel") : qsTr("cards"); onTurned: ControlCenterService.setStyle(root.centre === "monolith" ? "grid" : "monolith")
         x: 724 * root.k; y: 100 * root.k; width: 246 * root.k; height: 300 * root.k
         Rectangle { visible: root.centre === "monolith"; x: 43 * root.k; y: 26 * root.k; width: 160 * root.k; height: width; radius: width / 2; color: "transparent"; border.width: 16 * root.k; border.color: Theme.signal; antialiasing: true; Words { anchors.centerIn: parent; size: Theme.sizeXl * 1.5; text: Math.round(AudioService.volume * 100) } }
         Repeater {
@@ -64,6 +69,7 @@ Item {
         }
     }
     Pane {
+        name: qsTr("Music"); now: ({ record: qsTr("a record"), water: qsTr("over water"), glass: qsTr("behind glass") })[root.player]; onTurned: ShellState.set("layout", "player.look", IM.after(root.player))
         x: 30 * root.k; y: Math.min(372 * root.k, root.height - 222 * root.k); width: 420 * root.k; height: 196 * root.k
         fill: Qt.darker(Theme.base, 1.3)
         Item {

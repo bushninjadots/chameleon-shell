@@ -4,11 +4,14 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.apart.hands
 import "../../bar/ModuleCatalog.js" as Catalog
+import "../ApartMath.js" as AM
 
 // MiniModule — one bar module, small: the dots, the time, an icon, or its name.
 Item {
     id: root
+    property var carry: null               // hands/Carry.qml while its layer lies open
     property string key: ""
     property real room: 30                 // the height of the bar
     property bool narrow: false            // on a side bar
@@ -19,7 +22,19 @@ Item {
         audiometer: "wave", visualizer: "wave" })
     readonly property string said: kind === "clock" ? Qt.formatDateTime(clock.date, narrow ? "HH" : (ShellState.layout.clockFormat || "hh:mm AP"))
         : kind === "volume" && !narrow ? Math.round(AudioService.volume * 100) + "%"
-        : kind === "title" ? qsTr("Window title") : icons[kind] || kind === "workspaces" ? "" : Catalog.label(key).charAt(0) + Catalog.label(key).slice(1).toLowerCase()
+        : kind === "title" ? qsTr("Window title") : icons[kind] || kind === "workspaces" ? "" : AM.sentence(Catalog.label(key))
+    readonly property string label: AM.sentence(Catalog.label(key.split("_")[0]))
+    opacity: hold.mine ? 0.25 : 1
+    Holder {
+        id: hold
+        anchors.fill: parent; anchors.margins: -4
+        carry: root.carry; key: root.key; label: root.label
+        Accessible.role: Accessible.Button
+        Accessible.name: root.label
+        Accessible.onPressAction: Ui.settingsTab = "bar/modules"
+        onPicked: Ui.settingsTab = "bar/modules"
+        Rectangle { anchors.fill: parent; visible: parent.containsMouse && root.carry !== null; radius: Theme.corner(6); antialiasing: true; color: Qt.alpha(Theme.text, 0.16) }
+    }
     implicitWidth: row.implicitWidth; implicitHeight: room
     SystemClock { id: clock; precision: SystemClock.Minutes }
     Row {

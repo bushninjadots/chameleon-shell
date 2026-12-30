@@ -15,6 +15,9 @@ Item {
     readonly property bool mine: stage.mode === "one" && stage.cur === index
     readonly property real px: 1 / Math.max(0.05, stage.room.one.s)     // one pixel of the screen while it lies flat
 
+    // the free room under it while it lies flat, down to the thread, in the screen's pixels
+    readonly property real under: stage.room.narrow ? 0 : stage.height - 64 - (stage.room.one.y + stage.height * stage.room.one.s / 2)
+
     property real mx: want.x; property real my: want.y; property real scaleNow: want.s
     property real tip: want.tip; property real lift: want.z
     component Glide: NumberAnimation { duration: Theme.animMs(sheet.stage.mode === "apart" && sheet.stage.settledApart ? 220 : 520); easing.type: Easing.InOutCubic }
@@ -43,7 +46,7 @@ Item {
         antialiasing: true
     }
     Component { id: machine; MachineSheet { sheet: sheet_ } }
-    Component { id: wall; WallSheet {} }
+    Component { id: wall; WallSheet { sheet: sheet_ } }
     Component { id: widgets; WidgetsSheet { sheet: sheet_ } }
     Component { id: windows; WindowsSheet { sheet: sheet_ } }
     Component { id: bar; BarSheet { sheet: sheet_ } }
@@ -62,6 +65,14 @@ Item {
         antialiasing: true
         border.width: Math.max(1, 1.2 / Math.max(0.1, sheet.scaleNow))
         border.color: sheet.stage.hot === sheet.index && sheet.stage.mode === "apart" ? Theme.signal : Qt.alpha(Theme.text, 0.26)
+    }
+    Text {
+        visible: sheet.mine && text !== "" && sheet.under >= 40
+        y: sheet.height + 14 * sheet.px
+        textFormat: Text.PlainText
+        text: AM.LAYERS[sheet.index].h
+        color: Theme.textSecondary
+        font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * sheet.px) }
     }
     MouseArea {
         anchors.fill: parent

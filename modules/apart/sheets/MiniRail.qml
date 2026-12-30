@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import "../../bar/BarGeometry.js" as BarGeometry
+import "../ApartMath.js" as AM
 
 // MiniRail — a bar down the side of the screen, as it stands.
 Item {
@@ -10,6 +11,14 @@ Item {
     required property string barId
     required property real stageW
     required property real stageH
+    property var carry: null              // hands/Carry.qml: its modules can be picked up
+    readonly property bool pulls: false
+    function spot(p, key, reach) {
+        if (p.y < 0 || p.y > height || p.x < -reach || p.x > width + reach) return null
+        const mids = {}
+        ;["top", "center", "bottom"].forEach((s, i) => mids[s] = cols.itemAt(i) ? cols.itemAt(i).mids(key) : [])
+        return AM.slot(["top", "center", "bottom"], mids, p.y, height)
+    }
     readonly property var cfg: ShellState.bar(barId)
     readonly property real wide: BarGeometry.railWidth(cfg)
     readonly property bool framed: ShellState.barInFrame(barId)
@@ -20,6 +29,7 @@ Item {
     y: Math.max(inset, ShellState.topBarReservedHeight + 6)
     AdaptiveContainer { anchors.fill: parent; barId: rail.barId; onBar: true; edge: rail.barId }
     Repeater {
+        id: cols
         model: ["top", "center", "bottom"]
         Column {
             id: col
@@ -27,7 +37,8 @@ Item {
             x: (rail.width - width) / 2
             y: modelData === "top" ? 10 : modelData === "bottom" ? rail.height - height - 10 : (rail.height - height) / 2
             spacing: 10
-            Repeater { model: rail.cfg[col.modelData] || []; MiniModule { required property var modelData; key: String(modelData); room: 26; narrow: true; anchors.horizontalCenter: parent.horizontalCenter } }
+            function mids(but) { const out = []; for (let i = 0; i < mods.count; i++) { const m = mods.itemAt(i); if (m && m.key !== but) out.push(y + m.y + m.height / 2) } return out }
+            Repeater { id: mods; model: rail.cfg[col.modelData] || []; MiniModule { required property var modelData; carry: rail.carry; key: String(modelData); room: 26; narrow: true; anchors.horizontalCenter: parent.horizontalCenter } }
         }
     }
 }
