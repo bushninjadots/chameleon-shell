@@ -84,7 +84,7 @@ ColumnLayout {
     CustomizerLabel {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         text: picker.current === "wallpaper" ? qsTr("Colours come from your wallpaper and change with it.")
             : picker.current === "fixed" ? qsTr("Wallpaper colours are off: these colours stay as they are.")
             : picker.current === "look" ? qsTr("This look brings its own colours. Pick a source to replace them.")

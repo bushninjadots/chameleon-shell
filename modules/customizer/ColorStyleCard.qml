@@ -29,7 +29,7 @@ CustomizerCard {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         text: qsTr("The preview uses your glass optics (%1), set in THEME › CORNERS & GLASS › Shell glass.").arg(card.optics.toUpperCase())
               + " " + (card.optics === "liquid" ? qsTr("LIQUID bends what is on screen at the rim of glass and tinted panels. Solid and frameless ones keep their fill.")
                                                 : qsTr("The coloured rim is switched there too."))

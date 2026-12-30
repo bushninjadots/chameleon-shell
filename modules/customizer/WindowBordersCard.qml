@@ -20,5 +20,5 @@ CustomizerCard {
                      onToggled: on => ShellState.set("geometry", "hyprBorder", Object.assign({}, (ShellState.geometry || {}).hyprBorder || {}, { followLight: on })) }
     CustomizerSlider { Layout.fillWidth: true; label: "Border colour angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole) && ((ShellState.geometry || {}).hyprBorder || {}).followLight !== true; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
                        onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
-    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
 }

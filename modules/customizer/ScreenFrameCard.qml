@@ -64,7 +64,7 @@ CustomizerCard {
     CustomizerLabel {
         visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
         text: qsTr("Only used while a bar joins the frame with TABS.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
     CustomizerSlider {
         visible: bezelCard.housed
@@ -113,7 +113,7 @@ CustomizerCard {
         CustomizerLabel {
             Layout.fillWidth: true
             text: bezelCard.focusDrawn ? "Gap between frame and windows: " + bezelCard.gap + " px" : "No frame on the focused window"
-            color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeRead
+            color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeText
         }
     }
     RowLayout {
@@ -123,7 +123,7 @@ CustomizerCard {
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: "[!] The gap is too small for the window frame, so Hyprland makes it wider."
-            color: Theme.warning; font.pixelSize: Theme.sizeRead
+            color: Theme.warning; font.pixelSize: Theme.sizeText
         }
         CustomizerChoice {
             Layout.fillWidth: false; implicitWidth: 66

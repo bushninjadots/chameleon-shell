@@ -53,7 +53,7 @@ ColumnLayout {
         return out.slice(0, 30)
     }
 
-    component Heading: CustomizerLabel { color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    component Heading: CustomizerLabel { color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
 
     // ── workspaces / clock / overview ──
     Heading { visible: opts.key === "workspaces"; text: "Workspace style" }
@@ -110,7 +110,7 @@ ColumnLayout {
             selectedTextColor: Theme.base
             font.family: Theme.font
             font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
             clip: true
             activeFocusOnTab: true
             onEditingFinished: if (text.trim() !== ((ShellState.layout.weather || {}).place || "")) ShellState.set("layout", "weather.place", text.trim())
@@ -123,7 +123,7 @@ ColumnLayout {
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Theme.sizeText
             }
         }
     }
@@ -156,7 +156,7 @@ ColumnLayout {
     CustomizerLabel {
         visible: opts.key === "pinned"
         text: "Pinned apps · " + opts.pins.length + " / " + Catalog.maxPinnedApps
-        color: Theme.text; font.pixelSize: Theme.sizeRead
+        color: Theme.text; font.pixelSize: Theme.sizeText
     }
     Heading { visible: opts.key === "pinned" && opts.pins.length === 0; text: "No pinned apps, so the module is hidden" }
     Flow {
@@ -207,7 +207,7 @@ ColumnLayout {
             selectedTextColor: Theme.base
             font.family: Theme.font
             font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
             clip: true
             activeFocusOnTab: true
             onTextEdited: opts.pinQuery = text
@@ -222,7 +222,7 @@ ColumnLayout {
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Theme.sizeText
             }
         }
     }

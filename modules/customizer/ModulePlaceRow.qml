@@ -13,7 +13,7 @@ ColumnLayout {
     Layout.fillWidth: true
     CustomizerLabel {
         text: place.section.indexOf("notch") === 0 ? qsTr("Move to (now in notch %1)").arg(Number(place.section.slice(5)) + 1) : qsTr("Move to")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4

@@ -79,7 +79,7 @@ CustomizerCard {
         }
     }
 
-    CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     GridLayout {
         Layout.fillWidth: true
         columns: 4

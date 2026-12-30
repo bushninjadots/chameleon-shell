@@ -72,7 +72,7 @@ Rectangle {
         width: Math.min(implicitWidth, button.width - 8)
         horizontalAlignment: Text.AlignHCenter
         text: button.label
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         color: !button.enabled ? Theme.muted
              : button.primary ? Theme.base
              : button.selected ? Theme.signal : Theme.text

@@ -9,7 +9,7 @@ Rectangle {
     readonly property real captionWidth: Math.ceil(caption.implicitWidth)
     property bool active: false
     property string hint: ""
-    property int textSize: Math.max(11, Theme.sizeSm)
+    property int textSize: Theme.sizeText
     property bool segmented: false
     // interactive:false keeps the chip enabled-looking and hoverable (so its hint tooltip can explain why)
     // while gating the action, focus and pressed feedback. enabled:false still disables the whole item.

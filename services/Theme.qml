@@ -270,7 +270,7 @@ Singleton {
     readonly property int sizeXs: Math.round(9 * textScale); readonly property int sizeSm: Math.round(10 * textScale)
     readonly property int sizeMd: Math.round((dotMatrix ? 12 : 11) * textScale); readonly property int sizeLg: Math.round((dotMatrix ? 13 : 12) * textScale)
     readonly property int sizeXl: Math.round((dotMatrix ? 19 : 18) * textScale)
-    readonly property int sizeRead: Math.round(11 * textScale)   // settings surfaces: read at arm's length, not from the bar
+    readonly property int sizeRead: Math.round(11 * textScale); readonly property int sizeText: Math.round(12 * textScale); readonly property int sizeTitle: Math.round(15 * textScale)   // read at arm's length, not from the bar; Text and Title: Settings and the panels
 
     // corner(px): a corner drawn as px at the reference shell radius (8), scaled to the look's own: square looks (radius 0 or
     // a chamfer) give 0, rounder ones up to 1.5x, never past an island's 14. Circles, pills and tracks keep a plain radius.

@@ -58,7 +58,7 @@ Rectangle {
                 id: brandTitle
                 anchors { left: gripIcon.right; right: parent.right; top: parent.top; leftMargin: 6 }
                 text: "Settings"
-                font.pixelSize: Theme.sizeLg
+                font.pixelSize: Theme.sizeTitle
                 font.weight: Font.Bold
                 color: Theme.text
             }
@@ -70,7 +70,7 @@ Rectangle {
                     ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + "PX"
                     : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
                 color: Theme.muted
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeSm
                 elide: Text.ElideRight
             }
 
@@ -173,7 +173,7 @@ Rectangle {
                             anchors { left: catIcon.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
                             text: catGroup.modelData.t
                             color: catGroup.selected ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Theme.sizeMd
+                            font.pixelSize: Theme.sizeText
                             font.weight: catGroup.selected ? Font.Bold : Font.Medium
                             elide: Text.ElideRight
                         }
@@ -285,7 +285,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: sidebar.host.changedCount + " CHANGED"
                     color: Theme.signal
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeSm
                 }
             }
 

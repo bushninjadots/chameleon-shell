@@ -115,15 +115,15 @@ PanelWindow {
     ColumnLayout {
         id: content
         anchors.fill: panel
-        anchors.margins: 10
+        anchors.margins: 12
         spacing: 8
         focus: true
         Keys.onEscapePressed: StashService.close()
 
         PanelHeader {
             Layout.fillWidth: true
-            eyebrow: "STASH // " + StashService.items.length
-            title: drop.containsDrag ? qsTr("Release to save") : qsTr("Stash")
+            title: drop.containsDrag ? qsTr("Let go to save") : qsTr("Stash")
+            note: StashService.items.length === 1 ? qsTr("1 item") : StashService.items.length ? qsTr("%1 items").arg(StashService.items.length) : ""
             onCloseRequested: StashService.close()
         }
 

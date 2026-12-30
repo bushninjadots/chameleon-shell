@@ -82,7 +82,7 @@ CustomizerCard {
                 selectionColor: Theme.signal
                 selectedTextColor: Theme.base
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Theme.sizeText
                 selectByMouse: true
                 persistentSelection: true
                 activeFocusOnTab: true
@@ -108,7 +108,7 @@ CustomizerCard {
         Layout.fillWidth: true
         text: card.status
         color: card.statusError ? Theme.warning : Theme.textSecondary
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         wrapMode: Text.Wrap
     }
 }

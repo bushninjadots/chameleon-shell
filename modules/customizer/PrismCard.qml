@@ -117,7 +117,7 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 6
 
-        CustomizerLabel { text: qsTr("Ready prisms (these replace your faces)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: qsTr("Ready prisms (these replace your faces)"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
@@ -177,7 +177,7 @@ CustomizerCard {
                             text: isl.modelData.t + " · " + isl.cnt
                             color: isl.sel ? Theme.text : Theme.textSecondary
                             font.family: Theme.font
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeSm
                             font.weight: isl.sel ? Font.Bold : Font.Medium
                         }
                         MouseArea {
@@ -204,7 +204,7 @@ CustomizerCard {
         }
         CustomizerLabel {
             text: (card.sideNow === "center" ? qsTr("Faces") : card.sideNow === "left" ? qsTr("Faces of the left wing") : qsTr("Faces of the right wing")) + qsTr(" (★ is the one it returns to)")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         Repeater {
             model: card.faces.length
@@ -215,7 +215,7 @@ CustomizerCard {
                 face: card.faces[index]
             }
         }
-        CustomizerLabel { text: qsTr("Add a ready face"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: qsTr("Add a ready face"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         Flow {
             Layout.fillWidth: true
             spacing: 3
@@ -329,7 +329,7 @@ CustomizerCard {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Theme.textSecondary
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeSm
             text: qsTr("On the bar: scroll or drag to turn it, middle-click to keep a face, ↑ ↓ and Home on the keyboard.")
         }
     }

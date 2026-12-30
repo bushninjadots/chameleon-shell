@@ -66,7 +66,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        BentoLabel { text: qsTr("WORKSPACES"); font.pixelSize: Math.round(Theme.sizeXs * root.ts); color: root.widgetInk.textSecondary }
+        BentoLabel { text: qsTr("Workspaces"); font.pixelSize: Math.round(Theme.sizeXs * root.ts); color: root.widgetInk.textSecondary }
         Item { Layout.fillWidth: true }
         BentoLabel {
             text: root.wsList.length + " · " + (root.monitor ? String(root.monitor.name || "") : "—")
@@ -167,7 +167,7 @@ ColumnLayout {
 
                         BentoLabel {
                             visible: tile.apps.length === 0
-                            text: qsTr("EMPTY")
+                            text: qsTr("Empty")
                             font.pixelSize: Math.round(Theme.sizeXs * root.ts)
                             color: root.widgetInk.muted
                         }

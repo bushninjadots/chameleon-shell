@@ -102,7 +102,7 @@ Rectangle {
                 wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
                 color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: root.settingsRow ? Math.max(11, Theme.sizeSm) : Theme.sizeSm
+                font.pixelSize: root.settingsRow ? Theme.sizeText : Theme.sizeSm
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter

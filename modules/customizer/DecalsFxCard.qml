@@ -45,7 +45,7 @@ ColumnLayout {
             visible: root.tab.ctx.g("prismRim") === true && (ShellState.barInFrame("top") || (root.tab.ctx.bar().shape || "") === "frameless")
             text: qsTr("The top bar has no edge of its own right now (frameless, or joined to the screen frame), so the rim does not show on it.")
         }
-        CustomizerLabel { text: qsTr("Glass optics"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+        CustomizerLabel { text: qsTr("Glass optics"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText; Layout.fillWidth: true }
         GlassOpticsPicker {
             current: ShellState.theme.glassOptics || "refract"
             onChose: v => ShellState.set("theme", "glassOptics", v)

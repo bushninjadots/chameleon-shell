@@ -32,14 +32,14 @@ QtObject {
                 spacing: 6
                 TacticalToggle {
                     settingsRow: true; Layout.fillWidth: true
-                    label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
+                    label: NetworkService.wifiRadioBusy ? qsTr("Working") : qsTr("Wi-Fi")
                     enabled: !NetworkService.wifiRadioBusy
                     checked: NetworkService.wifiOn
                     onToggled: on => { views.panel.pwTargetSsid = ""; NetworkService.setWifi(on); views.panel.changed() }
                 }
                 BentoPillChip {
                     compact: true
-                    text: NetworkService.scanning ? qsTr("SCAN…") : qsTr("SCAN")
+                    text: NetworkService.scanning ? qsTr("Scan…") : qsTr("Scan")
                     label: qsTr("Scan networks")
                     active: NetworkService.scanning
                     enabled: NetworkService.wifiOn && !NetworkService.scanning
@@ -47,7 +47,7 @@ QtObject {
                 }
             }
             BentoFault { message: NetworkService.wifiRadioError }
-            ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
+            ConnSectionHeader { title: "Networks"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
             ConnWifiList { drawer: views.panel; Layout.fillWidth: true }
             BentoVpnList { Layout.fillWidth: true }
             BentoFault { message: NetworkService.vpnActionError }
@@ -63,7 +63,7 @@ QtObject {
             Component.onCompleted: NetworkService.refresh()
             TacticalToggle {
                 settingsRow: true; Layout.fillWidth: true
-                label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
+                label: NetworkService.btRadioBusy ? qsTr("Working") : qsTr("Bluetooth")
                 enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
                 checked: NetworkService.btOn
                 onToggled: on => { NetworkService.setBt(on); views.panel.changed() }
@@ -74,12 +74,12 @@ QtObject {
                 spacing: 6
                 ConnSectionHeader {
                     Layout.fillWidth: true
-                    title: "DEVICES"
-                    meta: NetworkService.btDevices.length + " PAIRED · " + NetworkService.btNearby.length + " NEARBY"
+                    title: "Devices"
+                    meta: NetworkService.btDevices.length + " paired · " + NetworkService.btNearby.length + " nearby"
                 }
                 IslandButton {
                     visible: NetworkService.btAvailable && !btList.emptyScanVisible
-                    text: NetworkService.btScanning ? qsTr("SCAN…") : qsTr("SCAN")
+                    text: NetworkService.btScanning ? qsTr("Scan…") : qsTr("Scan")
                     label: qsTr("Find nearby Bluetooth devices")
                     enabled: NetworkService.btOn && !NetworkService.btScanning
                     Layout.minimumWidth: 50
@@ -88,9 +88,9 @@ QtObject {
             }
             ConnLabel {
                 visible: NetworkService.btBusyMac !== ""
-                text: qsTr("WAITING — CONFIRM ON THE DEVICE")
+                text: qsTr("Waiting. Confirm on the device.")
                 color: Theme.signal
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
                 Layout.fillWidth: true
             }
@@ -130,7 +130,7 @@ QtObject {
                 ParametricSlider {
                     settingsRow: true; Layout.fillWidth: true
                     enabled: audioFace.outputAvailable
-                    label: "VOL // MASTER"
+                    label: "Volume"
                     value: AudioService.volume; to: 1
                     striped: views.panel.cockpit
                     onMoved: v => AudioService.setVolume(v)
@@ -138,14 +138,14 @@ QtObject {
                 TacticalToggle {
                     settingsRow: true
                     enabled: audioFace.outputAvailable
-                    label: "SOUND"
-                    labelOff: audioFace.outputAvailable ? "OFF" : ""
+                    label: "Sound"
+                    labelOff: audioFace.outputAvailable ? "Off" : ""
                     checked: audioFace.outputAvailable && !AudioService.muted
                     onToggled: () => { AudioService.toggleMute(); views.panel.changed() }
                 }
             }
             BentoSinkList { Layout.fillWidth: true }
-            MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
+            MixerSectionHeader { title: "Apps"; meta: AudioService.streams.length + " playing" }
             MixerStreamList { drawer: views.panel; Layout.fillWidth: true }
             BentoSinkList { input: true; Layout.fillWidth: true }
             BentoMicMeter { Layout.fillWidth: true }

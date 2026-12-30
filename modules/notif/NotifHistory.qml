@@ -165,7 +165,7 @@ PanelWindow {
 
                 NotifLabel {
                     anchors.centerIn: parent
-                    text: (drawerWin.drawer.query || drawerWin.drawer.activeSource) ? qsTr("NOTHING MATCHES") : "NO NOTIFICATIONS // ALL CLEAR"
+                    text: (drawerWin.drawer.query || drawerWin.drawer.activeSource) ? qsTr("Nothing matches") : qsTr("No notifications")
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium

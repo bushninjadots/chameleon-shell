@@ -50,7 +50,7 @@ ColumnLayout {
                 : ov.found.count === 1 ? qsTr("One thing here keeps its own style.")
                 : qsTr("%1 things here keep their own style.").arg(ov.found.count)
             color: Theme.textSecondary
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
         }
         CustomizerChoice {
             visible: ov.found.count > 0
@@ -81,7 +81,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: line.modelData.tier === "module" ? qsTr("OWN STYLE") : line.modelData.tier === "bar" ? qsTr("WHOLE BAR") : qsTr("SECTION")
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeSm
                 }
             }
             CustomizerLabel {
@@ -89,7 +89,7 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 text: ov.title(line.modelData) + "  " + line.modelData.keys.map(k => ov.keyNames[k] || k).join(", ")
                 color: Theme.text
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Theme.sizeText
             }
             CustomizerChoice {
                 Layout.fillWidth: false

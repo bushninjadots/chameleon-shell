@@ -59,7 +59,7 @@ Rectangle {
         anchors.horizontalCenterOffset: root.hasIcon ? 8 : 0    // half of the icon and its gap
         text: root.text
         color: root.active ? root.accentColor : Theme.text
-        font.pixelSize: root.compact ? Theme.sizeXs : Theme.sizeSm
+        font.pixelSize: root.compact ? Theme.sizeRead : Theme.sizeRead
         font.weight: root.active ? Font.DemiBold : Font.Medium
     }
 

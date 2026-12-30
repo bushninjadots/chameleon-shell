@@ -35,7 +35,7 @@ CustomizerCard {
         Layout.fillWidth: true
         text: (ContextProfile.hints[ContextProfile.current] || ContextProfile.hints[ContextProfile.selection] || "") + (ContextProfile.pollScale > 1 ? "\n" + qsTr("Background checks run %1 times less often.").arg(ContextProfile.pollScale) : "")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         wrapMode: Text.WordWrap
     }
     TacticalToggle {

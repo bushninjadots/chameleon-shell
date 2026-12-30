@@ -27,7 +27,7 @@ CustomizerCard {
         onLoadFailed: card.installed = false
     }
     InkOffNote {}
-    CustomizerLabel { text: qsTr("Who rises on the desktop"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Who rises on the desktop"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
         CustomizerChoice { text: qsTr("DEMON"); hint: qsTr("The Sleeper, or the figure you made from a picture"); active: !card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "demon") }
@@ -37,13 +37,13 @@ CustomizerCard {
         visible: card.wantsGirl && !AshFigure.girlInstalled
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("Her picture is not here yet. Put cybergirl-figure.png in Downloads and run tools/cybergirl-install.sh once; until then the demon stays.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerLabel {
         visible: !card.installed && !AshFigure.girl
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("There is no figure yet. Make one from any picture in the Wallpaper Studio. The Sleeper's own picture is not part of the shell; whoever has sleeper-figure.png puts it in place with tools/sleeper-install.sh.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerChoice {
         text: qsTr("USE YOUR OWN PICTURE")

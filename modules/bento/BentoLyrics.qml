@@ -30,7 +30,7 @@ ColumnLayout {
             readonly property int line: lv.at + modelData
             readonly property bool now: modelData === 0
             text: line >= 0 && line < LyricsService.synced.length ? (LyricsService.synced[line].text || "♪") : (now && lv.at < 0 ? "♪" : " ")
-            font.pixelSize: now ? Theme.sizeLg : Theme.sizeSm
+            font.pixelSize: now ? Theme.sizeLg : Theme.sizeRead
             font.weight: now ? Font.Bold : Font.Medium
             color: now ? Theme.text : Theme.textSecondary
             opacity: Math.abs(modelData) === 2 ? 0.55 : 1
@@ -53,7 +53,7 @@ ColumnLayout {
             id: plainText
             width: parent.width
             text: LyricsService.plain.join("\n")
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Medium
             color: Theme.textSecondary
             wrapMode: Text.Wrap
@@ -65,7 +65,7 @@ ColumnLayout {
         visible: !lv.synced && LyricsService.plain.length === 0
         text: LyricsService.loading ? qsTr("Looking for lyrics…") : MprisService.hasPlayer ? qsTr("No lyrics for this track") : qsTr("Nothing playing")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
         horizontalAlignment: Text.AlignHCenter
         Layout.fillWidth: true
     }

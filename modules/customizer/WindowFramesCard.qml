@@ -34,7 +34,7 @@ CustomizerCard {
         current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
         onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
     }
-    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: THEME › COLOURS & TEXT › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     TacticalToggle { settingsRow: true;
         label: "Same corners as the shell"
         checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false

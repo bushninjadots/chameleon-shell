@@ -222,9 +222,9 @@ Item {
                 }
                 BentoLabel {
                     Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 88; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
-                    text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
+                    text: Qt.formatDate(root.zonedNow, "ddd dd MMM")
                         + (root.use12h ? " · " + Qt.formatDateTime(root.zonedNow, "AP") : "")
-                    font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+                    font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
                 }
             }
         }
@@ -244,7 +244,7 @@ Item {
                         MprisService.length > 0 ? root.fmtTime(root.scrubbing ? root.scrubFrac * MprisService.length : MprisService.position) + " / " + root.fmtTime(MprisService.length) : ""]
                         .filter(Boolean).join(" · "))
                     : qsTr("Start playback to see live artwork")
-                font.pixelSize: Theme.sizeXs; color: root.scrubbing ? Theme.signal : Theme.textSecondary; maximumLineCount: 1; elide: Text.ElideRight
+                font.pixelSize: Theme.sizeRead; color: root.scrubbing ? Theme.signal : Theme.textSecondary; maximumLineCount: 1; elide: Text.ElideRight
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; spacing: 10
@@ -252,7 +252,7 @@ Item {
                 OrbGlyphBtn { visible: MprisService.canSeek; iconName: "back"; actionName: qsTr("Back ten seconds"); onActivated: MprisService.seek(-10) }
                 BentoMediaButton {
                     id: playOrb; primary: true; implicitWidth: 36; implicitHeight: 36; radius: 18
-                    iconName: root.playing ? "pause" : "play"; label: root.playing ? qsTr("PAUSE") : qsTr("PLAY"); actionName: root.playing ? qsTr("Pause") : qsTr("Play")
+                    iconName: root.playing ? "pause" : "play"; label: root.playing ? qsTr("Pause") : qsTr("Play"); actionName: root.playing ? qsTr("Pause") : qsTr("Play")
                     enabled: !!root.player?.canTogglePlaying; onActivated: { root.slab.burstAt(playOrb, 38); MprisService.togglePlay() }
                 }
                 OrbGlyphBtn { visible: MprisService.canSeek; iconName: "fwd"; actionName: qsTr("Forward ten seconds"); onActivated: MprisService.seek(10) }
@@ -270,8 +270,8 @@ Item {
                 }
                 BentoLabel {
                     visible: MprisService.players.length > 1
-                    text: root.playerName(root.player).slice(0, 12).toUpperCase() + " ›"
-                    font.pixelSize: Theme.sizeXs; color: playerSwitchHit.containsMouse ? Theme.text : Theme.textSecondary
+                    text: root.playerName(root.player).slice(0, 12) + " ›"
+                    font.pixelSize: Theme.sizeRead; color: playerSwitchHit.containsMouse ? Theme.text : Theme.textSecondary
                     PanelAction {
                         id: playerSwitchHit; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         label: qsTr("Cycle media player source")
@@ -296,14 +296,14 @@ Item {
             BentoLabel {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                 text: (root.battPct >= 0
-                        ? qsTr("BAT %1% · %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "CHARGING" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "ON BATT" : "ON AC")
-                        : qsTr("AC · CPU %1% · MEM %2%").arg(SystemStats.cpuAvailable ? Math.round(SystemStats.cpu * 100) : 0).arg(SystemStats.memTotalGiB > 0 ? Math.round(SystemStats.mem * 100) : 0))
-                font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+                        ? qsTr("Battery %1%, %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "charging" : root.fullBat ? "full" : BatteryWatch.discharging ? "on battery" : "plugged in")
+                        : qsTr("Plugged in · CPU %1% · Memory %2%").arg(SystemStats.cpuAvailable ? Math.round(SystemStats.cpu * 100) : 0).arg(SystemStats.memTotalGiB > 0 ? Math.round(SystemStats.mem * 100) : 0))
+                font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
             }
             BentoLabel {
                 id: clockAgendaLink; visible: ControlCenterService.calendarPath.length > 0
-                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("AGENDA ›")
-                font.pixelSize: Theme.sizeXs; color: clockAgendaHit.containsMouse || clockAgendaHit.activeFocus ? Theme.signal : Theme.muted
+                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Agenda ›")
+                font.pixelSize: Theme.sizeRead; color: clockAgendaHit.containsMouse || clockAgendaHit.activeFocus ? Theme.signal : Theme.muted
                 PanelAction {
                     id: clockAgendaHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     label: qsTr("Open calendar agenda")
@@ -319,20 +319,20 @@ Item {
             Layout.alignment: Qt.AlignHCenter; spacing: 10
             readonly property string mode: ControlCenterService.orbMode
             BentoLabel {
-                text: (parent.mode === "media" ? "● " : "") + qsTr("MEDIA")
-                font.pixelSize: Theme.sizeXs; font.weight: root.showingMedia ? Font.Bold : Font.Medium
+                text: (parent.mode === "media" ? "● " : "") + qsTr("Media")
+                font.pixelSize: Theme.sizeRead; font.weight: root.showingMedia ? Font.Bold : Font.Medium
                 color: parent.mode === "media" ? Theme.signal : root.showingMedia ? Theme.text : (mediaHit.containsMouse ? Theme.text : Theme.muted)
                 PanelAction { id: mediaHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Focus media artwork in Arrival orb"); onActivated: { ControlCenterService.setOrbMode("media"); root.slab.burstAt(parent, 20) } }
             }
             BentoLabel {
-                text: parent.mode === "auto" ? qsTr("● AUTO") : qsTr("AUTO")
-                font.pixelSize: Theme.sizeXs; font.weight: parent.mode === "auto" ? Font.Bold : Font.Medium
+                text: parent.mode === "auto" ? qsTr("● Auto") : qsTr("Auto")
+                font.pixelSize: Theme.sizeRead; font.weight: parent.mode === "auto" ? Font.Bold : Font.Medium
                 color: parent.mode === "auto" ? Theme.signal : (autoHit.containsMouse ? Theme.text : Theme.muted)
                 PanelAction { id: autoHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Automatic media or clock orb focus"); onActivated: { ControlCenterService.setOrbMode("auto"); root.slab.burstAt(parent, 20) } }
             }
             BentoLabel {
-                text: (parent.mode === "clock" ? "● " : "") + qsTr("CLOCK")
-                font.pixelSize: Theme.sizeXs; font.weight: !root.showingMedia ? Font.Bold : Font.Medium
+                text: (parent.mode === "clock" ? "● " : "") + qsTr("Clock")
+                font.pixelSize: Theme.sizeRead; font.weight: !root.showingMedia ? Font.Bold : Font.Medium
                 color: parent.mode === "clock" ? Theme.signal : !root.showingMedia ? Theme.text : (clockHit.containsMouse ? Theme.text : Theme.muted)
                 PanelAction { id: clockHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Focus clock in Arrival orb"); onActivated: { ControlCenterService.setOrbMode("clock"); root.slab.burstAt(parent, 20) } }
             }

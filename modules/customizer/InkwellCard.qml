@@ -29,7 +29,7 @@ CustomizerCard {
         visible: !card.on
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("Its keyboard shortcut still opens it while this is off.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {
         showLabel: true

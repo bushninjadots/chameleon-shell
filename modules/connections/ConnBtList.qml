@@ -29,7 +29,7 @@ Item {
     ConnLabel {
         visible: !NetworkService.btOn
         anchors.centerIn: parent
-        text: "BLUETOOTH OFF"
+        text: "Bluetooth off"
         color: Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
@@ -38,7 +38,7 @@ Item {
     ConnLabel {
         visible: NetworkService.btOn && !root.hasAny && !root.emptyScanVisible
         anchors.centerIn: parent
-        text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("NO DEVICES — SCAN")
+        text: NetworkService.btScanning ? qsTr("Scanning…") : qsTr("No devices — scan")
         color: NetworkService.btScanning ? Theme.signal : Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
@@ -52,12 +52,12 @@ Item {
         spacing: 6
         ConnLabel {
             Layout.fillWidth: true
-            text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("NO DEVICES FOUND")
+            text: NetworkService.btScanning ? qsTr("Scanning…") : qsTr("No devices found")
             color: Theme.textSecondary
             elide: Text.ElideRight
         }
         IslandButton {
-            text: qsTr("SCAN")
+            text: qsTr("Scan")
             label: qsTr("Find nearby Bluetooth devices")
             enabled: !NetworkService.btScanning
             onActivated: NetworkService.scanBt()
@@ -76,7 +76,7 @@ Item {
         ConnLabel {
             visible: NetworkService.btDevices.length > 0
             width: parent.width
-            text: "PAIRED"
+            text: "Paired"
             color: Theme.muted
             font.pixelSize: Theme.sizeXs
             font.weight: Font.Medium
@@ -114,7 +114,7 @@ Item {
                         font.weight: pairedRow.modelData.connected ? Font.Bold : Font.Medium
                     }
                     ConnLabel {
-                        text: pairedRow.isBusy ? "WAIT…" : (pairedRow.modelData.connected ? "LINKED" : "CONNECT")
+                        text: pairedRow.isBusy ? "Wait…" : (pairedRow.modelData.connected ? "Connected" : "Connect")
                         color: pairedRow.isBusy ? Theme.signal
                              : (pairedRow.modelData.connected ? Theme.nominal : Theme.textSecondary)
                         font.pixelSize: Theme.sizeXs
@@ -144,7 +144,7 @@ Item {
                     ConnLabel {
                         id: forgetText
                         anchors.centerIn: parent
-                        text: pairedRow.armed ? qsTr("[!] FORGET?") : "×"
+                        text: pairedRow.armed ? qsTr("[!] Forget?") : "×"
                         color: pairedRow.armed || forgetAction.containsMouse ? Theme.warning : Theme.muted
                         font.pixelSize: pairedRow.armed ? Theme.sizeXs : Theme.sizeMd
                         font.weight: Font.Bold
@@ -169,7 +169,7 @@ Item {
         ConnLabel {
             visible: NetworkService.btNearby.length > 0
             width: parent.width
-            text: "NEARBY"
+            text: "Nearby"
             color: Theme.muted
             font.pixelSize: Theme.sizeXs
             font.weight: Font.Medium
@@ -203,7 +203,7 @@ Item {
                         color: Theme.text
                     }
                     ConnLabel {
-                        text: nearbyRow.isBusy ? "WAIT…" : "PAIR"
+                        text: nearbyRow.isBusy ? "Wait…" : "Pair"
                         color: nearbyRow.isBusy ? Theme.signal : Theme.textSecondary
                         font.pixelSize: Theme.sizeXs
                         font.weight: Font.Bold

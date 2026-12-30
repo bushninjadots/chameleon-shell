@@ -29,7 +29,7 @@ Item {
         : ControlCenterService.effectiveBannerUrl
     readonly property string avatarUrl: ControlCenterService.effectiveAvatarUrl
     readonly property string initials: ControlCenterService.userName.slice(0, 2).toUpperCase()
-    readonly property string pcName: (ControlCenterService.hostName || ControlCenterService.userName).toUpperCase()
+    readonly property string pcName: (ControlCenterService.hostName || ControlCenterService.userName)
     readonly property bool showFetch: root.metrics.fetch
     readonly property bool fetchSide: root.width >= 480
     readonly property real fetchW: root.fetchSide ? Math.min(470, Math.round(root.width * 0.58)) : root.width - 16
@@ -143,9 +143,8 @@ Item {
                     Accessible.name: qsTr("Computer name %1").arg(root.pcName)
                 }
                 BentoLabel {
-                    text: ControlCenterService.userName + (root.panel.editLayout ? "  //  " + qsTr("PROFILE EDIT")
-                          : ControlCenterService.syncBannerWithWallpaper ? "  //  " + qsTr("WALLPAPER BANNER") : "")
-                    font.pixelSize: Theme.sizeXs
+                    text: ControlCenterService.userName + (root.panel.editLayout ? " · " + qsTr("editing") : "")
+                    font.pixelSize: Theme.sizeSm
                     color: Theme.textSecondary
                     Layout.fillWidth: true
                 }
@@ -156,10 +155,10 @@ Item {
                 opacity: root.showTools ? 1 : 0.65
                 Layout.alignment: Qt.AlignBottom
 
-                ProfileChip { id: bannerBtn; text: qsTr("BANNER"); label: qsTr("Choose banner image"); onActivated: ControlCenterService.pickImage("banner") }
+                ProfileChip { id: bannerBtn; text: qsTr("Banner"); label: qsTr("Choose banner image"); onActivated: ControlCenterService.pickImage("banner") }
                 ProfileChip {
                     id: syncBtn
-                    text: qsTr("SYNC")
+                    text: qsTr("Match")
                     on: ControlCenterService.syncBannerWithWallpaper
                     label: qsTr("Sync banner with wallpaper")
                     onActivated: ControlCenterService.setSyncBanner(!ControlCenterService.syncBannerWithWallpaper)
@@ -179,11 +178,11 @@ Item {
             BentoLabel {
                 id: spanLbl
                 anchors.centerIn: parent
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 color: Theme.signal
                 text: root.spanPreview === ControlCenterService.profile.span
-                      ? (root.spanPreview === "wide" ? qsTr("← DRAG IN FOR CARD WIDTH") : qsTr("DRAG OUT FOR FULL WIDTH →"))
-                      : (root.spanPreview === "wide" ? qsTr("RELEASE: FULL WIDTH") : qsTr("RELEASE: CARD WIDTH"))
+                      ? (root.spanPreview === "wide" ? qsTr("← Drag in for card width") : qsTr("Drag out for full width →"))
+                      : (root.spanPreview === "wide" ? qsTr("Release: full width") : qsTr("Release: card width"))
             }
         }
     }
@@ -236,11 +235,11 @@ Item {
                 id: tuner
                 y: frame.height + 6
                 width: parent.width; spacing: 4
-                BentoLabel { text: qsTr("DRAG THE GRIPS TO RESIZE"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
+                BentoLabel { text: qsTr("Drag the grips to resize"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
                 Item { width: 6; height: 18 }
-                ProfileChip { text: qsTr("FETCH"); on: ControlCenterService.profile.fetch; label: qsTr("Show system info in the banner"); onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch) }
+                ProfileChip { text: qsTr("System info"); on: ControlCenterService.profile.fetch; label: qsTr("Show system info in the banner"); onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch) }
                 ProfileChip {
-                    text: qsTr("RESET SIZE"); label: qsTr("Reset avatar and banner size")
+                    text: qsTr("Reset size"); label: qsTr("Reset avatar and banner size")
                     onActivated: {
                         ControlCenterService.setProfile("avatarPx", LayoutMath.PROFILE_DEFAULT.avatarPx)
                         ControlCenterService.setProfile("bannerPx", LayoutMath.PROFILE_DEFAULT.bannerPx)
@@ -270,7 +269,7 @@ Item {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1
         border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.outline
-        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeXs; color: chip.on ? Theme.nominal : Theme.textSecondary }
+        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeSm; color: chip.on ? Theme.nominal : Theme.textSecondary }
         PanelAction { id: chipAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: chip.activated() }
     }
 }

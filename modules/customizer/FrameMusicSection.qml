@@ -59,7 +59,7 @@ ColumnLayout {
         CustomizerLabel {
             visible: Theme.reducedMotion
             text: qsTr("Reduced motion is on, so the frame stays still.")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText; wrapMode: Text.Wrap; Layout.fillWidth: true
         }
         TacticalToggle {
             Layout.fillWidth: true
@@ -84,7 +84,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: qsTr("On these edges"); color: Theme.text; font.pixelSize: Theme.sizeRead }
+            CustomizerLabel { text: qsTr("On these edges"); color: Theme.text; font.pixelSize: Theme.sizeText }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -114,7 +114,7 @@ ColumnLayout {
                             text: eBtn.name.toUpperCase()
                             color: eBtn.active ? Theme.base : Theme.text
                             font.family: Theme.font
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeSm
                             font.weight: Font.Bold
                         }
                         MouseArea {

@@ -24,7 +24,7 @@ Rectangle {
     BentoLabel {
         id: lbl
         anchors.centerIn: parent
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         color: !root.enabled ? Theme.muted : root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.text
     }
     PanelAction {

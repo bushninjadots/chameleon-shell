@@ -30,7 +30,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         text: qsTr("The fill, outline and corners of the bar itself are in Bar and island style above.")
     }
 

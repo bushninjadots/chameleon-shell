@@ -79,7 +79,7 @@ Singleton {
     PwObjectTracker { objects: root.playbackLinks }
 
     function sinkLabel(node) {
-        if (!node) return "NO OUTPUT"
+        if (!node) return "No sound output"
         return node.description || node.nickname || node.name || "Output Device"
     }
 

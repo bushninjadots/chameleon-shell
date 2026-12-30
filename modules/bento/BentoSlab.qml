@@ -316,14 +316,14 @@ AdaptiveContainer {
             visible: root.panel.editLayout && ControlCenterService.hidden.length > 0
             spacing: 6
             Layout.fillWidth: true
-            BentoLabel { text: "HIDDEN:"; font.pixelSize: Theme.sizeXs; color: Theme.muted; height: 22; verticalAlignment: Text.AlignVCenter }
+            BentoLabel { text: "Hidden:"; font.pixelSize: Theme.sizeSm; color: Theme.muted; height: 22; verticalAlignment: Text.AlignVCenter }
             Repeater {
                 model: ControlCenterService.hidden
                 BentoPillChip {
                     id: addChip
                     required property string modelData
                     compact: true
-                    text: "+ " + (LayoutMath.CARD_META[addChip.modelData]?.short || addChip.modelData.toUpperCase())
+                    text: "+ " + (LayoutMath.CARD_META[addChip.modelData]?.short || addChip.modelData)
                     label: qsTr("Show %1").arg(addChip.modelData)
                     onActivated: { ControlCenterService.showCard(addChip.modelData); root.panel.changed() }
                 }
@@ -342,8 +342,8 @@ AdaptiveContainer {
             border.width: 1; border.color: Theme.signal
             BentoLabel {
                 anchors.centerIn: parent
-                text: ":: " + (LayoutMath.CARD_META[root.panel.dragCardId]?.title || root.panel.dragCardId.toUpperCase())
-                font.pixelSize: Theme.sizeXs; color: Theme.signal
+                text: ":: " + (LayoutMath.CARD_META[root.panel.dragCardId]?.title || root.panel.dragCardId)
+                font.pixelSize: Theme.sizeSm; color: Theme.signal
             }
         }
     }

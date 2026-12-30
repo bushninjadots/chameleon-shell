@@ -14,15 +14,15 @@ ColumnLayout {
     readonly property var glassTile: quickTiles.count ? quickTiles.itemAt(ControlCenterService.quickControls.indexOf("glass")) : null
     readonly property alias quickControlCard: root
     readonly property var labels: ({
-        wifi: qsTr("WI-FI"), bt: qsTr("BT"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
-        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE"), ink: qsTr("INK FLOW")
+        wifi: qsTr("Wi-Fi"), bt: qsTr("Bluetooth"), dnd: qsTr("Quiet"), glass: qsTr("Glass"),
+        mic: qsTr("Mute mic"), power: qsTr("Power"), vpn: qsTr("VPN"), night: qsTr("Night"), caffeine: qsTr("Keep awake"), privacy: qsTr("Privacy"), air: qsTr("Airplane"), ink: qsTr("Ink flow")
     })
     readonly property var icons: ({
         wifi: "wifi", bt: "bt", dnd: "bell", glass: "panels", mic: "volMute",
         power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane", ink: "panels"
     })
     readonly property var flowModes: (["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"])
-    readonly property var flowNames: ({ ribbons: qsTr("RIBBONS"), sea: qsTr("SEA"), threads: qsTr("THREADS"), aurora: qsTr("AURORA"), contours: qsTr("CONTOURS"), vortex: qsTr("CURRENTS"), off: qsTr("OFF") })
+    readonly property var flowNames: ({ ribbons: qsTr("Ribbons"), sea: qsTr("Sea"), threads: qsTr("Threads"), aurora: qsTr("Aurora"), contours: qsTr("Contours"), vortex: qsTr("Currents"), off: qsTr("Off") })
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
@@ -76,19 +76,19 @@ ColumnLayout {
     }
 
     function subtitle(key) {
-        if (!available(key)) return qsTr("UNAVAILABLE")
+        if (!available(key)) return qsTr("Unavailable")
         if (key === "power") return BentoPowerService.label(BentoPowerService.current)
-        if (key === "vpn" && NetworkService.vpns.length === 0) return qsTr("NO PROFILES")
-        if (key === "night" && NightLightService.error) return "[!] " + qsTr("NO HYPRSUNSET")
+        if (key === "vpn" && NetworkService.vpns.length === 0) return qsTr("Nothing set up")
+        if (key === "night" && NightLightService.error) return "[!] " + qsTr("hyprsunset is missing")
         if (key === "night" && NightLightService.enabled) return NightLightService.temperature + "K"
-        if (key === "caffeine" && CaffeineService.enabled) return qsTr("NO SLEEP")
+        if (key === "caffeine" && CaffeineService.enabled) return qsTr("Awake")
         if (key === "air" && NetworkService.airplaneError) return NetworkService.airplaneError
-        if (key === "air" && NetworkService.airplaneHard) return "[!] " + qsTr("HW SWITCH")
-        if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("IN USE") : qsTr("CLEAR")
-        if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return qsTr("LINKED")
-        if (key === "bt" && NetworkService.btOn) return qsTr("%1 CONN").arg(NetworkService.btDevices.filter(device => device.connected).length)
-        if (key === "ink") return flowNames[inkLook] || inkLook.toUpperCase()
-        return state(key) ? qsTr("ON") : qsTr("OFF")
+        if (key === "air" && NetworkService.airplaneHard) return "[!] " + qsTr("Off by a switch")
+        if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("in use") : qsTr("Clear")
+        if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return qsTr("Connected")
+        if (key === "bt" && NetworkService.btOn) return qsTr("%1 connected").arg(NetworkService.btDevices.filter(device => device.connected).length)
+        if (key === "ink") return flowNames[inkLook] || inkLook
+        return state(key) ? qsTr("On") : qsTr("Off")
     }
 
     function activateSlot(index) {
@@ -128,17 +128,17 @@ ColumnLayout {
     ParametricSlider {
         id: volRow
         settingsRow: true
-        label: "VOL"
+        label: "Volume"
         striped: root.panel.cockpit
         value: AudioService.volume; to: 1
         Layout.fillWidth: true
         onMoved: v => AudioService.setVolume(v)
-        TextMetrics { id: volLabelMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; text: volRow.label }
+        TextMetrics { id: volLabelMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; text: volRow.label }
         BentoLabel {
             x: Math.ceil(volLabelMetrics.advanceWidth + volRow.label.length * 0.8) + 10
             y: volRow.inlineHeader ? Math.round((volRow.height - height) / 2) : Math.round((13 - height) / 2)
-            text: qsTr("AUDIO ›")
-            font.pixelSize: Theme.sizeXs
+            text: qsTr("Audio ›")
+            font.pixelSize: Theme.sizeSm
             color: appsHit.containsMouse || appsHit.activeFocus ? Theme.text : Theme.textSecondary
             PanelAction {
                 id: appsHit
@@ -155,7 +155,7 @@ ColumnLayout {
         id: lumRow
         settingsRow: true
         visible: BrightnessService.available
-        label: "LUM"
+        label: "Brightness"
         striped: root.panel.cockpit
         value: BrightnessService.brightness; from: 0.01; to: 1
         Layout.fillWidth: true
@@ -204,7 +204,7 @@ ColumnLayout {
             rowSpacing: 4
 
             BentoLabel {
-                text: qsTr("PINNED CONTROLS")
+                text: qsTr("Pinned controls")
                 Layout.columnSpan: 2
                 font.pixelSize: Theme.sizeMd
             }
@@ -267,12 +267,12 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        BentoLabel { Layout.fillWidth: true; text: qsTr("FLOW BACKDROP"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+        BentoLabel { Layout.fillWidth: true; text: qsTr("Backdrop"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary }
         BentoPillChip {
             id: gridFlowChip
             compact: true
             active: root.inkLook !== "off"
-            text: root.flowNames[root.inkLook] || root.inkLook.toUpperCase()
+            text: root.flowNames[root.inkLook] || root.inkLook
             label: qsTr("Cycle flowy ink backdrop design")
             onActivated: {
                 if (root.panel && root.panel.boxItem && root.panel.boxItem.burstAt) root.panel.boxItem.burstAt(gridFlowChip, 24)

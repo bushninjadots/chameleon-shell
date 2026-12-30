@@ -120,7 +120,7 @@ ColumnLayout {
         BentoPillChip {
             compact: true
             iconName: "book"
-            text: agenda.path ? qsTr("CHANGE FILE") : qsTr("CHOOSE .ICS FILE")
+            text: agenda.path ? qsTr("Change file") : qsTr("Choose .ics file")
             label: qsTr("Choose iCalendar file")
             onActivated: ControlCenterService.pickImage("calendar")
         }
@@ -128,7 +128,7 @@ ColumnLayout {
         BentoPillChip {
             visible: agenda.path.length > 0
             compact: true
-            text: qsTr("REMOVE")
+            text: qsTr("Remove")
             label: qsTr("Remove calendar source")
             onActivated: ControlCenterService.setCalendarPath("")
         }

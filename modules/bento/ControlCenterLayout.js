@@ -16,12 +16,12 @@ function normalizeQuickControls(raw) {
     return [...new Set(allowed.filter(key => QUICK_CONTROLS.includes(key)).concat(defaultQuickControls()))].slice(0, QUICK_SLOTS)
 }
 var CARD_META = {
-    profile:   { title: "IDENTITY",  short: "PROFILE" },
-    calendar:  { title: "SCHEDULE",  short: "CALENDAR" },
-    media:     { title: "MEDIA",     short: "MEDIA" },
-    notes:     { title: "NOTES",     short: "NOTES" },
-    controls:  { title: "CONTROLS",  short: "CONTROLS" },
-    telemetry: { title: "TELEMETRY", short: "TELEMETRY" }
+    profile:   { title: "Profile",   short: "Profile" },
+    calendar:  { title: "Calendar",  short: "Calendar" },
+    media:     { title: "Media",     short: "Media" },
+    notes:     { title: "Notes",     short: "Notes" },
+    controls:  { title: "Controls",  short: "Controls" },
+    telemetry: { title: "Vitals",    short: "Vitals" }
 }
 
 // Profile card look: avatar / banner size steps, whether the banner spans the whole slab ("wide") and whether it

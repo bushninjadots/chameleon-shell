@@ -79,19 +79,19 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeXs; color: tile.fault ? Theme.warning : Theme.textSecondary }
+                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeSm; color: tile.fault ? Theme.warning : Theme.textSecondary }
                 Item { Layout.fillWidth: true }
                 BentoLabel { text: tile.value; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: tile.fault ? Theme.warning : Theme.text }
             }
             BentoSpark { values: tile.values; max: tile.max; floor: tile.floor; color: tile.fault ? Theme.warning : Theme.prismPrimary; Layout.fillWidth: true; Layout.preferredHeight: 20 }
-            BentoLabel { visible: tile.sub.length > 0; text: tile.sub; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; color: Theme.textSecondary; Layout.fillWidth: true }
+            BentoLabel { visible: tile.sub.length > 0; text: tile.sub; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; color: Theme.textSecondary; Layout.fillWidth: true }
         }
     }
 
     BentoLabel {
         Layout.fillWidth: true
-        text: qsTr("HISTORY: %1 s · SAMPLE: %2 s").arg(SystemStats.historySpanSecs).arg(SystemStats.sampleIntervalMs / 1000)
-        font.pixelSize: Math.max(10, Theme.sizeXs)
+        text: qsTr("History: %1 s · sample: %2 s").arg(SystemStats.historySpanSecs).arg(SystemStats.sampleIntervalMs / 1000)
+        font.pixelSize: Math.max(10, Theme.sizeSm)
         color: Theme.textSecondary
     }
     GridLayout {
@@ -106,13 +106,13 @@ ColumnLayout {
             values: SystemStats.cpuHist
         }
         Tile {
-            title: "MEM"
+            title: "Memory"
             value: SystemStats.memTotalGiB > 0 ? root.pct(SystemStats.mem) : "—"
             sub: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + SystemStats.memTotalGiB.toFixed(1) + " GiB" : ""
             values: SystemStats.memHist
         }
         Tile {
-            title: "TEMP"
+            title: "Temp"
             value: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°C" : "—"
             sub: root.hot ? qsTr("throttling likely") : ""
             values: SystemStats.tempHist
@@ -133,10 +133,10 @@ ColumnLayout {
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
-            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("DISK /"); font.pixelSize: Theme.sizeXs; color: root.diskFull ? Theme.warning : Theme.textSecondary }
+            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("Disk"); font.pixelSize: Theme.sizeSm; color: root.diskFull ? Theme.warning : Theme.textSecondary }
             BentoLabel {
                 text: SystemStats.diskSize > 0 ? P.gib(SystemStats.diskUsed) + " / " + P.gib(SystemStats.diskSize) + " GiB" : "—"
-                font.pixelSize: Theme.sizeXs; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true
+                font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true
             }
         }
         Rectangle {
@@ -153,11 +153,11 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
             spacing: 4
-            BentoLabel { text: "↓" + P.rate(NetworkService.rxRate) + " ↑" + P.rate(NetworkService.txRate); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
+            BentoLabel { text: "↓" + P.rate(NetworkService.rxRate) + " ↑" + P.rate(NetworkService.txRate); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
             BentoPillChip {
                 id: batteryAction
                 compact: true
-                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "BAT" : "AC")) + " ›"
+                text: (root.battPct < 0 ? "Plugged in" : Math.round(root.battPct * 100) + "% " + (root.charging ? "charging" : root.fullBat ? "full" : BatteryWatch.discharging ? "on battery" : "Plugged in")) + " ›"
                 label: qsTr("Battery and power profiles")
                 onActivated: root.panel.openSubView("power", batteryAction.action)
             }
@@ -166,7 +166,7 @@ ColumnLayout {
                 compact: true
                 checkable: true
                 active: root.showDetails
-                text: root.showDetails ? qsTr("HIDE") : qsTr("DETAILS ›")
+                text: root.showDetails ? qsTr("Hide") : qsTr("Details ›")
                 label: root.showDetails ? qsTr("Hide per-core and process details") : qsTr("Show per-core and process details")
                 onActivated: {
                     root.showDetails = !root.showDetails
@@ -198,10 +198,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("CORES"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: qsTr("Cores"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
                     BentoLabel {
-                        text: qsTr("%1 THREADS · PEAK %2").arg(SystemStats.cores.length).arg(root.pct(Math.max(0, ...SystemStats.cores)))
-                        font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+                        text: qsTr("%1 threads · peak %2").arg(SystemStats.cores.length).arg(root.pct(Math.max(0, ...SystemStats.cores)))
+                        font.pixelSize: Theme.sizeSm; color: Theme.textSecondary
                     }
                 }
                 Row {
@@ -233,9 +233,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("NET"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
-                    BentoLabel { text: "↓ " + P.rate(NetworkService.rxRate) + "/s"; font.pixelSize: Theme.sizeSm }
-                    BentoLabel { text: "↑ " + P.rate(NetworkService.txRate) + "/s"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary }
+                    BentoLabel { text: qsTr("Network"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: "↓ " + P.rate(NetworkService.rxRate) + "/s"; font.pixelSize: Theme.sizeRead }
+                    BentoLabel { text: "↑ " + P.rate(NetworkService.txRate) + "/s"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
                 }
                 Item {
                     Layout.fillWidth: true
@@ -252,9 +252,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("TOP"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
-                    BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
-                    BentoLabel { text: "MEM"; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+                    BentoLabel { text: qsTr("Busiest"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
+                    BentoLabel { text: "Memory"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                 }
                 Repeater {
                     model: SystemStats.topProcs.slice(0, 3)
@@ -262,9 +262,9 @@ ColumnLayout {
                         id: proc
                         required property var modelData
                         Layout.fillWidth: true
-                        BentoLabel { text: proc.modelData.name; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; Layout.fillWidth: true }
-                        BentoLabel { text: proc.modelData.cpu.toFixed(1) + "%"; font.pixelSize: Theme.sizeSm; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
-                        BentoLabel { text: proc.modelData.mem.toFixed(1) + "%"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+                        BentoLabel { text: proc.modelData.name; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; Layout.fillWidth: true }
+                        BentoLabel { text: proc.modelData.cpu.toFixed(1) + "%"; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
+                        BentoLabel { text: proc.modelData.mem.toFixed(1) + "%"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                     }
                 }
             }
@@ -276,6 +276,6 @@ ColumnLayout {
         spacing: 6
         Layout.fillWidth: true
         HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-        BentoLabel { text: root.faultText; color: Theme.warning; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+        BentoLabel { text: root.faultText; color: Theme.warning; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
     }
 }

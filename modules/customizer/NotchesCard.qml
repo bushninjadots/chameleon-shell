@@ -21,7 +21,7 @@ CustomizerCard {
     RowLayout {
         visible: tab.drawsBays
         Layout.fillWidth: true
-        CustomizerLabel { text: "How many"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+        CustomizerLabel { text: "How many"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText; Layout.fillWidth: true }
         CustomizerChoice { text: "−"; hint: "Remove the last notch"; enabled: (tab.ctx.bar().notches || []).length > 0; Layout.fillWidth: false; implicitWidth: 26
                            onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
         CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }

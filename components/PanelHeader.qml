@@ -1,70 +1,64 @@
 import QtQuick
 import qs.services
 
-// PanelHeader — the one header every overlay uses (audit V-5 / V-7): a mono eyebrow (`SYS.POWER`), a title, and a
-// 24 px close button on the right. `closeVisible: false` for surfaces that close only by their own action.
+// PanelHeader — the one header every panel uses: a plain title, an optional short note beside it (a count, a state) and
+// the close button. `closeVisible: false` for a panel that closes only by its own action.
 Item {
     id: hdr
-    property string eyebrow: ""
     property string title: ""
-    property bool alert: false               // eyebrow turns amber with [!] (faults only)
+    property string note: ""
+    property bool alert: false               // the title is a fault or asks before something final: amber (put [!] beside it)
     property bool closeVisible: true
     signal closeRequested()
 
-    implicitWidth: textCol.implicitWidth + (hdr.closeVisible ? 32 : 0)
-    implicitHeight: Math.max(textCol.implicitHeight, 24)
+    implicitWidth: titleText.implicitWidth + (noteText.visible ? noteText.implicitWidth + 8 : 0) + (hdr.closeVisible ? 36 : 0)
+    implicitHeight: Math.max(titleText.implicitHeight, 28)
 
-    Column {
-        id: textCol
-        anchors.left: parent.left
-        anchors.right: closeBtn.visible ? closeBtn.left : parent.right
-        anchors.rightMargin: closeBtn.visible ? 8 : 0
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Text {
-            visible: hdr.eyebrow.length > 0
-            width: parent.width
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: (hdr.alert ? "[!] " : "") + hdr.eyebrow
-            color: hdr.alert ? Theme.warning : Theme.textSecondary
-            font.family: Theme.font; font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8
-        }
-        Text {
-            visible: hdr.title.length > 0
-            width: parent.width
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: hdr.title
-            color: Theme.text
-            font.family: Theme.font; font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeLg; font.weight: Font.Bold
-        }
+    Text {
+        id: titleText
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+        width: Math.min(implicitWidth, hdr.width - (hdr.closeVisible ? 36 : 0))
+        elide: Text.ElideRight
+        textFormat: Text.PlainText
+        text: hdr.title
+        color: hdr.alert ? Theme.warning : Theme.text
+        font.family: Theme.fontDisplay; font.features: Theme.fontFeatures
+        font.pixelSize: Theme.sizeTitle; font.weight: Font.Bold
+        Accessible.role: Accessible.Heading
+        Accessible.name: hdr.title
+    }
+    Text {
+        id: noteText
+        visible: hdr.note.length > 0
+        anchors { left: titleText.right; leftMargin: 8; baseline: titleText.baseline }
+        width: Math.max(0, Math.min(implicitWidth, hdr.width - titleText.width - 8 - (hdr.closeVisible ? 36 : 0)))
+        elide: Text.ElideRight
+        textFormat: Text.PlainText
+        text: hdr.note
+        color: Theme.textSecondary
+        font.family: Theme.font; font.features: Theme.fontFeatures
+        font.pixelSize: Theme.sizeRead
     }
 
     Rectangle {
         id: closeBtn
         visible: hdr.closeVisible
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        width: 24; height: 24
-        radius: Math.min(4, width / 2)
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        width: 28; height: 28
+        radius: Theme.corner(6)
         color: closeArea.containsMouse ? Theme.elevated : "transparent"
         border.width: 1
-        border.color: closeBtn.activeFocus ? Theme.signal : Theme.outline
+        border.color: closeBtn.activeFocus ? Theme.signal : closeArea.containsMouse ? Theme.outline : "transparent"
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Close")
         Accessible.onPressAction: hdr.closeRequested()
         Keys.onReturnPressed: hdr.closeRequested()
         Keys.onSpacePressed: hdr.closeRequested()
-        Text {
+        LineIcon {
             anchors.centerIn: parent
-            text: "✕"
-            color: closeArea.containsMouse ? Theme.text : Theme.textSecondary
-            font.family: Theme.font
-            font.pixelSize: Theme.sizeMd
+            name: "close"; width: 12; height: 12
+            color: closeArea.containsMouse || closeBtn.activeFocus ? Theme.text : Theme.textSecondary
         }
         MouseArea {
             id: closeArea

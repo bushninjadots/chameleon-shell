@@ -58,7 +58,7 @@ ColumnLayout {
 
         RowLayout {
             Layout.fillWidth: true
-            BentoLabel { text: (st.fault ? "[!] " : "") + st.title; font.pixelSize: Theme.sizeXs; color: st.fault ? Theme.warning : Theme.muted }
+            BentoLabel { text: (st.fault ? "[!] " : "") + st.title; font.pixelSize: Theme.sizeRead; color: st.fault ? Theme.warning : Theme.muted }
             Item { Layout.fillWidth: true }
             BentoLabel { text: st.value; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: st.fault ? Theme.warning : Theme.text }
         }
@@ -73,7 +73,7 @@ ColumnLayout {
         }
         BentoLabel {
             text: st.sub || " "
-            font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true
+            font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true
         }
     }
 
@@ -86,12 +86,12 @@ ColumnLayout {
             values: SystemStats.cpuHist
         }
         MonoStat {
-            title: "MEM"; value: SystemStats.memTotalGiB > 0 ? root.pct(SystemStats.mem) : "—"
+            title: "Memory"; value: SystemStats.memTotalGiB > 0 ? root.pct(SystemStats.mem) : "—"
             sub: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + SystemStats.memTotalGiB.toFixed(1) + " GiB" : ""
             values: SystemStats.memHist
         }
         MonoStat {
-            title: "TEMP"; value: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°C" : "—"
+            title: "Temp"; value: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°C" : "—"
             sub: root.hot ? qsTr("Thermal throttling risk") : qsTr("Package sensor")
             values: SystemStats.tempHist; max: 100; fault: root.hot
         }
@@ -108,7 +108,7 @@ ColumnLayout {
         ColumnLayout {
             visible: SystemStats.cores.length > 0
             Layout.fillWidth: true; spacing: 3
-            BentoLabel { text: qsTr("CORES · %1 THREADS").arg(SystemStats.cores.length); font.pixelSize: Theme.sizeXs; color: Theme.muted }
+            BentoLabel { text: qsTr("Cores · %1 threads").arg(SystemStats.cores.length); font.pixelSize: Theme.sizeRead; color: Theme.muted }
             Row {
                 id: coreRow
                 Layout.fillWidth: true; Layout.preferredHeight: 16; spacing: 2
@@ -134,7 +134,7 @@ ColumnLayout {
             spacing: 3
             BentoLabel {
                 text: "↓ " + P.rate(NetworkService.rxRate) + "  ↑ " + P.rate(NetworkService.txRate)
-                font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+                font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
             }
             Item {
                 Layout.fillWidth: true; implicitHeight: 16
@@ -161,14 +161,14 @@ ColumnLayout {
         Layout.fillWidth: true; spacing: 4
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("DISK /"); font.pixelSize: Theme.sizeXs; color: root.diskFull ? Theme.warning : Theme.muted }
+            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("Disk"); font.pixelSize: Theme.sizeRead; color: root.diskFull ? Theme.warning : Theme.muted }
             BentoLabel {
                 text: SystemStats.diskSize > 0 ? P.gib(SystemStats.diskUsed) + " / " + P.gib(SystemStats.diskSize) + " GiB" : "—"
-                font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true
+                font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true
             }
             BentoLabel {
-                text: (root.battPct < 0 ? "AC" : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : BatteryWatch.discharging ? "BAT" : "AC")) + " ›"
-                font.pixelSize: Theme.sizeXs
+                text: (root.battPct < 0 ? "Plugged in" : Math.round(root.battPct * 100) + "% " + (root.charging ? "charging" : root.fullBat ? "full" : BatteryWatch.discharging ? "on battery" : "Plugged in")) + " ›"
+                font.pixelSize: Theme.sizeRead
                 color: battAct.containsMouse || battAct.activeFocus ? Theme.signal : Theme.textSecondary
                 PanelAction {
                     id: battAct; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -192,18 +192,18 @@ ColumnLayout {
         Layout.fillWidth: true; spacing: 3
         RowLayout {
             Layout.fillWidth: true
-            BentoLabel { text: qsTr("TOP PROCESSES"); font.pixelSize: Theme.sizeXs; color: Theme.muted; Layout.fillWidth: true }
-            BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeXs; color: Theme.muted; Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
-            BentoLabel { text: "MEM"; font.pixelSize: Theme.sizeXs; color: Theme.muted; Layout.preferredWidth: 42; horizontalAlignment: Text.AlignRight }
+            BentoLabel { text: qsTr("Busiest programs"); font.pixelSize: Theme.sizeRead; color: Theme.muted; Layout.fillWidth: true }
+            BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeRead; color: Theme.muted; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
+            BentoLabel { text: "Memory"; font.pixelSize: Theme.sizeRead; color: Theme.muted; Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight }
         }
         Repeater {
             model: SystemStats.topProcs.slice(0, 3)
             RowLayout {
                 required property var modelData
                 Layout.fillWidth: true
-                BentoLabel { text: modelData.name; font.pixelSize: Theme.sizeXs; color: Theme.text; Layout.fillWidth: true }
-                BentoLabel { text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
-                BentoLabel { text: modelData.mem.toFixed(1) + "%"; font.pixelSize: Theme.sizeXs; color: Theme.muted; Layout.preferredWidth: 42; horizontalAlignment: Text.AlignRight }
+                BentoLabel { text: modelData.name; font.pixelSize: Theme.sizeRead; color: Theme.text; Layout.fillWidth: true }
+                BentoLabel { text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
+                BentoLabel { text: modelData.mem.toFixed(1) + "%"; font.pixelSize: Theme.sizeRead; color: Theme.muted; Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight }
             }
         }
     }
