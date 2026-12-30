@@ -63,7 +63,7 @@ ColumnLayout {
                 resetAction: () => root.ctx.setScreenFrame(false)
                 resetOffered: ShellState.bezelWidth > 0 }
             QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frames"
-                visible: !ShellState.lineless            // frames are lines: with borders off there are none to switch
+                visible: !ShellState.windowLineless            // frames are lines: with borders off there are none to switch
                 checked: root.frameMode !== "none" || root.otherFrameMode !== "none"
                 onToggled: on => {
                     if (on) return root.frameMemory ? root.setFrames(root.frameMemory.active, root.frameMemory.others) : root.setFrames(root.frameDefaults.active, root.frameDefaults.others)

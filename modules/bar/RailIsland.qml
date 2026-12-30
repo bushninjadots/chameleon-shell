@@ -6,7 +6,7 @@ import "ModuleCatalog.js" as Catalog
 
 // One island of a side bar: a split module on its own, or a run of modules that share it.
 AdaptiveContainer {
-    id: rIsl; casts: true
+    id: rIsl; casts: true; onBar: true
     required property var barWin          // the SideRailBar window
     required property string secName
     required property var cluster

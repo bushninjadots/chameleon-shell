@@ -17,7 +17,7 @@ PanelWindow {
     readonly property var fc: ShellState.geometry.frame || {}
 
     // the frame contract lives in WindowFocusRules.js (checked by tools/frames-check.mjs)
-    readonly property var modes: WFR.modes(ShellState.geometry, ShellState.lineless)
+    readonly property var modes: WFR.modes(ShellState.geometry, ShellState.windowLineless)
     readonly property string activeMode: modes.active
     readonly property string unfocusedMode: modes.unfocused
     readonly property bool showUnfocused: modes.showUnfocused
@@ -211,7 +211,7 @@ PanelWindow {
                 anchors.fill: parent
                 visible: frame.focused ? (win.activeMode === "hairline" || win.activeMode === "double-bevel" || win.activeMode === "stepped" || win.activeMode === "glow")
                                        : (win.unfocusedMode === "hairline" || win.unfocusedMode === "ticks")
-                fillMode: "none"
+                fillMode: "none"; lineless: false       // the modes above have asked already
                 borderMode: frame.focused ? win.activeMode : "hairline"
                 borderSize: frame.focused ? win.thickness : 1
                 radius: frame.radius

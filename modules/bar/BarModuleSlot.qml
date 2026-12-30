@@ -60,7 +60,7 @@ Item {
     Component.onCompleted: slot.measuredW = slot.implicitWidth
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed && !slot.inlay ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
-            chassisProfile: slot.pillBox ? "inherit" : "island"
+            chassisProfile: slot.pillBox ? "inherit" : "island"; onBar: true
             refractScreen: slot.barWin.screen || null
             prismWindowOrigin: slot.barWin.windowOrigin || Qt.point(0, 0)
             visible: slot.boxed

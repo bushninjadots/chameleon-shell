@@ -242,7 +242,7 @@ Module {
                     ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.18)
                     : (overviewMouse.containsMouse || overviewBtn.activeFocus) ? Theme.elevated : "transparent"
                 border.width: (root.open || overviewMouse.containsMouse || overviewBtn.activeFocus) ? 1 : 0
-                border.color: (root.open || overviewBtn.activeFocus) ? root.accentColor : Theme.outline
+                border.color: (root.open || overviewBtn.activeFocus) ? root.accentColor : Theme.barOutline
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
             Grid {

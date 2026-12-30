@@ -207,7 +207,7 @@ PanelWindow {
 
     PanelShadows { part: "bar" }
     AdaptiveContainer {
-        id: railSingle; casts: true
+        id: railSingle; casts: true; onBar: true
         visible: win.single
         edge: win.edge
         barId: win.barId

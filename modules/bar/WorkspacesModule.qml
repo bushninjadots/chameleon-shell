@@ -188,7 +188,7 @@ Module {
                          : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
                          : (mouse.containsMouse ? Theme.elevated : Theme.surface)
                     lineWidth: mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
-                    line: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.outline
+                    line: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.barOutline
                     Behavior on fill { ColorAnimation { duration: Theme.animMs(120) } }
                 }
                 Rectangle {

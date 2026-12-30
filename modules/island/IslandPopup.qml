@@ -131,7 +131,7 @@ PopupWindow {
             id: box
             ShadowCaster { radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
             chassisProfile: "panel"
-            barId: pop.bar.barId
+            barId: pop.bar.barId; onBar: true
             x: pop.margin
             y: pop.morph ? pop.topPad : 0
             width: pop.panelW

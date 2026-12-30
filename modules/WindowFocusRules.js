@@ -2,7 +2,7 @@
 // WindowFocusRules — what WindowFocusOverlay draws (docs/reviews/chameleon-frames-audit.md WF-01, RW-2, RW-3).
 // Pure, checked by tools/frames-check.mjs.
 
-// geometry = ShellState.geometry; lineless = ShellState.lineless: no frames, whatever is saved
+// geometry = ShellState.geometry; lineless = ShellState.windowLineless: no frames, whatever is saved
 function modes(geometry, lineless) {
     if (lineless) return { active: "none", unfocused: "none", showUnfocused: false, showTab: false }
     var fc = (geometry && geometry.frame) || {}, wf = (geometry && geometry.windowFocus) || {}

@@ -29,7 +29,7 @@ Item {
             y: -back.y; width: back.hostBox.width; height: back.hostBox.height
             edge: back.bar.edge; notches: back.bar.notchList; corners: back.bar.flatEdgeCorners
             useBezelFinish: true; panelOpacity: Math.max(0.94, ShellState.bezelFinish.opacity)
-            stepQuiet: true
+            stepQuiet: true; onBar: true
         }
     }
 }

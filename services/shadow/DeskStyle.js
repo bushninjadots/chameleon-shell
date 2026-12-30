@@ -4,6 +4,22 @@
 // lines and no boxes behind widgets, "boxes" = widgets in boxes with a shadow, "borders" = boxes and lines. Pure.
 var STYLES = ["shadows", "boxes", "borders"]
 
+// Borders: one switch for all (layout.shadows.lines), and each of these can have its own on top (layout.shadows.edges).
+// bar: the bars, what opens from them and the screen frame; panels: everything else the shell opens.
+var EDGES = ["bar", "windows", "widgets", "panels"]
+function lined(shadows, part) {
+    var s = shadows || {}, own = (s.edges || {})[part]
+    return own === undefined || own === null ? s.lines === true : own === true
+}
+// the whole choice after one of them is switched; back to the one switch when they all say the same
+function edged(shadows, part, on) {
+    var all = {}
+    EDGES.forEach(function (id) { all[id] = id === part ? on : lined(shadows, id) })
+    var same = EDGES.every(function (id) { return all[id] === on })
+    return same ? { lines: on, edges: {} } : { lines: (shadows || {}).lines === true, edges: all }
+}
+function mixed(shadows) { return EDGES.some(function (id) { return lined(shadows, id) !== lined(shadows, "bar") }) }
+
 function bare(w) { return w.fill === "frameless" }
 
 // The widgets of one display in a style. A widget that loses its box remembers it (fillWas) and gets the same one back.

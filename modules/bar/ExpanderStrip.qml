@@ -73,7 +73,7 @@ Item {
     AdaptiveContainer {
         visible: host.panelStyle === "detached" && (cs.isVert ? cs.height : cs.width) > 12
         anchors.fill: parent
-        chassisProfile: cs.isPill ? "inherit" : "island"
+        chassisProfile: cs.isPill ? "inherit" : "island"; onBar: true
         barId: host.barId
         moduleKey: host.moduleKey
         edge: host.isBottom ? "bottom" : "top"

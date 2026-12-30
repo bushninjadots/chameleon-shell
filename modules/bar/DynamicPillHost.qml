@@ -135,7 +135,7 @@ FocusScope {
     onClockFormatChanged: root.clockNow = Qt.formatDateTime(ChronoService.zoned(new Date()), root.clockFormat)
 
     AdaptiveContainer {
-        id: pillBox; casts: true
+        id: pillBox; casts: true; onBar: true
         anchors.fill: parent
         barId: root.bar ? root.bar.barId : "top"
         edge: root.bar ? root.bar.edge : "top"; stepKey: root.bar ? root.bar.outputName + ":" + root.bar.barId : ""; stepQuiet: root.popoutOpen

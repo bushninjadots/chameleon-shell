@@ -87,7 +87,7 @@ Item {
 
     // Center: compact plate inheriting the top bar's chamfer / radius (engraved, unfilled when fused)
     AdaptiveContainer {
-        id: centerPill
+        id: centerPill; onBar: true
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 2

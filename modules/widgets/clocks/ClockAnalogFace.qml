@@ -93,7 +93,7 @@ Item {
             anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: Math.round(dial.height * 0.19) }
             width: dtTxt.implicitWidth + 12; height: 18; radius: Theme.corner(4)
             color: face.bare ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-            border.width: face.bare ? 0 : 1; border.color: Theme.outlineOf(face.p1, 0.45)
+            border.width: face.bare ? 0 : 1; border.color: Theme.outlineOf(face.p1, 0.45, ShellState.widgetLineless)
             Text { id: dtTxt; anchors.centerIn: parent; text: face.host ? face.host.dateNum : ""; color: face.widgetInk.text; font { family: Theme.fontMono; pixelSize: Math.round(Theme.sizeXs * (face.vis?.typeScale || 1)); weight: Font.Bold; features: Theme.fontFeatures } }
         }
 

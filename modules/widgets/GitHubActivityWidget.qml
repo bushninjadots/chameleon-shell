@@ -82,7 +82,7 @@ Item {
                 Layout.preferredWidth: prTxt.implicitWidth + 10; Layout.preferredHeight: 16; radius: Theme.corner(4)
                 color: root.isFrameless ? "transparent" : prMa.containsMouse ? Qt.rgba(root.accentSecondary.r, root.accentSecondary.g, root.accentSecondary.b, 0.28)
                     : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
-                border.width: root.isFrameless ? 0 : 1; border.color: Theme.outlineOf(root.accentPrimary, 0.45)
+                border.width: root.isFrameless ? 0 : 1; border.color: Theme.outlineOf(root.accentPrimary, 0.45, ShellState.widgetLineless)
                 Text {
                     id: prTxt; anchors.centerIn: parent
                     text: "PR " + GitActivityService.ghOpenPrs
