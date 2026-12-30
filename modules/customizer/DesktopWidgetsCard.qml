@@ -11,6 +11,7 @@ import "../../services/widgets/WidgetVisuals.js" as WV
 // display-wide widget Visual, surface, tone and layout presets for the focused monitor.
 CustomizerCard {
     id: desktopCard
+    required property var ctx
     readonly property var widgets: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput)
     function shared(field, fallback, type) {
         const list = type ? widgets.filter(w => w.type === type) : widgets
@@ -45,6 +46,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.widgets.length > 0        // nothing to style on an empty desktop
         // Apply visual to this display: patches the visual of every widget on the focused output; layouts, sizes,
         // fill, tone and data stay; an empty display stays empty
         label: qsTr("Widget drawing style") + (current === "mixed" ? qsTr(" · MIXED") : "")
@@ -55,6 +57,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.widgets.length > 0
         label: qsTr("Widget surface") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [
             { v: "tinted", t: "WALLPAPER TINT" }, { v: "glass", t: "GLASS" },
@@ -66,6 +69,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
+        visible: desktopCard.widgets.length > 0
         label: qsTr("Widget colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
         options: [ { v: "prism", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
         current: desktopCard.shared("tone", "prism")
@@ -74,7 +78,8 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "clock") ? qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Clock (pick one to add it)")
         options: [
             { v: "orb", t: "ORB" }, { v: "editorial", t: "POSTER" },
             { v: "analog", t: "ANALOG" }, { v: "split", t: "SPLIT" },
@@ -87,7 +92,8 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.visWidgets.length > 0 ? qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            : qsTr("Visualiser (pick one to add it)")
         options: [
             { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" },
             { v: "strands", t: "STRANDS" }, { v: "waves", t: "WAVES" },
@@ -218,6 +224,6 @@ CustomizerCard {
             { v: "cockpit", t: "COCKPIT" }, { v: "coding", t: "CODING" }, { v: "clear", t: "REMOVE ALL" }
         ]
         current: ""
-        onChose: v => v === "clear" ? WidgetLayoutService.clearFocused() : WidgetLayoutService.applyFocusedPreset(v)
+        onChose: v => desktopCard.ctx.risky(v === "clear" ? qsTr("All widgets removed") : qsTr("Ready widget layout"), () => v === "clear" ? WidgetLayoutService.clearFocused() : WidgetLayoutService.applyFocusedPreset(v))
     }
 }

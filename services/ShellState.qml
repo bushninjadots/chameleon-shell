@@ -234,6 +234,7 @@ Singleton {
         if (!V.isPresetId(name)) return "ERR: invalid preset ID"
         const result = presetFile.load(name)
         if (result.error) return result.error
+        if (result.preset.layout) result.preset.layout.look = name   // a whole look, not a colour set alone
         return applyPresetData(result.preset) || "OK"
     }
     // what a preset changes is computed in services/state/PresetApply.js; this assigns and saves it

@@ -8,11 +8,11 @@ import qs.components
 CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Dwindle and master layouts"
-    advanced: true
+    advanced: (tab.h.layout || "dwindle") === "scrolling" && !Object.values(tab.wl).some(l => l === "dwindle" || l === "master")   // shows itself when in use
     searchWords: "mfact orientation preserve split"
     description: "DWINDLE halves the space for each new window. MASTER keeps one big window beside the rest."
     badge: "MASTER " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
-    open: false
+    open: (tab.h.layout || "dwindle") !== "scrolling"
 
     RowLayout {
         Layout.fillWidth: true; spacing: 8

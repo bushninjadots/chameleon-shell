@@ -12,7 +12,7 @@ CustomizerCard {
     required property var ctx
     readonly property var inkwell: (ShellState.layout || {}).inkwell || ({})
     readonly property bool on: card.inkwell.enabled === true
-    function put(label, key, v) { card.ctx.risky(label, () => ShellState.set("layout", "inkwell." + key, v)) }
+    function put(key, v) { ShellState.set("layout", "inkwell." + key, v) }
 
     title: qsTr("Inkwell music player")
     badge: card.on ? qsTr("ON") : qsTr("OFF")
@@ -23,7 +23,7 @@ CustomizerCard {
         Layout.fillWidth: true
         label: qsTr("Keep Inkwell on the desktop")
         checked: card.on
-        onToggled: on => card.put(on ? "Inkwell on" : "Inkwell off", "enabled", on)
+        onToggled: on => card.put("enabled", on)
     }
     CustomizerLabel {
         visible: !card.on
@@ -38,7 +38,7 @@ CustomizerCard {
         options: [ { v: "top-left", t: qsTr("TOP LEFT") }, { v: "top", t: qsTr("TOP") }, { v: "top-right", t: qsTr("TOP RIGHT") },
                    { v: "bottom-left", t: qsTr("BOTTOM LEFT") }, { v: "bottom", t: qsTr("BOTTOM") }, { v: "bottom-right", t: qsTr("BOTTOM RIGHT") } ]
         current: card.inkwell.place || "bottom-left"
-        onChose: v => card.put("Inkwell position", "place", v)
+        onChose: v => card.put("place", v)
     }
     CustomizerPicker {
         showLabel: true
@@ -50,7 +50,7 @@ CustomizerCard {
                    { v: "drop", t: qsTr("INK DROP"), hint: qsTr("A very small cover that grows when you point at it") },
                    { v: "hidden", t: qsTr("NOTHING"), hint: qsTr("Nothing on the desktop until its shortcut opens it") } ]
         current: card.inkwell.closed || "well"
-        onChose: v => card.put("Inkwell closed", "closed", v)
+        onChose: v => card.put("closed", v)
     }
     CustomizerPicker {
         showLabel: true
@@ -59,7 +59,7 @@ CustomizerCard {
         options: [ { v: "cover", t: qsTr("ALBUM COVER") },
                    { v: "visuals", t: qsTr("VISUALISER"), hint: qsTr("Visuals that move with the music. They stand still while it is paused") } ]
         current: card.inkwell.show || "cover"
-        onChose: v => card.put("In the round cover", "show", v)
+        onChose: v => card.put("show", v)
     }
     CustomizerPicker {
         visible: card.inkwell.show === "visuals"
@@ -68,7 +68,7 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "inkwell.look"
         options: V.looks(InkLevel.off).map(l => ({ v: l.id, t: l.name.toUpperCase() })).concat([{ v: "change", t: qsTr("A NEW ONE WITH EVERY SONG") }])
         current: card.inkwell.look || "tunnel"
-        onChose: v => card.put("Look in the round cover", "look", v)
+        onChose: v => card.put("look", v)
     }
     CustomizerPicker {
         visible: card.inkwell.show !== "visuals"
@@ -79,7 +79,7 @@ CustomizerCard {
                    { v: "ink", t: qsTr("ALWAYS INK"), hint: qsTr("The cover drawn in grains of ink; small lettering looks soft") },
                    { v: "theme", t: qsTr("THEME INK"), hint: qsTr("Ink in your theme's colours") } ]
         current: card.inkwell.cover || "sharp"
-        onChose: v => card.put("Album cover", "cover", v)
+        onChose: v => card.put("cover", v)
     }
     CustomizerSlider {
         Layout.fillWidth: true
@@ -89,7 +89,7 @@ CustomizerCard {
         label: qsTr("Closed size")
         from: 90; to: 260; step: 3; unit: "px"; displayScale: 2 / 3        // shown as the cover's width
         value: Number(card.inkwell.size) || 150
-        onMoved: v => card.put("Inkwell closed size", "size", Math.round(v))
+        onMoved: v => card.put("size", Math.round(v))
     }
     CustomizerSlider {
         Layout.fillWidth: true
@@ -97,6 +97,6 @@ CustomizerCard {
         label: qsTr("Open size")
         from: 360; to: 520; step: 6; unit: "px"; displayScale: 4 / 3       // shown as the lists' width
         value: Number(card.inkwell.openSize) || 480
-        onMoved: v => card.put("Inkwell open size", "openSize", Math.round(v))
+        onMoved: v => card.put("openSize", Math.round(v))
     }
 }

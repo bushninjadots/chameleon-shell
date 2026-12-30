@@ -15,7 +15,7 @@ CustomizerCard {
     readonly property bool lined: card.ink.show !== false
     readonly property bool powerShown: Catalog.isShown(ShellState.layout, "power")
     readonly property string mainBar: ShellState.bar("top").enabled === false ? "bottom" : "top"
-    function put(label, key, v) { card.ctx.risky(label, () => ShellState.set("layout", "inkline." + key, v)) }
+    function put(key, v) { ShellState.set("layout", "inkline." + key, v) }
     function setPower(on) {
         const L = ShellState.clone(ShellState.layout)
         Catalog.moveModuleAnywhere(L, "power", on ? { kind: "bar", barId: card.mainBar, section: "right" } : null)
@@ -33,7 +33,7 @@ CustomizerCard {
         Layout.fillWidth: true
         label: qsTr("Ink on the bar")
         checked: card.on
-        onToggled: on => card.put(on ? "Ink on the bar on" : "Ink on the bar off", "enabled", on)
+        onToggled: on => card.put("enabled", on)
     }
     InkOffNote {}
     ColumnLayout {
@@ -46,7 +46,7 @@ CustomizerCard {
             settingFile: "layout"; settingPath: "inkline.show"
             label: qsTr("Show the line along the bar")
             checked: card.lined
-            onToggled: on => card.put(on ? "Ink line shown" : "Ink line hidden", "show", on)
+            onToggled: on => card.put("show", on)
         }
         CustomizerPicker {
             visible: card.lined
@@ -57,7 +57,7 @@ CustomizerCard {
                        { v: "day", t: qsTr("THE DAY"), hint: qsTr("How much of today has gone") },
                        { v: "none", t: qsTr("JUST INK"), hint: qsTr("A plain lit line") } ]
             current: card.ink.line || "song"
-            onChose: v => card.put("Ink line shows", "line", v)
+            onChose: v => card.put("line", v)
         }
         CustomizerPicker {
             showLabel: true
@@ -66,7 +66,7 @@ CustomizerCard {
             options: [ { v: "bar", t: qsTr("FROM THE BAR"), hint: qsTr("Your Inkform search hangs from the bar, over your windows") },
                        { v: "own", t: qsTr("FULL SCREEN"), hint: qsTr("Your Inkform search as it is without the ink line") } ]
             current: card.ink.search || "bar"
-            onChose: v => card.put("Search opens", "search", v)
+            onChose: v => card.put("search", v)
         }
         CustomizerLabel {
             visible: (card.ink.search || "bar") === "bar" && ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
@@ -80,21 +80,21 @@ CustomizerCard {
             visible: card.lined
             label: qsTr("The line moves with the sound")
             checked: card.ink.sound !== false
-            onToggled: on => card.put("Ink moves with the sound", "sound", on)
+            onToggled: on => card.put("sound", on)
         }
         TacticalToggle {
             settingsRow: true; Layout.fillWidth: true
             settingFile: "layout"; settingPath: "inkline.pictures"
             label: qsTr("Draw pictures in the panels")
             checked: card.ink.pictures !== false
-            onToggled: on => card.put("Ink pictures", "pictures", on)
+            onToggled: on => card.put("pictures", on)
         }
         TacticalToggle {
             settingsRow: true; Layout.fillWidth: true
             settingFile: "layout"; settingPath: "inkline.news"
             label: qsTr("Write news in the middle of the bar")
             checked: card.ink.news !== false
-            onToggled: on => card.put("Ink news", "news", on)
+            onToggled: on => card.put("news", on)
         }
         CustomizerLabel {
             visible: card.ink.news !== false && ActivityService.enabled

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // pen-editor-check — offscreen smoke test for the SYS.CFG port of the pen.dev sandbox inspector (modules/customizer/pen,
-// mounted in STYLE): every card mounts clean, the spring graph plots, a look reads its palette, layout keys write through ctx.risky,
+// mounted in STYLE): every card mounts clean, the spring graph plots, a look reads its palette, harmless layout keys write at once (no countdown),
 // and the tokens JSON card rejects bad input and applies good input. Also runs TokensApply.plan in node via vm.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -84,11 +84,12 @@ ShellRoot {
                 if (graph.openRun.pts.length !== graph.samples + 1) return root.fail("spring graph points " + graph.openRun.pts.length)
                 if (!(graph.open90Ms > 0 && graph.close90Ms > 0)) return root.fail("spring 90% times " + graph.open90Ms + "/" + graph.close90Ms)
                 if (!neon.tokens || !neon.tokens.accentSignal) return root.fail("neon-noir palette not read")
-                shellCard.put("t", "barStyle", "relay")
+                ShellState.set("layout", "barStyle", "relay")
                 if (ShellState.layout.barStyle !== "relay") return root.fail("barStyle not written")
-                inkCard.put("t", "place", "top-right")
+                inkCard.put("place", "top-right")
                 if (ShellState.layout.inkwell.place !== "top-right") return root.fail("inkwell place not written")
-                wallCard.put("t", "wallProceduralParams.seed", 42)
+                wallCard.put("wallProceduralParams.seed", 42)
+                if (ctx.risks !== 0) return root.fail("a harmless choice started the 10 s countdown")
                 if (wallCard.param("seed") !== 42 || wallCard.param("saturation") !== 0.86) return root.fail("wall params " + JSON.stringify(wallCard.params))
                 tokens.open = true
                 if (tokens.status !== "" || tokens.snapshot().layout === undefined) return root.fail("tokens refresh")

@@ -37,9 +37,27 @@ Rectangle {
         Ui.settingsQuery = ""
         Ui.settingsIndex = 0
         Ui.settingsSearchError = ""
+        rowTimer.want = ""
         jumpTimer.entry = e
         jumpTimer.tries = 0
+        if (e.kind === "module") {                       // an option inside one module (ModuleFind): open that module first
+            if (e.item.openModule()) { jumpTimer.entry = null; rowTimer.want = e.item.landsOn; rowTimer.tries = 0; rowTimer.restart(); return }
+            jumpTimer.entry = Ui.settingsCardEntry(e.card)
+        }
         jumpTimer.restart()
+    }
+    Timer {
+        id: rowTimer
+        property string want: ""
+        property int tries: 0
+        interval: 50
+        onTriggered: {
+            if (!want || !Ui.settingsOpen) return
+            const e = SettingsIndex.rowOf(want) || (++tries < 40 ? null : Ui.settingsCardEntry("Bar modules"))
+            if (!e) { restart(); return }
+            want = ""
+            jumpTimer.entry = e; jumpTimer.tries = 0; jumpTimer.restart()
+        }
     }
     function jumpCurrent() { root.jumpIndex(Math.max(0, Math.min(root.results.length - 1, Ui.settingsIndex))) }
     onResultsChanged: if (Ui.settingsIndex >= results.length) Ui.settingsIndex = Math.max(0, results.length - 1)

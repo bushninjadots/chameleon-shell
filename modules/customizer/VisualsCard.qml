@@ -12,7 +12,7 @@ import "../visuals/Visuals.js" as V
 CustomizerCard {
     id: card
     required property var ctx
-    function put(label, key, v) { card.ctx.risky(label, () => VisualsState.put(key, v)) }
+    function put(key, v) { VisualsState.put(key, v) }
     Component.onCompleted: Milkdrop.users++
     Component.onDestruction: Milkdrop.users--
     title: qsTr("Visualiser screen")
@@ -26,7 +26,7 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "visuals.look"
         options: V.looks(InkLevel.off).map(l => ({ v: l.id, t: l.name.toUpperCase() })).concat(Milkdrop.there ? [{ v: "milkdrop", t: qsTr("MILKDROP PRESETS") }] : [])
         current: VisualsState.cfg.look === "milkdrop" && Milkdrop.there ? "milkdrop" : VisualsState.look
-        onChose: v => card.put("Visualiser look", "look", v)
+        onChose: v => card.put("look", v)
     }
     CustomizerNote { text: Milkdrop.there ? qsTr("%1 real MilkDrop presets are here. Search them, and mark your favourites, on the screen itself.").arg(Milkdrop.pack.toLocaleString(Qt.locale(), "f", 0)) : qsTr("There are also thousands of real MilkDrop presets, made by fans over twenty years. They are an extra: about 15 MB to download, 130 MB on disk. A terminal opens and may ask for your password.") }
     CustomizerChoice { visible: Milkdrop.settled && !Milkdrop.there; text: qsTr("GET THE MILKDROP PRESETS"); onPicked: Milkdrop.fetch() }
@@ -35,7 +35,7 @@ CustomizerCard {
         label: qsTr("Change the look by itself")
         checked: VisualsState.auto
         settingFile: "layout"; settingPath: "visuals.auto"
-        onToggled: on => card.put("Visualiser changes", "auto", on)
+        onToggled: on => card.put("auto", on)
     }
     CustomizerSlider {
         Layout.fillWidth: true
@@ -45,7 +45,7 @@ CustomizerCard {
         label: qsTr("A new look every")
         from: 10; to: 300; step: 5; unit: " s"; displayScale: 1
         value: VisualsState.every
-        onMoved: v => card.put("Visualiser changes", "every", Math.round(v))
+        onMoved: v => card.put("every", Math.round(v))
     }
     CustomizerPicker {
         showLabel: true
@@ -53,13 +53,13 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "visuals.colours"
         options: [ { v: "wallpaper", t: qsTr("THE WALLPAPER'S") }, { v: "all", t: qsTr("ALL COLOURS") } ]
         current: VisualsState.all ? "all" : "wallpaper"
-        onChose: v => card.put("Visualiser colours", "colours", v)
+        onChose: v => card.put("colours", v)
     }
     TacticalToggle {
         settingsRow: true
         label: qsTr("Calm visuals")
         checked: VisualsState.calm
         settingFile: "layout"; settingPath: "visuals.calm"
-        onToggled: on => card.put("Calm visuals", "calm", on)
+        onToggled: on => card.put("calm", on)
     }
 }

@@ -43,6 +43,7 @@ ColumnLayout {
 
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "about"; chips: chips
+        ShortcutsCard {}
         AboutCard { ctx: sysTab.ctx }
         PenTokensCard { ctx: sysTab.ctx }
         PenEventsCard { ctx: sysTab.ctx }

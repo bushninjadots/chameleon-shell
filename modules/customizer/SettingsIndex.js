@@ -26,6 +26,12 @@ function cardEntry(title) {
     return null
 }
 
+// the built row behind a "module" entry (ModuleFind), once its module is open
+function rowOf(label) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].kind !== "module" && entries[i].tab === "bar" && entries[i].label === label && entries[i].item) return entries[i]
+    return null
+}
+
 // the tab a registered tab id lives under (old ids resolve through SettingsNav)
 function tabName(t) { return Nav.tabTitle(t) }
 function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + Nav.sectionTitle(Nav.normTab(e.tab), e.section) : "") }
@@ -116,9 +122,10 @@ function search(q) {
     var out = []
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
-        if (!e.item) continue
+        if (!e.item || e.kind === "module" && rowOf(e.label)) continue
         var best = entryScore(norm, e)
         if (typed && typed !== norm) best = Math.max(best, entryScore(typed, e))
+        if (e.kind === "module") best *= 0.75               // one module's option, after a page of its own
         if (best > 0) out.push({ entry: e, score: best, at: i })
     }
     // ties: the page named after the words typed, the setting's own page before HOME's shortcut, then registration order (the engine's sort is not stable, so equal

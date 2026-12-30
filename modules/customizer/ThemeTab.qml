@@ -140,6 +140,8 @@ ColumnLayout {
         }
     }
 
+    NightLightCard {}
+
     ColorStyleCard { visible: Theme.fromMatugen && Theme.okPalette && !tab.locked }
 
     // every outline colour in one place: the shell's bars and panels, Hyprland's window borders, the focus frame overlay

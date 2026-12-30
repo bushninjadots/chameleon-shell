@@ -96,7 +96,15 @@ const EXPECT = {
     "ash": "DESKTOP › DOCK, PET & ASH",
     "font": "THEME › COLOURS & TEXT",
     "text size": "THEME › COLOURS & TEXT",
-    "stepped": ["BAR › STYLE", "THEME › CORNERS & GLASS", "WINDOWS › BORDERS"]
+    "stepped": ["BAR › STYLE", "THEME › CORNERS & GLASS", "WINDOWS › BORDERS"],
+    "night light": "THEME › COLOURS & TEXT",
+    "keyboard shortcuts": "SYSTEM › ABOUT",
+    "update": "SYSTEM › ABOUT",
+    "version": "SYSTEM › ABOUT",
+    "language": "SYSTEM › ABOUT",
+    "temperature units": "BAR › MODULES",
+    "weather": "BAR › MODULES",
+    "scrolling": "WINDOWS › LAYOUT"
 }
 
 const ctx = "    QtObject {\n        id: hostCtx\n        readonly property string barId: \"top\"\n        readonly property var screenNow: Quickshell.screens[0]\n        property int risks: 0\n        property int countdown: 0\n        readonly property int changedCount: 0\n        property string lastReset: \"\"\n        function resetDomain(file, label) { lastReset = file }\n        function resetPanelPos() {}\n        // the host's Hyprland mirrors HyprTab reads (RuntimeCustomizer)\n        readonly property int rounding: 4\n        readonly property real roundingPower: 2\n        readonly property int borderSize: 1\n        readonly property string activeBorderRole: \"auto\"\n        readonly property string inactiveBorderRole: \"auto\"\n        readonly property int borderAngle: 0\n        function applyHyprBorder(k, role, v) {}\n        property string lastPreset: \"\"\n        function previewPreset(name, label) { risky(\"Apply \" + label, () => ShellState.applyPreset(name)); lastPreset = name; countdown = 10 }\n        function jumpTo(t, s) { if (s) showSection(t, s); Ui.settingsTab = t }\n        function setScreenFrame(on) { ShellState.set(\"geometry\", \"bezel.enabled\", on) }\n        property var sections: ({})\n        function sectionOf(t) { return sections[t] || \"\" }\n        function showSection(t, s) { const r = Nav.resolve(t + \"/\" + s); const m = Object.assign({}, sections); m[r.tab] = r.section || s; sections = m }\n        function risky(text, apply) { apply(); risks++ }\n        function g(key) { return ShellState.barValue(barId, key) }\n        function setG(key, v) { ShellState.set(\"geometry\", \"global.\" + key, v) }\n        function bar() { return ShellState.bar(barId) }\n        function setBar(key, v) { ShellState.set(\"layout\", \"bars.\" + barId + \".\" + key, v) }\n    }\n\n"
