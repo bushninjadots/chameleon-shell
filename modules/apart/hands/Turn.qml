@@ -24,6 +24,7 @@ Item {
     Accessible.description: qsTr("Turns it over to the next look")
     Accessible.onPressAction: go()
     Keys.onReturnPressed: go()
+    Keys.onEnterPressed: go()
     Keys.onSpacePressed: go()
     readonly property real px: sheet ? sheet.px : 1
     Rectangle {

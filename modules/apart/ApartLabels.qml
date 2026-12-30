@@ -11,6 +11,8 @@ Item {
     readonly property bool on: stage.mode === "apart"
     property real widest: 150
     function measure() { let w = 120; for (let i = 0; i < rep.count; i++) { const l = rep.itemAt(i); if (l) w = Math.max(w, l.implicitWidth) } widest = Math.min(320, Math.ceil(w)) }
+    // the arrow keys move on from a name that has the keyboard
+    function follow(i) { for (let n = 0; n < rep.count; n++) if (rep.itemAt(n) && rep.itemAt(n).activeFocus) { rep.itemAt(i).forceActiveFocus(); return } }
     readonly property var corners: AM.LAYERS.map((l, i) => AM.corner(i, stage.hot, stage.room, stage.width, stage.height))
     readonly property real lineEnd: Math.max(...corners.map(c => c.x)) + 44
     readonly property var ys: AM.spread(corners.map(c => c.y), 2 * Theme.sizeTitle + 18)

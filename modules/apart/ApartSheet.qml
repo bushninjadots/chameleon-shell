@@ -53,7 +53,10 @@ Item {
     Component { id: panels; PanelsSheet { sheet: sheet_ } }
     Component { id: light; LightSheet { sheet: sheet_ } }
     readonly property Item sheet_: sheet
+    // what the hand can do here: the sheet says it itself where that depends on your settings
+    readonly property string hint: body.item && body.item.hint !== undefined ? body.item.hint : AM.LAYERS[index].h
     Loader {
+        id: body
         anchors.fill: parent
         asynchronous: sheet.kind === "widgets"
         sourceComponent: [machine, wall, widgets, windows, bar, panels, light][sheet.index]
@@ -70,7 +73,8 @@ Item {
         visible: sheet.mine && text !== "" && sheet.under >= 40
         y: sheet.height + 14 * sheet.px
         textFormat: Text.PlainText
-        text: AM.LAYERS[sheet.index].h
+        text: sheet.hint
+        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
         color: Theme.textSecondary
         font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * sheet.px) }
     }

@@ -10,13 +10,14 @@ Item {
     readonly property string drawn: (ShellState.layout || {}).wallProcedural || ""
     clip: true
     Rectangle { anchors.fill: parent; color: Theme.surface; antialiasing: true }
+    readonly property string hint: live ? qsTr("Push the picture aside for the next one, or the other way for the one before.") : drawn !== "" ? qsTr("The shell draws this one. Pick a picture beside it to change it by hand.") : ""
     // push the picture aside: the one before or after it comes in, and is put up when you let go
     readonly property bool live: sheet !== null && sheet.mine && drawn === "" && WallpaperService.files.length > 1
     onLiveChanged: if (live) WallpaperService.scan(true)
     property real push: 0
     property string next: ""
     function beside(by) { const f = WallpaperService.files, i = f.indexOf(WallpaperService.current); return f[(i + by + f.length) % f.length] || "" }
-    function go(by) { if (!live || slide.running) return; next = beside(by); slide.to = -by * width; slide.restart() }
+    function go(by) { if (!live || slide.running || wait.running) return; next = beside(by); slide.to = -by * width; slide.restart() }
     function urlOf(p) { return !p ? "" : p.startsWith("file://") ? p : "file://" + p.split("/").map(encodeURIComponent).join("/") }
     NumberAnimation {
         id: slide

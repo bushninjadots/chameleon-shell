@@ -9,7 +9,9 @@ Item {
     required property var sheet
     required property string output
     required property var items
-    readonly property var bounds: WidgetLayoutService.focusedBounds
+    required property var ids                // the same widgets by id: moving one must not make them all anew
+    property int hanging: 0                // how many hang from the screen frame instead
+    readonly property var bounds: WidgetLayoutService.boundsFor(output)
     property string moving: ""             // the widget you hold, and where it would lie
     property point to: Qt.point(0, 0)
     property point off: Qt.point(0, 0)     // where in it you took it
@@ -38,21 +40,22 @@ Item {
         onOnChanged: if (!on) root.moving = ""
     }
     Repeater {
-        model: root.items
+        model: root.ids
         Item {
             id: one
-            required property var modelData
-            x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
+            required property string modelData
+            readonly property var w: root.items.find(i => i.id === modelData) || ({ x: 0, y: 0, w: 0, h: 0, type: "clock" })
+            x: w.x; y: w.y; width: w.w; height: w.h
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
-            Accessible.name: root.named(modelData.type)
+            Accessible.name: root.named(w.type)
             Accessible.description: qsTr("Arrow keys move it, Delete puts it away")
-            function nudge(dx, dy) { WidgetLayoutService.update(root.output, modelData.id, { x: modelData.x + dx, y: modelData.y + dy }, root.bounds) }
+            function nudge(dx, dy) { WidgetLayoutService.update(root.output, modelData, { x: w.x + dx, y: w.y + dy }, root.bounds) }
             Keys.onLeftPressed: nudge(-8, 0)
             Keys.onRightPressed: nudge(8, 0)
             Keys.onUpPressed: nudge(0, -8)
             Keys.onDownPressed: nudge(0, 8)
-            Keys.onDeletePressed: WidgetLayoutService.remove(root.output, modelData.id)
+            Keys.onDeletePressed: WidgetLayoutService.remove(root.output, modelData)
             Rectangle {
                 anchors.fill: parent; anchors.margins: -4 * root.sheet.px
                 visible: hand.containsMouse || one.activeFocus || hand.mine
@@ -63,7 +66,7 @@ Item {
             Holder {
                 id: hand
                 anchors.fill: parent
-                carry: hold; key: one.modelData.id; label: root.named(one.modelData.type)
+                carry: hold; key: one.modelData; label: root.named(one.w.type)
                 Accessible.ignored: true
                 onPressed: e => root.off = Qt.point(e.x, e.y)
                 onPicked: one.forceActiveFocus()
@@ -74,8 +77,9 @@ Item {
         room: root.sheet.under - 14
         y: root.height + 14 * root.sheet.px; width: root.width
         carry: hold; px: root.sheet.px
-        title: qsTr("Carry a widget anywhere, or down here to put it away. More to put on the desktop:")
-        things: Object.keys(WM.CATALOG).filter(t => !root.items.some(w => w.type === t)).map(t => ({ k: "new:" + t, t: WM.CATALOG[t].label }))
+        title: root.hanging === 0 ? qsTr("Carry a widget anywhere, or down here to put it away. More to put on the desktop:")
+            : root.items.length === 0 ? qsTr("Your widgets hang from the screen frame, not from here. More to add:") : qsTr("Some widgets hang from the screen frame and are not shown here. More to add:")
+        things: Object.keys(WM.CATALOG).filter(t => !WidgetLayoutService.widgetsFor(root.output).some(w => w.type === t)).map(t => ({ k: "new:" + t, t: WM.CATALOG[t].label }))
         onPicked: k => WidgetLayoutService.add(root.output, k.slice(4), root.bounds)
     }
 }

@@ -2,15 +2,15 @@
 
 // ApartMath — Settings, taken apart: the seven layers of the desktop, where each one lies in every state, which pages of
 // SettingsNav.js belong to it, and the thread of changes. Pure; checked by tools/settings-apart-check.mjs.
-// Back to front. open: the page its words start on. h: what you can do on its sheet · pages: every page it holds ("tab" = the rest of that tab)
+// Back to front. open: the page its words start on. h: what you can do on its sheet, unless the sheet says so itself (`hint`) · pages: every page it holds ("tab" = the rest of that tab)
 var LAYERS = [
-    { v: "machine", t: "The machine", d: "Locking, privacy, undo. What sits behind the picture.", h: "Turn a hand to change when that happens. The thread does not hold these; turn it back instead.", open: "system/screen", pages: ["system"] },
-    { v: "wall", t: "Wallpaper", d: "Everything takes its colours from here.", h: "Push the picture aside for the next one, or the other way for the one before.", open: "desktop/wallpaper", pages: ["desktop/wallpaper"] },
+    { v: "machine", t: "The machine", d: "Locking, privacy, undo. What sits behind the picture.", h: "", open: "system/screen", pages: ["system"] },
+    { v: "wall", t: "Wallpaper", d: "Everything takes its colours from here.", h: "", open: "desktop/wallpaper", pages: ["desktop/wallpaper"] },
     { v: "widgets", t: "Widgets", d: "What lies on the desktop, under your windows.", h: "", open: "desktop/widgets", pages: ["desktop"] },
-    { v: "windows", t: "Windows", d: "Where windows go, and the air between them.", h: "Pull a dot: the gaps, the corners and the big window.", open: "windows/layout", pages: ["windows"] },
+    { v: "windows", t: "Windows", d: "Where windows go, and the air between them.", h: "", open: "windows/layout", pages: ["windows"] },
     { v: "bar", t: "Bar", d: "What it holds, how thick it is, how it sits.", h: "", open: "bar/layout", pages: ["bar"] },
     { v: "panels", t: "Panels", d: "What opens and closes: search, controls, music, games.", h: "Click one to turn it over.", open: "panels/launcher", pages: ["panels"] },
-    { v: "light", t: "Light", d: "Colour, corners, shadows and motion. It falls on all the rest.", h: "Carry the lamp. The shadows fall away from it.", open: "look/colours", pages: ["look"] }
+    { v: "light", t: "Light", d: "Colour, corners, shadows and motion. It falls on all the rest.", h: "", open: "look/colours", pages: ["look"] }
 ]
 function indexOf(v) { for (var i = 0; i < LAYERS.length; i++) if (LAYERS[i].v === v) return i; return -1 }
 // the layer a page belongs to; -1 for HOME, which is about the whole desktop
@@ -140,6 +140,12 @@ function _same(a, b) {
     if (!a.changes.every(function (c) { return typeof c.now === "number" || typeof c.now === "undefined" })) return false
     return a.file === b.file && a.changes.length === b.changes.length && a.changes.every(function (c, i) { return c.path.join("/") === b.changes[i].path.join("/") })
 }
+// a look you did not keep: every value goes back to what it was
+function _undoes(b, a) {
+    var was = {}
+    a.forEach(function (c) { var k = c.path.join("/"); was[k] = k in was ? was[k] : JSON.stringify(c.old) })
+    return b.every(function (c) { var k = c.path.join("/"); return k in was && was[k] === JSON.stringify(c.now) })
+}
 // stack (oldest first) -> [{ n: steps, label }]: one pull of a slider, or one look, is one knot on the thread
 function knots(stack) {
     var out = [], last = null
@@ -147,11 +153,12 @@ function knots(stack) {
         var e = stack[i], near = last && e.at && last.at ? Math.abs(e.at - last.at) : Infinity
         if (last && (near < 250 || near < 2500 && _same(e, last))) {
             var k = out[out.length - 1]
-            k.n++; k.size += _same(e, last) ? 0 : e.changes.length
+            k.n++; k.all = k.all.concat(e.changes); k.size += _same(e, last) ? 0 : e.changes.length
             k.label = _same(e, last) ? name(e) : k.size > 6 ? "A whole look" : k.label
-        } else out.push({ n: 1, label: name(e), size: e.changes.length })
+        } else out.push({ n: 1, label: name(e), size: e.changes.length, all: e.changes })
         last = e
     }
+    for (i = 1; i < out.length; i++) if (out[i].size > 6 && _undoes(out[i].all, out[i - 1].all)) out[i].label = "Back to before the look"
     return out
 }
 // what the thread shows: at most `most` knots, those around where you are now. now: how many of them are behind you
@@ -180,6 +187,10 @@ function slot(sections, mids, pos, size) {
     return { section: s, at: at }
 }
 
+// seconds -> where its hand points, in degrees: straight up is never, so an hour and more stay just before it
+function handAt(s) { return Math.min(s, 3540) / 10 }
+// one minute more or less with the keys; more than the clock can show stays as it is
+function minuteBy(s, by) { var m = Math.round(s / 60); return by > 0 && m >= 59 ? s : Math.max(0, Math.min(59, m + by)) * 60 }
 // the minute a clock hand points at: 0 straight up
 function minuteAt(dx, dy) { return Math.round(((Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360) / 6) % 60 }
 

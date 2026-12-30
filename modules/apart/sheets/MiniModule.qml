@@ -24,6 +24,12 @@ Item {
         : kind === "volume" && !narrow ? Math.round(AudioService.volume * 100) + "%"
         : kind === "title" ? qsTr("Window title") : icons[kind] || kind === "workspaces" ? "" : AM.sentence(Catalog.label(key))
     readonly property string label: AM.sentence(Catalog.label(key.split("_")[0]))
+    // its own settings, in the words
+    function open() {
+        const at = Catalog.locateAnywhere(ShellState.layout, key)
+        Ui.settingsTab = "bar/modules"
+        if (at) { Ui.settingsFocusModule = ""; Ui.settingsFocusModule = Catalog.keyOf(at.barId || "corner", at.corner || at.section || "notch" + at.bay, key) }
+    }
     opacity: hold.mine ? 0.25 : 1
     Holder {
         id: hold
@@ -31,8 +37,8 @@ Item {
         carry: root.carry; key: root.key; label: root.label
         Accessible.role: Accessible.Button
         Accessible.name: root.label
-        Accessible.onPressAction: Ui.settingsTab = "bar/modules"
-        onPicked: Ui.settingsTab = "bar/modules"
+        Accessible.onPressAction: root.open()
+        onPicked: root.open()
         Rectangle { anchors.fill: parent; visible: parent.containsMouse && root.carry !== null; radius: Theme.corner(6); antialiasing: true; color: Qt.alpha(Theme.text, 0.16) }
     }
     implicitWidth: row.implicitWidth; implicitHeight: room

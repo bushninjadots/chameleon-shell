@@ -12,9 +12,10 @@ Item {
     property int held: -1                    // the knot under your hand
     property int wanted: -1                  // where to go once the settings are saved
     readonly property int shown: held >= 0 ? held : wanted >= 0 ? wanted : now
-    readonly property string label: shown > 0 && data_.list[shown - 1] ? data_.list[shown - 1].label : count ? qsTr("As it was before these") : qsTr("As it is")
+    property string trouble: ""              // why a step back or forward did nothing
+    readonly property string label: trouble !== "" ? trouble : shown > 0 && data_.list[shown - 1] ? data_.list[shown - 1].label : count ? qsTr("As it was before these") : qsTr("As it is")
     implicitHeight: Math.max(28, say.implicitHeight + 8)
-    function go(to) { if (count === 0) return; wanted = Math.max(0, Math.min(count, to)); step.start() }
+    function go(to) { if (count === 0) return; trouble = ""; wanted = Math.max(0, Math.min(count, to)); step.start() }
     Timer {
         id: step
         property int tries: 0
@@ -23,10 +24,13 @@ Item {
             if (ShellState.pendingWrites && ++tries < 100) return
             tries = 0; stop()
             const n = root.wanted < 0 ? 0 : AM.steps(root.data_, Math.min(root.wanted, root.count))
+            const was = root.now
             if (n !== 0) ShellState.stepHistory(n < 0, Math.abs(n))
+            if (n !== 0 && root.now === was) { root.trouble = ShellState.pendingWrites ? qsTr("Still saving. Try again") : qsTr("Changed elsewhere since: left as it is"); calm.restart() }
             root.wanted = -1
         }
     }
+    Timer { id: calm; interval: 5000; onTriggered: root.trouble = "" }
     activeFocusOnTab: count > 0
     Accessible.role: Accessible.Slider
     Accessible.name: qsTr("Every change")

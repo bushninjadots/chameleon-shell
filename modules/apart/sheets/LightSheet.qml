@@ -9,6 +9,7 @@ Item {
     property var sheet: null
     clip: sheet !== null && sheet.mine
     readonly property var cfg: Shadows.cfg || ({})
+    readonly property string hint: Shadows.panelsOn || Shadows.windowsOn || Shadows.parts.widgets.look !== "off" ? qsTr("Carry the lamp. The shadows fall away from it.") : qsTr("Shadows are off, so the lamp moves nothing. Turn them on under Shadows.")
     // the dials say where a shadow falls; the lamp is on the other side
     readonly property var at: ({ x: 0.5 - SL.dial("side", cfg.side) * 0.22, y: 0.62 - SL.dial("drop", cfg.drop) * 0.24 })
     function put(x, y) {

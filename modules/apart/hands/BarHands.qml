@@ -63,7 +63,18 @@ Item {
             }
         }
     }
+    readonly property bool fixed: !bars.some(b => b.item && b.item.visible && b.item.pulls !== undefined && !b.item.themed)     // only a finished bar, which arranges itself
+    Text {
+        visible: root.fixed && root.sheet.under >= 40
+        y: root.height + 14 * root.sheet.px
+        textFormat: Text.PlainText
+        width: parent.width; wrapMode: Text.Wrap
+        text: qsTr("This bar comes finished, so nothing on it can be moved by hand. Its choices are in the words.")
+        color: Theme.textSecondary
+        font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * root.sheet.px) }
+    }
     Shelf {
+        enabled: !root.fixed; opacity: root.fixed ? 0 : 1
         room: root.sheet.under - 14
         y: root.height + 14 * root.sheet.px; width: root.width
         carry: hold; px: root.sheet.px

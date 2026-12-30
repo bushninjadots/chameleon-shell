@@ -53,6 +53,18 @@ it("a letter, a digit or the slash starts a search; control keys do not", () => 
     for (const t of ["a", "Z", "7", "/", "é", "ж", "界"]) assert.ok(A.starts(t), t)
     for (const t of ["", " ", "\r", "\t", "\u001b", "\u007f", "ab"]) assert.ok(!A.starts(t), JSON.stringify(t))
 })
+it("a look you did not keep says so on the thread", () => {
+    const put = (at, a, b) => ({ file: "geometry", at, changes: [..."abcdefgh"].map((k, i) => ({ path: ["bezel", k], old: i + a, now: i + b })) })
+    const list = A.thread([put(1000, 0, 50), put(20000, 50, 0)], [], 24).list.map(k => k.label)
+    assert.equal(list[1], "Back to before the look"); assert.notEqual(list[0], list[1])
+    assert.notEqual(A.thread([put(1000, 0, 50), put(20000, 50, 90)], [], 24).list[1].label, "Back to before the look")
+})
+it("a clock hand never reads an hour as never, and one key press never shortens a longer time", () => {
+    assert.equal(A.handAt(0), 0); assert.equal(A.handAt(900), 90)
+    for (const s of [3600, 7200]) assert.ok(A.handAt(s) > 350 && A.handAt(s) < 360, String(s))
+    assert.equal(A.minuteBy(300, 1), 360); assert.equal(A.minuteBy(60, -1), 0); assert.equal(A.minuteBy(0, -1), 0)
+    assert.equal(A.minuteBy(3600, 1), 3600); assert.equal(A.minuteBy(7200, 1), 7200); assert.equal(A.minuteBy(7200, -1), 3540)
+})
 const edit = (path, old, now, at, file = "geometry") => ({ file, at, changes: [{ path: path.split("."), old, now }] })
 const drag = [30, 31, 32, 33].map((v, i) => edit("bars.top.height", v, v + 1, 1000 + i * 300))
 it("one pull of a slider is one knot, with its last value", () => {

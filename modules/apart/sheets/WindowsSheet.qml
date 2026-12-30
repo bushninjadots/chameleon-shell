@@ -13,7 +13,9 @@ Item {
     id: root
     property var sheet: null
     clip: layoutName === "scrolling" && sheet !== null && sheet.mine       // its strip goes on past the screen
-    readonly property var monitor: Hyprland.focusedMonitor
+    readonly property var monitor: Hyprland.monitors.values.find(m => root.sheet && m.name === root.sheet.stage.panel.outputName) || Hyprland.focusedMonitor
+    readonly property string hint: qsTr("Pull a dot: %1").arg([plan.length > 1 ? qsTr("the gaps") : Hypr.perimeterManaged ? "" : qsTr("the gap at the edge"), qsTr("the corners"),
+        layoutName === "master" && plan.length > 1 ? qsTr("the big window") : layoutName === "scrolling" ? qsTr("a new column") : ""].filter(t => t).join(", ")) + "."
     readonly property int ws: monitor?.activeWorkspace?.id ?? Hypr.activeWorkspace?.id ?? 0
     readonly property var real: (Hypr.clients || []).filter(c => c && c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.size && c.size[0] > 8)
         .map(c => ({ addr: String(c.address), cls: String(c.class || ""), title: String(c.title || ""), x: c.at[0] - (monitor?.x ?? 0), y: c.at[1] - (monitor?.y ?? 0), w: c.size[0], h: c.size[1], front: (c.focusHistoryID ?? 1) === 0 }))

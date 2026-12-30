@@ -12,7 +12,8 @@ QtObject {
     readonly property string wall: (layout.wallProcedural || "") !== "" ? qsTr("Drawn by the shell")
         : WallpaperService.current ? WallpaperService.current.split("/").pop().replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ") : qsTr("None")
     readonly property int widgetCount: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length
-    readonly property string widgets: widgetCount === 0 ? qsTr("None yet") : qsTr("%1 on the desktop").arg(widgetCount)
+    readonly property int hanging: WidgetLayoutService.frameWidgets(WidgetLayoutService.focusedOutput).length
+    readonly property string widgets: widgetCount === 0 ? qsTr("None yet") : hanging === widgetCount ? qsTr("%1 in the screen frame").arg(hanging) : qsTr("%1 on the desktop").arg(widgetCount - hanging)
     readonly property string windows: ({ scrolling: qsTr("A strip that scrolls"), master: qsTr("One big window") })[(ShellState.hypr || {}).layout] || qsTr("Each new one halves the room")
     readonly property var top: BarGeometry.metrics(ShellState.bar("top"), false, {}, ShellState.barInFrame("top"))
     readonly property string bar: (layout.barStyle || "classic") !== "classic" ? String(layout.barStyle).replace(/^./, c => c.toUpperCase())

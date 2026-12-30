@@ -8,8 +8,8 @@ import qs.modules.apart.hands
 Item {
     id: root
     property var sheet: null
-    readonly property string output: WidgetLayoutService.focusedOutput
-    readonly property var items: WidgetLayoutService.widgetsFor(output)
+    readonly property string output: sheet ? sheet.stage.panel.outputName : WidgetLayoutService.focusedOutput
+    readonly property var items: WidgetLayoutService.deskWidgets(output)
     property var ids: []
     function sync() { const n = items.map(w => w.id); if (n.length !== ids.length || n.some((id, i) => id !== ids[i])) ids = n }
     onItemsChanged: sync()
@@ -25,11 +25,11 @@ Item {
                 readonly property bool held: hands.item !== null && hands.item.moving === modelData
                 widgetData: held ? Object.assign({}, saved, { x: hands.item.to.x, y: hands.item.to.y }) : saved
                 outputName: root.output
-                bounds: WidgetLayoutService.focusedBounds
+                bounds: WidgetLayoutService.boundsFor(root.output)
                 siblings: []
                 editing: false
             }
         }
     }
-    Loader { id: hands; anchors.fill: parent; active: root.sheet !== null && root.sheet.mine; sourceComponent: WidgetsHands { sheet: root.sheet; output: root.output; items: root.items } }
+    Loader { id: hands; anchors.fill: parent; active: root.sheet !== null && root.sheet.mine; sourceComponent: WidgetsHands { sheet: root.sheet; output: root.output; items: root.items; ids: root.ids; hanging: WidgetLayoutService.frameWidgets(root.output).length } }
 }
