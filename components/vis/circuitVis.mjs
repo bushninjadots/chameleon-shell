@@ -1,4 +1,4 @@
-// Ported unchanged from evil-disco/lib/circuitVis.mjs (same author, 2026-11-27) — keep the two in sync.
+// Ported from evil-disco/lib/circuitVis.mjs (same author, 2026-11-27) — keep the two in sync; only strands() differs: same points, less work.
 // Bar visualisers (bar.visualizer), after the reference sheets: strands (many thin sine
 // strands tapering at both ends), led (segment columns with peak caps), spikes (mirrored
 // bars), dots (dotted bars), scope (one line). Pure: levels in, shapes out, so a Canvas
@@ -28,23 +28,45 @@ export function sample(levels, i, n) {
 
 // strands: `count` sine strands across the width, each swinging with the level under it,
 // all tapering to the middle line at both ends. → [[x, y] points] per strand
-export function strands(levels, w, h, count, t) {
+// It is drawn 30 times a second, so what does not change between two pictures (the taper and the sines along the width)
+// is kept: sin(phase + x) = sin(phase) cos(x) + cos(phase) sin(x), and the level under a point is read once for all strands.
+let table = null;
+function strandTable(steps) {
+    if (table && table.steps === steps) return table;
+    const env = [], sin = [[], [], []], cos = [[], [], []];
+    for (let k = 0; k <= steps; k++) {
+        const u = k / steps;
+        env.push(Math.sin(Math.PI * u));                  // tapers at both ends
+        for (let f = 0; f < 3; f++) {
+            const x = u * Math.PI * 2 * (2 + f * 0.6);
+            sin[f].push(Math.sin(x));
+            cos[f].push(Math.cos(x));
+        }
+    }
+    return table = { steps, env, sin, cos };
+}
+// → { xs, ys: [heights] per strand }: the points without an object for each, for the painter
+export function strandLines(levels, w, h, count, t) {
     const n = Math.max(2, Math.round(count || 8));
     const steps = Math.max(12, Math.round(w / 3));
-    const out = [];
+    const tab = strandTable(steps), mid = h / 2;
+    const xs = [], amp = [], ys = [];
+    for (let k = 0; k <= steps; k++) {
+        xs.push(k / steps * w);
+        amp.push((0.4 + 0.6 * sample(levels, k, steps + 1)) * (mid - 1) * tab.env[k]);
+    }
     for (let s = 0; s < n; s++) {
         const phase = s * 1.9 + (t || 0) * (1.2 + s * 0.17);
-        const freq = 2 + (s % 3) * 0.6;
-        const pts = [];
-        for (let k = 0; k <= steps; k++) {
-            const u = k / steps;
-            const env = Math.sin(Math.PI * u);            // tapers at both ends
-            const amp = (0.4 + 0.6 * sample(levels, k, steps + 1)) * (h / 2 - 1) * env;
-            pts.push([u * w, h / 2 + amp * Math.sin(phase + u * Math.PI * 2 * freq) * (1 - s / (n * 1.4))]);
-        }
-        out.push(pts);
+        const less = 1 - s / (n * 1.4), a = Math.sin(phase) * less, b = Math.cos(phase) * less;
+        const sin = tab.sin[s % 3], cos = tab.cos[s % 3], y = [];
+        for (let k = 0; k <= steps; k++) y.push(mid + amp[k] * (a * cos[k] + b * sin[k]));
+        ys.push(y);
     }
-    return out;
+    return { xs, ys };
+}
+export function strands(levels, w, h, count, t) {
+    const l = strandLines(levels, w, h, count, t);
+    return l.ys.map(y => y.map((v, k) => [l.xs[k], v]));
 }
 
 // led: `cols` columns of `segs` segments; lit up to the level, the peak cap where `peaks`

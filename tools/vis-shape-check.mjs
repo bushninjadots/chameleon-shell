@@ -109,5 +109,26 @@ ok(VS.isPlain({ weight: 0.333 }) && !VS.isPlain({ weight: 0.5 }), "thickness 33 
     ok(worst < 1e-6, "column form = point form (worst " + worst.toExponential(1) + " px)");
 }
 
+// strands: the kept tables give the plain formula's points, and the flat form the painter takes is the same line
+{
+    const plain = (l, w, h, n, t) => Array.from({ length: n }, (_, s) => Array.from({ length: Math.round(w / 3) + 1 }, (_, k) => {
+        const u = k / Math.round(w / 3), amp = (0.4 + 0.6 * CV.sample(l, k, Math.round(w / 3) + 1)) * (h / 2 - 1) * Math.sin(Math.PI * u);
+        return [u * w, h / 2 + amp * Math.sin(s * 1.9 + t * (1.2 + s * 0.17) + u * Math.PI * 2 * (2 + (s % 3) * 0.6)) * (1 - s / (n * 1.4))];
+    }));
+    let worst = 0;
+    for (const [w, h, t] of [[224, 16, 0], [60, 14, 9.7], [600, 90, 4000], [224, 16, 55]]) {
+        const a = plain(lv, w, h, 7, t), b = CV.strands(lv, w, h, 7, t), f = VP.visPlan("strands", lv, w, h, { t, flat: true });
+        a.forEach((line, s) => line.forEach((p, k) => {
+            worst = Math.max(worst, Math.abs(p[0] - b[s][k][0]), Math.abs(p[1] - b[s][k][1]), Math.abs(p[0] - f[s].xs[k]), Math.abs(p[1] - f[s].ys[k]));
+        }));
+    }
+    ok(worst < 1e-6, "strands = the plain formula, as points and flat (worst " + worst.toExponential(1) + " px)");
+    const log = [], g = { beginPath() {}, stroke() {}, moveTo(x, y) { log.push(x, y) }, lineTo(x, y) { log.push(x, y) } };
+    VP.paintOps(g, VP.visPlan("strands", lv, 224, 16, { t: 3 }), ["#fff"], {});
+    const points = log.splice(0).join();
+    VP.paintOps(g, VP.visPlan("strands", lv, 224, 16, { t: 3, flat: true }), ["#fff"], {});
+    ok(points === log.join() && points.length > 0, "the painter draws both forms alike");
+}
+
 console.log(failed ? "vis-shape-check: " + failed + " FAILED" : "vis-shape-check: all passed");
 process.exit(failed ? 1 : 0);

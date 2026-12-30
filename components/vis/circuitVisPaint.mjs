@@ -1,4 +1,4 @@
-// Ported unchanged from evil-disco/lib/circuitVisPaint.mjs (same author, 2026-11-27) — keep the two in sync.
+// Ported from evil-disco/lib/circuitVisPaint.mjs (same author, 2026-11-27) — keep the two in sync; only the flat strands are ours.
 // One display list for the sound visualiser, shared by the bar (circuit/live/bar) and the
 // screen frame's rail (circuit/live/CircuitFrameBody.qml). The bar paints `visPlan` straight
 // into its box; the rail maps the same plan onto one run of the frame's edge, so every style
@@ -7,7 +7,7 @@
 // painter and only needs the Canvas context. QML JS limits: no flat/flatMap, no rest
 // destructuring.
 
-import { bars, mirror, strands, led, spikes, dots, scope } from "./circuitVis.mjs";
+import { bars, mirror, strands, strandLines, led, spikes, dots, scope } from "./circuitVis.mjs";
 import { waveLayers } from "./circuitMotion.mjs";
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
@@ -63,11 +63,12 @@ export function visPlan(style, levels, w, h, o) {
     }
 
     if (style === "strands") {
-        const s = strands(lv, w, h, 7, t);
+        // opt.flat: for paintOps alone, which takes the points as two lists (no array for each point, 30 times a second)
+        const l = opt.flat ? strandLines(lv, w, h, 7, t) : null, s = l ? l.ys : strands(lv, w, h, 7, t);
         const out = [];
         for (let i = 0; i < s.length; i++)
             out.push({
-                kind: "line", points: s[i],
+                kind: "line", points: l ? null : s[i], xs: l ? l.xs : null, ys: l ? s[i] : null,
                 alpha: i === 0 ? 1 : 0.2 + 0.5 * (1 - i / s.length),
                 width: i === 0 ? 1.8 : 1,
                 paint: INK
@@ -296,10 +297,13 @@ export function paintOps(g, ops, paletteColours, o) {
             g.strokeStyle = paint;
             g.lineWidth = isNum(op.width) ? op.width : 1;
             g.beginPath();
-            if (op.points.length) {
-                g.moveTo(op.points[0][0], op.points[0][1]);
-                for (let i = 1; i < op.points.length; i++)
-                    g.lineTo(op.points[i][0], op.points[i][1]);
+            const p = op.points || [], n = p.length, xs = op.xs, ys = op.ys;
+            if (xs) {
+                g.moveTo(xs[0], ys[0]);
+                for (let i = 1; i < xs.length; i++) g.lineTo(xs[i], ys[i]);
+            } else if (n) {
+                g.moveTo(p[0][0], p[0][1]);
+                for (let i = 1; i < n; i++) { const q = p[i]; g.lineTo(q[0], q[1]); }
             }
             g.stroke();
         } else if (op.kind === "dot") {
