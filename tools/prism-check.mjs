@@ -29,6 +29,15 @@ for (const name of Object.keys(P.FEELS)) {   // every feel settles on its target
     while (P.advance(s, 1 / 60, P.feel(name), 4) && t < 3) t += 1 / 60
     ok(near(s.x, 90) && t < 3, "feel " + name + " settles (" + t.toFixed(2) + " s)")
 }
+{   // the end of a roll that nobody can see asks for no frames, and what is cut off is under a twentieth of a pixel
+    const s = { x: 0, v: 0, t: 120, free: false }
+    let n = 0, last = 0
+    while (n < 200) { last = s.x; n++; if (!P.advance(s, 1 / 60, P.feel("snappy"), 3)) break }
+    ok(n <= 32 && s.x === 120, "a roll rests within 32 frames (" + n + ")")
+    ok(Math.abs(120 - last) < 0.3, "and does not jump there (" + (120 - last).toFixed(2) + " degrees)")
+    const strip = readFileSync(new URL("../modules/bar/PrismStrip.qml", import.meta.url), "utf8")
+    ok(/onPointChanged: \{[^}]*x === seenX\) return/.test(strip), "a pointer that rests on the prism asks for no frames")
+}
 {   // a fling coasts, then lands exactly on a face
     const s = { x: 0, v: 900, t: 0, free: true }
     let t = 0

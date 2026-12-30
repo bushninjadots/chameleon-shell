@@ -111,7 +111,8 @@ function advance(s, dt, f, n) {
             s.x += s.v * h
         }
     }
-    if (!s.free && Math.abs(s.x - s.t) < 0.02 && Math.abs(s.v) < 0.05) { s.x = s.t; s.v = 0; return false }
+    // a tenth of a degree is a thirtieth of a pixel at the edge of a bar: what follows would be frames nobody sees
+    if (!s.free && Math.abs(s.x - s.t) < 0.1 && Math.abs(s.v) < 2) { s.x = s.t; s.v = 0; return false }
     return true
 }
 

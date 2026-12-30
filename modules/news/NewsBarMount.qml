@@ -53,7 +53,12 @@ Item {
     Item {
         id: grip
         width: 40; height: root.bar.barH; x: root.seat.cx - width / 2; y: root.seat.mid - height / 2
-        function hostInfo() { return root.beside && typeof root.beside.hostInfo === "function" ? root.beside.hostInfo() : null }
+        function hostInfo() {
+            const h = root.beside && typeof root.beside.hostInfo === "function" ? root.beside.hostInfo() : null
+            if (h) return h
+            const s = root.seat, half = (s.full ? s.full.width : root.bar.width) / 2      // that module is gone: a prism unloads the faces it turned away
+            return { T: s.edge, x1: s.full ? s.cx - half : 0, x2: s.full ? s.cx + half : root.bar.width, item: null }
+        }
     }
 
     // ── Eclipse ──
