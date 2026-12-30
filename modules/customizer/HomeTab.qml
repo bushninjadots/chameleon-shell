@@ -44,7 +44,6 @@ ColumnLayout {
         }
     }
 
-    DeskStyleCard { }
     LooksGallery { ctx: root.ctx }
 
     CustomizerCard {
@@ -113,5 +112,6 @@ ColumnLayout {
         }
     }
 
+    DeskStyleCard { }
     ContextProfileCard {}
 }

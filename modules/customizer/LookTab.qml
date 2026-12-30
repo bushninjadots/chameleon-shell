@@ -35,9 +35,9 @@ ColumnLayout {
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "shadows"; chips: chips
-        DeskStyleCard { indexed: false }        // HOME lists it
         ShadowCard {}
         ShadowLifeCard {}
+        DeskStyleCard { indexed: false }        // HOME lists it
     }
 
     SettingsSection {
