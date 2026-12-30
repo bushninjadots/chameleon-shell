@@ -2,7 +2,7 @@
 // audio-spectrum-check — isolated offscreen regression fixture for services/AudioService.qml
 // (bd chameleon-9tv.4; docs/reviews/chameleon-widgets-audit.md).
 // Covers genuine provider exit (backoff retry + retry-cap EOF + re-demand), intentional stop with
-// trailing SIGTERM stdout, and multi-consumer refcount + cancelling a pending retry.
+// trailing SIGTERM stdout, multi-consumer refcount + cancelling a pending retry, and the order of cava's bars.
 // Never touches live PipeWire, Wayland, or running Quickshell services (uses temp XDG_RUNTIME_DIR,
 // QT_QPA_PLATFORM=offscreen, WAYLAND_DISPLAY unset, and a mock cava binary on PATH).
 // Run: node tools/audio-spectrum-check.mjs  (exit 0 = pass, 1 = fail, 3 = quickshell missing)
@@ -544,4 +544,13 @@ for (const r of results) {
         console.log(`FAIL ${r.name}: ${detail}`)
     }
 }
+
+// The stream runs from low to high. With cava's default of two channels it holds both back to back, bass in the middle,
+// and every visualiser that takes its first bars as the bass (FrameMusicMath, InkMath, SilkAudio …) misses the drums.
+const conf = readFileSync(join(root, "tools/cava-raw.conf"), "utf8").split("\n").map(l => l.replace(/\s/g, ""))
+const bins = /spectrumBins: (\d+)/.exec(readFileSync(join(root, "services/AudioService.qml"), "utf8"))[1]
+const outputPart = conf.slice(conf.indexOf("[output]"))
+const lowToHigh = outputPart.includes("channels=mono") && outputPart.includes("mono_option=average") && conf.includes(`bars=${bins}`)
+if (!lowToHigh) failed++
+console.log(`${lowToHigh ? "PASS" : "FAIL"} one channel, ${bins} bars from low to high`)
 process.exit(failed > 0 ? 1 : 0)
