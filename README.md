@@ -61,7 +61,7 @@ On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or 
 | ``Super+` `` | Dropdown terminal |
 | `Super+H` | All keys |
 
-Settings takes your desktop apart into seven layers. Pick one and change it by hand (pull the bar thicker, carry a module or a widget, turn a panel over, move the lamp that throws the shadows) or with its settings beside it. Type to find a setting, and pull the thread at the bottom back to undo. The eight looks are in the list on the left. If you prefer a window: The machine, About, **Settings opens as**.
+Settings takes your desktop apart into seven layers. Pick one and change it by hand (pull the bar thicker, carry a module or a widget, turn a panel over, move the lamp that throws the shadows) or with its settings beside it. Type to find a setting, and pull the thread at the bottom back to undo. The eight looks are in the list on the left. **Common settings**, under the search line, lists what people look for by plain names. If you prefer a window: System, About, **Settings opens as**.
 
 ![Settings](docs/images/settings.jpg)
 

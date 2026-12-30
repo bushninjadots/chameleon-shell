@@ -36,7 +36,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: root.layers ? qsTr("Type anywhere to search every setting. ALL LAYERS, or Esc, takes you back to the desktop in pieces.") : qsTr("CTRL+K searches every setting and jumps straight to the row.")
+            text: root.layers ? qsTr("Type anywhere to search every setting, or press Common settings for the ones people look for. ALL LAYERS, or Esc, takes you back to the desktop in pieces.") : qsTr("CTRL+K searches every setting and jumps straight to the row.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
@@ -51,7 +51,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. UNDO & RESET, under %1, resets one part at a time.").arg(root.layers ? qsTr("The machine") : qsTr("SYSTEM"))
+            text: qsTr("Risky changes get a 10 second undo. UNDO & RESET, under %1, resets one part at a time.").arg(root.layers ? qsTr("System") : qsTr("SYSTEM"))
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
     }

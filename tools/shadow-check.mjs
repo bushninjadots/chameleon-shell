@@ -92,11 +92,13 @@ ok("the light rests with the mouse, with less motion and without widgets", /if \
     && /wanted: users > 0 && \(follows \|\| parts\)/.test(light) && /lit: !editing && frames\.length > 0 && Hypr\.activeWindow\?\.fullscreen !== true/.test(layer))
 ok("no borders: containers, popouts, the screen frame, window frames and Hyprland's own ask the switch of their part",
     /edged: lineBorder && borderSize > 0 && !lineless/.test(src("components/AdaptiveContainer.qml")) && /if \(ShellState\.barLineless \|\| mode === "none"/.test(theme)
-    && /bezelFinish\(barLineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.windowLineless\)/.test(src("shell.qml")) && /if \(ShellState\.windowLineless\) tree\.general\.border_size = 0/.test(hypr))
+    && /bezelFinish\(frameLineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.windowLineless\)/.test(src("shell.qml")) && /if \(ShellState\.windowLineless\) tree\.general\.border_size = 0/.test(hypr))
 { const none = { lines: false }, bar = Object.assign({}, none, D.edged(none, "bar", true)), at = s => D.EDGES.filter(p => D.lined(s, p)).join()
   ok("a border on the bar and none on the windows", at(none) === "" && at(bar) === "bar" && D.mixed(bar) && !D.mixed(none), bar)
   const all = D.EDGES.reduce((s, p) => Object.assign({}, s, D.edged(s, p, true)), none)
-  ok("once every part has one it is the one switch again", all.lines === true && Object.keys(all.edges).length === 0 && at({ lines: true, edges: { windows: false } }) === "bar,widgets,panels") }
+  ok("once every part has one it is the one switch again", all.lines === true && Object.keys(all.edges).length === 0 && at({ lines: true, edges: { windows: false } }) === "bar,frame,widgets,panels")
+  const old = { lines: false, edges: { bar: true, windows: false, widgets: false, panels: false } }, off = Object.assign({}, old, D.edged(old, "bar", false))
+  ok("the screen frame has its own border: it goes with the bar until it is chosen, and then stays", D.lined(old, "frame") && at(off) === "frame", off) }
 const barBoxes = ["DynamicBar", "SideRailBar", "bar/SectionStrip", "bar/PrismStrip", "bar/PrismPlate", "bar/RailIsland", "bar/DynamicPillHost", "bar/BarModuleSlot", "bar/ExpanderModule", "island/IslandPopup", "bento/BentoSlab"]
 ok("the bars and what grows out of them ask the bar's switch, widgets their own", barBoxes.every(f => /onBar: true/.test(src("modules/" + f + ".qml"))) && /lineless: ShellState\.widgetLineless/.test(frame))
 ok("the stepped bar keeps its step without the lines", /box\.borderMode === "stepped" && box\.borderSize > 0/.test(src("components/StepBorder.qml")) && !/edged/.test(src("components/StepBorder.qml")))

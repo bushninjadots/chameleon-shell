@@ -8,25 +8,19 @@ import qs.modules.apart.hands
 Item {
     id: root
     property var sheet: null
-    readonly property real rim: ShellState.bezelWidth
-    readonly property string style: (ShellState.layout || {}).barStyle || "classic"
+    readonly property string output: sheet ? sheet.stage.panel.outputName : ""
 
-    Rectangle {
-        anchors.fill: parent
-        visible: root.rim > 0
-        color: "transparent"; antialiasing: true
-        border.width: root.rim; border.color: Qt.alpha(Theme.base, Number((ShellState.geometry.bezel || {}).opacity ?? 1))
-    }
+    FramePicture { anchors.fill: parent; output: root.output; px: root.sheet ? root.sheet.px : 1 }
     readonly property var carry: hands.item ? hands.item.carry : null
     Repeater {
         id: bars
         model: ["top", "bottom"]
-        MiniBar { required property string modelData; carry: root.carry; barId: modelData; stageW: root.width; stageH: root.height; want: root.sheet && root.sheet.mine ? 1.7 : 1 }
+        MiniBar { required property string modelData; carry: root.carry; output: root.output; barId: modelData; stageW: root.width; stageH: root.height; want: root.sheet && root.sheet.mine ? 1.7 : 1 }
     }
     Repeater {
         id: rails
         model: ["left", "right"]
-        MiniRail { required property string modelData; carry: root.carry; barId: modelData; stageW: root.width; stageH: root.height }
+        MiniRail { required property string modelData; output: root.output; roof: { const t = bars.itemAt(0); return t && t.visible ? t.y + t.height * t.grow + 6 : 0 } carry: root.carry; barId: modelData; stageW: root.width; stageH: root.height }
     }
     Loader {
         id: hands

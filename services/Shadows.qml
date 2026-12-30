@@ -70,9 +70,9 @@ Singleton {
         WidgetLayoutService.dressAll(list => DS.dress(list, style))
         return true
     }
-    // borders around one part ("bar", "windows", "widgets", "panels") or "" for all of them
+    // borders around one part ("bar", "frame", "windows", "widgets", "panels") or "" for all of them
     property bool _boxed: false
-    readonly property var lined: ({ bar: !ShellState.barLineless, windows: !ShellState.windowLineless, widgets: !ShellState.widgetLineless, panels: !ShellState.lineless })
+    readonly property var lined: ({ bar: !ShellState.barLineless, frame: !ShellState.frameLineless, windows: !ShellState.windowLineless, widgets: !ShellState.widgetLineless, panels: !ShellState.lineless })
     function _setEdges(change) { ShellState.set("layout", "shadows", Object.assign({}, cfg, change)) }
     function setLines(part, on) {
         if (part && !DS.EDGES.includes(part)) return false

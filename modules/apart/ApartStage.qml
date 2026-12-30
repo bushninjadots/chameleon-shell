@@ -18,6 +18,8 @@ FocusScope {
     property bool peek: false                // look at the real desktop, with only the words over it
     property bool settledApart: false        // they have come apart: picking one out moves faster
     property bool leaving: false
+    property bool listing: false             // the sheet with the common settings is open (ApartCommon)
+    onModeChanged: listing = false
     readonly property string section: { const s = host.sectionOf(host.activeTab), all = Nav.sectionsFor(host.activeTab); return s || (all.length ? all[0].v : "") }
     readonly property int cur: AM.layerOf(host.activeTab, section)
     readonly property bool searching: Ui.settingsQuery.trim().length > 0
@@ -29,6 +31,7 @@ FocusScope {
     function go(i) { Ui.settingsQuery = ""; Ui.settingsTab = AM.LAYERS[i].open; peek = false; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
     function whole() { Ui.settingsTab = "home"; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
     function back() {
+        if (listing) { listing = false; stage.forceActiveFocus(); return }
         if (searching) { Ui.settingsQuery = ""; Ui.settingsIndex = 0; return }
         if (peek) { peek = false; return }
         if (mode === "one") { mode = "apart"; hot = -1; stage.forceActiveFocus(); return }
@@ -147,7 +150,7 @@ FocusScope {
             Text {
                 visible: stage.mode === "apart" && !stage.searching && stage.host.countdown === 0
                 anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - height - 72
-                text: qsTr("Pick a layer. Or type.")
+                text: qsTr("Pick a layer, or type.")
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: Theme.sizeText }
             }
@@ -159,8 +162,23 @@ FocusScope {
                 id: search
                 stage: stage
                 anchors { top: parent.top; topMargin: 20 }
-                width: Math.min(460, stage.width - (stage.mode === "one" ? 48 : 420 * Theme.textScale))
+                width: Math.min(560, stage.width - (stage.mode === "one" ? 48 : 420 * Theme.textScale))
                 x: Math.round(stage.mode === "one" && !stage.room.narrow ? Math.max(24, stage.room.one.x - width / 2) : (stage.width - width) / 2)
+            }
+            ApartWord {
+                visible: stage.mode === "apart" && !stage.searching && !stage.listing
+                anchors { horizontalCenter: search.horizontalCenter; top: search.bottom; topMargin: 10 }
+                framed: true
+                text: qsTr("Common settings")
+                hint: qsTr("Everything people look for, on one sheet")
+                onPicked: stage.listing = true
+            }
+            MouseArea { anchors.fill: parent; z: 1; visible: stage.listing; Accessible.ignored: true; onClicked: stage.listing = false }
+            Loader {
+                z: 2
+                active: stage.listing
+                x: Math.round((stage.width - width) / 2); y: search.y + search.height + 12
+                sourceComponent: ApartCommon { stage: stage }
             }
         }
         AutoRevertStrip {

@@ -12,15 +12,18 @@ import { isNoDesktopWarning } from "./check-env.mjs"
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
 
-// ── SettingsIndex: results grouped by tab + section, groups in best-hit order ──
+// ── SettingsIndex: results the best hit first, wherever it lies; the names people use before a setting's own label ──
 {
     const { readFileSync } = await import("node:fs")
     const vm = (await import("node:vm")).default
     const ix = {}
     vm.createContext(ix)
-    const strip = s => s.replace(/^\.pragma library.*$/m, "").replace(/^\.import .*$/m, "")
+    const strip = s => s.replace(/^\.pragma library.*$/m, "").replace(/^\.import .*$/gm, "")
     vm.runInContext(strip(readFileSync(join(root, "modules/customizer/SettingsNav.js"), "utf8"))
         + "\nvar Nav = { TABS, resolve, normTab, sectionsFor, tabTitle, sectionTitle }", ix)
+    const common = vm.createContext({})
+    vm.runInContext(strip(readFileSync(join(root, "modules/customizer/SettingsCommon.js"), "utf8")), common)
+    ix.Common = common
     vm.runInContext(strip(readFileSync(join(root, "modules/customizer/SettingsIndex.js"), "utf8")), ix)
     // old names keep landing somewhere real
     const want = { "look/desktop": "desktop/wallpaper", "bar/appearance": "bar/layout", "bar/prism": "bar/notch", "windows/effects": "windows/look",
@@ -44,13 +47,12 @@ let failed = 0
     add("windows", "effects", "Window effects", "Blur size")
     add("look", "motion", "Motion", "Motion preset")
     add("hypr", "effects", "Window effects", "Blur passes")
-    const r = ix.search("o")
-    const groups = r.map(ix.groupOf)
-    const seen = []
-    let ok = true
-    for (const g of groups) { if (seen.length && seen[seen.length - 1] !== g && seen.includes(g)) ok = false; seen.push(g) }
-    if (!ok || ix.groupOf({ tab: "theme", section: "motion" }) !== "THEME › MOTION") { failed++; console.log("FAIL SettingsIndex grouping " + JSON.stringify(groups)) }
-    else console.log("PASS SettingsIndex grouping")
+    ix.add({ tab: "bar", section: "frame", card: "Screen frame", label: "Screen frame border", kind: "toggle", item: { visible: true }, cardItem: {} })
+    ix.add({ tab: "bar", section: "layout", card: "Top bar", label: "Edge placement: held by the screen frame", kind: "picker", item: { visible: true }, cardItem: {} })
+    const first = q => (ix.search(q)[0] || {}).label
+    const got = [first("blur size"), first("frame border"), first("bar position"), ix.search("frame border").filter(e => e.label === "Screen frame border").length, first("wifi"), first("motion preset")]
+    if (JSON.stringify(got) !== JSON.stringify(["Blur size", "Screen frame border", "Bar position", 1, "Wi-Fi", "Motion preset"]) || ix.groupOf({ tab: "theme", section: "motion" }) !== "THEME › MOTION") { failed++; console.log("FAIL SettingsIndex order " + JSON.stringify(got)) }
+    else console.log("PASS SettingsIndex order")
 }
 
 const dir = mkdtempSync(join(tmpdir(), "settings-bar-smoke-"))

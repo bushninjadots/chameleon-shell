@@ -37,7 +37,12 @@ Item {
     }, model && real.length > 1 ? real.length : real.length === 0 ? 3 : 1)
     readonly property var order: real.slice().sort((a, b) => a.x - b.x || a.y - b.y)
     readonly property int count: model ? plan.length : real.length
-    readonly property var edges: ((ShellState.layout.shadows || {}).edges) || ({})
+    // a new speed, or animations turned on: the windows open once more, as fast as they will on the desktop
+    readonly property var moves: (ShellState.hypr || {}).animations || ({})
+    readonly property string pace: moves.enabled === false ? "" : String(Number(moves.speed) || 1)
+    property real arrive: 1
+    onPaceChanged: if (pace && sheet && sheet.mine) opens.restart()
+    NumberAnimation { id: opens; target: root; property: "arrive"; from: 0; to: 1; duration: Theme.animMs(100 * Math.max(1, Math.round(5 / Math.max(0.3, Math.min(2, Number(root.pace) || 1))))); easing.type: Easing.OutCubic; onStopped: root.arrive = 1 }
 
     Repeater {
         model: root.count
@@ -50,7 +55,9 @@ Item {
             x: r ? r.x : 0; y: r ? r.y : 0; width: r ? r.w : 0; height: r ? r.h : 0
             Behavior on x { enabled: root.model; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
             Behavior on y { enabled: root.model; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            scale: 1 - 0.13 * (1 - root.arrive); opacity: root.arrive
             SoftShadow { spec: Shadows.windowsOn ? Shadows.windows : null; of: Qt.rect(0, 0, win.width, win.height); radius: root.rounding }
+            WindowBlur { anchors.fill: parent; at: Qt.point(win.x, win.y); screenSize: Qt.size(root.width, root.height); rounding: root.rounding }
             Rectangle {
                 anchors.fill: parent
                 radius: root.rounding; antialiasing: true
@@ -75,13 +82,7 @@ Item {
                 }
             }
             Loader { x: 28; y: 26; width: win.width - 56; active: !win.of; sourceComponent: blank }
-            Rectangle {
-                anchors.fill: parent
-                visible: !ShellState.windowLineless
-                radius: root.rounding; antialiasing: true; color: "transparent"
-                border.width: Math.max(1, Number(Hypr.decorationValue("border_size", 1)) || 0)
-                border.color: win.front ? Theme.rimLine : Theme.hairline
-            }
+            WindowTrim { anchors.fill: parent; front: win.front; rounding: root.rounding; gapsIn: root.gapsIn; cls: win.of ? win.of.cls : ""; clearAbove: win.y - ShellState.topBarReservedHeight; px: root.sheet ? root.sheet.px : 1 }
             Rectangle { anchors.fill: parent; visible: root.deco.dim_inactive === true && !win.front; radius: root.rounding; color: Qt.rgba(0, 0, 0, Number(root.deco.dim_strength ?? 0.2)) }
         }
     }

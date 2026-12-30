@@ -34,6 +34,7 @@ check("a small hit area is seen", area(`Rectangle { width: 20; height: 30; Mouse
 // ── source ──
 // Areas without a name of their own, and what a screen reader finds instead. A new one needs a line here.
 const REPEATS = {
+    "modules/apart/ApartStage.qml": "a press outside the common settings closes them; Escape does the same",
     "modules/bar/PrismFace.qml": "a face's title turns to the next face; the faces' own marks are named",
     "modules/bar/PrismPips.qml": "the count (2/4) turns to the next face; the faces' own marks are named",
     "modules/bento/BentoHeader.qml": "middle click on the context chip, whose name says so",

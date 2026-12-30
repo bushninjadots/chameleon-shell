@@ -5,7 +5,7 @@ import qs.components
 import "ApartMath.js" as AM
 
 // ApartSearch — the line you type on, and what it finds. The same index as the window's search (SettingsIndex.js); the layer
-// of the picked result lifts out of the stack.
+// of the picked result lifts out of the stack. Empty, a press on it lists what people look for (ApartCommon).
 Item {
     id: root
     required property var stage
@@ -15,12 +15,18 @@ Item {
     readonly property real line: Math.max(34, input.implicitHeight + 14)
     height: on ? found.y + found.height : line
     function take(t) { input.forceActiveFocus(); if (t) { input.text = Ui.settingsQuery + t; root.put(input.text) } input.cursorPosition = input.text.length; Qt.callLater(stage.panel.beginPreloadTabs) }
-    function put(t) { Ui.settingsQuery = t; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
+    function put(t) { stage.listing = false; Ui.settingsQuery = t; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
     function move(by) { const n = on ? hits.length : 0; if (n) Ui.settingsIndex = (Ui.settingsIndex + by + n) % n; return n > 0 }
     function layerOf(e) { return e ? AM.layerOf(e.tab, e.section || "") : -1 }
-    function placeOf(e) { const i = layerOf(e); return i < 0 ? qsTr("Quick switches") : AM.LAYERS[i].t }
+    // "Screen frame, Bar": a name like "Height" says nothing without its card
+    function placeOf(e) {
+        if (e.kind === "door") return e.place ? qsTr("Opens %1").arg(e.place) : qsTr("Opens it")
+        const i = layerOf(e), layer = i < 0 ? qsTr("Quick switches") : AM.LAYERS[i].t
+        return !e.card || e.card === e.label || e.card === layer ? layer : e.card + ", " + layer
+    }
     function open(n) {
         if (!root.hits[n]) return
+        if (root.hits[n].kind === "door") { stage.panel.jump(n); return }
         stage.peek = false; stage.mode = "one"
         stage.panel.jump(n)
         Qt.callLater(stage.panel.focusWords)
@@ -33,7 +39,7 @@ Item {
         visible: input.text === ""
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
-        text: qsTr("Just type what you want to change")
+        text: qsTr("Type what you want to change")
         color: Theme.textSecondary
         font: input.font
     }
@@ -49,6 +55,7 @@ Item {
         selectionColor: Theme.signal; selectedTextColor: Theme.base
         font { family: Theme.font; pixelSize: Theme.sizeTitle }
         text: Ui.settingsQuery
+        TapHandler { onTapped: if (input.text === "") root.stage.listing = true }
         Accessible.role: Accessible.EditableText
         Accessible.name: qsTr("Search settings")
         onTextEdited: root.put(text)
@@ -57,7 +64,7 @@ Item {
         Keys.onUpPressed: e => { if (!root.move(-1)) e.accepted = false }
         Keys.onReturnPressed: e => { if (root.on) root.open(Ui.settingsIndex); else e.accepted = false }
         Keys.onEnterPressed: e => { if (root.on) root.open(Ui.settingsIndex); else e.accepted = false }
-        Keys.onEscapePressed: { const had = text !== ""; root.put(""); if (root.stage.mode === "one") root.stage.panel.focusWords(); else if (had || root.stage.mode !== "apart") root.stage.forceActiveFocus(); else root.stage.back() }
+        Keys.onEscapePressed: { if (root.stage.listing) { root.stage.listing = false; return } const had = text !== ""; root.put(""); if (root.stage.mode === "one") root.stage.panel.focusWords(); else if (had || root.stage.mode !== "apart") root.stage.forceActiveFocus(); else root.stage.back() }
     }
     Rectangle { y: root.line - 1; width: parent.width; height: 1; color: input.activeFocus ? Theme.signal : Qt.alpha(Theme.text, 0.3) }
 
@@ -88,7 +95,7 @@ Item {
                     Accessible.description: where.text
                     Accessible.onPressAction: root.open(index)
                     Text { id: name; anchors { left: parent.left; leftMargin: 10; right: where.left; rightMargin: 12; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: hit.modelData.label; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeText } }
-                    Text { id: where; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: root.placeOf(hit.modelData); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
+                    Text { id: where; width: Math.min(implicitWidth, hit.width * 0.5); elide: Text.ElideRight; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: root.placeOf(hit.modelData); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.ignored: true; onEntered: Ui.settingsIndex = hit.index; onClicked: root.open(hit.index) }
                 }
             }

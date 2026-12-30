@@ -9,8 +9,10 @@ import "../ApartMath.js" as AM
 Item {
     id: rail
     required property string barId
+    property string output: ""
     required property real stageW
     required property real stageH
+    property real roof: 0                 // where the top bar ends, drawn larger than it is
     property var carry: null              // hands/Carry.qml: its modules can be picked up
     readonly property bool pulls: false
     function spot(p, key, reach) {
@@ -26,8 +28,9 @@ Item {
     visible: wide > 0
     width: wide; height: stageH - 2 * y
     x: barId === "left" ? inset : stageW - inset - width
-    y: Math.max(inset, ShellState.topBarReservedHeight + 6)
-    AdaptiveContainer { anchors.fill: parent; barId: rail.barId; onBar: true; edge: rail.barId }
+    y: Math.max(inset, ShellState.topBarReservedHeight + 6, roof)
+    PaperBar { id: paper; output: rail.output; barId: rail.barId; barH: 26; barW: rail.width }
+    AdaptiveContainer { visible: !rail.framed; anchors.fill: parent; barId: rail.barId; onBar: true; edge: rail.barId }
     Repeater {
         id: cols
         model: ["top", "center", "bottom"]
@@ -38,7 +41,7 @@ Item {
             y: modelData === "top" ? 10 : modelData === "bottom" ? rail.height - height - 10 : (rail.height - height) / 2
             spacing: 10
             function mids(but) { const out = []; for (let i = 0; i < mods.count; i++) { const m = mods.itemAt(i); if (m && m.key !== but) out.push(y + m.y + m.height / 2) } return out }
-            Repeater { id: mods; model: rail.cfg[col.modelData] || []; MiniModule { required property var modelData; carry: rail.carry; key: String(modelData); room: 26; narrow: true; anchors.horizontalCenter: parent.horizontalCenter } }
+            Repeater { id: mods; model: rail.cfg[col.modelData] || []; MiniModule { required property var modelData; carry: rail.carry; key: String(modelData); room: 26; narrow: true; paper: paper; section: col.modelData; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined } }
         }
     }
 }

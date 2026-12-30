@@ -24,6 +24,7 @@ PanelWindow {
     readonly property bool wordsShown: !apart || Boolean(stage && stage.mode === "one")
     function focusWords() { if (apart && stage && stage.mode !== "one") stage.forceActiveFocus(); else chassis.forceActiveFocus() }
     function jump(n) { searchPopup.jumpIndex(n) }
+    function jumpCommon(c) { searchPopup.jumpCommon(c) }
     onApartChanged: if (apart && visible) Qt.callLater(focusWords)
     function focusSearch() {
         if (panel.apart) { if (stage) stage.find() }
@@ -302,6 +303,7 @@ PanelWindow {
                             CustomizerChoice { visible: !Object.keys(ShellState.saveErrors).length; Layout.fillWidth: false; implicitWidth: 32; text: "✕"; hint: qsTr("Dismiss search message"); onPicked: Ui.settingsSearchError = "" }
                         }
                     }
+                    ApartOften { visible: panel.apart && count > 0; stage: panel.stage; panel: panel }
                     FirstRunTips { onHome: panel.host.activeTab === "home" }
 
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }

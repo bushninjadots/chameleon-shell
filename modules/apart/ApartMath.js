@@ -4,13 +4,13 @@
 // SettingsNav.js belong to it, and the thread of changes. Pure; checked by tools/settings-apart-check.mjs.
 // Back to front. open: the page its words start on. h: what you can do on its sheet, unless the sheet says so itself (`hint`) · pages: every page it holds ("tab" = the rest of that tab)
 var LAYERS = [
-    { v: "machine", t: "The machine", d: "Locking, privacy, undo. What sits behind the picture.", h: "", open: "system/screen", pages: ["system"] },
+    { v: "machine", t: "System", d: "Locking, privacy, shortcuts, undo. What sits behind the picture.", h: "", open: "system/screen", pages: ["system"] },
     { v: "wall", t: "Wallpaper", d: "Everything takes its colours from here.", h: "", open: "desktop/wallpaper", pages: ["desktop/wallpaper"] },
-    { v: "widgets", t: "Widgets", d: "What lies on the desktop, under your windows.", h: "", open: "desktop/widgets", pages: ["desktop"] },
-    { v: "windows", t: "Windows", d: "Where windows go, and the air between them.", h: "", open: "windows/layout", pages: ["windows"] },
-    { v: "bar", t: "Bar", d: "What it holds, how thick it is, how it sits.", h: "", open: "bar/layout", pages: ["bar"] },
+    { v: "widgets", t: "Widgets", d: "What lies on the desktop, under your windows. Also the dock and the pet.", h: "", open: "desktop/widgets", pages: ["desktop"] },
+    { v: "windows", t: "Windows", d: "Where windows go, their borders, corners and the space between them.", h: "", open: "windows/layout", pages: ["windows"] },
+    { v: "bar", t: "Bar", d: "The bar itself, what it holds, and the frame around the screen.", h: "", open: "bar/layout", pages: ["bar"] },
     { v: "panels", t: "Panels", d: "What opens and closes: search, controls, music, games.", h: "Click one to turn it over.", open: "panels/launcher", pages: ["panels"] },
-    { v: "light", t: "Light", d: "Colour, corners, shadows and motion. It falls on all the rest.", h: "", open: "look/colours", pages: ["look"] }
+    { v: "light", t: "Theme", d: "Colours, text, corners, shadows and motion. It falls on all the rest.", h: "", open: "look/colours", pages: ["look"] }
 ]
 function indexOf(v) { for (var i = 0; i < LAYERS.length; i++) if (LAYERS[i].v === v) return i; return -1 }
 // the layer a page belongs to; -1 for HOME, which is about the whole desktop
@@ -127,6 +127,7 @@ function name(entry, reverse) {
     if (entry.changes.some(function (x) { return x.path[0] === "look" })) return "A whole look"
     for (var i = 0; i < NAMES.length && !what; i++) if (NAMES[i][0] === entry.file && (NAMES[i][1] === "" || NAMES[i][1] === p[0])) what = NAMES[i][2]
     if (p[0] === "bars" && entry.file === "layout" && entry.changes.every(function (x) { return x.path.some(function (k) { return ["left", "center", "right", "top", "bottom"].indexOf(k) > -1 && x.path.indexOf(k) > 1 }) })) return "Bar: modules"
+    if (p[0] === "shadows" && entry.changes.every(function (x) { return x.path[1] === "edges" || x.path[1] === "lines" })) return "Borders"
     if (entry.changes.length > 3) return (what || "Settings") + ": " + entry.changes.length + " things"
     var leaf = p[p.length - 1], v = _value(reverse ? c.old : c.now)
     if (p[0] === "shadows" && (leaf === "side" || leaf === "drop")) return "Shadows: the lamp"

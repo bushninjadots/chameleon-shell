@@ -2,19 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
-import qs.modules.island
 
+// ScreenFrameFinish — BAR › SCREEN FRAME: what the frame is filled with. Its border is in ScreenFrameBorder.
 ColumnLayout {
     id: root
     readonly property var cfg: ShellState.bezelCfg
     readonly property var finish: ShellState.bezelFinish
-    readonly property bool borderOn: finish.border !== "none"
-    readonly property string colorMode: cfg.borderColorMode || (cfg.borderColor ? (String(cfg.borderColor).startsWith("#") ? "custom" : "theme") : "window")
-    readonly property var themeColors: [
-        { v: "hairline", t: qsTr("Hairline") }, { v: "decor", t: qsTr("Accent") },
-        { v: "text", t: qsTr("Text") }, { v: "muted", t: qsTr("Muted") }
-    ]
-    readonly property string borderStyle: ["hairline", "double-bevel", "accent", "glow", "none"].indexOf(cfg.border) >= 0 ? cfg.border : ""
     spacing: 4
     Layout.fillWidth: true
 
@@ -51,82 +44,6 @@ ColumnLayout {
         value: root.finish.opacity
         Layout.fillWidth: true
         onMoved: v => root.setValue("opacity", v)
-    }
-
-    CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeText }
-    LinesOffNote { part: "bar" }
-    CustomizerPicker {
-        showLabel: true
-        label: qsTr("Border style")
-        options: [{ v: "", t: qsTr("Auto") }, { v: "hairline", t: qsTr("Solid line") },
-                  { v: "double-bevel", t: qsTr("Bevel") }, { v: "accent", t: qsTr("Accent") },
-                  { v: "glow", t: qsTr("Glow") }, { v: "none", t: qsTr("Off") }]
-        current: root.borderStyle
-        onChose: v => root.setValue("border", v || undefined)
-    }
-    CustomizerSlider {
-        label: qsTr("Border width")
-        settingFile: "geometry"; settingPath: "bezel.borderWidth"
-        enabled: root.borderOn && root.colorMode !== "window"
-        from: 1; to: 4; step: 1; unit: "px"; displayScale: 1
-        value: root.finish.borderWidth
-        Layout.fillWidth: true
-        onMoved: v => root.setValue("borderWidth", v)
-    }
-    RowLayout {
-        CustomizerLabel { text: qsTr("Border colour now"); color: Theme.textSecondary }
-        Rectangle {
-            visible: root.borderOn
-            implicitWidth: 18
-            implicitHeight: 12
-            color: Theme.namedColor(root.finish.borderColor, Theme.rimLine)
-            border.width: 1
-            border.color: Theme.hairline
-        }
-    }
-    CustomizerPicker {
-        showLabel: true
-        label: qsTr("Border colour from")
-        enabled: root.borderOn
-        options: [{ v: "window", t: qsTr("Match windows") }, { v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme colour") },
-                  { v: "custom", t: qsTr("My own") }]
-        current: root.colorMode
-        onChose: v => root.setValue("borderColorMode", v)
-    }
-    CustomizerLabel {
-        text: root.colorMode === "window" ? qsTr("Uses the focused window's border: same colour and same width. Change it in THEME › COLOURS & TEXT › Borders & outlines.")
-              : root.colorMode === "shell" ? qsTr("Uses the border colour of the bars and panels.")
-              : root.colorMode === "theme" ? qsTr("Uses the colour you pick below. It changes with the wallpaper.")
-              : qsTr("Type a six-digit hex colour. It stays the same when the wallpaper changes.")
-        wrapMode: Text.Wrap
-        Layout.fillWidth: true
-    }
-    CustomizerPicker {
-        showLabel: true
-        label: qsTr("Border colour")
-        visible: root.colorMode === "theme"
-        enabled: root.borderOn
-        options: root.themeColors
-        current: root.finish.borderColor
-        onChose: v => root.setValue("borderThemeColor", v)
-    }
-    RowLayout {
-        visible: root.colorMode === "custom"
-        enabled: root.borderOn
-        IslandField {
-            id: rgb
-            text: root.cfg.borderCustomColor || (/^#[0-9a-f]{6}$/i.test(root.cfg.borderColor) ? root.cfg.borderColor : "")
-            placeholder: qsTr("Hex colour, six digits")
-            maximumLength: 7
-            validator: RegularExpressionValidator { regularExpression: /^#[0-9a-fA-F]{6}$/ }
-            Layout.fillWidth: true
-            onAccepted: if (acceptable) root.setValue("borderCustomColor", text)
-        }
-        CustomizerChoice {
-            text: qsTr("Apply colour")
-            enabled: rgb.acceptable
-            onPicked: root.setValue("borderCustomColor", rgb.text)
-        }
     }
 
     function setValue(key, value) {
