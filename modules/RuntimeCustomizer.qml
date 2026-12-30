@@ -67,7 +67,7 @@ Scope {
         const first = pendingChanges[0].before
         let n = 0
         for (const d of resetDomains) n += SD.count(first[d], ShellState[d])
-        riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
+        riskText = text + (n > 0 ? " · " + (n === 1 ? qsTr("1 setting") : qsTr("%1 settings").arg(n)) : "")
         countdown = 10; tick.restart()
         trialUndo.hold({ changes: pendingChanges })
     }

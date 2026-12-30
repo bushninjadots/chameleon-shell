@@ -232,7 +232,7 @@ ColumnLayout {
         interval: root.hasSeconds ? 1000 : 15000
         repeat: true
         running: root.visible && root.panel.visible
-        triggeredOnStart: false
+        triggeredOnStart: true      // the panel was closed: the time it shows is an old one
         onTriggered: root.now = new Date()
     }
 }

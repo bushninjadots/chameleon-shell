@@ -43,7 +43,7 @@ const d1 = HD.extractPending(["Running tests", "Approve file write?"], "needs")
 ok("HerdrDecision extracts question prompt", d1.pending === true && d1.prompt.includes("Approve file write"))
 const d2 = HD.extractPending(["Compiling module"], "working")
 ok("HerdrDecision stays calm while working without prompt", d2.pending === false)
-ok("HerdrDecision progressSummary", HD.progressSummary(2, 1, 3) === "1 WAIT · 2 ACT · 3 DONE" && HD.progressSummary(0, 0, 0) === "IDLE")
+ok("HerdrDecision progressSummary", HD.progressSummary(2, 1, 3) === "1 needs you" && HD.progressSummary(2, 0, 3) === "2 working" && HD.progressSummary(0, 0, 3) === "3 done" && HD.progressSummary(0, 0, 0) === "Nothing running")
 
 for (const rel of ["services/TimelineService.qml", "modules/TimelineDrawer.qml", "modules/herdr/HerdrDetailCard.qml", "modules/herdr/HerdrHeader.qml"]) {
     const src = readFileSync(join(root, rel), "utf8")

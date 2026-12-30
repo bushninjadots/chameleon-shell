@@ -23,7 +23,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-toast"
     WlrLayershell.layer: WlrLayer.Overlay
-    // Take the keyboard only while the strip is up: Tab reaches KEEP CHANGES / REVERT, Escape reverts.
+    // Take the keyboard only while the strip is up: Tab reaches Keep changes / Go back, Escape reverts.
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     Rectangle {
@@ -43,8 +43,8 @@ PanelWindow {
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-            CustomizerChoice { width: 104; height: 24; text: "KEEP CHANGES"; active: true; onPicked: win.keep() }
-            CustomizerChoice { width: 60; height: 24; text: "REVERT"; onPicked: win.revert() }
+            CustomizerChoice { width: 104; height: 24; text: qsTr("Keep changes"); active: true; onPicked: win.keep() }
+            CustomizerChoice { width: 60; height: 24; text: qsTr("Go back"); onPicked: win.revert() }
         }
     }
 }

@@ -191,7 +191,7 @@ PanelWindow {
 
                             NotifLabel {
                                 Layout.fillWidth: true; elide: Text.ElideRight
-                                text: (toastCard.modelData.appName || qsTr("System")).toUpperCase()
+                                text: toastCard.modelData.appName || qsTr("System")
                                 color: toastCard.isCritical ? Theme.warning : Theme.textSecondary
                                 font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold; font.letterSpacing: 0.7
                             }
@@ -232,7 +232,7 @@ PanelWindow {
                                     width: actLbl.implicitWidth + 14; height: 20; radius: Theme.corner(6)
                                     color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                                     border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
-                                    NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label.toUpperCase(); color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
+                                    NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label; color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
                                     PanelAction {
                                         id: actMouse; label: qsTr("Run notification action")
                                         anchors.fill: parent; anchors.topMargin: -3; anchors.bottomMargin: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

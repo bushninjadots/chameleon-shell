@@ -79,7 +79,7 @@ PanelWindow {
                     }
                 }
                 NotifLabel {
-                    text: qsTr("NOTIFICATIONS")
+                    text: qsTr("Notifications")
                     font.family: Theme.fontDisplay
                     font.pixelSize: Theme.sizeMd
                     font.weight: Font.Bold
@@ -95,7 +95,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 BentoPillChip {
                     compact: true
-                    text: qsTr("ALL ACTIVITY")
+                    text: qsTr("All activity")
                     label: qsTr("Open the activity history")
                     onActivated: { Ui.notificationsOpen = false; Ui.timelineOpen = true }
                 }
@@ -113,7 +113,7 @@ PanelWindow {
 
                 TacticalToggle {
                     settingsRow: true
-                    label: "DND"
+                    label: qsTr("Do not disturb")
                     checked: NotificationService.dnd
                     onToggled: (on) => NotificationService.setDnd(on)
                 }
@@ -122,7 +122,7 @@ PanelWindow {
                 BentoPillChip {
                     compact: true
                     readonly property bool some: drawerWin.drawer.query !== "" || drawerWin.drawer.activeSource !== ""
-                    text: some ? qsTr("CLEAR FOUND") : qsTr("CLEAR ALL")
+                    text: some ? qsTr("Clear found") : qsTr("Clear all")
                     enabled: some ? drawerWin.drawer.foundIds.length > 0 : NotificationService.unreadCount > 0
                     label: some ? qsTr("Clear the notifications found") : qsTr("Clear notifications")
                     onActivated: { inkBg.kick(1); if (some) NotificationService.dismissSome(drawerWin.drawer.foundIds); else NotificationService.dismissAll() }
@@ -209,13 +209,13 @@ PanelWindow {
                             RowLayout {
                                 width: parent.width
                                 NotifLabel {
-                                    text: appGroup.modelData.appName.toUpperCase()
+                                    text: appGroup.modelData.appName
                                     color: Theme.textSecondary   // a heading; signal is for focus and selection
                                     font.pixelSize: Theme.sizeXs
                                 }
                                 Item { Layout.fillWidth: true }
                                 NotifLabel {
-                                    text: appGroup.modelData.items.length + " MSG"
+                                    text: String(appGroup.modelData.items.length)
                                     color: Theme.muted
                                     font.pixelSize: Theme.sizeXs
                                     font.weight: Font.Medium
@@ -317,7 +317,7 @@ PanelWindow {
                                                     NotifLabel {
                                                         id: hActLbl
                                                         anchors.centerIn: parent
-                                                        text: hAct.modelData.label.toUpperCase()
+                                                        text: hAct.modelData.label
                                                         color: hActMouse.containsMouse ? Theme.base : Theme.text
                                                         font.pixelSize: Theme.sizeXs
                                                     }

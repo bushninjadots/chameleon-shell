@@ -18,8 +18,7 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
-    // Overlay layers already start below the reserved top bar (its height and notch dip): only leave the gap.
-    readonly property real topClearance: Ui.panelGap
+    readonly property real topClearance: Ui.panelTop
 
     // Active notifications grouped by source (newest first), for the history. Every change rebuilds its cards, so
     // the list is empty while the history is closed and is read again at most every 120 ms while it is open.

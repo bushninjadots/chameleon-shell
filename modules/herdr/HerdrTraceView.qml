@@ -84,7 +84,7 @@ Item {
             id: youLane
             width: parent.width
             height: 22
-            HerdrLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTr("YOU"); size: "sm" }
+            HerdrLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTr("You"); size: "sm" }
             Rectangle { x: trace.trackX; width: trace.trackW; height: 10; anchors.verticalCenter: parent.verticalCenter; color: Theme.elevated; opacity: 0.6 }
             Repeater {
                 model: trace.td.you || []

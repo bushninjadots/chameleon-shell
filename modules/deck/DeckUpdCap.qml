@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckUpdCap — the spine's top cartridge: pending updates and one-click UPDATE ALL (kitty, yay -Syu).
+// DeckUpdCap — the spine's top cartridge: pending updates and one-click UPDATE ALL (kitty, tools/upgrade-system.sh).
 // Holds UpdatesService only while the deck is open; the count updates on a real change, never on a timer here.
 Item {
     id: cap

@@ -230,7 +230,7 @@ PopupWindow {
                 spacing: 4
                 HerdrLabel {
                     visible: pop.tab === 0 && ((HerdrService.idleSpacesCount || 0) > 0 || HerdrService.showIdle)
-                    text: HerdrService.showIdle ? qsTr("HIDE IDLE") : qsTr("SHOW %1 IDLE").arg(HerdrService.idleSpacesCount || 0)
+                    text: HerdrService.showIdle ? qsTr("Hide idle") : qsTr("Show %1 idle").arg(HerdrService.idleSpacesCount || 0)
                     size: "xs"
                     color: idleHover.hovered ? Theme.text : Theme.textSecondary
                     HoverHandler { id: idleHover; cursorShape: Qt.PointingHandCursor }
@@ -238,7 +238,7 @@ PopupWindow {
                 }
                 HerdrLabel {
                     visible: pop.tab === 2
-                    text: qsTr("Enter to jump · X to acknowledge")
+                    text: qsTr("Enter goes to it · X marks it as seen")
                     size: "sm"
                     color: Theme.textSecondary
                 }
@@ -260,7 +260,7 @@ PopupWindow {
                         radius: Theme.corner(5)
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
                         border { width: 1; color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.16) }
-                        HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
+                        HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.charAt(0).toUpperCase() + chip.modelData.slice(1); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
                         PanelAction { anchors.fill: parent; label: chip.modelData; onActivated: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }
                     }

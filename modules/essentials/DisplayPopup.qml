@@ -18,7 +18,7 @@ PanelWindow {
     screen: screenNow
     visible: Ui.displaysOpen
     anchors { top: true; right: true }
-    margins { top: Ui.panelGap - room; right: Ui.panelInset - room }   // the layer already starts below the bar's reserved strip
+    margins { top: Ui.panelTop - room; right: Ui.panelInset - room }   // the layer already starts below the bar's reserved strip
     readonly property real room: Shadows.room      // around the panel, for its shadow
     implicitWidth: 500 + 2 * room
     implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 24))) + 2 * room

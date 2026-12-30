@@ -160,7 +160,7 @@ Item {
             spacing: 6
             HerdrLabel {
                 Layout.fillWidth: true
-                text: qsTr("LATEST FROM ") + String(card.activeAgent ? (card.activeAgent.appName || card.activeAgent.app || "") : "").toUpperCase()
+                text: qsTr("Latest from ") + String(card.activeAgent ? (card.activeAgent.appName || card.activeAgent.app || "") : "")
                 size: "xs"; color: Theme.muted
             }
             Column {   // skeleton while the screen is read, same rhythm as the text that replaces it
@@ -216,7 +216,7 @@ Item {
                     id: decCol
                     anchors { fill: parent; margins: 6 }
                     spacing: 4
-                    HerdrLabel { text: qsTr("PENDING DECISION"); size: "xs"; color: Theme.signal }
+                    HerdrLabel { text: qsTr("It asks you"); size: "xs"; color: Theme.signal }
                     HerdrLabel { Layout.fillWidth: true; text: card.decision.prompt; size: "xs"; strong: false; color: Theme.text; wrapMode: Text.Wrap; maximumLineCount: 2 }
                 }
             }
@@ -256,7 +256,7 @@ Item {
                     Layout.preferredWidth: sendLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: Theme.corner(5)
                     color: canSend ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                     border.width: 1; border.color: canSend ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
-                    HerdrLabel { id: sendLbl; anchors.centerIn: parent; text: sender.busy ? "…" : qsTr("SEND"); size: "xs"; color: parent.canSend ? Theme.base : Theme.muted }
+                    HerdrLabel { id: sendLbl; anchors.centerIn: parent; text: sender.busy ? "…" : qsTr("Send"); size: "xs"; color: parent.canSend ? Theme.base : Theme.muted }
                     HoverHandler { cursorShape: parent.canSend ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     PanelAction { anchors.fill: parent; enabled: parent.canSend; label: qsTr("Send quick reply"); onActivated: sender.send(card.activeAddr, replyInput.text) }
                 }
@@ -272,7 +272,7 @@ Item {
                 Layout.preferredWidth: jumpLabel.implicitWidth + 18; Layout.preferredHeight: 20; radius: Theme.corner(5)
                 color: jumpHover.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : "transparent"
                 border.width: 1; border.color: Theme.signal
-                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
+                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("Go to it ↗"); size: "xs"; color: Theme.signal }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
             }
@@ -281,12 +281,12 @@ Item {
                 Layout.preferredWidth: ackLabel.implicitWidth + 14
                 Layout.preferredHeight: 20
                 Rectangle { anchors.fill: parent; radius: Theme.corner(5); color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16) }
-                HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("ACK"); size: "xs"; color: Theme.textSecondary }
+                HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("Mark as seen"); size: "xs"; color: Theme.textSecondary }
                 HoverHandler { id: ackHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Acknowledge agent"); onActivated: if (card.activeAddr) HerdrService.acknowledge(card.activeAddr) }
             }
             Item { Layout.fillWidth: true }
-            HerdrLabel { text: qsTr("↵ JUMP"); size: "xs"; color: Theme.textSecondary }
+            HerdrLabel { text: qsTr("↵ Go to it"); size: "xs"; color: Theme.textSecondary }
         }
     }
 }

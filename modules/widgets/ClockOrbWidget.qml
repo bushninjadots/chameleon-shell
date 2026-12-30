@@ -38,8 +38,8 @@ Item {
 
     readonly property var nowDate: ChronoService.zoned(wClock.date)
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
-    readonly property bool use24h: fmt.indexOf("H") >= 0
-    readonly property string hoursStr: Qt.formatDateTime(nowDate, use24h ? "HH" : "hh")
+    readonly property bool use24h: !/ap/i.test(fmt)
+    readonly property string hoursStr: use24h ? Qt.formatDateTime(nowDate, "HH") : String(nowDate.getHours() % 12 || 12).padStart(2, "0")      // "hh" alone counts to 24
     readonly property string minsStr: Qt.formatDateTime(nowDate, "mm")
     readonly property string ampmStr: use24h ? "" : Qt.formatDateTime(nowDate, "AP")
     readonly property string timeStr: hoursStr + ":" + minsStr + (ampmStr ? " " + ampmStr : "")      // the bar's format can hold the date too, and that has its own line

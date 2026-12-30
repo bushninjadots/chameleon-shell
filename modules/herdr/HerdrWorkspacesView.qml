@@ -135,10 +135,10 @@ Item {
                 spacing: 4
                 Repeater {
                     model: [
-                        { id: "all", t: qsTr("ALL") },
-                        { id: "needs", t: qsTr("NEEDS") },
-                        { id: "working", t: qsTr("WORK") },
-                        { id: "done", t: qsTr("DONE") }
+                        { id: "all", t: qsTr("All") },
+                        { id: "needs", t: qsTr("Needs you") },
+                        { id: "working", t: qsTr("Working") },
+                        { id: "done", t: qsTr("Done") }
                     ]
                     delegate: Rectangle {
                         id: fChip
@@ -167,7 +167,7 @@ Item {
         Notice { visible: (HerdrService.errorMessage || "") !== ""; text: HerdrService.errorMessage || "" }
         Notice {
             visible: view.offline.length > 0
-            text: view.offline.join(", ") + qsTr(" offline — agents not counted")
+            text: view.offline.join(", ") + qsTr(" is offline, so its agents are not counted")
         }
 
         Flickable {
@@ -209,7 +209,7 @@ Item {
                             visible: view.showHeaders
                             height: 20
                             leftPadding: 4
-                            text: String(sec.modelData.name || sec.modelData.id || "").toUpperCase()
+                            text: String(sec.modelData.name || sec.modelData.id || "")
                                   + (sec.modelData.hiddenIdleCount > 0 ? " · " + sec.modelData.hiddenIdleCount + qsTr(" idle") : "")
                             size: "xs"; color: Theme.muted
                             verticalAlignment: Text.AlignBottom

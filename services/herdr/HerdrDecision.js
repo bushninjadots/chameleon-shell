@@ -23,9 +23,8 @@ function progressSummary(working, waiting, done) {
     var w = Math.max(0, Math.floor(Number(working) || 0))
     var n = Math.max(0, Math.floor(Number(waiting) || 0))
     var d = Math.max(0, Math.floor(Number(done) || 0))
-    var parts = []
-    if (n > 0) parts.push(n + " WAIT")
-    if (w > 0) parts.push(w + " ACT")
-    if (d > 0) parts.push(d + " DONE")
-    return parts.length ? parts.join(" · ") : "IDLE"
+    // one count only, the one that matters most: the header has room for a single one beside the tabs
+    if (n > 0) return n + (n === 1 ? " needs you" : " need you")
+    if (w > 0) return w + " working"
+    return d > 0 ? d + " done" : "Nothing running"
 }

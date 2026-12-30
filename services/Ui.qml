@@ -129,6 +129,9 @@ Singleton {
     readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true && petNearCorner ? 128 : 0
     // right-hand floating panels share one gap: below the bar's reserved strip and from the screen edge
     readonly property int panelGap: 6
+    // where a panel under the top bar starts. Its layer begins below the room the bar keeps for itself; a bar in the screen frame
+    // (or one windows may cover) keeps none, so the panel steps over it.
+    readonly property real panelTop: panelGap + (ShellState.barInFrame("top") || ShellState.bar("top").exclusiveZone === false ? ShellState.topBarReservedHeight : 0)
     readonly property int panelInset: 14
     // open panels by name and screen: { screen, x1, x2 } (components/CornerClaim.qml); the toasts keep clear of them
     property var cornerPanels: ({})

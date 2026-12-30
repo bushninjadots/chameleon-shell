@@ -25,7 +25,8 @@ Module {
         : !UpdatesService.checked ? qsTr("Checking for updates")
         : (root.total === 0 ? qsTr("Everything is up to date") : root.total === 1 ? qsTr("1 update waiting · click to install") : qsTr("%1 updates waiting · click to install").arg(root.total)) + qsTr(" · right-click to check again")
 
-    function openDeck() { Ui.openDeck("COMMANDS", "yay") }
+    // the deck's updates card has its own button; yay users land on their update command as well
+    function openDeck() { Ui.openDeck("COMMANDS", UpdatesService.helper === "yay" ? "yay" : "") }
 
     UsersDemand { service: UpdatesService; active: root.effectiveVisible }
 
