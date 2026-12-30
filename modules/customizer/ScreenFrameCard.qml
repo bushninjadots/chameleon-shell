@@ -10,7 +10,7 @@ CustomizerCard {
     required property var ctx
     readonly property string frameMode: ShellState.windowFrameMode
     title: "Screen frame"
-    searchWords: "bezel thickness frame moves with music swell effects"
+    searchWords: "border outline bezel thickness frame moves with music swell effects"
     description: qsTr("One frame around the whole screen. The bars can be part of it, and it can swell with your music.")
     badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
@@ -47,6 +47,7 @@ CustomizerCard {
         resetOffered: bezelCard.housed
         resetAction: () => ctx.setScreenFrame(false)
     }
+    ScreenFrameBorder { visible: bezelCard.housed }
     FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
     CustomizerSlider {
         visible: bezelCard.housed
@@ -135,7 +136,7 @@ CustomizerCard {
 
     CustomizerMore {
         visible: bezelCard.housed
-        text: qsTr("Fill, border and corners")
+        text: qsTr("Fill and corners")
         ScreenFrameFinish {}
         CustomizerPicker {
             showLabel: true

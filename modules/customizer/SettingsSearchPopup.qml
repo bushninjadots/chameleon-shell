@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 import "SettingsIndex.js" as SettingsIndex
+import "SettingsCommon.js" as Common
 
 // SettingsSearchPopup — results under the Ctrl+K field. A hit switches tab, scrolls the row into view and
 // flashes its card; the popup lives after the Flickable so it paints above the settings content.
@@ -31,9 +32,43 @@ Rectangle {
     border.color: Theme.signal
     z: 60
 
-    function jumpIndex(n) {
-        const e = root.results[n]
+    function jumpIndex(n) { root.jumpEntry(root.results[n]) }
+    // what is not a setting (SettingsCommon.DOORS): Settings makes way and it opens
+    function openDoor(act) {
+        Ui.settingsOpen = false
+        if (act === "wallpaper") Ui.wallpaperOpen = true
+        else if (act === "skins") Ui.skinsOpen = true
+        else if (act === "editBar") Ui.editMode = true
+        else if (act === "control") Ui.controlCentreAsked()
+        else if (act === "displays") Ui.displaysOpen = true
+        else if (act === "notifs") Ui.notificationsOpen = true
+        else if (act === "music") Ui.musicOpen = true
+        else if (act === "clipboard") { Ui.launcherMode = "clip"; Ui.launcherOpen = true }
+        else if (act === "notes") Ui.notesOpen = true
+        else if (act === "power") Ui.powerOpen = true
+    }
+    // one of SettingsCommon by itself, from the lists in modules/apart. Its page may still have to load
+    function jumpCommon(c) {
+        if (c.act) { root.openDoor(c.act); return }
+        Ui.settingsTab = c.at
+        commonTimer.want = c; commonTimer.tries = 0; commonTimer.restart()
+    }
+    Timer {
+        id: commonTimer
+        property var want: null
+        property int tries: 0
+        interval: 30
+        onTriggered: {
+            if (!want || !Ui.settingsOpen) { want = null; return }
+            const e = SettingsIndex.commonEntry(want) || (++tries < 60 ? null : Ui.settingsCardEntry(want.c))
+            if (!e && tries < 60) { restart(); return }
+            want = null
+            root.jumpEntry(e)
+        }
+    }
+    function jumpEntry(e) {
         if (!e) return
+        if (e.kind === "door") { root.openDoor(e.act); return }
         Ui.settingsTab = e.tab
         Ui.settingsQuery = ""
         Ui.settingsIndex = 0
@@ -104,6 +139,12 @@ Rectangle {
             }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
             if (entry.cardItem && entry.cardItem.open === false) { entry.cardItem.open = true; jumpTimer.restart(); return }
+            if (!entry.item.visible && entry.off && entry.cardItem?.visible) {     // it says how to bring it out, on top of its page
+                Ui.settingsSearchError = entry.off
+                root.flick.contentY = 0
+                if (root.highlightOverlay) root.highlightOverlay.highlight(entry.cardItem)
+                entry = null; return
+            }
             if (!entry.item.visible) { Ui.settingsSearchError = qsTr("Setting is hidden by the current mode: %1").arg(entry.label); entry = null; return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y
             root.flick.contentY = Math.max(0, Math.min(Math.max(0, root.flick.contentHeight - root.flick.height), y - 64))

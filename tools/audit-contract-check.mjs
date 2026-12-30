@@ -30,6 +30,6 @@ assert.equal(O.legacyPath("general:col:active_border"),"general:col.active_borde
 assert.equal(O.setNested({},"a:constructor:b",1),false)
 assert.match(O.toLua({general:{border_size:2}}),/border_size = 2/)
 assert.match(O.toLua({end:1}), /\["end"\] = 1/)
-const S=load("modules/customizer/SettingsIndex.js")
+const S=load("modules/customizer/SettingsIndex.js", {Common: load("modules/customizer/SettingsCommon.js")})
 assert.equal(S.search("x".repeat(5000)).length,0)
 console.log("audit-contract-check: passed")

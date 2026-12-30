@@ -52,6 +52,8 @@ CustomizerCard {
             required property var modelData
             Layout.fillWidth: true
             spacing: 4
+            Component.onCompleted: Ui.registerSettingsControl(row, "row", row.modelData.label)
+            Component.onDestruction: Ui.unregisterSettingsEntry(row)
             CustomizerLabel {
                 Layout.fillWidth: true
                 text: row.modelData.label + "  ·  " + idleCard.fmt(idleCard.valueOf(row.modelData.key))

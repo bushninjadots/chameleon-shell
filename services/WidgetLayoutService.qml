@@ -291,7 +291,7 @@ Singleton {
             return Shadows.setStyle(name) ? "OK" : "ERR: not shadows / boxes / borders"
         }
         function border(part: string, on: bool): string {
-            return Shadows.setLines(part === "all" ? "" : part, on) ? "OK" : "ERR: not all / bar / windows / widgets / panels"
+            return Shadows.setLines(part === "all" ? "" : part, on) ? "OK" : "ERR: not all / bar / frame / windows / widgets / panels"
         }
         function tone(t: string): void {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]

@@ -5,10 +5,11 @@
 var STYLES = ["shadows", "boxes", "borders"]
 
 // Borders: one switch for all (layout.shadows.lines), and each of these can have its own on top (layout.shadows.edges).
-// bar: the bars, what opens from them and the screen frame; panels: everything else the shell opens.
-var EDGES = ["bar", "windows", "widgets", "panels"]
+// bar: the bars and what opens from them; frame: the screen frame; panels: everything else the shell opens.
+var EDGES = ["bar", "frame", "windows", "widgets", "panels"]
 function lined(shadows, part) {
     var s = shadows || {}, own = (s.edges || {})[part]
+    if (part === "frame" && (own === undefined || own === null)) return lined(s, "bar")     // saved before it had its own
     return own === undefined || own === null ? s.lines === true : own === true
 }
 // the whole choice after one of them is switched; back to the one switch when they all say the same

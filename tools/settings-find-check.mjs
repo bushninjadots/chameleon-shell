@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // settings-find-check — can people find things in SYS.CFG by typing what they want? Loads all seven tabs offscreen, so every
-// card registers in the Ctrl+K index as it does live, then types 64 everyday queries ("lock", "dark mode",
+// card registers in the Ctrl+K index as it does live, then types everyday queries ("lock", "dark mode",
 // "hide bar", "visualizer") and checks the FIRST hit lands in the tab › section that holds that setting.
+// Every name in SettingsCommon.js must lead to a setting that is there.
 // Map: modules/customizer/SettingsNav.js; search: modules/customizer/SettingsIndex.js (synonyms, word matches, section names).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -19,10 +20,12 @@ const EXPECT = {
     "sleep": "SYSTEM › LOCK & PRIVACY",
     "dim screen": "SYSTEM › LOCK & PRIVACY",
     "wallpaper": [
+        "OPENS IT",
         "DESKTOP › WALLPAPER",
         "HOME"
     ],
     "change wallpaper": [
+        "OPENS IT",
         "DESKTOP › WALLPAPER",
         "HOME"
     ],
@@ -104,7 +107,18 @@ const EXPECT = {
     "language": "SYSTEM › ABOUT",
     "temperature units": "BAR › MODULES",
     "weather": "BAR › MODULES",
-    "scrolling": "WINDOWS › LAYOUT"
+    "scrolling": "WINDOWS › LAYOUT",
+    "screen frame border": "BAR › SCREEN FRAME",
+    "frame border": "BAR › SCREEN FRAME",
+    "bar border": "BAR › STYLE",
+    "bar transparency": "THEME › CORNERS & GLASS",
+    "window corners": "WINDOWS › LOOK",
+    "tray": "BAR › MODULES",
+    "date format": "BAR › MODULES",
+    "screen off": "SYSTEM › LOCK & PRIVACY",
+    "wifi": "CONTROL CENTER",
+    "resolution": "DISPLAYS",
+    "game mode": "HOME"
 }
 
 const ctx = "    QtObject {\n        id: hostCtx\n        readonly property string barId: \"top\"\n        readonly property var screenNow: Quickshell.screens[0]\n        property int risks: 0\n        property int countdown: 0\n        readonly property int changedCount: 0\n        property string lastReset: \"\"\n        function resetDomain(file, label) { lastReset = file }\n        function resetPanelPos() {}\n        // the host's Hyprland mirrors HyprTab reads (RuntimeCustomizer)\n        readonly property int rounding: 4\n        readonly property real roundingPower: 2\n        readonly property int borderSize: 1\n        readonly property string activeBorderRole: \"auto\"\n        readonly property string inactiveBorderRole: \"auto\"\n        readonly property int borderAngle: 0\n        function applyHyprBorder(k, role, v) {}\n        property string lastPreset: \"\"\n        function previewPreset(name, label) { risky(\"Apply \" + label, () => ShellState.applyPreset(name)); lastPreset = name; countdown = 10 }\n        function jumpTo(t, s) { if (s) showSection(t, s); Ui.settingsTab = t }\n        function setScreenFrame(on) { ShellState.set(\"geometry\", \"bezel.enabled\", on) }\n        property var sections: ({})\n        function sectionOf(t) { return sections[t] || \"\" }\n        function showSection(t, s) { const r = Nav.resolve(t + \"/\" + s); const m = Object.assign({}, sections); m[r.tab] = r.section || s; sections = m }\n        function risky(text, apply) { apply(); risks++ }\n        function g(key) { return ShellState.barValue(barId, key) }\n        function setG(key, v) { ShellState.set(\"geometry\", \"global.\" + key, v) }\n        function bar() { return ShellState.bar(barId) }\n        function setBar(key, v) { ShellState.set(\"layout\", \"bars.\" + barId + \".\" + key, v) }\n    }\n\n"
@@ -116,6 +130,7 @@ import qs.modules.customizer
 import qs.modules.customizer.pen
 import "modules/customizer/SettingsNav.js" as Nav
 import "modules/customizer/SettingsIndex.js" as SettingsIndex
+import "modules/customizer/SettingsCommon.js" as Common
 
 ShellRoot {
     id: root
@@ -141,6 +156,7 @@ ${ctx}
                 const qs = ${JSON.stringify(Object.keys(EXPECT))}
                 const out = {}
                 for (const q of qs) out[q] = SettingsIndex.search(q).slice(0, 2).map(e => SettingsIndex.groupOf(e) + " :: " + e.label)
+                out[" lost"] = Common.LIST.filter(c => !SettingsIndex.commonEntry(c) || SettingsIndex.search(c.n)[0].label !== c.n).map(c => c.n)
                 console.log("FIND_JSON " + JSON.stringify(out))
                 Qt.quit()
             }
@@ -163,6 +179,7 @@ try {
     const line = log.split("\n").find(l => l.includes("FIND_JSON "))
     if (!line) { console.log("FAIL settings-find: harness printed no results\n" + log.split("\n").slice(-25).join("\n")); process.exit(1) }
     const got = JSON.parse(line.slice(line.indexOf("FIND_JSON ") + 10))
+    if (got[" lost"].length) { failed++; console.log("FAIL common names that do not lead to their setting: " + got[" lost"].join(", ")) }
     for (const [q, want] of Object.entries(EXPECT)) {
         const ok = [].concat(want), first = (got[q] || [])[0] || ""
         const group = first.split(" :: ")[0]

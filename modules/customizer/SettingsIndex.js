@@ -1,5 +1,6 @@
 .pragma library
 .import "SettingsNav.js" as Nav
+.import "SettingsCommon.js" as Common
 
 // SettingsIndex — the runtime registry behind Ctrl+K. Cards register themselves and their sliders register
 // a labelled entry, so the index can never drift from the QML the way a hand-written table would.
@@ -32,9 +33,27 @@ function rowOf(label) {
     return null
 }
 
+// the setting a common name leads to (SettingsCommon.js), under that name; null while its page is not loaded. One that is
+// hidden now leads to its card, which says why
+function commonEntry(c) {
+    var r = Nav.resolve(c.at), card = null, row = null
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i]
+        if (!e.item || e.card !== c.c || Nav.normTab(e.tab) !== r.tab) continue
+        if (e.kind === "card") card = e
+        else if (c.l && e.label.indexOf(c.l) === 0) {     // "Edge placement: held by the screen frame" is Edge placement too
+            var better = !row || (e.label === c.l) - (row.label === c.l) || (e.item.visible === true) - (row.item.visible === true)
+            if (better === true || better > 0) row = e
+        }
+    }
+    var at = row || (c.l ? null : card)
+    return at ? { tab: at.tab, section: at.section, card: at.card, label: c.n, kind: at.kind, landsOn: at.label, item: at.item, cardItem: at.cardItem || at.item, common: true, off: c.off || "" } : null
+}
+function doorEntry(d) { return { tab: "", section: "", card: "", label: d.n, kind: "door", act: d.act, place: d.place || "", item: d } }
+
 // the tab a registered tab id lives under (old ids resolve through SettingsNav)
 function tabName(t) { return Nav.tabTitle(t) }
-function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + Nav.sectionTitle(Nav.normTab(e.tab), e.section) : "") }
+function groupOf(e) { return e.kind === "door" ? (e.place || "Opens it").toUpperCase() : tabName(e.tab) + (e.section ? " › " + Nav.sectionTitle(Nav.normTab(e.tab), e.section) : "") }
 
 // the nearest enclosing SettingsSection id, read at registration
 function sectionOf(item) {
@@ -56,10 +75,10 @@ var WORDS = {
     lockscreen: "screen & lock", idle: "screen & lock", sleep: "suspend", sleeper: "ash figure", demon: "ash figure", cybergirl: "ash figure", smoke: "ash figure", smoking: "ash figure", cigarette: "ash figure", autohide: "auto-hide"
 }
 var FILLER = { change: 1, set: 1, setting: 1, settings: 1, the: 1, my: 1, a: 1, to: 1, how: 1, turn: 1, make: 1, edit: 1, enable: 1, disable: 1, toggle: 1 }
+// without the filler words
+function plain(q) { var words = q.split(" ").filter(function (w) { return !FILLER[w] }); return words.length ? words.join(" ") : q }
 function normalise(q) {
-    q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
-    var words = q.split(" ").filter(function (w) { return !FILLER[w] })
-    if (words.length) q = words.join(" ")
+    q = plain(String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " "))
     if (PHRASES[q]) return PHRASES[q]
     return q.split(" ").map(function (w) { return WORDS[w] || w }).join(" ")
 }
@@ -73,6 +92,7 @@ function score(q, s) {
     // "lock" inside "Screen & lock" is a word; inside "Clock" it is noise and ranks under every real word hit
     if (idx > 0 && /[^a-z0-9]/.test(s[idx - 1])) return 700 - Math.min(60, idx)
     if (idx > 0) return 300 - Math.min(60, idx)
+    if (q.length < 5) return -1                     // short words fit into anything: "wifi" is in "WIndow that FIlls"
     var qi = 0, last = -2, sc = 0
     for (var i = 0; i < s.length && qi < q.length; i++) {
         if (s[i] === q[qi]) {
@@ -119,10 +139,18 @@ function search(q) {
     var typed = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
     var norm = normalise(q)
     if (!norm) return []
-    var out = []
+    var out = [], taken = []
+    // the names people use come first; the setting behind one is not listed a second time
+    Common.LIST.concat(Common.DOORS).forEach(function (c, order) {
+        var fits = Math.max(Common.fit(norm, c), Common.fit(typed, c), Common.fit(plain(typed), c))
+        var hit = fits <= 0 ? null : c.act ? doorEntry(c) : commonEntry(c)
+        if (!hit) return
+        out.push({ entry: hit, score: fits + (c.act === "wallpaper" ? 1 : 0), at: order - 1000 })
+        if (hit.item !== hit.cardItem) taken.push(hit.item)
+    })
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
-        if (!e.item || e.kind === "module" && rowOf(e.label)) continue
+        if (!e.item || taken.indexOf(e.item) >= 0 || e.kind === "module" && rowOf(e.label)) continue
         var best = entryScore(norm, e)
         if (typed && typed !== norm) best = Math.max(best, entryScore(typed, e))
         if (e.kind === "module") best *= 0.75               // one module's option, after a page of its own
@@ -141,14 +169,5 @@ function search(q) {
         seen[k] = true
         res.push(e)
     }
-    // grouped by tab + section: groups keep the order of their best hit, hits keep score order inside a group
-    var order = [], groups = Object.create(null)
-    for (var r = 0; r < res.length; r++) {
-        var g = groupOf(res[r])
-        if (!groups[g]) { groups[g] = []; order.push(g) }
-        groups[g].push(res[r])
-    }
-    var grouped = []
-    for (var o = 0; o < order.length; o++) grouped = grouped.concat(groups[order[o]])
-    return grouped
+    return res
 }

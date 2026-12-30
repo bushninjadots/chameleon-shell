@@ -93,11 +93,15 @@ CustomizerCard {
         }
     }
     CustomizerLabel { text: qsTr("Borders around"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
-    RowLayout {
+    GridLayout {
+        id: around
+        Component.onCompleted: Ui.registerSettingsControl(around, "row", qsTr("Borders around"))
+        Component.onDestruction: Ui.unregisterSettingsEntry(around)
         Layout.fillWidth: true
-        spacing: 4
+        columns: width < 520 ? 3 : 5; uniformCellWidths: true
+        columnSpacing: 4; rowSpacing: 4
         Repeater {
-            model: [ { v: "bar", t: qsTr("BAR"), d: qsTr("The bars, what opens from them, and the screen frame") }, { v: "windows", t: qsTr("APP WINDOWS"), d: qsTr("The windows of your apps") },
+            model: [ { v: "bar", t: qsTr("BAR"), d: qsTr("The bars, and what opens from them") }, { v: "frame", t: qsTr("SCREEN FRAME"), d: qsTr("The frame around the whole screen, while it is on") }, { v: "windows", t: qsTr("APP WINDOWS"), d: qsTr("The windows of your apps") },
                      { v: "widgets", t: qsTr("WIDGETS"), d: qsTr("Desktop widgets. A border needs a box, so if none has one they get theirs back") }, { v: "panels", t: qsTr("PANELS"), d: qsTr("Launcher, notifications, Settings and other panels, and the buttons in them") } ]
             CustomizerChoice {
                 required property var modelData
@@ -107,6 +111,6 @@ CustomizerCard {
             }
         }
     }
-    CustomizerNote { text: qsTr("Click a part to give it a border or take it away. A picture above sets all four again.") }
+    CustomizerNote { text: qsTr("Click a part to give it a border or take it away. A picture above sets all of them again.") }
     CustomizerNote { text: qsTr("Switch back any time: every widget gets the box it had. One widget alone: DESKTOP › WIDGETS, edit, and select it.") }
 }

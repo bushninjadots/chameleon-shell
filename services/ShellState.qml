@@ -75,10 +75,10 @@ Singleton {
     readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
     // no border around that part of the desktop, the shadow holds it (shadow/DeskStyle.js). lineless: panels and everything in them
     readonly property bool lineless: !DS.lined(layout.shadows, "panels")
-    readonly property bool barLineless: !DS.lined(layout.shadows, "bar")
+    readonly property bool barLineless: !DS.lined(layout.shadows, "bar"); readonly property bool frameLineless: !DS.lined(layout.shadows, "frame")
     readonly property bool windowLineless: !DS.lined(layout.shadows, "windows")
     readonly property bool widgetLineless: !DS.lined(layout.shadows, "widgets")
-    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(barLineless ? Object.assign({}, bezelCfg, { border: "none" }) : bezelCfg, !attached ? {} : {
+    function resolveBezelFinish(attached) { return BezelFinish.bezelFinish(frameLineless ? Object.assign({}, bezelCfg, { border: "none" }) : bezelCfg, !attached ? {} : {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
         border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")
