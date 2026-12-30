@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import "../../services/shadow/ShadowLook.js" as SL
 
-// DeskStyleCard — the first card of HOME: the whole desktop in one click, as three small pictures of it (Shadows.setStyle).
+// DeskStyleCard — on HOME and at the end of THEME › SHADOWS: the whole desktop in one click, as three small pictures of it (Shadows.setStyle).
 CustomizerCard {
     id: card
     title: qsTr("Desktop style")
