@@ -111,7 +111,7 @@ Item {
     // the shape of the letters
     readonly property var wallTint: WallZonesService.rectTint(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh)
     readonly property var shadow: root.hung || root.isFrameless ? null : Shadows.forWidget(root.widgetData, root.wallStats.mean, root.wallTint)
-    readonly property var letters: ink.straight && vctx.gpu && (ink.shaded || SL.look(root.widgetData.shadow) !== "auto") ? SL.letters(root.widgetData, ink.shade, root.wallTint) : null
+    readonly property var letters: ink.straight && vctx.gpu && (ink.shaded || ink.bare && !ink.light || SL.look(root.widgetData.shadow) !== "auto") ? SL.letters(root.widgetData, ink.shade, root.wallTint, !ink.shaded) : null
     readonly property alias panel: frame
 
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")

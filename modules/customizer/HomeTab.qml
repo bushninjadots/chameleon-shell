@@ -44,6 +44,7 @@ ColumnLayout {
         }
     }
 
+    DeskStyleCard { }
     LooksGallery { ctx: root.ctx }
 
     CustomizerCard {

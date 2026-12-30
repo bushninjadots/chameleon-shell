@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "shadow/ShadowLook.js" as SL
+import "shadow/DeskStyle.js" as DS
 import "theme/Oklch.js" as Ok
 
 // Shadows — the shadow under every app window (layout.shadows; services/Hypr.qml hands it to Hyprland) and under each desktop
@@ -24,6 +25,17 @@ Singleton {
     function pick(look) {
         if (look !== "off") set("look", look)
         Hypr.setHyprOption("decoration.shadow_enabled", look !== "off")
+    }
+    // the whole desktop at once: "shadows", "boxes" or "borders" (shadow/DeskStyle.js)
+    property string _picked: ""
+    readonly property string style: DS.current(ShellState.lineless, WidgetLayoutService.allLists, _picked)
+    function setStyle(style) {
+        if (!DS.STYLES.includes(style)) return false
+        _picked = style
+        if (style !== "borders" && !windowsOn) pick("auto")
+        set("lines", style === "borders")
+        WidgetLayoutService.dressAll(list => DS.dress(list, style))
+        return true
     }
     function skips(cls) { return SL.skipped(cfg).includes(cls) }
     function setApp(cls, on) { set("skip", SL.toggled(cfg, cls, on)) }

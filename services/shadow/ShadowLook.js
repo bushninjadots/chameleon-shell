@@ -89,7 +89,8 @@ function ofWidget(w) { return { shadow: look((w || {}).shadow), shadowSize: dial
 // by itself (auto) all but the visualiser have one: that can be as wide as the screen and never stands still
 function byItself(type) { return type !== "visualizer" }
 // want: the widget. shade: the wallpaper's own dark (WallInk). -> null, or { shade, strength, reach, lift, x, y }
-function letters(want, shade, tint) {
+// calm: the words can be read there without help, so theirs may be a real shadow, darker than the wallpaper
+function letters(want, shade, tint, calm) {
     var w = want || {}, l = look(w.shadow)
     if (l === "off" || l === "auto" && !byItself(w.type)) return null
     var size = dial("size", w.shadowSize), strong = dial("strength", w.shadowStrength), drop = dial("drop", w.shadowDrop)
@@ -97,5 +98,7 @@ function letters(want, shade, tint) {
     if (l === "halo") return { shade: Ok.fromOklch({ l: pale ? 0.97 : 0.52, c: Math.min(pale ? 0.03 : 0.16, Math.max(0, tint ? tint.c : 0) * 2.4), h: tint ? tint.h : 0, a: 1 }),
                                strength: Math.min(1, 0.7 * strong), reach: 16 * size, lift: 5.5, x: 0, y: 0 }
     if (l === "hard") return { shade: shade, strength: Math.min(1, 0.6 * strong), reach: 0.4, lift: 2.2, x: Math.round(2 * size * drop), y: Math.round(2 * size * drop) }   // the letters again, as thin as they are
+    if (pale && (l === "soft" || calm)) return { shade: Ok.fromOklch({ l: 0.27, c: Math.min(0.05, Math.max(0, tint ? tint.c : 0)), h: tint ? tint.h : 0, a: 1 }),
+                                                 strength: Math.min(0.8, 0.42 * strong), reach: 9 * size, lift: 3.2, x: 0, y: Math.round(6 * size * drop) }
     return { shade: shade, strength: Math.min(1, 0.85 * strong), reach: 13 * size, lift: 8, x: 0, y: Math.round((l === "soft" ? 4 : 0) * drop + (l === "auto" ? (drop - 1) * 6 : 0)) }
 }

@@ -49,8 +49,18 @@ const own = S.ofWidget({ shadow: "hard", shadowDrop: 1.5, x: 4 })
 ok("what goes to all widgets is the shadow, whole, and nothing else", JSON.stringify(own) === JSON.stringify({ shadow: "hard", shadowSize: 1, shadowStrength: 1, shadowDrop: 1.5 }), own)
 ok("only the visualiser has no shadow of its letters by itself", !S.byItself("visualizer") && S.byItself("telemetry") && S.byItself("clock") && S.byItself("lyrics"))
 ok("but it gets the one that is picked", S.letters({ type: "visualizer" }, { r: 0, g: 0, b: 0 }, orange) === null && S.letters({ type: "visualizer", shadow: "soft" }, { r: 0, g: 0, b: 0 }, orange) !== null)
+{ const pale = { r: 0.95, g: 0.95, b: 0.93 }, k = S.letters({ type: "clock" }, pale, orange, true)
+  ok("dark words on a calm bright wallpaper cast a dark shadow, and on a busy one they keep their pale shade", k.shade.g < 0.3 && k.y > 0 && S.letters({ type: "clock" }, pale, orange, false).shade === pale) }
 ok("none is none for letters too", S.letters({ type: "clock", shadow: "off" }, { r: 0, g: 0, b: 0 }, orange) === null)
 ok("word widgets keep the shade they had", JSON.stringify(S.letters({ type: "lyrics" }, 0, orange)) === JSON.stringify({ shade: 0, strength: 0.85, reach: 13, lift: 8, x: 0, y: 0 }))
+
+const D = lib("services/shadow/DeskStyle.js", "STYLES, dress, current"), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const mixed = [{ id: "a", fill: "glass", shadow: "off" }, { id: "b", fill: "frameless" }, { id: "c", shadow: "hard" }], plain = D.dress(mixed, "shadows")
+ok("only shadows: no widget has a box, and none is without a shadow", plain.every(w => w.fill === "frameless" && w.shadow !== "off") && plain[2].shadow === "hard", plain)
+ok("back to boxes: each has the one it had, and what had none still has none", same(D.dress(plain, "boxes").map(w => [w.fill, w.fillWas]), [["glass", undefined], ["frameless", undefined], ["tinted", undefined]].map(r => [r[0], undefined])), D.dress(plain, "boxes"))
+ok("picking the same style twice changes nothing", same(D.dress(plain, "shadows"), plain))
+ok("widgets that never had a box get one", D.dress([{ fill: "frameless" }], "boxes")[0].fill === "tinted")
+ok("the style is read from the desktop itself", D.current(true, [plain]) === "shadows" && D.current(true, [mixed]) === "boxes" && D.current(false, [plain]) === "borders" && D.current(true, [], "boxes") === "boxes")
 
 const frame = src("modules/widgets/WidgetFrame.qml"), layer = src("modules/widgets/WidgetShadows.qml"), hypr = src("services/Hypr.qml"), theme = src("services/Theme.qml")
 ok("a widget's shadow lies in a window of its own that Hyprland does not frost", /namespace: "chameleon-widget-shadow"/.test(layer) && /"widget-shadow"/.test(src("services/hypr/HyprGlassConfig.js")) && /mask: Region \{\}/.test(layer))
