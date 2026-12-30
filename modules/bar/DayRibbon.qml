@@ -25,7 +25,7 @@ Item {
     }
     readonly property real nowX: rib.bar.dayFrac * rib.winW - rib.sx
     readonly property var cut: rib.chassis.cut || null
-    readonly property bool inked: rib.bar.ink?.on === true      // Inkline runs along this edge: two lines there would fight
+    readonly property bool inked: rib.bar.ink?.lined === true      // Inkline runs along this edge: two lines there would fight
     readonly property real lumaScale: 1 - 0.34 * Theme.bgLuma
 
     readonly property var markers: {

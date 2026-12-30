@@ -24,14 +24,14 @@ var TAB_ALIAS = {
     modules: "bar/modules", geometry: "look/shape", theme: "look", style: "look", pen: "look",
     hyprland: "windows/layout", hypr: "windows/layout", hud: "windows", frames: "windows/frames",
     lab: "system/about", reset: "system/history", launcher: "panels/launcher", music: "panels/music", games: "panels/games", radio: "panels/radio", news: "panels/news",
-    widgets: "desktop/widgets", wallpaper: "desktop/wallpaper", inkline: "bar/style#Ink line",
+    widgets: "desktop/widgets", wallpaper: "desktop/wallpaper", inkline: "bar/style#Ink line and pictures",
     hide: "bar/layout#Auto-hide", clock: "bar/modules#Clock", visualiser: "bar/modules#Audio visualiser", shadow: "look/shadows",
     backdrops: "look/ink", privacy: "system/screen#Activity privacy", recording: "system/screen#Screen recording"
 }
 // old tab/section -> new tab/section[#card]
 var SECTION_ALIAS = {
     "bar/appearance": "bar/layout", "bar/surface": "bar/layout", "bar/prism": "bar/notch#Prism", "bar/pill": "bar/notch#Activity pill",
-    "bar/ink": "bar/style#Ink line", "bar/hide": "bar/layout#Auto-hide", "bar/visualiser": "bar/modules#Audio visualiser", "bar/clock": "bar/modules#Clock",
+    "bar/ink": "bar/style#Ink line and pictures", "bar/hide": "bar/layout#Auto-hide", "bar/visualiser": "bar/modules#Audio visualiser", "bar/clock": "bar/modules#Clock",
     "look/colour": "look/colours", "look/glass": "look/shape", "look/desktop": "desktop/wallpaper", "desktop/backdrops": "look/ink",
     "windows/frame": "windows/frames", "windows/effects": "windows/look", "windows/borders": "windows/frames",
     "system/privacy": "system/screen#Activity privacy", "system/reset": "system/history", "system/tools": "system/about", "system/advanced": "system/about"

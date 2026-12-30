@@ -34,7 +34,7 @@ let failed = 0
         if (r.tab + "/" + r.section !== to) { failed++; console.log("FAIL SettingsNav alias " + from + " -> " + r.tab + "/" + r.section + " (want " + to + ")") }
     }
     // … and the ones whose page became a card name that card, which must exist
-    for (const [from, card] of Object.entries({ "bar/hide": "Auto-hide", "bar/clock": "Clock", clock: "Clock", "bar/ink": "Ink line", "bar/visualiser": "Audio visualiser", "bar/prism": "Prism", privacy: "Activity privacy", "bar/layout": "" })) {
+    for (const [from, card] of Object.entries({ "bar/hide": "Auto-hide", "bar/clock": "Clock", clock: "Clock", "bar/ink": "Ink line and pictures", "bar/visualiser": "Audio visualiser", "bar/prism": "Prism", privacy: "Activity privacy", "bar/layout": "" })) {
         const r = ix.Nav.resolve(from)
         if (r.card !== card) { failed++; console.log("FAIL SettingsNav card " + from + " -> " + r.card + " (want " + card + ")") }
     }
@@ -136,11 +136,11 @@ ShellRoot {
                 if (!surf || surf.title !== "Bar style") return root.fail("BarSurfaceCard missing in LAYOUT: " + (surf ? surf.title : "none"))
                 // every section of every tab holds at least one card that shows, and the cards sit where the map says
                 Ui.settingsAdvanced = false
-                const where = { "bar/notch": "Activity pill", "bar/layout": "Auto-hide", "bar/style": "Ink line", "bar/modules": "Audio visualiser", "bar/frame": "Screen frame",
+                const where = { "bar/notch": "Activity pill", "bar/layout": "Auto-hide", "bar/style": "Ink line and pictures", "bar/modules": "Audio visualiser", "bar/frame": "Screen frame",
                                 "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "Ash figure", "look/ink": "Ink ring",
                                 "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Inkwell music player",
                                 "system/screen": "Activity privacy", "system/history": "Edit history", "system/about": "State folder" }
-                const cards = ["Auto-hide", "Clock", "Audio visualiser", "Ink line", "Prism", "Activity pill", "Activity privacy"]
+                const cards = ["Auto-hide", "Clock", "Audio visualiser", "Ink line and pictures", "Prism", "Activity pill", "Activity privacy"]
                 for (const t of cards) if (!Ui.settingsCardEntry(t)) return root.fail("no card for the old name of " + t)
                 const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }
                 for (const [tid, host] of Object.entries(hosts)) {
