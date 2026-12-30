@@ -51,7 +51,7 @@ Item {
                     color: chip.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                          : (chipAct.containsMouse ? Theme.elevated : Theme.surface)
                     border.width: 1
-                    border.color: chip.selected ? Theme.signal : Theme.hairline
+                    border.color: chip.selected ? Theme.signal : Theme.outline
 
                     NotifLabel {
                         id: lbl

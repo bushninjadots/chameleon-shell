@@ -151,7 +151,7 @@ CustomizerCard {
             radius: Theme.corner(6)
             color: Theme.base
             border.width: 1
-            border.color: Theme.hairline
+            border.color: Theme.outline
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 4
@@ -168,7 +168,7 @@ CustomizerCard {
                         radius: height / 2
                         color: isl.sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : islMa.containsMouse ? Theme.elevated : Theme.surface
                         border.width: 1
-                        border.color: isl.sel ? Theme.signal : Theme.hairline
+                        border.color: isl.sel ? Theme.signal : Theme.outline
                         Accessible.role: Accessible.Button
                         Accessible.name: isl.modelData.t + ", " + isl.cnt + " faces"
                         Accessible.onPressAction: { card.side = isl.modelData.v; Ui.prismEditSide = isl.modelData.v }

@@ -52,7 +52,7 @@ CustomizerCard {
         radius: Theme.corner(6)
         color: Theme.base
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.outline
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Preview: %1 border, %2 px, %3 fill").arg(card.val("border") || "hairline").arg(card.val("borderSize") ?? 1).arg(card.val("fill") || "solid")
         Row {

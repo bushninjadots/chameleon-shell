@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "./widgets/WidgetLayoutMath.js" as WM
 import "./widgets/WidgetVisuals.js" as WV
+import "./shadow/ShadowLook.js" as SL
 
 // WidgetLayoutService — manages per-monitor desktop widget placement, edit mode, and HudState persistence.
 Singleton {
@@ -55,8 +56,8 @@ Singleton {
         if (list.length) _write(output, list.map(it => it ? Object.assign({}, it, { place: place }) : it))
         return list.length > 0
     }
-    // a new widget goes where all the others are
-    function _joined(made, list) { return list.length && list.every(w => w && w.place === "frame") ? made.map(w => Object.assign({ place: "frame" }, w)) : made }
+    // a new widget goes where all the others are, and has no box if none of them has one
+    function _joined(made, list) { return list.length && list.every(w => w && w.place === "frame") ? made.map(w => Object.assign({ place: "frame" }, w)) : list.length && list.every(w => w && w.fill === "frameless") ? made.map(w => Object.assign({}, w, { fill: "frameless", fillWas: w.fill || "tinted" })) : made }
 
     // Edits must not persist display-specific clamping after a resolution change.
     function savedWidgets(output) {
@@ -205,6 +206,24 @@ Singleton {
         _write(output, list.map(it => it ? Object.assign({}, it, { tone: tn }) : it))
     }
 
+    // every widget on every display, in both arrangements (the usual one and the coding one)
+    readonly property var allLists: Object.values(codingProfileActive ? codingByOutput : allByOutput).filter(l => Array.isArray(l))
+    function dressAll(change) {
+        for (const key of ["desktopWidgets", "codingWidgets"]) {
+            const map = ShellState.clone((ShellState.hud || {})[key] || {})
+            for (const out of Object.keys(map)) if (Array.isArray(map[out])) map[out] = change(map[out])
+            if (Object.keys(map).length) ShellState.set("hud", key, map)
+        }
+    }
+
+    // the shadow of one widget, given to every widget here
+    function setAllShadow(output, from) {
+        const own = SL.ofWidget(from)
+        const list = savedWidgets(output)
+        if (list.length) _write(output, list.map(it => it ? Object.assign({}, it, own) : it))
+        return list.length > 0
+    }
+
     // Visual axis (WidgetVisuals.js): one validated field on one widget, or the visual of every widget on one output
     function setVisualField(output, id, field, value, bounds) {
         const p = WV.patch(field, value)
@@ -263,6 +282,12 @@ Singleton {
         function fill(f: string): void {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]
             if (m) root.setAllFill(m.name, f, root._defaultBounds(m))
+        }
+        function shadow(look: string): string {
+            return SL.LOOKS.includes(look) && root.setAllShadow(root.focusedOutput, { shadow: look }) ? "OK" : "ERR: no widgets here, or not auto / soft / halo / hard / off"
+        }
+        function desk(name: string): string {
+            return Shadows.setStyle(name) ? "OK" : "ERR: not shadows / boxes / borders"
         }
         function tone(t: string): void {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]

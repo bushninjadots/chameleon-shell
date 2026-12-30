@@ -31,7 +31,7 @@ ColumnLayout {
             clip: true
             color: isDefault ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : (sinkMouse.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
             border.width: 1
-            border.color: isDefault ? Theme.nominal : Theme.hairline
+            border.color: isDefault ? Theme.nominal : Theme.outline
             InkPointerReaction { z: 0; radius: Theme.corner(6); selected: sinkRow.isDefault; accent: Theme.nominal; showRail: sinkRow.isDefault }
             RowLayout {
                 anchors.fill: parent

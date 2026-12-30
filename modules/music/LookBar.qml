@@ -12,7 +12,7 @@ Rectangle {
     radius: Theme.corner(8)
     color: Qt.alpha(host.sheet, 0.78)
     border.width: 1
-    border.color: host.line
+    border.color: Theme.outlineOf(host.ink, 0.12)
 
     Row {
         id: row

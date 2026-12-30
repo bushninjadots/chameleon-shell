@@ -29,7 +29,7 @@ Column {
     }
     Rectangle {
         width: parent.width; height: outT.implicitHeight + 12; radius: Theme.corner(4)
-        color: Theme.base; border.width: 1; border.color: Theme.hairline
+        color: Theme.base; border.width: 1; border.color: Theme.outline
         Text {
             id: outT
             x: 6; y: 6; width: parent.width - 12

@@ -69,7 +69,7 @@ Item {
         width: dial.r * 2 - 5; height: width; radius: width / 2
         color: "transparent"
         border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+        border.color: Theme.outlineOf(Theme.text, 0.2)
     }
     Shape {
         id: arc

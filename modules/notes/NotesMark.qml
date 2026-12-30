@@ -16,7 +16,7 @@ Item {
         radius: width / 2
         color: Theme.isLight ? Theme.base : Qt.darker(Theme.base, 1.7)
         border.width: 1.5
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, area.containsMouse ? 0.62 : 0.4)
+        border.color: Theme.outlineOf(Theme.text, area.containsMouse ? 0.62 : 0.4)
     }
     LineIcon { visible: mark.clock === "" && mark.date === 0; anchors.centerIn: parent; width: 25; height: 25; name: mark.todo ? "ring" : "lines"; color: Theme.text }
     NotesText { visible: mark.clock === "" && mark.date > 0; anchors.centerIn: parent; text: mark.date; font.pixelSize: Math.round(Theme.sizeXl * 1.2) }

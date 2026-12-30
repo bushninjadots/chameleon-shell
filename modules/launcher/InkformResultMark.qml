@@ -30,7 +30,7 @@ Item {
         radius: root.kind === "app" ? width / 2 : Theme.corner(2)
         color: Theme.elevated
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.outline
     }
 
     LauncherLabel {

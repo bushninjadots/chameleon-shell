@@ -24,7 +24,7 @@ Column {
         width: chipT.implicitWidth + (root.roomy ? 14 : 10); height: root.rowH
         color: chip.on ? chip.accent : (cm.containsMouse ? Theme.elevated : "transparent")
         border.width: chip.on ? 0 : 1
-        border.color: cm.containsMouse ? chip.accent : Theme.hairline
+        border.color: cm.containsMouse ? chip.accent : Theme.outline
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: chip.text
@@ -48,7 +48,7 @@ Column {
             width: 170; height: root.rowH
             color: Theme.base
             border.width: 1
-            border.color: searchIn.activeFocus ? Theme.signal : Theme.hairline
+            border.color: searchIn.activeFocus ? Theme.signal : Theme.outline
             clip: true
             TextInput {
                 id: searchIn
@@ -116,7 +116,7 @@ Column {
             width: root.roomy ? 330 : 240; height: root.rowH
             color: Theme.base
             border.width: 1
-            border.color: keyIn.activeFocus ? Theme.signal : Theme.hairline
+            border.color: keyIn.activeFocus ? Theme.signal : Theme.outline
             clip: true
             TextInput {
                 id: keyIn

@@ -227,7 +227,7 @@ PanelWindow {
                                     id: actBtn; required property var modelData
                                     width: actLbl.implicitWidth + 14; height: 20; radius: Theme.corner(6)
                                     color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                                    border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                    border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
                                     NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label.toUpperCase(); color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
                                     PanelAction {
                                         id: actMouse; label: qsTr("Run notification action")
@@ -241,7 +241,7 @@ PanelWindow {
                         Rectangle {
                             visible: toastCard.modelData.hasInlineReply === true; Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(6)
                             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                            border.width: 1; border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                            border.width: 1; border.color: replyInput.activeFocus ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
                             TextInput {
                                 id: replyInput
                                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }

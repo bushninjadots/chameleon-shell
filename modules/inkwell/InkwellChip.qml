@@ -11,7 +11,7 @@ Rectangle {
     radius: Theme.corner(8)
     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, area.pressed ? 0.2 : area.containsMouse ? 0.14 : 0.07)
     border.width: chip.activeFocus ? 2 : 1
-    border.color: chip.activeFocus ? Theme.signal : Theme.hairline
+    border.color: chip.activeFocus ? Theme.signal : Theme.outline
     activeFocusOnTab: chip.visible && chip.enabled
     Accessible.role: Accessible.Button
     Accessible.name: chip.text

@@ -77,7 +77,7 @@ FocusScope {
         onResetRequested: panel.commit(sl.key, sl.f.def)
     }
 
-    Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline }
+    Rectangle { anchors.fill: parent; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.outline }
 
     Column {
         id: col

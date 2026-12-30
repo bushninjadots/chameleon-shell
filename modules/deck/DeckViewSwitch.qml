@@ -10,7 +10,7 @@ Rectangle {
     required property var deckWin
     signal picked()
     width: row.width + 6; height: 34; radius: Theme.corner(8)
-    color: Theme.surface; border.width: 1; border.color: Theme.hairline
+    color: Theme.surface; border.width: 1; border.color: Theme.outline
 
     Row {
         id: row

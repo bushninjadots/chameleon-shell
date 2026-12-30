@@ -19,7 +19,7 @@ RowLayout {
             Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: Theme.corner(2)
             color: on ? tools.stage.accentTint : (mbMa.containsMouse ? (tools.stage.clear ? tools.stage.wash : Theme.elevated) : (!tools.stage.clear ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58) : "transparent"))
             opacity: on ? 1.0 : 0.92
-            border.width: on || !tools.stage.clear ? 1 : 0; border.color: on ? tools.stage.accentTint : Theme.hairline
+            border.width: on || !tools.stage.clear ? 1 : 0; border.color: on ? tools.stage.accentTint : Theme.outline
             Accessible.role: Accessible.Button; Accessible.name: qsTr("Switch launcher tool to %1").arg(modelData.t)
             Accessible.onPressAction: tools.stage.launcher.setToolMode ? tools.stage.launcher.setToolMode(modeBtn.modelData.m) : tools.stage.launcher.switchMode(modeBtn.modelData.m)
             // 20 px chip, 28 px hit area
@@ -31,7 +31,7 @@ RowLayout {
         visible: tools.stage.launcher.query.length > 0
         Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.corner(2)
         color: clrMa.containsMouse ? (tools.stage.clear ? tools.stage.wash : Theme.elevated) : (!tools.stage.clear ? Theme.surface : "transparent")
-        border.width: !tools.stage.clear ? 1 : 0; border.color: Theme.hairline
+        border.width: !tools.stage.clear ? 1 : 0; border.color: Theme.outline
         Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
         MouseArea { id: clrMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tools.cleared() }
         LauncherLabel { anchors.centerIn: parent; text: "×"; color: tools.stage.fgSub; font.pixelSize: Theme.sizeRead }

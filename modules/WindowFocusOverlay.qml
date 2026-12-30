@@ -17,7 +17,7 @@ PanelWindow {
     readonly property var fc: ShellState.geometry.frame || {}
 
     // the frame contract lives in WindowFocusRules.js (checked by tools/frames-check.mjs)
-    readonly property var modes: WFR.modes(ShellState.geometry)
+    readonly property var modes: WFR.modes(ShellState.geometry, ShellState.lineless)
     readonly property string activeMode: modes.active
     readonly property string unfocusedMode: modes.unfocused
     readonly property bool showUnfocused: modes.showUnfocused

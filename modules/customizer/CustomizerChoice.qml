@@ -50,7 +50,7 @@ Rectangle {
          : m.containsMouse ? Theme.elevated
          : (ch.segmented ? "transparent" : Theme.base))
     border.width: ch.segmented ? ((ch.activeFocus || !ch.usable && ch.active) && !ch.filled ? 1 : 0) : (activeFocus || !filled ? 1 : 0)
-    border.color: activeFocus ? (filled ? Theme.text : Theme.signal) : active && !usable ? Theme.textSecondary : Theme.hairline
+    border.color: activeFocus ? (filled ? Theme.text : Theme.signal) : active && !usable ? Theme.textSecondary : Theme.outline
 
     CustomizerLabel {
         id: caption

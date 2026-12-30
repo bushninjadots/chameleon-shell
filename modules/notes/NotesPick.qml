@@ -16,7 +16,7 @@ Rectangle {
     height: col.height + 12
     color: pick.ink
     border.width: 1
-    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+    border.color: Theme.outlineOf(Theme.text, 0.16)
     radius: Theme.corner(4)
     function key(e) {                            // -> true when taken
         if (!pick.open) return false

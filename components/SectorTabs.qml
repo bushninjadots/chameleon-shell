@@ -78,7 +78,7 @@ Item {
                 color: cell.active ? sec.accentColor
                      : cell.lit ? Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.12) : "transparent"
                 border.width: 1
-                border.color: cell.active || cell.lit ? sec.accentColor : Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.28)
+                border.color: cell.active || cell.lit ? sec.accentColor : Theme.outlineOf(sec.accentColor, 0.28)
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.404, 0, 0.404 * 11, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
@@ -88,7 +88,7 @@ Item {
                 antialiasing: true
                 color: "transparent"
                 border.width: 3
-                border.color: Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.25)
+                border.color: Theme.outlineOf(sec.accentColor, 0.25)
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.404, 0, 0.404 * 14, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
             }
             Text {

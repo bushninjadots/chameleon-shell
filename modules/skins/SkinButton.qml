@@ -20,7 +20,7 @@ Rectangle {
     opacity: root.enabled ? 1 : 0.45
     color: root.strong ? root.ink.text : area.pressed ? root.ink.elevated : area.containsMouse ? root.ink.surface : root.bare || root.toggle ? "transparent" : root.ink.surface
     border.width: root.strong || root.bare || root.toggle ? 0 : 1
-    border.color: Qt.rgba(root.ink.text.r, root.ink.text.g, root.ink.text.b, 0.18)
+    border.color: Theme.outlineOf(root.ink.text, 0.18)
 
     Row {
         id: row

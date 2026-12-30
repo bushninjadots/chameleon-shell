@@ -41,7 +41,7 @@ ColumnLayout {
             implicitHeight: col.implicitHeight + 12
             radius: Theme.corner(6)
             color: over.hovered ? Theme.elevated : Theme.surface
-            border.width: 1; border.color: row.urgent ? Theme.warning : Theme.hairline
+            border.width: 1; border.color: row.urgent ? Theme.warning : Theme.outline
             readonly property var buttons: (row.modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the row
             HoverHandler { id: over }
             PanelAction { anchors.fill: parent; label: qsTr("Open notification"); cursorShape: Qt.PointingHandCursor; onActivated: { if (root.popouts) root.popouts.close(); NotificationService.openAndClear(row.modelData.id) } }

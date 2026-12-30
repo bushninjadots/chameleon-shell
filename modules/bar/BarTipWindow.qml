@@ -32,7 +32,7 @@ PopupWindow {
         anchors.fill: parent; anchors.margins: win.gap
         radius: Theme.corner(3)
         color: Theme.elevated
-        border { width: 1; color: Theme.hairline }
+        border { width: 1; color: Theme.outline }
         Text {
             id: label
             anchors.centerIn: parent

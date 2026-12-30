@@ -64,7 +64,7 @@ ColumnLayout {
         Rectangle {
             Layout.preferredWidth: 24; Layout.preferredHeight: 22; radius: Theme.corner(5)
             color: prevDayHit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.7)
-            border.width: 1; border.color: prevDayHit.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: prevDayHit.activeFocus ? Theme.signal : Theme.outline
             BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevDayHit.containsMouse ? Theme.text : Theme.textSecondary }
             PanelAction { id: prevDayHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Previous day"); onActivated: agenda.moveDay(-1) }
         }
@@ -79,7 +79,7 @@ ColumnLayout {
         Rectangle {
             Layout.preferredWidth: 24; Layout.preferredHeight: 22; radius: Theme.corner(5)
             color: nextDayHit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.7)
-            border.width: 1; border.color: nextDayHit.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: nextDayHit.activeFocus ? Theme.signal : Theme.outline
             BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextDayHit.containsMouse ? Theme.text : Theme.textSecondary }
             PanelAction { id: nextDayHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Next day"); onActivated: agenda.moveDay(1) }
         }

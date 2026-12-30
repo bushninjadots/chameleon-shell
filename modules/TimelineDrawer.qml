@@ -173,7 +173,7 @@ PanelWindow {
                      ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                      : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
                 border.width: 1
-                border.color: row.selected ? Theme.signal : Theme.hairline
+                border.color: row.selected ? Theme.signal : Theme.outline
 
                 InkPointerReaction { z: 0; selected: row.selected; radius: Theme.corner(7); showRail: true }
                 MouseArea {
@@ -188,7 +188,7 @@ PanelWindow {
                     spacing: 8
                     Rectangle {
                         Layout.preferredWidth: 46; Layout.preferredHeight: 19; radius: Theme.corner(5)
-                        color: Theme.base; border.width: 1; border.color: row.selected ? Theme.signal : Theme.hairline
+                        color: Theme.base; border.width: 1; border.color: row.selected ? Theme.signal : Theme.outline
                         BentoLabel { anchors.centerIn: parent; text: row.modelData.badge; font.pixelSize: Theme.sizeXs; color: row.selected ? Theme.signal : Theme.textSecondary }
                     }
                     ColumnLayout {

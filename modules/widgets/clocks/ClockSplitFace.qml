@@ -28,7 +28,7 @@ Item {
         readonly property bool bare: face.host ? face.host.isFrameless : false
         color: bare ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.86)
         border.width: bare ? 0 : 1
-        border.color: Qt.rgba(face.p1.r, face.p1.g, face.p1.b, bare ? 0.7 : 0.32)
+        border.color: Theme.outlineOf(face.p1, bare ? 0.7 : 0.32)
 
         WidgetGlyph {
             anchors.centerIn: parent

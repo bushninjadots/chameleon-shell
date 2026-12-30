@@ -107,7 +107,7 @@ ColumnLayout {
                          : tile.active ? Qt.rgba(root.widgetInk.signal.r, root.widgetInk.signal.g, root.widgetInk.signal.b, 0.12)
                          : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
                     border.width: !root.isFrameless && !tile.active ? 1 : 0
-                    border.color: root.isFrameless ? "transparent" : Theme.hairline
+                    border.color: root.isFrameless ? "transparent" : Theme.outline
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Workspace %1%2, %3 apps").arg(tile.wsId).arg(tile.active ? qsTr(", active") : "").arg(tile.apps.length)

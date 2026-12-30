@@ -37,7 +37,7 @@ Item {
         radius: Theme.corner(6)
         color: chip.on ? Qt.alpha(chip.host.ink, 0.14) : area.containsMouse && chip.able ? Qt.alpha(chip.host.ink, 0.07) : Qt.alpha(chip.host.sheet, 0.6)
         border.width: 1
-        border.color: chip.on ? Qt.alpha(chip.host.ink, 0.5) : chip.host.line
+        border.color: chip.on ? Qt.alpha(chip.host.ink, 0.5) : Theme.outlineOf(chip.host.ink, 0.12)
     }
     Text {
         id: word

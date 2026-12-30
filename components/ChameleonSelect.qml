@@ -11,7 +11,7 @@ T.ComboBox {
     property real radius: Theme.corner(3)
     property color backgroundColor: Theme.surface
     property color foregroundColor: Theme.text
-    property color borderColor: Theme.hairline
+    property color borderColor: Theme.outline
     property color popupColor: Theme.elevated
     property color highlightColor: Qt.alpha(Theme.signal, 0.16)
     property color highlightedTextColor: Theme.text
@@ -89,7 +89,7 @@ T.ComboBox {
         background: Rectangle {
             color: control.popupColor
             radius: control.radius
-            border { width: 1; color: Theme.hairline }
+            border { width: 1; color: Theme.outline }
         }
         contentItem: ListView {
             model: control.listOpen ? control.delegateModel : null

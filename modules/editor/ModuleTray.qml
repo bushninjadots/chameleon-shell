@@ -19,7 +19,7 @@ Column {
             id: box
             width: 250; height: parent.height; radius: Theme.corner(5)
             color: Theme.base
-            border.width: 1; border.color: field.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: field.activeFocus ? Theme.signal : Theme.outline
             TextInput {
                 id: field
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

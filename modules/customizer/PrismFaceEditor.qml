@@ -60,7 +60,7 @@ ColumnLayout {
         Rectangle {
             radius: Theme.corner(4)
             Layout.fillWidth: true; implicitHeight: 24
-            color: Theme.base; border.width: 1; border.color: nameIn.activeFocus ? Theme.signal : Theme.hairline
+            color: Theme.base; border.width: 1; border.color: nameIn.activeFocus ? Theme.signal : Theme.outline
             TextInput {
                 id: nameIn
                 anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6

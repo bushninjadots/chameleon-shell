@@ -10,7 +10,7 @@ CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window effects"
     searchWords: "kitty xray vibrancy noise active inactive opacity inner outer gaps dim hyprland"
-    description: "How your app windows look: opacity, gaps, corners, blur and shadow. Hyprland draws all of this."
+    description: "How your app windows look: opacity, gaps, corners and blur. Hyprland draws all of this."
     badge: (tab.de.blur_enabled !== false ? "BLUR ON" : "BLUR OFF") + " · " + (tab.an.enabled !== false ? "ANIMATED" : "NO ANIMATION")
 
     function appGlassPreset(preset) {
@@ -85,7 +85,6 @@ CustomizerCard {
         Layout.fillWidth: true; columns: 2; uniformCellWidths: true; rowSpacing: 4; columnSpacing: 16
         TacticalToggle { settingsRow: true; label: "Blur"; checked: tab.de.blur_enabled !== false; onToggled: on => Hypr.setHyprOption("decoration.blur_enabled", on) }
         TacticalToggle { settingsRow: true; label: "Blur the wallpaper only"; enabled: Hypr.blurEnabled; checked: Boolean(tab.de.blur_xray); onToggled: on => Hypr.setHyprOption("decoration.blur_xray", on) }
-        TacticalToggle { settingsRow: true; label: "Shadow"; checked: tab.de.shadow_enabled !== false; onToggled: on => Hypr.setHyprOption("decoration.shadow_enabled", on) }
         TacticalToggle { settingsRow: true; label: "Dim other windows"; checked: Boolean(tab.de.dim_inactive); onToggled: on => Hypr.setHyprOption("decoration.dim_inactive", on) }
         TacticalToggle { settingsRow: true; label: "Animations"; checked: tab.an.enabled !== false; onToggled: on => Hypr.setHyprOption("animations.enabled", on) }
     }

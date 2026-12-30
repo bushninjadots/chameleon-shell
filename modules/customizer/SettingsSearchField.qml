@@ -12,7 +12,7 @@ Rectangle {
     radius: Theme.corner(6)
     color: Theme.base
     border.width: 1
-    border.color: input.activeFocus ? Theme.signal : Theme.hairline
+    border.color: input.activeFocus ? Theme.signal : Theme.outline
 
     property alias text: input.text
     property int indexRevision: 0

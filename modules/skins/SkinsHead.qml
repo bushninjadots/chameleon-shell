@@ -42,7 +42,7 @@ Item {
         z: 2
         width: said.implicitWidth + 24; height: said.implicitHeight + 12
         radius: Theme.corner(8)
-        color: root.ink.surface; border.width: 1; border.color: Qt.rgba(root.ink.text.r, root.ink.text.g, root.ink.text.b, 0.2)
+        color: root.ink.surface; border.width: 1; border.color: Theme.outlineOf(root.ink.text, 0.2)
         opacity: on ? 1 : 0; visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
         Accessible.role: Accessible.AlertMessage; Accessible.name: root.view.told

@@ -226,7 +226,7 @@ ColumnLayout {
                     radius: Theme.corner(3)
                     color: Theme.surface
                     border.width: 1
-                    border.color: picker.activeFocus ? Theme.signal : Theme.hairline
+                    border.color: picker.activeFocus ? Theme.signal : Theme.outline
                     activeFocusOnTab: true
                     Accessible.role: Accessible.SpinBox
                     Accessible.name: qsTr("Pinned control %1: %2. Left and right arrows change it").arg(picker.index + 1).arg(root.labels[picker.key] || "")

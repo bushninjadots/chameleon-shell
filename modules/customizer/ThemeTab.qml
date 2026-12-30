@@ -146,6 +146,14 @@ ColumnLayout {
     CustomizerCard {
         title: qsTr("Borders & outlines")
         description: qsTr("The first row gives bars, the focused window and its frame one colour. Or open the line below and give each its own.")
+        TacticalToggle {
+            settingsRow: true
+            label: qsTr("Borders around windows, widgets, bars and panels")
+            settingFile: "layout"; settingPath: "shadows.lines"
+            checked: !ShellState.lineless
+            onToggled: on => Shadows.set("lines", on)
+        }
+        CustomizerNote { visible: ShellState.lineless; text: qsTr("No lines: shadows hold your windows and widgets. The colours below are kept for when the lines are back. What is focused or picked still gets one.") }
         CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true

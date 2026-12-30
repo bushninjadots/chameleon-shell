@@ -34,7 +34,7 @@ Rectangle {
     implicitHeight: bodyCol.implicitHeight + 24
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.56, Math.min(0.84, Theme.glassFloor * 0.85)))
     border.width: 1
-    border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.22)
+    border.color: Theme.outlineOf(Theme.prismPrimary, 0.22)
     radius: Theme.corner(6)
 
     component SegChip: Rectangle {
@@ -47,7 +47,7 @@ Rectangle {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: sc.text; Accessible.description: sc.hint
         color: sc.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (sm.pressed ? Theme.base : (sm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)))
-        border.width: 1; border.color: sc.on ? Theme.signal : (sm.containsMouse ? Theme.signal : Theme.hairline)
+        border.width: 1; border.color: sc.on ? Theme.signal : (sm.containsMouse ? Theme.signal : Theme.outline)
         FocusRing { shown: sc.activeFocus; controlRadius: Theme.corner(3) }
         Text { anchors.centerIn: parent; text: sc.text; textFormat: Text.PlainText; color: sc.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: sc.on ? Font.DemiBold : Font.Medium } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sc.clicked() }
@@ -65,7 +65,7 @@ Rectangle {
         activeFocusOnTab: enabledState
         Accessible.role: Accessible.Button; Accessible.name: ib.accent ? ib.text : ib.hint
         color: ib.accent ? Theme.signal : (ibm.pressed ? Theme.base : (ibm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.76)))
-        border.width: 1; border.color: (ib.accent || ib.lit || ibm.containsMouse) ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: (ib.accent || ib.lit || ibm.containsMouse) ? Theme.signal : Theme.outline
         FocusRing { shown: ib.activeFocus; controlRadius: Theme.corner(3) }
         Text { anchors.centerIn: parent; text: ib.text; textFormat: Text.PlainText; color: ib.accent ? Theme.base : (ib.lit ? Theme.signal : Theme.text); font { family: Theme.font; pixelSize: Theme.sizeMd; weight: ib.accent ? Font.DemiBold : Font.Medium } }
         MouseArea { id: ibm; anchors.fill: parent; enabled: ib.enabledState; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }

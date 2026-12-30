@@ -100,7 +100,7 @@ Item {
         color: "transparent"
         radius: root.shapeKind === 0 ? Math.min(root.cornerRadius, width * 0.45) : 0
         border.width: root.selected ? 2 : 1
-        border.color: root.selected ? Theme.signal : Theme.hairline
+        border.color: root.selected ? Theme.signal : Theme.outline
     }
 
     CornerBrackets {
@@ -125,7 +125,7 @@ Item {
         anchors { top: parent.top; right: parent.right; margins: 6 }
         width: 17; height: 17; radius: 8.5
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
-        border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+        border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.2)
         Text { anchors.centerIn: parent; text: "★"; color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs } }
     }
 
@@ -137,7 +137,7 @@ Item {
                   bottomMargin: 6 + (root.shapeKind === 2 ? root.height * 0.24 : root.shapeKind === 4 || root.shapeKind === 5 ? root.height * 0.42 : root.shapeKind === 7 ? root.height * 0.62 : 0) }
         height: Theme.sizeRead + 11; radius: Theme.corner(4)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
-        border.width: 1; border.color: root.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+        border.width: 1; border.color: root.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Theme.outlineOf(Theme.text, 0.14)
         Text {
             anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
             verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight

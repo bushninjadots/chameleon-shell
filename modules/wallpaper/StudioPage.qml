@@ -11,7 +11,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 20
     radius: Theme.corner(4); color: Theme.surface
-    border.width: 1; border.color: Theme.hairline
+    border.width: 1; border.color: Theme.outline
 
     ColumnLayout {
         id: col

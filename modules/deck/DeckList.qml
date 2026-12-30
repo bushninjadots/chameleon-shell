@@ -189,7 +189,7 @@ ListView {
                     id: cap
                     required property string modelData
                     width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: Theme.corner(4)
-                    color: row.on ? Theme.signal : Theme.surface; border.width: 1; border.color: row.on ? Theme.signal : Theme.hairline
+                    color: row.on ? Theme.signal : Theme.surface; border.width: 1; border.color: row.on ? Theme.signal : Theme.outline
                     Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: row.on ? Theme.base : Theme.text }
                 }
             }

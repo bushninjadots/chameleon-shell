@@ -58,7 +58,7 @@ ColumnLayout {
         visible: tab.ov.glyph === "custom"
         Layout.fillWidth: true; implicitHeight: 24
         color: Theme.base; border.width: 1
-        border.color: customLabelInput.activeFocus ? Theme.signal : Theme.hairline
+        border.color: customLabelInput.activeFocus ? Theme.signal : Theme.outline
         TextInput {
             id: customLabelInput
             property bool edited: false

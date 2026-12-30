@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property var today: WeatherService.today
     readonly property var span: WeatherService.weekSpan()
     readonly property color wellFill: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
-    readonly property color wellLine: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+    readonly property color wellLine: Theme.outlineOf(Theme.text, 0.12)
 
     readonly property string title: qsTr("WEATHER")
     readonly property string meta: WeatherService.ok ? WeatherService.placeName.toUpperCase()

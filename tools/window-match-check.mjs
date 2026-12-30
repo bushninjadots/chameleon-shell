@@ -107,7 +107,7 @@ ok("the soft patches stay off the bars", /x: contour\.x0 - win\.area\.x;[^\n]*\n
 ok("the picture is read as it is", !/"-s"/.test(reader))
 ok("the widgets make way for an open panel", /yielding:.*notificationsOpen.*cornerPanels/.test(over) && /!root\.out \|\| root\.yielding \? 0/.test(over))
 ok("our surface is no larger than the widgets", /implicitWidth: area\.width/.test(over))
-ok("the pointer is heard for full screen", src("services/FrameSense.qml").includes("users + edgers === 0"))
+ok("the pointer is heard for full screen", src("services/FrameSense.qml").includes("users + edgers + lights === 0"))
 ok("a bar that reserves nothing is not moved by the strip", ["DynamicBar", "SideRailBar"].every(f => /exclusiveZone: .* : -1 /.test(src("modules/" + f + ".qml"))))
 ok("the strip comes after the bars", /chameleon-frame-strip"\s*WlrLayershell\.layer: WlrLayer\.Overlay/.test(layer))
 ok("the desktop keeps its own light and dark", ["services/Hypr.qml", "services/WallpaperService.qml", "services/LockModeSync.qml"].every(f => !/Theme\.isLight/.test(src(f))) && theme.includes("deskLight"))

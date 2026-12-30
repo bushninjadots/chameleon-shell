@@ -50,7 +50,7 @@ RowLayout {
             radius: Theme.corner(7)
             color: active ? Theme.elevated : Theme.base
             border.width: active ? 1.5 : 1
-            border.color: active ? Theme.signal : (hov.containsMouse ? Theme.hairline : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.45))
+            border.color: active ? Theme.signal : (hov.containsMouse ? Theme.outline : Theme.outlineOf(Theme.hairline, 0.45))
 
             activeFocusOnTab: true
             Accessible.role: Accessible.RadioButton

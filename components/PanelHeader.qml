@@ -52,7 +52,7 @@ Item {
         radius: Math.min(4, width / 2)
         color: closeArea.containsMouse ? Theme.elevated : "transparent"
         border.width: 1
-        border.color: closeBtn.activeFocus ? Theme.signal : Theme.hairline
+        border.color: closeBtn.activeFocus ? Theme.signal : Theme.outline
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Close")

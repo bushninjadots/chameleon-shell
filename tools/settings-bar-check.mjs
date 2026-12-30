@@ -188,11 +188,11 @@ ShellRoot {
                 if (ShellState.layout.penBar.height !== 80) return root.fail("penBar.height not written")
                 surf.setStyle("classic")
                 if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 5) return root.fail("classic not restored")
-                if (sc.options.length !== 4 || sc.current !== "colours") return root.fail("theme chips " + sc.options.length + " " + sc.current)
+                if (sc.options.length !== 5 || sc.current !== "colours") return root.fail("theme chips " + sc.options.length + " " + sc.current)
                 const shapeSec = section(style, "shape")
                 if (kids(shapeSec.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")
                 Ui.settingsAdvanced = true
-                if (sc.options.length !== 4) return root.fail("THEME should keep 4 chips with ADVANCED")
+                if (sc.options.length !== 5) return root.fail("THEME should keep 5 chips with ADVANCED")
                 const motion = section(style, "motion")
                 if (motion.visible) return root.fail("motion open early")
                 motion.reveal()

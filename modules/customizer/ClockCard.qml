@@ -22,7 +22,7 @@ CustomizerCard {
         property string placeholder: ""
         signal accepted(string value)
         Layout.fillWidth: true; implicitHeight: Math.max(24, hint.implicitHeight + 8)   // the hint wraps in a narrow panel
-        color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
+        color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.outline
         TextInput {
             id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
             color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeRead

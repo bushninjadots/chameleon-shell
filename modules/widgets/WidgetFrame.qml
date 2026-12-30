@@ -8,6 +8,8 @@ import "../bento"
 import "../../services/theme/Contrast.js" as Contrast
 import "../../services/theme/WallInk.js" as WallInk
 import "../../services/widgets/WidgetLayoutMath.js" as WM
+import "../../services/shadow/ShadowLook.js" as SL
+import "../../services/shadow/ShadowLight.js" as SLi
 
 // WidgetFrame — interactive desktop widget host with drag, grid/sibling snap, resize handle, and Bento card loader.
 Item {
@@ -76,11 +78,11 @@ Item {
         // (TextShade), unless even its darker parts are bright: then they are
         // dark, and need none. So on one wallpaper they do not differ from widget to widget.
         readonly property bool straight: root.isFrameless && !root.hung
-        readonly property var tint: straight ? WallZonesService.rectTint(root.x / root._sw, root.y / root._sh, root.width / root._sw, root.height / root._sh) : null
+        readonly property var tint: straight ? root.wallTint : null
         // not the visualiser, which can be as wide as the screen and never stands still, nor what brings its own ground
         readonly property bool bare: root.widgetData.type !== "visualizer" && !(root.widgetData.type === "games" && root.widgetData.style === "picture")
             && monolithLoader.item?.printed !== true
-        readonly property bool shaded: straight && bare && vctx.gpu && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
+        readonly property bool shaded: straight && bare && vctx.gpu && SL.look(root.want.shadow) !== "off" && (root.plan.contour || Math.min(root.wallStats.lo, root.wallStats.hi) < 0.35)
         readonly property bool light: shaded || Contrast.luminance(root.plan.ink) > 0.18
         readonly property var wall: WallInk.inks(tint || { h: 0, c: 0 }, light)
         readonly property bool coloured: tint !== null && tint.c > 0.02
@@ -106,6 +108,22 @@ Item {
         readonly property color nominal: adapt(Theme.nominal)
         readonly property color warning: adapt(Theme.warning)
     }
+    // the shadow: a panel's is drawn under it by another window (WidgetShadows), or here while editing; without a panel it has
+    // the shape of the letters
+    readonly property var wallTint: WallZonesService.rectTint(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh)
+    readonly property var want: Shadows.wanted(root.widgetData)
+    // the light (services/ShadowLight.qml): where the shadow falls, the widget rising under the mouse, the beat
+    property point seat: Qt.point(0, 0)           // the display's place in the global layout
+    readonly property var fall: root.hung ? null : ShadowLight.fallAt(root.seat.x + root.x + root.width / 2, root.seat.y + root.y + root.height / 2)
+    readonly property real parting: root.hung ? 0 : ShadowLight.open
+    readonly property real dropDial: SL.dial("drop", root.want.shadowDrop)
+    property real lift: ShadowLight.rises && frameHover.hovered && !root.editing && !root.hung ? 1 : 0
+    Behavior on lift { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    readonly property var still: root.hung || root.isFrameless ? null : Shadows.forWidget(root.want, root.wallStats.mean, root.wallTint)
+    readonly property var shadow: SLi.live(still, fall, dropDial, lift, ShadowLight.beat)
+    readonly property var letters: ink.straight && vctx.gpu && (ink.shaded || ink.bare && !ink.light || SL.look(root.want.shadow) !== "auto") ? SL.letters(root.want, ink.shade, root.wallTint, !ink.shaded) : null
+    readonly property alias panel: frame
+
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "lyrics" ? Qt.resolvedUrl("LyricsWidget.qml")
@@ -139,6 +157,7 @@ Item {
     // The clock face tracks the same pointer for its ring, including the frame padding.
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
+    Loader { active: root.editing && root.shadow !== null; sourceComponent: SoftShadow { spec: root.shadow; of: Qt.rect(0, 0, root.width, root.height); radius: frame.effRadius; chamfer: frame.effChamfer } }
     AdaptiveContainer {
         id: frame
         // Glass widgets follow the user's opacity even when the global HUD uses a scrim.
@@ -147,6 +166,7 @@ Item {
             value: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, frame.panelOpacity)
         }
         anchors.fill: parent
+        transform: Translate { y: -6 * root.lift }        // up, not larger: its words stay sharp
         contrastZone: {
             const cx = (root.x + root.width / 2 - root.bounds.x) / root.bounds.w
             const cy = (root.y + root.height / 2 - root.bounds.y) / root.bounds.h
@@ -163,7 +183,7 @@ Item {
         selected: !root.isFrameless && root.selected
 
         Rectangle {
-            visible: !root.isFrameless
+            visible: !root.isFrameless && !ShellState.lineless
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
             height: 1
             color: Theme.glassSheenTop
@@ -194,12 +214,15 @@ Item {
                 margins: 10
             }
             Loader {
-                active: ink.shaded && (monolithLoader.item ?? cardLoader.item) !== null
+                active: root.letters !== null && (monolithLoader.item !== null || cardLoader.item !== null)
                 sourceComponent: TextShade {
-                    target: monolithLoader.item ? monolithLoader.item.lettering ?? monolithLoader : cardLoader
-                    pad: root.widgetData.type === "lyrics" ? 48 : 15        // the lyrics' ink flies past the edges
-                    shade: ink.shade; ink: ink.text
-                    strength: 0.85; reach: 13; lift: 8; faint: 0.2
+                    target: monolithLoader.item?.lettering ?? (monolithLoader.item ? monolithLoader : cardLoader)
+                    readonly property var how: SLi.liveLetters(root.letters, root.fall, root.dropDial, root.lift, ShadowLight.beat)
+                    parting: root.parting; seat: Qt.point(root.seat.x + root.x + 10, root.seat.y + root.y + 10)
+                    pad: root.widgetData.type === "lyrics" ? 48 : Math.ceil(reach) + 2 + 12 * root.parting        // the lyrics' ink flies past the edges
+                    shade: how ? Qt.rgba(how.shade.r, how.shade.g, how.shade.b, 1) : ink.shade; ink: ink.text
+                    strength: how ? how.strength : 0.85; reach: how ? how.reach : 13; lift: how ? how.lift : 8; faint: 0.2
+                    cast: Qt.point(how ? how.x : 0, how ? how.y : 0)
                 }
             }
             Loader {

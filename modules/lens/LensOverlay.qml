@@ -126,7 +126,7 @@ Scope {
                     anchors { right: parent.right; bottom: parent.bottom; margins: 6 }
                     width: dimTxt.implicitWidth + 10; height: dimTxt.implicitHeight + 4; radius: Theme.corner(5)
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
-                    border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                    border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16)
                     Text {
                         id: dimTxt; anchors.centerIn: parent
                         text: Math.round(win.selW) + " × " + Math.round(win.selH)
@@ -141,8 +141,8 @@ Scope {
                 anchors { left: parent.left; top: parent.top; margins: 12 }
                 width: hintTxt.implicitWidth + 18; height: 26; radius: Theme.corner(8)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.88, Theme.glassFloor))
-                border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.glassSheenTop }
+                border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.16)
+                Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop }
                 Text {
                     id: hintTxt; anchors.centerIn: parent
                     text: "LENS // DRAG A REGION OR CLICK A WINDOW   ·   ESC CANCEL"
@@ -160,10 +160,10 @@ Scope {
                 width: acts.implicitWidth + 14
                 height: 30; radius: Theme.corner(8)
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.92, Theme.glassFloor))
-                border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+                border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.18)
                 z: 20
 
-                Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; color: Theme.glassSheenTop }
+                Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop }
 
                 Row {
                     id: acts
@@ -180,7 +180,7 @@ Scope {
                         width: label.implicitWidth + 14; height: 22; radius: Theme.corner(5)
                         color: hitArea.containsMouse || primary ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                         border.width: 1
-                        border.color: hitArea.containsMouse || primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                        border.color: hitArea.containsMouse || primary ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                         InkPointerReaction { radius: parent.radius; showRail: false }
                         Text {
                             id: label

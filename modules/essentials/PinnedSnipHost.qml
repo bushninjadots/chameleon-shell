@@ -60,7 +60,7 @@ Scope {
                     clip: true
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
                     border.width: cardHov.hovered ? 1.5 : 1
-                    border.color: cardHov.hovered ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
+                    border.color: cardHov.hovered ? Theme.signal : Theme.outlineOf(Theme.text, 0.22)
 
                     Image {
                         id: img
@@ -102,7 +102,7 @@ Scope {
                         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
                         height: 26; radius: Theme.corner(6)
                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
-                        border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
+                        border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.18)
                         HoverHandler { id: toolHov }
 
                         RowLayout {

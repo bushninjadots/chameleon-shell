@@ -26,7 +26,7 @@ Column {
         width: Math.ceil(name.implicitWidth) + 20; height: Math.max(26, Math.ceil(name.implicitHeight) + 10)
         radius: Theme.corner(5)
         color: act.containsMouse ? Theme.elevated : Theme.surface
-        border.width: 1; border.color: Theme.hairline
+        border.width: 1; border.color: Theme.outline
         Text { id: name; anchors.centerIn: parent; text: btn.text; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Medium } }
         PanelAction { id: act; anchors.fill: parent; label: btn.text; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: btn.pressed() }
     }

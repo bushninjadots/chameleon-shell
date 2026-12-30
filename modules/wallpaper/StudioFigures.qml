@@ -103,7 +103,7 @@ StudioPage {
         visible: root.own !== null
         Layout.fillWidth: true; Layout.preferredHeight: width * 0.6
         radius: Theme.corner(3); color: Theme.isLight ? Theme.text : Theme.base
-        border.width: 1; border.color: Theme.hairline
+        border.width: 1; border.color: Theme.outline
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("The figure. Click its two eyes to make them glow.")
         Image { anchors.fill: parent; anchors.margins: 1; source: root.own ? WallpaperStudioService.imageUrl(root.own.thumb) : ""; asynchronous: true; sourceSize: Qt.size(500, 300) }

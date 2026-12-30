@@ -95,7 +95,7 @@ Item {
         color: badge.overflowOpen ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
              : (badgeMa.containsMouse || badge.activeFocus) ? Theme.elevated : Theme.surface
         border.width: 1
-        border.color: badge.overflowOpen || badge.activeFocus ? Theme.signal : Theme.hairline
+        border.color: badge.overflowOpen || badge.activeFocus ? Theme.signal : Theme.outline
         BarLabel {
             id: lbl
             anchors.centerIn: parent

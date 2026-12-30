@@ -130,7 +130,7 @@ Item {
         x: root.plan.big.x; y: root.plan.big.y; width: root.plan.big.w; height: root.plan.big.h
         radius: Theme.corner(6)
         color: Theme.elevated
-        border { width: 1; color: Theme.hairline }
+        border { width: 1; color: Theme.outline }
         LineIcon { visible: !root.onPicture; anchors.centerIn: parent; width: Math.round(Math.min(40, parent.width * 0.4)); height: width; name: "gamepad"; color: Theme.textSecondary }
     }
     GamesInk { id: ink; z: 1; anchors.fill: parent; host: root }
@@ -207,7 +207,7 @@ Item {
         width: root.plan.button.w || Math.max(112, label.width + 40); height: root.plan.button.h
         radius: Theme.corner(6)
         color: paper
-        border { width: on ? 0 : 1; color: Theme.hairline }
+        border { width: on ? 0 : 1; color: Theme.outline }
         Row {
             id: label
             anchors.centerIn: parent
@@ -240,7 +240,7 @@ Item {
         x: place?.x ?? 0; y: place?.y ?? 0; width: place?.w ?? 0; height: place?.h ?? 0
         radius: Theme.corner(6)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, allAct.containsMouse ? 0.92 : 0.66)
-        border { width: 1; color: Theme.hairline }
+        border { width: 1; color: Theme.outline }
         Text {
             anchors { fill: parent; margins: 4 }
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter

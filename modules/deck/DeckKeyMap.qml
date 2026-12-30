@@ -80,7 +80,7 @@ Item {
                 readonly property bool on: modelData === root.activeLayer
                 height: 24; width: chipT.implicitWidth + 18; radius: Theme.corner(6)
                 color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (chipHit.containsMouse ? Theme.surface : "transparent")
-                border.width: 1; border.color: on ? Theme.signal : Theme.hairline
+                border.width: 1; border.color: on ? Theme.signal : Theme.outline
                 ChamLabel {
                     id: chipT
                     anchors.centerIn: parent
@@ -123,7 +123,7 @@ Item {
                      : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, modelData.mod ? 0.22 : 0.10)
                      : Theme.surface
                 border.width: 1
-                border.color: sel ? Theme.signal : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.55) : Theme.hairline
+                border.color: sel ? Theme.signal : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.55) : Theme.outline
                 opacity: lit || hot || modelData.mod ? 1 : 0.55
                 Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animMs(120) } }
                 Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(120) } }
@@ -166,7 +166,7 @@ Item {
                 required property var modelData
                 height: 22; width: othT.implicitWidth + 14; radius: Theme.corner(5)
                 color: root.selected && root.selected.id === modelData.item.id ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : Theme.surface
-                border.width: 1; border.color: root.selected && root.selected.id === modelData.item.id ? Theme.signal : Theme.hairline
+                border.width: 1; border.color: root.selected && root.selected.id === modelData.item.id ? Theme.signal : Theme.outline
                 ChamLabel { id: othT; anchors.centerIn: parent; text: oth.modelData.key + "  " + oth.modelData.item.name; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -183,7 +183,7 @@ Item {
     // detail bar: the free key under the pointer, else the hovered action, else the selected one
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8 }
-        height: 46; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.hairline
+        height: 46; radius: Theme.corner(6); color: Theme.surface; border.width: 1; border.color: Theme.outline
         ChamLabel {
             x: 12; y: 8; width: parent.width - 24; elide: Text.ElideRight
             text: root.free ? qsTr("%1 is free").arg(root.free.split("+").join(" + ")) : root.shown && root.shown.kind === "key" ? root.shown.name : qsTr("Hover a lit key · click selects it")

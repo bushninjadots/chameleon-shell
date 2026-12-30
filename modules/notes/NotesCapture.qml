@@ -112,7 +112,7 @@ FocusScope {
             radius: height / 2
             color: Qt.rgba(ground.r, ground.g, ground.b, 0.94)
             border.width: 1.5
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
+            border.color: Theme.outlineOf(Theme.text, 0.28)
         }
         NotesMark {
             id: mark

@@ -95,6 +95,9 @@ ShellRoot {
     Component.onCompleted: Qt.callLater(verify)
     function verify() {
         WallpaperService.current = "${pngPath}"
+        // borders are off by default: no edge, so no prism on it
+        if (box.edged || Light.users !== 0) fail("a borderless desktop still drew a rim or bevel")
+        ShellState.set("layout", "shadows.lines", true)
         if (Light.users !== 2) fail("expected Light.users === 2 for PrismRim + DropletBevel, got " + Light.users)
 
         box.optics = "liquid"

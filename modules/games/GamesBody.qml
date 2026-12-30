@@ -101,7 +101,7 @@ ColumnLayout {
             Layout.preferredWidth: 220; implicitHeight: 28
             radius: Theme.corner(6)
             color: Theme.base
-            border.width: 1; border.color: field.activeFocus ? Theme.signal : Theme.hairline
+            border.width: 1; border.color: field.activeFocus ? Theme.signal : Theme.outline
             LineIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; name: "lens"; color: Theme.textSecondary }
             TextInput {
                 id: field

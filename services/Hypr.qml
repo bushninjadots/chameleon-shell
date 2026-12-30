@@ -123,7 +123,7 @@ Singleton {
         else if (path === "master.orientation") live["master:orientation"] = String(value)
         else if (path === "decoration.gaps_in") live["general:gaps_in"] = Math.round(Number(value))
         else if (path === "decoration.gaps_out") syncBezelGaps()
-        else if (path === "decoration.border_size") live["general:border_size"] = Math.round(Number(value))
+        else if (path === "decoration.border_size") live["general:border_size"] = ShellState.lineless ? 0 : Math.round(Number(value))
         else if (path === "decoration.rounding") live["decoration:rounding"] = Math.round(Number(value))
         else if (path === "decoration.rounding_power") live["decoration:rounding_power"] = Number(value)
         else if (path === "decoration.active_opacity") live["decoration:active_opacity"] = Number(value)
@@ -192,8 +192,9 @@ Singleton {
         const path = (["gaps_in", "gaps_out", "border_size"].includes(name) ? "general:" : "decoration:") + name
         return perimeterOverrides[path] ?? decoration[name] ?? fallback
     }
-    property bool _reloadAfterSave: false
-    property string runtimeSaveError: ""
+    readonly property int borderSize: ShellState.lineless ? 0 : Math.max(0, Math.round(Number(decorationValue("border_size", 1)) || 0))   // no lines anywhere: the saved width stays saved (sent by WindowShadow)
+    property bool _reloadAfterSave: false; property string runtimeSaveError: ""
+    function saveRuntime() { runtimeWriteTimer.restart() }
     function refreshRuntime() {
         if (ShellState.safeMode) return
         if (lua) { _reloadAfterSave = true; runtimeWriteTimer.restart() }
@@ -219,7 +220,7 @@ Singleton {
         const sw = ShellState
         if (sw.bezelWidth <= 0) return null
         const safe = sw.bezelFocusInsets(Infinity, Infinity)
-        const pad = sw.focusOuterExtent(perimeterOverrides["general:border_size"] ?? decoration.border_size ?? 1)   // WF-10: same as SYS.CFG's hint
+        const pad = sw.focusOuterExtent(borderSize)   // WF-10: same as SYS.CFG's hint
         const gi = perimeterOverrides["general:gaps_in"] ?? decoration.gaps_in ?? 6
         const direction = perimeterOverrides["scrolling:direction"] ?? (cfg.scrolling || {}).direction ?? "right"
         const horizontal = (perimeterOverrides["general:layout"] ?? currentLayout) === "scrolling"
@@ -312,7 +313,7 @@ Singleton {
                     noise: de.blur_noise !== undefined ? Number(de.blur_noise) : 0.01,
                     xray: Boolean(de.blur_xray)
                 },
-                shadow: { enabled: de.shadow_enabled !== false }
+                shadow: Object.assign({ enabled: de.shadow_enabled !== false }, Shadows.hyprOptions)
             },
             input: { mouse_refocus: false },
             animations: { enabled: root.animOn },
@@ -330,7 +331,7 @@ Singleton {
         }
         if (migratedBorderGradient) _reloadAfterSave = true
         if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
-        tree.general.gaps_out = effectiveGaps
+        tree.general.gaps_out = effectiveGaps; if (ShellState.lineless) tree.general.border_size = 0
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
             "-- Loaded last by hyprland.lua; delete this file to drop all Chameleon overrides.",
@@ -345,7 +346,7 @@ Singleton {
         for (const ws in wl) {
             if (!LayoutNames.error(ws, wl[ws])) lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(wl[ws]) + " })")
         }
-        lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight))
+        lines.push(...Shadows.ruleLua); lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
@@ -395,10 +396,9 @@ Singleton {
         client: root.activeWindow
         active: Light.lenses > 0 && root.windowSnapshotFresh && !Theme.reducedMotion
     }
-    property int windowUsers: 0
-    readonly property bool windowsWanted: windowUsers > 0
-    onWindowsWantedChanged: if (windowsWanted) refreshWindows()
-    function refreshWindows() { winQuery.request() }
+    property int windowUsers: 0; readonly property bool windowsWanted: windowUsers > 0
+    function refreshWindows() { winQuery.request() } onWindowsWantedChanged: if (windowsWanted) refreshWindows()
+    WindowShadow { hypr: root }  // the shadow under app windows, sent live when its look or the wallpaper changes
     BorderLight { hypr: root }   // the active border's gradient follows the desktop light (hyprBorder.followLight)
     WindowQuery { id: winQuery; wanted: root.windowsWanted; command: [root.toolDir + "/hypr-query.sh", "windows"]; onSnapshotReady: root.windowsUpdated(); onRetitled: root.windowsRetitled() }
     Timer { id: winDebounce; interval: 40; onTriggered: root.refreshWindows() }

@@ -30,7 +30,7 @@ Item {
         radius: height / 2
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
         border.width: 1.5
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.28)
+        border.color: Theme.outlineOf(Theme.text, 0.28)
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }      // nothing behind it takes a click
     Item {

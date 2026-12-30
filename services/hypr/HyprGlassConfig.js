@@ -8,7 +8,7 @@ var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts
 // that lie over a still picture of their own.
 var CLEAR_NAMESPACES = ["launcher-clear", "album-ink", "bezel", "caffeine", "cybergirl", "dropink", "focus", "frame-music", "frame-over", "frame-strip",
     "idle-dim", "ink-flight", "inkwell", "lens", "notes-side", "perimeter-edit", "pet", "pet-crumb", "pet-menu", "pet-nest", "pet-peek", "pet-perch", "procwall",
-    "skins", "sleeper", "snip", "visuals", "wallswap", "windowink"]
+    "skins", "sleeper", "snip", "visuals", "wallswap", "widget-shadow", "windowink"]
 
 var PRESETS = ["default", "clear", "subtle", "high_contrast", "glass"]
 

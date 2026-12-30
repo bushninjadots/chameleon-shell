@@ -148,7 +148,7 @@ Item {
                         color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                              : fHov.hovered ? Theme.elevated : "transparent"
                         border.width: 1
-                        border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        border.color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
                         HerdrLabel {
                             id: fLbl; anchors.centerIn: parent; text: fChip.modelData.t; size: "xs"
                             color: fChip.on ? Theme.signal : Theme.textSecondary
@@ -193,7 +193,7 @@ Item {
                 width: listCol.width; height: view.hlH; y: view.hlY; radius: Theme.corner(6)
                 visible: view.activeWorkspace !== null && view.hlH > 0
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.12)
                 Behavior on y { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
             }
             Column {

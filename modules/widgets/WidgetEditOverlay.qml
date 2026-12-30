@@ -109,7 +109,7 @@ Item {
         x: -3; y: above ? -height - 7 : 4
         width: tagText.implicitWidth + 14; height: 20; radius: Theme.corner(5)
         color: overlay.host.selected ? Theme.signal : Theme.surface
-        border.width: overlay.host.selected ? 0 : 1; border.color: Theme.hairline
+        border.width: overlay.host.selected ? 0 : 1; border.color: Theme.outline
         Text {
             id: tagText
             anchors.centerIn: parent

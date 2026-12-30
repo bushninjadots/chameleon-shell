@@ -28,7 +28,7 @@ Item {
             Layout.preferredHeight: 78
             color: Theme.base
             border.width: 1
-            border.color: Theme.hairline
+            border.color: Theme.outline
 
             Image {
                 anchors.fill: parent

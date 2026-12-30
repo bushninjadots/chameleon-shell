@@ -99,7 +99,7 @@ PanelWindow {
             anchors { bottom: dockCard.top; bottomMargin: 6; horizontalCenter: dockCard.horizontalCenter }
             width: menuRow.implicitWidth + 16; height: 28; radius: Theme.corner(7)
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
-            border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
+            border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.2)
             Row {
                 id: menuRow; anchors.centerIn: parent; spacing: 8; rightPadding: -6   // the last hit area reaches into the edge
                 Text { textFormat: Text.PlainText; text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }

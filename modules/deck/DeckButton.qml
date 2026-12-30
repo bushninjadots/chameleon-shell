@@ -17,7 +17,7 @@ Rectangle {
     radius: Theme.corner(5)
     color: primary ? Theme.signal : on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : action.containsMouse ? Theme.elevated : Theme.surface
     border.width: 1
-    border.color: primary || on || action.activeFocus ? Theme.signal : Theme.hairline
+    border.color: primary || on || action.activeFocus ? Theme.signal : Theme.outline
     ChamLabel {
         id: caption
         anchors.centerIn: parent

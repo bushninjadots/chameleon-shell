@@ -44,7 +44,7 @@ Item {
     component Mono: ChamLabel { font.letterSpacing: 0.4 }
 
     MouseArea { anchors.fill: parent }
-    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.hairline }
+    ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.outline }
     Loader { anchors.fill: parent; active: leaf.deckWin.rebinding && leaf.it !== null; focus: active; sourceComponent: DeckRebind { deckWin: leaf.deckWin; focus: true } }
 
     Column {   // nothing selected: what the deck does
@@ -121,7 +121,7 @@ Item {
                                 id: cap
                                 required property string modelData
                                 width: Math.max(30, capT.implicitWidth + 14); height: 30; radius: Theme.corner(5)
-                                color: Theme.surface; border.width: 1; border.color: Theme.hairline
+                                color: Theme.surface; border.width: 1; border.color: Theme.outline
                                 Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeMd }
                             }
                         }
@@ -164,7 +164,7 @@ Item {
                             visible: part.ph !== ""
                             anchors.fill: parent
                             color: Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, part.active ? 0.18 : 0.08)
-                            border.width: 1; border.color: part.active ? Theme.nominal : Theme.hairline
+                            border.width: 1; border.color: part.active ? Theme.nominal : Theme.outline
                         }
                         Mono {
                             id: partT

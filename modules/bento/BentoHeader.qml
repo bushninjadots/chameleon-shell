@@ -50,7 +50,7 @@ RowLayout {
         radius: Theme.corner(6)
         color: Theme.surface
         border.width: 1
-        border.color: avatarAction.activeFocus ? Theme.signal : Theme.hairline
+        border.color: avatarAction.activeFocus ? Theme.signal : Theme.outline
         clip: true
 
         Image {
@@ -150,7 +150,7 @@ RowLayout {
         radius: Theme.corner(5)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         border.width: 1
-        border.color: monoAct.activeFocus || gridAct.activeFocus ? Theme.signal : Theme.hairline
+        border.color: monoAct.activeFocus || gridAct.activeFocus ? Theme.signal : Theme.outline
         RowLayout {
             id: styleRow
             anchors.centerIn: parent

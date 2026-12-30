@@ -46,7 +46,7 @@ PanelWindow {
         width: Math.max(44, cbTxt.implicitWidth + 14); height: 24; radius: Theme.corner(5)
         opacity: disabled ? 0.4 : 1
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (cma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
-        border.width: 1; border.color: active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, cma.containsMouse ? 0.3 : 0.14)
+        border.width: 1; border.color: active ? accent : Theme.outlineOf(Theme.text, cma.containsMouse ? 0.3 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Text { id: cbTxt; anchors.centerIn: parent; text: cb.label; color: active ? accent : (cma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
         MouseArea { id: cma; anchors.fill: parent; enabled: !cb.disabled; hoverEnabled: true; cursorShape: cb.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: cb.label; onClicked: cb.triggered() }
@@ -109,7 +109,7 @@ PanelWindow {
                             Layout.fillWidth: true; height: 30; radius: Theme.corner(6)
                             opacity: modelData.en ? 1 : 0.38
                             color: pma.containsMouse && modelData.en ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
-                            border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                            border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                             InkPointerReaction { radius: parent.radius; showRail: false }
                             Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                             MouseArea { id: pma; anchors.fill: parent; enabled: modelData.en && !DisplayService.busy; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; Accessible.role: Accessible.Button; Accessible.name: modelData.t; onClicked: DisplayService.applyPreset(modelData.k) }
@@ -132,7 +132,7 @@ PanelWindow {
                         required property var modelData
                         Layout.fillWidth: true; Layout.preferredHeight: monCol.implicitHeight + 16; radius: Theme.corner(8)
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
-                        border.width: 1; border.color: modelData.focused ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        border.width: 1; border.color: modelData.focused ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Theme.outlineOf(Theme.text, 0.14)
 
                         ColumnLayout {
                             id: monCol; anchors { fill: parent; margins: 8 } spacing: 6

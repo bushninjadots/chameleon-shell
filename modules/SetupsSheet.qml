@@ -63,7 +63,7 @@ AdaptiveContainer {
     radius: Theme.corner(8); chamfer: Math.min(inh("chamferSize", 0), 8)
     Rectangle {   // glass sheen along the top edge
         x: Math.max(root.radius, root.chamfer); y: 1; width: root.width - x * 2; height: 1
-        color: Theme.glassSheenTop
+        visible: !ShellState.lineless; color: Theme.glassSheenTop
     }
 
     function reset() {
@@ -338,7 +338,7 @@ AdaptiveContainer {
                 Layout.preferredHeight: 22
                 radius: Theme.corner(3)
                 color: saveMouse.containsMouse ? Theme.elevated : Theme.surface
-                border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : root.edge
+                border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Save current workspace session")
                 Accessible.onPressAction: root.saveSessionRequested()

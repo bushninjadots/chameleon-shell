@@ -7,7 +7,7 @@
 // visualiser, the LAYOUT_PREFS keys, the music player, the pinned module); the theme merge (palette lock and
 // restore) is StateHelpers.mergePresetTheme.
 
-var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock",
+var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallView", "wallBackdrop", "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill", "weather", "appDock", "shadows",
     // privacy and behaviour, the ink and launcher choices, desktop extras
     "mediaOnline", "translationMyMemory", "dnd", "contextAutoPower", "launcherStyle", "launcherSilk", "launcherBackdrop", "inkLevel", "inkBackdrop", "inkGlyph", "pointerInk",
     "arrivalMode", "arrivalIntensity", "overviewInk", "overviewLook", "switcherStyle", "profile", "deskWidgets", "deskHud", "inkline", "textSize", "recording", "games", "radio", "news"]

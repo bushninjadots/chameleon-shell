@@ -57,7 +57,7 @@ ColumnLayout {
         radius: Theme.corner(6)
         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
         border.width: 1
-        border.color: root.low ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+        border.color: root.low ? Theme.warning : Theme.outlineOf(Theme.text, 0.12)
 
         ColumnLayout {
             id: heroCol
@@ -90,7 +90,7 @@ ColumnLayout {
                 radius: 3
                 color: Theme.base
                 border.width: 1
-                border.color: Theme.hairline
+                border.color: Theme.outline
                 Rectangle {
                     x: 1; y: 1
                     width: Math.max(0, parent.width - 2)
@@ -123,7 +123,7 @@ ColumnLayout {
             radius: Theme.corner(6)
             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
             border.width: 1
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            border.color: Theme.outlineOf(Theme.text, 0.12)
             Layout.fillWidth: true
             Column {
                 spacing: 2
@@ -175,7 +175,7 @@ ColumnLayout {
                 color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                      : (profAction.containsMouse || profAction.activeFocus) ? Theme.elevated : Theme.surface
                 border.width: 1
-                border.color: selected || profAction.activeFocus ? Theme.signal : Theme.hairline
+                border.color: selected || profAction.activeFocus ? Theme.signal : Theme.outline
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                 BentoLabel {
                     anchors.centerIn: parent

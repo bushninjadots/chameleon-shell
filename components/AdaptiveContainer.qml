@@ -78,7 +78,7 @@ Item {
     property bool prismRim: false
     property string optics: ShellState.theme.glassOptics || "refract"
     readonly property bool liquid: optics === "liquid" && (fillMode === "glass" || fillMode === "tinted")
-    readonly property bool edged: lineBorder && borderSize > 0
+    readonly property bool edged: lineBorder && borderSize > 0 && !ShellState.lineless
     readonly property bool hasSheen: liquid || fillMode === "glass"
     property string finishStyle: Theme.colorStyle
     property color sheenA: Theme.prismPrimary

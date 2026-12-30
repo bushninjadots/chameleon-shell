@@ -39,7 +39,7 @@ Item {
         radius: Theme.corner(7)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+        border.color: Theme.outlineOf(Theme.text, 0.12)
     }
 
     ConnLabel {
@@ -235,7 +235,7 @@ Item {
                                 implicitHeight: 18
                                 color: "transparent"
                                 border.width: 1
-                                border.color: Theme.hairline
+                                border.color: Theme.outline
                                 ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
                                     label: qsTr("Cancel password for %1").arg(wifiList.drawer.pwTargetSsid)

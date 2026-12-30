@@ -115,6 +115,8 @@ Singleton {
     property color elevated: _elevated
     property color hairline: _hairline
     property color text: _text
+    readonly property color outline: ShellState.lineless ? "transparent" : hairline       // the resting outline of cards, fields and buttons; focus and state lines are drawn anyway
+    function outlineOf(c, alpha) { return ShellState.lineless ? "transparent" : Qt.rgba(c.r, c.g, c.b, alpha) }
     readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
     property color muted: _muted
     property color signal: _signal
@@ -210,7 +212,7 @@ Singleton {
         const dock = Boolean(bar && bar.isBottom && bar.barMode === "dock")
         const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
         const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
-        if (mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
+        if (ShellState.lineless || mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
         const accentInk = namedColor(finish ? finish.accent : prop("accent"), rim)
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)

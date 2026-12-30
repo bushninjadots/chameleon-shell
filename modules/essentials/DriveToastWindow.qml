@@ -96,7 +96,7 @@ PanelWindow {
                 Rectangle {
                     width: mLbl.implicitWidth + 14; height: 24; radius: Theme.corner(5)
                     color: mMa.containsMouse ? Theme.surface : "transparent"
-                    border.width: 1; border.color: Theme.hairline
+                    border.width: 1; border.color: Theme.outline
                     Text { id: mLbl; anchors.centerIn: parent; text: qsTr("MANAGE"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     MouseArea { id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Manage drives"); onClicked: { if (win.host) win.host.dismiss(); Ui.drivesOpen = true } }
                 }

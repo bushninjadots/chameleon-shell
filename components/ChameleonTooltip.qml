@@ -9,7 +9,7 @@ T.ToolTip {
     property real radius: Theme.corner(3)
     property color backgroundColor: Theme.elevated
     property color foregroundColor: Theme.text
-    property color borderColor: Theme.hairline
+    property color borderColor: Theme.outline
 
     readonly property int gap: 6
     readonly property bool fitsAbove: parent !== null && parent.mapToItem(null, 0, 0).y > implicitHeight + 2 * gap

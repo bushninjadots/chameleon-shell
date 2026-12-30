@@ -35,7 +35,7 @@ Flow {
                         id: cap
                         required property string modelData
                         width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: Theme.corner(4)
-                        color: Theme.surface; border.width: 1; border.color: Theme.hairline
+                        color: Theme.surface; border.width: 1; border.color: Theme.outline
                         ChamLabel { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
                     }
                 }

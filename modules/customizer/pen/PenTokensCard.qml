@@ -65,7 +65,7 @@ CustomizerCard {
         implicitHeight: 240
         color: Theme.surface
         border.width: 1
-        border.color: editor.activeFocus ? Theme.signal : Theme.hairline
+        border.color: editor.activeFocus ? Theme.signal : Theme.outline
         Flickable {
             id: flick
             anchors.fill: parent

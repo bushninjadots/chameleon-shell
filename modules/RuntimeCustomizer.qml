@@ -36,6 +36,7 @@ Scope {
     function applyLook(name, guarded) {
         const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
         const id = Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name
+        if (id === "only-shadows") { Shadows.setStyle("shadows"); return "OK" }     // not a bar look: it leaves the bar alone
         let result = ""
         const apply = () => { result = ShellState.applyPreset(id); if (result === "OK") Hypr.refreshRuntime() }
         if (!guarded) { apply(); return result }
