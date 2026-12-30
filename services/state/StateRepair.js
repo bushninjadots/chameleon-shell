@@ -8,6 +8,7 @@
 var retired = { border: { brackets: "hairline", clamps: "hairline" } }   // corner brackets were removed 2026-12-03
 // Replaces retired values in place; true when something changed.
 function migrateRetired(file, doc) {
+    if (file === "hud") return dropWidgets(doc)
     if (file !== "layout" && file !== "geometry") return false
     var changed = false
     function walk(o, depth) {
@@ -19,6 +20,32 @@ function migrateRetired(file, doc) {
         }
     }
     walk(doc, 0)
+    if (file === "layout") for (var gone of ["radio", "news"]) if (doc[gone] !== undefined) { delete doc[gone]; changed = true }
+    return (file === "layout" && dropModules(doc, 0)) || changed
+}
+// The pirate radio, the spoken news and the Front page widget were removed 2026-12-30: older settings, skins and setups lose their
+// button, their settings and the widget, and keep the rest.
+function dropModules(o, depth) {
+    if (o === null || typeof o !== "object" || depth > 16) return false
+    var changed = false
+    for (var k of Object.keys(o)) {
+        if (k === "pinnedApps") continue
+        if (Array.isArray(o[k]) && o[k].indexOf("radio") >= 0) { o[k] = o[k].filter(function (m) { return m !== "radio" }); changed = true }
+        else if (dropModules(o[k], depth + 1)) changed = true
+    }
+    return changed
+}
+function dropWidgets(doc) {
+    var changed = false
+    for (var at of ["desktopWidgets", "codingWidgets"]) {
+        var all = doc && doc[at]
+        if (!all || typeof all !== "object" || Array.isArray(all)) continue
+        for (var out of Object.keys(all)) {
+            if (!Array.isArray(all[out])) continue
+            var kept = all[out].filter(function (w) { return !w || w.type !== "paper" })
+            if (kept.length !== all[out].length) { all[out] = kept; changed = true }
+        }
+    }
     return changed
 }
 // Removes only the values that fail checkDocument, so each falls back to its default and the rest of the file is kept.

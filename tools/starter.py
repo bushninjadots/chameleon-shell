@@ -4,7 +4,6 @@
   starter.py setup       the bar and the shell's three wallpapers in ~/Pictures/Wallpapers. The bar reads from left to right:
                          where to go (search, workspaces, the user's own browser, files and terminal), what is on
                          (control centre, date and time, music), how the computer is (network, sound, battery, messages)
-  starter.py radio       the pirate radio was installed as well, so its button goes on the bar
   starter.py wallpaper   show the first wallpaper and take the colours from it, once: later calls do nothing
   starter.py welcome     once the shell runs, say which keys open what; once, like the wallpaper
   starter.py first       wallpaper, then welcome: what Hyprland's start runs
@@ -74,8 +73,8 @@ def setup():
         bar["left"] = ["launcher", "workspaces", "pinned"] + ["games"] * any(map(installed, GAMES))
         bar["center"] = ["bento", "clock", "player"]
         bar["right"] = ["tray", "net", "volume", "battery", "notifications", "settings"]
-        # the shell puts a gamepad and a radio on the bar by itself; here they come only with something to open
-        preset["layout"].update(pinnedApps=pins(), clockFormat=clock(), games={"placed": True}, radio={"placed": True},
+        # the shell puts a gamepad on the bar by itself; here it comes only with something to open
+        preset["layout"].update(pinnedApps=pins(), clockFormat=clock(), games={"placed": True},
                                 moduleOverrides={"top.center.bento": {"density": "icon"}, "top.center.player": {"density": "icon"}})
         state.mkdir(exist_ok=True)
         for name in ("layout", "geometry"):
@@ -92,13 +91,6 @@ def setup():
     if empty and not (STATE / "wallpaper").exists():
         STATE.mkdir(parents=True, exist_ok=True)
         FIRST.write_text(str(WALLS / "chameleon-ember.jpg"))
-
-
-def radio():
-    path = SHELL / "state/layout.json"
-    layout = json.loads(path.read_text())
-    layout["radio"] = {**layout.get("radio", {}), "placed": False}      # the shell places it when it starts
-    path.write_text(json.dumps(layout, indent=2) + "\n")
 
 
 def wallpaper():
@@ -145,7 +137,7 @@ def first():
 
 
 if __name__ == "__main__":
-    action = {f.__name__: f for f in (setup, radio, wallpaper, welcome, first)}.get(" ".join(sys.argv[1:]))
+    action = {f.__name__: f for f in (setup, wallpaper, welcome, first)}.get(" ".join(sys.argv[1:]))
     if not action:
         print(__doc__, file=sys.stderr)
         sys.exit(2)

@@ -10,7 +10,7 @@ function names(layout) { return STYLES.indexOf((layout || {}).barStyle) >= 0 || 
 function _get(o, path) { return path.split(".").reduce(function (v, k) { return v === undefined || v === null ? undefined : v[k] }, o) }
 
 // The setup without the removed look, as a preset for ShellState.applyPresetData (which puts back the fonts, colours and
-// music player a look replaced, and carries the gamepad and radio buttons over). null = nothing to do.
+// music player a look replaced, and carries the gamepad button over). null = nothing to do.
 // state / defs: { geometry, layout, theme }
 function without(state, defs) {
     var L = state.layout || {}

@@ -85,9 +85,6 @@ Item {
     NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox; activity: act }
     // the activity pop-up: volume, alerts, songs, timers … (layout.activityPill)
     NotchActivity { id: act; bar: host.bar; hostBox: host.hostBox; ticker: ticker; overWindows: back.overWindows }
-    // the news pop-up while a voice talks (layout.news.look)
-    NotchNews { id: told; bar: host.bar; hostBox: host.hostBox; ticker: ticker; activity: act }
-    readonly property alias news: told
     NotchFrameBack { id: back; bar: host.bar; hostBox: host.hostBox }
     readonly property alias activity: act
     // A popout (BarPopoutStage's module islands, Bento) whose mouth touches a notch hangs from that notch's floor
@@ -110,12 +107,12 @@ Item {
         return out
     }
     function tickFor(i) {
-        const rc = host.reaches[i] || null, tk = i === 0 ? [told.tick, act.tick, ticker.tick].reduceRight((o, t) => t ? Object.assign({}, t, { also: o }) : o, null) : null
+        const rc = host.reaches[i] || null, tk = i === 0 ? (act.tick ? Object.assign({}, act.tick, { also: ticker.tick }) : ticker.tick) : null
         return rc ? Object.assign({}, tk || {}, { reach: rc }) : tk
     }
-    readonly property bool reshaping: ticker.tick !== null || act.tick !== null || told.tick !== null || host.reaches.length > 0
-    readonly property bool tickerArmed: ticker.armed || act.armed || told.mine
-    readonly property real tickerDepth: Math.max(ticker.maxExtraDepth, act.maxDepth, told.maxDepth)
+    readonly property bool reshaping: ticker.tick !== null || act.tick !== null || host.reaches.length > 0
+    readonly property bool tickerArmed: ticker.armed || act.armed
+    readonly property real tickerDepth: Math.max(ticker.maxExtraDepth, act.maxDepth)
 
     signal barEvent(string kind)
     Connections {
@@ -269,7 +266,7 @@ Item {
                 id: lipPill
                 objectName: "notchMotionLip"
                 // hidden while the notch text, empty non-foldaway bay, or occupied docked bay modules cover the bay
-                visible: baySlot.isDyn && baySlot.canExpand && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && (ticker.open || act.open || told.open))
+                visible: baySlot.isDyn && baySlot.canExpand && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && (ticker.open || act.open))
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
                 y: (host.bar && host.bar.isBottom)
                     ? Math.round(host.hostBox.height - host.bar.barH - Math.max(0, baySlot.liveBay.depth) + 2)

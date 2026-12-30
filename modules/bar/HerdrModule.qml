@@ -74,7 +74,9 @@ Module {
         else root.isOpen = true
     }
 
-    implicitWidth: root.vertical ? Math.max(24, content.implicitWidth) : content.implicitWidth
+    // no Herdr on this computer: no button, except while the bar is edited
+    readonly property bool absent: HerdrService.missing && !HerdrService.demo && !Ui.editMode
+    implicitWidth: absent ? 0 : root.vertical ? Math.max(24, content.implicitWidth) : content.implicitWidth
     implicitHeight: root.vertical ? Math.max(20, content.implicitHeight) : 20
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button

@@ -31,15 +31,14 @@ CAPTURE=(satty=satty gpu-screen-recorder=gpu-screen-recorder tesseract=tesseract
 CLIPBOARD=(cliphist=cliphist)
 MILKDROP=(libprojectm libpipewire wayland libglvnd gcc=gcc pkgconf=pkg-config)
 
-EXTRAS=(controls capture clipboard viewer subject radio milkdrop)
-declare -A USUAL=([controls]=y [capture]=y [clipboard]=y [viewer]=n [subject]=n [radio]=n [milkdrop]=n)
+EXTRAS=(controls capture clipboard viewer subject milkdrop)
+declare -A USUAL=([controls]=y [capture]=y [clipboard]=y [viewer]=n [subject]=n [milkdrop]=n)
 declare -A ASK=(
     [controls]="Wi-Fi, Bluetooth, brightness and power controls?"
     [capture]="Screenshot editor, screen recorder, text and QR reader, and song finder?"
     [clipboard]="Clipboard history? It keeps what you copy on this computer."
     [viewer]="Open pictures in Chameleon by default?"
     [subject]="Subject finder for photos in Wallpaper Studio? (up to 150 MB)"
-    [radio]="Pirate radio, with the hosts' voices? (600 MB)"
     [milkdrop]="Thousands of real MilkDrop presets for the visualiser screen? (130 MB)")
 declare -A WANT=() KEPT=()      # KEPT: an earlier answer, not one of this run
 notes=(); dry=0; ask=0; auto=""; changed=0; fresh=0; hypr=""
@@ -70,7 +69,6 @@ installed_already() {   # an extra that is there needs no question
     case "$1" in
         viewer) [[ "$(xdg-mime query default image/png 2>/dev/null)" == chameleon-wallpaper-studio.desktop ]] ;;
         subject) [[ -f "$data/chameleon/subject/u2netp.onnx" ]] ;;
-        radio) [[ -f "$data/systemma-fm/models/voices-v1.0.bin" ]] ;;
         milkdrop) [[ -f "$data/chameleon/milkdrop/list" ]] ;;
         *) return 1 ;;
     esac
@@ -209,15 +207,6 @@ extras() {
     if fetch viewer; then step "Pictures"; "$DEST/tools/register-image-viewer.sh" || note "Chameleon is not the default for pictures yet: tools/register-image-viewer.sh"; fi
     if fetch subject; then step "Subject finder"; "$DEST/tools/subject-helper.sh" || note "The subject finder is not installed; Wallpaper Studio offers it too."; fi
     if fetch milkdrop; then step "MilkDrop presets"; "$DEST/tools/milkdrop.sh" setup || note "The MilkDrop presets are not installed; the visualiser screen offers them too."; fi
-    if fetch radio; then
-        step "Pirate radio"
-        "$DEST/integrations/radio/station.sh" setup | while IFS= read -r line; do
-            line="${line#STEP }"
-            if [[ -t 1 ]]; then printf '\r\e[K%s' "$line"; elif [[ "$line" != *% ]]; then say "$line"; fi
-        done || note "The radio is not set up; its panel in the shell offers it again."
-        [[ ! -t 1 ]] || say ""
-        (( ! fresh )) || [[ ! -f "$DEST/state/layout.json" ]] || python3 -I "$DEST/tools/starter.py" radio || true
-    fi
 }
 start() {
     step "Starting"
@@ -287,7 +276,7 @@ remove() {
     [[ "$(readlink -f "$HOME/.local/bin/chameleon-rescue" 2>/dev/null)" != "$(readlink -f "$DEST")/tools/rescue.sh" ]] || rm -f -- "$HOME/.local/bin/chameleon-rescue"
     [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || ! have hyprctl || say "Run 'hyprctl reload' to clear the old key bindings in this session."
     say "The shell is out of the way. Still there, for you to delete if you want: $DEST (with your settings), $STATE"
-    [[ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/systemma-fm" ]] || say "The radio stays too: $DEST/integrations/radio/station.sh remove"
+    [[ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/systemma-fm" ]] || say "The old pirate radio stays too: $DEST/tools/radio-remove.sh"
 }
 
 main() {

@@ -259,7 +259,7 @@ function toggleNotchChild(L, bid, childKey, moveFromBar) {
     return true
 }
 
-// The gamepad (module "games") and the radio are personal, like the pinned apps: they sit beside the clock, and a look never takes them away
+// The gamepad (module "games") is personal, like the pinned apps: it sits beside the clock, and a look never takes it away
 function _moduleLists(L) {   // every list of a layout that can hold a module: [{ bar, holder, key }]
     var out = [];
     ["top", "bottom", "left", "right"].forEach(function (id) {
@@ -273,7 +273,7 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
     })
     return out
 }
-// `key` is the module and its layout settings alike: "games" (the gamepad) or "radio"
+// `key` is the module and its layout settings alike: "games" (the gamepad)
 function onBar(L, key) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf(key) >= 0 }) }
 function putOnBar(L, key) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
     if (onBar(L, key)) return false
@@ -300,4 +300,4 @@ function carry(next, cur, key) {
 function gamesOnBar(L) { return onBar(L, "games") }
 function putGamesOnBar(L) { return putOnBar(L, "games") }
 function takeGamesOffBar(L) { return takeOffBar(L, "games") }
-function carryGames(next, cur) { carry(next, cur, "radio"); carry(next, cur, "games") }   // both; the gamepad last, so it stays next to the clock
+function carryGames(next, cur) { carry(next, cur, "games") }

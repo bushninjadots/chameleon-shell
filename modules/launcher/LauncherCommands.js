@@ -116,9 +116,9 @@ function fromC(c, u) {
     return null
 }
 
-// # 10 cm in in -> { value: "3.937008", unit: "in" }
+// 10 cm in in (the # before it is optional) -> { value: "3.937008", unit: "in" }
 function convert(query) {
-    var m = String(query || "").match(/^#\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*([a-zA-Z]+)\s*(?:in|to|->)\s*([a-zA-Z]+)\s*$/i)
+    var m = String(query || "").match(/^#?\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*([a-zA-Z]+)\s*(?:in|to|->)\s*([a-zA-Z]+)\s*$/i)
     if (!m) return null
     var value = Number(m[1])
     var from = m[2].toLowerCase()
@@ -189,7 +189,7 @@ function activeMode(query, clipMode) {
     if (parseFileQuery(q)) return "files"
     if (parseTranslateQuery(q)) return "trans"
     if (s.charAt(0) === "=" || isAutoCalc(q)) return "calc"
-    if (s.charAt(0) === "#") return "units"
+    if (s.charAt(0) === "#" || convert(s)) return "units"
     if (s.charAt(0) === ":") return "emoji"
     return "apps"
 }
@@ -214,6 +214,8 @@ function rows(query, data) {
         if (em.length) return em
         return [{ smart: true, command: true, kind: "INFO", name: "Type an emoji name", sub: ": wave  ·  : fire", value: "" }]
     }
+    var conv = convert(s)
+    if (conv) return [{ smart: true, command: true, kind: "UNIT", name: conv.value + " " + conv.unit, sub: s, value: conv.value + " " + conv.unit, autoCalc: true }]
     if (isAutoCalc(q)) {
         var av = evaluate(q)
         if (av !== null) return [{ smart: true, command: true, kind: "CALC", name: trimNum(av), sub: "= " + s, value: trimNum(av), autoCalc: true }]

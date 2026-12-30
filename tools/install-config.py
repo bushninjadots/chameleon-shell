@@ -27,7 +27,7 @@ HOOK = f'pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon.lua")  -- {
 MAIN = HYPR / "hyprland.lua"      # Hyprland 0.57 and later read nothing else
 EXAMPLE = Path("/usr/share/hypr/hyprland.lua")
 # keys, description (the Command Deck shows it; the word before the colon is its group), command
-KEYS = [
+KEYS = [      # "a | b" gives b to who already uses a
     ("SUPER + SPACE", "Shell: Launcher", IPC + "chameleon launcher"),
     ("SUPER + N", "Shell: Control centre", IPC + "chameleon bento home"),
     ("SUPER + TAB", "Shell: Workspaces", IPC + "chameleon workspaces"),
@@ -45,6 +45,12 @@ KEYS = [
     ("SUPER + SHIFT + T", "Tools: Quick note", IPC + "chameleon noteCapture"),
     ("SUPER + SHIFT + V", "Tools: Clipboard", IPC + "chameleon clipboard"),
     ("ALT + M", "Tools: Music player", IPC + "chameleon inkwell"),
+    ("SUPER + M | SUPER + SHIFT + M", "Tools: Full-screen music player", IPC + "chameleon music"),
+    ("SUPER + CTRL + M", "Tools: Visualiser screen", IPC + "chameleon visuals"),
+    ("SUPER + S | SUPER + SHIFT + D", "Tools: Stash", IPC + "chameleon stash"),
+    ("SUPER + Y", "Tools: Activity history", IPC + "timeline toggle"),
+    ("SUPER + SHIFT + G", "Tools: Search by picture", IPC + "chameleon lens"),
+    ("SUPER + SHIFT + C", "Tools: Colour picker", IPC + "essentials colorpick"),
     ("PRINT", "Tools: Screenshot of a region", IPC + "chameleon capture region"),
     ("SHIFT + PRINT", "Tools: Screenshot of the screen", IPC + "chameleon capture screen"),
     ("SUPER + SHIFT + R", "Tools: Record a region, again to stop", IPC + "chameleon record region"),
@@ -119,6 +125,19 @@ def taken():
     return used
 
 
+def free(used):
+    """The shell's keys that are free, and the ones the user has already given away: ([(key, description, command)], [text])"""
+    ours, busy = [], []
+    for keys, name, command in KEYS:
+        options = [k.strip() for k in keys.split("|")]
+        key = next((k for k in options if combo(k) not in used), None)
+        if key:
+            ours.append((key, name, command))
+        else:
+            busy.append(f"{options[0].title().replace(' ', '')} ({name.split(': ')[1]})")
+    return ours, busy
+
+
 def snippet(keys):
     q = json.dumps
     return "\n".join([
@@ -147,14 +166,13 @@ def hypr_add():
             sys.exit("There is no Hyprland configuration yet. Start Hyprland once, then run the installer again.")
         write(MAIN, EXAMPLE.read_text())
         print("Started a Hyprland configuration from Hyprland's own example.")
-    used = taken()
+    ours, busy = free(taken())
     target = HYPR / "chameleon.lua"
     fresh = not target.exists()
     if fresh:
-        write(target, snippet([row for row in KEYS if combo(row[0]) not in used]))
+        write(target, snippet(ours))
     append(MAIN, f"\n{HOOK}\n")
     print(f"Hyprland starts the shell. Its keys are in {target}")
-    busy = [f"{c.title().replace(' ', '')} ({d.split(': ')[1]})" for c, d, _ in KEYS if combo(c) in used]
     if fresh and busy:
         print("Already yours, so not used for the shell: " + ", ".join(busy))
     bars = sorted({m for path in config_files() for line in code(path) if "exec_cmd" in line

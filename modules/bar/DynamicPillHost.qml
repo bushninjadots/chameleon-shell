@@ -5,7 +5,6 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.activity
-import qs.modules.news
 import "../../services/ActivityLogic.js" as AL
 
 // DynamicPillHost — unified center floating pill inside DynamicBar.
@@ -29,12 +28,9 @@ FocusScope {
         clockShows: Boolean(root.bar && root.bar.cfg && (root.bar.shape === "pill-only" ? ["center"] : ["left", "center", "right"]).some(s => (root.bar.cfg[s] || []).includes("clock")))
     }
     // a timer or recording the clock already shows leaves again after its announcement: the modules come back
-    readonly property string rawMode: root.expanded ? "expanded" : told ? "news" : presence.phase === "none" ? "idle" : presence.mode
-    // the spoken news while a voice talks (modules/news); what has just happened goes first
-    readonly property bool told: root.active && Boolean(bar && bar.news) && bar.news.on && !(presence.isNews && presence.phase !== "none") && (bar.news.look !== "eclipse" || NewsVoice.card)
-    readonly property bool toldLine: NewsVoice.look === "pill" && !NewsVoice.card      // one line, as high as the bar
+    readonly property string rawMode: root.expanded ? "expanded" : presence.phase === "none" ? "idle" : presence.mode
     readonly property string mode: popoutOpen ? "idle" : rawMode
-    readonly property var sz: mode === "news" ? { w: toldLine ? 260 : news.implicitWidth + 24, h: toldLine ? Math.max(24, (bar ? bar.barH : 36) - 8) : news.implicitHeight + 6 } : AL.pillSize(mode, bar ? bar.barH : 36, Boolean(LyricsService.current), ActivityService.lyricsEnabled)
+    readonly property var sz: AL.pillSize(mode, bar ? bar.barH : 36, Boolean(LyricsService.current), ActivityService.lyricsEnabled)
     readonly property real idleW: Math.max(sz.w, centerSec.shown > 0 ? Math.ceil(centerSec.width + 20) : 168)
     readonly property real popoutW: (bar && bar.popouts && bar.popouts.open) ? (bar.popouts.panelW || 0)
                                   : (bar && bar.bentoView && bar.bentoPanel) ? bar.bentoPanel.boxW : 0
@@ -188,7 +184,7 @@ FocusScope {
         Item {
             readonly property bool opens: root.mode === "herdr" || root.mode === "notify"
             function act() { if (opens) ActivityService.activateCurrent(); else root.toggleExpanded() }
-            anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded" && root.mode !== "news"
+            anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"
             Accessible.role: Accessible.Button; Accessible.name: opens ? qsTr("Open what this is about") : qsTr("Expand the pill")
             Accessible.onPressAction: act()
             TapHandler { onTapped: parent.act() }
@@ -201,29 +197,11 @@ FocusScope {
             readonly property bool alert: root.mode === "notify"
             anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
             height: implicitHeight
-            visible: root.mode !== "idle" && root.mode !== "expanded" && root.mode !== "news"
+            visible: root.mode !== "idle" && root.mode !== "expanded"
             view: presence.shown; slim: !alert; output: root.bar ? String(root.bar.outputName || "") : ""; hovered: pillHover.hovered; maxW: root.sz.w - 24
             onStopped: CaptureService.recordToggle("screen")
             onJumped: address => { HerdrService.jumpToAgent(address, true); ActivityService.clearTransient() }
             onDismissed: ActivityService.clearTransient()
-        }
-
-        NewsFace {
-            id: news
-            z: 4
-            visible: root.mode === "news" && !root.toldLine
-            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter }
-            width: Math.min(implicitWidth, parent.width - 16); height: implicitHeight
-            here: visible; card: NewsVoice.card; look: NewsVoice.look; upturned: Boolean(root.bar && root.bar.isBottom)
-        }
-        Item {
-            z: 4; anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-            visible: root.mode === "news" && root.toldLine
-            Accessible.role: Accessible.Button; Accessible.name: qsTr("Spoken news")
-            Accessible.onPressAction: NewsVoice.card = true
-            TapHandler { onTapped: NewsVoice.card = true }
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: NewsService.stop() }
-            NewsQuiet { anchors.fill: parent; here: parent.visible }
         }
 
         // 7. EXPANDED card

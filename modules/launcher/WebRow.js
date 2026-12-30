@@ -1,8 +1,7 @@
 .pragma library
 
-// WebRow — the launcher's [W] Little Zen row (design/master-spec.md §4.2, Option A).
-// A URL handed to zen-browser counts as an external link, which Zen opens in Little Zen; plain text becomes a
-// search URL for the profile's default engine (Google, per browser.urlbar.placeholderName).
+// WebRow — the launcher's [W] row: an address opens in your default browser (Zen shows it in Little Zen), other words are
+// searched for on Google.
 
 const SEARCH = "https://www.google.com/search?q="
 
@@ -27,5 +26,5 @@ function row(q) {
     if (!s) return null
     const isUrl = looksLikeUrl(s)
     return { smart: true, web: true, kind: "[W]", url: urlFor(s), promoted: isUrl, id: "", icon: "", sub: "",
-             name: isUrl ? "Open " + s + " → Little Zen" : "Search \"" + s + "\" → Little Zen" }
+             name: isUrl ? "Open " + s : "Search the web for \"" + s + "\"" }
 }

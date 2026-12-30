@@ -154,7 +154,6 @@ Singleton {
     function setFocusedSongsStyle(style) { return setWidgetStyle(focusedOutput, "songs", style, focusedBounds) }
     function setFocusedHerdrStyle(style) { return setWidgetStyle(focusedOutput, "herdr", style, focusedBounds) }
     function setFocusedWikiStyle(style) { return setWidgetStyle(focusedOutput, "wiki", style, focusedBounds) }
-    function setFocusedPaperStyle(style) { return setWidgetStyle(focusedOutput, "paper", style, focusedBounds) }
     function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
     function setVisFullWidth(output, on, bounds) {
         if (!output) return false

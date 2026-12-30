@@ -10,7 +10,7 @@ CustomizerCard {
     required property var ctx
     title: qsTr("Full-screen player")
     searchWords: "record vinyl water glass music lyrics queue super m"
-    description: qsTr("The song as a picture, with its lyrics, queue and playlists beside it. Super+M opens and closes it. Record: the grooves are the song. Water: the cover stands in a dark sea. Glass: the song slides ribbed glass off the cover.")
+    description: qsTr("The song as a picture, with its lyrics, queue and playlists beside it. Super+M opens it, or Super+Shift+M where Super+M was taken. Record: the grooves are the song. Water: the cover stands in a dark sea. Glass: the song slides ribbed glass off the cover.")
 
     CustomizerChoice { text: Ui.musicOpen ? qsTr("CLOSE IT") : qsTr("OPEN IT NOW"); onPicked: Ui.musicOpen = !Ui.musicOpen }
     CustomizerPicker {

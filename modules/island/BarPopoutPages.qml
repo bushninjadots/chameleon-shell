@@ -18,7 +18,7 @@ Item {
     Timer { interval: 1500; repeat: true; running: pages.coldName !== "" && pages.host.reveal <= 0 && !Ui.editMode; onTriggered: pages.pageFor(pages.coldName).prepared = true }
 
     Loader {
-        active: (ShellState.layout.activityPill || {}).enabled === true || NewsService.enabled && NewsVoice.chosen !== "off"      // or the spoken news
+        active: (ShellState.layout.activityPill || {}).enabled === true
         source: active ? Qt.resolvedUrl("ActivityStageBridge.qml") : ""
         onLoaded: if (item) item.host = pages.host
     }
@@ -48,7 +48,7 @@ Item {
     Component { id: netComp; NetBody { popouts: pages.host; active: netPage.here; cockpit: pages.host.cockpit } }
     Component {
         id: playerComp
-        PlayerBody { popouts: pages.host; active: playerPage.here; cockpit: pages.host.cockpit; moduleKey: pages.host.currentItem ? pages.host.currentItem.moduleKey : ""; inkCover: playerPage.inkW > 0 }
+        PlayerBody { popouts: pages.host; active: playerPage.here; cockpit: pages.host.cockpit; moduleKey: pages.host.currentItem?.moduleKey || ""; inkCover: playerPage.inkW > 0 }
     }
     Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
     Component { id: batteryComp; BatteryBody { popouts: pages.host; active: batteryPage.here; cockpit: pages.host.cockpit } }

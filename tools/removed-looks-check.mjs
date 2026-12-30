@@ -70,7 +70,7 @@ ShellRoot {
     function wrong(when) {
         const L = ShellState.layout, G = ShellState.geometry, T = ShellState.theme, t = L.bars.top
         const got = [L.barStyle, L.skin, t.enabled, L.wallProcedural, G.global.border !== "none", G.frame.activeFrameMode !== "none", T.lockPalette === true, T.source, T.fonts.ui, L.inkwell.enabled, Number(ShellState.get("hypr", "decoration.border_size")) > 0, t.center.join("+")].join(" ")
-        const want = "classic none true  true true false matugen Mine false true clock+games+radio"
+        const want = "classic none true  true true false matugen Mine false true clock+games"
         return got === want ? "" : when + ": " + got + " | want " + want
     }
     property int waited: 0

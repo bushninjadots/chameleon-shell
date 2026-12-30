@@ -9,6 +9,10 @@ Scope {
     id: root
     required property var host
 
+    Connections {
+        target: Ui
+        function onControlCentreAsked() { const b = root.host.bentoBar(); if (b && !b.bentoView) { b.syncBentoHost(); b.toggleBento("home") } }
+    }
     IpcHandler {
         target: "overview"
         function toggle(): void { const b = root.host.focusedBar(), t = root.host._ov(b); if (t) b.popouts.toggle("overview", t.item, t.host, false) }

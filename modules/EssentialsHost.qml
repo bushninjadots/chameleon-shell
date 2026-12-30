@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import "essentials"
-import "radio"
 import "skins"
 import "../services/state/StateHelpers.js" as StateHelpers
 
@@ -19,19 +18,9 @@ Scope {
         IdleService.start()          // dim, lock and screen off when idle, unless this computer has its own setup for that
     }
 
-    // the gamepad and the radio came later than most saved bars: put them beside the clock once. Taking them off again stays that way
+    // the gamepad came later than most saved bars: put it beside the clock once. Taking it off again stays that way
     readonly property bool placeGames: ShellState.allDomainsReady && ((ShellState.layout || {}).games || {}).placed !== true
     onPlaceGamesChanged: if (placeGames) Qt.callLater(() => { ShellState.set("layout", "games.placed", true); ShellState.editLayout(L => StateHelpers.putGamesOnBar(L)) })
-
-    readonly property bool placeRadio: ShellState.allDomainsReady && !placeGames && RadioService.enabled && ((ShellState.layout || {}).radio || {}).placed !== true
-    onPlaceRadioChanged: if (placeRadio) Qt.callLater(() => { ShellState.set("layout", "radio.placed", true); ShellState.editLayout(L => StateHelpers.putOnBar(L, "radio")) })
-
-    // switched off in Settings: whatever asks for the panel gets the switch instead
-    Connections {
-        target: Ui
-        function onRadioOpenChanged() { if (Ui.radioOpen && !RadioService.enabled) Qt.callLater(() => { Ui.radioOpen = false; Ui.settingsTab = "panels/radio"; Ui.settingsOpen = true }) }
-    }
-    Connections { target: RadioService; function onEnabledChanged() { if (!RadioService.enabled) Ui.radioOpen = false } }
 
     readonly property bool weekCounts: WeekService.counting      // the Your week widget's history goes on when no widget is drawn
 
@@ -40,7 +29,6 @@ Scope {
     DriveToast {}
 
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
-    LazyLoader { active: Ui.radioOpen && RadioService.enabled; source: Qt.resolvedUrl("radio/RadioPanel.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
     LazyLoader { active: Ui.displaysOpen; source: Qt.resolvedUrl("essentials/DisplayPopup.qml") }
     LazyLoader { active: Ui.colorPickerOpen; source: Qt.resolvedUrl("essentials/ColorPickerPopup.qml") }
@@ -61,27 +49,6 @@ Scope {
         target: "timeline"
         function toggle(): void { Ui.timelineOpen = !Ui.timelineOpen }
         function open(q: string): void { Ui.timelineQuery = q || ""; Ui.timelineOpen = true }
-    }
-    // Systemma FM (services/RadioService.qml): `radio toggle` is the panel, `radio power` the sound
-    IpcHandler {
-        target: "radio"
-        function toggle(): void { Ui.radioOpen = !Ui.radioOpen }
-        function power(): void { RadioService.toggle() }
-        function next(): void { RadioService.step(1) }
-        function prev(): void { RadioService.step(-1) }
-        function state(): string { return RadioService.status + " " + RadioService.freq + " " + (RadioService.st.station || "-") }
-    }
-    // the spoken news. Naming the service here starts it with the shell
-    readonly property bool newsLive: NewsService.live
-    IpcHandler {
-        target: "news"
-        function check(): void { NewsService.check() }
-        function read(): void { NewsService.readLatest() }
-        function catchup(): void { NewsService.catchUp() }
-        function stop(): void { NewsService.stop() }
-        function story(): void { if (NewsVoice.on) NewsVoice.card = !NewsVoice.card }      // the pop-up opened to the whole story, and back
-        function add(words: string): void { NewsService.find(words) }
-        function state(): string { return (NewsService.live ? "on" : "off") + " " + NewsService.sources.length + (NewsService.speaking ? " speaking" : "") + (NewsService.hush ? " quiet: " + NewsService.hush : "") }
     }
     IpcHandler {
         target: "essentials"

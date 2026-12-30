@@ -95,8 +95,8 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 BentoPillChip {
                     compact: true
-                    text: qsTr("TIMELINE")
-                    label: qsTr("Open Unified Timeline")
+                    text: qsTr("ALL ACTIVITY")
+                    label: qsTr("Open the activity history")
                     onActivated: { Ui.notificationsOpen = false; Ui.timelineOpen = true }
                 }
                 BentoPillChip {
@@ -117,7 +117,6 @@ PanelWindow {
                     checked: NotificationService.dnd
                     onToggled: (on) => NotificationService.setDnd(on)
                 }
-                NotifCatchUp {}
                 Item { Layout.fillWidth: true }
 
                 BentoPillChip {

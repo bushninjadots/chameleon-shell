@@ -14,7 +14,7 @@ Singleton {
     readonly property int tickMs: users > 0 ? 3000 : Math.round(15000 * Math.max(1, ContextProfile.pollScale))
     readonly property string execPath: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("HOME") + "/.cargo/bin:" + (Quickshell.env("PATH") || "/usr/local/bin:/usr/bin")
     function cmd(bin, args) { return ["/usr/bin/env", "PATH=" + execPath, bin].concat(args || []) }
-    property bool available: false
+    property bool available: false; property bool missing: false      // Herdr is not installed: the bar leaves its button out
     property string errorMessage: ""
     property var offlineMachines: []
     property string machineFilter: ""
@@ -259,10 +259,10 @@ Singleton {
         if (!job.acknowledgeOnSuccess) jumpSucceeded()
     }
     function restartStream(delay) { snapshotDeadline.stop(); resnap.stop(); resnapLimit.stop(); streamOn = false; retryTimer.interval = delay; retryTimer.restart() }
-    function streamFailed() {
+    function streamFailed(code) {
         if (demo) return
-        available = false
-        errorMessage = "Herdr isn’t answering. Open Herdr to start it."
+        available = false; missing = code === 3      // 3: tools/pdeath-exec.sh found no such program
+        errorMessage = missing ? "" : "Herdr isn’t answering. Open Herdr to start it."
         record()
         restartStream(5000)
     }
@@ -278,7 +278,7 @@ Singleton {
                 else if (HP.isStateEvent(line)) { resnap.restart(); if (!resnapLimit.running) resnapLimit.start() }
             }
         }
-        onExited: if (root.active && root.streamOn && !root.demo) root.streamFailed()
+        onExited: code => { if (root.active && root.streamOn && !root.demo) { if (code === 15) root.restartStream(100); else root.streamFailed(code) } }      // 15: ended by us
     }
     Timer { id: resnap; interval: 350; onTriggered: if (root.active && !root.demo) root.restartStream(100) }
     Timer { id: resnapLimit; interval: 1200; onTriggered: if (root.active && !root.demo) root.restartStream(100) }
