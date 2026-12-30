@@ -14,6 +14,8 @@ Scope {
     Component.onCompleted: {
         InputWatchService.refreshDevices()
         DriveService.refresh()
+        PointerService.size          // a mouse pointer of your own
+        StartAppsService.begin()     // the apps you chose, once after a login
         DisplayService.refresh()
         IdleService.start()          // dim, lock and screen off when idle, unless this computer has its own setup for that
     }

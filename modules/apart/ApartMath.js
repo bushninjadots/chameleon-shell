@@ -4,7 +4,7 @@
 // SettingsNav.js belong to it, and the thread of changes. Pure; checked by tools/settings-apart-check.mjs.
 // Back to front. open: the page its words start on. h: what you can do on its sheet, unless the sheet says so itself (`hint`) · pages: every page it holds ("tab" = the rest of that tab)
 var LAYERS = [
-    { v: "machine", t: "System", d: "Locking, privacy, shortcuts, undo. What sits behind the picture.", h: "", open: "system/screen", pages: ["system"] },
+    { v: "machine", t: "System", d: "Locking, privacy, what starts, the mouse, undo. What sits behind the picture.", h: "", open: "system/screen", pages: ["system"] },
     { v: "wall", t: "Wallpaper", d: "Everything takes its colours from here.", h: "", open: "desktop/wallpaper", pages: ["desktop/wallpaper"] },
     { v: "widgets", t: "Widgets", d: "What lies on the desktop, under your windows. Also the dock and the pet.", h: "", open: "desktop/widgets", pages: ["desktop"] },
     { v: "windows", t: "Windows", d: "Where windows go, their borders, corners and the space between them.", h: "", open: "windows/layout", pages: ["windows"] },
@@ -227,4 +227,14 @@ function tiles(how, o, n) {
         }
     }
     return out
+}
+
+// a picture `near` times as large never leaves an empty edge
+function inside(near, x, y, w, h) {
+    return { near: near, x: Math.min(0, Math.max(w * (1 - near), x)), y: Math.min(0, Math.max(h * (1 - near), y)) }
+}
+// the picture made `near` times as large round the point (px, py) of its frame
+function zoom(v, near, px, py, w, h) {
+    var k = near / v.near
+    return inside(near, px - (px - v.x) * k, py - (py - v.y) * k, w, h)
 }

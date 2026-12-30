@@ -7,6 +7,7 @@ import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
 // SystemTab — SYS.CFG › SYSTEM: LOCK & PRIVACY (dim / lock / screen off / suspend, what leaves the machine, recordings) ·
+// START & MOUSE (apps that start with the computer, the pointer, hot corners) ·
 // UNDO & RESET (edit history, resets behind the 10 s undo) · ABOUT (this window, tokens JSON, test events, the state folder).
 ColumnLayout {
     id: sysTab
@@ -33,6 +34,13 @@ ColumnLayout {
         IdleLockCard {}
         PrivacyCard {}
         RecordingCard {}
+    }
+
+    SettingsSection {
+        ctx: sysTab.ctx; tabId: "system"; settingsSection: "start"; chips: chips
+        StartAppsCard {}
+        PointerCard {}
+        HotCornersCard {}
     }
 
     SettingsSection {

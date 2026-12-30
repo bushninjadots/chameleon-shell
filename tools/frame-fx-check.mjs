@@ -85,7 +85,7 @@ ok("the pointer is only asked for while something reaches", /asking: path !== ""
 ok("reduced motion stops all that moves", /moves: awake && !Theme\.reducedMotion/.test(fx) && ["drops", "living", "lightning", "alerts"].every(k => fx.includes("bool " + k + ": moves && ")))
 ok("the sound is only heard for the swell, drops or lightning", /wantAudio: on && \(Ui\.frameMoves \|\| swell\.fx\.hears\)/.test(src("modules/FrameMusicLayer.qml")))
 
-ok("the line lies in one window, whichever is on top", /contour\.cut\(swelling \? paint\.lineDepth : 0\)/.test(src("modules/ScreenBezelLayer.qml")) && /lineDepth: paint\.lineDepth/.test(src("modules/FrameMusicLayer.qml")) && /root \+ 0\.5 \+ u\.cover\.w/.test(src("components/shaders/frame-music-swell.frag")))
+ok("the line lies in one window, whichever is on top", /contour\.cut\(swelling \? paint\.lineDepth : 0\)/.test(src("modules/ScreenBezelLayer.qml")) && /frame: paint/.test(src("modules/FrameMusicLayer.qml")) && /lineDepth: root\.frame\.lineDepth/.test(src("components/FrameMusicTuned.qml")) && /root \+ 0\.5 \+ u\.cover\.w/.test(src("components/shaders/frame-music-swell.frag")))
 
 if (bad) { console.log(`FAIL frame-fx-check: ${bad} of ${n} cases`); process.exit(1) }
 console.log(`PASS frame-fx-check: ${n} cases`)

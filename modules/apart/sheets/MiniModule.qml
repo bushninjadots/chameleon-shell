@@ -18,8 +18,8 @@ Item {
     property bool narrow: false            // on a side bar
     property var paper: null               // PaperBar: the module itself is drawn, with its own style and text
     property string section: ""
-    // modules that only read; the others keep lists of themselves, start something or fold away, so they stay an icon here
-    readonly property bool itself: paper !== null && ["workspaces", "clock", "battery", "volume", "net", "weather", "launcher", "settings", "power", "notifications", "kblayout", "title", "layout", "overview", "bento"].includes(kind)
+    // the module itself; one with nothing to show just now (no song, no drives) stands as its icon, so you can still pick it up
+    readonly property bool itself: paper !== null
     readonly property bool drawn: itself && real.item !== null && real.item.implicitWidth > 0.5
     readonly property string kind: key.split("_")[0]
     readonly property var icons: ({ net: "wifi", volume: "vol", settings: "gear", notifications: "bell", tray: "tray", layout: "panels", herdr: "agents", updates: "download",

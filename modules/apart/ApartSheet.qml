@@ -13,7 +13,9 @@ Item {
     readonly property string kind: AM.LAYERS[index].v
     readonly property var want: AM.pose(stage.mode, index, stage.cur, stage.hot, stage.room)
     readonly property bool mine: stage.mode === "one" && stage.cur === index
-    readonly property real px: 1 / Math.max(0.05, stage.room.one.s)     // one pixel of the screen while it lies flat
+    readonly property real flatPx: 1 / Math.max(0.05, stage.room.one.s)     // one pixel of the screen while it lies flat
+    readonly property real px: flatPx / stage.lens.near                       // and in the picture, which may be looked at closer
+    readonly property point closeAt: body.item && body.item.closeAt !== undefined ? body.item.closeAt : Qt.point(0.5, 0.5)
 
     // the free room under it while it lies flat, down to the thread, in the screen's pixels
     readonly property real under: stage.room.narrow ? 0 : stage.height - 64 - (stage.room.one.y + stage.height * stage.room.one.s / 2)
@@ -45,7 +47,9 @@ Item {
         color: Qt.alpha(Theme.text, sheet.stage.hot === sheet.index ? 0.09 : 0.035)
         antialiasing: true
     }
+    readonly property bool starting: stage.section === "start" && stage.cur === index && kind === "machine"
     Component { id: machine; MachineSheet { sheet: sheet_ } }
+    Component { id: start; StartSheet { sheet: sheet_ } }
     Component { id: wall; WallSheet { sheet: sheet_ } }
     Component { id: widgets; WidgetsSheet { sheet: sheet_ } }
     Component { id: windows; WindowsSheet { sheet: sheet_ } }
@@ -55,12 +59,17 @@ Item {
     readonly property Item sheet_: sheet
     // what the hand can do here: the sheet says it itself where that depends on your settings
     readonly property string hint: body.item && body.item.hint !== undefined ? body.item.hint : AM.LAYERS[index].h
-    Loader {
-        id: body
+    ApartNear {
+        sheet: sheet_
         anchors.fill: parent
-        asynchronous: sheet.kind === "widgets"
-        sourceComponent: [machine, wall, widgets, windows, bar, panels, light][sheet.index]
+        Loader {
+            id: body
+            anchors.fill: parent
+            asynchronous: sheet.kind === "widgets"
+            sourceComponent: sheet.starting ? start : [machine, wall, widgets, windows, bar, panels, light][sheet.index]
+        }
     }
+    Binding { target: sheet.stage; property: "closeAt"; value: sheet.closeAt; when: sheet.mine; restoreMode: Binding.RestoreNone }
     Rectangle {
         anchors.fill: parent
         visible: sheet.tip > 0.02 || sheet.stage.mode === "one"
@@ -71,12 +80,12 @@ Item {
     }
     Text {
         visible: sheet.mine && text !== "" && sheet.under >= 40
-        y: sheet.height + 14 * sheet.px
+        y: sheet.height + 14 * sheet.flatPx
         textFormat: Text.PlainText
-        text: sheet.hint
-        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+        text: sheet.stage.lens.closer && sheet.hint !== "" ? qsTr("Scroll to look closer or further away, pull the picture to move about.") : sheet.hint
+        width: parent.width - (sheet.stage.closerRoom + 16) * sheet.flatPx; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
         color: Theme.textSecondary
-        font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * sheet.px) }
+        font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * sheet.flatPx) }
     }
     MouseArea {
         anchors.fill: parent

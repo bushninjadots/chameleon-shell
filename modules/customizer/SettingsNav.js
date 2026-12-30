@@ -13,7 +13,7 @@ var TABS = [
     { v: "desktop", t: "DESKTOP", icon: "monitor", sections: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "widgets", t: "WIDGETS" }, { v: "dock", t: "DOCK, PET & ASH" } ] },
     { v: "windows", t: "WINDOWS", icon: "agents", sections: [ { v: "layout", t: "LAYOUT" }, { v: "look", t: "LOOK" }, { v: "frames", t: "BORDERS" } ] },
     { v: "panels",  t: "PANELS",  icon: "panels",  sections: [ { v: "launcher", t: "LAUNCHER" }, { v: "control", t: "CONTROL CENTER" }, { v: "music", t: "MUSIC" }, { v: "games", t: "GAMES" } ] },
-    { v: "system",  t: "SYSTEM",  icon: "gear",   sections: [ { v: "screen", t: "LOCK & PRIVACY" }, { v: "history", t: "UNDO & RESET" }, { v: "about", t: "ABOUT" } ] }
+    { v: "system",  t: "SYSTEM",  icon: "gear",   sections: [ { v: "screen", t: "LOCK & PRIVACY" }, { v: "start", t: "START & MOUSE" }, { v: "history", t: "UNDO & RESET" }, { v: "about", t: "ABOUT" } ] }
 ]
 
 // a themed bar style hides the classic bar, so only its shared sections stay (MODULES then holds just the clock)

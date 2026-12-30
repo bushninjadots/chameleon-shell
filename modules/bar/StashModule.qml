@@ -41,7 +41,7 @@ Module {
         }
     }
 
-    Component.onCompleted: StashService.registerModule(root)
+    onPlacedChanged: placed ? StashService.registerModule(root) : StashService.unregisterModule(root)
     Component.onDestruction: StashService.unregisterModule(root)
 
     // a drop on the button is saved; resting there with something opens the drawer

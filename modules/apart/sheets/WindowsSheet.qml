@@ -36,6 +36,7 @@ Item {
         column: column, main: main, side: side
     }, model && real.length > 1 ? real.length : real.length === 0 ? 3 : 1)
     readonly property var order: real.slice().sort((a, b) => a.x - b.x || a.y - b.y)
+    readonly property point closeAt: { const r = plan[0]; return r && width > 0 ? Qt.point(Math.max(0, r.x) / width, Math.max(0, r.y) / height) : Qt.point(0, 0) }     // a corner of a window
     readonly property int count: model ? plan.length : real.length
     // a new speed, or animations turned on: the windows open once more, as fast as they will on the desktop
     readonly property var moves: (ShellState.hypr || {}).animations || ({})
