@@ -288,19 +288,19 @@ Singleton {
         _matTried = true
     }
     FileView {
-        path: (ShellState.theme.matugenPath || "").replace(/^~/, Quickshell.env("HOME"))
-        watchChanges: true
-        printErrors: false
+        id: palette; path: (ShellState.theme.matugenPath || "").replace(/^~/, Quickshell.env("HOME"))
+        watchChanges: true; printErrors: false
         onFileChanged: reload()
         onLoaded: root.acceptMatugen(text())
-        onLoadFailed: { root.matugenError = qsTr("Palette file unavailable"); root._matTried = true }
+        onLoadFailed: { root.matugenError = qsTr("Palette file unavailable"); root._matTried = true; if (path) folder.running = !folder.made }
     }
+    // a file in a folder that is not there yet cannot be watched: on a new install the first wallpaper would change nothing
+    Process { id: folder; property bool made: false; command: ["mkdir", "-p", "--", String(palette.path).replace(/\/[^\/]*$/, "")]; onExited: { made = true; palette.reload() } }
 
     readonly property bool reducedMotion: ContextProfile.lowMotion || Boolean((ShellState.theme || {}).reducedMotion)
     // WS3 V6: 0 until ShellState has loaded — the first ~0.4 s (defaults → saved theme / Matugen colours) is a state
     // jump, not motion, and reduced motion is not known before theme.json is read
-    // settled: theme.json applied and the first Matugen read done (the flags are set after the data lands, so the
-    // load-time colour jump itself happens with 0 ms durations)
+    // settled: theme.json applied and the first Matugen read done (set after the data lands: the jump itself takes 0 ms)
     property bool _matTried: false
     readonly property bool settled: ShellState.themeLoaded
         && (ShellState.theme.source !== "matugen" || !ShellState.theme.matugenPath || _matTried)

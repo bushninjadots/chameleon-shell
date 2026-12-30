@@ -57,6 +57,12 @@ eq(C.evaluate("sqrt(144)+round(pi)"), 15);
 eq(C.isAutoCalc("2+2*3"), true);
 eq(C.isAutoCalc("sqrt(81)"), true);
 eq(C.isAutoCalc("firefox"), false);
+// a unit conversion works without the # too; words that only look like one do not
+eq(C.rows("12 km to mi", [])[0].name, "7.456454 mi");
+eq(C.rows("12 km to mi", [])[0].autoCalc, true);
+eq(C.activeMode("12 km to mi", false), "units");
+eq(C.rows("2 days to go", []).length, 0);
+eq(C.rows("1 password in browser", []).length, 0);
 eq(C.rows("2+2*3", emojis)[0].name, "8");
 eq(C.rows("2+2*3", emojis)[0].autoCalc, true);
 

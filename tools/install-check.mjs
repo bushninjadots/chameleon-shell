@@ -20,7 +20,6 @@ const origin = join(box, "origin")
 mkdirSync(origin)
 for (const f of ["install.sh", "tools/install-config.py", "tools/rescue.sh", "tools/starter.py", "tools/idle-settings.sh", "presets/rounded-islands.json", "presets/wallpapers"]) { mkdirSync(dirname(join(origin, f)), { recursive: true }); cpSync(join(root, f), join(origin, f), { recursive: true }) }
 put(join(origin, "shell.qml"), "// shell\n"); put(join(origin, "modules/a.qml"), "// a\n"); put(join(origin, ".gitignore"), "state/*.json\n__pycache__/\n")
-put(join(origin, "integrations/radio/station.sh"), '#!/bin/sh\necho "STEP radio"; echo "radio $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/subject-helper.sh"), '#!/bin/sh\necho "subject" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/milkdrop.sh"), '#!/bin/sh\necho "milkdrop $*" >> "$LOG"\n', 0o755)
 put(join(origin, "tools/register-image-viewer.sh"), '#!/bin/sh\necho "viewer" >> "$LOG"\n', 0o755)
@@ -75,20 +74,21 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.match(r.out, /do not have: awww/)
     assert.ok(read(h, lua).startsWith(config) && read(h, lua + ".before-chameleon") === config)
     assert.ok(!read(h, own).includes('"SUPER + W"') && read(h, own).includes('"SUPER + N"'), "a key in use stays the user's; a commented one is free")
+    assert.ok(read(h, own).includes('"SUPER + M", "Tools: Full-screen music player"') && !read(h, own).includes(" | "), "a key with a second choice gets one of them")
     assert.match(read(h, own), /pgrep -u .*wl-paste/, "clipboard watcher is guarded against duplicates")
     assert.match(read(h, matugen), /\[templates\.chameleon\]/)
     const st = install(h, "status")
     assert.equal(st.code, 0, st.out)
     assert.match(st.out, /Hyprland: ours/)
     assert.match(st.out, /Matugen:\s+ours/)
-    assert.doesNotMatch(read(h, "log"), /^(radio|subject|viewer|milkdrop)/m, "large extras are opt-in")
-    assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*radio=n/)
+    assert.doesNotMatch(read(h, "log"), /^(subject|viewer|milkdrop)/m, "large extras are opt-in")
+    assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*subject=n/)
 
     // the look somebody new starts with: a bar with ways in, and a wallpaper waiting for the first login
     const start = JSON.parse(read(h, join(shell, "state/layout.json"))), top = start.bars.top
     assert.ok(top.left.includes("launcher") && top.right.includes("settings"))
     assert.deepEqual(top.center, ["bento", "clock", "player"])
-    assert.ok(start.radio.placed && start.games.placed, "no buttons for a radio and games that are not there")
+    assert.ok(start.games.placed && !("radio" in start), "no button for games that are not there")
     assert.match(start.clockFormat, /^ddd d MMM  (HH:mm|h:mm AP)$/)
     assert.ok(existsSync(join(h, ".local/state/chameleon/welcome")), "the keys are shown at the first login")
     assert.match(read(h, ".local/state/chameleon/first-wallpaper"), /chameleon-ember\.jpg$/)
@@ -109,11 +109,11 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.equal(r.code, 0, r.out); assert.match(r.out, /Updated: 1 new/)
     assert.equal(read(h, join(shell, "shell.qml")), "// shell 2\n")
     assert.equal(read(h, join(shell, "modules/a.qml")), "// a, mine\n"); assert.equal(read(h, join(shell, "state/theme.json")), "{}")
-    for (const x of ["radio setup", "subject", "viewer", "milkdrop setup"]) assert.ok(read(h, "log").includes(x + "\n"), x)
+    for (const x of ["subject", "viewer", "milkdrop setup"]) assert.ok(read(h, "log").includes(x + "\n"), x)
 
-    const log = read(h, "log").match(/^(radio|subject|viewer|milkdrop)/gm).length
+    const log = read(h, "log").match(/^(subject|viewer|milkdrop)/gm).length
     assert.equal(install(h).code, 1); assert.equal(install(h, "--yes").code, 0)
-    assert.equal(read(h, "log").match(/^(radio|subject|viewer|milkdrop)/gm).length, log, "an update does not fetch an extra the user took away")
+    assert.equal(read(h, "log").match(/^(subject|viewer|milkdrop)/gm).length, log, "an update does not fetch an extra the user took away")
 
     // an update that would touch that edit is left out, and said
     put(join(origin, "modules/a.qml"), "// a 3\n"); commit("three")

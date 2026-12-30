@@ -238,7 +238,7 @@ Item {
                     height: 44
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: !HerdrService.available ? qsTr("Herdr isn't running. Start herdr-app to see your agents.")
+                    text: HerdrService.missing ? qsTr("Herdr is not installed.") : !HerdrService.available ? qsTr("Herdr isn't running. Start herdr-app to see your agents.")
                         : view.statusFilter !== "all" ? qsTr("No workspaces match %1.").arg(view.statusFilter)
                         : (HerdrService.idleSpacesCount || 0) > 0 ? qsTr("Everything here is idle.") : qsTr("No agents running.")
                     size: "sm"; strong: false; color: Theme.textSecondary

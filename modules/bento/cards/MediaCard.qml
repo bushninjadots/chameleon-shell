@@ -94,7 +94,7 @@ ColumnLayout {
                 BentoPillChip {
                     iconName: "region"
                     compact: true
-                    label: qsTr("Open Inkform Music")
+                    label: qsTr("Open the music player")
                     onActivated: { root.panel.requestClose(); Ui.musicOpen = true }
                 }
             }

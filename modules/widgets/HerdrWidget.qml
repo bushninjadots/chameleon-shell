@@ -86,7 +86,7 @@ ColumnLayout {
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: HerdrService.available ? qsTr("No live agents") : qsTr("Herdr offline · Start herdr-app")
+        text: HerdrService.available ? qsTr("No live agents") : HerdrService.missing ? qsTr("Herdr is not installed") : qsTr("Herdr offline · Start herdr-app")
         color: root.widgetInk.textSecondary
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
     }

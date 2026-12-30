@@ -46,7 +46,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(implicitWidth, parent.width)
         visible: root.plan.rows.length === 0
-        text: HerdrService.available ? qsTr("No agents at work") : qsTr("Herdr is offline")
+        text: HerdrService.available ? qsTr("No agents at work") : HerdrService.missing ? qsTr("Herdr is not installed") : qsTr("Herdr is offline")
         color: root.widgetInk.textSecondary
     }
 

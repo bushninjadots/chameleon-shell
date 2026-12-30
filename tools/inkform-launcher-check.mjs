@@ -281,7 +281,7 @@ ShellRoot {
                 const q = query.trim().toLowerCase()
                 if (!q) return apps.slice(0, 5)
                 const base = apps.filter(a => a.name.toLowerCase().indexOf(q) >= 0).slice(0, 5)
-                return cr.concat(base).concat([{ smart: true, web: true, kind: "[W]", url: "https://example.com", name: "Search \\"" + query + "\\" → Little Zen", sub: "", icon: "" }])
+                return cr.concat(base).concat([{ smart: true, web: true, kind: "[W]", url: "https://example.com", name: "Search the web for \\"" + query + "\\"", sub: "", icon: "" }])
             }
             onQueryChanged: currentIndex = 0
             function switchMode(m) { clipMode = (m === "clip"); query = ""; currentIndex = 0 }

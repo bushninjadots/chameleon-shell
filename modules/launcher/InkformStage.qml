@@ -6,7 +6,7 @@ import qs.services
 import qs.components
 import qs.modules.inkline
 import "../../components/FileUrl.js" as FileUrl
-// InkformStage — the launcher drawn in ink, with everything the classic one finds (= # / : and Lens, clipboard, Little Zen).
+// InkformStage — the launcher drawn in ink, with everything the classic one finds (= # / : and Lens, clipboard, the web).
 Item {
     id: stage
     required property var launcher
@@ -279,7 +279,7 @@ Item {
                                     ink: rowItem.modelData.kind === "WARN" ? stage.fgDim : rowItem.selected ? stage.accentTint : stage.fgSub
                                 }
                                 Text {
-                                    Layout.fillWidth: true; textFormat: Text.PlainText
+                                    id: rowName; Layout.fillWidth: true; textFormat: Text.PlainText
                                     text: stage.launcher.clipMode ? (rowItem.modelData.text || "") : (rowItem.modelData.name || "")
                                     color: rowItem.modelData.kind === "WARN" ? stage.fgDim : (rowItem.selected ? stage.ink : stage.fgSub)
                                     font { family: Theme.font; pixelSize: Theme.sizeLg; weight: rowItem.selected ? Font.DemiBold : Font.Normal }
@@ -289,7 +289,7 @@ Item {
                                     visible: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : "")).length > 0
                                     text: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : ""))
                                     color: rowItem.selected ? stage.fgSub : stage.fgDim; font.pixelSize: Theme.sizeRead
-                                    Layout.maximumWidth: Math.round(listView.width * 0.6); elide: Text.ElideRight
+                                    Layout.maximumWidth: Math.round(Math.min(listView.width * 0.6, Math.max(listView.width * 0.25, listView.width - rowName.implicitWidth - 170))); elide: Text.ElideRight
                                 }
                                 Item {
                                     visible: stage.launcher.clipMode && rowItem.selected; Layout.preferredWidth: 28; Layout.preferredHeight: 28
@@ -313,7 +313,7 @@ Item {
                 spacing: 8
                 Repeater {
                     model: stage.launcher.clipMode ? [{ k: "↑↓", l: "NAV" }, { k: "↵", l: "COPY" }, { k: "DEL", l: "REMOVE" }, { k: "CTRL+TAB", l: "APPS" }, { k: "ESC", l: "CLOSE" }]
-                                                   : [{ k: "~/", l: "FILES" }, { k: "TAB", l: "DIR" }, { k: "TR", l: "TRANS" }, { k: "=", l: "CALC" }, { k: "#", l: "UNITS" }, { k: ":", l: "EMOJI" }, { k: "ALT+↵", l: "ZEN" }]
+                                                   : [{ k: "~/", l: "FILES" }, { k: "TAB", l: "DIR" }, { k: "TR", l: "TRANS" }, { k: "=", l: "CALC" }, { k: "#", l: "UNITS" }, { k: ":", l: "EMOJI" }, { k: "ALT+↵", l: "WEB" }]
                     RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k; bare: stage.clear; foregroundColor: stage.clear ? stage.ink : Theme.textSecondary } LauncherLabel { text: kh.modelData.l; color: stage.fgSub; font.pixelSize: Theme.sizeRead } }
                 }
             }

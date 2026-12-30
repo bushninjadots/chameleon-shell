@@ -19,7 +19,7 @@ Module {
     Keys.onSpacePressed: root.toggle()
     Keys.onReturnPressed: root.toggle()
 
-    tip: root.open ? "" : qsTr("Search apps (Super+Space)")
+    tip: root.open ? "" : qsTr("Search apps")
 
     BarWell {
         id: well

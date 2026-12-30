@@ -1,4 +1,4 @@
-// node tools/launcher-web-check.mjs — modules/launcher/WebRow.js URL detection and Little Zen URLs.
+// node tools/launcher-web-check.mjs — modules/launcher/WebRow.js URL detection and web addresses.
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
 const src = readFileSync(new URL("../modules/launcher/WebRow.js", import.meta.url), "utf8").replace(/^\.pragma library\s*/, "")
@@ -13,6 +13,6 @@ eq("https added", W.urlFor("github.com"), "https://github.com")
 eq("search", W.urlFor("rust & qml"), "https://www.google.com/search?q=rust%20%26%20qml")
 eq("empty row", W.row("  "), null)
 eq("promoted", W.row("github.com").promoted, true)
-eq("search row", W.row("qml shapes").name, 'Search "qml shapes" → Little Zen')
+eq("search row", W.row("qml shapes").name, 'Search the web for "qml shapes"')
 console.log(fail ? fail + " failing" : "all cases pass")
 process.exit(fail ? 1 : 0)

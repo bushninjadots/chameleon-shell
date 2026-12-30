@@ -43,14 +43,4 @@ ColumnLayout {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "games"; chips: chips
         GamesCard {}
     }
-
-    SettingsSection {
-        ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "radio"; chips: chips
-        RadioCard {}
-    }
-
-    SettingsSection {
-        ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "news"; chips: chips
-        NewsCard {}
-    }
 }

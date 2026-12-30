@@ -129,13 +129,14 @@ Scope {
         scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name)))
         const autoCalcRows = !root.clipMode ? Commands.rows(root.query, root.emojis).filter(r => r.autoCalc) : []
         const ranked = autoCalcRows.concat(smartRows).concat(scored.slice(0, 40)).concat(providers.ambientRows(q))
-        // [W] Little Zen row: first when the query looks like a URL (Enter opens it), else after the apps
+        // the web row: first when the query looks like a URL (Enter opens it), else after the apps
         const web = WebRow.row(root.query)
         if (!web) return ranked
         return web.promoted ? [web].concat(ranked) : ranked.concat([web])
     }
 
-    property var resumeSearch: null
+    property var resumeSearch: null      // a search left without choosing anything comes back for 30 s, selected: typing starts a new one
+    property bool chosen: false
     property string pendingResult: ""
     function resultKey(item) {
         return !item ? "" : item.id ? "id:" + item.id : item.path ? "path:" + item.path : item.url ? "url:" + item.url : JSON.stringify([item.kind, item.name])
@@ -203,13 +204,13 @@ Scope {
             if (Ui.launcherOpen) { imprintRelease.stop(); root._imprintAlive = true }
             else imprintRelease.restart()
             if (!Ui.launcherOpen) {
-                if (root.launcherStyle === "inkform" && !root.clipMode && root.query.trim() && !Ui.launcherLensPending)
+                if (root.launcherStyle === "inkform" && !root.clipMode && root.query.trim() && !root.chosen && !Ui.launcherLensPending)
                     root.resumeSearch = { query: root.query, key: root.resultKey(root.results[root.currentIndex]), at: Date.now() }
                 else root.resumeSearch = null
                 CaptureService.clearRows(); root._syncFiles(); root._syncTrans()
             }
             if (Ui.launcherOpen) {
-                root.openedAt = Date.now()
+                root.openedAt = Date.now(); root.chosen = false
                 const saved = root.resumeSearch
                 root.resumeSearch = null
                 const resume = root.launcherStyle === "inkform" && !root.clipMode && saved && Date.now() - saved.at <= 30000
@@ -218,7 +219,7 @@ Scope {
                 root.pendingResult = resume ? saved.key : ""
                 root.restoreSelection()
                 if (root.clipMode) root.refreshClip()
-                if (win?.searchField) { win.searchField.forceActiveFocus(); win.searchField.cursorPosition = root.query.length }
+                if (win?.searchField) { win.searchField.forceActiveFocus(); win.searchField.cursorPosition = root.query.length; if (resume) win.searchField.selectAll() }
             }
         }
         function onLauncherModeChanged() {
@@ -260,11 +261,11 @@ Scope {
         }
     }
     // ENTER on a result row: URLs open, text is copied, GOOGLE uploads the capture and opens Lens in the browser
-    // A URL handed to zen-browser is an external link, which Zen opens in Little Zen
+    // in the default browser
     function openWeb(url) {
         if (!url) return
         Ui.launcherOpen = false
-        Quickshell.execDetached([root.toolDir + "/app-run.sh", "zen-browser", url])
+        Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", url])
     }
     // Alt+Enter: the query goes to the web whatever row is selected
     function openWebQuery() {
@@ -300,7 +301,7 @@ Scope {
     property double openedAt: 0   // Enter in the first moment after opening is typing that ran ahead of the window (V-4)
     function launchIndex(idx) {
         if (Date.now() - root.openedAt < 350) return
-        pendingResult = ""
+        pendingResult = ""; chosen = true
         const item = root.results[idx]
         if (!item) return
         if (item.smart) { useSmart(item); return }

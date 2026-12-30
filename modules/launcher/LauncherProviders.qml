@@ -72,7 +72,7 @@ Scope {
         if (p.mode === "timeline") {
             return [{
                 smart: true, palette: "timeline", kind: "TIME",
-                name: p.term ? qsTr("Search timeline: %1").arg(p.term) : qsTr("Open Unified Timeline"),
+                name: p.term ? qsTr("Search timeline: %1").arg(p.term) : qsTr("Open the activity history"),
                 sub: qsTr("NOTIFICATIONS · CLIPBOARD · SCREENSHOTS · NOTES · HERDR"), value: p.term
             }]
         }
@@ -171,7 +171,13 @@ Scope {
             else if (act === "power") Ui.powerOpen = true
             else if (act === "drives") Ui.drivesOpen = true
             else if (act === "kbLayout") InputWatchService.cycleLayout()
-            else if (act === "radio") Ui.radioOpen = true
+            else if (act === "stash") StashService.toggle(null, Hyprland.focusedMonitor?.name || "")
+            else if (act === "lens") LensService.openLens()
+            else if (act === "songid") { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
+            else if (act === "control") Ui.controlCentreAsked()
+            else if (act === "privacy") Ui.privacyOpen = true
+            else if (act === "notifs") Ui.notificationsOpen = true
+            else if (act === "overview") Ui.workspaceOverviewOpen = true
             else if (act === "tasks") Ui.tasksOpen = true
             else if (act === "displays") Ui.displaysOpen = true
             else if (act === "colorpick") ColorPickService.pick()

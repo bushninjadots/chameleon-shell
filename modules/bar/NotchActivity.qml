@@ -20,7 +20,7 @@ Item {
     function handles(kind) { return armed && ActivityService.hasEvent(kind) }
     // a panel of the bar, the Control Center and the editor go first
     readonly property bool blocked: Ui.editMode || Boolean(bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== "" || bar.herdrPinned))
-    readonly property bool open: armed && !blocked && presence.phase !== "none" && (presence.isNews || !(bar.news && bar.news.opens))      // what only stays up steps aside for the voice
+    readonly property bool open: armed && !blocked && presence.phase !== "none"
 
     UsersDemand { service: ActivityService; active: na.armed }
     UsersDemand { service: MprisService; active: na.open && presence.mode === "media" }

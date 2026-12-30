@@ -11,7 +11,7 @@ var KEEP_THEME = ["reducedMotion", "matugenPath", "fetchAnim", "version"]
 var KEEP_LAYOUT = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallView", "wallBackdrop",
     "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals",
     "contextOverrides", "contextAutoPower", "weather", "mediaOnline", "translationMyMemory", "notifKeep", "dnd", "textSize", "recording",
-    "games", "radio", "news", "profile", "overviewLook", "switcherStyle", "version"]
+    "games", "profile", "overviewLook", "switcherStyle", "version"]
 var HUD = ["desktopWidgets", "codingWidgets", "codingWidgetsAuto", "sleeper", "albumInk", "frameWidgets"]
 var HYPR = ["decoration", "hyprglass"]
 var LOOK_OPTION = /^(decoration:|general:(gaps_|border_size|col[:.]))/       // of the Hyprland options kept in geometry.hyprPersist

@@ -32,8 +32,8 @@ CustomizerCard {
     badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
         ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
         : "OFF"
-    searchWords: "frame place grow out make room windows agents heartbeat heart monitor herdr matugen tone edit widgets clock layout lyrics words song karaoke continue playing games cover your week hours played history artists songs plays most played stats count wiki artist band wikipedia members records biography front page news newspaper headlines paper cham"
-    description: "Clocks, a visualiser, live lyrics, your last game, your week, your songs, an artist wiki, the front page of your news and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
+    searchWords: "frame place grow out make room windows agents heartbeat heart monitor herdr matugen tone edit widgets clock layout lyrics words song karaoke continue playing games cover your week hours played history artists songs plays most played stats count wiki artist band wikipedia members records biography"
+    description: "Clocks, a visualiser, live lyrics, your last game, your week, your songs, an artist wiki and live cards on your wallpaper. These settings apply to every widget on this display; turn on editing to move or resize one."
     TacticalToggle {
         settingsRow: true
         // units-check: allow transient edit-mode toggle
@@ -152,15 +152,6 @@ CustomizerCard {
         options: [ { v: "page", t: "PAGE" }, { v: "short", t: "SHORT" }, { v: "records", t: "RECORDS" } ]
         current: desktopCard.shared("style", "page", "wiki")
         onChose: v => WidgetLayoutService.setFocusedWikiStyle(v)
-    }
-    CustomizerPicker {
-        showLabel: true
-        // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "paper") ? qsTr("Front page layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
-            : qsTr("Front page (pick one to print your news)")
-        options: [ { v: "page", t: "PAGE" }, { v: "column", t: "COLUMN" }, { v: "strip", t: "STRIP" } ]
-        current: desktopCard.shared("style", "page", "paper")
-        onChose: v => WidgetLayoutService.setFocusedPaperStyle(v)
     }
     CustomizerMore {
         text: qsTr("Visualiser shape")

@@ -29,6 +29,15 @@ assert.equal(R.migrateRetired("geometry", geo), true)
 assert.deepEqual(plain(geo), { global: { border: "hairline", cornerRadius: 9 }, bars: { top: { border: "hairline" } } })
 assert.equal(R.migrateRetired("geometry", geo), false, "nothing left to replace")
 assert.equal(R.migrateRetired("hud", { frames: { border: "brackets" } }), false, "only layout and geometry hold border styles")
+
+// the pirate radio, the spoken news and the Front page widget are gone: old settings lose only those
+const oldBar = { bars: { top: { left: ["workspaces"], right: ["volume", "radio", "games"] } }, moduleOverrides: { "top.right.expander": { modules: ["radio", "net"] } }, pinnedApps: ["radio"], radio: { placed: true }, news: { enabled: true }, inkline: { news: true } }
+assert.equal(R.migrateRetired("layout", oldBar), true)
+assert.deepEqual(JSON.parse(JSON.stringify(oldBar)), { bars: { top: { left: ["workspaces"], right: ["volume", "games"] } }, moduleOverrides: { "top.right.expander": { modules: ["net"] } }, pinnedApps: ["radio"], inkline: { news: true } })
+assert.equal(R.migrateRetired("layout", oldBar), false)
+const oldDesk = { desktopWidgets: { "DP-1": [{ id: "a", type: "clock" }, { id: "b", type: "paper" }] } }
+assert.equal(R.migrateRetired("hud", oldDesk), true)
+assert.deepEqual(oldDesk.desktopWidgets["DP-1"].map(w => w.type), ["clock"])
 for (const [k, map] of Object.entries(R.retired)) for (const [old, now] of Object.entries(map)) {
     assert.ok(!V.enums[k].includes(old), `${k}: ${old} is retired but still accepted`)
     assert.ok(V.enums[k].includes(now), `${k}: ${old} is replaced by an unknown value ${now}`)

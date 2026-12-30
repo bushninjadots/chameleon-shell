@@ -18,7 +18,6 @@ A desktop shell for [Hyprland](https://hyprland.org/) that takes its colours fro
 - **Capture:** screenshots, recording, text and picture search on the screen, and the Stash, a shelf for files and pictures you want at hand.
 - **Notes and reminders** that you write as you say them: "gym every monday 07:00".
 - **Games** from Steam, Heroic, Lutris and your own folders in one place.
-- **Pirate radio:** a radio station that broadcasts from inside your computer, with its own hosts. Optional.
 - **Live backdrops:** a koi pond, moving text, and ash that gathers into a figure when you disturb it.
 - **A lock screen** in the same ink as the rest.
 - **Calm when you want it.** Reduced motion, a lighter ink setting, and effects that stop while you play or run on battery.

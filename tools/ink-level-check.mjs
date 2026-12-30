@@ -11,7 +11,7 @@ const ok = (name, good) => { console.log((good ? "ok   " : "FAIL ") + name); if 
 
 // ── the shaders ──
 const grainy = ["album-ink", "cybergirl-grains", "cybergirl-smoke", "helix-ink", "games-ink", "ink-grains", "inkform-field", "inkform-pull", "inkhold", "inkline-hop", "inkline-line", "inkline-pour", "inkseal-clock", "inkseal-ring",
-    "inkwell-stir", "inkwell-turn", "news-words", "notch-storm", "notes-fly", "overview-ink", "sleeper-breath", "sleeper-grains", "visuals-storm"]
+    "inkwell-stir", "inkwell-turn", "notch-storm", "notes-fly", "overview-ink", "sleeper-breath", "sleeper-grains", "visuals-storm"]
 const verts = readdirSync(new URL("../components/shaders/", import.meta.url)).filter(f => f.endsWith(".vert"))
 ok("every shader that numbers its grains by column is listed here", verts.filter(f => /grain|mod\(col/.test(read("components/shaders/" + f)) && /qt_MultiTexCoord0\.x/.test(read("components/shaders/" + f)))
     .every(f => grainy.includes(f.slice(0, -5)) || f === "helix.vert"))
@@ -37,7 +37,7 @@ const level = read("services/InkLevel.qml")
 ok("full unless it says otherwise", /inkLevel: "full"/.test(read("services/state/LayoutState.qml")) && /: "full"\n/.test(level) && /inkLevel: \["full", "light", "off"\]/.test(read("services/state/StateValidator.js")))
 ok("off is the plain way of less motion", /plain: Theme\.reducedMotion \|\| off/.test(level))
 for (const [f, re] of Object.entries({
-    "modules/launcher/InkformPull.qml": /allowed: .*root\.lively\s+readonly property bool lively: !InkLevel\.plain/, "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "modules/radio/RadioStage.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
+    "modules/launcher/InkformPull.qml": /allowed: .*root\.lively\s+readonly property bool lively: !InkLevel\.plain/, "modules/notes/NotesTurn.qml": /plain: InkLevel\.plain/, "modules/notes/NotesFly.qml": /plain: InkLevel\.plain/, "services/InkFlight.qml": /able: !InkLevel\.plain/,
     "modules/widgets/LyricsWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/GamesWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/WeekWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/week/WeekDots.qml": /InkLevel\.share/,
     "modules/widgets/SongsWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/WikiWidget.qml": /inked: .*!InkLevel\.plain/, "modules/widgets/music/InkPicture.qml": /InkLevel\.share/,
     "modules/inkwell/InkwellPlayer.qml": /!root\.animate \|\| InkLevel\.off[\s\S]*root\.animate && !InkLevel\.off/, "modules/inkwell/InkwellStir.qml": /!InkLevel\.off/,
