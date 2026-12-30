@@ -56,7 +56,9 @@ function dump(...links) {
     await now("a call", [[1, 20], [4, 22]], [["Call App"], ["Studio"], []]); assert.ok(read().since.mic > 0)
     await now("music bars listen to the speakers", [[3, 21]], [[], [], []]); assert.deepEqual(read().since, {})
     await now("a shared screen", [[5, 22]], [[], [], ["Studio"]])
-    assert.equal(said.trim().split("\n").length, 4, "one line for each change")
+    const lines = () => said.trim().split("\n").length
+    await until("a line for each change", () => lines() >= 4)      // the file is written first, its line follows
+    assert.equal(lines(), 4, "one line for each change")
     put(join(h, "dev/video0"), "")
     const cam = spawn("sleep", ["60"], { stdio: [openSync(join(h, "dev/video0")), "ignore", "ignore"] })
     await until("a camera opened without PipeWire", () => (read().cam || []).includes("sleep")); cam.kill()
