@@ -147,7 +147,7 @@ Scope {
             onTriggered: { root.remainingMs -= 100; if (root.remainingMs <= 0) root.leave() }
         }
 
-        PanelShadows {}
+        PanelShadows { part: "notes" }
         AdaptiveContainer {
             id: card; casts: true
             anchors { fill: parent; margins: win.room }

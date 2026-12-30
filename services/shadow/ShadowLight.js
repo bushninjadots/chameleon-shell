@@ -39,7 +39,7 @@ function live(s, fall, drop, lift, beat) {
     for (var k in s) o[k] = s[k]
     if (fall) {
         var part = s.kind === "soft" ? 1 : s.kind === "halo" ? 0.25 : 0.4
-        o.x = fall.x * drop * part; o.y = fall.y * drop * part
+        o.x = fall.x * drop * part + (s.side || 0); o.y = fall.y * drop * part
         if (s.kind === "soft") { o.range = s.range * (0.62 + 0.5 * fall.far); o.alpha = s.alpha * (1.12 - 0.3 * fall.far) * (fall.night ? 0.7 : 1) }
     }
     o.x *= up; o.y = o.y * up + 6 * lift
@@ -52,7 +52,7 @@ function forWindows(s, sun, drop) {
     if (!s || !sun || s.kind !== "soft") return s
     var o = {}
     for (var k in s) o[k] = s[k]
-    o.x = Math.round(sun.x * drop); o.y = Math.round((sun.y + 6) * drop); o.alpha = s.alpha * (sun.night ? 0.75 : 1)
+    o.x = Math.round(sun.x * drop) + (s.side || 0); o.y = Math.round((sun.y + 6) * drop); o.alpha = s.alpha * (sun.night ? 0.75 : 1)
     return o
 }
 // l: ShadowLook.letters(). Letters are small: their shadow stays close, or nothing could be read
@@ -60,7 +60,7 @@ function liveLetters(l, fall, drop, lift, beat) {
     if (!l || !fall && !lift && !beat) return l
     var o = {}
     for (var k in l) o[k] = l[k]
-    if (fall) { o.x = fall.x * drop * 0.22; o.y = fall.y * drop * 0.22 + 2 }
+    if (fall) { o.x = fall.x * drop * 0.22 + (l.side || 0); o.y = fall.y * drop * 0.22 + 2 }
     o.x *= 1 + lift; o.y = o.y * (1 + lift) + 4 * lift
     o.strength = Math.min(1, l.strength * (1 + 0.3 * beat))
     return o

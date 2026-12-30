@@ -84,7 +84,7 @@ PanelWindow {
     onVisibleToastsChanged: queueSync()
     Component.onCompleted: syncToasts()
 
-    PanelShadows {}
+    PanelShadows { part: "notes" }
     Column {
         id: toastCol
         x: toastWin.room; y: toastWin.room

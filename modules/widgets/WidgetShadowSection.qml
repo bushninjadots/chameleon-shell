@@ -54,7 +54,8 @@ Column {
     }
     Dial { visible: sec.shown; name: "size"; caption: qsTr("Size") }
     Dial { visible: sec.shown; name: "strength"; caption: qsTr("Strength") }
-    Dial { visible: sec.shown && sec.drawn !== "halo"; name: "drop"; caption: sec.drawn === "hard" ? qsTr("Offset") : qsTr("Drop") }
+    Dial { visible: sec.shown; name: "drop"; caption: sec.drawn === "hard" ? qsTr("Offset") : qsTr("Drop") }
+    Dial { visible: sec.shown; name: "side"; caption: qsTr("Sideways") }
     EditorChip {
         x: 58
         visible: !sec.hung && WidgetLayoutService.savedWidgets(sec.insp.host.outputName).length > 1

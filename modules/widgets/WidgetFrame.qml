@@ -111,7 +111,7 @@ Item {
     // the shadow: a panel's is drawn under it by another window (WidgetShadows), or here while editing; without a panel it has
     // the shape of the letters
     readonly property var wallTint: WallZonesService.rectTint(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh)
-    readonly property var want: Shadows.wanted(root.widgetData)
+    readonly property var want: Shadows.wanted(root.widgetData, root.isFrameless)
     // the light (services/ShadowLight.qml): where the shadow falls, the widget rising under the mouse, the beat
     property point seat: Qt.point(0, 0)           // the display's place in the global layout
     readonly property var fall: root.hung ? null : ShadowLight.fallAt(root.seat.x + root.x + root.width / 2, root.seat.y + root.y + root.height / 2)

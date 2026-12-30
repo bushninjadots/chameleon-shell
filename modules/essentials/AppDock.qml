@@ -94,7 +94,7 @@ PanelWindow {
 
     readonly property var menuItem: (menuIdx >= 0 && menuIdx < items.length) ? items[menuIdx] : null
 
-    PanelShadows {}
+    PanelShadows { part: "dock" }
     Item {
         id: stage
         anchors { fill: parent; margins: win.room }

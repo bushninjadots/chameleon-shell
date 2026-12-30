@@ -205,7 +205,7 @@ PanelWindow {
         : ({ tl: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 } })
     readonly property real padY: Math.max(8, (Number(inh("chamferSize", 0)) || 0) + 4, win.roundEnds ? 14 : 0, Math.min(Number(inh("cornerRadius", 8)) || 8, 12))
 
-    PanelShadows {}
+    PanelShadows { part: "bar" }
     AdaptiveContainer {
         id: railSingle; casts: true
         visible: win.single

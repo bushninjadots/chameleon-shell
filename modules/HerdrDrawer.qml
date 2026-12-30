@@ -104,7 +104,7 @@ PopupWindow {
         onCleared: pop.close()
     }
 
-    PanelShadows { nearTop: pop.flip || pop.frameless ? 0 : pop.topPad }
+    PanelShadows { part: "popups"; nearTop: pop.flip || pop.frameless ? 0 : pop.topPad }
     Item {
         id: body
         x: pop.room; y: pop.roomTop; width: pop.boxW; height: pop.totalH

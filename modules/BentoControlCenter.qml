@@ -341,7 +341,7 @@ PopupWindow {
             }
         }
     }
-    PanelShadows { nearTop: pop.opensUp ? 0 : pop.roomTop + (pop.morph ? pop.topPad : 0) }
+    PanelShadows { part: "control"; nearTop: pop.opensUp ? 0 : pop.roomTop + (pop.morph ? pop.topPad : 0) }
     BentoMouthGap { host: pop }                        // bars without island metrics (side rails, corner docks)
 
     BentoSeam { id: seam; pop: pop; slab: slab; grow: grow }

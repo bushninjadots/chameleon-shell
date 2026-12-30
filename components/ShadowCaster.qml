@@ -6,9 +6,10 @@ import qs.services
 Item {
     id: root
     property bool on: true
+    property string part: ""             // whose shadow it has (ShadowLook.PANELS); empty: that of its window
     property real radius: 0
     property real chamfer: 0
-    readonly property bool casts: on && Shadows.panel !== null
+    readonly property bool casts: on && Shadows.panelsOn
     anchors.fill: parent
     Component.onCompleted: Shadows.addCaster(root)
     Component.onDestruction: Shadows.dropCaster(root)

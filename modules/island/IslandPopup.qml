@@ -100,7 +100,7 @@ PopupWindow {
     }
 
     FrameLinkReporter { bar: pop.bar; part: "popup"; value: pop.morph && pop.bar.bezelMerged ? { x0: pop.dx1 - pop.st.s, x1: pop.dx1 + pop.panelW + pop.st.s, reach: box.height, amount: 1 } : null }
-    PanelShadows { nearTop: pop.morph ? pop.topPad : 0 }
+    PanelShadows { part: "popups"; nearTop: pop.morph ? pop.topPad : 0 }
     Item {
         id: stage
         x: pop.room; y: pop.roomTop; width: pop.boxW; height: pop.boxH
