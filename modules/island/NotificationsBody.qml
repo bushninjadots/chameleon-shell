@@ -13,8 +13,8 @@ ColumnLayout {
     property bool cockpit: false
     property real panelW: 380
     readonly property var list: (NotificationService.notifications || []).filter(n => !n.dismissed)
-    readonly property string title: qsTr("MESSAGES")
-    readonly property string meta: NotificationService.dnd ? qsTr("DO NOT DISTURB") : root.list.length > 0 ? qsTr("%1 NEW").arg(root.list.length) : ""
+    readonly property string title: qsTr("Messages")
+    readonly property string meta: NotificationService.dnd ? qsTr("Do not disturb") : root.list.length > 0 ? qsTr("%1 new").arg(root.list.length) : ""
     readonly property color metaColor: Theme.textSecondary
     spacing: 6
 

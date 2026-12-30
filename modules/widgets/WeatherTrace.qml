@@ -53,7 +53,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         Repeater {
-            model: [String(trace.day.sunrise || "").slice(11, 16), trace.daylight ? trace.sample.slice(11, 16) : qsTr("NIGHT"), String(trace.day.sunset || "").slice(11, 16)]
+            model: [String(trace.day.sunrise || "").slice(11, 16), trace.daylight ? trace.sample.slice(11, 16) : qsTr("Night"), String(trace.day.sunset || "").slice(11, 16)]
             delegate: Text {
                 required property int index
                 required property string modelData

@@ -56,14 +56,14 @@ ColumnLayout {
             active: root.rows.length > 0
         }
         Text {
-            text: qsTr("AGENTS · %1").arg(root.rows.length)
+            text: root.rows.length ? qsTr("Agents · %1").arg(root.rows.length) : qsTr("Agents")
             color: root.widgetInk.text
             font { family: Theme.fontMono; pixelSize: Math.round(Theme.sizeSm * root.ts); weight: root.nameWeight; letterSpacing: root.nameTracking }
         }
         Item { Layout.fillWidth: true }
         Text {
             visible: root.rows.length > 0
-            text: qsTr("%1 WORKING · %2 DONE").arg(HerdrService.workingCount).arg(HerdrService.doneCount)
+            text: qsTr("%1 working · %2 done").arg(HerdrService.workingCount).arg(HerdrService.doneCount)
             color: root.widgetInk.textSecondary
             font { family: Theme.fontMono; pixelSize: Math.round(Theme.sizeXs * root.ts) }
         }
@@ -107,9 +107,9 @@ ColumnLayout {
             required property int index
             readonly property var agent: root.rows[index] || ({})
             readonly property string status: agent.state || ""
-            readonly property string label: status === "fault" ? qsTr("[!] ERROR")
-                : status === "needs" ? qsTr("WAITING") : status === "working" ? qsTr("WORKING")
-                : status === "done" ? qsTr("DONE") : qsTr("IDLE")
+            readonly property string label: status === "fault" ? qsTr("[!] Error")
+                : status === "needs" ? qsTr("Waiting for you") : status === "working" ? qsTr("Working")
+                : status === "done" ? qsTr("Done") : qsTr("Idle")
             readonly property color ink: status === "fault" ? root.widgetInk.warning
                 : status === "working" ? root.widgetInk.nominal : status === "needs" ? root.widgetInk.signal : root.widgetInk.textSecondary
             width: listView.width

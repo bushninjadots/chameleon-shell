@@ -14,7 +14,7 @@ ColumnLayout {
     property bool active: true
     property bool cockpit: false
     property real panelW: 300
-    readonly property string title: qsTr("SCREEN RECORDING")
+    readonly property string title: qsTr("Screen recording")
     readonly property string meta: ""
     readonly property color metaColor: Theme.textSecondary
     readonly property var now: CaptureService.recordChoices

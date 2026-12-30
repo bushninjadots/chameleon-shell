@@ -67,7 +67,7 @@ Item {
             }
             Text {
                 textFormat: Text.PlainText
-                text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
+                text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin) : "GitHub"
                 color: ghUserMa.containsMouse ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 WidgetAction {
@@ -100,10 +100,10 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideLeft
                 text: root.hoveredDay
-                    ? (root.hoveredDay.date + " · " + root.hoveredDay.count + " CONTRIB")
+                    ? (Qt.formatDate(new Date(root.hoveredDay.date + "T12:00:00"), "ddd d MMM") + " · " + (Number(root.hoveredDay.count) === 1 ? qsTr("1 contribution") : qsTr("%1 contributions").arg(root.hoveredDay.count)))
                     : root.hoveredWeek
-                        ? ("WK " + root.hoveredWeek.start + " · " + root.hoveredWeek.total)
-                        : (GitActivityService.ghOk ? (GitActivityService.ghTotal + " / YR") : (GitActivityService.ghBusy ? "SYNC..." : "OFFLINE"))
+                        ? (qsTr("Week of %1 · %2").arg(Qt.formatDate(new Date(root.hoveredWeek.start + "T12:00:00"), "d MMM")).arg(root.hoveredWeek.total))
+                        : (GitActivityService.ghOk ? qsTr("%1 this year").arg(GitActivityService.ghTotal) : "")
                 color: (root.hoveredDay || root.hoveredWeek) ? root.accentSecondary : root.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
@@ -206,10 +206,8 @@ Item {
                 width: parent.width
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
-                text: GitActivityService.ghBusy ? qsTr("LOADING GITHUB...")
-                    : /GH_TOKEN|gh auth login/.test(GitActivityService.ghError) ? qsTr("Not signed in to GitHub. Run: gh auth login")
-                    : (GitActivityService.ghError || qsTr("NO GITHUB DATA"))
-                color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                text: GitActivityService.ghMessage
+                color: root.widgetInk.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeText
             }
         }
 
@@ -218,12 +216,12 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Text {
-                text: "TODAY " + GitActivityService.ghToday + " · 7D " + GitActivityService.ghWeek
+                text: qsTr("Today %1 · this week %2").arg(GitActivityService.ghToday).arg(GitActivityService.ghWeek)
                 color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
             Text {
                 Layout.fillWidth: true
-                text: "STREAK " + GitActivityService.ghStreak + "D (BEST " + GitActivityService.ghBestStreak + "D)"
+                text: (GitActivityService.ghStreak === 1 ? qsTr("1 day in a row") : qsTr("%1 days in a row").arg(GitActivityService.ghStreak)) + qsTr(", best %1").arg(GitActivityService.ghBestStreak)
                 color: GitActivityService.ghStreak > 0 ? root.accentPrimary : root.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                 elide: Text.ElideRight

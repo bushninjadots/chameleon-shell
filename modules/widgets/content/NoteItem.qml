@@ -26,7 +26,7 @@ Item {
     readonly property bool pinned: !!(item && item.pinned === true)
     readonly property bool checked: !!(item && item.done === true)
     readonly property string textValue: String((item && item.text) || "")
-    readonly property string dayValue: item && item.day ? String(item.day).slice(5) : ""
+    readonly property string dayValue: item && item.day ? Qt.formatDate(new Date(item.day + "T12:00:00"), "d MMM") : ""
     readonly property bool handwritten: style === "handwritten"
     readonly property bool floating: style === "floating"
     readonly property bool terminal: style === "terminal"

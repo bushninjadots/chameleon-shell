@@ -50,14 +50,14 @@ Item {
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: WeatherService.placeName ? WeatherService.placeName.toUpperCase() : "WEATHER"
+                text: WeatherService.placeName ? WeatherService.placeName : qsTr("Weather")
                 color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
                 Layout.maximumWidth: root.width * 0.53
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: (root.fault ? "[!] " : "") + (WeatherService.ok ? WeatherService.condition.toUpperCase() : (WeatherService.loading ? "SYNC..." : "OFFLINE"))
+                text: (root.fault ? "[!] " : "") + (WeatherService.ok ? WeatherService.condition : "")
                 color: root.fault ? root.widgetInk.warning : root.accentSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
@@ -83,6 +83,7 @@ Item {
             spacing: 12
 
             RowLayout {
+                visible: WeatherService.ok       // no forecast: no cloud and dashes that look like one
                 spacing: 8
                 LineIcon {
                     width: root.style === "compact" ? 22 : 28
@@ -106,17 +107,17 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     visible: WeatherService.ok
-                    text: "FEELS " + WeatherService.temp(WeatherService.current.feels)
-                        + " · H " + WeatherService.temp(WeatherService.today.max)
-                        + " L " + WeatherService.temp(WeatherService.today.min)
+                    text: qsTr("Feels like ") + WeatherService.temp(WeatherService.current.feels)
+                        + " · ↑ " + WeatherService.temp(WeatherService.today.max)
+                        + " ↓ " + WeatherService.temp(WeatherService.today.min)
                     color: root.widgetInk.textSecondary; elide: Text.ElideRight
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                 }
                 Text {
                     Layout.fillWidth: true
                     visible: WeatherService.ok && root.style === "forecast"
-                    text: "WIND " + Math.round(Number(WeatherService.current.wind || 0)) + WeatherService.windUnit
-                        + " · HUM " + Math.round(Number(WeatherService.current.humidity || 0)) + "%"
+                    text: qsTr("Wind ") + Math.round(Number(WeatherService.current.wind || 0)) + WeatherService.windUnit
+                        + qsTr(" · humidity ") + Math.round(Number(WeatherService.current.humidity || 0)) + "%"
                     color: root.widgetInk.muted; elide: Text.ElideRight
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                 }
@@ -125,18 +126,18 @@ Item {
                     visible: !WeatherService.ok && !!WeatherService.error
                     textFormat: Text.PlainText
                     text: WeatherService.error
-                    color: root.widgetInk.warning; elide: Text.ElideRight
-                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                    color: root.widgetInk.warning; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                    font.family: Theme.font; font.pixelSize: Theme.sizeText
                 }
             }
         }
 
         Text {
-            visible: !root.hasHours
+            visible: !root.hasHours && (WeatherService.ok || WeatherService.loading)
             Layout.fillWidth: true
             Layout.fillHeight: true
             verticalAlignment: Text.AlignVCenter
-            text: WeatherService.loading ? qsTr("Loading hourly forecast…") : qsTr("Hourly forecast unavailable")
+            text: WeatherService.loading ? qsTr("Asking for the forecast…") : qsTr("No forecast by the hour")
             color: root.widgetInk.muted
             font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
         }
@@ -170,7 +171,7 @@ Item {
                         spacing: hrBox.height < 48 ? 0 : 3
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: hrBox.index === 0 ? "NOW" : (WeatherService.hour(hrBox.modelData.time) + "H")
+                            text: hrBox.index === 0 ? qsTr("Now") : (WeatherService.hour(hrBox.modelData.time) + ":00")
                             color: hrBox.index === 0 ? root.accentPrimary : root.widgetInk.textSecondary
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                         }

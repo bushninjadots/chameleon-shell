@@ -79,7 +79,7 @@ Item {
 
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; top: glyphBox.bottom; topMargin: 2 }
-        text: (face.width > 145 && face.host ? face.host.dateStr + "  ·  " : "") + qsTr("DAY %1%").arg(Math.round(face.level * 100))
+        text: (face.width > 145 && face.host ? face.host.dateStr + "  ·  " : "") + qsTr("%1% of the day").arg(Math.round(face.level * 100))
         color: face.widgetInk.textSecondary
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; features: Theme.fontFeatures; letterSpacing: 1 }
         Accessible.ignored: true

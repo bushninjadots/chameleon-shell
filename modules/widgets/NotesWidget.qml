@@ -22,7 +22,7 @@ ColumnLayout {
     readonly property string visualId: widgetVisual ? widgetVisual.visual : "original"
     readonly property real textScale: widgetVisual ? widgetVisual.typeScale : 1
     readonly property string heading: root.style === "terminal" ? "notes:~$"
-        : root.style === "floating" ? qsTr("NOTES // OPEN") : qsTr("TODAY · NOTES")
+        : root.style === "floating" ? qsTr("Open notes") : qsTr("Notes")
 
     spacing: root.style === "floating" ? 8 : root.style === "terminal" ? 3 : 6
 

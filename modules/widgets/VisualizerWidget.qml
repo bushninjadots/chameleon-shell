@@ -86,7 +86,7 @@ Item {
     Timer { id: sleepTimer; interval: 2500; onTriggered: root.awake = root.sounding }
     readonly property string trackLabel: MprisService.hasPlayer && MprisService.title
         ? MprisService.title + (MprisService.artist ? " · " + MprisService.artist : "")
-        : "AUDIO // " + style.toUpperCase()
+        : isLive ? qsTr("Sound") : qsTr("Nothing is playing")
 
     function _avgRange(a, b) {
         const arr = root.spectrum
@@ -121,15 +121,9 @@ Item {
             Text {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: root.trackLabel.toUpperCase()
+                text: root.trackLabel
                 color: root.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
-            }
-            Text {
-                visible: !root.upright
-                text: root.style.toUpperCase()
-                color: root.accentPrimary
-                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
             }
         }
 

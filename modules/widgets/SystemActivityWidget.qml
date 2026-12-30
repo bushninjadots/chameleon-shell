@@ -45,13 +45,13 @@ Item {
     readonly property var profileSegments: {
         const p = SystemActivityService.todayProfiles || ({})
         const defs = [
-            { k: "coding", l: "CODE", c: root.accentSecondary },
-            { k: "focus", l: "FOCUS", c: root.widgetInk.nominal },
-            { k: "music", l: "MUSIC", c: root.accentPrimary },
-            { k: "normal", l: "NORM", c: root.widgetInk.textSecondary },
-            { k: "gaming", l: "GAME", c: root.widgetInk.muted },
-            { k: "battery", l: "BATT", c: root.widgetInk.muted },
-            { k: "presentation", l: "PRES", c: root.widgetInk.muted }
+            { k: "coding", l: qsTr("Code"), c: root.accentSecondary },
+            { k: "focus", l: qsTr("Focus"), c: root.widgetInk.nominal },
+            { k: "music", l: qsTr("Music"), c: root.accentPrimary },
+            { k: "normal", l: qsTr("Normal"), c: root.widgetInk.textSecondary },
+            { k: "gaming", l: qsTr("Games"), c: root.widgetInk.muted },
+            { k: "battery", l: qsTr("Battery"), c: root.widgetInk.muted },
+            { k: "presentation", l: qsTr("Slides"), c: root.widgetInk.muted }
         ]
         const out = []
         let total = 0
@@ -84,7 +84,7 @@ Item {
                 color: !root.hasActivity ? root.widgetInk.muted : ContextProfile.current === "coding" ? root.accentSecondary : root.accentPrimary
             }
             Text {
-                text: root.plotted ? root.style.toUpperCase() : root.style === "coding" ? "CODING // MAP" : (root.style === "rhythm" ? "SYSTEM // RHYTHM" : "SYSTEM // MAP")
+                text: root.style === "coding" ? qsTr("Your coding days") : root.style === "rhythm" ? qsTr("Your day") : qsTr("Your days here")
                 color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
@@ -92,10 +92,10 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideLeft
                 text: root.hoveredDay
-                    ? (root.hoveredDay.date + " · "
+                    ? (Qt.formatDate(new Date(root.hoveredDay.date + "T12:00:00"), "ddd d MMM") + " · "
                         + SystemActivityService.formatMinutes(root.style === "coding" ? root.hoveredDay.codingMin : root.hoveredDay.activeMin)
-                        + (root.hoveredDay.commits > 0 ? (" · " + root.hoveredDay.commits + " GIT") : ""))
-                    : (ContextProfile.current !== "off" ? "PROFILE · " + ContextProfile.current.toUpperCase() : root.style === "rhythm" ? qsTr("TODAY") : qsTr("20 WEEKS"))
+                        + (root.hoveredDay.commits > 0 ? (" · " + (root.hoveredDay.commits === 1 ? qsTr("1 commit") : qsTr("%1 commits").arg(root.hoveredDay.commits))) : ""))
+                    : (ContextProfile.current !== "off" ? qsTr("Mode: %1").arg(ContextProfile.current) : root.style === "rhythm" ? qsTr("Today") : qsTr("20 weeks"))
                 color: root.hoveredDay ? root.accentSecondary : root.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
@@ -112,9 +112,9 @@ Item {
             ))))
 
             Text {
-                anchors.centerIn: parent
+                anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 visible: !root.hasActivity
-                text: !root.hasSamples ? qsTr("Activity unavailable") : qsTr("No activity recorded")
+                text: !root.hasSamples ? qsTr("Nothing measured yet") : root.style === "coding" ? qsTr("No coding time yet. It counts while the Coding mode is on.") : qsTr("Nothing measured yet")
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
                 color: root.widgetInk.muted
             }
@@ -231,7 +231,7 @@ Item {
                             Text {
                                 id: appTxt; anchors.centerIn: parent
                                 textFormat: Text.PlainText
-                                text: String(modelData.name || "app").toUpperCase() + " " + SystemActivityService.formatMinutes(modelData.minutes)
+                                text: String(modelData.name || "app") + " " + SystemActivityService.formatMinutes(modelData.minutes)
                                 color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                             }
                         }
@@ -245,14 +245,15 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Text {
-                text: "ACTIVE " + SystemActivityService.formatMinutes(SystemActivityService.todayActiveMin)
-                    + " · CODE " + SystemActivityService.formatMinutes(SystemActivityService.todayCodingMin)
+                text: qsTr("Active ") + SystemActivityService.formatMinutes(SystemActivityService.todayActiveMin)
+                    + qsTr(" · code ") + SystemActivityService.formatMinutes(SystemActivityService.todayCodingMin)
                 color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
             Text {
                 Layout.fillWidth: true
-                textFormat: Text.PlainText; text: (SystemActivityService.todayCommits > 0 ? (SystemActivityService.todayCommits + " GIT · ") : "")
-                    + "STREAK " + (root.style === "coding" ? SystemActivityService.codingStreak : SystemActivityService.streak) + "D"
+                textFormat: Text.PlainText; text: (SystemActivityService.todayCommits > 0 ? ((SystemActivityService.todayCommits === 1 ? qsTr("1 commit") : qsTr("%1 commits").arg(SystemActivityService.todayCommits)) + (streakDays > 0 ? " · " : "")) : "")
+                    + (streakDays < 1 ? "" : streakDays === 1 ? qsTr("1 day in a row") : qsTr("%1 days in a row").arg(streakDays))
+                readonly property int streakDays: root.style === "coding" ? SystemActivityService.codingStreak : SystemActivityService.streak
                 color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                 elide: Text.ElideRight
             }

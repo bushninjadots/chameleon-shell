@@ -66,11 +66,11 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Text { text: root.available ? qsTr("VITALS // LIVE") : qsTr("VITALS // UNAVAILABLE"); color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+        Text { text: root.available ? qsTr("This computer") : qsTr("No readings"); color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
         Item { Layout.fillWidth: true }
         Text {
             visible: ContextProfile.current !== "off"     // no profile running: nothing to name
-            text: ContextProfile.current.toUpperCase()
+            text: ContextProfile.current.charAt(0).toUpperCase() + ContextProfile.current.slice(1)
             color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
         }
     }

@@ -18,9 +18,9 @@ ColumnLayout {
     readonly property bool showVis: root.ov.vis === true
     // module override playerStyle: "classic" (MediaCard) | "shard" (pen.dev sandbox island card, ShardPlayerCard)
     readonly property bool shard: root.ov.playerStyle === "shard"
-    readonly property string title: qsTr("MEDIA")
+    readonly property string title: qsTr("Media")
     // the card already says PLAYING/PAUSED · player; the header only speaks when there is nothing to show
-    readonly property string meta: MprisService.hasPlayer ? "" : qsTr("NO PLAYER")
+    readonly property string meta: MprisService.hasPlayer ? "" : qsTr("No player")
     readonly property color metaColor: MprisService.playing ? Theme.nominal : Theme.textSecondary
     property bool _mprisHeld: false
     readonly property bool isBusy: root.active && card.item !== null && card.item.busy === true

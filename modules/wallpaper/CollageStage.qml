@@ -144,7 +144,8 @@ Item {
             }
         }
     }
-    Rectangle { anchors { fill: sheet; margins: -1 } color: "transparent"; border.width: 1; border.color: root.activeFocus ? Theme.signal : Theme.hairline }
+    Rectangle { x: root.collage.ready ? sheet.x - 1 : 0; y: root.collage.ready ? sheet.y - 1 : 0; radius: root.collage.ready ? 0 : Theme.corner(6)
+        width: root.collage.ready ? sheet.width + 2 : root.width; height: root.collage.ready ? sheet.height + 2 : root.height; color: "transparent"; border.width: 1; border.color: root.activeFocus ? Theme.signal : Theme.hairline }
 
     Text {
         anchors { centerIn: parent }
