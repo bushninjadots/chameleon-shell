@@ -24,6 +24,7 @@ FocusScope {
     readonly property real wordsW: Math.min(640, Math.max(440 * Math.max(1, Theme.textScale), width * 0.27))
     readonly property var room: AM.rooms(Math.max(1, width), Math.max(1, height), Math.max(1, width), Math.max(1, height), wordsW, labels.widest, looks.fits ? looks.implicitWidth : 0, 168 * Theme.textScale)
     readonly property var words: room.words
+    readonly property alias shelfRoom: under
 
     function go(i) { Ui.settingsQuery = ""; Ui.settingsTab = AM.LAYERS[i].open; peek = false; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
     function whole() { Ui.settingsTab = "home"; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
@@ -94,6 +95,15 @@ FocusScope {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
 
+        // the room under the flat sheet, for its shelf (hands/Shelf.qml). Not in the sheet: Qt may stop asking a sheet's
+        // children for the mouse where it is outside the sheet
+        Item {
+            id: under
+            z: -1
+            width: stage.width * stage.room.one.s
+            x: stage.room.one.x - width / 2; y: stage.room.one.y + stage.height * stage.room.one.s / 2 + 14
+            height: Math.max(1, stage.height - 64 - y)
+        }
         Repeater {
             model: AM.LAYERS.length
             ApartSheet { required index; stage: stage; z: index }

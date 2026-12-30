@@ -74,9 +74,9 @@ Item {
         }
     }
     Shelf {
+        parent: root.sheet.stage.shelfRoom; width: parent ? parent.width : 0
         room: root.sheet.under - 14
-        y: root.height + 14 * root.sheet.px; width: root.width
-        carry: hold; px: root.sheet.px
+        carry: hold
         title: root.hanging === 0 ? qsTr("Carry a widget anywhere, or down here to put it away. More to put on the desktop:")
             : root.items.length === 0 ? qsTr("Your widgets hang from the screen frame, not from here. More to add:") : qsTr("Some widgets hang from the screen frame and are not shown here. More to add:")
         things: Object.keys(WM.CATALOG).filter(t => !WidgetLayoutService.widgetsFor(root.output).some(w => w.type === t)).map(t => ({ k: "new:" + t, t: WM.CATALOG[t].label }))

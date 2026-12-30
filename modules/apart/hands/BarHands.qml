@@ -74,10 +74,9 @@ Item {
         font { family: Theme.font; pixelSize: Math.round(Theme.sizeText * root.sheet.px) }
     }
     Shelf {
-        enabled: !root.fixed; opacity: root.fixed ? 0 : 1
-        room: root.sheet.under - 14
-        y: root.height + 14 * root.sheet.px; width: root.width
-        carry: hold; px: root.sheet.px
+        parent: root.sheet.stage.shelfRoom; width: parent ? parent.width : 0
+        room: root.fixed ? 0 : root.sheet.under - 14
+        carry: hold
         title: qsTr("Carry a module to where you want it, or off the bar. These are not on it yet:")
         things: Catalog.keys().filter(k => !Catalog.isShown(ShellState.layout, k)).map(k => ({ k: k, t: root.named(k) }))
         onPicked: k => root.add(k)
