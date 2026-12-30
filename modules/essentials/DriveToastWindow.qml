@@ -20,9 +20,11 @@ PanelWindow {
     screen: screenNow
     readonly property bool playerBottomRight: (ShellState.layout.inkwell || {}).enabled === true && ShellState.layout.inkwell.place === "bottom-right" && ShellState.layout.inkwell.closed !== "hidden"
     anchors { bottom: true; left: win.playerBottomRight; right: !win.playerBottomRight }
-    margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(win.screenNow); left: 16; right: 16 }
-    implicitWidth: 344
-    implicitHeight: Math.max(66, Math.ceil(col.implicitHeight + 24))
+    margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(win.screenNow) - room; left: 16 - room; right: 16 - room }
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 344 + 2 * room
+    implicitHeight: Math.max(66, Math.ceil(col.implicitHeight + 24)) + 2 * room
+    mask: Region { item: card }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-drive-toast"
@@ -35,8 +37,10 @@ PanelWindow {
         onTriggered: { win.host.remainingMs -= 100; if (win.host.remainingMs <= 0) win.host.dismiss() }
     }
 
+    PanelShadows {}
     AdaptiveContainer {
-        anchors.fill: parent
+        id: card; casts: true
+        anchors { fill: parent; margins: win.room }
         contrastZone: win.playerBottomRight ? "bl" : "br"
         barId: "top"; fillMode: "glass"
         radius: Theme.corner(10)

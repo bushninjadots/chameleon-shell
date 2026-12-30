@@ -28,23 +28,28 @@ PanelWindow {
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     anchors { top: true; right: true }
-    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8) }
-    implicitWidth: Math.min(432, Math.max(296, (screen?.width ?? 440) - 2 * ShellState.bezelWidth - 16))
-    implicitHeight: Math.min(620, Math.max(280, (screen?.height ?? 720) - ShellState.topBarReservedHeight - 24))
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    readonly property real inset: Math.max(Ui.panelInset, ShellState.bezelWidth + 8)
+    margins { top: ShellState.topBarReservedHeight + Ui.panelGap - room; right: inset - room }
+    implicitWidth: 2 * room + Math.min(432, Math.max(296, (screen?.width ?? 440) - 2 * ShellState.bezelWidth - 16))
+    implicitHeight: 2 * room + Math.min(620, Math.max(280, (screen?.height ?? 720) - ShellState.topBarReservedHeight - 24))
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "chameleon-timeline"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    CornerClaim { name: "timeline"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.margins.right - root.implicitWidth : 0; x2: x1 + root.implicitWidth }
+    CornerClaim { name: "timeline"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.inset - root.implicitWidth + 2 * root.room : 0; x2: x1 + root.implicitWidth - 2 * root.room }
     UsersDemand { service: TimelineService; active: root.visible }
     UsersDemand { service: HerdrService; active: root.visible }
 
     HyprlandFocusGrab { windows: [root]; active: root.visible; onCleared: Ui.timelineOpen = false }
 
+    mask: Region { item: panel }
+    PanelShadows {}
     AdaptiveContainer {
-        anchors.fill: parent
+        id: panel; casts: true
+        anchors { fill: parent; margins: root.room }
         barId: "top"
         radius: Theme.corner(10)
         panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
@@ -63,7 +68,7 @@ PanelWindow {
         }
     }
 
-    PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: root.visible }
+    PointerInkLayer { id: ptrInk; anchors.fill: panel; z: 55; active: root.visible }
     Component.onCompleted: {
         if (Ui.timelineQuery) searchField.text = Ui.timelineQuery
         Qt.callLater(() => searchField.forceActiveFocus())
@@ -83,7 +88,7 @@ PanelWindow {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        anchors.fill: panel
         anchors.margins: 12
         spacing: 8
 

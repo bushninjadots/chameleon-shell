@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import "../../services/shadow/ShadowLook.js" as SL
 
-// ShadowCard — THEME › SHADOWS: how every shadow looks, under app windows and desktop widgets. A widget can still have its own,
+// ShadowCard — THEME › SHADOWS: how every shadow looks: under app windows, desktop widgets, the bars and the panels. A widget can still have its own,
 // in the widget editor (widgets/WidgetShadowSection.qml).
 CustomizerCard {
     id: card
@@ -13,8 +13,8 @@ CustomizerCard {
     readonly property string look: SL.look(Shadows.cfg.look)
     readonly property string drawn: Shadows.windows ? Shadows.windows.kind : "off"
     title: qsTr("Shadow look")
-    searchWords: "window widget shadow halo glow soft hard depth border hyprland app size strength drop"
-    description: qsTr("One look for all app windows and desktop widgets.")
+    searchWords: "window widget bar panel launcher pop-up shadow halo glow soft hard depth border hyprland app size strength drop"
+    description: qsTr("One look for app windows, desktop widgets, bars and panels.")
     badge: !on ? qsTr("OFF") : drawn.toUpperCase()
 
     CustomizerPicker {
@@ -28,7 +28,7 @@ CustomizerCard {
         resetAction: () => Shadows.pick("auto")
     }
     CustomizerNote {
-        text: !card.on ? qsTr("App windows and widgets have no shadow.")
+        text: !card.on ? qsTr("Nothing has a shadow.")
             : card.look === "auto" ? (card.drawn === "soft" ? qsTr("Your wallpaper is bright, so the shadow is soft and dark, in its own dark tone. On a dark wallpaper it becomes a glow.")
                 : qsTr("Your wallpaper is dark, where a dark shadow would not show, so windows glow in its colour. On a bright one the shadow is soft and dark.")
                     + (Shadows.lamp ? " " + qsTr("Widgets cast a dark one here too, in the light of the mouse.") : ""))
@@ -47,6 +47,9 @@ CustomizerCard {
     }
     TacticalToggle { visible: card.on; settingsRow: true; label: qsTr("App windows: only the focused one"); settingFile: "layout"; settingPath: "shadows.focusedOnly"
                      checked: Shadows.cfg.focusedOnly === true; onToggled: on => Shadows.set("focusedOnly", on) }
+
+    TacticalToggle { visible: card.on; settingsRow: true; label: qsTr("Bars and panels too"); settingFile: "layout"; settingPath: "shadows.panels"
+                     checked: Shadows.cfg.panels !== false; onToggled: on => Shadows.set("panels", on) }
 
     CustomizerMore {
         id: more

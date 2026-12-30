@@ -107,7 +107,7 @@ PanelWindow {
     margins.bottom: botClear
     margins.left: !isRight ? floatOffX : 0
     margins.right: isRight ? floatOffX : 0
-    implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra + stepRoom) + 4
+    implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra + stepRoom) + 4 + Shadows.room
     readonly property real stepRoom: inh("border", "") === "stepped" ? StepShape.room(inh("stepShape", ""), inh("stepShow", ""), true) : 0     // a step that comes out
     exclusionMode: cfg.exclusiveZone !== false && !bezelMerged ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : -1     // -1, never 0: a zone puts the mode back to Normal
@@ -205,8 +205,9 @@ PanelWindow {
         : ({ tl: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 } })
     readonly property real padY: Math.max(8, (Number(inh("chamferSize", 0)) || 0) + 4, win.roundEnds ? 14 : 0, Math.min(Number(inh("cornerRadius", 8)) || 8, 12))
 
+    PanelShadows {}
     AdaptiveContainer {
-        id: railSingle
+        id: railSingle; casts: true
         visible: win.single
         edge: win.edge
         barId: win.barId

@@ -29,10 +29,12 @@ PanelWindow {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     anchors.bottom: true
-    margins.bottom: ShellState.bottomBarReservedHeight + 48
-    readonly property real pad: Math.max(12, Math.min(osdBox.effRadius, implicitHeight / 2))
-    implicitWidth: Math.max(264, Math.ceil(osdRow.implicitWidth + pad * 2))
-    implicitHeight: 38
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    margins.bottom: ShellState.bottomBarReservedHeight + 48 - room
+    readonly property real pad: Math.max(12, Math.min(osdBox.effRadius, 19))
+    implicitWidth: Math.max(264, Math.ceil(osdRow.implicitWidth + pad * 2)) + 2 * room
+    implicitHeight: 38 + 2 * room
+    mask: Region { item: osdBox }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-osd"
@@ -88,8 +90,9 @@ PanelWindow {
         }
     }
 
+    PanelShadows {}
     Item {
-        anchors.fill: parent
+        anchors { fill: parent; margins: win.room }
         transform: Translate { y: Theme.reducedMotion ? 0 : (1 - win.openT) * 8 }
 
         Rectangle {
@@ -98,7 +101,7 @@ PanelWindow {
             color: Theme.base
         }
         AdaptiveContainer {
-            id: osdBox
+            id: osdBox; casts: true
             anchors.fill: parent
             barId: "top"
             radius: Math.max(8, inh("cornerRadius", 8))

@@ -89,7 +89,7 @@ Item {
 
     // ── Quiet pill ──
     AdaptiveContainer {
-        id: quiet
+        id: quiet; casts: true
         property real shown: root.pillHere ? 1 : 0
         Behavior on shown { NumberAnimation { duration: Theme.animMs(root.pillHere ? 320 : 220); easing.type: Easing.OutCubic } }
         visible: shown > 0.01

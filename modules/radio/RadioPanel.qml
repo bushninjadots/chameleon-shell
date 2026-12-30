@@ -26,15 +26,19 @@ PanelWindow {
         const pen = ShellState.layout.barStyle === "relay" ? PenBar.resolve(ShellState.layout, ShellState.layout.barStyle) : null
         return pen ? (pen.edge === "right" ? pen.height + pen.inset : 0) : ShellState.barExclusiveExtent("right", screen?.name ?? "")
     }
-    margins { top: ShellState.topBarReservedHeight + Ui.panelGap; right: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8) }
-    implicitWidth: Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
-    implicitHeight: root.ready ? Math.min(844, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    readonly property real inset: Math.max(Ui.panelInset, ShellState.bezelWidth + 8, rightBar + 8)
+    readonly property real panelH: root.ready ? Math.min(844, Math.max(360, (screen?.height ?? 800) - ShellState.topBarReservedHeight - 24)) : notice.implicitHeight + 24
+    margins { top: ShellState.topBarReservedHeight + Ui.panelGap - room; right: inset - room }
+    implicitWidth: 2 * room + Math.min(406, Math.max(296, (screen?.width ?? 420) - 2 * ShellState.bezelWidth - 16))
+    implicitHeight: 2 * room + panelH
+    mask: Region { item: sheet }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "chameleon-radio"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    CornerClaim { name: "radio"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.margins.right - root.implicitWidth : 0; x2: x1 + root.implicitWidth }
+    CornerClaim { name: "radio"; active: root.visible; screen: root.screen; x1: root.screen ? root.screen.width - root.inset - root.implicitWidth + 2 * root.room : 0; x2: x1 + root.implicitWidth - 2 * root.room }
 
     Component.onCompleted: { RadioService.watchers += 1; RadioService.wake(); Qt.callLater(() => body.forceActiveFocus()); if (settled) slide.start() }
     onSettledChanged: if (settled) slide.start()
@@ -43,9 +47,10 @@ PanelWindow {
     Component.onDestruction: RadioService.watchers -= 1
     onShowLogChanged: if (showLog) RadioService.readLog()
 
+    PanelShadows {}
     Item {
         id: sheet
-        anchors.fill: parent
+        anchors { fill: parent; margins: root.room }
         opacity: 0
         transform: Translate { id: shift; x: Theme.reducedMotion ? 0 : 24 }
         ParallelAnimation {
@@ -103,7 +108,7 @@ PanelWindow {
                 spacing: 8
 
                 PanelHeader { Layout.fillWidth: true; eyebrow: "RADIO // SYSTEMMA FM"; title: qsTr("Pirate radio"); alert: Boolean(root.st.alert) && !root.st.alert.test; onCloseRequested: Ui.radioOpen = false }
-                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.implicitHeight - 420), Math.min(364, root.implicitHeight - 480)) }
+                RadioStage { Layout.fillWidth: true; Layout.preferredHeight: Math.max(188, Math.min(236, root.panelH - 420), Math.min(364, root.panelH - 480)) }
                 RadioDial {
                     Layout.fillWidth: true
                     Layout.topMargin: 4

@@ -74,19 +74,24 @@ PopupWindow {
     }
     property bool keyboardOpened: false
 
-    implicitWidth: panelW + margin * 2
-    implicitHeight: morph ? topPad + box.height + line.bleed + Ui.swellRoom : box.height + gap
+    readonly property real boxW: panelW + margin * 2
+    readonly property real boxH: morph ? topPad + box.height + line.bleed + Ui.swellRoom : box.height + gap
+    // around it, free window for its shadow; none towards the bar it hangs from
+    readonly property real room: Shadows.room; readonly property real roomTop: host.bottom || bar && bar.vertical ? room : 0
+    implicitWidth: boxW + 2 * room
+    implicitHeight: boxH + roomTop + (host.bottom ? 0 : room)
+    mask: Region { item: stage }
     color: "transparent"
     visible: true
     grabFocus: pop.keyboardOpened
     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.close()
     anchor.window: bar
-    anchor.rect.x: bar && bar.vertical ? (bar.isRight ? -panelW - 6 : bar.width + 6)
-                 : bar && bar.isCorner ? (bar.isRight ? bar.width - panelW : 0) : Math.round(dx1 - margin)
-    anchor.rect.y: bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - implicitHeight - 8, host.mid - implicitHeight / 2)))
+    anchor.rect.x: -room + (bar && bar.vertical ? (bar.isRight ? Shadows.room - panelW - 6 : bar.width - Shadows.room + 6)
+                 : bar && bar.isCorner ? (bar.plateX + (bar.isRight ? bar.podW - panelW : 0)) : Math.round(dx1 - margin))
+    anchor.rect.y: -roomTop + (bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - boxH - 8, host.mid - boxH / 2)))
                  : morph ? Math.round(host.T - topPad)
-                 : (bar && bar.isCorner && !host.bottom) ? bar.height - 2
-                 : Math.round(host.T - implicitHeight)
+                 : (bar && bar.isCorner && !host.bottom) ? bar.plateY + bar.podH + bar.stepRoom - 2
+                 : Math.round(host.T - boxH))
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -95,92 +100,98 @@ PopupWindow {
     }
 
     FrameLinkReporter { bar: pop.bar; part: "popup"; value: pop.morph && pop.bar.bezelMerged ? { x0: pop.dx1 - pop.st.s, x1: pop.dx1 + pop.panelW + pop.st.s, reach: box.height, amount: 1 } : null }
-    PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
-        visible: pop.morph
-        width: pop.implicitWidth; height: pop.implicitHeight
-        line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.outlineFill; swell: pop.swell
-        fillPath: pop.outline ? pop.outline.fill : ""
-        strokePath: pop.outline ? pop.outline.stroke : ""
-        innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
-        innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + box.height
-        innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
-        gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + box.height
-    }
-    PrismRim {
-        readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
-        visible: rimOn
-        active: rimOn
-        width: pop.implicitWidth; height: pop.implicitHeight
-        path: pop.outline ? pop.outline.stroke : ""
-        swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.panelW, box.height + pop.strokeHalf)
-        rimWidth: Math.max(1.25, pop.line.width)
-        windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.anchor.rect.x,
-                               (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.anchor.rect.y)
-    }
-
-    AdaptiveContainer {
-        id: box
-        chassisProfile: "panel"
-        barId: pop.bar.barId
-        x: pop.margin
-        y: pop.morph ? pop.topPad : 0
-        width: pop.panelW
-        height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
-        useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
-        fillMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
-        borderMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
-        textFloor: 0
-        corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
-        focus: true
-        enabled: !pop.leaving
-        Accessible.role: Accessible.Pane
-        Accessible.name: pop.title
-        // Escape: close; a popup opened from the bar keyboard hands the keys back to its module (3un)
-        Keys.onEscapePressed: { const back = pop.keyboardOpened ? pop.module : null; pop.close(); if (back) Ui.returnKeys(pop.bar, back) }
-
-        BentoInkBackdrop {
-            anchors.fill: parent; anchors.margins: 1; z: -1; clip: true
-            shown: pop.visible
-            showAmbientOrb: false
-            silkOpacity: 0.28
-            cornerRadius: pop.morph ? pop.st.br : box.effRadius
-            useExternalPointer: true
-            extMousePos: Qt.vector2d(popInk.pointerPos.x - 1, popInk.pointerPos.y - 1)
-            extMouseStrength: popInk.pointerStrength
+    PanelShadows { nearTop: pop.morph ? pop.topPad : 0 }
+    Item {
+        id: stage
+        x: pop.room; y: pop.roomTop; width: pop.boxW; height: pop.boxH
+        PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
+            visible: pop.morph
+            width: pop.boxW; height: pop.boxH
+            line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.outlineFill; swell: pop.swell
+            fillPath: pop.outline ? pop.outline.fill : ""
+            strokePath: pop.outline ? pop.outline.stroke : ""
+            innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
+            innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + box.height
+            innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
+            gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + box.height
         }
-        PointerInkLayer { id: popInk; anchors.fill: parent; z: 55; active: pop.visible }
-
-        RowLayout {
-            id: header
-            visible: pop.title.length > 0
-            x: 10; y: 10; width: parent.width - 20
-            height: visible ? 18 : 0
-            BentoLabel { text: pop.title; font.pixelSize: Theme.sizeMd }
-            Item { Layout.fillWidth: true }
-            BentoLabel { text: pop.meta; color: pop.metaColor; font.pixelSize: Theme.sizeXs }
+        PrismRim {
+            readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
+            visible: rimOn
+            active: rimOn
+            width: pop.boxW; height: pop.boxH
+            path: pop.outline ? pop.outline.stroke : ""
+            swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.panelW, box.height + pop.strokeHalf)
+            rimWidth: Math.max(1.25, pop.line.width)
+            windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.anchor.rect.x + pop.room,
+                                   (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.anchor.rect.y + pop.roomTop)
         }
-        Rectangle { visible: header.visible; x: 10; y: header.y + header.height + 5; width: parent.width - 20; height: 1; color: Theme.hairline }
 
-        Flickable {
-            id: flick
-            x: 10
-            y: header.visible ? header.y + header.height + 12 : 10
-            width: parent.width - 20
-            height: Math.min(pop.maxBodyH, col.implicitHeight)
-            contentHeight: col.implicitHeight
-            interactive: contentHeight > height
-            boundsBehavior: Flickable.StopAtBounds
-            clip: interactive
+        AdaptiveContainer {
+            id: box
+            ShadowCaster { radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
+            chassisProfile: "panel"
+            barId: pop.bar.barId
+            x: pop.margin
+            y: pop.morph ? pop.topPad : 0
+            width: pop.panelW
+            height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
+            useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
+            fillMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
+            borderMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
+            textFloor: 0
+            corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
+            focus: true
+            enabled: !pop.leaving
+            Accessible.role: Accessible.Pane
+            Accessible.name: pop.title
+            // Escape: close; a popup opened from the bar keyboard hands the keys back to its module (3un)
+            Keys.onEscapePressed: { const back = pop.keyboardOpened ? pop.module : null; pop.close(); if (back) Ui.returnKeys(pop.bar, back) }
 
-            ColumnLayout {
-                id: col
-                width: flick.width
-                spacing: 6
+            BentoInkBackdrop {
+                anchors.fill: parent; anchors.margins: 1; z: -1; clip: true
+                shown: pop.visible
+                showAmbientOrb: false
+                silkOpacity: 0.28
+                cornerRadius: pop.morph ? pop.st.br : box.effRadius
+                useExternalPointer: true
+                extMousePos: Qt.vector2d(popInk.pointerPos.x - 1, popInk.pointerPos.y - 1)
+                extMouseStrength: popInk.pointerStrength
+            }
+            PointerInkLayer { id: popInk; anchors.fill: parent; z: 55; active: pop.visible }
+
+            RowLayout {
+                id: header
+                visible: pop.title.length > 0
+                x: 10; y: 10; width: parent.width - 20
+                height: visible ? 18 : 0
+                BentoLabel { text: pop.title; font.pixelSize: Theme.sizeMd }
+                Item { Layout.fillWidth: true }
+                BentoLabel { text: pop.meta; color: pop.metaColor; font.pixelSize: Theme.sizeXs }
+            }
+            Rectangle { visible: header.visible; x: 10; y: header.y + header.height + 5; width: parent.width - 20; height: 1; color: Theme.hairline }
+
+            Flickable {
+                id: flick
+                x: 10
+                y: header.visible ? header.y + header.height + 12 : 10
+                width: parent.width - 20
+                height: Math.min(pop.maxBodyH, col.implicitHeight)
+                contentHeight: col.implicitHeight
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: interactive
+
+                ColumnLayout {
+                    id: col
+                    width: flick.width
+                    spacing: 6
+                }
             }
         }
-    }
 
-    // materialises as a dot-matrix sweep from the island edge, like the drawer it replaces
-    PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: pop.morph }
+        // materialises as a dot-matrix sweep from the island edge, like the drawer it replaces
+        PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: pop.morph }
+    }
     Component.onCompleted: Qt.callLater(reveal.play)
 }

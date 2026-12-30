@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 
 // SetupsPanel — Super+U: pick a workspace setup from ~/.config/hypr/setups.json (code, gaming, study, chill).
 // Lists with `tools/setups.py list`, launches with `tools/setups.py <id>` (the script opens the apps and turns on its modes).
@@ -68,8 +69,10 @@ Scope {
             visible: Ui.setupsOpen
             Component.onCompleted: { sheet.reset(); sheet.forceActiveFocus() }
             screen: root.screenNow
-            implicitWidth: sheet.implicitWidth
-            implicitHeight: sheet.implicitHeight
+            readonly property real room: Shadows.room      // around the panel, for its shadow
+            implicitWidth: sheet.implicitWidth + 2 * room
+            implicitHeight: sheet.implicitHeight + 2 * room
+            mask: Region { item: sheet }
             exclusiveZone: 0
             color: "transparent"
             WlrLayershell.namespace: "chameleon-setups"
@@ -78,9 +81,10 @@ Scope {
 
             HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.setupsOpen = false }
 
+            PanelShadows {}
             SetupsSheet {
-                id: sheet
-                anchors.fill: parent
+                id: sheet; casts: true
+                anchors { fill: parent; margins: win.room }
                 focus: true
                 setups: root.mergedSetups
                 status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("No workspace setups configured")

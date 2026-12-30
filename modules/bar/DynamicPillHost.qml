@@ -37,7 +37,7 @@ FocusScope {
     readonly property var sz: mode === "news" ? { w: toldLine ? 260 : news.implicitWidth + 24, h: toldLine ? Math.max(24, (bar ? bar.barH : 36) - 8) : news.implicitHeight + 6 } : AL.pillSize(mode, bar ? bar.barH : 36, Boolean(LyricsService.current), ActivityService.lyricsEnabled)
     readonly property real idleW: Math.max(sz.w, centerSec.shown > 0 ? Math.ceil(centerSec.width + 20) : 168)
     readonly property real popoutW: (bar && bar.popouts && bar.popouts.open) ? (bar.popouts.panelW || 0)
-                                  : (bar && bar.bentoView && bar.bentoPanel) ? bar.bentoPanel.width : 0
+                                  : (bar && bar.bentoView && bar.bentoPanel) ? bar.bentoPanel.boxW : 0
     readonly property real maxW: Math.max(168, ((bar ? bar.width : 1920) || 1920) - (bar ? bar.inset : 10) * 4)
     readonly property real targetW: Math.min(maxW, popoutOpen ? Math.max(idleW, popoutW)
                                                 : (mode === "idle" ? idleW : Math.max(sz.w, mode === "media" ? idleW : 0)))
@@ -139,7 +139,7 @@ FocusScope {
     onClockFormatChanged: root.clockNow = Qt.formatDateTime(ChronoService.zoned(new Date()), root.clockFormat)
 
     AdaptiveContainer {
-        id: pillBox
+        id: pillBox; casts: true
         anchors.fill: parent
         barId: root.bar ? root.bar.barId : "top"
         edge: root.bar ? root.bar.edge : "top"; stepKey: root.bar ? root.bar.outputName + ":" + root.bar.barId : ""; stepQuiet: root.popoutOpen

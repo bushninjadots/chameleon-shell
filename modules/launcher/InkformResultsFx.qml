@@ -39,6 +39,7 @@ Item {
 
     onPulseKeyChanged: if (liveMotion) { _rippleStart = Date.now(); rim.triggerPress() }
 
+    SoftShadow { spec: Shadows.panel; of: Qt.rect(0, 0, root.width, root.height); radius: Theme.corner(10) }
     Rectangle {
         anchors.fill: parent; radius: Theme.corner(10)
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.42, Math.min(0.68, Theme.glassFloor * 0.78)) : 0.9)

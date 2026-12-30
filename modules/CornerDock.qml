@@ -50,7 +50,7 @@ Scope {
             : bezelOn ? ((isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop) + rawInset)
             : (topFlush ? 0 : rawInset)
         readonly property real edgeGap: marginX
-        readonly property real screenOriginX: screen ? (isRight ? screen.width - width - marginX : marginX) : 0
+        readonly property real screenOriginX: screen ? (isRight ? screen.width - podW - marginX : marginX) : 0
         readonly property real screenOriginY: screen ? (isBottom ? screen.height - podH - marginY : marginY) : 0
 
         property string bentoView: ""
@@ -119,28 +119,26 @@ Scope {
             top: !isBottom; bottom: isBottom
             left: !isRight; right: isRight
         }
-        margins {
-            top: !isBottom ? marginY : 0
-            bottom: isBottom ? marginY : 0
-            left: !isRight ? marginX : 0
-            right: isRight ? marginX : 0
-        }
         readonly property real editRoom: Ui.editMode && !lMode ? 18 : 0          // the ◈ button sits beside the modules, not over them
-        implicitWidth: editRoom + Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? singleBox.implicitWidth + 28 : (singleBox.implicitWidth + padCut * 2)))
+        // the window reaches the screen's edges, and on the other two sides it has room for the pod's shadow
+        readonly property real room: Ui.editMode || bezelFusedCorner ? 0 : Shadows.room
+        readonly property real plateX: isRight ? room : marginX; readonly property real plateY: isBottom ? room : marginY
+        implicitWidth: podW + marginX + room
+        implicitHeight: stepRoom + podH + marginY + room
+        readonly property real podW: editRoom + Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? singleBox.implicitWidth + 28 : (singleBox.implicitWidth + padCut * 2)))
         // the stepped border, on the pod or on the level arm of an L; an arc has no level edge to put it in
         readonly property bool stepped: borderMode === "stepped" && (line.on || ShellState.lineless) && !arcMode
         readonly property string stepShow: ShellState.barValue(vBarId, "stepShow") || "line"
         readonly property string stepShape: ShellState.barValue(vBarId, "stepShape") || "original"
         readonly property real stepRoom: stepped ? StepShape.room(stepShape, stepShow, false) : 0
-        readonly property real podH: height - stepRoom
         readonly property StepHost stepper: stepLoader.item as StepHost
         // cornerPath draws every pod as the top left one, so a pod on the right hands its steps over mirrored
         readonly property var stepSides: {
             if (!stepped || !stepper || !stepper.plan) return null
-            const put = l => l.map(s => { const c = s.c + stepLoader.x; return Object.assign({}, s, { c: isRight ? width - c : c }) })
+            const put = l => l.map(s => { const c = s.c + stepLoader.x; return Object.assign({}, s, { c: isRight ? podW - c : c }) })
             return StepShape.sides({ back: put(stepper.plan.back), lead: put(stepper.plan.lead) })
         }
-        implicitHeight: stepRoom + Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (arcMode ? singleBox.implicitHeight + 22 : (singleBox.implicitHeight + 16)))
+        readonly property real podH: Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (arcMode ? singleBox.implicitHeight + 22 : (singleBox.implicitHeight + 16)))
         exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         color: "transparent"
@@ -149,7 +147,7 @@ Scope {
 
         function syncCornerReport() {
             const k = (scope.screen ? scope.screen.name : "") + ":" + cornerId
-            if (visible && keys.length > 0 && !bezelFusedCorner) Ui.reportCornerSize(k, width + marginX, podH + marginY)
+            if (visible && keys.length > 0 && !bezelFusedCorner) Ui.reportCornerSize(k, podW + marginX, podH + marginY)
             else Ui.reportCornerSize(k, 0, 0)
         }
         onVisibleChanged: Qt.callLater(syncCornerReport)
@@ -158,19 +156,21 @@ Scope {
         Component.onCompleted: Qt.callLater(syncCornerReport)
         Component.onDestruction: Ui.reportCornerSize((scope.screen ? scope.screen.name : "") + ":" + cornerId, 0, 0)
 
-        readonly property string pathMain: CornerGeometry.cornerPath(width, podH, Object.assign({
+        readonly property string pathMain: CornerGeometry.cornerPath(podW, podH, Object.assign({
             inset: borderSize / 2,
             armX: armW,
             armY: armH, steps: stepSides
         }, podShape))
 
-        mask: stepRoom > 0 && !Ui.editMode ? plateMask : null
+        mask: Ui.editMode ? null : plateMask
         Region { id: plateMask; item: plate }
         // the pod itself; the rest of its window is room for a step that comes out
+        PanelShadows {}
         Item {
         id: plate
-        y: pod.isBottom ? pod.stepRoom : 0
-        width: pod.width; height: pod.podH
+        CornerCaster { pod: pod }
+        x: pod.plateX; y: pod.plateY + (pod.isBottom ? pod.stepRoom : 0)
+        width: pod.podW; height: pod.podH
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -194,7 +194,7 @@ Scope {
                 fillColor: "transparent"
                 fillGradient: pod.fillMode === "glass" ? cSheen : null
                 PathSvg {
-                    path: pod.fillMode === "glass" && pod.keys.length > 0 ? CornerGeometry.cornerPath(pod.width, pod.podH, Object.assign({
+                    path: pod.fillMode === "glass" && pod.keys.length > 0 ? CornerGeometry.cornerPath(pod.podW, pod.podH, Object.assign({
                         inset: pod.borderSize + 0.5, armX: pod.armW, armY: pod.armH, steps: pod.stepSides
                     }, pod.podShape)) : ""
                 }
@@ -204,7 +204,7 @@ Scope {
                 strokeColor: pod.line.doubleBevel ? Qt.rgba(pod.lineColor.r, pod.lineColor.g, pod.lineColor.b, 0.65) : "transparent"
                 strokeWidth: 1
                 PathSvg {
-                    path: pod.line.doubleBevel ? CornerGeometry.cornerPath(pod.width, pod.podH, Object.assign({
+                    path: pod.line.doubleBevel ? CornerGeometry.cornerPath(pod.podW, pod.podH, Object.assign({
                         inset: pod.borderSize + 2.5, armX: pod.armW, armY: pod.armH, steps: pod.stepSides
                     }, pod.podShape)) : ""
                 }
@@ -226,11 +226,11 @@ Scope {
         }
         Loader {
             anchors.fill: parent
-            active: pod.prismRimOn && pod.width > 0 && pod.podH > 0 && pod.keys.length > 0
+            active: pod.prismRimOn && pod.podW > 0 && pod.podH > 0 && pod.keys.length > 0
             sourceComponent: PrismRim {
                 id: cRim
                 windowOrigin: Qt.point(pod.screenOriginX, pod.screenOriginY)
-                path: CornerGeometry.cornerPath(pod.width, pod.podH, Object.assign({
+                path: CornerGeometry.cornerPath(pod.podW, pod.podH, Object.assign({
                     inset: cRim.rimWidth / 2, armX: pod.armW, armY: pod.armH, steps: pod.stepSides
                 }, pod.podShape))
             }
@@ -241,7 +241,7 @@ Scope {
             z: 1.5
             x: pod.lMode && !pod.isRight ? pod.armW : 0
             y: pod.lMode && pod.isBottom ? pod.podH - pod.armH : 0
-            width: pod.lMode ? pod.width - pod.armW : pod.width; height: pod.lMode ? pod.armH : pod.podH
+            width: pod.lMode ? pod.podW - pod.armW : pod.podW; height: pod.lMode ? pod.armH : pod.podH
             active: pod.stepped && pod.keys.length > 0
             sourceComponent: StepHost {
                 edge: pod.edge; shape: pod.stepShape; show: pod.stepShow
@@ -255,8 +255,8 @@ Scope {
             visible: !pod.lMode && pod.keys.length > 0
             spacing: 6
             // in an arc the modules sit in the screen corner, so the curve passes outside their plates
-            x: pod.arcMode ? (pod.isRight ? pod.width - width - 9 : 9)
-                           : (pod.isRight ? Math.round((pod.width + pod.editRoom - width) / 2 + 2) : Math.round((pod.width - pod.editRoom - width) / 2 - 2))
+            x: pod.arcMode ? (pod.isRight ? pod.podW - width - 9 : 9)
+                           : (pod.isRight ? Math.round((pod.podW + pod.editRoom - width) / 2 + 2) : Math.round((pod.podW - pod.editRoom - width) / 2 - 2))
             y: pod.arcMode ? (pod.isBottom ? pod.podH - height - 8 : 8)
                            : (pod.isBottom ? Math.round((pod.podH - height) / 2 + 2) : Math.round((pod.podH - height) / 2 - 2))
             Repeater {
@@ -275,7 +275,7 @@ Scope {
                 Ui.selected = null; Ui.selectedNotch = null
                 Ui.selectedCorner = cornerStyleBtn.selCorner ? null : {
                     cornerId: pod.cornerId, screen: scope.screen,
-                    x: pod.screenOriginX, y: pod.screenOriginY, w: pod.width, h: pod.podH
+                    x: pod.screenOriginX, y: pod.screenOriginY, w: pod.podW, h: pod.podH
                 }
             }
             Accessible.role: Accessible.Button
@@ -283,7 +283,7 @@ Scope {
             Accessible.onPressAction: cornerStyleBtn.activate()
             visible: Ui.editMode && pod.keys.length > 0
             // in an L, just inside the elbow
-            x: pod.lMode ? (pod.isRight ? pod.width - pod.armW - width - 3 : pod.armW + 3) : pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
+            x: pod.lMode ? (pod.isRight ? pod.podW - pod.armW - width - 3 : pod.armW + 3) : pod.isRight ? 3 : Math.max(2, pod.podW - width - 3)
             y: pod.lMode ? (pod.isBottom ? pod.podH - pod.armH - height - 3 : pod.armH + 3) : pod.isBottom ? 3 : Math.max(2, pod.podH - height - 3)
             width: 20; height: 20; radius: 10   // big enough to find: it is the only way into a corner's toolbar
             color: selCorner ? Theme.signal : cBtnMa.containsMouse ? Theme.elevated : Theme.surface
@@ -304,7 +304,7 @@ Scope {
         Item {
             id: hubBox
             visible: pod.lMode
-            x: pod.isRight ? (pod.width - pod.armW + Math.round((pod.armW - width) / 2)) : Math.round((pod.armW - width) / 2)
+            x: pod.isRight ? (pod.podW - pod.armW + Math.round((pod.armW - width) / 2)) : Math.round((pod.armW - width) / 2)
             y: pod.isBottom ? (pod.podH - pod.armH + Math.round((pod.armH - height) / 2)) : Math.round((pod.armH - height) / 2)
             implicitWidth: hubSlot.implicitWidth
             implicitHeight: hubSlot.implicitHeight
@@ -330,7 +330,7 @@ Scope {
             id: vCol
             visible: pod.lMode
             spacing: 6
-            x: pod.isRight ? (pod.width - Math.round((pod.armW + width) / 2)) : Math.round((pod.armW - width) / 2)
+            x: pod.isRight ? (pod.podW - Math.round((pod.armW + width) / 2)) : Math.round((pod.armW - width) / 2)
             y: pod.isBottom ? 6 : (pod.armH + 6)
             Repeater {
                 model: pod.lMode ? pod.keys.filter((_, i) => i > 0 && i % 2 === 0) : []

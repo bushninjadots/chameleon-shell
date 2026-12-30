@@ -65,7 +65,7 @@ Item {
 
     // chassis
     AdaptiveContainer {
-        anchors.fill: parent
+        anchors.fill: parent; casts: true
         visible: root.frameStyle !== "frameless" || root.fillOverride !== ""
         useBezelFinish: root.fillOverride === "" && root.frameStyle !== "double-bevel" && root.frameStyle !== "stepped"
         radius: root.radius

@@ -75,7 +75,6 @@ PopupWindow {
     readonly property real sideY: flip ? totalH - topPad - gapY - sideH : topPad + gapY
     readonly property real sideR: st.bst === "round" ? Math.min(st.br, 12) : 0
     readonly property real sideC: st.bst === "chamfer" ? Math.min(st.br, 8) : 0
-
     readonly property var fillSpec: { const s = Theme.barPopoutFill(bar, host.T, module); return detached && !s.custom ? bar.popouts.withAlpha(s, 0.94) : s }
     readonly property var line: Theme.barPopoutStroke(bar, module)
     readonly property color fillColor: fillSpec.start
@@ -83,17 +82,15 @@ PopupWindow {
     readonly property color edge: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
     // glass / frameless fills can sit thin over a bright wallpaper: deepen the smoke behind the content only
     readonly property real scrimDepth: Math.max(0, Math.min(0.4, Math.max(0.8, Theme.glassFloor) - fillColor.a))
-
     function close() { module.pinned = false; module.isOpen = false }
-
-    implicitWidth: ox + margin + dw + (showSide && !sideLeft ? sideGap + sideW + 1 : margin)
-    implicitHeight: totalH
+    readonly property real room: Shadows.room; readonly property real roomTop: flip ? room : 0      // free window for the shadow, none towards the bar
+    readonly property real boxW: ox + margin + dw + (showSide && !sideLeft ? sideGap + sideW + 1 : margin)
+    implicitWidth: boxW + 2 * room; implicitHeight: totalH + room; mask: Region { item: body }
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: Math.round(x0 - ox)
-    anchor.rect.y: Math.round(flip ? host.T - totalH + topPad : host.T - topPad)
-
+    anchor.rect.x: Math.round(x0 - ox) - room
+    anchor.rect.y: Math.round(flip ? host.T - totalH + topPad : host.T - topPad) - roomTop
     onTabChanged: traceSpace = ""
     Component.onCompleted: tab = module.requestedTab >= 0 ? module.requestedTab : layoutName === "trace" ? 1 : HerdrService.lastTab
     Connections { target: pop.module; function onTabRequested(index) { pop.tab = index } } FrameLinkReporter { bar: pop.bar; part: "popup"; value: !pop.frameless && pop.bar.bezelMerged ? { x0: pop.dx1 - pop.st.s, x1: pop.dx1 + pop.dw + pop.st.s, reach: pop.dd, amount: 1 } : null }
@@ -107,10 +104,10 @@ PopupWindow {
         onCleared: pop.close()
     }
 
+    PanelShadows { nearTop: pop.flip || pop.frameless ? 0 : pop.topPad }
     Item {
         id: body
-        width: pop.implicitWidth
-        height: pop.totalH
+        x: pop.room; y: pop.roomTop; width: pop.boxW; height: pop.totalH
         Loader {
             x: pop.ox + pop.margin + 4; width: pop.dw - 8
             y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 4 : pop.topPad + pop.gapY + 2)
@@ -159,8 +156,8 @@ PopupWindow {
                 transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
                 path: rimOn ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(pop.margin, pop.topPad - pop.strokeHalf, pop.dw, pop.dd + pop.strokeHalf)
                 rimWidth: Math.max(1.25, pop.line.width)
-                windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : 0) + pop.anchor.rect.x + pop.ox,
-                                       (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : 0) + pop.anchor.rect.y + pop.oy)
+                windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : 0) + pop.anchor.rect.x + pop.room + pop.ox,
+                                       (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : 0) + pop.anchor.rect.y + pop.roomTop + pop.oy)
             }
             Rectangle {
                 visible: pop.frameless && !pop.detached
@@ -184,9 +181,12 @@ PopupWindow {
             height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop; z: 2
         }
 
+        Item {
+            x: pop.ox + pop.margin; y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd : pop.topPad + pop.gapY); width: pop.dw; height: pop.dd
+            ShadowCaster { radius: pop.st.bst === "round" ? pop.st.br : 0; chamfer: pop.st.bst === "chamfer" ? pop.st.br : 0 }
+        }
         GridLayout {
-            columns: 1
-            rowSpacing: 0
+            columns: 1; rowSpacing: 0
             x: pop.ox + pop.margin + 10
             width: pop.dw - 20
             y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 8 : pop.topPad + pop.gapY + 6)
@@ -294,6 +294,7 @@ PopupWindow {
                 Gradient { id: rectSideGrad; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
             }
             OpacityAnimator { id: fadeIn; target: sideBox; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+            ShadowCaster { on: pop.showSide; radius: pop.sideR; chamfer: pop.sideC }
             HerdrDetailCard {
                 id: sideCard
                 width: pop.sideW
@@ -329,19 +330,18 @@ PopupWindow {
     // close: fade + slide back into the bar (Theme.surfaceCloseMs, ease-in), then HerdrModule unloads it
     property bool closing: false
     function playClose() { closing = true; openSlide.stop(); closeAnim.restart() }
-    function cancelClose() { closeAnim.stop(); closing = false; body.opacity = 1; body.y = 0 }
+    function cancelClose() { closeAnim.stop(); closing = false; body.opacity = 1; body.y = pop.roomTop }
     ParallelAnimation {
         id: closeAnim
         OpacityAnimator { target: body; to: 0; duration: Theme.surfaceCloseMs; easing.type: Easing.InCubic }
-        YAnimator { target: body; to: pop.flip ? 8 : -8; duration: Theme.surfaceCloseMs; easing.type: Easing.InCubic }
+        YAnimator { target: body; to: pop.roomTop + (pop.flip ? 8 : -8); duration: Theme.surfaceCloseMs; easing.type: Easing.InCubic }
         onFinished: if (pop.closing && !pop.module.isOpen) pop.module.drawerUnload()
     }
     // open: shared surface timing (Theme.surfaceOpenMs) slide out of the bar (render thread); none with reduced motion
     YAnimator {
         id: openSlide
         target: body
-        from: pop.flip ? 8 : -8
-        to: 0
+        from: pop.roomTop + (pop.flip ? 8 : -8); to: pop.roomTop
         duration: Theme.surfaceOpenMs
         easing.type: Easing.OutCubic
         running: !Theme.reducedMotion

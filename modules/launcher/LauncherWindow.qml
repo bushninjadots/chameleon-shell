@@ -16,9 +16,11 @@ PanelWindow {
     visible: Ui.launcherOpen
     screen: win.launcher.screenNow
     anchors { top: true }
-    margins.top: Math.round((screen ? screen.height : 1080) * 0.16)
-    implicitWidth: 460
-    implicitHeight: Math.max(88, Math.round(frame.implicitHeight))
+    margins.top: Math.round((screen ? screen.height : 1080) * 0.16) - room
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 460 + 2 * room
+    implicitHeight: Math.max(88, Math.round(frame.implicitHeight)) + 2 * room
+    mask: Region { item: frame }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-launcher"
@@ -35,13 +37,15 @@ PanelWindow {
         onCleared: if (Date.now() - win.openedAt > 250) Ui.launcherOpen = false
     }
 
+    PanelShadows {}
     HudFrame {
         id: frame
+        x: win.room; y: win.room
         Keys.onEscapePressed: {
             if (win.launcher.query.length > 0) win.launcher.query = ""
             else Ui.launcherOpen = false
         }
-        width: win.implicitWidth
+        width: 460
         tagText: win.launcher.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
         frameStyle: win.launcher.cockpit ? "cockpit" : "hairline"
         showFooter: true

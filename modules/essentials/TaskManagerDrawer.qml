@@ -98,6 +98,7 @@ PanelWindow {
         MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: Ui.tasksOpen = false }
     }
 
+    PanelShadows { z: 0 }
     FocusScope {
         id: rootScope
         anchors.centerIn: parent
@@ -110,7 +111,7 @@ PanelWindow {
         }
 
         AdaptiveContainer {
-            id: card
+            id: card; casts: true
             anchors.fill: parent
             barId: "top"; fillMode: "glass"
             radius: Theme.corner(10)

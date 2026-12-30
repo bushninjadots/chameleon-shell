@@ -53,8 +53,8 @@ Singleton {
     }
     function ensureLayerRules() {
         if (ShellState.safeMode) return
-        rules.command = lua ? ["hyprctl", "eval", GlassCfg.blurLayerLua()]
-            : ["hyprctl", "--batch", "keyword layerrule blur, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha 0.05, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule blurpopups, ^(chameleon-bar)$ ; keyword layerrule noanim, ^(chameleon-(lock-pour|ink-flight))$"]
+        rules.command = lua ? ["hyprctl", "eval", GlassCfg.blurLayerLua(Shadows.frostFrom)]
+            : ["hyprctl", "--batch", "keyword layerrule blur, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha 0.05, " + GlassCfg.BLUR_NAMESPACE_REGEX + " ; keyword layerrule ignorealpha " + Shadows.frostFrom + ", " + GlassCfg.SHADOW_NAMESPACE_REGEX + " ; keyword layerrule blurpopups, ^(chameleon-bar)$ ; keyword layerrule noanim, ^(chameleon-(lock-pour|ink-flight))$"]
         rules.running = true
     }
     Process { id: rules }
@@ -103,7 +103,7 @@ Singleton {
         onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
     }
     Timer { id: glassDebounce; interval: 50; onTriggered: { root._runHyprGlass(); root._runHyprimate() } }
-    function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight).join("\n")]) }
+    function _runHyprGlass() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hypr-glass-apply.sh", (cfg.hyprglass && cfg.hyprglass.enabled === true) ? "1" : "0", GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight, false, Shadows.frostFrom).join("\n")]) }
     function _runHyprimate() { if (lua && !ShellState.safeMode) Quickshell.execDetached([root.toolDir + "/hyprimate-apply.sh", (cfg.hyprimate && cfg.hyprimate.enabled === true && !Theme.reducedMotion) ? "1" : "0", HmCfg.luaLines(cfg.hyprimate, Theme.reducedMotion).join("\n")]) }
     function applyHyprGlass() { if (lua && !ShellState.safeMode) glassDebounce.restart() }
     function setHyprOption(path, value) {
@@ -346,7 +346,7 @@ Singleton {
         for (const ws in wl) {
             if (!LayoutNames.error(ws, wl[ws])) lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(wl[ws]) + " })")
         }
-        lines.push(...Shadows.ruleLua); lines.push(GlassCfg.blurLayerLua()); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight))
+        lines.push(...Shadows.ruleLua); lines.push(GlassCfg.blurLayerLua(Shadows.frostFrom)); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight, false, Shadows.frostFrom))
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false

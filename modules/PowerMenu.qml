@@ -105,8 +105,10 @@ Scope {
             Component.onCompleted: keyBox.forceActiveFocus()
             Connections { target: root; function onKick(direction) { inkBg.kick(direction) } }
             screen: root.screenNow
-            implicitWidth: 468
-            implicitHeight: Math.max(120, Math.round(frame.implicitHeight))
+            readonly property real room: Shadows.room      // around the panel, for its shadow
+            implicitWidth: 468 + 2 * room
+            implicitHeight: Math.max(120, Math.round(frame.implicitHeight)) + 2 * room
+            mask: Region { item: frame }
             exclusiveZone: 0
             color: "transparent"
             WlrLayershell.namespace: "chameleon-power"
@@ -119,9 +121,11 @@ Scope {
                 onCleared: Ui.powerOpen = false
             }
 
+            PanelShadows {}
             AdaptiveContainer {
-                id: frame
-                width: win.implicitWidth
+                id: frame; casts: true
+                x: win.room; y: win.room
+                width: 468
                 implicitHeight: Math.round(mainCol.implicitHeight + 28)
                 barId: "top"
                 radius: Theme.corner(10)

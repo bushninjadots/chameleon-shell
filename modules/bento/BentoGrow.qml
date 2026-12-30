@@ -12,7 +12,7 @@ QtObject {
     readonly property bool moving: growing && pop.openT < 1
     readonly property var span: M.grownSpan(moving ? pop.notchJoin : null, pop.dx1, pop.dx1 + pop.panelW, pop.st.s, M.growth(pop.openT))
     readonly property real x: pop.morph ? span.x0 - pop.x0 : 0
-    readonly property real width: pop.morph ? span.x1 - span.x0 : pop.implicitWidth
+    readonly property real width: pop.morph ? span.x1 - span.x0 : pop.boxW
     readonly property real over: growing && pop.openT > 1 ? Math.min(12, (pop.openT - 1) * slab.height * 0.4) : 0      // as PopoutGrow
     readonly property real height: moving ? Math.round(slab.height * Math.max(0, pop.openT)) : Math.round(slab.height + over)
     readonly property real y: pop.opensUp ? slab.y + slab.height - height : slab.y

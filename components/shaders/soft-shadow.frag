@@ -21,6 +21,8 @@ layout(std140, binding = 0) uniform buf {
     vec2 at;         // this item's place in the global layout
     mat4 holesA;
     mat4 holesB;
+    mat4 keep;       // up to four other pieces that must stay clear of it: x, y, width, height
+    vec4 keepRound;
 };
 #include "shadow-part.glsl"
 
@@ -48,6 +50,7 @@ void main() {
         a = max(a, 1.0 - (1.0 - a) * (1.0 - hug * pow(clamp(1.0 - box(p, vec4(panel.xy + vec2(0.0, 3.0), panel.zw), radius, chamfer) / 16.0, 0.0, 1.0), 2.0)));
     } else a = clamp(0.5 - box(p, fall, radius, chamfer), 0.0, 1.0) * colour.a;
     a *= clamp(0.5 + box(here, panel, radius, chamfer), 0.0, 1.0) * left * qt_Opacity;
+    for (int i = 0; i < 4; i++) if (keep[i].z > 0.0) a *= clamp(0.5 + box(here, keep[i], keepRound[i], 0.0), 0.0, 1.0);
     a = a > 0.0 ? clamp(a + grain(gl_FragCoord.xy) / 255.0, 0.0, 1.0) : 0.0;
     fragColor = vec4(colour.rgb * a, a);
 }

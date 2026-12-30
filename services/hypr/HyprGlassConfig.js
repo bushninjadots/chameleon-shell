@@ -4,6 +4,9 @@
 // (tools/blur-list-check.mjs fails otherwise): glass that Hyprland does not blur shows the text behind it.
 var BLUR_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes-capture|notifications|deck|osd|power|privacy|setups|capture|wallpaper|workspaces|stash|radio|corner-[a-z]+|(left|right)-rail|relay-bar|widgets|displays|drives|drive-toast|tasks|timeline|colorpicker|polkit|app-dock|notch-toolbar|prism-editor)$"
 
+// Of those, the ones that draw the shadow of their own bar or panel (components/PanelShadows.qml): their frost starts where that ends
+var SHADOW_NAMESPACE_REGEX = "^chameleon-(bar|bottom-bar|cfg|toasts|launcher|notifications|osd|power|privacy|setups|capture|stash|radio|corner-(tl|tr|bl|br)|(left|right)-rail|displays|drives|drive-toast|timeline|colorpicker|app-dock)$"
+
 // The windows that stay sharp on purpose: full-screen drawing you look through, backdrops with nothing behind them, and those
 // that lie over a still picture of their own.
 var CLEAR_NAMESPACES = ["launcher-clear", "album-ink", "bezel", "caffeine", "cybergirl", "dropink", "focus", "frame-music", "frame-over", "frame-strip",
@@ -33,14 +36,16 @@ function num(v, d, lo, hi) {
     return Math.round(n * 1000) / 1000
 }
 
-function blurLayerLua() {
+// frost: the opacity from which Hyprland blurs behind a window that draws a shadow (ShadowLook.frostFrom)
+function blurLayerLua(frost) {
     return 'pcall(hl.layer_rule, { name = "chameleon-blur", match = { namespace = "'
         + BLUR_NAMESPACE_REGEX + '" }, blur = true, blur_popups = true, ignore_alpha = 0.05 }) '
+        + 'pcall(hl.layer_rule, { name = "chameleon-blur-shadow", match = { namespace = "' + SHADOW_NAMESPACE_REGEX + '" }, ignore_alpha = ' + num(frost, 0.05, 0.05, 1) + ' }) '
         // the lock's ink takes over from the lock surface mid-frame: a fade of Hyprland's own would show the desktop first
         + 'pcall(hl.layer_rule, { name = "chameleon-lock-pour", match = { namespace = "^(chameleon-(lock-pour|ink-flight|visuals|visuals-picture|skins))$" }, no_anim = true })'
 }
 
-function luaLines(hg, isLight, loadInLua) {
+function luaLines(hg, isLight, loadInLua, frost) {
     if (!hg) return []
     var enabled = hg.enabled === true
     var lines = []
@@ -67,7 +72,7 @@ function luaLines(hg, isLight, loadInLua) {
     var block = "if hl.plugin and hl.plugin.hyprglass then local hg = hl.plugin.hyprglass; hg.config(" + cfg + ")"
     if (layersOn) {
         for (var i = 0; i < LAYER_NAMESPACES.length; i++) {
-            block += '; hg.layer("' + LAYER_NAMESPACES[i][0] + '", { preset = "' + LAYER_NAMESPACES[i][1] + '", mask_threshold = 0.05 })'
+            block += '; hg.layer("' + LAYER_NAMESPACES[i][0] + '", { preset = "' + LAYER_NAMESPACES[i][1] + '", mask_threshold = ' + (new RegExp(SHADOW_NAMESPACE_REGEX).test(LAYER_NAMESPACES[i][0]) ? num(frost, 0.05, 0.05, 1) : 0.05) + ' })'
         }
     }
     block += " end"

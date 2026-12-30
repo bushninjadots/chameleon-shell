@@ -149,6 +149,7 @@ Scope {
             }
             MouseArea { anchors.fill: parent; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close command deck"); Accessible.onPressAction: win.close(); onClicked: win.close() }
 
+            PanelShadows { z: 0 }
             Item {
                 id: stage
                 width: Math.min(1180, win.usableWidth - 32)
@@ -179,7 +180,7 @@ Scope {
                 MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
                 AdaptiveContainer {                      // glass body: the blurred desktop shows through; glassFloor keeps text readable
                     anchors.fill: parent
-                    barId: "top"; fillMode: "solid"; borderMode: "hairline"; borderSize: 1
+                    barId: "top"; fillMode: "solid"; borderMode: "hairline"; borderSize: 1; casts: true
                     radius: Theme.corner(12); chamfer: Math.min(inh("chamferSize", 0), 8)
                     fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.78, Theme.glassFloor))   // Hyprland blurs behind it (layer rule blur-deck)
                     strokeColor: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)

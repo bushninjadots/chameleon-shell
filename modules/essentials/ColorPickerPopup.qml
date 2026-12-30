@@ -19,10 +19,12 @@ PanelWindow {
     screen: screenNow
     visible: Ui.colorPickerOpen
     anchors { top: true; right: true }
-    margins { top: Ui.panelGap; right: Ui.panelInset }   // the layer already starts below the bar's reserved strip
-    implicitWidth: 376
-    implicitHeight: Math.min(540, Math.max(240, Math.ceil(rootCol.implicitHeight + 24)))
-    CornerClaim { name: "color"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - win.implicitWidth : 0; x2: x1 + win.implicitWidth }
+    margins { top: Ui.panelGap - room; right: Ui.panelInset - room }   // the layer already starts below the bar's reserved strip
+    readonly property real room: Shadows.room      // around the panel, for its shadow
+    implicitWidth: 376 + 2 * room
+    implicitHeight: Math.min(540, Math.max(240, Math.ceil(rootCol.implicitHeight + 24))) + 2 * room
+    mask: Region { item: rootScope }
+    CornerClaim { name: "color"; active: win.visible; screen: win.screen; x1: win.screen ? win.screen.width - Ui.panelInset - 376 : 0; x2: x1 + 376 }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-colorpicker"
@@ -53,12 +55,14 @@ PanelWindow {
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pb.label; onClicked: pb.triggered() }
     }
 
+    PanelShadows {}
     FocusScope {
         id: rootScope
-        anchors.fill: parent
+        anchors { fill: parent; margins: win.room }
         Keys.onEscapePressed: e => { Ui.colorPickerOpen = false; e.accepted = true }
 
         AdaptiveContainer {
+            casts: true
             anchors.fill: parent
             contrastZone: "tr"
             barId: "top"; fillMode: "glass"

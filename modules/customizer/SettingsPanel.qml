@@ -129,8 +129,9 @@ PanelWindow {
         }) + "\n")
     }
 
+    PanelShadows {}
     AdaptiveContainer {
-        id: chassis
+        id: chassis; casts: true
         barId: host.barId
         x: panel.targetX()
         y: panel.targetY()
