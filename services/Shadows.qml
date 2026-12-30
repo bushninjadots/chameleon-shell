@@ -44,7 +44,7 @@ Singleton {
         return Math.min(64, most)
     }
     property var casters: []
-    function addCaster(c) { casters = casters.concat([c]) }
+    function addCaster(c) { if (casters.indexOf(c) === -1) casters = casters.concat([c]) }
     function dropCaster(c) { casters = casters.filter(o => o !== c) }
 
     function set(key, value) { ShellState.set("layout", "shadows." + key, value) }

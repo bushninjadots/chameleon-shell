@@ -63,7 +63,16 @@ Rectangle {
             Keys.onReturnPressed: map.chose(part)
             Keys.onSpacePressed: map.chose(part)
 
-            SoftShadow { visible: !spot.words && spec !== null; spec: map.specOf(spot.part); of: Qt.rect(0, 0, spot.width, spot.height); radius: box.radius }
+            Loader {
+                readonly property var spec: !spot.words ? map.specOf(spot.part) : null
+                active: spec !== null
+                sourceComponent: SoftShadow {
+                    readonly property var specData: parent?.spec ?? null
+                    spec: specData
+                    of: Qt.rect(0, 0, spot.width, spot.height)
+                    radius: box.radius
+                }
+            }
             Loader {
                 // dark letters on a bright wallpaper have a pale ground, and the other way round
                 readonly property var how: spot.words ? SL.letters(Shadows.wanted({}, true), map.bright ? { r: 1, g: 1, b: 1 } : { r: 0, g: 0, b: 0 }, Shadows.wallTint, true) : null
