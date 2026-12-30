@@ -44,7 +44,8 @@ QtObject {
                     pipPos: "side",          // bottom | side
                     sheen: true,             // directional glass sheen sweeping across rolling faces
                     flashSec: 3.5,           // how long an event flash stays up
-                    pad: 16                  // horizontal end padding inside each prism island (px)
+                    pad: 16,                 // horizontal end padding inside each prism island (px)
+                    slant: 0                 // px its free ends lean in, where the bar touches the screen's edge
                 },
                 notchMotion: {
                     behavior: "static",      // static | fold-in | extend | fold-away
@@ -185,7 +186,7 @@ QtObject {
         hotCorners: { tl: "none", tr: "none", bl: "none", br: "none", wait: "short" },   // what a corner opens (services/settings/Corners.js)
         startApps: [],                  // desktop entries opened once after a login (StartAppsService)
         games: { pause: true, apps: [], pins: [], folders: [], placed: false },   // placed: the gamepad was put on the bar once; pins and folders: services/GameLibrary.qml; full-screen games pause the wallpaper and effects; apps: window classes you added (GameService)
-        cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
+        cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 }, room: true } (room: windows keep clear of the pieces, bar/CornerRoom.qml)
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"
         weather: { place: "", units: "metric" },   // weather module: place = city or "lat,lon" ("" = the timezone's city); metric | imperial

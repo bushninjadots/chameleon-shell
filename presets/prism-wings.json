@@ -2,15 +2,15 @@
   "name": "Prism Wings",
   "geometry": {
     "global": {
-      "fill": "glass",
+      "fill": "solid",
       "border": "hairline",
-      "cornerRadius": 999,
-      "chamferSize": 0,
-      "chamferAngle": 45,
+      "cornerRadius": 0,
+      "chamferSize": 8,
+      "chamferAngle": 36,
       "borderSize": 1,
-      "opacity": 0.78,
+      "opacity": 0.94,
       "density": "compact",
-      "prismRim": true,
+      "prismRim": false,
       "hazardIntensity": 1,
       "visStyle": "strands",
       "visColour": "gradient"
@@ -38,9 +38,9 @@
         "enabled": true,
         "edge": "top",
         "shape": "islands",
-        "attach": "floating",
-        "height": 34,
-        "gapsOut": 6,
+        "attach": "flush",
+        "height": 40,
+        "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
         "notches": [],
@@ -69,37 +69,114 @@
           "tilt": 6,
           "react": true,
           "eventAction": "flash",
-          "reactEvents": ["music", "workspace", "volume", "notifications", "battery", "net", "updates"],
+          "reactEvents": [
+            "music",
+            "workspace",
+            "volume",
+            "notifications",
+            "battery",
+            "net",
+            "updates"
+          ],
           "showTag": true,
           "showPips": true,
           "pipStyle": "dots",
-          "pipPos": "side",
+          "pipPos": "bottom",
           "sheen": true,
           "flashSec": 3.5,
-          "pad": 16,
+          "pad": 28,
           "faces": [
-            { "name": "NOW",   "keys": ["clock", "weather", "bento"] },
-            { "name": "MEDIA", "keys": ["player", "visualizer", "lofi"] },
-            { "name": "SYS",   "keys": ["drives", "displays", "kblayout", "settings"] }
+            {
+              "name": "NOW",
+              "keys": [
+                "clock",
+                "weather",
+                "bento",
+                "games"
+              ]
+            },
+            {
+              "name": "MEDIA",
+              "keys": [
+                "player",
+                "visualizer",
+                "lofi"
+              ]
+            },
+            {
+              "name": "SYS",
+              "keys": [
+                "drives",
+                "displays",
+                "kblayout",
+                "settings"
+              ]
+            }
           ],
           "wings": {
             "left": {
               "home": 0,
               "faces": [
-                { "name": "GO",   "keys": ["launcher", "workspaces", "pinned", "title"] },
-                { "name": "VIEW", "keys": ["overview", "layout"] },
-                { "name": "WORK", "keys": ["notes", "tasks", "stash"] }
+                {
+                  "name": "GO",
+                  "keys": [
+                    "launcher",
+                    "workspaces",
+                    "pinned",
+                    "title"
+                  ]
+                },
+                {
+                  "name": "VIEW",
+                  "keys": [
+                    "overview",
+                    "layout"
+                  ]
+                },
+                {
+                  "name": "WORK",
+                  "keys": [
+                    "notes",
+                    "tasks",
+                    "stash"
+                  ]
+                }
               ]
             },
             "right": {
               "home": 0,
               "faces": [
-                { "name": "STATUS", "keys": ["net", "volume", "battery"] },
-                { "name": "ALERTS", "keys": ["notifications", "updates", "herdr"] },
-                { "name": "TOOLS",  "keys": ["shot", "record", "colorpick", "tray"] }
+                {
+                  "name": "STATUS",
+                  "keys": [
+                    "player",
+                    "net",
+                    "volume",
+                    "battery",
+                    "notifications"
+                  ]
+                },
+                {
+                  "name": "ALERTS",
+                  "keys": [
+                    "notifications",
+                    "updates",
+                    "herdr"
+                  ]
+                },
+                {
+                  "name": "TOOLS",
+                  "keys": [
+                    "shot",
+                    "record",
+                    "colorpick",
+                    "tray"
+                  ]
+                }
               ]
             }
-          }
+          },
+          "slant": 40
         }
       }
     },

@@ -36,6 +36,10 @@ Module {
     onEffectiveVisibleChanged: if (effectiveVisible && root.bar && root.bar.bentoView === "") root.claim()
     // the deferred call can land after a Loader (side rail / corner dock) already destroyed this module: guard it
     Component.onCompleted: Qt.callLater(() => { if (typeof root.claim === "function" && root.bar && root.bar.bentoView === "") root.claim() })
+    // shortcuts open it on the bar that holds a button for it (shell.qml bentoBar)
+    readonly property bool door: placed && effectiveVisible
+    onDoorChanged: Ui.bentoDoor(root, door)
+    Component.onDestruction: Ui.bentoDoor(root, false)
     // keyboard / IPC opens grow out of this module wherever it sits (DynamicBar.syncBentoHost)
     function claim() {
         if (!root.bar || !root.effectiveVisible) return

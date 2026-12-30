@@ -34,7 +34,7 @@ PanelWindow {
     readonly property bool single: ["pill", "notch", "full"].indexOf(shape) >= 0
     readonly property real inset: ((shape === "full" && attach === "flush") || bezelMerged) ? 0 : Math.max(0, BarGeometry.numberOr(cfg.gapsOut, 6))
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
-    readonly property real barW: Math.max(32, Math.min(72, BarGeometry.numberOr(cfg.width, 38)))
+    readonly property real barW: Math.max(BarGeometry.railMin(cfg), Math.min(72, BarGeometry.numberOr(cfg.width, 38)))
     readonly property real barH: barW
     readonly property real rawInset: inset
     readonly property bool compactPressure: true

@@ -341,8 +341,9 @@ Scope {
         }
     }
 
-    CornerPod { cornerId: "tl" }
-    CornerPod { cornerId: "tr" }
-    CornerPod { cornerId: "bl" }
-    CornerPod { cornerId: "br" }
+    CornerPod { id: tl; cornerId: "tl" }
+    CornerPod { id: tr; cornerId: "tr" }
+    CornerPod { id: bl; cornerId: "bl" }
+    CornerPod { id: br; cornerId: "br" }
+    CornerRoom { output: scope.screen; pods: [tl, tr, bl, br] }
 }

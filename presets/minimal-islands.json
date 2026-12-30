@@ -4,27 +4,15 @@
     "global": {
       "fill": "solid",
       "border": "hairline",
-      "cornerRadius": 7,
+      "cornerRadius": 14,
       "chamferSize": 0,
-      "chamferAngle": 45,
       "borderSize": 1,
-      "opacity": 0.94,
-      "density": "compact",
-      "hazardIntensity": 1,
-      "visStyle": "strands",
-      "visColour": "gradient",
-      "prismRim": false
-    },
-    "bars": {
-      "top": {}
+      "opacity": 0.92,
+      "density": "compact"
     },
     "bezel": {
       "enabled": false,
       "mode": "off"
-    },
-    "windowFocus": {
-      "mode": "hairline",
-      "padding": 6
     },
     "frame": {
       "activeFrameMode": "hairline",
@@ -35,32 +23,56 @@
   "layout": {
     "bars": {
       "top": {
-        "enabled": true,
+        "enabled": false,
         "edge": "top",
         "shape": "islands",
-        "attach": "floating",
-        "height": 32,
-        "gapsOut": 8,
+        "attach": "flush",
+        "height": 34,
+        "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
         "notches": [],
-        "left": [
-          "workspaces"
-        ],
-        "center": [
-          "bento",
-          "clock"
-        ],
-        "right": [
-          "net",
-          "volume",
-          "notifications",
-          "settings"
-        ],
-        "unused": []
+        "left": [],
+        "center": [],
+        "right": []
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
       }
     },
-    "moduleOverrides": {}
+    "corners": {
+      "tl": [
+        "launcher",
+        "workspaces",
+        "pinned"
+      ],
+      "tr": [
+        "notifications",
+        "volume",
+        "net",
+        "battery",
+        "settings"
+      ],
+      "bl": [
+        "games",
+        "player",
+        "stash"
+      ],
+      "br": [
+        "bento",
+        "clock",
+        "weather"
+      ]
+    },
+    "cornerStyles": {
+      "room": true
+    }
   },
   "theme": {}
 }

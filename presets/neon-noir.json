@@ -4,13 +4,13 @@
     "global": {
       "fill": "solid",
       "border": "accent",
-      "borderColor": "signal",
       "cornerRadius": 0,
-      "chamferSize": 8,
-      "chamferAngle": 45,
+      "chamferSize": 14,
       "borderSize": 1,
-      "opacity": 0.88,
-      "density": "full"
+      "opacity": 0.94,
+      "density": "full",
+      "borderColor": "signal",
+      "chamferAngle": 45
     },
     "bezel": {
       "enabled": false,
@@ -25,35 +25,63 @@
   "layout": {
     "bars": {
       "top": {
+        "enabled": false
+      },
+      "bottom": {
         "enabled": true,
-        "edge": "top",
+        "edge": "bottom",
         "shape": "islands",
-        "attach": "floating",
+        "attach": "flush",
         "height": 36,
-        "gapsOut": 6,
+        "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "notches": [],
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 680,
+            "depth": 32,
+            "slope": 64,
+            "radius": 0,
+            "modules": [
+              "weather",
+              "title",
+              "clock",
+              "player"
+            ]
+          }
+        ],
         "left": [
           "launcher",
           "workspaces",
-          "title"
+          "pinned"
         ],
-        "center": [
-          "bento",
-          "clock"
-        ],
+        "center": [],
         "right": [
-          "player",
           "net",
           "volume",
           "battery",
           "notifications",
           "settings"
-        ]
-      },
-      "bottom": {
-        "mode": "off"
+        ],
+        "mode": "notched",
+        "notchMotion": {
+          "behavior": "static",
+          "trigger": "click",
+          "openDelayMs": 60,
+          "closeDelayMs": 650,
+          "extendDepth": 22,
+          "extendWidth": 140,
+          "modules": [],
+          "peekOnEvents": [
+            "notifications",
+            "volume",
+            "music",
+            "workspace"
+          ],
+          "peekHoldMs": 3000
+        }
       },
       "left": {
         "enabled": false
@@ -62,22 +90,34 @@
         "enabled": false
       }
     },
+    "corners": {
+      "tl": [
+        "bento",
+        "games"
+      ],
+      "tr": [],
+      "bl": [],
+      "br": []
+    },
+    "cornerStyles": {
+      "tl": {
+        "style": "chamfer"
+      }
+    },
     "moduleOverrides": {
-      "top.left.workspaces": {
+      "bottom.left.workspaces": {
         "workspaceStyle": "sectors"
       },
-      "top.center.clock": {
+      "bottom.notch0.clock": {
         "clockStyle": "glitch"
       }
     },
-    "barStyle": "classic",
-    "skin": "none",
     "inkwell": {
       "enabled": true,
-      "place": "bottom-left",
+      "place": "top-right",
       "size": 150
     },
-    "wallProcedural": ""
+    "barStyle": "classic"
   },
   "theme": {
     "lockPalette": true,

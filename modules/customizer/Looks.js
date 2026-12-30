@@ -2,14 +2,14 @@
 
 // The looks (presets/<v>.json), for HOME's gallery and for Settings taken apart.
 var EVERYDAY = [
-    { v: "minimal-islands", t: "MINIMAL", h: "Floating islands, low density" },
-    { v: "classic-island", t: "CLASSIC ISLAND", h: "One glass notch island, rounded" },
-    { v: "rounded-islands", t: "ROUNDED", h: "Solid rounded islands" },
-    { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
-    { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" },
-    { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar" },
-    { v: "cutout-prism", t: "CUTOUT PRISM", h: "Beveled cutout bar with centre rolling prism" }
+    { v: "classic-island", t: "CLASSIC ISLAND", h: "One glass bar across the top with a notch in the middle" },
+    { v: "cutout-prism", t: "CUTOUT PRISM", h: "The desktop is cut out of one solid plate, with a deep bay top and bottom" },
+    { v: "prism-wings", t: "PRISM WINGS", h: "Three slanted wings that roll to more buttons; scroll to turn them" },
+    { v: "minimal-islands", t: "MINIMAL", h: "No bar: a piece in each corner holds everything" },
+    { v: "rounded-islands", t: "ROUNDED", h: "A soft round frame that swells at the sides to hold the buttons" },
+    { v: "glass-pills", t: "GLASS PILLS", h: "Three drops of glass hang from the top edge" },
+    { v: "whisper-minimal", t: "WHISPER", h: "The bar is one sentence, and its words are the buttons" }
 ]
 var THEMED = [
-    { v: "neon-noir", t: "Neon Noir", d: "Letter-flip window title, glitch clock, slanted workspace tabs, neon colours, glow borders" }
+    { v: "neon-noir", t: "Neon Noir", d: "A deck along the bottom with a raised middle, glitch clock, slanted workspace tabs, neon colours" }
 ]

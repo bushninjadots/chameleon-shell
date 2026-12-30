@@ -2,29 +2,25 @@
   "name": "Cutout Prism",
   "geometry": {
     "global": {
-      "fill": "glass",
+      "fill": "solid",
       "border": "hairline",
-      "cornerRadius": 10,
-      "chamferSize": 0,
-      "chamferAngle": 45,
+      "cornerRadius": 0,
+      "chamferSize": 6,
       "borderSize": 1,
-      "opacity": 0.78,
-      "density": "compact",
-      "prismRim": true,
-      "hazardIntensity": 1,
-      "visStyle": "strands",
-      "visColour": "gradient"
-    },
-    "bars": {
-      "top": {}
+      "opacity": 0.96,
+      "density": "compact"
     },
     "bezel": {
-      "enabled": false,
-      "mode": "off"
-    },
-    "windowFocus": {
-      "mode": "hairline",
-      "padding": 6
+      "enabled": true,
+      "mode": "solid",
+      "width": 12,
+      "innerRadius": 0,
+      "innerChamfer": 28,
+      "frameModes": {
+        "top": "fused",
+        "bottom": "fused"
+      },
+      "innerGap": 8
     },
     "frame": {
       "activeFrameMode": "hairline",
@@ -37,77 +33,130 @@
       "top": {
         "enabled": true,
         "edge": "top",
-        "shape": "cutout",
-        "attach": "floating",
-        "height": 34,
-        "gapsOut": 6,
+        "shape": "notch",
+        "attach": "flush",
+        "height": 30,
+        "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "notches": [],
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 470,
+            "depth": 34,
+            "slope": 58,
+            "radius": 0,
+            "modules": [
+              "weather",
+              "clock",
+              "bento"
+            ]
+          }
+        ],
         "left": [
           "launcher",
           "workspaces",
-          "pinned",
           "title"
         ],
-        "center": [
-          "bento",
-          "clock"
-        ],
+        "center": [],
         "right": [
           "net",
           "volume",
           "battery",
           "notifications",
+          "settings"
+        ],
+        "notchMotion": {
+          "behavior": "static",
+          "trigger": "click",
+          "openDelayMs": 60,
+          "closeDelayMs": 650,
+          "extendDepth": 22,
+          "extendWidth": 140,
+          "modules": [],
+          "peekOnEvents": [
+            "notifications",
+            "volume",
+            "music",
+            "workspace"
+          ],
+          "peekHoldMs": 3000
+        }
+      },
+      "bottom": {
+        "enabled": true,
+        "edge": "bottom",
+        "shape": "islands",
+        "attach": "flush",
+        "height": 28,
+        "gapsOut": 0,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 560,
+            "depth": 28,
+            "slope": 58,
+            "radius": 0,
+            "modules": [
+              "pinned",
+              "player",
+              "games"
+            ]
+          }
+        ],
+        "left": [
+          "overview",
+          "layout",
+          "notes",
+          "tasks",
+          "stash"
+        ],
+        "center": [],
+        "right": [
+          "expander",
+          "shot",
+          "record",
+          "colorpick",
           "tray"
         ],
-        "unused": [],
-        "prism": {
-          "enabled": true,
-          "layout": "inline",
-          "home": 0,
-          "feel": "snappy",
-          "homeDelay": 6,
-          "tilt": 6,
-          "react": true,
-          "eventAction": "flash",
-          "reactEvents": ["music", "workspace", "volume", "notifications", "battery", "net", "updates"],
-          "showTag": true,
-          "showPips": true,
-          "pipStyle": "dots",
-          "pipPos": "side",
-          "sheen": true,
-          "flashSec": 3.5,
-          "pad": 16,
-          "faces": [
-            { "name": "NOW",   "keys": ["clock", "weather", "bento"] },
-            { "name": "MEDIA", "keys": ["player", "visualizer", "lofi"] },
-            { "name": "SYS",   "keys": ["drives", "displays", "kblayout", "settings"] }
-          ],
-          "wings": {
-            "left": {
-              "home": 0,
-              "faces": [
-                { "name": "GO",   "keys": ["launcher", "workspaces", "pinned", "title"] },
-                { "name": "VIEW", "keys": ["overview", "layout"] },
-                { "name": "WORK", "keys": ["notes", "tasks", "stash"] }
-              ]
-            },
-            "right": {
-              "home": 0,
-              "faces": [
-                { "name": "STATUS", "keys": ["net", "volume", "battery"] },
-                { "name": "ALERTS", "keys": ["notifications", "updates", "herdr"] },
-                { "name": "TOOLS",  "keys": ["shot", "record", "colorpick", "tray"] }
-              ]
-            }
-          }
+        "mode": "notched",
+        "notchMotion": {
+          "behavior": "static",
+          "trigger": "click",
+          "openDelayMs": 60,
+          "closeDelayMs": 650,
+          "extendDepth": 22,
+          "extendWidth": 140,
+          "modules": [],
+          "peekOnEvents": [],
+          "peekHoldMs": 3000
         }
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
       }
     },
     "moduleOverrides": {
       "top.left.workspaces": {
         "workspaceStyle": "pills"
+      },
+      "bottom.right.expander": {
+        "modules": [
+          "updates",
+          "herdr",
+          "lofi",
+          "displays",
+          "kblayout",
+          "drives"
+        ],
+        "direction": "left"
       }
     }
   },

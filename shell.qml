@@ -16,6 +16,7 @@ import qs.modules.stash
 import qs.modules.inkfx
 import qs.modules.notes
 import qs.modules.widgets
+import "modules/bar/BarPick.js" as BarPick
 import "services/state/StateValidator.js" as V
 import "services/state/IpcParse.js" as Ipc
 import "modules/WindowFocusRules.js" as WFR
@@ -27,7 +28,7 @@ ShellRoot {
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
     Variants { id: bars; model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "top"; edge: "top" } }
-    Variants { model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "bottom"; edge: "bottom" } }
+    Variants { id: lowBars; model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "bottom"; edge: "bottom" } }
     readonly property var frameModes: WFR.modes(ShellState.geometry, ShellState.windowLineless)
     LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused || WFR.litEdge(ShellState.geometry).on) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
     LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
@@ -177,20 +178,18 @@ ShellRoot {
         function frameMusic(): string { const on = !Ui.frameMoves; if (on && !(ShellState.bezelWidth > 0)) customizer.setScreenFrame(true); return ShellState.set("geometry", "frameMusic.enabled", on) || (on ? "ON" : "OFF") }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
-        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.bentoBar(); if (!b) return "ERR: Bento lives on the classic top bar, which is not active"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
+        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.bentoBar(); if (!b) return "ERR: no bar or corner here has a place for the Control Center"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     // Register once at the shell root; OverviewModule is instantiated once per screen/bar.
     OverviewIpc { host: shell }
     function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
-    // Bento lives only on an active classic top bar (a themed bar replaces it)
+    // the bar the Control Center opens from: the top one, else whichever bar, side or corner on this screen has its button
     function bentoBar() {
-        const b = shell.focusedBar()
-        return ((ShellState.layout || {}).barStyle || "classic") === "classic" && b && b.activeBar !== false ? b : null
+        const b = shell.focusedBar(), own = BarPick.door(Ui.bentoDoors, b)
+        if (own && own.claim) own.claim()
+        return own ? own.bar : ((ShellState.layout || {}).barStyle || "classic") === "classic" && b && b.activeBar !== false ? b : null
     }
-    function focusedBar() {
-        const m = Hyprland.focusedMonitor
-        return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
-    }
+    function focusedBar() { return BarPick.focused(bars.instances, lowBars.instances, Hyprland.focusedMonitor) }
     function prisms(side) {
         const b = shell.focusedBar(), sec = n => b && typeof b.sectionItem === "function" ? b.sectionItem(n)?.prism : null
         const map = { left: sec("left"), center: b?.centerPill || sec("center"), right: sec("right") }

@@ -4,6 +4,7 @@
 //
 //   path(w, h, opts) → "M … Z"
 //   opts.corners: { tl, tr, bl, br } each { radius, chamfer }   (or opts.radius / opts.chamfer for all four)
+//                 a cut may be long and flat instead: { run, rise } px along and into the body (a wing's tip)
 //   opts.chamferAngle: degrees (45 = equal cut; <45 = longer horizontal cut)
 //   opts.skewAngle: degrees (-30..30; e.g. -16 = forward-slanted parallelogram, clamped inside bounds)
 //   opts.edge: "top" | "bottom" (bottom automatically mirrors notch edges upward symmetrically)
@@ -25,7 +26,8 @@ function cornerSpec(opts, name) {
     const c = (opts.corners && opts.corners[name]) || {}
     return {
         radius: c.radius !== undefined ? c.radius : (opts.radius || 0),
-        chamfer: c.chamfer !== undefined ? c.chamfer : (opts.chamfer || 0)
+        chamfer: c.chamfer !== undefined ? c.chamfer : (opts.chamfer || 0),
+        run: Number(c.run) || 0, rise: Number(c.rise) || 0
     }
 }
 
@@ -93,11 +95,20 @@ function path(w, h, opts) {
     const blX = skew > 0 ? x0 + adx : x0
 
     const lim = Math.min(bw, bh)
+    // a notch at the very end of the bar stops where the corner's rounding starts, or the outline would cross itself
+    const reach = name => { const c = cornerSpec(opts, name); return Math.min(0.45 * lim, Math.max(c.chamfer, c.radius)) }
+    function clearOf(list, l, r) {
+        for (const n of list) { n.x0 = Math.max(n.x0, l); n.x1 = Math.min(n.x1, w - r); n.slope = clamp(n.slope, 0, Math.max(0, n.x1 - n.x0) * 0.45) }
+        return list.filter(n => n.x1 - n.x0 > 4)
+    }
+    const topN = clearOf(top, reach("tl"), reach("tr")), bottomN = clearOf(bottom, reach("bl"), reach("br"))
     const pts = []   // { x, y, r }
     function corner(name, cx, cy, dx, dy) {
         const spec = cornerSpec(opts, name)
         const ch = adx > 0 ? 0 : clamp(spec.chamfer, 0, 0.45 * lim)
         const r = clamp(spec.radius, 0, lim / 2)
+        if (spec.run > 0 && adx === 0)
+            return [{ x: cx, y: cy + dy * clamp(spec.rise || spec.run, 0, bh - 2), r: r }, { x: cx + dx * clamp(spec.run, 0, 0.45 * bw), y: cy, r: r }]
         if (ch > 0) {
             const cx2 = ch, cy2 = clamp(ch * Math.tan(angle), 0, 0.45 * lim)
             return [{ x: cx, y: cy + dy * cy2, r: r }, { x: cx + dx * cx2, y: cy, r: r }]
@@ -165,11 +176,11 @@ function path(w, h, opts) {
     }
 
     pts.push(...corner("tl", tlX, y0, 1, 1))
-    side("top", top, w, !invert && !top.length)
+    side("top", topN, w, !invert && !topN.length)
     pts.push(...cw(corner("tr", trX, y0, -1, 1), true))
     side("right", rightN, h, false)
     pts.push(...corner("br", brX, y1, -1, -1))
-    side("bottom", bottom, w, invert && !bottom.length)
+    side("bottom", bottomN, w, invert && !bottomN.length)
     pts.push(...cw(corner("bl", blX, y1, 1, -1), true))
     side("left", leftN, h, false)
 
