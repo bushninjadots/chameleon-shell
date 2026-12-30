@@ -10,8 +10,19 @@ CustomizerCard {
     badge: "CHAMELEON"
     searchWords: "rescue stuck frozen crash restart unlock safe mode help"
     description: "Every change applies live. Risky ones get a 10 second undo."
+    readonly property bool apart: ((ShellState.layout || {}).settingsLook || "apart") === "apart"
+    CustomizerPicker {
+        showLabel: true
+        label: qsTr("Settings opens as")
+        settingFile: "layout"; settingPath: "settingsLook"
+        options: [ { v: "apart", t: qsTr("LAYERS"), hint: qsTr("Your desktop comes apart. Pick a layer, or type") }, { v: "window", t: qsTr("A WINDOW"), hint: qsTr("One window with all pages in a list") } ]
+        current: apart ? "apart" : "window"
+        onChose: v => ShellState.set("layout", "settingsLook", v)
+    }
     Repeater {
-        model: [ qsTr("CTRL+K  search every setting and jump to it"), qsTr("ESC  close the panel"),
+        model: apart ? [ qsTr("TYPE  search every setting and jump to it"), qsTr("ESC  one step back, then close"), qsTr("UP / DOWN  move between the layers, ENTER opens one"), qsTr("ALT+1 to 7  open a layer, 1 is the front one"),
+                 qsTr("CTRL+Z  undo the last change, CTRL+SHIFT+Z have it again"), qsTr("ADVANCED  shows the finer settings on every page") ]
+             : [ qsTr("CTRL+K  search every setting and jump to it"), qsTr("ESC  close the panel"),
                  qsTr("SECTIONS  listed under each page; LEFT / RIGHT move between them in a narrow panel"), qsTr("ADVANCED  shows the finer settings on every page"),
                  qsTr("LONG PRESS  a Home quick switch opens its full control"), qsTr("TITLE  drag it to move the panel; double-click puts it back") ]
         CustomizerLabel { required property string modelData; Layout.fillWidth: true; text: modelData; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; wrapMode: Text.Wrap }

@@ -61,7 +61,7 @@ On other systems, install [Quickshell](https://quickshell.outfoxxed.me/) 0.3 or 
 | ``Super+` `` | Dropdown terminal |
 | `Super+H` | All keys |
 
-Settings opens on **Home**, where the eight looks are.
+Settings takes your desktop apart into seven layers. Pick one to change it, type to find a setting, and pull the thread at the bottom back to undo. The eight looks are in the list on the left. If you prefer a window: The machine, About, **Settings opens as**.
 
 ![Settings](docs/images/settings.jpg)
 

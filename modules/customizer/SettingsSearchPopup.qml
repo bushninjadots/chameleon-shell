@@ -17,7 +17,8 @@ Rectangle {
     property int rev: 0
 
     readonly property var results: Ui.settingsSearchResults
-    visible: Ui.settingsQuery.trim().length > 0
+    property bool allowed: true              // taken apart, the stage shows the results (modules/apart/ApartSearch.qml)
+    visible: allowed && Ui.settingsQuery.trim().length > 0
     anchors.top: root.below.bottom
     anchors.left: parent.left
     anchors.right: parent.right

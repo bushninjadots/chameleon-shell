@@ -1,0 +1,79 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+import qs.modules.overview.room
+import "../ApartMath.js" as AM
+
+// WindowsSheet — the windows of the workspace you are on, as they lie. Beside its words the same windows lie as the layout,
+// the gaps and the corners would put them, so every change shows at once; with none open, empty ones stand in.
+Item {
+    id: root
+    property var sheet: null
+    readonly property var monitor: Hyprland.focusedMonitor
+    readonly property int ws: monitor?.activeWorkspace?.id ?? Hypr.activeWorkspace?.id ?? 0
+    readonly property var real: (Hypr.clients || []).filter(c => c && c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.size && c.size[0] > 8)
+        .map(c => ({ addr: String(c.address), cls: String(c.class || ""), title: String(c.title || ""), x: c.at[0] - (monitor?.x ?? 0), y: c.at[1] - (monitor?.y ?? 0), w: c.size[0], h: c.size[1], front: (c.focusHistoryID ?? 1) === 0 }))
+    readonly property var deco: (ShellState.hypr || {}).decoration || ({})
+    readonly property int gapsIn: Number(Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top")) || 0
+    readonly property int gapsOut: Number(Hypr.baselineGaps) || 0
+    readonly property int rounding: Number(Hypr.decorationValue("rounding", 4)) || 0
+    readonly property string layoutName: (ShellState.hypr || {}).layout || "dwindle"
+    readonly property bool model: real.length === 0 || (sheet !== null && sheet.mine)
+    readonly property var plan: AM.tiles(layoutName, {
+        w: width, h: height, inner: gapsIn, outer: gapsOut,
+        top: ShellState.topBarReservedHeight, bottom: ShellState.bottomBarReservedHeight, left: ShellState.bezelLeft, right: ShellState.bezelRight,
+        column: Number(((ShellState.hypr || {}).scrolling || {}).column_width) || 0.65, main: Number(((ShellState.hypr || {}).master || {}).mfact) || 0.55, side: ((ShellState.hypr || {}).master || {}).orientation || "left"
+    }, model && real.length > 1 ? real.length : real.length === 0 ? 3 : 1)
+    readonly property var order: real.slice().sort((a, b) => a.x - b.x || a.y - b.y)
+    readonly property int count: model ? plan.length : real.length
+    readonly property var edges: ((ShellState.layout.shadows || {}).edges) || ({})
+
+    Repeater {
+        model: root.count
+        Item {
+            id: win
+            required property int index
+            readonly property var of: root.order[index] || null
+            readonly property var r: root.model ? root.plan[index] : of
+            readonly property bool front: of ? of.front || root.order.length === 1 : index === 0
+            x: r ? r.x : 0; y: r ? r.y : 0; width: r ? r.w : 0; height: r ? r.h : 0
+            Behavior on x { enabled: root.model; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: root.model; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            SoftShadow { spec: Shadows.windowsOn ? Shadows.windows : null; of: Qt.rect(0, 0, win.width, win.height); radius: root.rounding }
+            Rectangle {
+                anchors.fill: parent
+                radius: root.rounding; antialiasing: true
+                color: win.of ? Theme.elevated : Qt.alpha(Theme.surface, 0.7)
+                opacity: Number((win.front ? root.deco.active_opacity : root.deco.inactive_opacity) ?? 1)
+            }
+            Loader {
+                anchors { fill: parent; margins: 1 }
+                active: win.of !== null
+                opacity: Number((win.front ? root.deco.active_opacity : root.deco.inactive_opacity) ?? 1)
+                sourceComponent: RoomPicture { addr: win.of.addr; cls: win.of.cls; shown: true }
+            }
+            Component {        // an empty one: a title and a few lines
+                id: blank
+                Column {
+                    id: lines
+                    spacing: 16
+                    Repeater {
+                        model: 7
+                        Rectangle { required property int index; width: lines.width * [0.34, 0.8, 0.62, 0.74, 0.46, 0.68, 0.3][index]; height: index ? 8 : 14; radius: height / 2; antialiasing: true; color: Qt.alpha(Theme.text, index ? 0.13 : 0.32) }
+                    }
+                }
+            }
+            Loader { x: 28; y: 26; width: win.width - 56; active: !win.of; sourceComponent: blank }
+            Rectangle {
+                anchors.fill: parent
+                visible: !ShellState.windowLineless
+                radius: root.rounding; antialiasing: true; color: "transparent"
+                border.width: Math.max(1, Number(Hypr.decorationValue("border_size", 1)) || 0)
+                border.color: win.front ? Theme.rimLine : Theme.hairline
+            }
+            Rectangle { anchors.fill: parent; visible: root.deco.dim_inactive === true && !win.front; radius: root.rounding; color: Qt.rgba(0, 0, 0, Number(root.deco.dim_strength ?? 0.2)) }
+        }
+    }
+}

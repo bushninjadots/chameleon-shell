@@ -1,0 +1,36 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+import "../../bar/ModuleCatalog.js" as Catalog
+
+// MiniModule — one bar module, small: the dots, the time, an icon, or its name.
+Item {
+    id: root
+    property string key: ""
+    property real room: 30                 // the height of the bar
+    property bool narrow: false            // on a side bar
+    readonly property string kind: key.split("_")[0]
+    readonly property var icons: ({ net: "wifi", volume: "vol", settings: "gear", notifications: "bell", tray: "tray", layout: "panels", herdr: "agents", updates: "download",
+        shot: "camera", record: "record", bento: "bento", expander: "chevron", player: "play", stash: "stash", pinned: "apps", launcher: "lens", overview: "monitor", privacy: "shield",
+        notes: "pen", lofi: "radio", weather: "partly", kblayout: "keyboard", drives: "usb", tasks: "cpu", displays: "monitor", colorpick: "eyedropper", power: "power", games: "gamepad",
+        audiometer: "wave", visualizer: "wave" })
+    readonly property string said: kind === "clock" ? Qt.formatDateTime(clock.date, narrow ? "HH" : (ShellState.layout.clockFormat || "hh:mm AP"))
+        : kind === "volume" && !narrow ? Math.round(AudioService.volume * 100) + "%"
+        : kind === "title" ? qsTr("Window title") : icons[kind] || kind === "workspaces" ? "" : Catalog.label(key).charAt(0) + Catalog.label(key).slice(1).toLowerCase()
+    implicitWidth: row.implicitWidth; implicitHeight: room
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    Row {
+        id: row
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+        Repeater {
+            model: root.kind === "workspaces" ? (root.narrow ? 1 : 4) : 0
+            Rectangle { required property int index; anchors.verticalCenter: parent?.verticalCenter; width: index ? 7 : 18; height: 7; radius: height / 2; antialiasing: true; color: index ? Theme.textSecondary : Theme.signal }
+        }
+        LineIcon { visible: root.icons[root.kind] !== undefined; anchors.verticalCenter: parent.verticalCenter; name: root.icons[root.kind] || "region"; width: 14; height: 14; color: Theme.text }
+        Text { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: root.said; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeLg; weight: Font.DemiBold; features: Theme.fontFeatures } }
+    }
+}

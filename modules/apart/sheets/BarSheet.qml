@@ -1,0 +1,28 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+import "../../bar/BarGeometry.js" as BarGeometry
+
+// BarSheet — the screen frame and every bar that is on, with what each one holds.
+Item {
+    id: root
+    property var sheet: null
+    readonly property real rim: ShellState.bezelWidth
+    readonly property string style: (ShellState.layout || {}).barStyle || "classic"
+
+    Rectangle {
+        anchors.fill: parent
+        visible: root.rim > 0
+        color: "transparent"; antialiasing: true
+        border.width: root.rim; border.color: Qt.alpha(Theme.base, Number((ShellState.geometry.bezel || {}).opacity ?? 1))
+    }
+    Repeater {
+        model: ["top", "bottom"]
+        MiniBar { required property string modelData; barId: modelData; stageW: root.width; stageH: root.height; want: root.sheet && root.sheet.mine ? 1.7 : 1 }
+    }
+    Repeater {
+        model: ["left", "right"]
+        MiniRail { required property string modelData; barId: modelData; stageW: root.width; stageH: root.height }
+    }
+}

@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.services
 import qs.modules.customizer.pen
 import "../../services/state"
+import "Looks.js" as Looks
 
 // LooksGallery — HOME's one preset gallery: every preset, grouped Everyday / Themed. It replaces the old
 // Presets card (HOME) and the Looks card (STYLE). Picking one previews it through the 10 s auto-revert (ctx.previewPreset).
@@ -14,16 +15,8 @@ CustomizerCard {
     id: card
     required property var ctx
     property string picked: ""
-    readonly property var everyday: [
-        { v: "minimal-islands", t: "MINIMAL", h: "Floating islands, low density" },
-        { v: "classic-island", t: "CLASSIC ISLAND", h: "One glass notch island, rounded" },
-        { v: "rounded-islands", t: "ROUNDED", h: "Solid rounded islands" },
-        { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
-        { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" },
-        { v: "prism-wings", t: "PRISM WINGS", h: "3-island rolling prism bar" },
-        { v: "cutout-prism", t: "CUTOUT PRISM", h: "Beveled cutout bar with centre rolling prism" } ]
-    readonly property var themed: [
-        { v: "neon-noir", t: "Neon Noir", d: "Letter-flip window title, glitch clock, slanted workspace tabs, neon colours, glow borders" } ]
+    readonly property var everyday: Looks.EVERYDAY
+    readonly property var themed: Looks.THEMED
     // measured idle cost per look (tools/perf-baseline.py writes presets/cost/looks.json); data, not a fault: no amber
     property var cost: ({})
     FileView {

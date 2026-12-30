@@ -259,7 +259,7 @@ Scope {
 
     AutoRevertToast {
         targetScreen: root.screenNow
-        countdown: root.countdown
+        countdown: panelLoader.item && panelLoader.item.visible && panelLoader.item.whole ? 0 : root.countdown
         riskText: root.riskText
         onKeep: root.keep()
         onRevert: root.revert()

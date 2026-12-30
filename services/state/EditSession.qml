@@ -52,25 +52,39 @@ QtObject {
         if (!historyLoaded) return
         const entries = EJ.record([], d, before, after)
         if (!entries.length) return
+        entries[0].at = Date.now()          // so that one pull of a slider can be one knot on the thread (modules/apart)
         undoStack = EJ.trimHistory(undoStack.concat(entries)); redoStack = []
         queueHistorySave()
     }
-    function step(reverse) {
+    // n steps back (reverse) or forward in one go: each domain is written once
+    function step(reverse, n) {
         if (!active || !historyLoaded || host.pendingWrites) return "Wait for settings to finish saving"
-        const from = reverse ? undoStack : redoStack
+        let from = reverse ? undoStack : redoStack, to = reverse ? redoStack : undoStack
         if (!from.length) return "No history available"
-        const entry = from[from.length - 1]
-        const before = host.clone(host[entry.file]), next = host.clone(before)
-        const applied = EJ.applyEntry(entry, next, reverse)
-        if (!applied.changes.length) return "History conflicts with newer settings; nothing changed"
+        const before = {}, next = {}
+        let done = 0, partly = false
+        for (; done < Math.max(1, n || 1) && from.length; done++) {
+            const entry = from[from.length - 1], f = entry.file
+            if (!next[f]) { before[f] = host.clone(host[f]); next[f] = host.clone(before[f]) }
+            const applied = EJ.applyEntry(entry, next[f], reverse)
+            if (!applied.changes.length) break
+            if (entry.at) applied.at = entry.at
+            partly = partly || applied.changes.length < entry.changes.length
+            from = from.slice(0, -1); to = to.concat([applied])
+        }
+        if (!done) return "History conflicts with newer settings; nothing changed"
         _quiet = true
-        let err
-        try { err = host.applyHistoryDomain(entry.file, next) } finally { _quiet = false }
-        if (err) return err
-        journal = EJ.record(journal, entry.file, before, next)
-        if (reverse) { undoStack = from.slice(0, -1); redoStack = EJ.trimHistory(redoStack.concat([applied])) }
-        else { redoStack = from.slice(0, -1); undoStack = EJ.trimHistory(undoStack.concat([applied])) }
-        queueHistorySave(); return applied.changes.length < entry.changes.length ? "Applied matching values; newer values preserved" : ""
+        let err = ""
+        try { for (const f in next) { err = host.applyHistoryDomain(f, next[f]); if (err) break } } finally { _quiet = false }
+        if (err) {                          // all of it or nothing: put back what was written before the one that failed
+            _quiet = true
+            try { for (const f in next) if (JSON.stringify(host[f]) !== JSON.stringify(before[f])) host.applyHistoryDomain(f, before[f]) } finally { _quiet = false }
+            return err
+        }
+        for (const f in next) journal = EJ.record(journal, f, before[f], next[f])
+        to = EJ.trimHistory(to)
+        undoStack = reverse ? from : to; redoStack = reverse ? to : from
+        queueHistorySave(); return partly ? "Applied matching values; newer values preserved" : ""
     }
     property var _shadow: ({})
     readonly property int count: EJ.size(journal)
