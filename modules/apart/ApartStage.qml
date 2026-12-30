@@ -1,0 +1,157 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+import qs.modules.customizer
+import "../customizer/SettingsNav.js" as Nav
+import "ApartMath.js" as AM
+
+// ApartStage — Settings, taken apart (layout.settingsLook "apart"): your desktop comes apart into seven layers. Pick one and
+// it lies flat, with its settings in words beside it (SettingsPanel's own pages, in `chassis`). Type anywhere to search. The
+// thread along the bottom holds every change. SettingsPanel makes one while Settings is open.
+FocusScope {
+    id: stage
+    required property var panel              // SettingsPanel
+    required property var host               // RuntimeCustomizer
+    property string mode: "flat"             // flat: the desktop as it is | apart | one: a layer and its words
+    property int hot: -1                     // the layer picked out in space
+    property bool peek: false                // look at the real desktop, with only the words over it
+    property bool settledApart: false        // they have come apart: picking one out moves faster
+    property bool leaving: false
+    readonly property string section: { const s = host.sectionOf(host.activeTab), all = Nav.sectionsFor(host.activeTab); return s || (all.length ? all[0].v : "") }
+    readonly property int cur: AM.layerOf(host.activeTab, section)
+    readonly property bool searching: Ui.settingsQuery.trim().length > 0
+    readonly property real wordsW: Math.min(640, Math.max(440 * Math.max(1, Theme.textScale), width * 0.27))
+    readonly property var room: AM.rooms(Math.max(1, width), Math.max(1, height), Math.max(1, width), Math.max(1, height), wordsW, labels.widest, looks.fits ? looks.implicitWidth : 0, 168 * Theme.textScale)
+    readonly property var words: room.words
+
+    function go(i) { Ui.settingsQuery = ""; Ui.settingsTab = AM.LAYERS[i].open; peek = false; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
+    function whole() { Ui.settingsTab = "home"; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
+    function back() {
+        if (searching) { Ui.settingsQuery = ""; Ui.settingsIndex = 0; return }
+        if (peek) { peek = false; return }
+        if (mode === "one") { mode = "apart"; hot = -1; stage.forceActiveFocus(); return }
+        together()
+    }
+    function together() {
+        if (leaving) return
+        leaving = true; hot = -1; settledApart = false; mode = "flat"
+        leave.restart()
+    }
+    Timer { id: leave; interval: Theme.animMs(540); onTriggered: Ui.settingsOpen = false }
+    Timer { id: settle; interval: 620; running: stage.mode === "apart" && !stage.settledApart; onTriggered: stage.settledApart = true }
+    Timer { id: start; interval: 60; onTriggered: stage.mode = "apart" }
+    Component.onCompleted: {
+        if (host.activeTab !== "home" || Ui.settingsJumpCard) { mode = "one"; Qt.callLater(panel.focusWords) }
+        else { start.start(); stage.forceActiveFocus() }
+    }
+    Connections {        // a link into a page from somewhere else
+        target: Ui
+        function onSettingsTabChanged() { if (Ui.settingsOpen && !stage.leaving && Ui.settingsTab !== "home") stage.mode = "one" }
+    }
+    // what opens over the desktop would open behind this: make way
+    readonly property bool other: Ui.exclusiveOverlays.some(k => Ui[k]) || Ui.editMode || Ui.musicOpen || WidgetLayoutService.editMode
+    onOtherChanged: if (other) Ui.settingsOpen = false
+
+    function find() { search.take("") }
+    // keys that work wherever you are here; also asked by the words (SettingsPanel). true = taken
+    function typed(e) {
+        const ctrl = e.modifiers & Qt.ControlModifier, n = AM.LAYERS.length
+        if (e.key === Qt.Key_Escape) { if (host.countdown > 0 && !peek) host.revert(); else back(); return true }
+        if (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_F)) { search.take(""); return true }
+        if (ctrl && e.key === Qt.Key_Z) { thread.go(thread.now + (e.modifiers & Qt.ShiftModifier ? 1 : -1)); return true }
+        if (e.modifiers & Qt.AltModifier && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + n) { go(n - 1 - (e.key - Qt.Key_1)); return true }
+        if (!ctrl && !(e.modifiers & Qt.AltModifier) && AM.starts(e.text)) { search.take(e.text === "/" ? "" : e.text); return true }
+        return false
+    }
+    Keys.onPressed: e => {
+        if (typed(e)) { e.accepted = true; return }
+        if (mode !== "apart") return
+        const n = AM.LAYERS.length
+        if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) { hot = Math.max(0, Math.min(n - 1, (hot < 0 ? (e.key === Qt.Key_Up ? 2 : 4) : hot) + (e.key === Qt.Key_Up ? 1 : -1))); e.accepted = true }
+        else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) && hot >= 0) { go(hot); e.accepted = true }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.darker(Theme.base, Theme.isLight ? 1.05 : 1.25)
+        opacity: stage.mode === "flat" || stage.peek ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(380); easing.type: Easing.OutCubic } }
+    }
+    Item {
+        id: view
+        anchors.fill: parent
+        opacity: stage.peek ? 0 : 1
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
+
+        Repeater {
+            model: AM.LAYERS.length
+            ApartSheet { required index; stage: stage; z: index }
+        }
+        Item {
+            id: chrome
+            anchors.fill: parent
+            z: 20
+            opacity: stage.mode === "flat" ? 0 : 1
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.animMs(300) } }
+
+            ApartLabels { id: labels; stage: stage; anchors.fill: parent }
+            ApartLooks {
+                id: looks
+                readonly property bool fits: stage.width >= 1200
+                stage: stage
+                visible: fits && stage.mode === "apart"
+                x: 32; y: parent.height - height - 96
+            }
+            ApartStack {
+                stage: stage
+                visible: stage.mode === "one" && stage.room.stack > 0
+                anchors { left: parent.left; leftMargin: 24; verticalCenter: parent.verticalCenter }
+            }
+            Text {
+                visible: stage.mode === "apart"
+                anchors { left: parent.left; top: parent.top; leftMargin: 32; topMargin: 24 }
+                text: qsTr("Settings")
+                color: Theme.text
+                font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl; weight: Font.DemiBold }
+            }
+            ApartWord {
+                anchors { right: parent.right; top: parent.top; rightMargin: 24; topMargin: 20 }
+                visible: stage.mode === "apart"
+                text: qsTr("Put it back together")
+                hint: qsTr("Closes Settings (Esc)")
+                framed: true
+                onPicked: stage.together()
+            }
+            Text {
+                visible: stage.mode === "apart" && !stage.searching && stage.host.countdown === 0
+                anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - height - 72
+                text: qsTr("Pick a layer. Or type.")
+                color: Theme.textSecondary
+                font { family: Theme.font; pixelSize: Theme.sizeText }
+            }
+            ApartThread {
+                id: thread
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 32; rightMargin: 32; bottomMargin: 20 }
+            }
+            ApartSearch {
+                id: search
+                stage: stage
+                anchors { top: parent.top; topMargin: 20 }
+                width: Math.min(460, stage.width - (stage.mode === "one" ? 48 : 420 * Theme.textScale))
+                x: Math.round(stage.mode === "one" && !stage.room.narrow ? Math.max(24, stage.room.one.x - width / 2) : (stage.width - width) / 2)
+            }
+        }
+        AutoRevertStrip {
+            z: 30
+            visible: countdown > 0
+            anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - height - 68
+            countdown: stage.host.countdown
+            riskText: stage.host.riskText
+            onKeep: stage.host.keep()
+            onRevert: stage.host.revert()
+        }
+    }
+}

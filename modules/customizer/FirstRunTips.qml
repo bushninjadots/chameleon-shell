@@ -8,6 +8,7 @@ Rectangle {
     id: root
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 16
+    readonly property bool layers: ShellState.layout.settingsLook !== "window"
     property bool onHome: true   // the tips sit on HOME only: on every page they pushed the settings off the panel
     visible: onHome && !Ui.settingsTipsSeen
     color: Theme.surface
@@ -35,12 +36,12 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("CTRL+K searches every setting and jumps straight to the row.")
+            text: root.layers ? qsTr("Type anywhere to search every setting. ALL LAYERS, or Esc, takes you back to the desktop in pieces.") : qsTr("CTRL+K searches every setting and jumps straight to the row.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED shows the finer settings. Drag the title to move the panel; double-click it to put it back.")
+            text: root.layers ? qsTr("Every change lands on the thread below: pull its ring back to undo. ADVANCED shows the finer settings.") : qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED shows the finer settings. Drag the title to move the panel; double-click it to put it back.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
@@ -50,7 +51,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. SYSTEM › UNDO & RESET resets one part at a time.")
+            text: qsTr("Risky changes get a 10 second undo. UNDO & RESET, under %1, resets one part at a time.").arg(root.layers ? qsTr("The machine") : qsTr("SYSTEM"))
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
     }

@@ -8,17 +8,26 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.bento
+import qs.modules.apart
 import "SettingsNav.js" as Nav
 
 // SettingsPanel — the SYS.CFG desktop settings window. Wide (>= 620 px) uses a two-pane split
 // with SettingsSidebar on the left and a spacious scrollable canvas on the right; narrow falls back
-// to a single-column top bar.
+// to a single-column top bar. Taken apart (layout.settingsLook "apart", modules/apart/ApartStage.qml) the same pages are the
+// words beside a layer of the desktop, and the window covers the screen.
 PanelWindow {
     id: panel
     required property var host
     function scrollTop() { flick.contentY = 0 }
+    readonly property bool apart: ((ShellState.layout || {}).settingsLook || "apart") === "apart"
+    readonly property var stage: stageLoader.item
+    readonly property bool wordsShown: !apart || Boolean(stage && stage.mode === "one")
+    function focusWords() { if (apart && stage && stage.mode !== "one") stage.forceActiveFocus(); else chassis.forceActiveFocus() }
+    function jump(n) { searchPopup.jumpIndex(n) }
+    onApartChanged: if (apart && visible) Qt.callLater(focusWords)
     function focusSearch() {
-        if (panel.wideMode) sidebar.searchField.focusInput()
+        if (panel.apart) { if (stage) stage.find() }
+        else if (panel.wideMode) sidebar.searchField.focusInput()
         else compactNav.searchField.focusInput()
         Qt.callLater(panel.beginPreloadTabs)
     }
@@ -28,7 +37,7 @@ PanelWindow {
     readonly property var _tabKeys: ["home", "look", "bar", "desktop", "windows", "panels", "system"]
     readonly property bool allTabsLoaded: _preloadStarted && _preloadQueue.length === 0
     property int indexRev: 0
-    readonly property bool wideMode: chassis.width >= 620
+    readonly property bool wideMode: !apart && chassis.width >= 620
     onWideModeChanged: host.sidebarSections = panel.wideMode
     function beginPreloadTabs() {
         if (_preloadStarted) return
@@ -59,7 +68,7 @@ PanelWindow {
     visible: Ui.settingsOpen
     onVisibleChanged: {
         host.sidebarSections = panel.wideMode
-        if (visible) Qt.callLater(() => chassis.forceActiveFocus())
+        if (visible) Qt.callLater(focusWords)
     }
     screen: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
     anchors { top: true; bottom: true; left: true; right: true }
@@ -87,11 +96,13 @@ PanelWindow {
         posSave.restart()
     }
     exclusionMode: ExclusionMode.Ignore
-    mask: Region { x: chassis.x; y: chassis.y; width: chassis.width; height: chassis.height }
+    readonly property bool whole: apart && !(stage && stage.peek)
+    mask: Region { x: panel.whole ? 0 : chassis.x; y: panel.whole ? 0 : chassis.y; width: panel.whole ? panel.width : chassis.width; height: panel.whole ? panel.height : chassis.height }
     color: "transparent"
     WlrLayershell.namespace: "chameleon-cfg"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // taken apart you can type at once
+    WlrLayershell.keyboardFocus: whole ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     FileView {
         id: posFile
@@ -116,8 +127,9 @@ PanelWindow {
         function onSettingsTabChanged() { searchHighlight.clear(); panel.markVisited(host.activeTab) }
         function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.beginPreloadTabs() }
         function onSettingsOpenChanged() {
-            if (Ui.settingsOpen) panel.markVisited(host.activeTab)
-            else { searchHighlight.clear(); Ui.settingsSearchError = "" }
+            if (Ui.settingsOpen) { panel.markVisited(host.activeTab); return }
+            searchHighlight.clear(); Ui.settingsSearchError = ""
+            if (panel.apart) { Ui.settingsQuery = ""; Ui.settingsTab = "home" }      // it opens on the whole stack
         }
     }
     Timer {
@@ -129,24 +141,28 @@ PanelWindow {
         }) + "\n")
     }
 
+    Loader { id: stageLoader; anchors.fill: parent; active: panel.apart && panel.visible; sourceComponent: ApartStage { panel: panel; host: panel.host; focus: true } }
     PanelShadows {}
     AdaptiveContainer {
         id: chassis; casts: true
         barId: host.barId
-        x: panel.targetX()
-        y: panel.targetY()
-        width: Ui.settingsW > 0
+        opacity: panel.wordsShown ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic } }
+        x: panel.apart ? (panel.stage ? panel.stage.words.x : 0) : panel.targetX()
+        y: panel.apart ? (panel.stage ? panel.stage.words.y : 0) : panel.targetY()
+        width: panel.apart ? (panel.stage ? panel.stage.words.w : 440) : Ui.settingsW > 0
              ? Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(1080, Ui.settingsW))))
              : Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))))
-        height: Ui.settingsH > 0
+        height: panel.apart ? (panel.stage ? panel.stage.words.h : 400) : Ui.settingsH > 0
               ? Math.max(1, Math.min(panel.height - y - 8, Math.max(240, Ui.settingsH)))
               : Math.min(panel.height - y - 16, Math.max(520, Math.min(680, Math.round(panel.height * 0.78))))
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
         radius: Math.min(inh("cornerRadius", 8), 12)
         panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.80 : 0.92)
         fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
-        focus: true
-        onVisibleChanged: if (visible) forceActiveFocus()
+        focus: !panel.apart
+        onVisibleChanged: if (visible) panel.focusWords()
 
         BentoInkBackdrop {
             anchors.fill: parent; anchors.margins: 2; z: -1
@@ -154,9 +170,10 @@ PanelWindow {
             useExternalPointer: true; extMousePos: cfgPtrInk.pointerPos; extMouseStrength: cfgPtrInk.pointerStrength
         }
         PointerInkLayer { id: cfgPtrInk; anchors.fill: parent; z: 60; active: panel.visible }
-        Keys.onEscapePressed: Ui.settingsOpen = false
+        Keys.onEscapePressed: if (panel.apart && panel.stage) panel.stage.back(); else Ui.settingsOpen = false
         Keys.onPressed: (event) => {
-            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
+            if (panel.apart && panel.stage && Window.window?.activeFocusItem?.cursorPosition === undefined && panel.stage.typed(event)) event.accepted = true
+            else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
             else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { panel.focusSearch(); event.accepted = true }
             else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + panel.allTabs.length) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }
             else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
@@ -196,7 +213,7 @@ PanelWindow {
             Item {
                 id: topChrome
                 anchors { top: parent.top; left: parent.left; right: parent.right }
-                height: panel.wideMode ? wideHeader.implicitHeight : compactNav.implicitHeight + 24
+                height: panel.wideMode ? wideHeader.implicitHeight : (panel.apart ? apartHead.implicitHeight : compactNav.implicitHeight) + 24
 
                 Item {
                     id: wideHeader; visible: panel.wideMode; anchors.fill: parent; implicitHeight: 46
@@ -226,11 +243,12 @@ PanelWindow {
                 }
 
                 SettingsCompactHeader {
-                    id: compactNav; visible: !panel.wideMode
+                    id: compactNav; visible: !panel.wideMode && !panel.apart
                     host: panel.host; panel: panel; chassis: chassis; posSave: posSave; flick: flick
                     anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
                     onSearchAccepted: searchPopup.jumpCurrent()
                 }
+                ApartHeader { id: apartHead; visible: panel.apart; host: panel.host; stage: panel.stage; anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 } }
             }
 
             Flickable {
@@ -290,34 +308,7 @@ PanelWindow {
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system"; active: Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
                 }
 
-                Rectangle {
-                    id: searchHighlight
-                    z: 80; enabled: false; radius: Theme.corner(4)
-                    color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-                    border.width: 1.5; border.color: Theme.signal
-                    opacity: 0; visible: opacity > 0.01
-                    property var targetItem: null
-                    Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 2 } width: 3; radius: 1.5; color: Theme.signal }
-                    function syncBounds() {
-                        if (!targetItem || !targetItem.visible) return
-                        const pos = targetItem.mapToItem(flick.contentItem, 0, 0)
-                        x = Math.max(0, pos.x - 4); y = Math.max(0, pos.y - 4)
-                        width = Math.min(flick.width - 4, Math.max(24, targetItem.width + 8))
-                        height = Math.max(18, targetItem.height + 8)
-                    }
-                    function highlight(item) { targetItem = item; syncBounds(); highlightSeq.restart() }
-                    function clear() { highlightSeq.stop(); opacity = 0; targetItem = null }
-                    Timer { id: hlSyncTimer; interval: 80; repeat: true; running: searchHighlight.visible && searchHighlight.targetItem !== null; onTriggered: searchHighlight.syncBounds() }
-                    SequentialAnimation {
-                        id: highlightSeq
-                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
-                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.58; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
-                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
-                        PauseAnimation { duration: Theme.animMs(1800) || 1800 }   // a reading hold: kept under reduced motion
-                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.0; duration: Theme.animMs(650); easing.type: Easing.OutCubic }
-                        ScriptAction { script: searchHighlight.targetItem = null }
-                    }
-                }
+                SettingsHighlight { id: searchHighlight; flick: flick }
             }
 
             Rectangle {
@@ -329,9 +320,9 @@ PanelWindow {
             }
 
             RowLayout {
-                id: footerBar
+                id: footerBar; visible: !panel.apart
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 8 }
-                height: 24; spacing: 6
+                height: visible ? 24 : 0; spacing: 6
                 Kbd { text: "ALT+1-" + panel.allTabs.length }
                 CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
                 Kbd { text: "CTRL+K" }
@@ -342,9 +333,9 @@ PanelWindow {
                 CustomizerChoice { visible: flick.contentY > 140; text: "↑ TOP"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
             }
 
-            SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev }
+            SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev; allowed: !panel.apart }
         }
 
-        PanelResizeGrips { panel: panel }
+        PanelResizeGrips { panel: panel; visible: !panel.apart }
     }
 }

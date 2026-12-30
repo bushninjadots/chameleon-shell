@@ -279,11 +279,11 @@ Singleton {
     function beginEditSession() { editSession.begin() }
     function endEditSession() { editSession.end() }
     function revertSession() { return editSession.revert() }
-    readonly property int undoCount: editSession.undoCount
-    readonly property int redoCount: editSession.redoCount
+    readonly property int undoCount: editSession.undoCount; readonly property int redoCount: editSession.redoCount
+    readonly property alias edits: editSession
     property string historyStatus: ""
-    function stepHistory(reverse) {
-        const error = editSession.step(reverse)
+    function stepHistory(reverse, n) {
+        const error = editSession.step(reverse, n)
         historyStatus = error || (reverse ? qsTr("Undone") : qsTr("Redone"))
     }
     function applyHistoryDomain(file, value) {
