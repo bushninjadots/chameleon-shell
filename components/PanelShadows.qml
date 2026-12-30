@@ -37,7 +37,9 @@ Item {
     function _collect() {
         const found = new Map()
         for (const c of here) for (let p = c; p && p !== parent; p = p.parent) if (p.transform.length) found.set(p, Array.from(p.transform))
-        if (found.size || moves.size) moves = found
+        // `here` reads this map, so a new one for the same lists would call _collect again, for ever
+        const same = found.size === moves.size && Array.from(found).every(([p, list]) => { const old = moves.get(p); return old && old.length === list.length && list.every((t, i) => t === old[i]) })
+        if (!same) moves = found
     }
     onHereChanged: Qt.callLater(_collect)
     Repeater {
