@@ -31,5 +31,6 @@ Item {
             }
         }
     }
+    DeskThings { anchors.fill: parent; enabled: false }
     Loader { id: hands; anchors.fill: parent; active: root.sheet !== null && root.sheet.mine; sourceComponent: WidgetsHands { sheet: root.sheet; output: root.output; items: root.items; ids: root.ids; hanging: WidgetLayoutService.frameWidgets(root.output).length } }
 }

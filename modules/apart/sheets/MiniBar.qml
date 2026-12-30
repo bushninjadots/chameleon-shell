@@ -9,6 +9,7 @@ import "../ApartMath.js" as AM
 Item {
     id: bar
     required property string barId
+    property string output: ""
     required property real stageW
     required property real stageH
     property var carry: null              // hands/Carry.qml: its modules can be picked up
@@ -22,7 +23,7 @@ Item {
     }
     property real want: 1                 // drawn larger while its layer lies open, as far as its modules leave room
     readonly property real need: parts.need
-    property real grow: Math.min(want, Math.max(1, stageW / Math.max(1, need)))
+    property real grow: framed ? 1 : Math.min(want, Math.max(1, stageW / Math.max(1, need)))     // in the frame it is as large as the frame
     Behavior on grow { NumberAnimation { duration: Theme.animMs(420); easing.type: Easing.InOutCubic } }
     readonly property bool below: barId === "bottom"
     readonly property var cfg: ShellState.bar(barId)
@@ -33,7 +34,7 @@ Item {
     readonly property bool flush: framed || m.attach === "flush" || m.shape === "full"
     readonly property real inset: flush ? 0 : m.inset
     readonly property bool single: themed || m.shape === "pill" || m.shape === "full" || m.shape === "cutout"
-    readonly property bool bare: !themed && (m.shape === "frameless" || m.shape === "notch")
+    readonly property bool bare: framed || !themed && (m.shape === "frameless" || m.shape === "notch")
     readonly property var secs: themed ? ({ left: ["workspaces"], center: ["clock"], right: ["net", "volume"] }) : cfg
     readonly property int count: (secs.left || []).length + (secs.center || []).length + (secs.right || []).length
     visible: themed || (m.active && count > 0)
@@ -42,11 +43,14 @@ Item {
     height: m.height
     y: below ? stageH - rim - inset - height * grow : rim + inset * (grow > 1 ? grow : 1)
     transformOrigin: Item.TopLeft
+    readonly property var tabs: ShellState.frameModeOf(barId) === "tabs" ? (Ui.frameTabs[output + ":" + barId] || []).slice().sort((a, b) => a.x0 - b.x0) : []     // the frame's own tabs: its modules lie in them
+    readonly property var used: ["left", "center", "right"].filter(s => (secs[s] || []).length > 0)
+    PaperBar { id: paper; output: bar.output; barId: bar.barId; barH: bar.height }
     scale: grow
 
     component Chassis: AdaptiveContainer { barId: bar.barId; onBar: true; edge: bar.barId; clip: false }
     Loader {
-        active: bar.single
+        active: bar.single && !bar.framed
         x: bar.m.shape === "pill" ? bar.width * 0.02 : 0; width: bar.width - 2 * x; height: bar.height
         sourceComponent: Chassis { shapeOverride: bar.m.shape === "pill" ? "pill" : "inherit" }
     }
@@ -61,19 +65,21 @@ Item {
             readonly property var keys: bar.secs[modelData] || []
             readonly property real pad: bar.single ? 14 : 10
             visible: keys.length > 0
+            opacity: bar.themed || BarGeometry.sectionPinned((bar.cfg.reveal || {}).mode || "all", modelData) ? 1 : 0.22      // hidden until you ask for it (Auto-hide)
             function mids(but) { const out = []; for (let i = 0; i < mods.count; i++) { const m = mods.itemAt(i); if (m && m.key !== but) out.push(x + row.x + m.x + m.width / 2) } return out }
             onWidthChanged: parts.measure()
             width: row.implicitWidth + 2 * pad; height: bar.height
-            x: modelData === "left" ? 0 : modelData === "right" ? bar.width - width : (bar.width - width) / 2
+            readonly property var tab: bar.tabs.length === bar.used.length ? bar.tabs[bar.used.indexOf(modelData)] || null : null
+            x: tab ? (tab.x0 + tab.x1 - width) / 2 - bar.x : modelData === "left" ? 0 : modelData === "right" ? bar.width - width : (bar.width - width) / 2
             Loader {
                 anchors.fill: parent
-                active: !bar.single && (!bar.bare || (bar.m.shape === "notch" && sec.modelData === "center"))
+                active: !bar.single && !bar.framed && (!bar.bare || (bar.m.shape === "notch" && sec.modelData === "center"))
                 sourceComponent: Chassis {}
             }
             Row {
                 id: row
-                x: sec.pad; height: parent.height; spacing: Math.max(8, Number(bar.cfg.islandGap) || 8)
-                Repeater { id: mods; model: sec.keys; MiniModule { required property var modelData; carry: bar.themed ? null : bar.carry; key: String(modelData); room: bar.height } }
+                x: sec.pad; height: parent.height; spacing: 8
+                Repeater { id: mods; model: sec.keys; MiniModule { required property var modelData; carry: bar.themed ? null : bar.carry; key: String(modelData); room: bar.height; paper: bar.themed ? null : paper; section: sec.modelData } }
             }
         }
     }

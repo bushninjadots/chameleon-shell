@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.bar
 import qs.modules.apart.hands
 import "../../bar/ModuleCatalog.js" as Catalog
 import "../ApartMath.js" as AM
@@ -15,6 +16,11 @@ Item {
     property string key: ""
     property real room: 30                 // the height of the bar
     property bool narrow: false            // on a side bar
+    property var paper: null               // PaperBar: the module itself is drawn, with its own style and text
+    property string section: ""
+    // modules that only read; the others keep lists of themselves, start something or fold away, so they stay an icon here
+    readonly property bool itself: paper !== null && ["workspaces", "clock", "battery", "volume", "net", "weather", "launcher", "settings", "power", "notifications", "kblayout", "title", "layout", "overview", "bento"].includes(kind)
+    readonly property bool drawn: itself && real.item !== null && real.item.implicitWidth > 0.5
     readonly property string kind: key.split("_")[0]
     readonly property var icons: ({ net: "wifi", volume: "vol", settings: "gear", notifications: "bell", tray: "tray", layout: "panels", herdr: "agents", updates: "download",
         shot: "camera", record: "record", bento: "bento", expander: "chevron", player: "play", stash: "stash", pinned: "apps", launcher: "lens", overview: "monitor", privacy: "shield",
@@ -41,10 +47,19 @@ Item {
         onPicked: root.open()
         Rectangle { anchors.fill: parent; visible: parent.containsMouse && root.carry !== null; radius: Theme.corner(6); antialiasing: true; color: Qt.alpha(Theme.text, 0.16) }
     }
-    implicitWidth: row.implicitWidth; implicitHeight: room
+    implicitWidth: drawn ? real.item.implicitWidth : row.implicitWidth; implicitHeight: drawn && narrow ? real.item.implicitHeight : room
     SystemClock { id: clock; precision: SystemClock.Minutes }
+    Loader {
+        id: real
+        active: root.itself
+        enabled: false                     // a picture: the hand over it takes the mouse
+        visible: root.drawn
+        anchors.centerIn: parent
+        sourceComponent: BarModuleSlot { barWin: root.paper; key: root.key; section: root.section; forceVertical: root.narrow }
+    }
     Row {
         id: row
+        visible: !root.drawn
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
         Repeater {

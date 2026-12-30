@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import qs.modules.apart.hands
+import "../../../components/Geometry.js" as G
 import "../../music/InkMath.js" as IM
 
 // PanelsSheet — what opens over your windows, each in the look it has now: a notification, search, the control centre and
@@ -21,11 +22,24 @@ Item {
         id: pane
         sheet: root.sheet
         property string part: "panels"
-        property real round: Math.min(34, (Number(ShellState.barValue("top", "cornerRadius")) || 0) * 1.6) * root.k
-        property color fill: Qt.alpha(Theme.base, 0.94)
-        property bool line: !ShellState.lineless
-        SoftShadow { spec: Shadows.panels[pane.part] ?? null; of: Qt.rect(0, 0, pane.width, pane.height); radius: pane.round }
-        Rectangle { anchors.fill: parent; radius: Math.min(pane.round, height / 2); antialiasing: true; color: pane.fill; border.width: pane.line ? 1.5 * root.k : 0; border.color: Theme.rimLine }
+        property real round: -1                                      // in its own pixels; -1: the shell's corners
+        property real solid: -1                                      // how solid it always is; -1: as Shell glass says
+        property bool dark: false
+        readonly property real scaled: 1.3 * root.k
+        SoftShadow { spec: Shadows.panels[pane.part] ?? null; of: Qt.rect(0, 0, pane.width, pane.height); radius: plate.effRadius * pane.scaled }
+        // the plate itself, larger: its fill, how solid it is, its corners and its line are the shell's own
+        AdaptiveContainer {
+            id: plate
+            width: pane.width / pane.scaled; height: pane.height / pane.scaled
+            scale: pane.scaled; transformOrigin: Item.TopLeft
+            barId: "top"; edge: "none"; shapeOverride: "inherit"; skewAngle: 0
+            radius: pane.round >= 0 ? pane.round : Math.min(ShellState.barValue("top", "cornerRadius") || 0, 14)
+            chamfer: pane.round >= 0 ? 0 : Math.min(ShellState.barValue("top", "chamferSize") || 0, 14)
+            fillMode: inh("fill", "solid") === "none" ? "glass" : inh("fill", "solid")
+            borderMode: G.panelBorder(inh("border", "hairline"))
+            panelOpacity: pane.solid >= 0 ? pane.solid : inh("opacity", 0.92)
+            fillColor: pane.dark ? Qt.darker(Theme.base, 1.3) : surfaceColor
+        }
     }
 
     Pane {
@@ -42,7 +56,7 @@ Item {
         name: qsTr("Search"); now: ink ? qsTr("in ink") : qsTr("a list"); onTurned: ShellState.set("layout", "launcherStyle", ink ? "classic" : "inkform")
         readonly property bool ink: root.launcher === "inkform"
         x: 330 * root.k; y: 100 * root.k; width: 340 * root.k; height: (ink ? 76 : 250) * root.k
-        round: ink ? height / 2 : Math.min(34 * root.k, 16 * root.k)
+        round: ink ? 60 : -1; solid: 0.98
         Words { x: (parent.ink ? 32 : 22) * root.k; y: 24 * root.k; size: Theme.sizeXl * 1.2; text: "fire|" }
         Repeater {
             model: parent.ink ? 0 : 4
@@ -71,7 +85,7 @@ Item {
     Pane {
         name: qsTr("Music"); now: ({ record: qsTr("a record"), water: qsTr("over water"), glass: qsTr("behind glass") })[root.player]; onTurned: ShellState.set("layout", "player.look", IM.after(root.player))
         x: 30 * root.k; y: Math.min(372 * root.k, root.height - 222 * root.k); width: 420 * root.k; height: 196 * root.k
-        fill: Qt.darker(Theme.base, 1.3)
+        dark: true; round: 10
         Item {
             x: 26 * root.k; y: 22 * root.k; width: 150 * root.k; height: width
             Rectangle { id: disc; anchors.fill: parent; radius: root.player === "record" ? width / 2 : 6 * root.k; antialiasing: true; color: root.player === "record" ? Qt.darker(Theme.base, 1.6) : Theme.elevated

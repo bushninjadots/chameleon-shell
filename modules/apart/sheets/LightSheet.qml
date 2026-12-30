@@ -16,6 +16,7 @@ Item {
         const near = v => Math.round(v / 0.05) * 0.05
         ShellState.set("layout", "shadows", Object.assign({}, cfg, { side: SL.dial("side", near((0.5 - x) / 0.22).toFixed(2)), drop: SL.dial("drop", near((0.62 - y) / 0.24).toFixed(2)) }))
     }
+    Loader { x: root.width - width - 70; y: root.height - height - 60; active: root.sheet !== null && root.sheet.mine; sourceComponent: ThemeSample {} }
     Rectangle {
         visible: NightLightService.enabled
         anchors.fill: parent; antialiasing: true
