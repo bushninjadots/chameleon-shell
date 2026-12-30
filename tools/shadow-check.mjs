@@ -117,5 +117,9 @@ for (const look of ["soft", "halo"]) for (const strength of [0.2, 1, 1.6]) for (
   const files = ["DynamicBar", "SideRailBar", "CornerDock", "island/IslandPopup", "BentoControlCenter", "launcher/LauncherWindow", "notif/NotifToasts", "essentials/AppDock"].map(f => src(`modules/${f}.qml`).match(/PanelShadows \{ part: "(\w+)"/)?.[1])
   ok("every window says which part it is", files.every(p => S.PANELS.includes(p)) && new Set(files).size === 6, files)
   const map = src("modules/customizer/ShadowMap.qml"); ok("every part can be clicked", S.PARTS.every(p => map.includes(`id: "${p}"`))) }
+// ── the list of what casts must not hang on where it is, nor on the map it makes: that ran for ever (one core busy at rest) ──
+{ const panel = src("components/PanelShadows.qml"), shows = panel.match(/function shows\(item\) \{[\s\S]*?\n    \}/)?.[0] || ""
+  ok("the list of casters asks only what shows", /readonly property var here: .*root\.shows\(c\)/.test(panel) && shows !== "" && !/moves|\.x\b|\.y\b|width|height|scale/.test(shows))
+  ok("the map of transforms is replaced only when it changed", /if \(!same\) moves = found/.test(panel)) }
 if (bad) { console.error(`shadow-check: ${bad} failed`); process.exit(1) }
 console.log("shadow-check: ok")

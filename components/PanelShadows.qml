@@ -13,7 +13,16 @@ Item {
     property real nearTop: 0             // the bar a panel hangs from ends here: none above it
     clip: nearTop > 0
     z: -10
-    readonly property var here: Shadows.panelsOn ? Shadows.casters.filter(c => c && root.place(c) !== null) : []
+    readonly property var here: Shadows.panelsOn ? Shadows.casters.filter(c => c && root.shows(c)) : []
+    // is it in this window, and to be seen? Apart from place(): the list must not be made again whenever a panel moves
+    function shows(item) {
+        if (!item.casts) return false
+        for (let p = item; p; p = p.parent) {
+            if (p === root.parent) return true
+            if (!p.visible && p !== item) return false
+        }
+        return false
+    }
     // where an item is in this window, and how much of it shows; null when it is in another window or hidden.
     // Read property by property, so that the shadow follows whatever moves, grows or fades on the way up
     function place(item) {
@@ -37,7 +46,9 @@ Item {
     function _collect() {
         const found = new Map()
         for (const c of here) for (let p = c; p && p !== parent; p = p.parent) if (p.transform.length) found.set(p, Array.from(p.transform))
-        if (found.size || moves.size) moves = found
+        // a new map for the same lists would place every shadow anew
+        const same = found.size === moves.size && Array.from(found.keys()).every(p => { const old = moves.get(p), list = found.get(p); return old && old.length === list.length && list.every((t, i) => t === old[i]) })
+        if (!same) moves = found
     }
     onHereChanged: Qt.callLater(_collect)
     Repeater {
@@ -55,9 +66,9 @@ Item {
             // the other pieces it would show through, the nearest four
             readonly property var others: {
                 const out = []
-                for (const c of root.here) {
-                    const o = c === modelData || !at ? null : root.place(c)
-                    if (o && o.x < at.x + at.w + room && o.x + o.w > at.x - room && o.y < at.y + at.h + room && o.y + o.h > at.y - room)
+                for (let i = 0; at && i < all.count; i++) {
+                    const s = all.itemAt(i), c = s?.modelData, o = s === shade ? null : s?.at
+                    if (o && c && o.x < at.x + at.w + room && o.x + o.w > at.x - room && o.y < at.y + at.h + room && o.y + o.h > at.y - room)
                         out.push({ r: Math.min(c.radius * o.k, o.w / 2, o.h / 2), x: o.x - shade.x, y: o.y - root.nearTop - shade.y, w: o.w, h: o.h, far: Math.hypot(o.x + o.w / 2 - at.x - at.w / 2, o.y + o.h / 2 - at.y - at.h / 2) })
                 }
                 return out.sort((a, b) => a.far - b.far).slice(0, 4)

@@ -44,7 +44,8 @@ Item {
             if (host.open && host.current !== "activity") return
             if ((bar.bentoView || "") !== "" || bar.herdrPinned) return
             const a = resolveAnchor()
-            if (a && wantMode === "news") { bar.news.beside = a.item; host.show("activity", bar.news.handle, null, false) }
+            // a module of the bar's middle: hang in the middle of that island, not under one of its modules
+            if (a && bar.news && (wantMode === "news" || a.item.section === "center")) { bar.news.beside = a.item; host.show("activity", bar.news.handle, null, false) }
             else if (a) host.show("activity", a.item, a.host, false)
         } else if (host.open && host.current === "activity" && !host.pinned) {
             host.close()

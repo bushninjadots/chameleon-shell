@@ -31,7 +31,9 @@ Item {
     property bool live: true
     property bool measured: false
     property real cachedW: 0
-    readonly property real measuredW: (hasTag ? tag.implicitWidth + 12 : 0) + row.implicitWidth
+    // the event's module makes its room while it turns (PrismFlash.outA), so the island widens instead of jumping
+    readonly property real extraRoom: adding && extra.item ? Math.min(1, Math.abs(flash.outA) / 90) : 0
+    readonly property real measuredW: (hasTag ? tag.implicitWidth + 12 : 0) + row.implicitWidth + extraRoom * (extra.width + row.spacing)
     onMeasuredWChanged: if (live && row.implicitWidth > 0) cachedW = measuredW
     onNearChanged: if (near) { live = true; release.stop() } else release.restart()
     Timer {
@@ -115,14 +117,15 @@ Item {
                     }
                 }
             }
-            Loader {   // the event's module, added for a moment beside everything else on the face (nothing is replaced)
-                id: extra
-                active: face.adding
-                visible: face.adding && face.flash.inA < 89.5
-                anchors.verticalCenter: parent.verticalCenter
-                transform: Rotation { origin.x: extra.width / 2; origin.y: extra.height / 2; axis { x: 1; y: 0; z: 0 } angle: face.flash ? face.flash.inA : 90; distanceToPlane: face.flash ? face.flash.eye : 120 }
-                sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
-            }
+        }
+        Loader {   // the event's module, added for a moment beside everything else on the face (nothing is replaced)
+            id: extra
+            active: face.adding
+            visible: face.adding && face.flash.inA < 89.5
+            x: row.x + row.implicitWidth + face.extraRoom * row.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            transform: Rotation { origin.x: extra.width / 2; origin.y: extra.height / 2; axis { x: 1; y: 0; z: 0 } angle: face.flash ? face.flash.inA : 90; distanceToPlane: face.flash ? face.flash.eye : 120 }
+            sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
         }
     }
     // directional glass sheen sweeping across the face as it rotates (machined drum feel)

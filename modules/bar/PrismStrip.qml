@@ -294,9 +294,18 @@ Item {
     }
     HoverHandler {
         id: hover
-        onPointChanged: if (hover.hovered && !Theme.reducedMotion) { prism.tiltTarget = -(hover.point.position.x / Math.max(1, prism.width) - 0.5) * 2 * prism.tiltMax; prism.moving = true }
+        // Qt sends a resting pointer's point again with every new frame: only one that moved may ask for more frames
+        property real seenX: NaN
+        onPointChanged: {
+            const x = hover.point.scenePosition.x
+            if (!hover.hovered || Theme.reducedMotion || x === seenX) return
+            seenX = x
+            prism.tiltTarget = -(hover.point.position.x / Math.max(1, prism.width) - 0.5) * 2 * prism.tiltMax
+            prism.moving = true
+        }
         onHoveredChanged: {
             if (hover.hovered) { homeTimer.stop(); return }
+            seenX = NaN
             prism.tiltTarget = 0
             if (Theme.reducedMotion) prism.tilt = 0
             prism.moving = !Theme.reducedMotion
