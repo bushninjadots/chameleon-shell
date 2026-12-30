@@ -77,7 +77,7 @@ CustomizerCard {
                             anchors.centerIn: parent
                             text: "12:30"
                             color: clock.bare ? Theme.base : Theme.text
-                            font { family: Theme.fontMono; pixelSize: Theme.sizeMd; weight: Font.Bold }
+                            font { family: Theme.fontMono; pixelSize: Theme.sizeText; weight: Font.Bold }
                         }
                     }
                 }
@@ -86,7 +86,7 @@ CustomizerCard {
                     anchors { left: parent.left; right: parent.right; top: scene.bottom; margins: 8 }
                     spacing: 1
                     CustomizerLabel { text: tile.modelData.t; color: tile.active ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-                    CustomizerLabel { Layout.fillWidth: true; text: tile.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; wrapMode: Text.WordWrap }
+                    CustomizerLabel { Layout.fillWidth: true; text: tile.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; wrapMode: Text.WordWrap }
                 }
                 MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.pick() }
             }

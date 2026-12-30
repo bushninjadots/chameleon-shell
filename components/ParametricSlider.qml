@@ -9,7 +9,7 @@ import "../services/settings/Touched.js" as Touched
 Item {
     id: root
     property string label: ""
-    property int textSize: Theme.sizeXs           // label, value and reset
+    property int textSize: settingsRow ? Theme.sizeRead : Theme.sizeXs           // label, value and reset
     property real value: 0
     property real from: 0
     property real to: 1

@@ -128,7 +128,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: row.modelData.label + (row.modelData.item?.unavailableReason ? " · " + qsTr("Unavailable") : "")
                     color: Theme.text
-                    font.pixelSize: Theme.sizeRead
+                    font.pixelSize: Theme.sizeText
                     elide: Text.ElideRight
                 }
                 CustomizerLabel {                    // "THEME › MOTION" on the first hit of each group
@@ -136,7 +136,7 @@ Rectangle {
                     readonly property bool first: row.index === 0 || SettingsIndex.groupOf(root.results[row.index - 1]) !== group
                     text: first ? group : String(row.modelData.card || "").toUpperCase()
                     color: first ? Theme.textSecondary : Theme.muted
-                    font.pixelSize: Theme.sizeRead
+                    font.pixelSize: Theme.sizeText
                     elide: Text.ElideRight
                     Layout.maximumWidth: 190
                 }
@@ -161,6 +161,6 @@ Rectangle {
         anchors.centerIn: parent
         text: qsTr("NO MATCHING SETTINGS")
         color: Theme.muted
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
     }
 }

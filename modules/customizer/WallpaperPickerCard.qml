@@ -23,7 +23,7 @@ CustomizerCard {
         visible: wpCard.pickerNow !== "chameleon"
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: qsTr("Chameleon-specific options require the Chameleon picker.")
-        color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {
         showLabel: true

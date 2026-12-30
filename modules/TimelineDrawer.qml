@@ -11,19 +11,25 @@ import qs.modules.island
 import qs.modules.bento
 import "../components/KeyNav.js" as KeyNav
 
-// TimelineDrawer — searchable Inkform Unified Timeline combining notifications, clipboard, captures, notes, and Herdr.
+// TimelineDrawer — searchable Inkform activity history: one list of notifications, clipboard, captures, notes, and coding agents.
 PanelWindow {
     id: root
     property string filterKind: "all"
     property int currentIndex: 0
     readonly property var cats: [
-        { k: "all", t: qsTr("ALL") },
-        { k: "notif", t: qsTr("NOTIF") },
-        { k: "clip", t: qsTr("CLIP") },
-        { k: "shot", t: qsTr("SHOT") },
-        { k: "note", t: qsTr("NOTE") },
-        { k: "agent", t: qsTr("AGENT") }
+        { k: "all", t: qsTr("All") },
+        { k: "notif", t: qsTr("Alerts") },
+        { k: "clip", t: qsTr("Copied") },
+        { k: "shot", t: qsTr("Shots") },
+        { k: "note", t: qsTr("Notes") },
+        { k: "agent", t: qsTr("Agents") }
     ]
+    // icon and name per kind; a badge that says more (a picture, a recording, a task) has its own
+    readonly property var looks: ({
+        notif: { icon: "bell", t: qsTr("Notification") }, clip: { icon: "list", t: qsTr("Copied text") }, IMG: { icon: "camera", t: qsTr("Copied picture") },
+        shot: { icon: "camera", t: qsTr("Screenshot") }, REC: { icon: "record", t: qsTr("Recording") }, note: { icon: "note", t: qsTr("Note") },
+        DONE: { icon: "check", t: qsTr("Finished task") }, TODO: { icon: "ring", t: qsTr("Task") }, agent: { icon: "agents", t: qsTr("Coding agent") }
+    })
     readonly property var entries: TimelineService.entriesFor(filterKind, searchField.text)
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
@@ -92,28 +98,10 @@ PanelWindow {
         anchors.margins: 12
         spacing: 8
 
-        RowLayout {
+        PanelHeader {
             Layout.fillWidth: true
-            spacing: 8
-            Item {
-                Layout.preferredWidth: 14; Layout.preferredHeight: 14
-                Rectangle {
-                    anchors.fill: parent; radius: 7; color: "transparent"
-                    border.width: 1.5; border.color: Theme.prismPrimary
-                    Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: Theme.signal }
-                }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true; spacing: 0
-                BentoLabel { Layout.fillWidth: true; text: "UNIFIED // TIMELINE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                BentoLabel { Layout.fillWidth: true; text: qsTr("Activity History"); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
-            }
-            BentoPillChip {
-                iconName: "close"
-                compact: true
-                label: qsTr("Close")
-                onActivated: Ui.timelineOpen = false
-            }
+            title: qsTr("Activity history")
+            onCloseRequested: Ui.timelineOpen = false
         }
 
         RowLayout {
@@ -138,7 +126,7 @@ PanelWindow {
         IslandField {
             id: searchField
             Layout.fillWidth: true
-            placeholder: qsTr("Filter history…")
+            placeholder: qsTr("Search your history…")
             Keys.onPressed: e => {
                 const act = KeyNav.action(e.key, e.modifiers, { inTextInput: true, tabSwitches: false })
                 if (act.kind === "move") {
@@ -162,7 +150,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 visible: list.count === 0 && !TimelineService.busy
                 text: searchField.text || root.filterKind !== "all" ? qsTr("Nothing matches.") : qsTr("Nothing here yet.")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeSm
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             }
 
             delegate: Rectangle {
@@ -170,8 +158,10 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool selected: index === root.currentIndex
+                readonly property var look: root.looks[modelData.badge] ?? root.looks[modelData.kind]
+                readonly property string kindName: look.t
                 width: list.width - (list.contentHeight > list.height ? 6 : 0)
-                height: 46
+                height: Math.max(48, rowText.implicitHeight + 16)
                 radius: Theme.corner(7)
                 clip: true
                 color: row.selected
@@ -184,7 +174,7 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
-                    Accessible.name: row.modelData.title
+                    Accessible.name: row.kindName + ": " + row.modelData.title
                     onEntered: root.currentIndex = row.index
                     onClicked: { root.currentIndex = row.index; root.activateCurrent() }
                 }
@@ -192,16 +182,17 @@ PanelWindow {
                     anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
                     spacing: 8
                     Rectangle {
-                        Layout.preferredWidth: 46; Layout.preferredHeight: 19; radius: Theme.corner(5)
-                        color: Theme.base; border.width: 1; border.color: row.selected ? Theme.signal : Theme.outline
-                        BentoLabel { anchors.centerIn: parent; text: row.modelData.badge; font.pixelSize: Theme.sizeXs; color: row.selected ? Theme.signal : Theme.textSecondary }
+                        Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: Theme.corner(6)
+                        color: Theme.base
+                        LineIcon { anchors.centerIn: parent; width: 14; height: 14; name: row.look.icon; color: row.selected ? Theme.signal : Theme.textSecondary }
                     }
                     ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        BentoLabel { Layout.fillWidth: true; text: row.modelData.title; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; color: Theme.text; elide: Text.ElideRight }
-                        BentoLabel { Layout.fillWidth: true; text: row.modelData.body; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; elide: Text.ElideRight }
+                        id: rowText
+                        Layout.fillWidth: true; spacing: 2
+                        BentoLabel { Layout.fillWidth: true; text: row.modelData.title; font.pixelSize: Theme.sizeText; font.weight: Font.Medium; font.letterSpacing: 0; color: Theme.text; elide: Text.ElideRight }
+                        BentoLabel { Layout.fillWidth: true; text: row.modelData.body; font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; font.letterSpacing: 0; color: Theme.textSecondary; elide: Text.ElideRight }
                     }
-                    BentoLabel { text: row.modelData.kind === "clip" ? "" : TimelineService.ageLabel(row.modelData.ts);   /* the clipboard keeps no times */ font.pixelSize: Theme.sizeXs; color: Theme.muted }
+                    BentoLabel { text: row.modelData.kind === "clip" ? "" : TimelineService.ageLabel(row.modelData.ts);   /* the clipboard keeps no times */ font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; color: Theme.textSecondary }
                 }
             }
         }

@@ -98,8 +98,9 @@ Rectangle {
                     text: card.title
                     wrapMode: Text.WordWrap
                     color: Theme.text
-                    font.pixelSize: Theme.sizeMd
+                    font.pixelSize: Theme.sizeText
                     font.weight: Font.DemiBold
+                    lineHeight: 1   // one line sits in the middle of the header
                     Layout.fillWidth: true
                 }
 
@@ -120,7 +121,7 @@ Rectangle {
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeSm
                     }
                 }
             }
@@ -158,7 +159,7 @@ Rectangle {
                     visible: card.description.length > 0
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    font.pixelSize: Theme.sizeRead
+                    font.pixelSize: Theme.sizeText
                     font.weight: Font.Normal
                     color: Theme.textSecondary
                     text: card.description

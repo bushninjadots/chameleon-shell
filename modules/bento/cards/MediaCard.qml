@@ -30,11 +30,11 @@ ColumnLayout {
     }
 
     function playbackLabel() {
-        if (!loaded) return qsTr("MEDIA")
+        if (!loaded) return qsTr("Media")
         const name = playerName(player)
-        if (playing) return qsTr("PLAYING · %1").arg(name)
-        if (player?.playbackState === MprisPlaybackState.Stopped) return qsTr("STOPPED · %1").arg(name)
-        return qsTr("PAUSED · %1").arg(name)
+        if (playing) return qsTr("Playing · %1").arg(name)
+        if (player?.playbackState === MprisPlaybackState.Stopped) return qsTr("Stopped · %1").arg(name)
+        return qsTr("Paused · %1").arg(name)
     }
 
     RowLayout {
@@ -88,7 +88,7 @@ ColumnLayout {
                 BentoLabel {
                     text: root.playbackLabel()
                     color: root.playing ? Theme.nominal : Theme.textSecondary
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeSm
                     Layout.fillWidth: true
                 }
                 BentoPillChip {
@@ -110,7 +110,7 @@ ColumnLayout {
             BentoLabel {
                 visible: root.loaded
                 text: [MprisService.artist, MprisService.album].filter(Boolean).join(" · ") || root.playerName(root.player)
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
                 color: Theme.textSecondary
                 Layout.minimumWidth: 0
@@ -155,7 +155,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 30
             iconName: "prev"
-            label: qsTr("PREV")
+            label: qsTr("Previous")
             actionName: qsTr("Previous track")
             enabled: !!root.player?.canGoPrevious
             onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 26); MprisService.previous() }
@@ -166,7 +166,7 @@ ColumnLayout {
             Layout.minimumWidth: 74
             primary: true
             iconName: root.playing ? "pause" : "play"
-            label: root.playing ? qsTr("PAUSE") : qsTr("PLAY")
+            label: root.playing ? qsTr("Pause") : qsTr("Play")
             actionName: root.playing ? qsTr("Pause") : qsTr("Play")
             enabled: !!root.player?.canTogglePlaying
             onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 40); MprisService.togglePlay() }
@@ -175,7 +175,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 30
             iconName: "next"
-            label: qsTr("NEXT")
+            label: qsTr("Next")
             actionName: qsTr("Next track")
             enabled: !!root.player?.canGoNext
             onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 26); MprisService.next() }
@@ -197,7 +197,7 @@ ColumnLayout {
             visible: root.shuffleSupported
             Layout.preferredWidth: 32
             iconName: "shuffle"
-            label: qsTr("SHUFFLE")
+            label: qsTr("Shuffle")
             actionName: qsTr("Toggle shuffle")
             checkable: true
             selected: MprisService.shuffle
@@ -207,8 +207,8 @@ ColumnLayout {
             visible: root.repeatSupported
             Layout.preferredWidth: 32
             iconName: MprisService.loopStatus === MprisLoopState.Track ? "repeatOne" : "repeat"
-            label: MprisService.loopStatus === MprisLoopState.Track ? qsTr("REPEAT 1")
-                : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("REPEAT ALL") : qsTr("REPEAT")
+            label: MprisService.loopStatus === MprisLoopState.Track ? qsTr("Repeat one")
+                : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("Repeat all") : qsTr("Repeat")
             actionName: qsTr("Change repeat mode. %1").arg(label)
             selected: MprisService.loopStatus !== MprisLoopState.None
             onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 24); MprisService.cycleLoop() }
@@ -223,7 +223,7 @@ ColumnLayout {
         BentoMediaButton {
             Layout.preferredWidth: 54
             Layout.fillWidth: false
-            label: qsTr("LYRICS")
+            label: qsTr("Lyrics")
             actionName: ControlCenterService.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
             checkable: true
             selected: ControlCenterService.showLyrics

@@ -22,8 +22,8 @@ ColumnLayout {
     TacticalToggle {
         settingsRow: true
         Layout.fillWidth: true
-        label: qsTr("MIC")
-        labelOff: qsTr("MUTED")
+        label: qsTr("Mic")
+        labelOff: qsTr("Muted")
         checked: !AudioService.micMuted
         onToggled: AudioService.toggleMicMute()
     }
@@ -31,7 +31,7 @@ ColumnLayout {
     TacticalToggle {
         settingsRow: true
         Layout.fillWidth: true
-        label: qsTr("TEST MIC")
+        label: qsTr("Test mic")
         enabled: !AudioService.micMuted
         checked: mic.testing
         onToggled: on => { mic.error = ""; mic.testing = on }

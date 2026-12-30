@@ -53,12 +53,12 @@ ColumnLayout {
                 radius: Theme.corner(3)
                 visible: !row.all
                 Layout.preferredWidth: row.sectionLabel.length > 1 ? 20 : 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.outline
-                CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
             }
             CustomizerLabel {
                 text: row.all ? qsTr("ALL MODULES AT ONCE") : row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
                 color: row.isSplit || row.all ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
+                font.pixelSize: Theme.sizeText; Layout.fillWidth: true; elide: Text.ElideRight
             }
         }
         RowLayout {
@@ -117,7 +117,7 @@ ColumnLayout {
                     readonly property var expEvents: Array.isArray(row.ov.peekOnEvents) ? row.ov.peekOnEvents : []
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
-                        CustomizerLabel { text: "Folding group · " + expCol.expMods.length + (expCol.expMods.length === 1 ? " module" : " modules"); color: Theme.text; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+                        CustomizerLabel { text: "Folding group · " + expCol.expMods.length + (expCol.expMods.length === 1 ? " module" : " modules"); color: Theme.text; font.pixelSize: Theme.sizeText; Layout.fillWidth: true }
                         CustomizerChoice {
                             text: Ui.previewExpanderKey === row.mk ? "● PREVIEWING" : "PREVIEW OPEN"
                             active: Ui.previewExpanderKey === row.mk
@@ -159,7 +159,7 @@ ColumnLayout {
                             verticalAlignment: TextInput.AlignVCenter
                             text: row.ov.customLabel || "AUX"
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                            font.family: Theme.font; font.pixelSize: Theme.sizeRead
+                            font.family: Theme.font; font.pixelSize: Theme.sizeText
                             activeFocusOnTab: true; clip: true
                             Accessible.role: Accessible.EditableText
                             Accessible.name: qsTr("Folding group button text")
@@ -216,7 +216,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Modules inside (click one to add or remove it)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Modules inside (click one to add or remove it)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
                     Flow {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
@@ -250,7 +250,7 @@ ColumnLayout {
                         else row.put({ split: true, attach: v })
                     }
                 }
-                CustomizerLabel { text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                CustomizerLabel { text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     Repeater {

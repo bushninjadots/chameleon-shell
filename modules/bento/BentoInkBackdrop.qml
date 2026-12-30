@@ -185,7 +185,7 @@ Item {
         visible: root.edgeMarks && !ShellState.lineless
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
-        font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
+        font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
         Accessible.ignored: true
     }
 
@@ -193,7 +193,7 @@ Item {
         visible: root.edgeMarks && !ShellState.lineless
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
-        font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
+        font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
         Accessible.ignored: true
     }
 }

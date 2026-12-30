@@ -116,7 +116,7 @@ RowLayout {
                 CustomizerLabel {
                     text: tile.modelData.sub
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeSm
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }

@@ -68,7 +68,7 @@ ColumnLayout {
                 text: String((ed.face && ed.face.name) || "")
                 maximumLength: 10
                 color: Theme.text; selectionColor: Theme.signal; clip: true
-                font.family: Theme.font; font.pixelSize: Theme.sizeRead
+                font.family: Theme.font; font.pixelSize: Theme.sizeText
                 activeFocusOnTab: true
                 Accessible.role: Accessible.EditableText
                 Accessible.name: qsTr("Face %1 name").arg(ed.faceIndex + 1)
@@ -143,7 +143,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.warning
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         text: "[!] " + ed.card.error.replace(/^ERR: /, "")
     }
 }

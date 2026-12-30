@@ -55,7 +55,7 @@ CustomizerCard {
             CustomizerLabel {
                 Layout.fillWidth: true
                 text: row.modelData.label + "  ·  " + idleCard.fmt(idleCard.valueOf(row.modelData.key))
-                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
+                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText
             }
             GridLayout {
                 Layout.fillWidth: true; uniformCellWidths: true; columns: width < 520 ? 4 : 8; rowSpacing: 4; columnSpacing: 4
@@ -83,14 +83,14 @@ CustomizerCard {
         onToggled: on => IdleService.set("suspend_on_ac", on)
     }
     CustomizerLabel {   // order mistakes that leave a gap someone could walk up to
-        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.warning; font.pixelSize: Theme.sizeRead
+        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.warning; font.pixelSize: Theme.sizeText
         visible: text.length > 0
         text: IdleService.theirs ? "" : IdleService.lock > 0 && IdleService.screenOff > 0 && IdleService.screenOff < IdleService.lock
               ? qsTr("[!] The screen turns off before it locks: until then the session is unlocked behind a dark screen.")
               : IdleService.dim > 0 && IdleService.lock > 0 && IdleService.dim >= IdleService.lock
               ? qsTr("[!] Dimming comes at or after the lock, so it gives no warning. Pick a shorter dim time.") : ""
     }
-    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: IdleService.error; visible: text.length > 0; color: Theme.warning; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: IdleService.error; visible: text.length > 0; color: Theme.warning; font.pixelSize: Theme.sizeText }
     TacticalToggle {
         settingsRow: true
         label: qsTr("Sound when the screen locks and unlocks")

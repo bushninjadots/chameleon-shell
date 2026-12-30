@@ -58,7 +58,7 @@ Rectangle {
                 text: row.name
                 color: Theme.text
                 font.family: row.displayFont || Theme.fontDisplay
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: Theme.sizeText
                 font.weight: Font.Bold
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -81,13 +81,13 @@ Rectangle {
                 visible: row.tokens === null
                 text: "WALLPAPER PALETTE"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeSm
             }
         }
         CustomizerLabel {
             text: row.desc
             color: Theme.textSecondary
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
             font.weight: Font.Medium
             font.letterSpacing: 0
             wrapMode: Text.Wrap

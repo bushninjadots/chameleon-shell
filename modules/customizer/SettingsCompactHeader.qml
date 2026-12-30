@@ -32,7 +32,7 @@ ColumnLayout {
                 text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
                                            : (compactNav.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
                 color: Theme.muted
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Theme.sizeText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
             }

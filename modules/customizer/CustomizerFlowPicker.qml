@@ -55,7 +55,7 @@ ColumnLayout {
         visible: pk.showLabel && pk.label.length > 0
         Layout.fillWidth: true; Layout.preferredWidth: 0; elide: Text.ElideRight
         text: pk.label
-        color: Theme.text; font.pixelSize: Theme.sizeRead
+        color: Theme.text; font.pixelSize: Theme.sizeText
     }
     Flow {
         Layout.fillWidth: true

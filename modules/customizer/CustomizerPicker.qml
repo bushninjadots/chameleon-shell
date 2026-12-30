@@ -63,7 +63,7 @@ ColumnLayout {
         // elide, never wrap: a wrapping Text in a picker that sits in a RowLayout feeds its width back into its height
         Layout.fillWidth: true; Layout.preferredWidth: 0; elide: Text.ElideRight
         text: pk.label
-        color: Theme.text; font.pixelSize: Theme.sizeRead
+        color: Theme.text; font.pixelSize: Theme.sizeText
     }
     RowLayout {
         Layout.fillWidth: true

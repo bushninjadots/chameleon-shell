@@ -34,7 +34,7 @@ ColumnLayout {
         return id === "top" ? ShellState.bar(id).shape === "frameless" : ShellState.bar(id).mode === "frameless"
     }
 
-    CustomizerLabel { text: "How each bar joins the frame"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: "How each bar joins the frame"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     Repeater {
         model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }].concat(ShellState.bezelWidth > 0 ? [{ id: "left", t: "LEFT BAR" }, { id: "right", t: "RIGHT BAR" }].filter(o => BarGeometry.railWidth(ShellState.bar(o.id)) > 0) : [])
         delegate: ColumnLayout {
@@ -45,7 +45,7 @@ ColumnLayout {
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 72 }
+                CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeText; Layout.preferredWidth: 72 }
                 CustomizerPicker {
                     label: qsTr("Frame mode (%1)").arg(barRow.modelData.id)
                     options: card.isFrameless(barRow.modelData.id) ? card.floatingOnly : barRow.side ? card.modes.filter(m => m.v !== "tabs") : card.modes
@@ -74,7 +74,7 @@ ColumnLayout {
                     return tabs.length + (tabs.length === 1 ? " attached tab" : " attached tabs")
                         + " · deepest " + Math.max(...tabs.map(island => island.depth)) + " px"
                 }
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             }
         }
     }
@@ -96,6 +96,6 @@ ColumnLayout {
         visible: card.anyTabs
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: Number(card.bz.tabDepth) > 0 ? "Tabs are never shorter than the bar needs." : "At 0 each tab is as deep as its bar."
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
 }

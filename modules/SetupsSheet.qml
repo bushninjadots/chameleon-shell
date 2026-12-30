@@ -16,12 +16,12 @@ AdaptiveContainer {
     readonly property var pairs: ({ code: "coding", gaming: "gaming", study: "focus", chill: "music" })
     readonly property var summaries: ({
         coding: qsTr("Keep track changes out of the way"),
-        gaming: qsTr("Quiet alerts and reduce motion"),
-        focus: qsTr("Quiet alerts and workspace popups"),
-        music: qsTr("Keep playback in the dynamic pill"),
-        battery: qsTr("Reduce motion and pause pill lyrics"),
-        presentation: qsTr("Hide all toasts and overlays while sharing"),
-        auto: qsTr("Follow apps, battery, DND and playback"),
+        gaming: qsTr("Quiet alerts and less motion"),
+        focus: qsTr("Quiet alerts and workspace pop-ups"),
+        music: qsTr("Keep the song in the notch"),
+        battery: qsTr("Less motion, no lyrics in the notch"),
+        presentation: qsTr("Hide every pop-up while you share your screen"),
+        auto: qsTr("Follow your apps, the battery and the music"),
         off: qsTr("Return to your saved settings")
     })
     readonly property var modes: {
@@ -153,7 +153,7 @@ AdaptiveContainer {
             Column {
                 x: 56; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                 ChamLabel { text: qsTr("Setups"); font.pixelSize: Theme.sizeXl }
-                ChamLabel { text: qsTr("PROFILE  ·  ") + (ContextProfile.automatic ? "AUTO / " : "") + ContextProfile.current.toUpperCase(); font.letterSpacing: 1.8; color: Theme.textSecondary }
+                ChamLabel { text: ContextProfile.selection === "off" ? qsTr("Open your apps where you left them") : qsTr("Mode: %1").arg(ContextProfile.current + (ContextProfile.automatic ? qsTr(", chosen by itself") : "")); font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; font.letterSpacing: 0; color: Theme.textSecondary }
             }
             ChamLabel {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -168,7 +168,7 @@ AdaptiveContainer {
         RowLayout {
             width: parent.width; spacing: 0
             Repeater {
-                model: [qsTr("Open apps"), qsTr("Profile only")]
+                model: [qsTr("Open apps"), qsTr("Modes")]
                 delegate: Rectangle {
                     id: tab
                     required property int index
@@ -200,6 +200,7 @@ AdaptiveContainer {
         }
         ChamLabel {
             visible: !root.entries.length
+            width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Theme.sizeText; font.weight: Font.Normal; font.letterSpacing: 0
             text: root.status
             color: text.startsWith("[!]") ? Theme.warning : Theme.textSecondary
         }
@@ -259,9 +260,9 @@ AdaptiveContainer {
                     id: tag
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                     readonly property string adaptBadge: root.profiles ? ContextProfile.profileTag(row.modelData.id) : ""
-                    text: root.profiles ? (row.applied ? qsTr("ACTIVE") : adaptBadge)
-                        : row.modelData.userSaved ? (root.armed === row.modelData.id ? qsTr("[!] REMOVE?") : row.picked ? "×" : qsTr("SAVED"))
-                        : (row.modelData.modes || []).filter(m => m !== "game" || row.modelData.id !== "gaming").join(" + ").toUpperCase()
+                    text: root.profiles ? (row.applied ? qsTr("Active") : adaptBadge)
+                        : row.modelData.userSaved ? (root.armed === row.modelData.id ? qsTr("[!] Remove?") : row.picked ? "×" : qsTr("Saved"))
+                        : (row.modelData.modes || []).filter(m => m !== "game" || row.modelData.id !== "gaming").join(" + ")
                     width: Math.min(164, implicitWidth); elide: Text.ElideRight
                     color: row.applied ? Theme.nominal : !root.profiles && root.armed && root.armed === row.modelData.id ? Theme.warning : Theme.textSecondary
                 }
@@ -290,8 +291,8 @@ AdaptiveContainer {
             spacing: 4
             ChamLabel {
                 height: 24; verticalAlignment: Text.AlignVCenter
-                text: qsTr("WINDOW LAYOUT")
-                font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4; color: Theme.textSecondary
+                text: qsTr("Windows in it")
+                font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
             }
             Repeater {
                 model: preview.groups.slice(0, Math.max(0, Math.floor((preview.height - 35) / 26)))
@@ -329,20 +330,19 @@ AdaptiveContainer {
             width: parent.width; spacing: 8
             KeyHints {
                 Layout.fillWidth: true
-                hints: (!root.profiles && root.setups[root.workspaceIndex]?.userSaved ? [{ k: "Del", t: qsTr("remove") }] : [{ k: "↑↓", t: qsTr("choose") }]).concat([{ k: "←→ / P", t: qsTr("switch") },
+                hints: (!root.profiles && root.setups[root.workspaceIndex]?.userSaved ? [{ k: "Del", t: qsTr("remove") }] : [{ k: "↑↓", t: qsTr("choose") }]).concat([{ k: "←→", t: qsTr("switch") },
                     { k: "⏎", t: root.profiles ? qsTr("apply") : qsTr("launch") }, { k: "Esc", t: qsTr("close") }])
             }
             Rectangle {
                 visible: !root.profiles
-                Layout.preferredWidth: saveLbl.implicitWidth + 14
-                Layout.preferredHeight: 22
-                radius: Theme.corner(3)
+                Layout.preferredWidth: saveLbl.implicitWidth + 16
+                Layout.preferredHeight: 28
+                radius: Theme.corner(6)
                 color: saveMouse.containsMouse ? Theme.elevated : Theme.surface
                 border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Save current workspace session")
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Save the windows on this workspace as a setup")
                 Accessible.onPressAction: root.saveSessionRequested()
-                ChamLabel { id: saveLbl; anchors.centerIn: parent; text: qsTr("+ SAVE SESSION"); font.pixelSize: Theme.sizeXs; color: Theme.text }
+                ChamLabel { id: saveLbl; anchors.centerIn: parent; text: qsTr("Save these windows"); font.pixelSize: Theme.sizeRead; color: Theme.text }
                 MouseArea { id: saveMouse; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.saveSessionRequested() }
             }
         }

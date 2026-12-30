@@ -40,7 +40,7 @@ CustomizerCard {
         checked: (ShellState.layout.activityPill || {}).lyrics === true
         onToggled: v => ShellState.set("layout", "activityPill.lyrics", v)
     }
-    CustomizerLabel { visible: card.live; text: qsTr("Music visualiser"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { visible: card.live; text: qsTr("Music visualiser"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     CustomizerPicker {
         visible: card.live
         Layout.fillWidth: true
@@ -72,7 +72,7 @@ CustomizerCard {
         onToggled: v => ShellState.set("layout", "activityPill.visualiserStays", v)
     }
     CustomizerNote { visible: card.live && card.visualiser !== "off" && Theme.reducedMotion; text: qsTr("Resting while reduced motion is on.") }
-    CustomizerLabel { visible: card.live; text: qsTr("Show it for"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { visible: card.live; text: qsTr("Show it for"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     Flow {
         visible: card.live
         spacing: 4

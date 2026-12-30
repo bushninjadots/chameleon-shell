@@ -46,8 +46,8 @@ Item {
         visible: !NetworkService.wifiOn || NetworkService.networks.length === 0
         anchors.centerIn: parent
         text: !NetworkService.wifiOn
-            ? "WI-FI DISABLED"
-            : (NetworkService.scanning ? "SCANNING..." : "NO NETWORKS")
+            ? "Wi-Fi is off"
+            : (NetworkService.scanning ? "Scanning…" : "No networks found")
         color: Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
@@ -70,7 +70,7 @@ Item {
                     readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
                     property int requestId: 0
                     readonly property bool isBusy: requestId > 0 && NetworkService.connectingRequestId === requestId
-                    // R5: the outcome shows in place (OK / [!] FAIL) for a moment, then the row settles to LINKED / signal
+                    // R5: the outcome shows in place (OK / [!] FAIL) for a moment, then the row settles to Connected / signal
                     property string result: ""
                     Connections {
                         target: NetworkService
@@ -121,7 +121,7 @@ Item {
 
                             ConnLabel {
                                 visible: netEntry.modelData.secured && !netEntry.modelData.active
-                                text: netEntry.modelData.saved ? "SAVED" : "LOCK"
+                                text: netEntry.modelData.saved ? "Saved" : "Locked"
                                 color: Theme.muted
                                 font.pixelSize: Theme.sizeXs
                                 font.weight: Font.Medium
@@ -201,7 +201,7 @@ Item {
 
                                 Text {
                                     visible: pwInput.text.length === 0
-                                    text: "PASSPHRASE..."
+                                    text: "Password"
                                     color: Theme.textSecondary
                                     font.family: Theme.font
                                     font.pixelSize: Theme.sizeXs
@@ -213,7 +213,7 @@ Item {
                                 implicitWidth: 48
                                 implicitHeight: 18
                                 color: Theme.signal
-                                ConnLabel { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                                ConnLabel { anchors.centerIn: parent; text: "Join"; color: Theme.base; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
                                     label: qsTr("Join %1").arg(wifiList.drawer.pwTargetSsid)
                                     anchors.fill: parent

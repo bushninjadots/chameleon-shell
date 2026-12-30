@@ -72,7 +72,7 @@ CustomizerCard {
             visible: (card.ink.search || "bar") === "bar" && ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: qsTr("This needs the Inkform launcher (PANELS › LAUNCHER). The Classic one keeps its own window.")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         TacticalToggle {
             settingsRow: true; Layout.fillWidth: true
@@ -100,13 +100,13 @@ CustomizerCard {
             visible: card.ink.news !== false && ActivityService.enabled
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in BAR › NOTCH & PILL to let the ink write it.")
-            color: Theme.warning; font.pixelSize: Theme.sizeRead
+            color: Theme.warning; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
             visible: card.ink.news !== false && !ActivityService.enabled
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: qsTr("Messages, songs, volume and brightness appear there instead of in their own windows. Urgent messages still pop up too. A bar with a prism, pill or cut-out in its middle keeps the usual windows.")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         TacticalToggle {
             settingsRow: true; Layout.fillWidth: true

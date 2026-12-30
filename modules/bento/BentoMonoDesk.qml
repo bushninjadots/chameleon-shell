@@ -21,10 +21,10 @@ RowLayout {
     readonly property string todayKey: Qt.formatDate(root.zonedNow, "yyyy-MM-dd")
     readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, new Date(root.todayKey + "T12:00:00"))
     readonly property var noteDays: NotesService.days
-    readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMMM yyyy").toUpperCase()
+    readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMMM yyyy")
 
     readonly property string day: Ui.noteDay
-    readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM").toUpperCase() : ""
+    readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM") : ""
     readonly property var dated: { TimeService.notes; NotesService.items; return root.day ? TimeService.notesFor(root.day).concat(NotesService.onDay(root.day)) : [] }
     readonly property var lines: NotesService.items.filter(n => n.kind === "scratch" || n.kind === "todo")
     property string status: ""
@@ -52,8 +52,8 @@ RowLayout {
         } else if (raw) {
             const m = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/)
             const ok = m ? TimeService.addNote(root.day, m[2], m[1].replace(".", ":")) : TimeService.addNote(root.day, raw, "")
-            if (ok) { newInput.clear(); added = true; root.status = m ? qsTr("SAVED · %1").arg(m[1]) : qsTr("SAVED FOR %1").arg(root.dayLabel) }
-            else root.status = "[!] " + qsTr("CHECK TIME (HH:MM)")
+            if (ok) { newInput.clear(); added = true; root.status = m ? qsTr("Saved, reminder at %1").arg(m[1]) : qsTr("Saved for %1").arg(root.dayLabel) }
+            else root.status = "[!] " + qsTr("Check the time (HH:MM)")
         }
         if (added && root.slab?.burstAt) root.slab.burstAt(newInput, 30)
         newInput.forceActiveFocus()
@@ -69,7 +69,7 @@ RowLayout {
             Layout.fillWidth: true; spacing: 6
             BentoLabel {
                 text: root.monthLabel
-                font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeText; font.weight: Font.Bold
                 color: Theme.text; Layout.fillWidth: true
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to current month"); cursorShape: Qt.PointingHandCursor; onActivated: root.jumpToday() }
             }
@@ -93,7 +93,7 @@ RowLayout {
                 BentoLabel {
                     required property string modelData
                     Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
-                    text: modelData; font.pixelSize: Theme.sizeXs; color: Theme.muted
+                    text: modelData; font.pixelSize: Theme.sizeRead; color: Theme.muted
                 }
             }
 
@@ -118,7 +118,7 @@ RowLayout {
                         text: String(dayCell.modelData.day)
                         color: dayCell.modelData.isToday || dayCell.chosen ? Theme.text
                              : dayCell.modelData.inMonth ? Theme.textSecondary : Theme.muted
-                        font { pixelSize: Theme.sizeXs; weight: dayCell.modelData.isToday || dayCell.chosen ? Font.Bold : Font.Medium }
+                        font { pixelSize: Theme.sizeRead; weight: dayCell.modelData.isToday || dayCell.chosen ? Font.Bold : Font.Medium }
                     }
                     Rectangle {
                         visible: root.noteDays[dayCell.key] === true
@@ -140,7 +140,7 @@ RowLayout {
             Layout.fillWidth: true; spacing: 10
             BentoLabel {
                 visible: ControlCenterService.calendarPath.length > 0 || Ui.noteDay.length > 0
-                text: qsTr("AGENDA ›"); font.pixelSize: Theme.sizeXs
+                text: qsTr("Agenda ›"); font.pixelSize: Theme.sizeRead
                 color: agendaHit.containsMouse || agendaHit.activeFocus ? Theme.signal : Theme.textSecondary
                 PanelAction {
                     id: agendaHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -150,7 +150,7 @@ RowLayout {
             }
             Item { Layout.fillWidth: true }
             BentoLabel {
-                text: qsTr("WIDGETS ›"); font.pixelSize: Theme.sizeXs
+                text: qsTr("Widgets ›"); font.pixelSize: Theme.sizeRead
                 color: widgetHit.containsMouse || widgetHit.activeFocus ? Theme.signal : Theme.textSecondary
                 PanelAction {
                     id: widgetHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -180,8 +180,8 @@ RowLayout {
             Layout.fillWidth: true; spacing: 6
             BentoLabel {
                 Layout.fillWidth: true
-                text: root.day ? root.dayLabel : qsTr("SCRATCHPAD")
-                font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                text: root.day ? root.dayLabel : qsTr("Notes without a date")
+                font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeText; font.weight: Font.Bold
                 color: root.day ? Theme.signal : Theme.text
                 PanelAction {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -234,7 +234,7 @@ RowLayout {
                     anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                     visible: !newInput.text && !newInput.activeFocus
                     text: root.day ? qsTr("+ Note for %1…").arg(root.dayLabel) : qsTr("+ Capture quick note…")
-                    font.pixelSize: Theme.sizeSm; color: Theme.muted
+                    font.pixelSize: Theme.sizeText; color: Theme.muted
                 }
             }
             Rectangle {
@@ -247,7 +247,7 @@ RowLayout {
         BentoLabel {
             visible: root.status !== "" || NotesService.saveError !== ""
             text: root.status || NotesService.saveError
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeRead
             color: root.status.indexOf("[!]") === 0 ? Theme.warning : Theme.textSecondary
             Layout.fillWidth: true
         }
@@ -268,7 +268,7 @@ RowLayout {
                 BentoLabel {
                     visible: root.day ? root.dated.length === 0 : root.lines.length === 0
                     text: root.day ? qsTr("No notes for this day yet.") : qsTr("Scratchpad clear.")
-                    font.pixelSize: Theme.sizeXs; color: Theme.muted
+                    font.pixelSize: Theme.sizeRead; color: Theme.muted
                 }
 
                 Repeater {
@@ -297,7 +297,7 @@ RowLayout {
                                 visible: !root.day || noteItem.modelData.remindAt > 0
                                 text: root.day ? Qt.formatTime(new Date(noteItem.modelData.remindAt), ChronoService.timeFormat(false))
                                     : (noteItem.modelData.done ? "✓" : "○")
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                                 color: noteItem.modelData.done ? Theme.nominal : Theme.muted
                                 PanelAction {
                                     anchors.fill: parent; anchors.margins: -4; enabled: !root.day
@@ -309,12 +309,12 @@ RowLayout {
                             BentoLabel {
                                 Layout.fillWidth: true
                                 text: noteItem.modelData.text
-                                font { pixelSize: Theme.sizeSm; strikeout: noteItem.modelData.done === true }
+                                font { pixelSize: Theme.sizeText; strikeout: noteItem.modelData.done === true }
                                 color: noteItem.modelData.done === true ? Theme.muted : Theme.text
                                 elide: Text.ElideRight
                             }
                             BentoLabel {
-                                text: "×"; font.pixelSize: Theme.sizeSm
+                                text: "×"; font.pixelSize: Theme.sizeText
                                 color: delAct.containsMouse ? Theme.warning : Theme.muted
                                 opacity: delAct.containsMouse || noteActHover.hovered ? 1.0 : 0.4
                                 PanelAction {

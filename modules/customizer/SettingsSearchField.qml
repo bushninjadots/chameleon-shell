@@ -48,7 +48,7 @@ Rectangle {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             text: ">"
             color: Theme.signal
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
         }
     }
 
@@ -71,7 +71,7 @@ Rectangle {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             text: "✕"
             color: Theme.textSecondary
-            font.pixelSize: Theme.sizeRead
+            font.pixelSize: Theme.sizeText
             MouseArea {
                 anchors.fill: parent
                 anchors.margins: -6
@@ -92,7 +92,7 @@ Rectangle {
         selectedTextColor: Theme.base
         font.family: Theme.font
         font.features: Theme.fontFeatures
-        font.pixelSize: root.compact ? Theme.sizeRead : Theme.sizeMd
+        font.pixelSize: root.compact ? Theme.sizeText : Theme.sizeText
         clip: true
         activeFocusOnTab: true
         Accessible.role: Accessible.EditableText
@@ -117,7 +117,7 @@ Rectangle {
             color: Theme.textSecondary
             font.family: Theme.font
             font.features: Theme.fontFeatures
-            font.pixelSize: root.compact ? Theme.sizeRead : Theme.sizeRead
+            font.pixelSize: root.compact ? Theme.sizeText : Theme.sizeText
         }
     }
 }

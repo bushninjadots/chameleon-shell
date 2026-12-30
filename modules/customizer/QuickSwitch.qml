@@ -74,7 +74,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "›"
                 color: jmpMa.containsMouse ? Theme.text : Theme.muted
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: Theme.sizeText
             }
             MouseArea {
                 id: jmpMa

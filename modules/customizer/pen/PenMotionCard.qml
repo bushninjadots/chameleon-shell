@@ -44,7 +44,7 @@ CustomizerCard {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         text: Theme.reducedMotion ? "Reduced motion: every surface appears and leaves at once." : (card.styleCopy[Theme.motionName] || "")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     TacticalToggle {
         settingsRow: true
@@ -67,13 +67,13 @@ CustomizerCard {
         CustomizerLabel {
             Layout.fillWidth: true
             text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
-            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
+            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; font.weight: Font.Medium
             wrapMode: Text.WordWrap
         }
         CustomizerLabel {
             Layout.fillWidth: true
             text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
-            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
+            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; font.weight: Font.Medium
             wrapMode: Text.WordWrap
         }
     }

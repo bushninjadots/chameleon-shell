@@ -34,11 +34,11 @@ ColumnLayout {
         onMoved: v => ShellState.set("geometry", "frameMusic." + key, v)
     }
 
-    CustomizerLabel { text: qsTr("Frame effects"); color: Theme.text; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Frame effects"); color: Theme.text; font.pixelSize: Theme.sizeText }
     CustomizerLabel {
         visible: Theme.reducedMotion && card.count > 0
         text: qsTr("Reduced motion is on, so only colours and the battery level show.")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.Wrap; Layout.fillWidth: true
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeText; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
 
     Switch { key: "drops"; label: qsTr("Drops break off on heavy beats") }

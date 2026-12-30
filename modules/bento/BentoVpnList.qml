@@ -10,7 +10,7 @@ ColumnLayout {
     id: vpn
     visible: NetworkService.vpns.length > 0
     spacing: 4
-    ConnSectionHeader { title: "VPN"; meta: NetworkService.vpns.length + (NetworkService.vpns.length === 1 ? " PROFILE" : " PROFILES") }
+    ConnSectionHeader { title: "VPN"; meta: NetworkService.vpns.length + (NetworkService.vpns.length === 1 ? " profile" : " profiles") }
     Repeater {
         model: NetworkService.vpns
         Rectangle {
@@ -29,12 +29,12 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 6; anchors.rightMargin: 6
                 spacing: 6
-                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeSm }
                 BentoLabel { Layout.fillWidth: true; text: vpnRow.modelData.name; color: vpnRow.modelData.active ? Theme.nominal : Theme.text }
                 BentoLabel {
-                    text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ON" : "OFF")
+                    text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "On" : "Off")
                     color: vpnRow.isBusy ? Theme.signal : (vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary)
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeSm
                 }
             }
             PanelAction {

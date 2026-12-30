@@ -26,7 +26,7 @@ Item {
     readonly property bool showingSubView: root.isDrillBay && root.panel.view !== "home"
     readonly property bool homeCurrent: !root.isDrillBay || root.panel.view === "home"
     readonly property bool homeLeaving: root.isDrillBay && root.panel.sliding && root.panel.slideT < 0.4 && root.panel.prevView === "home" && !root.homeCurrent
-    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO", agenda: "AGENDA", power: "POWER", media: "MEDIA" })
+    readonly property var viewTitles: ({ wifi: "Wi-Fi", bt: "Bluetooth", audio: "Audio", agenda: "Agenda", power: "Power", media: "Media" })
     readonly property real desiredHeight: Math.max(120, cardsCol.implicitHeight)
 
     clip: true
@@ -127,7 +127,7 @@ Item {
                         required property int index
                         readonly property var cardItem: cardLoader.item
                         readonly property var editFocus: editLoader.item ? editLoader.item.slotFocus : null
-                        readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData.toUpperCase() })
+                        readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData })
                         property real appearT: Theme.reducedMotion ? 1 : 0
                         width: cardsCol.width
                         spacing: 4
@@ -169,7 +169,7 @@ Item {
                                             onReleased: root.panel.endDrag(); onCanceled: root.panel.cancelDrag()
                                         }
                                     }
-                                    BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
+                                    BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
                                     BentoLabel {
                                         text: "−"; font.pixelSize: Theme.sizeMd; color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
                                         PanelAction { id: hideHit; hoverEnabled: true; label: qsTr("Hide %1").arg(slot.meta.title); cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -4; onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() } }
@@ -243,9 +243,9 @@ Item {
                             Text {
                                 anchors.fill: cardLoader
                                 visible: cardLoader.failed
-                                text: "[!] CARD UNAVAILABLE"
+                                text: "[!] Card unavailable"
                                 color: Theme.warning
-                                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                                 font.features: Theme.fontFeatures
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
@@ -271,8 +271,8 @@ Item {
 
                     BentoLabel {
                         anchors.centerIn: parent
-                        text: root.panel.dragCardId !== "" ? "DROP CARD HERE" : "EMPTY BAY"
-                        font.pixelSize: Theme.sizeXs
+                        text: root.panel.dragCardId !== "" ? "Drop card here" : "Empty place"
+                        font.pixelSize: Theme.sizeSm
                         color: root.panel.dragCardId !== "" ? Theme.signal : Theme.muted
                     }
                 }
@@ -309,12 +309,12 @@ Item {
                     BentoPillChip {
                         id: backAction
                         compact: true
-                        text: qsTr("‹ BACK")
+                        text: qsTr("‹ Back")
                         label: qsTr("Back to Control Centre")
                         onActivated: root.panel.back()
                     }
                     BentoLabel {
-                        text: root.viewTitles[root.panel.view] || "DETAILS"
+                        text: root.viewTitles[root.panel.view] || "Details"
                         font.family: Theme.fontDisplay
                         font.pixelSize: Theme.sizeMd
                         font.weight: Font.Bold

@@ -25,12 +25,14 @@ Never hardcode hex colors in QML components or modules; bind exclusively to `The
   - `Theme.warning` (`accentWarning`, default `#FFB800` amber) — non-blocking faults; **always** paired with `HazardBar` diagonal stripes and `[!]` text prefix.
 
 ## Typography & Compact Scale (`JetBrains Mono`, `tnum: 1`)
-Never write literal `font.pixelSize` numbers in shell QML; use the 5-step scale in `Theme.qml`:
+Never write literal `font.pixelSize` numbers in shell QML; use the scale in `Theme.qml`:
 - `Theme.sizeXs` (`9px`) — micro telemetry, uppercase labels, vernier annotations (`letterSpacing: 0.5–0.8`).
 - `Theme.sizeSm` (`10px`) — compact bar labels, drawer rows, badge values.
 - `Theme.sizeMd` (`11px`) — drawer headers, active tabs, launcher search input.
 - `Theme.sizeLg` (`12px`) — focal bar clock, primary status callouts.
 - `Theme.sizeXl` (`18px`) — large numeric telemetry readouts.
+- `Theme.sizeRead` (`11px`), `Theme.sizeText` (`12px`), `Theme.sizeTitle` (`15px`) — panels and Settings, read at arm's length: details and hints, labels and rows, the panel's title. `sizeXs` and `sizeSm` belong on the bar.
+- **Panels speak plainly.** One `PanelHeader` (a plain title, an optional short note, the close button), no `SYS.X // Y` line above it; sentence case for labels, buttons and tabs; words a newcomer knows ("Sleep", "Memory", "Plugged in"). The bar and the cockpit look keep their short uppercase readouts.
 - `layout.textSize` (Look › Typography) scales all of them: normal ×1, large ×1.15, larger ×1.3. Give text rows a height that follows their text.
 
 ## Layout, Geometry & Anti-Slop Rules

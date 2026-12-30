@@ -75,7 +75,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeRead
+        font.pixelSize: Theme.sizeText
         text: root.individual ? qsTr("Default follows the bar's own popout background (BAR › STYLE).")
             : qsTr("Applies to panels opened by modules. For one module, use BAR › MODULES › ✎ › Popout background.")
     }

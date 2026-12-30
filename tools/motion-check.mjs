@@ -41,7 +41,7 @@ const s = (o) => M.wifiStatus(Object.assign({ busy: false, active: false, signal
 ok("busy shows a working mark in signal", s({ busy: true }).role === "signal" && s({ busy: true }).text.length > 0, s({ busy: true }))
 ok("ok result shows OK in nominal", s({ result: "ok", active: true }).text === "OK" && s({ result: "ok" }).role === "nominal")
 ok("fail result shows [!] FAIL in warning", s({ result: "fail" }).text === "[!] FAIL" && s({ result: "fail" }).role === "warning")
-ok("rest: LINKED / signal %", s({ active: true }).text === "LINKED" && s({}).text === "62%", [s({ active: true }), s({})])
+ok("rest: Connected / signal %", s({ active: true }).text === "Connected" && s({}).text === "62%", [s({ active: true }), s({})])
 
 // R2 rolling digits: only changed digits roll; anything else (length change, letters) swaps instantly
 const p = M.rollPlan("10:59 AM", "11:00 AM")

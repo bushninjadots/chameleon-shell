@@ -52,7 +52,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: Theme.decor
             font.family: Theme.font
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeSm
             font.weight: Font.Bold
             lineHeight: 0.92
             Layout.alignment: Qt.AlignVCenter
@@ -67,12 +67,12 @@ Rectangle {
             RowLayout {
                 spacing: 0
                 Layout.fillWidth: true
-                BentoLabel { text: ControlCenterService.userName; font.pixelSize: Theme.sizeSm }
-                BentoLabel { text: "@"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary }
-                BentoLabel { text: ControlCenterService.hostName || "localhost"; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
+                BentoLabel { text: ControlCenterService.userName; font.pixelSize: Theme.sizeRead }
+                BentoLabel { text: "@"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
+                BentoLabel { text: ControlCenterService.hostName || "localhost"; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
                 BentoLabel {
                     text: SysInfoService.busy ? "…" : "↻"
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     color: refreshAct.activeFocus ? Theme.signal : Theme.textSecondary
                     Layout.preferredWidth: 14
                     horizontalAlignment: Text.AlignHCenter
@@ -90,14 +90,14 @@ Rectangle {
                     Layout.fillWidth: true
                     BentoLabel {
                         text: row.modelData.key
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeSm
                         color: Theme.textSecondary
                         Layout.preferredWidth: 54
                     }
                     BentoLabel {
                         text: row.modelData.key === "UPTIME" && SysInfoService.bootMs > 0
                               ? Parse.uptime(root.now - SysInfoService.bootMs) : row.modelData.value
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeSm
                         font.weight: Font.Medium
                         Layout.fillWidth: true
                     }
@@ -110,7 +110,7 @@ Rectangle {
                     : SysInfoService.error === "failed" ? "[!] " + qsTr("fastfetch failed — press ↻ to retry")
                     : qsTr("Reading system info…")
                 color: SysInfoService.error ? Theme.warning : Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeSm
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }

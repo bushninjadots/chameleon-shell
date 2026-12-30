@@ -61,7 +61,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: sample.index === 0 ? qsTr("BORDER") : qsTr("BORDERLESS")
-                    font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.8 }
+                    font { family: Theme.fontMono; pixelSize: Theme.sizeText; weight: Font.Bold; letterSpacing: 0.8 }
                     color: preview.typeInk
                 }
                 Row {

@@ -41,7 +41,7 @@ function wifiStatus(s) {
     if (s.busy) return { text: "[··]", role: "signal" }
     if (s.result === "ok") return { text: "OK", role: "nominal" }
     if (s.result === "fail") return { text: "[!] FAIL", role: "warning" }
-    return s.active ? { text: "LINKED", role: "nominal" } : { text: s.signal + "%", role: "secondary" }
+    return s.active ? { text: "Connected", role: "nominal" } : { text: s.signal + "%", role: "secondary" }
 }
 
 // R2: which characters roll when a readout changes (clock, VOL %): only digits that changed, and only when the
