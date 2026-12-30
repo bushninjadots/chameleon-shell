@@ -61,16 +61,21 @@ PanelWindow {
     }
     Component.onCompleted: {
         host.sidebarSections = panel.wideMode
+        if (visible) home = _now
         markVisited(host.activeTab)
         if (host.pendingFocusSearch) { host.pendingFocusSearch = false; Qt.callLater(focusSearch) }
         else if (Ui.settingsQuery) Qt.callLater(beginPreloadTabs)   // opened with a query already set: stage unvisited tabs
     }
     visible: Ui.settingsOpen
     onVisibleChanged: {
+        home = visible ? _now : null
         host.sidebarSections = panel.wideMode
         if (visible) Qt.callLater(focusWords)
     }
-    screen: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
+    // it stays on the screen it opened on, wherever the mouse goes
+    property var home: null
+    readonly property var _now: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
+    screen: home && Quickshell.screens.indexOf(home) >= 0 ? home : _now
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
     readonly property var allTabs: Nav.TABS
@@ -170,9 +175,9 @@ PanelWindow {
             useExternalPointer: true; extMousePos: cfgPtrInk.pointerPos; extMouseStrength: cfgPtrInk.pointerStrength
         }
         PointerInkLayer { id: cfgPtrInk; anchors.fill: parent; z: 60; active: panel.visible }
-        Keys.onEscapePressed: if (panel.apart && panel.stage) panel.stage.back(); else Ui.settingsOpen = false
+        Keys.onEscapePressed: if (panel.apart && panel.stage) panel.stage.leaveStep(); else Ui.settingsOpen = false
         Keys.onPressed: (event) => {
-            if (panel.apart && panel.stage && Window.window?.activeFocusItem?.cursorPosition === undefined && panel.stage.typed(event)) event.accepted = true
+            if (panel.apart && panel.stage && panel.stage.typed(event, Window.window?.activeFocusItem?.cursorPosition !== undefined)) event.accepted = true
             else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
             else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { panel.focusSearch(); event.accepted = true }
             else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + panel.allTabs.length) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }

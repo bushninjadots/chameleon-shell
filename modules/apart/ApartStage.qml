@@ -24,6 +24,7 @@ FocusScope {
     readonly property real wordsW: Math.min(640, Math.max(440 * Math.max(1, Theme.textScale), width * 0.27))
     readonly property var room: AM.rooms(Math.max(1, width), Math.max(1, height), Math.max(1, width), Math.max(1, height), wordsW, labels.widest, looks.fits ? looks.implicitWidth : 0, 168 * Theme.textScale)
     readonly property var words: room.words
+    readonly property alias shelfRoom: under
 
     function go(i) { Ui.settingsQuery = ""; Ui.settingsTab = AM.LAYERS[i].open; peek = false; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
     function whole() { Ui.settingsTab = "home"; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
@@ -33,6 +34,7 @@ FocusScope {
         if (mode === "one") { mode = "apart"; hot = -1; stage.forceActiveFocus(); return }
         together()
     }
+    function leaveStep() { if (host.countdown > 0 && !peek) host.revert(); else back() }
     function together() {
         if (leaving) return
         leaving = true; hot = -1; settledApart = false; mode = "flat"
@@ -40,26 +42,34 @@ FocusScope {
     }
     Timer { id: leave; interval: Theme.animMs(540); onTriggered: Ui.settingsOpen = false }
     Timer { id: settle; interval: 620; running: stage.mode === "apart" && !stage.settledApart; onTriggered: stage.settledApart = true }
-    Timer { id: start; interval: 60; onTriggered: stage.mode = "apart" }
+    Timer { id: start; interval: 60; onTriggered: if (stage.mode === "flat" && !stage.leaving) stage.mode = "apart" }
     Component.onCompleted: {
+        // it covers the screen: what was open closes, or it would lie over this
+        for (const k of Ui.exclusiveOverlays) if (Ui[k]) Ui[k] = false
+        Ui.editMode = false; Ui.musicOpen = false; WidgetLayoutService.editMode = false
+        ready = true
         if (host.activeTab !== "home" || Ui.settingsJumpCard) { mode = "one"; Qt.callLater(panel.focusWords) }
         else { start.start(); stage.forceActiveFocus() }
     }
     Connections {        // a link into a page from somewhere else
         target: Ui
         function onSettingsTabChanged() { if (Ui.settingsOpen && !stage.leaving && Ui.settingsTab !== "home") stage.mode = "one" }
+        function onSettingsJumpCardChanged() { if (Ui.settingsOpen && !stage.leaving && Ui.settingsJumpCard) stage.mode = "one" }
     }
     // what opens over the desktop would open behind this: make way
     readonly property bool other: Ui.exclusiveOverlays.some(k => Ui[k]) || Ui.editMode || Ui.musicOpen || WidgetLayoutService.editMode
-    onOtherChanged: if (other) Ui.settingsOpen = false
+    property bool ready: false
+    onOtherChanged: if (other && ready) Ui.settingsOpen = false
 
     function find() { search.take("") }
     // keys that work wherever you are here; also asked by the words (SettingsPanel). true = taken
-    function typed(e) {
+    // field: the keyboard is in a text field, which keeps its letters and its own undo
+    function typed(e, field) {
         const ctrl = e.modifiers & Qt.ControlModifier, n = AM.LAYERS.length
-        if (e.key === Qt.Key_Escape) { if (host.countdown > 0 && !peek) host.revert(); else back(); return true }
+        if (e.key === Qt.Key_Escape) { leaveStep(); return true }
         if (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_F)) { search.take(""); return true }
-        if (ctrl && e.key === Qt.Key_Z) { thread.go(thread.now + (e.modifiers & Qt.ShiftModifier ? 1 : -1)); return true }
+        if (field && !(e.modifiers & Qt.AltModifier)) return false
+        if (ctrl && e.key === Qt.Key_Z) { thread.go(thread.shown + (e.modifiers & Qt.ShiftModifier ? 1 : -1)); return true }
         if (e.modifiers & Qt.AltModifier && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + n) { go(n - 1 - (e.key - Qt.Key_1)); return true }
         if (!ctrl && !(e.modifiers & Qt.AltModifier) && AM.starts(e.text)) { search.take(e.text === "/" ? "" : e.text); return true }
         return false
@@ -68,7 +78,7 @@ FocusScope {
         if (typed(e)) { e.accepted = true; return }
         if (mode !== "apart") return
         const n = AM.LAYERS.length
-        if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) { hot = Math.max(0, Math.min(n - 1, (hot < 0 ? (e.key === Qt.Key_Up ? 2 : 4) : hot) + (e.key === Qt.Key_Up ? 1 : -1))); e.accepted = true }
+        if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) { hot = Math.max(0, Math.min(n - 1, (hot < 0 ? (e.key === Qt.Key_Up ? 2 : 4) : hot) + (e.key === Qt.Key_Up ? 1 : -1))); labels.follow(hot); e.accepted = true }
         else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) && hot >= 0) { go(hot); e.accepted = true }
     }
 
@@ -85,6 +95,15 @@ FocusScope {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
 
+        // the room under the flat sheet, for its shelf (hands/Shelf.qml). Not in the sheet: Qt may stop asking a sheet's
+        // children for the mouse where it is outside the sheet
+        Item {
+            id: under
+            z: -1
+            width: stage.width * stage.room.one.s
+            x: stage.room.one.x - width / 2; y: stage.room.one.y + stage.height * stage.room.one.s / 2 + 14
+            height: Math.max(1, stage.height - 64 - y)
+        }
         Repeater {
             model: AM.LAYERS.length
             ApartSheet { required index; stage: stage; z: index }

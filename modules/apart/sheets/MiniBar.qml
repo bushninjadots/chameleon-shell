@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import "../../bar/BarGeometry.js" as BarGeometry
+import "../ApartMath.js" as AM
 
 // MiniBar — the top or bottom bar as it stands: its shape, height and gap, and its modules (MiniModule) in their places.
 Item {
@@ -10,6 +11,15 @@ Item {
     required property string barId
     required property real stageW
     required property real stageH
+    property var carry: null              // hands/Carry.qml: its modules can be picked up
+    readonly property bool pulls: !themed
+    // where on this bar a point is (its own pixels), or null: { section, at }
+    function spot(p, key, reach) {
+        if (themed || p.x < 0 || p.x > width || p.y < -reach / grow || p.y > height + reach / grow) return null
+        const mids = {}
+        ;["left", "center", "right"].forEach((s, i) => mids[s] = parts.itemAt(i) ? parts.itemAt(i).mids(key) : [])
+        return AM.slot(["left", "center", "right"], mids, p.x, width)
+    }
     property real want: 1                 // drawn larger while its layer lies open, as far as its modules leave room
     readonly property real need: parts.need
     property real grow: Math.min(want, Math.max(1, stageW / Math.max(1, need)))
@@ -51,6 +61,7 @@ Item {
             readonly property var keys: bar.secs[modelData] || []
             readonly property real pad: bar.single ? 14 : 10
             visible: keys.length > 0
+            function mids(but) { const out = []; for (let i = 0; i < mods.count; i++) { const m = mods.itemAt(i); if (m && m.key !== but) out.push(x + row.x + m.x + m.width / 2) } return out }
             onWidthChanged: parts.measure()
             width: row.implicitWidth + 2 * pad; height: bar.height
             x: modelData === "left" ? 0 : modelData === "right" ? bar.width - width : (bar.width - width) / 2
@@ -62,7 +73,7 @@ Item {
             Row {
                 id: row
                 x: sec.pad; height: parent.height; spacing: Math.max(8, Number(bar.cfg.islandGap) || 8)
-                Repeater { model: sec.keys; MiniModule { required property var modelData; key: String(modelData); room: bar.height } }
+                Repeater { id: mods; model: sec.keys; MiniModule { required property var modelData; carry: bar.themed ? null : bar.carry; key: String(modelData); room: bar.height } }
             }
         }
     }

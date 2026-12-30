@@ -14,7 +14,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
-        ApartWord { framed: true; text: qsTr("All layers"); hint: qsTr("Back to the whole stack (Esc)"); onPicked: { root.stage.peek = false; root.stage.mode = "one"; root.stage.back() } }
+        ApartWord { framed: true; text: qsTr("All layers"); hint: qsTr("Back to the whole stack (Esc)"); onPicked: { Ui.settingsQuery = ""; root.stage.peek = false; root.stage.mode = "one"; root.stage.back() } }
         Item { Layout.fillWidth: true }
         ApartWord { text: root.stage && root.stage.peek ? qsTr("Back to the layer") : qsTr("See the real desktop"); hint: root.stage && root.stage.peek ? qsTr("Brings the layers back") : qsTr("Hides the layers. What you change here shows on the desktop itself"); onPicked: root.stage.peek = !root.stage.peek }
         ApartWord { text: "✕"; hint: qsTr("Close Settings"); Accessible.name: qsTr("Close Settings"); onPicked: Ui.settingsOpen = false }

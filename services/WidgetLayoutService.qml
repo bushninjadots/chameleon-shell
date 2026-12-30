@@ -33,6 +33,8 @@ Singleton {
         return monitor ? _defaultBounds(monitor) : focusedBounds
     }
 
+    function boundsFor(output) { return _boundsForName(output) }
+
     function widgetsFor(output) {
         const out = String(output || "")
         if (codingProfileActive) {

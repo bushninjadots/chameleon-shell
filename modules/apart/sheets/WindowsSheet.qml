@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.overview.room
+import qs.modules.apart.hands
 import "../ApartMath.js" as AM
 
 // WindowsSheet — the windows of the workspace you are on, as they lie. Beside its words the same windows lie as the layout,
@@ -11,7 +12,10 @@ import "../ApartMath.js" as AM
 Item {
     id: root
     property var sheet: null
-    readonly property var monitor: Hyprland.focusedMonitor
+    clip: layoutName === "scrolling" && sheet !== null && sheet.mine       // its strip goes on past the screen
+    readonly property var monitor: Hyprland.monitors.values.find(m => root.sheet && m.name === root.sheet.stage.panel.outputName) || Hyprland.focusedMonitor
+    readonly property string hint: qsTr("Pull a dot: %1").arg([plan.length > 1 ? qsTr("the gaps") : Hypr.perimeterManaged ? "" : qsTr("the gap at the edge"), qsTr("the corners"),
+        layoutName === "master" && plan.length > 1 ? qsTr("the big window") : layoutName === "scrolling" ? qsTr("a new column") : ""].filter(t => t).join(", ")) + "."
     readonly property int ws: monitor?.activeWorkspace?.id ?? Hypr.activeWorkspace?.id ?? 0
     readonly property var real: (Hypr.clients || []).filter(c => c && c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.size && c.size[0] > 8)
         .map(c => ({ addr: String(c.address), cls: String(c.class || ""), title: String(c.title || ""), x: c.at[0] - (monitor?.x ?? 0), y: c.at[1] - (monitor?.y ?? 0), w: c.size[0], h: c.size[1], front: (c.focusHistoryID ?? 1) === 0 }))
@@ -20,11 +24,16 @@ Item {
     readonly property int gapsOut: Number(Hypr.baselineGaps) || 0
     readonly property int rounding: Number(Hypr.decorationValue("rounding", 4)) || 0
     readonly property string layoutName: (ShellState.hypr || {}).layout || "dwindle"
+    readonly property real column: Number(((ShellState.hypr || {}).scrolling || {}).column_width) || 0.65
+    readonly property real main: Number(((ShellState.hypr || {}).master || {}).mfact) || 0.55
+    readonly property string side: ((ShellState.hypr || {}).master || {}).orientation || "left"
+    readonly property real roomW: width - ShellState.bezelLeft - ShellState.bezelRight - 2 * gapsOut
+    readonly property real roomH: height - ShellState.topBarReservedHeight - ShellState.bottomBarReservedHeight - 2 * gapsOut
     readonly property bool model: real.length === 0 || (sheet !== null && sheet.mine)
     readonly property var plan: AM.tiles(layoutName, {
         w: width, h: height, inner: gapsIn, outer: gapsOut,
         top: ShellState.topBarReservedHeight, bottom: ShellState.bottomBarReservedHeight, left: ShellState.bezelLeft, right: ShellState.bezelRight,
-        column: Number(((ShellState.hypr || {}).scrolling || {}).column_width) || 0.65, main: Number(((ShellState.hypr || {}).master || {}).mfact) || 0.55, side: ((ShellState.hypr || {}).master || {}).orientation || "left"
+        column: column, main: main, side: side
     }, model && real.length > 1 ? real.length : real.length === 0 ? 3 : 1)
     readonly property var order: real.slice().sort((a, b) => a.x - b.x || a.y - b.y)
     readonly property int count: model ? plan.length : real.length
@@ -76,4 +85,5 @@ Item {
             Rectangle { anchors.fill: parent; visible: root.deco.dim_inactive === true && !win.front; radius: root.rounding; color: Qt.rgba(0, 0, 0, Number(root.deco.dim_strength ?? 0.2)) }
         }
     }
+    Loader { anchors.fill: parent; active: root.sheet !== null && root.sheet.mine; sourceComponent: WindowsHands { sheet: root.sheet; desk: root } }
 }

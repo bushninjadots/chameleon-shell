@@ -11,7 +11,9 @@ Item {
     required property var stage
     readonly property var hits: Ui.settingsSearchResults.slice(0, 7)
     readonly property bool on: stage.searching
-    height: Math.max(34, input.implicitHeight + 14)
+    // as high as what it shows: Qt may stop asking an item's children for the mouse where it is outside the item
+    readonly property real line: Math.max(34, input.implicitHeight + 14)
+    height: on ? found.y + found.height : line
     function take(t) { input.forceActiveFocus(); if (t) { input.text = Ui.settingsQuery + t; root.put(input.text) } input.cursorPosition = input.text.length; Qt.callLater(stage.panel.beginPreloadTabs) }
     function put(t) { Ui.settingsQuery = t; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
     function move(by) { const n = on ? hits.length : 0; if (n) Ui.settingsIndex = (Ui.settingsIndex + by + n) % n; return n > 0 }
@@ -37,7 +39,8 @@ Item {
     }
     TextInput {
         id: input
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
+        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
+        y: (root.line - height) / 2
         horizontalAlignment: TextInput.AlignHCenter
         activeFocusOnTab: true
         clip: true
@@ -56,10 +59,11 @@ Item {
         Keys.onEnterPressed: e => { if (root.on) root.open(Ui.settingsIndex); else e.accepted = false }
         Keys.onEscapePressed: { const had = text !== ""; root.put(""); if (root.stage.mode === "one") root.stage.panel.focusWords(); else if (had || root.stage.mode !== "apart") root.stage.forceActiveFocus(); else root.stage.back() }
     }
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: input.activeFocus ? Theme.signal : Qt.alpha(Theme.text, 0.3) }
+    Rectangle { y: root.line - 1; width: parent.width; height: 1; color: input.activeFocus ? Theme.signal : Qt.alpha(Theme.text, 0.3) }
 
     Rectangle {
-        anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 6 }
+        id: found
+        y: root.line + 6; width: parent.width
         visible: root.on
         height: list.implicitHeight + 12
         radius: Theme.corner(8)

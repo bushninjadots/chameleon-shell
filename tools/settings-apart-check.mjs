@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // settings-apart-check — Settings, taken apart (modules/apart/ApartMath.js): every page of Settings lies on one of the seven
-// layers, the sheets stay on the screen at every size, and the thread of changes counts its steps right both ways.
+// layers, the sheets stay on the screen at every size, the thread of changes counts its steps right both ways, and what you carry lands where
+// you let it go.
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
@@ -52,6 +53,18 @@ it("a letter, a digit or the slash starts a search; control keys do not", () => 
     for (const t of ["a", "Z", "7", "/", "é", "ж", "界"]) assert.ok(A.starts(t), t)
     for (const t of ["", " ", "\r", "\t", "\u001b", "\u007f", "ab"]) assert.ok(!A.starts(t), JSON.stringify(t))
 })
+it("a look you did not keep says so on the thread", () => {
+    const put = (at, a, b) => ({ file: "geometry", at, changes: [..."abcdefgh"].map((k, i) => ({ path: ["bezel", k], old: i + a, now: i + b })) })
+    const list = A.thread([put(1000, 0, 50), put(20000, 50, 0)], [], 24).list.map(k => k.label)
+    assert.equal(list[1], "Back to before the look"); assert.notEqual(list[0], list[1])
+    assert.notEqual(A.thread([put(1000, 0, 50), put(20000, 50, 90)], [], 24).list[1].label, "Back to before the look")
+})
+it("a clock hand never reads an hour as never, and one key press never shortens a longer time", () => {
+    assert.equal(A.handAt(0), 0); assert.equal(A.handAt(900), 90)
+    for (const s of [3600, 7200]) assert.ok(A.handAt(s) > 350 && A.handAt(s) < 360, String(s))
+    assert.equal(A.minuteBy(300, 1), 360); assert.equal(A.minuteBy(60, -1), 0); assert.equal(A.minuteBy(0, -1), 0)
+    assert.equal(A.minuteBy(3600, 1), 3600); assert.equal(A.minuteBy(7200, 1), 7200); assert.equal(A.minuteBy(7200, -1), 3540)
+})
 const edit = (path, old, now, at, file = "geometry") => ({ file, at, changes: [{ path: path.split("."), old, now }] })
 const drag = [30, 31, 32, 33].map((v, i) => edit("bars.top.height", v, v + 1, 1000 + i * 300))
 it("one pull of a slider is one knot, with its last value", () => {
@@ -69,6 +82,25 @@ it("what is written in one moment is one knot; many things at once are a whole l
     const many = f => ({ file: f, at: 5000, changes: Array.from({ length: 5 }, (_, i) => ({ path: ["k" + i], old: 0, now: 1 })) })
     const t = A.thread([many("theme"), many("geometry"), many("layout")], [], 24)
     assert.equal(t.list.length, 1); assert.equal(t.list[0].n, 3); assert.equal(t.list[0].label, "A whole look")
+})
+it("the lamp moves two numbers and is one knot; two switches in a row are two", () => {
+    const lamp = [["side", 1000], ["drop", 1400], ["side", 1800]].map(([k, at], i) => edit(`shadows.${k}`, i, i + 1, at, "layout"))
+    const t = A.thread(lamp, [], 24)
+    assert.equal(t.list.length, 1); assert.equal(t.list[0].label, "Shadows: the lamp")
+    const flips = [edit("launcherStyle", "inkform", "classic", 1000, "layout"), edit("launcherStyle", "classic", "inkform", 2000, "layout")]
+    assert.equal(A.thread(flips, [], 24).list.length, 2)
+    assert.equal(A.thread(flips, [], 24).list[0].label, "Launcher: style, classic")
+})
+it("a module lands where you let it go", () => {
+    const S = ["left", "center", "right"], mids = { left: [20, 60, 100], center: [900], right: [1700, 1750] }, at = x => plain(A.slot(S, mids, x, 1800))
+    assert.deepEqual(at(5), { section: "left", at: 0 }); assert.deepEqual(at(70), { section: "left", at: 2 }); assert.deepEqual(at(400), { section: "left", at: 3 })
+    assert.deepEqual(at(880), { section: "center", at: 0 }); assert.deepEqual(at(950), { section: "center", at: 1 })
+    assert.deepEqual(at(1300), { section: "right", at: 0 }); assert.deepEqual(at(1790), { section: "right", at: 2 })
+    assert.deepEqual(plain(A.slot(S, { left: [20, 900], center: [], right: [] }, 800, 1800)), { section: "left", at: 1 })
+    assert.deepEqual(plain(A.slot(S, {}, 900, 1800)), { section: "center", at: 0 })
+})
+it("a clock hand points at its minute", () => {
+    assert.deepEqual([[0, -9], [9, 0], [0, 9], [-9, 0], [-0.1, -9]].map(([x, y]) => A.minuteAt(x, y)), [0, 15, 30, 45, 0])
 })
 it("a long history shows its newest knots", () => {
     const t = A.thread(Array.from({ length: 90 }, (_, i) => edit("k" + i, 0, 1, i * 10000)), [], 24)
