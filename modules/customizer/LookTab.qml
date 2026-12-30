@@ -6,7 +6,7 @@ import qs.components
 import qs.modules.customizer.pen
 import "SettingsNav.js" as Nav
 
-// LookTab — SYS.CFG › THEME: COLOURS & TEXT · CORNERS & GLASS · MOTION · INK. How everything looks, whatever it is.
+// LookTab — SYS.CFG › THEME: COLOURS & TEXT · CORNERS & GLASS · SHADOWS · MOTION · INK. How everything looks, whatever it is.
 // The sections come from SettingsNav.js; every write keeps its ctx.risky path.
 ColumnLayout {
     id: lookTab
@@ -31,6 +31,13 @@ ColumnLayout {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "shape"; chips: chips
         GeometryTab { ctx: lookTab.ctx }
         DecalsFxCard { tab: lookTab }
+    }
+
+    SettingsSection {
+        ctx: lookTab.ctx; tabId: "look"; settingsSection: "shadows"; chips: chips
+        DeskStyleCard { indexed: false }        // HOME lists it
+        ShadowLifeCard {}
+        ShadowCard {}
     }
 
     SettingsSection {

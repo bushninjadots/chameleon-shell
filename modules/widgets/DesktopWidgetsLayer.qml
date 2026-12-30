@@ -73,6 +73,7 @@ PanelWindow {
                 required property var modelData
                 widgetData: win.items.find(w => w.id === modelData) || ({ id: modelData, x: 0, y: 0, w: 0, h: 0 })
                 outputName: win.outputName
+                seat: Qt.point(win.screen?.x ?? 0, win.screen?.y ?? 0)
                 bounds: win.bounds
                 siblings: win.items
                 editing: win.editing

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url)), src = f => readFileSync(join(root, f), "utf8")
 const lib = (f, names, ctx = {}) => runInNewContext(src(f).replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "") + `\n;({ ${names} })`, { Math, Number, Array, Object, JSON, isFinite, ...ctx })
 const Ok = lib("services/theme/Oklch.js", "fromOklch, toOklch")
-const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters", { Ok })
+const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together", { Ok })
 const O = lib("services/hypr/HyprOptions.js", "command, validPath")
 let bad = 0
 const ok = (what, cond, got) => { if (!cond) { bad++; console.error("[!] " + what + (got === undefined ? "" : " · got " + JSON.stringify(got))) } }
@@ -62,9 +62,34 @@ ok("picking the same style twice changes nothing", same(D.dress(plain, "shadows"
 ok("widgets that never had a box get one", D.dress([{ fill: "frameless" }], "boxes")[0].fill === "tinted")
 ok("the style is read from the desktop itself", D.current(true, [plain]) === "shadows" && D.current(true, [mixed]) === "boxes" && D.current(false, [plain]) === "borders" && D.current(true, [], "boxes") === "boxes")
 
+const L = lib("services/shadow/ShadowLight.js", "LIGHTS, MOODS, light, mood, sun, away, live, forWindows, liveLetters, part, closed, packed, pulse")
+const defaults = src("services/state/LayoutState.qml").match(/shadows: \{[^}]*light: "(\w+)", part: (\w+), rise: (\w+), music: (\w+)/)
+ok("a new desktop is alive, and each name is its own mix", defaults && L.mood({ light: defaults[1], part: defaults[2] === "true", rise: defaults[3] === "true", music: defaults[4] === "true" }) === "alive"
+    && ["still", "gentle", "alive"].every(m => L.mood(L.MOODS[m]) === m) && L.mood({ light: "day" }) === "" && L.light("disco") === "mouse")
+const morning = L.sun(7), noon = L.sun(12), evening = L.sun(17), night = L.sun(2)
+ok("long shadows to the right in the morning, short at noon, long to the left in the evening, faint at night", morning.x > 40 && evening.x < -40 && Math.abs(noon.x) < 1 && noon.y > 0 && noon.far < morning.far && night.night && night.x === 0, [morning, noon, evening, night])
+ok("no hour throws a shadow further than Hyprland takes", Array.from({ length: 96 }, (_, i) => L.forWindows(spec, L.sun(i / 4), 2)).every(s => Number.isInteger(s.x) && Number.isInteger(s.y) && Math.abs(s.x) <= 250 && Math.abs(s.y) <= 250))
+ok("a halo under a window stays all around it", L.forWindows(S.resolve({ look: "halo" }, 0.02, orange), morning, 1).x === 0)
+const left = L.away(0, 500, 600, 500), near = L.away(590, 500, 600, 500), on = S.resolve({ look: "soft" }, 0.6, orange, true)
+ok("the shadow falls away from the mouse, further the further it is", left.x > near.x && near.x > 0 && Math.abs(left.y) < 0.01 && L.away(600, 500, 600, 500).x === 0, [left, near])
+ok("nothing moves when the light is above and nothing else happens", L.live(on, null, 1, 0, 0) === on && L.live(null, left, 1, 1, 1) === null && L.liveLetters(null, left, 1, 1, 1) === null)
+ok("a risen widget's shadow is wider and paler, a beat makes it wider and darker", L.live(on, null, 1, 1, 0).range > on.range && L.live(on, null, 1, 1, 0).alpha < on.alpha && L.live(on, null, 1, 0, 1).range > on.range && L.live(on, null, 1, 0, 1).alpha > on.alpha)
+{ let h = []; for (let i = 0; i < 40; i++) h = L.part(h, i * 30, 100, 0.016)
+  ok("the mouse leaves a trail of at most eight holes, the newest under it", h.length === 8 && h[0][0] === 1170 && !L.closed(h), h)
+  for (let i = 0; i < 300; i++) h = L.part(h, 1170, 100, 0.016)
+  ok("and they close once it stands still, but for the one under it", h.length === 1 && L.closed(h) && h[0][2] === 0.8, h)
+  const m = L.packed([[1, 2, 0.5]], 0); ok("a hole is a column of the matrix the shader reads", m.length === 16 && m[0] === 1 && m[4] === 2 && m[8] === 0.5 && m[1] === 0, m) }
+{ let p = { slow: 0, beat: 0 }; for (let i = 0; i < 200; i++) p = L.pulse(p, 0.5, 0.033)
+  const calm = p.beat; p = L.pulse(p, 0.9, 0.033); ok("the shadows answer the beat, not how loud a song is", calm < 0.05 && p.beat > 0.5 && p.beat <= 1, [calm, p.beat]) }
+{ const all = { look: "hard", size: 1.5 }, mine = S.together({ id: "a", shadowSize: 0.5 }, all), own = S.together({ shadow: "halo" }, all)
+  ok("a widget has the one look for all unless it has its own, and its dials work on top", mine.shadow === "hard" && mine.shadowSize === 0.75 && mine.id === "a" && own.shadow === "halo" && S.together(undefined, all).shadow === "hard") }
+
 const frame = src("modules/widgets/WidgetFrame.qml"), layer = src("modules/widgets/WidgetShadows.qml"), hypr = src("services/Hypr.qml"), theme = src("services/Theme.qml")
 ok("a widget's shadow lies in a window of its own that Hyprland does not frost", /namespace: "chameleon-widget-shadow"/.test(layer) && /"widget-shadow"/.test(src("services/hypr/HyprGlassConfig.js")) && /mask: Region \{\}/.test(layer))
 ok("in the editor the frame draws it, over the backdrop", /visible: !editing/.test(layer) && /active: root\.editing && root\.shadow !== null/.test(frame))
+const light = src("services/ShadowLight.qml")
+ok("the light rests with the mouse, with less motion and without widgets", /if \(there && \(!root\.parts \|\| SLi\.closed\(root\.holes\)\)\) running = false/.test(light) && /calm: Theme\.reducedMotion \|\| ShellState\.safeMode/.test(light)
+    && /wanted: users > 0 && \(follows \|\| parts\)/.test(light) && /lit: !editing && frames\.length > 0 && Hypr\.activeWindow\?\.fullscreen !== true/.test(layer))
 ok("no borders: containers, popouts, the screen frame, window frames and Hyprland's own all ask the one switch",
     /edged: lineBorder && borderSize > 0 && !ShellState\.lineless/.test(src("components/AdaptiveContainer.qml")) && /if \(ShellState\.lineless \|\| mode === "none"/.test(theme)
     && /bezelFinish\(lineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.lineless\)/.test(src("shell.qml")) && /if \(ShellState\.lineless\) tree\.general\.border_size = 0/.test(hypr))

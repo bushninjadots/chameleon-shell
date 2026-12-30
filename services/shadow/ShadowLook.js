@@ -39,9 +39,22 @@ function colour(kindName, luma, tint) {
     return at(0.13, 0.04, 0.6)
 }
 
-// want: { look, size, strength, drop }. -> null when there is none, else everything a drawer needs
-function resolve(want, luma, tint, widget) {
-    var w = want || {}, name = kind(w.look, luma), k = (widget ? ON_WIDGET : KINDS)[name]
+// A widget's own choice on top of the one for all: "auto" takes that look, and the dials multiply
+function together(w, all) {
+    var o = {}, a = all || {}
+    w = w || {}
+    var own = look(w.shadow)
+    for (var k in w) o[k] = w[k]
+    o.shadow = own === "auto" ? look(a.look) : own
+    o.shadowSize = dial("size", w.shadowSize) * dial("size", a.size)
+    o.shadowStrength = dial("strength", w.shadowStrength) * dial("strength", a.strength)
+    o.shadowDrop = dial("drop", w.shadowDrop) * dial("drop", a.drop)
+    return o
+}
+
+// want: { look, size, strength, drop }. lit: the mouse is a lamp there, so that a dark shadow shows. -> null when there is none, else everything a drawer needs
+function resolve(want, luma, tint, widget, lit) {
+    var w = want || {}, name = lit && look(w.look) === "auto" ? "soft" : kind(w.look, luma), k = (widget ? ON_WIDGET : KINDS)[name]
     if (!k) return null
     var size = dial("size", w.size), drop = dial("drop", w.drop), hard = name === "hard"
     return {

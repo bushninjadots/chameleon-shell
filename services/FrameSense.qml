@@ -14,17 +14,18 @@ Singleton {
     property int users: 0
     property int edgers: 0                        // of the pointer over a window with widgets on it (modules/widgets/frame/FrameOver.qml)
     property int watchers: 0                      // of the focused window alone: asked less often
+    property int lights: 0                        // of the pointer alone, anywhere on the screen (services/ShadowLight.qml)
     property var pointer: null                    // { x, y }, in Hyprland's global layout
     property var floating: null                   // the focused window while it floats: { x, y, w, h }
     property var front: null                      // the focused window, for watchers: { address, x, y, w, h, floating }
     readonly property bool covered: !!Hypr.activeWindow?.fullscreen      // a full-screen window covers the frame
-    readonly property bool asking: path !== "" && (covered ? edgers > 0 : users + watchers > 0)
+    readonly property bool asking: path !== "" && (covered ? edgers > 0 : users + watchers + lights > 0)
     readonly property string path: String(Hyprland.requestSocketPath || "")
     readonly property bool floats: Hypr.activeWindow?.floating === true
     property int _calm: 0                         // answers in a row that changed nothing
     property bool _near: false
 
-    onEdgersChanged: if (edgers > 0 && users === 0) pointer = null      // it was not kept up to date until now
+    onEdgersChanged: if (edgers > 0 && users + lights === 0) pointer = null      // it was not kept up to date until now
 
     // Hypr reads the windows only for someone who needs them
     property bool _fed: false
@@ -47,7 +48,7 @@ Singleton {
         sock.connected = false                   // the answer is whole. Left to Hyprland, every closed line is a warning in the log
         const moved = JSON.stringify(f) !== JSON.stringify(front)
         if (moved) front = f
-        const same = !moved && pointer && (users + edgers === 0 || p.x === pointer.x && p.y === pointer.y) && JSON.stringify(w) === JSON.stringify(floating)
+        const same = !moved && pointer && (users + edgers + lights === 0 || p.x === pointer.x && p.y === pointer.y) && JSON.stringify(w) === JSON.stringify(floating)
         _calm = same ? _calm + 1 : 0
         if (same) return
         pointer = p; floating = w
@@ -58,7 +59,7 @@ Singleton {
     }
 
     Timer {
-        interval: root.covered ? (root._calm > 12 ? 160 : 60) : root._calm > (root.users > 0 ? 60 : 8) ? (root.users > 0 ? 250 : 400) : root._near && root.users > 0 ? 33 : 110
+        interval: !root.covered && root.lights > 0 ? (root._calm > 40 ? 200 : 33) : root.covered ? (root._calm > 12 ? 160 : 60) : root._calm > (root.users > 0 ? 60 : 8) ? (root.users > 0 ? 250 : 400) : root._near && root.users > 0 ? 33 : 110
         running: root.asking
         repeat: true
         onTriggered: { sock.connected = false; sock.got = ""; sock.connected = true }

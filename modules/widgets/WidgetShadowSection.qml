@@ -6,15 +6,16 @@ import qs.modules.editor
 import "../../services/shadow/ShadowLook.js" as SL
 
 // WidgetShadowSection — SHADOW in a widget's options (WidgetInspector): its look, then how wide, how dark and how far down, and
-// one press to give every widget here the same. The looks are those of the app windows (Settings, Windows).
+// one press to give every widget here the same. On top of the look for all (Settings, THEME › SHADOWS).
 Column {
     id: sec
     required property var insp          // WidgetInspector
     readonly property var wd: insp.wd
     readonly property string look: SL.look(wd.shadow)
     readonly property bool hung: insp.host.hung
-    readonly property string drawn: SL.kind(look, insp.host.wallStats.mean)      // what "like the wallpaper" is here
-    readonly property bool shown: !hung && look !== "off"
+    readonly property string shared: SL.look(insp.host.want.shadow)      // "auto" here is the one look for all (Settings, THEME › SHADOWS)
+    readonly property string drawn: SL.kind(shared, insp.host.wallStats.mean)
+    readonly property bool shown: !hung && shared !== "off"
     width: parent ? parent.width : 0
     spacing: 8
 
@@ -22,7 +23,7 @@ Column {
         opacity: sec.hung ? 0.45 : 1
         enabled: !sec.hung
         title: qsTr("SHADOW")
-        choices: [{ v: "auto", t: qsTr("LIKE THE WALLPAPER"), hint: sec.hung ? qsTr("A widget in the frame has none") : qsTr("Soft and dark on a bright wallpaper, a glow in its colour on a dark one") },
+        choices: [{ v: "auto", t: qsTr("SAME AS ALL"), hint: sec.hung ? qsTr("A widget in the frame has none") : qsTr("The look you chose for everything: Settings, THEME › SHADOWS") },
                   { v: "soft", t: qsTr("SOFT"), hint: qsTr("Dark, wide, falling down") }, { v: "halo", t: qsTr("HALO"), hint: qsTr("A glow all around, in the wallpaper's colour") },
                   { v: "hard", t: qsTr("HARD"), hint: qsTr("A sharp copy, down and to the right") }, { v: "off", t: qsTr("NONE") }]
         current: sec.look

@@ -78,7 +78,7 @@ const EXPECT = {
     "tiling": "WINDOWS › LAYOUT",
     "dwindle": "WINDOWS › LAYOUT",
     "window border": "WINDOWS › BORDERS",
-    "shadow": "WINDOWS › LOOK",
+    "shadow": "THEME › SHADOWS",
     "window frame": "WINDOWS › BORDERS",
     "screen frame": "BAR › SCREEN FRAME",
     "reset": "SYSTEM › UNDO & RESET",

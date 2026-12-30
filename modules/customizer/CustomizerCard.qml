@@ -10,6 +10,7 @@ Rectangle {
     property string badge: ""
     property string description: ""
     property string searchWords: ""       // other words people type for this card (Ctrl+K); never shown
+    property bool indexed: true          // false: a card shown on two pages, listed in Ctrl+K from the other one
     property bool collapsible: true
     property bool open: true
     // advanced cards hide until "ADVANCED" is on (search turns it on when it lands on one)
@@ -175,6 +176,7 @@ Rectangle {
             if (p.settingsTab !== undefined) tab = p.settingsTab
             p = p.parent
         }
+        if (!card.indexed) return
         const section = SettingsIndex.sectionOf(card)
         Ui.registerSettingsEntry({ tab: tab, section: section, card: card.title, label: card.title, kind: "card",
                             keywords: card.title + " " + card.description + " " + card.searchWords, item: card, cardItem: card })

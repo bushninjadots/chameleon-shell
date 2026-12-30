@@ -8,7 +8,7 @@
 
 var TABS = [
     { v: "home",    t: "HOME",    icon: "bento",  sections: [] },
-    { v: "look",    t: "THEME",   icon: "eyedropper", sections: [ { v: "colours", t: "COLOURS & TEXT" }, { v: "shape", t: "CORNERS & GLASS" }, { v: "motion", t: "MOTION" }, { v: "ink", t: "INK" } ] },
+    { v: "look",    t: "THEME",   icon: "eyedropper", sections: [ { v: "colours", t: "COLOURS & TEXT" }, { v: "shape", t: "CORNERS & GLASS" }, { v: "shadows", t: "SHADOWS" }, { v: "motion", t: "MOTION" }, { v: "ink", t: "INK" } ] },
     { v: "bar",     t: "BAR",     icon: "bars",   sections: [ { v: "layout", t: "LAYOUT" }, { v: "style", t: "STYLE" }, { v: "modules", t: "MODULES" }, { v: "notch", t: "NOTCH & PILL" }, { v: "frame", t: "SCREEN FRAME" } ] },
     { v: "desktop", t: "DESKTOP", icon: "monitor", sections: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "widgets", t: "WIDGETS" }, { v: "dock", t: "DOCK, PET & ASH" } ] },
     { v: "windows", t: "WINDOWS", icon: "agents", sections: [ { v: "layout", t: "LAYOUT" }, { v: "look", t: "LOOK" }, { v: "frames", t: "BORDERS" } ] },
@@ -25,7 +25,7 @@ var TAB_ALIAS = {
     hyprland: "windows/layout", hypr: "windows/layout", hud: "windows", frames: "windows/frames",
     lab: "system/about", reset: "system/history", launcher: "panels/launcher", music: "panels/music", games: "panels/games", radio: "panels/radio", news: "panels/news",
     widgets: "desktop/widgets", wallpaper: "desktop/wallpaper", inkline: "bar/style#Ink line",
-    hide: "bar/layout#Auto-hide", clock: "bar/modules#Clock", visualiser: "bar/modules#Audio visualiser",
+    hide: "bar/layout#Auto-hide", clock: "bar/modules#Clock", visualiser: "bar/modules#Audio visualiser", shadow: "look/shadows",
     backdrops: "look/ink", privacy: "system/screen#Activity privacy", recording: "system/screen#Screen recording"
 }
 // old tab/section -> new tab/section[#card]

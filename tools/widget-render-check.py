@@ -35,7 +35,7 @@ ShellRoot {
         readonly property var layouts: WV.matrix(WM)
         readonly property int count: layouts.length * (full ? WV.VISUALS.length : 1)
         readonly property int layoutIndex: Math.floor(Math.max(0, step) / (full ? WV.VISUALS.length : 1))
-        Component.onCompleted: WallZonesService.grid = { w: 10, h: 1, cells: [0.2126,0.2126,0,0,1,1,0,1,0.08,0.44] }
+        Component.onCompleted: { WallZonesService.grid = { w: 10, h: 1, cells: [0.2126,0.2126,0,0,1,1,0,1,0.08,0.44] }; ShellState.set("layout", "shadows.rise", false) }    // the pointer may lie over a tile
         property int step: -1
         readonly property var entry: layouts[layoutIndex]
         readonly property var spec: WM.specFor(entry.type)

@@ -20,6 +20,12 @@ ShaderEffect {
     property point shift: Qt.point(0, 0)       // where this item's parent lies in `field`
     property point cast: Qt.point(0, 0)        // how far beside the letters the shade falls
     property int pad: 15                       // room around the target; more for one that draws past its edges
+    property real parting: 0                   // 1: the mouse parts it (services/ShadowLight.qml); seat: the parent's place in the global layout
+    property point seat: Qt.point(0, 0)
+    readonly property vector2d at: Qt.vector2d(seat.x + x, seat.y + y)
+    property real drift: parting > 0 ? ShadowLight.drift : 0
+    property matrix4x4 holesA: parting > 0 ? ShadowLight.holesA : Qt.matrix4x4()
+    property matrix4x4 holesB: parting > 0 ? ShadowLight.holesB : Qt.matrix4x4()
     readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
     readonly property var source: picture
     readonly property real behindOn: root.field ? 1 : 0
@@ -42,6 +48,6 @@ ShaderEffect {
     width: root.target.width + 2 * pad; height: root.target.height + 2 * pad
     opacity: root.target.opacity
     visible: root.target.visible && root.target.width > 0 && GraphicsInfo.api !== GraphicsInfo.Software
-    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=5"
+    fragmentShader: Qt.resolvedUrl("shaders/text-shade.frag.qsb") + "?v=6"
     Accessible.ignored: true
 }

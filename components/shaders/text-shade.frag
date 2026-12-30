@@ -19,22 +19,34 @@ layout(std140, binding = 0) uniform buf {
     vec4 sharpPlace; // and in the sharp one
     float behindOn;
     float faint;     // what covers less than this gets no shade: a thin tint is not writing
+    float parting;   // 1: the mouse parts it (shadow-part.glsl)
+    float drift;
+    vec2 at;         // this item's place in the global layout
+    mat4 holesA;
+    mat4 holesB;
 };
 layout(binding = 1) uniform sampler2D source;
 layout(binding = 2) uniform sampler2D behind;
 layout(binding = 3) uniform sampler2D sharp;     // the same to the pixel, to tell writing from its paper
 #include "ink-soak.glsl"
 #include "screen-paper.glsl"
+#include "shadow-part.glsl"
 
 vec3 ground(vec2 at, float lod) { return textureLod(behind, clamp(at, 0.002, 0.998), lod).rgb; }
 
 void main() {
     // a soft blur of the cover: 48 taps on a sunflower spiral, the same distance apart, so neither rings nor steps show
-    vec2 px = reach / size;
+    vec2 px = reach / size, from = qt_TexCoord0;
+    float left = 1.0;
+    if (parting > 0.5) {
+        vec3 way = parted(at + from * size, holesA, holesB, drift);
+        from -= way.xy * 0.35 / size;            // small letters: a nudge
+        left = 1.0 - 0.9 * way.z;
+    }
     float sum = 0.0, all = 0.0;
     for (int i = 0; i < 48; i++) {
         float r = sqrt((float(i) + 0.5) / 48.0), a = 2.39996323 * float(i), w = exp(-3.2 * r * r);
-        sum += w * max(0.0, texture(source, qt_TexCoord0 + vec2(cos(a), sin(a)) * r * px).a - faint) / (1.0 - faint);
+        sum += w * max(0.0, texture(source, from + vec2(cos(a), sin(a)) * r * px).a - faint) / (1.0 - faint);
         all += w;
     }
     float c = sum / all, need = 1.0, written = 0.0;
@@ -61,6 +73,6 @@ void main() {
     // over other text it has to cover, not only to tint
     float s = behindOn > 0.5 ? mix(strength, 0.98, need) : strength;
     // thin letters cover little: lift the blur so that it is nearly full between them and still ends softly
-    float a = (1.0 - exp(-c * lift * (1.0 + 2.5 * written))) * smoothstep(0.0, 0.035, c) * s * need * qt_Opacity;
+    float a = (1.0 - exp(-c * lift * (1.0 + 2.5 * written))) * smoothstep(0.0, 0.035, c) * s * need * left * qt_Opacity;
     fragColor = vec4(tone * a, a);
 }
