@@ -11,6 +11,7 @@ import qs.components
 import qs.modules.customizer
 import "../services/state"
 import "../services/state/StateDiff.js" as SD
+import "../services/state/StateHelpers.js" as SH
 import "customizer/SettingsNav.js" as Nav
 
 // RuntimeCustomizer — slim host for "SYS.CFG // LIVE CUSTOMIZER".
@@ -160,8 +161,15 @@ Scope {
     }
 
     // Normalize legacy tab names seamlessly
-    readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout") + ShellState.diffCount("hypr")
+    readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + root.layoutCount() + ShellState.diffCount("hypr")
                                         + ShellState.diffCount("hud") - SD.count(((ShellState.hud || {}).pet || {}).memory, ShellState.defaultHud.pet.memory)   // petting him is not a setting
+    // the games button the shell puts on the bar by itself, and the name of the look in use, are not changes of yours
+    function layoutCount() {
+        const now = ShellState.clone(ShellState.layout), def = ShellState.clone(ShellState.defaultLayout)
+        if ((now.games || {}).placed === true) { def.games = Object.assign({}, def.games, { placed: true }); if (SH.gamesOnBar(now)) SH.putGamesOnBar(def) }
+        def.look = now.look
+        return SD.count(now, def)
+    }
     function resetDomain(file, label) {
         risky("Reset " + label, () => {
             const memory = file === "hud" ? ShellState.clone(((ShellState.hud || {}).pet || {}).memory) : null

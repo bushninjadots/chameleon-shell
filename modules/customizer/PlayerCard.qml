@@ -19,6 +19,6 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "player.look"
         options: [ { v: "record", t: qsTr("RECORD") }, { v: "water", t: qsTr("WATER") }, { v: "glass", t: qsTr("GLASS") } ]
         current: IM.look((ShellState.layout.player || {}).look)
-        onChose: v => card.ctx.risky("Player look", () => ShellState.set("layout", "player.look", v))
+        onChose: v => ShellState.set("layout", "player.look", v)
     }
 }

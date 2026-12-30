@@ -132,6 +132,7 @@ QtObject {
         barStyle: "classic",            // classic | relay (Overcast Relay console)
         appImageAutoRegister: false,    // explicit consent for automatic AppImage desktop entries
         translationMyMemory: false,
+        look: "",                      // the look last applied (presets/<id>.json); "" = none
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
         inkLevel: "full",               // full | light | off: all the ink in the shell at once (services/InkLevel.qml)
         inkBackdrop: "ribbons",

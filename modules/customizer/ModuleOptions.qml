@@ -92,6 +92,9 @@ ColumnLayout {
     // ── weather: place (a city, "lat,lon", or empty = the timezone's city) + units, shared by every weather module ──
     Heading { visible: opts.key === "weather"; text: "Weather place (empty: your timezone's city)" }
     Rectangle {
+        id: placeRow
+        Component.onCompleted: if (opts.key === "weather") Ui.registerSettingsControl(placeRow, "text", qsTr("Weather place"))
+        Component.onDestruction: Ui.unregisterSettingsEntry(placeRow)
         radius: Theme.corner(4)
         visible: opts.key === "weather"
         Layout.fillWidth: true
@@ -154,6 +157,9 @@ ColumnLayout {
 
     // ── pinned apps ──
     CustomizerLabel {
+        id: pinHead
+        Component.onCompleted: if (opts.key === "pinned") Ui.registerSettingsControl(pinHead, "text", qsTr("Pinned apps"))
+        Component.onDestruction: Ui.unregisterSettingsEntry(pinHead)
         visible: opts.key === "pinned"
         text: "Pinned apps · " + opts.pins.length + " / " + Catalog.maxPinnedApps
         color: Theme.text; font.pixelSize: Theme.sizeText

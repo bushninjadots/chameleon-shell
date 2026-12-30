@@ -17,6 +17,8 @@ CustomizerCard {
     badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
     description: "The look of the bars themselves and of their islands: pick a bar or one part of it, set the style, then press APPLY. For the pills inside, use BAR › MODULES: one at a time, or ALL MODULES AT ONCE."
 
+    LinesOffNote { part: "bar" }
+
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0
     readonly property var scope: scopeSel.scope

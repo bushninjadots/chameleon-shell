@@ -30,7 +30,7 @@ ColumnLayout {
 
     SettingsSection {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "widgets"; chips: chips
-        DesktopWidgetsCard {}
+        DesktopWidgetsCard { ctx: deskTab.ctx }
     }
 
     SettingsSection {

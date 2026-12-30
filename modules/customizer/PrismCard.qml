@@ -55,7 +55,7 @@ CustomizerCard {
             p.home = 0; p.showTag = true; p.pipStyle = "dots"; p.pipPos = "side"; p.pad = 16
         }
         p.showPips = true; p.sheen = true
-        card.error = ShellState.set("layout", "bars." + card.ctx.barId + ".prism", p) || ""
+        card.ctx.risky(qsTr("Ready prism"), () => card.error = ShellState.set("layout", "bars." + card.ctx.barId + ".prism", p) || "")   // every face at once
     }
     // last rejected write ("" = ok), shown by PrismFaceEditor; setFacesHome keeps it so errors are not dropped
     property string error: ""

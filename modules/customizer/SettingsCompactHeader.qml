@@ -49,7 +49,7 @@ ColumnLayout {
             TapHandler { onDoubleTapped: compactNav.panel.resetPos() }
             HoverHandler { cursorShape: Qt.SizeAllCursor }
         }
-        CustomizerLabel { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0; text: compactNav.host.changedCount + (compactNav.width < 420 ? "\n" : " ") + "CHANGED"; color: Theme.signal; font.pixelSize: Theme.sizeSm }
+        CustomizerChoice { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0 && compactNav.width >= 420; text: qsTr("%1 CHANGED").arg(compactNav.host.changedCount); hint: qsTr("Opens Undo & reset"); Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.jumpTo("system", "history") }
         CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
         CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
         CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
@@ -74,5 +74,5 @@ ColumnLayout {
         }
     }
 
-    SettingsSearchField { id: compactSearch; indexRevision: compactNav.panel.indexRev; onAccepted: compactNav.searchAccepted() }
+    SettingsSearchField { id: compactSearch; Layout.fillWidth: true; indexRevision: compactNav.panel.indexRev; onAccepted: compactNav.searchAccepted() }
 }

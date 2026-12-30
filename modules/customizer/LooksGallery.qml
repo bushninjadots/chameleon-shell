@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.modules.customizer.pen
+import "../../services/state"
 
 // LooksGallery — HOME's one preset gallery: every preset, grouped Everyday / Themed. It replaces the old
 // Presets card (HOME) and the Looks card (STYLE). Picking one previews it through the 10 s auto-revert (ctx.previewPreset).
@@ -38,10 +39,18 @@ CustomizerCard {
         return c ? c.cpuPct.toFixed(1) + "% CPU · " + c.wakeups + "/s · " + c.rssMb + " MB · " + String(c.tier).toUpperCase() : ""
     }
     function preview(v, label) { card.picked = v; card.ctx.previewPreset(v, label) }
-    function live(v) { return card.picked === v && card.ctx.countdown > 0 }
+    // the look in use, and how much you changed since; counted once things settle, only while this page shows
+    readonly property string inUse: (ShellState.layout || {}).look || ""
+    property int since: 0
+    readonly property var watched: [ShellState.layout, ShellState.geometry, card.visible]
+    onWatchedChanged: if (card.visible) countTimer.restart()
+    PresetLoader { id: presets }
+    Timer { id: countTimer; interval: 400; onTriggered: card.since = Math.max(0, presets.changes(card.inUse, ShellState)) }
+    function live(v) { return card.inUse === v }
+    function nameOf(v) { const l = card.everyday.concat(card.themed).find(o => o.v === v); return l ? l.t.toUpperCase() : v.toUpperCase().replace(/-/g, " ") }
 
     title: "Looks"
-    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : (card.everyday.length + card.themed.length) + " LOOKS"
+    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : card.inUse ? card.nameOf(card.inUse) + (card.since ? " · " + (card.since === 1 ? qsTr("1 CHANGE SINCE") : qsTr("%1 CHANGES SINCE").arg(card.since)) : qsTr(" · IN USE")) : (card.everyday.length + card.themed.length) + " LOOKS"
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
     CustomizerChoice {

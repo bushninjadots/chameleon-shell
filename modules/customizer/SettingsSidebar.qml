@@ -44,7 +44,7 @@ Rectangle {
         Item {
             id: dragHeader
             anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: 36
+            height: Math.max(36, brandTitle.implicitHeight + brandLine.implicitHeight + 4)   // grows with the text size
 
             LineIcon {
                 id: gripIcon
@@ -63,6 +63,7 @@ Rectangle {
                 color: Theme.text
             }
             CustomizerLabel {
+                id: brandLine
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)
                 anchors { left: brandTitle.left; right: parent.right; top: brandTitle.bottom; topMargin: 2 }
@@ -273,20 +274,12 @@ Rectangle {
                 onPicked: sidebar.host.revertSession()
             }
 
-            Rectangle {
+            CustomizerChoice {
                 visible: sidebar.host.changedCount > 0 && ShellState.sessionChanges === 0
-                Layout.fillWidth: true
-                implicitHeight: 22
-                radius: Theme.corner(5)
-                color: Theme.base
-                border.width: 1
-                border.color: Theme.outline
-                CustomizerLabel {
-                    anchors.centerIn: parent
-                    text: sidebar.host.changedCount + " CHANGED"
-                    color: Theme.signal
-                    font.pixelSize: Theme.sizeSm
-                }
+                text: qsTr("%1 CHANGED").arg(sidebar.host.changedCount)
+                hint: qsTr("Settings that differ from a new install. Opens Undo & reset")
+                implicitHeight: 26
+                onPicked: sidebar.host.jumpTo("system", "history")
             }
 
             RowLayout {

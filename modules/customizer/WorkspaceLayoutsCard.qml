@@ -8,7 +8,6 @@ import qs.components
 CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Per-workspace layouts"
-    advanced: true
     description: "Give one workspace its own layout. DEFAULT follows Window layout above."
     badge: Object.keys(tab.wl).length + " SET"
     open: false

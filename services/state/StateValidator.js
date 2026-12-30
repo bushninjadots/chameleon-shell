@@ -138,6 +138,8 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be metric|imperial, got " + JSON.stringify(value)
     if (file === "layout" && where === "weather.place" && !(typeof value === "string" && value.length <= 64 && !/[\x00-\x1f]/.test(value)))
         return "ERR: " + where + " must be a city name or \"lat,lon\" of at most 64 characters (\"\" = the timezone's city)"
+    if (file === "layout" && where === "look" && !(typeof value === "string" && (value === "" || isPresetId(value))))
+        return "ERR: " + where + " must be a look's id or \"\""
     if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))

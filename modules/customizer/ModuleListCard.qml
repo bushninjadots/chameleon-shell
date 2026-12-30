@@ -40,6 +40,7 @@ CustomizerCard {
             CustomizerChoice { visible: !card.corners; text: "MERGE ALL"; onPicked: ShellState.splitAllModules(card.barId, false) }
         }
 
+        ModuleFind { card: card }
         ModuleRow {
             visible: card.tab.activeMods.length > 1
             all: true; tab: card.tab; barId: card.barId
