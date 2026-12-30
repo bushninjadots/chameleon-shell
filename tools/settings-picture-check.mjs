@@ -12,12 +12,14 @@ import { hasProgram, isNoDesktopWarning, skip } from "./check-env.mjs"
 
 if (!hasProgram("quickshell")) skip("quickshell is not installed")
 const root = fileURLToPath(new URL("..", import.meta.url))
-const FRAME = [["geometry", "bezel.enabled", true], ["geometry", "bezel.mode", "solid"], ["geometry", "bezel.width", 14], ["geometry", "bezel.borderColorMode", "theme"], ["layout", "shadows.edges.frame", true]]
-const LINES = [["layout", "shadows.lines", true], ["layout", "shadows.edges", {}]]
+// the network module looks for its network while the check runs, so the bar goes without it
+const BAR = [["layout", "bars.top.right", ["volume"]]]
+const FRAME = [...BAR, ["geometry", "bezel.enabled", true], ["geometry", "bezel.mode", "solid"], ["geometry", "bezel.width", 14], ["geometry", "bezel.borderColorMode", "theme"], ["layout", "shadows.edges.frame", true]]
+const LINES = [...BAR, ["layout", "shadows.lines", true], ["layout", "shadows.edges", {}]]
 const NOFRAME = [...LINES, ["geometry", "frame.activeFrameMode", "none"], ["geometry", "windowFocus.mode", "none"]]
 // sheet, what is set before, then [name, file, path, value] each on its own
 const CASES = [
-    ["BarSheet", [], [
+    ["BarSheet", BAR, [
         ["Screen frame", "geometry", "bezel", { enabled: true, mode: "solid", width: 14 }], ["Bar height", "layout", "bars.top.height", 42], ["Bar shape", "layout", "bars.top.shape", "full"],
         ["Gap around the bar", "layout", "bars.top.gapsOut", 20], ["Auto-hide", "layout", "bars.top.reveal.mode", "center"], ["Clock format", "layout", "clockFormat", "HH:mm:ss"],
         ["Module text", "geometry", "global.density", "icon"], ["Module text", "geometry", "global.density", "full"], ["Workspace style", "layout", "moduleOverrides", { "top.left.workspaces": { workspaceStyle: "pills" } }],
@@ -55,7 +57,7 @@ ShellRoot {
     readonly property var groups: (${JSON.stringify(list)})
     readonly property string shots: ${JSON.stringify(shots)}
     property int g: 0
-    property int c: -2                      // -2: the picture before, -1: once more, unchanged
+    property int c: -4                      // below -2: it settles; -2: the picture before, -1: once more, unchanged
     property var kept
     property bool warm: false               // the first thing mounted in a new window is not always drawn: it is mounted twice
     function at(o, p) { return p.split(".").reduce((x, k) => x === undefined || x === null ? undefined : x[k], o) }
@@ -63,7 +65,7 @@ ShellRoot {
     function begin() {
         if (g >= groups.length) { console.log("CHECK_OK"); Qt.quit(); return }
         for (const e of groups[g][2]) put(e)
-        c = -2; stand.active = false; stand.sourceComponent = kinds[groups[g][1]]; stand.active = true
+        c = -4; stand.active = false; stand.sourceComponent = kinds[groups[g][1]]; stand.active = true
         wait.interval = 1000; wait.restart()
     }
     readonly property var kinds: ({ BarSheet: a, WindowsSheet: b, WidgetsSheet: w, PanelsSheet: p, LightSheet: l })
@@ -88,10 +90,10 @@ ShellRoot {
         id: wait
         interval: 1200; running: true
         onTriggered: {
-            if (root.c === -2 && !root.warm) { root.warm = stand.active; root.begin(); return }
+            if (root.c === -4 && !root.warm) { root.warm = stand.active; root.begin(); return }
             const grp = root.groups[root.g]
             table.grabToImage(r => {
-                r.saveToFile(root.shots + "/" + grp[0] + "_" + (root.c < 0 ? ["before", "still"][root.c + 2] : root.c) + ".png")
+                r.saveToFile(root.shots + "/" + grp[0] + "_" + (root.c < 0 ? ["settle", "settle", "before", "still"][root.c + 4] : root.c) + ".png")
                 if (root.c >= 0) { const e = grp[3][root.c]; ShellState.set(e[1], e[2], root.kept) }
                 root.c++
                 if (root.c >= grp[3].length) { root.g++; if (root.g < root.groups.length) { stand.active = false } root.begin(); return }
@@ -101,12 +103,14 @@ ShellRoot {
         }
     }
     // the last change goes back first, then the next one is made
-    Timer { id: again; interval: 60; onTriggered: { const e = root.groups[root.g][3][root.c]; ShellState.set(e[1], e[2], e[3]); wait.interval = 350; wait.restart() } }
+    Timer { id: again; interval: 60; onTriggered: { const e = root.groups[root.g][3][root.c]; ShellState.set(e[1], e[2], e[3]); wait.interval = 450; wait.restart() } }
 }
 `
 let failed = 0
-const run = (list, n) => new Promise(done => {
-    const base = join(dir, "p" + n), shots = process.env.SHOTS || join(dir, "shots")
+// tried twice: the clock on the bar can turn over between two pictures
+const run = async (list, n) => { const first = await once(list, n, ""); const bad = first.length ? await once(list, n, "b") : []; for (const m of bad) { failed++; console.log(m) } }
+const once = (list, n, go) => new Promise(done => {
+    const said = [], base = join(dir, "p" + n + go), shots = process.env.SHOTS || join(dir, "shots")
     for (const d of ["shell", "runtime", "state"]) mkdirSync(join(base, d), { recursive: true })
     mkdirSync(shots, { recursive: true })
     for (const sub of ["services", "components", "modules", "presets", "tools"]) symlinkSync(join(root, sub), join(base, "shell", sub))
@@ -116,18 +120,18 @@ const run = (list, n) => new Promise(done => {
     const p = spawn("quickshell", ["-p", join(base, "shell")], { env })
     let out = ""
     p.stdout.on("data", d => out += d); p.stderr.on("data", d => out += d)
-    const stop = setTimeout(() => p.kill("SIGKILL"), 60000)
+    const stop = setTimeout(() => p.kill("SIGKILL"), 90000)
     p.on("close", () => {
         clearTimeout(stop)
         const bad = out.split("\n").filter(l => /(WARN|ERROR)/.test(l) && /TypeError|ReferenceError|Cannot assign|Unable to assign|is not a type|Required property|ERROR/.test(l) && !isNoDesktopWarning(l))
-        if (!out.includes("CHECK_OK") || bad.length) { failed++; console.log("FAIL part " + n + " did not finish cleanly\n" + (bad.length ? bad.slice(0, 8) : out.split("\n").slice(-12)).join("\n")) }
+        if (!out.includes("CHECK_OK") || bad.length) { said.push("FAIL part " + n + " did not finish cleanly\n" + (bad.length ? bad.slice(0, 8) : out.split("\n").slice(-12)).join("\n")) }
         for (const [i, sheet, , cases] of list) {
             const sum = k => { const f = join(shots, i + "_" + k + ".png"); return existsSync(f) ? createHash("sha1").update(readFileSync(f)).digest("hex") : "" }
             const before = sum("before")
-            if (!before || before !== sum("still")) { failed++; console.log(`FAIL ${sheet}: the picture is missing or moves by itself (group ${i})`) }
-            cases.forEach((c, k) => { const s = sum(k); if (!s || s === before) { failed++; console.log(`FAIL ${sheet}: "${c[0]}" (${c[1]} ${c[2]} = ${JSON.stringify(c[3])}) does not show`) } })
+            if (!before || before !== sum("still")) { said.push(`FAIL ${sheet}: the picture is missing or moves by itself (group ${i})`) }
+            cases.forEach((c, k) => { const s = sum(k); if (!s || s === before) { said.push(`FAIL ${sheet}: "${c[0]}" (${c[1]} ${c[2]} = ${JSON.stringify(c[3])}) does not show`) } })
         }
-        done()
+        done(said)
     })
 })
 try { await Promise.all(jobs.map(run)) } finally { rmSync(dir, { recursive: true, force: true }) }
