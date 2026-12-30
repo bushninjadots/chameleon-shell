@@ -117,7 +117,7 @@ Item {
                 topPadding: 16
                 host: qv.host
                 label: qsTr("Up next")
-                meta: qv.mpd.remaining > 0 ? qsTr("%1 tracks · %2%3").arg(qv.mpd.remaining).arg(IM.fmtLong(qv.upNextTime)).arg(qv.mpd.remaining > qv.mpd.upNext.length ? "+" : "") : ""
+                meta: qv.mpd.remaining > 0 ? qsTr("%1 · %2%3").arg(IM.songs(qv.mpd.remaining)).arg(IM.fmtLong(qv.upNextTime)).arg(qv.mpd.remaining > qv.mpd.upNext.length ? "+" : "") : ""
             }
             Text {
                 visible: !!qv.mpd.status.random && qv.mpd.remaining > 0

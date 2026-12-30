@@ -82,7 +82,7 @@ Item {
                     Text {
                         Layout.topMargin: 6
                         textFormat: Text.PlainText
-                        text: [qsTr("%1 tracks").arg(av.tracks.length), IM.fmtLong(av.total)].concat(av.tracks[0] && av.tracks[0].date ? [String(av.tracks[0].date).slice(0, 4)] : []).join("  ·  ")
+                        text: [IM.songs(av.tracks.length), IM.fmtLong(av.total)].concat(av.tracks[0] && av.tracks[0].date ? [String(av.tracks[0].date).slice(0, 4)] : []).join("  ·  ")
                         color: av.host.soft
                         font { family: Theme.fontMono; pixelSize: av.host.tMeta; features: { "tnum": 1 } }
                     }

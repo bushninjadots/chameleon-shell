@@ -12,7 +12,7 @@ CustomizerCard {
     function put(key, value) { ShellState.set("hud", "albumInk." + key, value) }
     title: qsTr("Album art in ink")
     badge: card.on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("When a song plays, its cover gathers on the desktop in grains of ink. The pointer loosens it. Press and drag to move it; it stays where you put it.")
+    description: qsTr("When a song plays, its cover gathers on the desktop in grains of ink. The pointer loosens it. Press and drag to move it; it stays where you put it. Tiled windows hide it; it is there on an empty workspace.")
     searchWords: "music cover song record vinyl player ink album art"
 
     InkOffNote {}

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "InkMath.js" as IM
 
 // PlaylistsView — MPD playlists (HANDOVER §3.4): a two-column grid of square covers (first track's art, bottom
 // gradient, name + count, a play badge that rises in on hover/focus). A card opens the detail in the same tab:
@@ -54,7 +55,7 @@ Item {
                     height: width
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("%1, %2 tracks").arg(modelData.name).arg(modelData.count)
+                    Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(IM.songs(modelData.count))
                     Accessible.onPressAction: pv.open(modelData.name)
                     Keys.onReturnPressed: pv.open(modelData.name)
                     Rectangle {
@@ -75,7 +76,7 @@ Item {
                         Column {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
                             Text { width: parent.width; text: card.modelData.name.replace(/\.m3u8?$/i, ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: pv.host.ink; font { family: Theme.font; pixelSize: pv.host.tRow; weight: Font.DemiBold } }
-                            Text { text: qsTr("%1 tracks").arg(card.modelData.count); color: pv.host.soft; font { family: Theme.font; pixelSize: pv.host.tMeta; features: { "tnum": 1 } } }
+                            Text { text: IM.songs(card.modelData.count); color: pv.host.soft; font { family: Theme.font; pixelSize: pv.host.tMeta; features: { "tnum": 1 } } }
                         }
                     }
                     MusicButton {
@@ -136,7 +137,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 6
                     Text { Layout.fillWidth: true; text: pv.openName.replace(/\.m3u8?$/i, ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: pv.host.ink; font { family: Theme.fontDisplay; pixelSize: pv.host.tSub; weight: Font.DemiBold } }
-                    Text { text: pv.detail ? qsTr("%1 tracks").arg(pv.detail.total) : qsTr("Loading…"); color: pv.host.soft; font { family: Theme.font; pixelSize: pv.host.tMeta } }
+                    Text { text: pv.detail ? IM.songs(pv.detail.total) : qsTr("Loading…"); color: pv.host.soft; font { family: Theme.font; pixelSize: pv.host.tMeta } }
                     Rectangle {
                         id: pill
                         Layout.topMargin: 4
@@ -174,7 +175,7 @@ Item {
             Text {
                 visible: !!pv.detail && pv.detail.total > pv.detail.tracks.length
                 topPadding: 6
-                text: qsTr("+ %1 more — Play all to queue them").arg(pv.detail ? pv.detail.total - pv.detail.tracks.length : 0)
+                text: qsTr("+ %1 more. Play all puts them in the queue.").arg(pv.detail ? pv.detail.total - pv.detail.tracks.length : 0)
                 color: pv.host.soft
                 font { family: Theme.font; pixelSize: pv.host.tMeta }
             }

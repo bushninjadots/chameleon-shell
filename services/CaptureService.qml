@@ -175,7 +175,7 @@ Singleton {
         if (_crop !== path) _dropCrop()
         lensFile = path
         if (temporary) _crop = path; else lastShot = path
-        rows = [{ kind: "INFO", text: "READING THE CAPTURE…" }]
+        rows = [{ kind: "INFO", text: qsTr("Reading the picture…") }]
         reading = true
         lensProc.command = [toolDir + "/lens.sh", "file", path]
         lensProc.token = ++root._lensSeq
@@ -196,7 +196,7 @@ Singleton {
             let j = null
             try { j = JSON.parse(lensProc.out) } catch (e) {}
             if (code === 1) root.rows = []
-            else if (!j) root.rows = [{ kind: "WARN", text: lensProc.err || "LENS FAILED" }]
+            else if (!j) root.rows = [{ kind: "WARN", text: lensProc.err || "[!] " + qsTr("The picture could not be read") }]
             else {
                 const r = (j.qr || []).map(t => ({ kind: "QR", text: t })).concat((j.ocr || []).map(t => ({ kind: "OCR", text: t })))
                     .concat(j.warn ? [{ kind: "WARN", text: "[!] " + j.warn }] : [])
@@ -215,13 +215,16 @@ Singleton {
     }
 
     // ── Song ID ──────────────────────────────────────────────────────────────────────────────────
+    readonly property var _songMissing: ({ kind: "WARN", text: "[!] " + qsTr("This needs songrec: sudo pacman -S songrec") })
+    readonly property var _songEnds: ({ 4: qsTr("Shazam does not know this one. Try again at another part of the song."),
+                                        5: qsTr("Nothing is playing. Start the song, then ask again."), 6: "[!] " + qsTr("Shazam can't be reached") })
     function songId() {
         if (songProc.running) return
         if (lensProc.running) { lensProc.running = false; root._lensSeq++; root.reading = false; lensProc.out = ""; lensProc.err = "" }
-        if (probed && !hasSongrec) { rows = [{ kind: "WARN", text: "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" }]; return }
+        if (probed && !hasSongrec) { rows = [_songMissing]; return }
         _dropCrop(); lensFile = ""                     // no stale Lens still behind the Song ID rows
         listening = true
-        rows = [{ kind: "INFO", text: "LISTENING 8 S… THEN ASKING SHAZAM" }]
+        rows = [{ kind: "INFO", text: qsTr("Listening for 8 seconds, then asking Shazam…") }]
         songProc.token = ++root._songSeq
         songProc.running = true
     }
@@ -239,7 +242,7 @@ Singleton {
             if (j) {
                 root.rows = [{ kind: "SONG", text: j.title + (j.artist ? " — " + j.artist : "") }]
                 root.song(j.title, j.artist || "")
-            } else root.rows = [{ kind: code === 3 ? "WARN" : "INFO", text: code === 3 ? "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" : "NO MATCH" }]
+            } else root.rows = [code === 3 ? root._songMissing : { kind: code === 6 ? "WARN" : "INFO", text: root._songEnds[code] ?? root._songEnds[4] }]
             songProc.out = ""
         }
     }

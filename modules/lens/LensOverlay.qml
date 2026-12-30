@@ -145,9 +145,9 @@ Scope {
                 Rectangle { x: 8; y: 1; width: parent.width - 16; height: 1; visible: !ShellState.lineless; color: Theme.glassSheenTop }
                 Text {
                     id: hintTxt; anchors.centerIn: parent
-                    text: "LENS // DRAG A REGION OR CLICK A WINDOW   ·   ESC CANCEL"
+                    text: qsTr("Drag over what you want to look up, or click a window. Esc cancels.")
                     color: Theme.text
-                    font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 0.6 }
+                    font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Medium }
                 }
             }
 

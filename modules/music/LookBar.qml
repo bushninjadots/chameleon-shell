@@ -46,7 +46,27 @@ Rectangle {
             }
         }
         Item { visible: !bar.host.plain; width: 8; height: 1 }
-        MusicButton { host: bar.host; anchors.verticalCenter: parent.verticalCenter; size: Math.max(28, Math.round(36 * bar.host.k)); icon: "gear"; label: qsTr("Equaliser (E)"); checkable: true; on: bar.host.eq; onColor: bar.host.accent; onClicked: bar.host.toggleEq() }
+        Item {
+            id: tuneKey
+            width: tuneWord.implicitWidth + 16; height: bar.height
+            activeFocusOnTab: true
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Equaliser (E)")
+            Accessible.checked: bar.host.eq
+            Accessible.onPressAction: bar.host.toggleEq()
+            Keys.onReturnPressed: bar.host.toggleEq()
+            Keys.onSpacePressed: bar.host.toggleEq()
+            Text {
+                id: tuneWord
+                anchors.centerIn: parent
+                text: qsTr("Equaliser")
+                color: bar.host.eq || tuneArea.containsMouse ? bar.host.ink : bar.host.soft
+                font { family: Theme.font; pixelSize: bar.host.tMeta }
+            }
+            Rectangle { anchors { horizontalCenter: parent.horizontalCenter; top: tuneWord.bottom; topMargin: 2 } width: tuneWord.width; height: 1; color: bar.host.ink; visible: bar.host.eq }
+            FocusRing { shown: tuneKey.activeFocus; controlRadius: Theme.corner(4) }
+            MouseArea { id: tuneArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.host.toggleEq() }
+        }
         MusicButton { host: bar.host; anchors.verticalCenter: parent.verticalCenter; size: Math.max(28, Math.round(36 * bar.host.k)); icon: bar.host.audio.muted ? "volMute" : "vol"; label: qsTr("Mute (M)"); checkable: true; on: bar.host.audio.muted; onColor: bar.host.soft; onClicked: bar.host.audio.toggleMute() }
         MusicSlider {
             anchors.verticalCenter: parent.verticalCenter
