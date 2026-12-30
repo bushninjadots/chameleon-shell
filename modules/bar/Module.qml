@@ -8,6 +8,7 @@ Item {
     property string moduleKey: ""          // e.g. "top.right.net"
     property string density: "compact"     // icon | compact | full
     property var bar: null                 // the DynamicBar window (drawer state, screen, …)
+    readonly property bool placed: bar !== null && bar.paper !== true      // on a real bar, not on the picture of one in Settings
     property string accentName: ""         // per-module accent override ("" | "signal" | "nominal" | "warning" | "text" | "muted" | hex token)
     property string textRole: ""           // per-module text override
     property string shapeOverride: "inherit" // inherit | pill | chamfer | square | parallelogram

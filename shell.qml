@@ -77,9 +77,9 @@ ShellRoot {
     LazyLoader { active: AlbumInk.on; Variants { model: Quickshell.screens; AlbumInkLayer { required property var modelData; screen: modelData } } }
     LazyLoader { active: WidgetLayoutService.editMode || WidgetLayoutService.hasAny; Variants { model: Quickshell.screens; DesktopWidgetsLayer { required property var modelData; screen: modelData } } }
     NotesHost {}                // Inkform Notes: quick capture (and the stage) loaded by URL
-    EssentialsHost {}           // Polkit, USB drives, hardware OSDs & everyday desktop overlays
+    EssentialsHost {} HotCorners { onOverviewAsked: commands.overviewFull() }           // Polkit, USB drives, hardware OSDs & everyday desktop overlays
     IpcHandler {
-        target: "chameleon"
+        id: commands; target: "chameleon"
         // short names from the build prompt map to the shipped presets
         // preset arms the same 10 s auto-revert as a SYS.CFG look preview (KEEP CHANGES on the toast);
         // presetKeep applies for good, for scripts that must not be reverted

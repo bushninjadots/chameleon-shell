@@ -19,7 +19,7 @@ FocusScope {
     property bool settledApart: false        // they have come apart: picking one out moves faster
     property bool leaving: false
     property bool listing: false             // the sheet with the common settings is open (ApartCommon)
-    onModeChanged: listing = false
+    onModeChanged: { listing = false; lens.out() }
     readonly property string section: { const s = host.sectionOf(host.activeTab), all = Nav.sectionsFor(host.activeTab); return s || (all.length ? all[0].v : "") }
     readonly property int cur: AM.layerOf(host.activeTab, section)
     readonly property bool searching: Ui.settingsQuery.trim().length > 0
@@ -27,6 +27,10 @@ FocusScope {
     readonly property var room: AM.rooms(Math.max(1, width), Math.max(1, height), Math.max(1, width), Math.max(1, height), wordsW, labels.widest, looks.fits ? looks.implicitWidth : 0, 168 * Theme.textScale)
     readonly property var words: room.words
     readonly property alias shelfRoom: under
+    readonly property ApartLens lens: ApartLens { width: stage.width; height: stage.height }
+    property point closeAt: Qt.point(0.5, 0.5)       // where "Look closer" looks: the open layer names it
+    onCurChanged: lens.out()
+    readonly property real closerRoom: nearer.width
 
     function go(i) { Ui.settingsQuery = ""; Ui.settingsTab = AM.LAYERS[i].open; peek = false; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
     function whole() { Ui.settingsTab = "home"; mode = "one"; panel.scrollTop(); Qt.callLater(panel.focusWords) }
@@ -34,6 +38,7 @@ FocusScope {
         if (listing) { listing = false; stage.forceActiveFocus(); return }
         if (searching) { Ui.settingsQuery = ""; Ui.settingsIndex = 0; return }
         if (peek) { peek = false; return }
+        if (mode === "one" && lens.closer) { lens.out(); return }
         if (mode === "one") { mode = "apart"; hot = -1; stage.forceActiveFocus(); return }
         together()
     }
@@ -73,6 +78,11 @@ FocusScope {
         if (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_F)) { search.take(""); return true }
         if (field && !(e.modifiers & Qt.AltModifier)) return false
         if (ctrl && e.key === Qt.Key_Z) { thread.go(thread.shown + (e.modifiers & Qt.ShiftModifier ? 1 : -1)); return true }
+        if (ctrl && mode === "one" && cur >= 0) {
+            if (e.key === Qt.Key_Plus || e.key === Qt.Key_Equal) { lens.by(1.5); return true }
+            if (e.key === Qt.Key_Minus) { lens.by(1 / 1.5); return true }
+            if (e.key === Qt.Key_0) { lens.out(); return true }
+        }
         if (e.modifiers & Qt.AltModifier && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + n) { go(n - 1 - (e.key - Qt.Key_1)); return true }
         if (!ctrl && !(e.modifiers & Qt.AltModifier) && AM.starts(e.text)) { search.take(e.text === "/" ? "" : e.text); return true }
         return false
@@ -153,6 +163,16 @@ FocusScope {
                 text: qsTr("Pick a layer, or type.")
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: Theme.sizeText }
+            }
+            ApartWord {
+                id: nearer
+                visible: stage.mode === "one" && stage.cur >= 0 && !stage.room.narrow && !stage.searching && !stage.peek
+                x: Math.round(stage.room.one.x + stage.width * stage.room.one.s / 2 - width)
+                y: Math.round(stage.room.one.y + stage.height * stage.room.one.s / 2 + 8)
+                framed: true
+                text: stage.lens.closer ? qsTr("See all of it") : qsTr("Look closer")
+                hint: qsTr("Makes the picture larger, for thin lines and small corners. Scrolling on it does the same.")
+                onPicked: stage.lens.toggle(stage.closeAt)
             }
             ApartThread {
                 id: thread

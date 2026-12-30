@@ -45,7 +45,7 @@ Module {
         }
     }
 
-    Component.onCompleted: Ui.registerNoteModule(root, true)
+    onPlacedChanged: Ui.registerNoteModule(root, placed)
     Component.onDestruction: Ui.registerNoteModule(root, false)
 
     MouseArea {

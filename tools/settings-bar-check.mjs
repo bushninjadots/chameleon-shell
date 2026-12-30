@@ -141,7 +141,7 @@ ShellRoot {
                 const where = { "bar/notch": "Activity pill", "bar/layout": "Auto-hide", "bar/style": "Ink line and pictures", "bar/modules": "Audio visualiser", "bar/frame": "Screen frame",
                                 "desktop/wallpaper": "Wallpaper picker", "desktop/widgets": "Desktop widgets", "desktop/dock": "Ash figure", "look/ink": "Ink ring",
                                 "panels/launcher": "Launcher", "panels/control": "Control center", "panels/music": "Inkwell music player",
-                                "system/screen": "Activity privacy", "system/history": "Edit history", "system/about": "State folder" }
+                                "system/screen": "Activity privacy", "system/start": "Hot corners", "system/history": "Edit history", "system/about": "State folder" }
                 const cards = ["Auto-hide", "Clock", "Audio visualiser", "Ink line and pictures", "Prism", "Activity pill", "Activity privacy"]
                 for (const t of cards) if (!Ui.settingsCardEntry(t)) return root.fail("no card for the old name of " + t)
                 const hosts = { bar: tab, look: style, desktop: desk, panels: pans, system: sys }
@@ -232,7 +232,7 @@ ShellRoot {
                 if (Ui.settingsAdvanced || !eff.visible || frm.visible) return root.fail("jumpTo windows/effects " + Ui.settingsAdvanced + " " + eff.visible)
                 // SYSTEM: LOCK & PRIVACY · UNDO & RESET · ABOUT; dev cards (Events, Tokens JSON) are advanced
                 const yc = chips(sys)
-                if (!yc || yc.options.length !== 3 || yc.current !== "screen") return root.fail("system chips " + (yc ? yc.options.length + " " + yc.current : "none"))
+                if (!yc || yc.options.length !== 4 || yc.current !== "screen") return root.fail("system chips " + (yc ? yc.options.length + " " + yc.current : "none"))
                 const tools = section(sys, "about")
                 for (const t of ["Events", "Tokens JSON", "State folder"]) if (!kids(tools, c => c.title === t)) return root.fail("SYSTEM › ABOUT missing " + t)
                 if (!kids(section(sys, "history"), c => c.title === "Reset")) return root.fail("SYSTEM › UNDO & RESET missing Reset")

@@ -39,6 +39,7 @@ const CASES = [
     ["PanelsSheet", LINES, [
         ["Launcher style", "layout", "launcherStyle", "classic"], ["Panel transparency", "geometry", "global.opacity", 0.3], ["Panel corners", "geometry", "global.cornerRadius", 14], ["Cut corners", "geometry", "global.chamferSize", 14],
         ["Panel border", "geometry", "global.border", "accent"], ["Panel border colour", "geometry", "global.borderColor", "signal"], ["Music player", "layout", "player.look", "glass"], ["Text size", "layout", "textSize", "larger"]]],
+    ["StartSheet", [], [["Pointer size", "layout", "pointer.size", 64], ["Hot corner", "layout", "hotCorners.tl", "lock"], ["Apps that start", "layout", "startApps", ["some.app"]]]],
     ["LightSheet", LINES, [
         ["Text size", "layout", "textSize", "larger"], ["Corners", "geometry", "global.cornerRadius", 14], ["Glass", "geometry", "global.opacity", 0.3], ["Border colour", "geometry", "global.borderColor", "signal"],
         ["Borders off", "layout", "shadows.lines", false], ["Font", "theme", "fonts", { ui: "DejaVu Serif" }]]]
@@ -68,12 +69,13 @@ ShellRoot {
         c = -4; stand.active = false; stand.sourceComponent = kinds[groups[g][1]]; stand.active = true
         wait.interval = 1000; wait.restart()
     }
-    readonly property var kinds: ({ BarSheet: a, WindowsSheet: b, WidgetsSheet: w, PanelsSheet: p, LightSheet: l })
+    readonly property var kinds: ({ BarSheet: a, WindowsSheet: b, WidgetsSheet: w, PanelsSheet: p, LightSheet: l, StartSheet: s })
     Component { id: a; BarSheet { sheet: fake } }
     Component { id: b; WindowsSheet { sheet: fake } }
     Component { id: w; WidgetsSheet { sheet: fake } }
     Component { id: p; PanelsSheet { sheet: fake } }
     Component { id: l; LightSheet { sheet: fake } }
+    Component { id: s; StartSheet { sheet: fake } }
     QtObject {
         id: fake
         readonly property bool mine: true

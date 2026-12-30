@@ -8,9 +8,11 @@ import qs.modules.apart.hands
 Item {
     id: root
     property var sheet: null
+    readonly property point closeAt: Qt.point(0, 0)          // the corner of the frame, its line and the start of the bar
     readonly property string output: sheet ? sheet.stage.panel.outputName : ""
 
-    FramePicture { anchors.fill: parent; output: root.output; px: root.sheet ? root.sheet.px : 1 }
+    FramePicture { anchors.fill: parent; output: root.output; px: root.sheet ? root.sheet.px : 1
+        plays: Ui.frameLives && root.sheet !== null && root.sheet.mine && root.sheet.stage.section === "frame" }
     readonly property var carry: hands.item ? hands.item.carry : null
     Repeater {
         id: bars

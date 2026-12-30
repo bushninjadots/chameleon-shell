@@ -24,7 +24,7 @@ set), and the finest controls sit behind a line inside their card (`CustomizerMo
 | DESKTOP (id desktop) | WALLPAPER: Wallpaper picker, Procedural wallpaper · WIDGETS: Desktop widgets · DOCK, PET & ASH (dock): App dock, Desk pet, Ash figure, Album art in ink |
 | WINDOWS (id windows) | LAYOUT: Window layout, Scrolling layout, Dwindle and master, Per-workspace layouts · LOOK: Window effects, Liquid glass for apps, Window animations · BORDERS (frames): Window frames, Lit window edge, Window borders |
 | PANELS (id panels) | LAUNCHER · CONTROL CENTER · MUSIC |
-| SYSTEM (id system) | LOCK & PRIVACY (screen): Screen & lock, Activity privacy · UNDO & RESET (history): Edit history, Reset · ABOUT: About settings, Tokens JSON, Events, State folder |
+| SYSTEM (id system) | LOCK & PRIVACY (screen): Screen & lock, Activity privacy · START & MOUSE (start): Apps that start with the computer, Mouse pointer, Hot corners · UNDO & RESET (history): Edit history, Reset · ABOUT: About settings, Tokens JSON, Events, State folder |
 
 An old name whose page became a card (`bar/clock`, `privacy`, `inkline`) opens that card: `"bar/modules#Clock"` in the
 alias tables of SettingsNav.js. The first map, from 20 December, is kept below for its reasons.

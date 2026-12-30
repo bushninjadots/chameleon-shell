@@ -158,7 +158,7 @@ Module {
     Timer { id: peekTimer; interval: exp.peekHoldMs; onTriggered: exp.eventPeek = false }
 
     function triggerEventPeek(kind) {
-        if (Ui.editMode || !_ready || childModules.length === 0) return
+        if (Ui.editMode || !_ready || !placed || childModules.length === 0) return
         if (peekEvents.indexOf(kind) < 0) return
         eventPeek = true
         peekTimer.restart()

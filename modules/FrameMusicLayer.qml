@@ -87,20 +87,15 @@ PanelWindow {
     WlrLayershell.layer: Ui.darkRoom === win.outputName && win.outputName !== "" ? WlrLayer.Overlay : win.cfg.layer === "top" ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    FrameMusicSwell {
+    FrameMusicTuned {
         id: swell
         anchors.fill: parent
         active: win.on
         levels: AudioService.spectrum
         demo: Ui.frameMusicPreview
         swells: Ui.frameMoves
-        fx.cfg: win.cfg
+        cfg: win.cfg; frame: paint
         fx.screen: win.screen
-        edges: Array.isArray(win.cfg.edges) && win.cfg.edges.length > 0 ? win.cfg.edges : ["top", "right", "bottom", "left"]
-        depth: Number(win.cfg.depth ?? 142)
-        span: Number(win.cfg.span ?? 1.0)
-        position: Number(win.cfg.position ?? 0.5)
-        taper: Number(win.cfg.taper ?? 0.0)
         opening: win.opening; points: win.points
         cornerRadius: win.bays ? win.bays.corner.radius : 0
         cornerChamfer: win.bays ? win.bays.corner.chamfer : 0
@@ -114,44 +109,5 @@ PanelWindow {
         barBottom: win.barBay(win.bottomLinks, win.height - win.opening[3])
         holdTop: win.heldTop.x; holdTopAmount: win.heldTop.amount; holdTopReach: win.heldTop.reach; holdTopFrom: win.heldTop.from
         holdBottom: win.heldBottom.x; holdBottomAmount: win.heldBottom.amount; holdBottomReach: win.heldBottom.reach; holdBottomFrom: win.heldBottom.from; mouthDepth: win.mouthDepth
-        lineColor: paint.rimColor
-        lineWidth: paint.finish.borderWidth
-        lineGlow: paint.finish.border === "glow"
-        keyline: paint.keyline
-        lineDepth: paint.lineDepth
-        plateTop: paint.plateTop
-        plateBottom: paint.plateBottom
-        join: String(win.cfg.join || "auto")
-        cornerBlend: Number(win.cfg.cornerBlend ?? 0.62)
-        flow: String(win.cfg.flow || "clockwise")
-        material: String(win.cfg.material || "silk")
-        shape: String(win.cfg.shape || "flow")
-        effect: String(win.cfg.effect || "clean")
-        effectStrength: Number(win.cfg.effectStrength ?? 0.38)
-        colorMode: String(win.cfg.colorMode || "flow")
-        colorSpeed: Number(win.cfg.colorSpeed ?? 0.35)
-        profile: String(win.cfg.profile || "flat")
-        accentStrength: Number(win.cfg.accentStrength ?? 0.7)
-        bodyOpacity: Number(win.cfg.bodyOpacity ?? 0.32)
-        crestStrength: Number(win.cfg.crestStrength ?? 0.9)
-        glow: Number(win.cfg.glow ?? 0.52)
-        glowSpread: Number(win.cfg.glowSpread ?? 0.48)
-        audioRange: Number(win.cfg.audioRange ?? 0.78)
-        thickness: Number(win.cfg.thickness ?? 0.22)
-        detail: Number(win.cfg.detail ?? 0.42)
-        bassDrive: Number(win.cfg.bassDrive ?? 0.88)
-        trebleDrive: Number(win.cfg.trebleDrive ?? 0.68)
-        transientStrength: Number(win.cfg.transientStrength ?? 0.9)
-        beatGlow: Number(win.cfg.beatGlow ?? 0.64)
-        compression: Number(win.cfg.compression ?? 0.12)
-        sensitivity: Number(win.cfg.sensitivity ?? 1.0)
-        idleMotion: Number(win.cfg.idleMotion ?? 0.14)
-        idleMode: String(win.cfg.idleMode || "ambient")
-        restPresence: Number(win.cfg.restPresence ?? 0.58)
-        motionSpeed: Number(win.cfg.motionSpeed ?? 1.0)
-        attack: Number(win.cfg.attack ?? 1.05)
-        release: Number(win.cfg.release ?? 0.82)
-        smoothing: Number(win.cfg.smoothing ?? 2)
-        strength: Number(win.cfg.opacity ?? 0.92)
     }
 }

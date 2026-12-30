@@ -58,7 +58,7 @@ Module {
     // hover yields to another popup already open on this bar (stage popout / Bento); pinning still opens it
     readonly property bool otherPopupOpen: Boolean(bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
     readonly property bool wantOpen: pinned || (trigger !== "click" && !otherPopupOpen && (modHover.hovered || bridgeHover.hovered || hoverDrawer))
-    readonly property bool announceWanted: announceOn && !!HerdrService.announcement && !isOpen && bar !== null
+    readonly property bool announceWanted: announceOn && !!HerdrService.announcement && !isOpen && placed
 
     function pad2(n) { return String(n).padStart(2, "0") }
     function syncAnnounce() {
@@ -88,7 +88,8 @@ Module {
     property bool subscriptionReady: false
     readonly property bool holding: subscriptionReady && (visible || isOpen)
     onHoldingChanged: HerdrService.users += holding ? 1 : -1
-    Component.onCompleted: { subscriptionReady = true; HerdrService.claimIpc(root); root._seen = root.unseen }
+    Component.onCompleted: { subscriptionReady = true; root._seen = root.unseen }
+    onPlacedChanged: placed ? HerdrService.claimIpc(root) : HerdrService.releaseIpc(root)
     Component.onDestruction: { if (bar && bar.herdrOpen) bar.herdrOpen = false; if (bar && bar.herdrPinned) bar.herdrPinned = false; HerdrService.releaseIpc(root); if (holding) HerdrService.users-- }
     onPinnedChanged: if (bar && "herdrPinned" in bar) bar.herdrPinned = pinned
     onOtherPopupOpenChanged: if (otherPopupOpen) { pinned = false; isOpen = false; openTimer.stop(); closeTimer.stop() }

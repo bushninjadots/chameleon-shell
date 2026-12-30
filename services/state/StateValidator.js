@@ -75,6 +75,11 @@ var player = { look: ["record", "water", "glass"] }
 // layout.inkline, the ink line along the bar
 var inkline = { enabled: "boolean", show: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }
 
+// layout.hotCorners (services/settings/Corners.js) and layout.pointer (PointerService.qml)
+var _corner = ["none", "overview", "launcher", "control", "notifications", "music", "notes", "wallpaper", "clipboard", "lock"]
+var hotCorners = { tl: _corner, tr: _corner, bl: _corner, br: _corner, wait: ["now", "short", "long"] }
+var pointer = { size: [0, 96], was: [0, 256] }
+
 // layout.recording, what a screen recording holds
 var recording = { sound: "boolean", mic: "boolean", cursor: "boolean", fps: [30, 120] }
 
@@ -128,13 +133,18 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be a list of at most 100 games"
     if (file === "layout" && where === "games.folders" && !(Array.isArray(value) && value.length <= 20 && value.every(function (v) { return typeof v === "string" && /^[~\/][^\x00-\x1f]*$/.test(v) && v.length <= 4096 })))
         return "ERR: " + where + " must be a list of at most 20 folders"
-    var part = file === "layout" ? /^(inkwell|inkline|recording|visuals|player)\.(.+)$/.exec(String(where)) : null
+    var part = file === "layout" ? /^(inkwell|inkline|recording|visuals|player|hotCorners|pointer)\.(.+)$/.exec(String(where)) : null
     if (part) {
-        var own2 = { inkwell: inkwell, inkline: inkline, recording: recording, visuals: visuals, player: player }[part[1]]
+        var own2 = { inkwell: inkwell, inkline: inkline, recording: recording, visuals: visuals, player: player, hotCorners: hotCorners, pointer: pointer }[part[1]]
         var iw = Object.prototype.hasOwnProperty.call(own2, part[2]) ? own2[part[2]] : null
         if (iw === "boolean" ? typeof value !== "boolean" : iw && typeof iw[0] === "number" ? !(typeof value === "number" && value >= iw[0] && value <= iw[1]) : iw && iw.indexOf(value) < 0)
             return "ERR: " + where + " must be " + (iw === "boolean" ? "a boolean" : typeof iw[0] === "number" ? "a number, " + iw.join(" to ") : "one of " + iw.join("|")) + ", got " + JSON.stringify(value)
     }
+    // a theme becomes a word on hyprctl's command line and in the runtime file: a plain folder name
+    if (file === "layout" && where === "pointer.theme" && !(typeof value === "string" && /^(?!-)[\w .+()-]{0,64}$/.test(value)))
+        return "ERR: " + where + " must be the folder name of a pointer theme or \"\""
+    if (file === "layout" && where === "startApps" && !(Array.isArray(value) && value.length <= 20 && value.every(function (v) { return typeof v === "string" && /^[^\x00-\x1f\/-][^\x00-\x1f\/]{0,199}$/.test(v) })))
+        return "ERR: " + where + " must be a list of at most 20 desktop entry ids"
     if (file === "layout" && where === "weather.units" && ["metric", "imperial"].indexOf(value) < 0)
         return "ERR: " + where + " must be metric|imperial, got " + JSON.stringify(value)
     if (file === "layout" && where === "weather.place" && !(typeof value === "string" && value.length <= 64 && !/[\x00-\x1f]/.test(value)))

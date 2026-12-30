@@ -6,6 +6,7 @@ import "../../bar/ModuleCatalog.js" as Catalog
 
 // PaperBar — what a real bar module asks of the bar it sits on, for the bars drawn in Settings (MiniBar, MiniRail): no window, nothing opens.
 QtObject {
+    readonly property bool paper: true                       // a picture: its modules sign up nowhere (Module.placed)
     required property string barId
     property string output: ""
     readonly property var screen: Quickshell.screens.find(s => s.name === output) || null

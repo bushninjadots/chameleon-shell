@@ -181,6 +181,9 @@ QtObject {
         inkline: { enabled: false, show: true, line: "song", sound: true, pictures: true, news: true, search: "bar" },   // Inkline, the ink line along the bar. show: the line itself, false leaves all the rest. line: song | day | none; search: bar (the Inkform launcher hangs from the bar) | own
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         recording: { sound: true, mic: false, cursor: true, fps: 60 },   // screen recordings (tools/record.sh)
+        pointer: { size: 0, theme: "", was: 0 },   // the mouse pointer (PointerService): 0 and "" = as your Hyprland settings have it; was: the size before the first change
+        hotCorners: { tl: "none", tr: "none", bl: "none", br: "none", wait: "short" },   // what a corner opens (services/settings/Corners.js)
+        startApps: [],                  // desktop entries opened once after a login (StartAppsService)
         games: { pause: true, apps: [], pins: [], folders: [], placed: false },   // placed: the gamepad was put on the bar once; pins and folders: services/GameLibrary.qml; full-screen games pause the wallpaper and effects; apps: window classes you added (GameService)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)

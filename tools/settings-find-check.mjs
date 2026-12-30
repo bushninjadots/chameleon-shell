@@ -13,6 +13,16 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url))
 // query -> the group (TAB › SECTION, or a tab) its first hit must sit in; an array accepts any of them
 const EXPECT = {
+    "cursor size": "SYSTEM › START & MOUSE",
+    "mouse size": "SYSTEM › START & MOUSE",
+    "bigger cursor": "SYSTEM › START & MOUSE",
+    "cursor theme": "SYSTEM › START & MOUSE",
+    "pointer": "SYSTEM › START & MOUSE",
+    "autostart": "SYSTEM › START & MOUSE",
+    "startup apps": "SYSTEM › START & MOUSE",
+    "start with the computer": "SYSTEM › START & MOUSE",
+    "hot corners": "SYSTEM › START & MOUSE",
+    "screen corner": "SYSTEM › START & MOUSE",
     "lock": "SYSTEM › LOCK & PRIVACY",
     "screen lock": "SYSTEM › LOCK & PRIVACY",
     "lock screen time": "SYSTEM › LOCK & PRIVACY",
