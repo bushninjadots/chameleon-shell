@@ -71,7 +71,7 @@ Item {
     Timer { id: levelTimer; interval: 1600; onTriggered: host.level = -1 }
     property real day: 0
     Timer {
-        running: host.awake && InklineState.line === "day"
+        running: host.awake && InklineState.show && InklineState.line === "day"
         interval: 60000; repeat: true; triggeredOnStart: true
         onTriggered: { const d = ChronoService.zoned(new Date()); host.day = (d.getHours() * 60 + d.getMinutes()) / 1440 }
     }
@@ -95,7 +95,7 @@ Item {
         anchors.fill: parent
         transform: Translate { y: host.ride }
         opacity: host.awake ? Math.min(1, host.bar.revealFrac) * host.shown : 0
-        visible: opacity > 0
+        visible: InklineState.show && opacity > 0
         pieces: host.pieces
         outward: host.outward
         lit: host.level >= 0 ? host.level : host.rest
@@ -131,7 +131,7 @@ Item {
 
     // a swell that runs along the line from one place to another
     function run(from, to, height) {
-        if (Theme.reducedMotion || !host.awake) return
+        if (Theme.reducedMotion || !host.awake || !InklineState.show) return
         swell.stop()
         line.pulseX = from
         swellX.from = from; swellX.to = to; swellK.to = height || 9
@@ -155,10 +155,10 @@ Item {
     }
 
     // ── services held ── only while they are needed
-    UsersDemand { service: MprisService; active: host.awake && host.song }
+    UsersDemand { service: MprisService; active: host.awake && InklineState.show && host.song }
     QtObject {
         id: hold
-        readonly property bool hears: host.awake && InklineState.sound && MprisService.playing && !AudioService.muted && !Theme.reducedMotion && !ContextProfile.lowMotion && !line.plain
+        readonly property bool hears: host.awake && InklineState.show && InklineState.sound && MprisService.playing && !AudioService.muted && !Theme.reducedMotion && !ContextProfile.lowMotion && !line.plain
         property bool _spec: false
         property bool _writer: false
         function spec(on) { if (on === hold._spec) return; hold._spec = on; AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (on ? 1 : -1)) }

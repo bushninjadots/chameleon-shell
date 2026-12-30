@@ -72,7 +72,7 @@ var visuals = { look: ["tunnel", "silk", "kaleido", "metal", "fractal", "nova", 
 var player = { look: ["record", "water", "glass"] }
 
 // layout.inkline, the ink line along the bar
-var inkline = { enabled: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }
+var inkline = { enabled: "boolean", show: "boolean", line: ["song", "day", "none"], sound: "boolean", pictures: "boolean", news: "boolean", search: ["bar", "own"] }
 
 // layout.recording, what a screen recording holds
 var recording = { sound: "boolean", mic: "boolean", cursor: "boolean", fps: [30, 120] }

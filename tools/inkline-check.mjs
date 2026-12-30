@@ -58,13 +58,13 @@ const load = (p, names) => {
 // ── layout.inkline ──
 {
     const V = load("services/state/StateValidator.js", "checkKey")
-    const good = { enabled: true, line: "day", sound: false, pictures: false, news: false, search: "own" }
-    const bad = { enabled: "yes", line: "week", sound: 1, pictures: "no", news: 3, search: "inkform" }
+    const good = { enabled: true, show: false, line: "day", sound: false, pictures: false, news: false, search: "own" }
+    const bad = { enabled: "yes", show: "no", line: "week", sound: 1, pictures: "no", news: 3, search: "inkform" }
     for (const k of Object.keys(good)) {
         ok(V.checkKey("layout", k, good[k], "inkline." + k) === "", "accepts inkline." + k + " " + good[k])
         ok(V.checkKey("layout", k, bad[k], "inkline." + k).startsWith("ERR"), "rejects inkline." + k + " " + bad[k])
     }
-    ok(/inkline: \{ enabled: false, line: "song", sound: true, pictures: true, news: true, search: "bar" \}/.test(read("services/state/LayoutState.qml")), "off by default")
+    ok(/inkline: \{ enabled: false, show: true, line: "song", sound: true, pictures: true, news: true, search: "bar" \}/.test(read("services/state/LayoutState.qml")), "off by default")
     ok(/LAYOUT_PREFS = [^\]]*"inkline"/.test(read("services/state/PresetApply.js")), "a look leaves it alone")
     if (!failed) console.log("PASS inkline settings")
 }
@@ -80,7 +80,7 @@ let noQmlformat = false
         ok(r.status === 0, f + " parse: " + (r.stderr || "").slice(0, 300))
     }
     ok(!/FrameAnimation/.test(files.map(read).join("\n")), "nothing in it runs every frame")
-    ok(/visible: barTab\.classicBar/.test(read("modules/customizer/BarDecalsTab.qml")) && /"bar\/ink": "bar\/style#Ink line"/.test(read("modules/customizer/SettingsNav.js")), "its settings page")
+    ok(/visible: barTab\.classicBar/.test(read("modules/customizer/BarDecalsTab.qml")) && /"bar\/ink": "bar\/style#Ink line and pictures"/.test(read("modules/customizer/SettingsNav.js")), "its settings page")
     ok(/dock: win\.dock/.test(read("modules/launcher/InkformLauncherWindow.qml")), "the Inkform search takes its place from the bar")
     const layer = read("modules/inkline/InklineLayer.qml")
     ok((layer.match(/HoverHandler \{/g) || []).length === 1 && /HoverHandler \{ id: hover; parent: host\.bar\.contentItem/.test(layer), "its hover handler lies over the bar: nothing under it would feel the pointer")
@@ -181,6 +181,14 @@ ShellRoot {
                 bar.notchList = []
                 sheet.dock = InklineState.dockFor("TEST-1")
                 if (sheet.sheetX < 0 || sheet.sheetW > sheet.width) return root.fail("the search is wider than a narrow screen: " + sheet.sheetW)
+                // hidden, the line is gone and everything else stays
+                const drawn = root.ink.children[0]
+                if (!drawn.visible || !mount.lined) return root.fail("the line is not drawn")
+                ShellState.set("layout", "inkline.show", false)
+                if (drawn.visible || mount.lined) return root.fail("the line is still drawn")
+                if (MprisService.users || InklineState.writers !== 1 || mount.room("time") !== 154 || !InklineState.dockFor("TEST-1")) return root.fail("hiding the line took more with it")
+                ShellState.set("layout", "inkline.show", true)
+                if (!drawn.visible) return root.fail("the line does not come back")
                 ShellState.set("layout", "inkline.search", "own")
                 if (InklineState.dockFor("TEST-1") !== null) return root.fail("full screen search still hangs from the bar")
                 ShellState.set("layout", "inkline.search", "bar")

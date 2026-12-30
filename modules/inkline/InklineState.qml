@@ -9,6 +9,7 @@ Singleton {
     id: root
     readonly property var cfg: ShellState.layout.inkline || {}
     readonly property bool on: root.cfg.enabled === true && !InkLevel.off
+    readonly property bool show: root.cfg.show !== false      // the line itself; without it the pictures, the news and the search stay
     readonly property string line: ["song", "day", "none"].indexOf(root.cfg.line) >= 0 ? root.cfg.line : "song"
     readonly property bool sound: root.cfg.sound !== false
     readonly property bool news: root.cfg.news !== false

@@ -12,6 +12,7 @@ CustomizerCard {
     required property var ctx
     readonly property var ink: (ShellState.layout || {}).inkline || ({})
     readonly property bool on: card.ink.enabled === true
+    readonly property bool lined: card.ink.show !== false
     readonly property bool powerShown: Catalog.isShown(ShellState.layout, "power")
     readonly property string mainBar: ShellState.bar("top").enabled === false ? "bottom" : "top"
     function put(label, key, v) { card.ctx.risky(label, () => ShellState.set("layout", "inkline." + key, v)) }
@@ -21,17 +22,18 @@ CustomizerCard {
         card.ctx.risky(on ? "Power button on" : "Power button off", () => { ShellState.set("layout", "bars", L.bars); ShellState.set("layout", "moduleOverrides", L.moduleOverrides || {}) })
     }
 
-    title: qsTr("Ink line")
+    title: qsTr("Ink line and pictures")
+    searchWords: "ink line inkline hide show particles grains"
     open: card.on
     badge: card.on ? qsTr("ON") : qsTr("OFF")
-    description: qsTr("A line of ink along the edge of your bar. It shows how far the song or the day has got, moves with the sound, and pours into your panels to draw the clock, the volume, the weather or the album cover. Your modules, their order and the bar’s shape stay as you set them.")
+    description: qsTr("Ink that pours from your bar into its panels to draw the clock, the volume, the weather or the album cover, and writes news on the bar. A line of it can run along the bar’s edge and show the song or the day. Your modules, their order and the bar’s shape stay as you set them.")
 
     TacticalToggle {
         settingsRow: true
         Layout.fillWidth: true
-        label: qsTr("Ink line on the bar")
+        label: qsTr("Ink on the bar")
         checked: card.on
-        onToggled: on => card.put(on ? "Ink line on" : "Ink line off", "enabled", on)
+        onToggled: on => card.put(on ? "Ink on the bar on" : "Ink on the bar off", "enabled", on)
     }
     InkOffNote {}
     ColumnLayout {
@@ -39,7 +41,15 @@ CustomizerCard {
         spacing: 10
         enabled: card.on
         opacity: card.on ? 1 : 0.5
+        TacticalToggle {
+            settingsRow: true; Layout.fillWidth: true
+            settingFile: "layout"; settingPath: "inkline.show"
+            label: qsTr("Show the line along the bar")
+            checked: card.lined
+            onToggled: on => card.put(on ? "Ink line shown" : "Ink line hidden", "show", on)
+        }
         CustomizerPicker {
+            visible: card.lined
             showLabel: true
             label: qsTr("The line shows")
             settingFile: "layout"; settingPath: "inkline.line"
@@ -67,7 +77,8 @@ CustomizerCard {
         TacticalToggle {
             settingsRow: true; Layout.fillWidth: true
             settingFile: "layout"; settingPath: "inkline.sound"
-            label: qsTr("Move with the sound")
+            visible: card.lined
+            label: qsTr("The line moves with the sound")
             checked: card.ink.sound !== false
             onToggled: on => card.put("Ink moves with the sound", "sound", on)
         }
