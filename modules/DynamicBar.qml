@@ -41,7 +41,7 @@ PanelWindow {
     readonly property bool bezelMerged: frameMode === "fused" || frameMode === "tabs"
     readonly property real frameRim: isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop
     readonly property real tabBase: BarGeometry.tabBaseDepth(cfg, isBottom, ShellState.bezelCfg)
-    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
+    readonly property real frameReach: frameMode === "none" ? 0 : bezelMerged && BarGeometry.isWings(cfg, barId) ? ShellState.wingDepth(barId) : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool outputBarEnabled: { const sp = (ShellState.layout.screenProfiles || {})[outputName] || {}; return sp.barEnabled !== false && sp.enabled !== false }
@@ -261,7 +261,7 @@ PanelWindow {
     readonly property var bentoPanel: bentoHostLoader.panel
     BarBentoHost { id: bentoHostLoader; bar: win }          // loader + open/toggle hand-off (modules/bar)
     readonly property alias popouts: barPopouts; readonly property alias ink: inkMount; readonly property alias centerSeat: seat
-    readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
+    readonly property var wingBoxes: ({ left: leftBox, center: centerBox, right: rightBox }); readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
         if (win.pillMode && dynPill.visible) {
             bentoHost = dynPill.hostInfo()
@@ -478,7 +478,7 @@ PanelWindow {
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, Math.max(ShellState.bezelLeft, ShellState.bezelRight), frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
-    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, frameMode === "tabs" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + 2 : ShellState.bezelBarX, inset, floatRim)
+    readonly property real stripInset: bezelMerged && BarGeometry.isWings(cfg, barId) ? 0 : BarGeometry.stripInset(frameMode, bezelMerged, frameMode === "tabs" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + 2 : ShellState.bezelBarX, inset, floatRim)
     readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null; readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
     readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0; readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
@@ -493,7 +493,7 @@ PanelWindow {
     function singleBarBand() { return SingleBarBand.of(win, singleBox, [secL, win.isCutout ? null : secC, secR, win.centerPill]) }
     DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar && !win.prismPillOn; visible: win.pillMode && !win.isRuler && !win.prismPillOn; z: 5 }
     PrismPillHost { id: prismPill; barWin: win }
-    PanelShadows { part: "bar"; visible: win.popoutStageH > 0 }
+    BarShadows { part: "bar"; barWin: win }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
@@ -554,7 +554,7 @@ PanelWindow {
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         // one shared plate behind the centre modules (bars.<id>.groupCenter, default on) instead of one per module
-        readonly property bool groupCenter: win.cfg.groupCenter !== false && win.shape !== "frameless"
+        readonly property bool groupCenter: win.cfg.groupCenter !== false && !inh("buttonStyle", "") && win.shape !== "frameless"
         GroupPlate { id: groupPlate; parent: singleBody; z: -1; barWin: win; chassis: singleBox; target: secC; visible: singleBox.groupCenter && !barPopouts.detached && secC.visible && secC.shown > 0 && !win.isCutout }
         PrismPlate { parent: singleBody; barWin: win; target: secL; section: "left"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
         PrismPlate { parent: singleBody; barWin: win; target: secR; section: "right"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
@@ -601,20 +601,21 @@ PanelWindow {
                 readonly property var keys: {
                     const out = []
                     const mods = (index >= 0 && index < win.baseNotches.length && win.baseNotches[index]) ? win.baseNotches[index].modules : null
-                    const base = mods ? Array.from(mods) : []
-                    for (const k of base) if (out.indexOf(k) < 0) out.push(k)
-                    if (index === 0) {
-                        for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
-                    }
+                    for (const k of mods ? Array.from(mods) : []) if (out.indexOf(k) < 0) out.push(k)
+                    if (index === 0) for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
                     return out
                 }
                 readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0
                 readonly property real bottomTickShift: win.isBottom && index === 0 && index < win.notchList.length
                     ? Math.max(0, (Number(win.notchList[0].depth) || 0) - tabWrap.liveD) : 0
-                readonly property real bandH: Math.max(0, tabWrap.liveD - (tabWrap.liveD >= 24 ? 3 : 2))
+                // nothing of the bar's own above or below the bay: its modules stand in the middle of the whole piece
+                readonly property real baseH: win.bezelMerged ? Math.max(win.barH, win.frameRim) : win.barH     // a bar thinner than the frame it sits in
+                readonly property var seat: NotchFit.bay(bayData, singleBox.width)
+                readonly property real roof: win.shape !== "notch" || secC.shown > 0 || (secL.shown > 0 && secL.x + secL.contentW > seat.x0) || (secR.shown > 0 && secR.x + secR.width - secR.contentW < seat.x1) ? 0 : tabWrap.baseH
+                readonly property real bandH: Math.max(0, tabWrap.liveD + roof - (tabWrap.liveD >= 24 ? 3 : 2))
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
-                readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
-                                                                 tabRow.implicitWidth, Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom)
+                readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, tabWrap.baseH,
+                                                                 tabRow.implicitWidth, tabWrap.roof > 0 ? Math.max(22, tabWrap.bandH - 10) : Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom, tabWrap.roof)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
                 property var widths: ({})
@@ -663,7 +664,7 @@ PanelWindow {
                 enabled: !coveredByOverlay
                 clip: true
                 x: fitData.x
-                y: win.isBottom ? (1 + tabWrap.bottomTickShift) : (win.barH + (tabWrap.liveD >= 24 ? 2 : 1))
+                y: win.isBottom ? (1 + tabWrap.bottomTickShift + win.barH - tabWrap.baseH) : (tabWrap.baseH - tabWrap.roof + (tabWrap.liveD >= 24 ? 2 : 1))
                 width: fitData.width
                 height: tabWrap.bandH
                 opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
@@ -672,7 +673,7 @@ PanelWindow {
                 }
                 Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
-                    visible: win.barH >= 24 && !win.bezelMerged && !ShellState.barLineless && tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
+                    visible: tabWrap.roof === 0 && win.barH >= 24 && !win.bezelMerged && !ShellState.barLineless && tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
                     x: Math.round((parent.width - width) / 2)
                     y: win.isBottom ? parent.height - 1 : 0
                     width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))
@@ -713,7 +714,6 @@ PanelWindow {
     // publishes the live (animated) bays to this screen's bezel plate; see plateBays above
     FrameNotchReporter {
         barKey: win.outputName + ":" + win.barId
-        bays: win.plateBays
-        active: win.plateBays.length > 0
+        bays: win.plateBays; active: win.plateBays.length > 0
     }
 }

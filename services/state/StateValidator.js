@@ -30,6 +30,7 @@ var enums = {
     shape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
     barShape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
+    buttonStyle: ["", "tile", "glass", "blade", "disc", "key", "light", "segments", "outline"],   // = Plates.kinds
     density: ["icon", "compact", "full"],
     dayRibbonStyle: ["prism", "rail", "solar"],
     workspaceStyle: ["pills", "chevrons", "sectors"],

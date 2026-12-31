@@ -29,7 +29,12 @@ Item {
     readonly property bool shapesItself: ["herdr", "overview"].indexOf(slot.key) < 0 && !ShellState.isExpanderKey(slot.key)
     readonly property bool inlay: slot.boxed && (!slot.isSplit || slot.vertical || slot.barWin.isCorner === true)          // a box inside an island: plate-sized and quiet unless told otherwise
     readonly property bool ownLine: ["border", "borderSize", "borderColor"].some(k => slot.ov[k] !== undefined)
-    readonly property string dens: slot.ov.density || slot.barWin.density
+    readonly property string dens: slot.cell ? "icon" : slot.ov.density || slot.barWin.density
+    property var cell: null                 // a corner piece's small button, and the large face in it (Module.cell, Module.face)
+    property string face: ""
+    property bool rowFirst: true
+    property bool rowLast: true
+    property real leadGap: 0                // a group of joined buttons starts here
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
     readonly property real pad: slot.boxed && !slot.vertical ? (slot.ov.padX !== undefined && !slot.insideSplitIsland ? Number(slot.ov.padX)
         : slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
@@ -50,7 +55,7 @@ Item {
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
     visible: !slot.overflowHidden && !slot.contextHidden && (slot.measuredW > 0.5 || Ui.editMode)
-    implicitWidth: slot.folded && !slot.ghost ? 0 : (slot.ghost ? ghostTag.implicitWidth : loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
+    implicitWidth: slot.folded && !slot.ghost ? 0 : (slot.ghost ? ghostTag.implicitWidth : loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW + slot.leadGap
     // Stored width breaks the BarSection._all <-> sideFit <-> overflowHidden <-> visible binding loop:
     // hiding a slot drops child implicitWidth to 0, while measuredW stays frozen at the last unhidden width.
     property real measuredW: 0
@@ -110,7 +115,7 @@ Item {
             id: loader
             visible: !slot.folded
             readonly property string modSrc: slot.barWin.resolveModuleSource(slot.key)
-            x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW)
+            x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW + slot.leadGap)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((slot.height - height) / 2)
             source: modSrc !== "" ? Qt.resolvedUrl("../" + modSrc) : ""
             onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key, String(source))
@@ -128,6 +133,10 @@ Item {
                 item.splitIsland = Qt.binding(() => slot.insideSplitIsland)
                 item.padXOverride = Qt.binding(() => slot.ov.padX !== undefined ? Number(slot.ov.padX) : -1)
                 item.notchMaxH = Qt.binding(() => slot.notchMaxH)
+                item.cell = Qt.binding(() => slot.cell)
+                item.face = Qt.binding(() => slot.face)
+                item.rowFirst = Qt.binding(() => slot.rowFirst)
+                item.rowLast = Qt.binding(() => slot.rowLast)
             }
         }
         // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])

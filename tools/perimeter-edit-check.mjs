@@ -19,11 +19,6 @@ const ok = (cond, name, extra) => {
 const geomSrc = readFileSync(join(root, "components/Geometry.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const geom = vm.runInNewContext(geomSrc + "\n;({ path, cutoutPath, normalizeNotches, maxDepth, clamp, filleted })", { Math, Object, Number, Array })
 
-const cornerSrc = readFileSync(join(root, "components/CornerGeometry.js"), "utf8")
-    .replace(/^\.pragma library\s*$/m, "")
-    .replace(/^\.import "Geometry\.js" as G\s*$/m, "")
-const cornerGeo = vm.runInNewContext(cornerSrc + "\n;({ cornerMorphSpec, cornerPath })", { G: geom, Math, Object, Number, Array })
-
 const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor, newNotch, stepModule, searchUnused })", { Math, Object, Number, Array, String })
 
@@ -49,18 +44,7 @@ for (const edge of ["left", "right"]) {
     }
 }
 
-// 2. CornerGeometry across all 4 corners × 6 morph modes (incl. semicircle arc) × single/L-shape
-for (const corner of ["tl", "tr", "bl", "br"]) {
-    for (const mode of ["chamfer", "pill", "round", "semicircle", "concave", "cut"]) {
-        const single = cornerGeo.cornerPath(84, 68, { corner, mode, innerChamfer: 14, innerRadius: mode === "semicircle" ? 999 : 16, outerRadius: 8, chamferAngle: 45, lShape: false })
-        ok(/^M .* Z$/.test(single) && !/NaN/.test(single), `CornerGeometry single (${corner}, ${mode})`, single.slice(0, 80))
-        const lpath = cornerGeo.cornerPath(150, 120, { corner, mode, innerChamfer: 12, innerRadius: mode === "semicircle" ? 36 : 14, armX: 52, armY: 42, lShape: true })
-        ok(/^M .* Z$/.test(lpath) && !/NaN/.test(lpath), `CornerGeometry L-elbow (${corner}, ${mode})`, lpath.slice(0, 80))
-    }
-}
-const trArc = cornerGeo.cornerPath(84, 68, { corner: "tr", mode: "semicircle", innerRadius: 999, flush: false, lShape: false })
-ok(/^M 84 68 C .* L 84 0 Z$/.test(trArc), "CornerGeometry tr semicircle arc follows clean clockwise contour without bow-tie", trArc)
-ok(cornerGeo.cornerMorphSpec("tl", 1, { cornerStyle: { style: "semicircle", radius: 96 } }).mode === "semicircle", "cornerMorphSpec honors explicit semicircle style")
+// 2. The corner pieces have their own check: tools/corner-shapes-check.mjs
 const bezelConcaveLeft = geom.cutoutPath(12, 34, 1908, 1068, {
     radius: 10, chamfer: 0, grow: 0.5, barX: 14, barW: 1892, railY: 34, railH: 1034,
     topNotches: [{ pos: 0.5, width: 260, depth: 24, slope: 20, curve: "concave" }],
@@ -69,9 +53,6 @@ const bezelConcaveLeft = geom.cutoutPath(12, 34, 1908, 1068, {
 })
 ok(/^M .* Z$/.test(bezelConcaveLeft) && bezelConcaveLeft.includes(" C ") && !/NaN/.test(bezelConcaveLeft),
    "Geometry.cutoutPath supports concave top/side notches and miter grow offset")
-ok(cornerGeo.cornerMorphSpec("tl", 3, { chamfer: 8 }).lShape === true, "cornerMorphSpec enables L-shape at >=3 modules")
-ok(cornerGeo.cornerMorphSpec("tl", 2, { chamfer: 8 }).lShape === false, "cornerMorphSpec keeps gusset for 1-2 modules (no empty vertical stub)")
-ok(cornerGeo.cornerMorphSpec("br", 1, { radius: 999 }).mode === "pill", "cornerMorphSpec maps 999 radius to pill")
 
 // 3. Perimeter hitTarget & ModuleCatalog.moveModuleAnywhere
 const barRects = {

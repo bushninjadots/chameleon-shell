@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "../bar/ModuleCatalog.js" as Catalog
+import "../../components/CornerShapes.js" as Shapes
 
 // CornerToolbar — compact floating style & corner-radius editor anchored beside Ui.selectedCorner in Edit Mode.
 PanelWindow {
@@ -14,9 +15,8 @@ PanelWindow {
     readonly property var sel: Ui.selectedCorner
     readonly property string cid: sel ? String(sel.cornerId || "tl") : "tl"
     readonly property var styleObj: (ShellState.layout.cornerStyles || {})[cid] || ({})
-    readonly property string curStyle: styleObj.style || "auto"
-    readonly property real curRadius: styleObj.radius !== undefined ? Number(styleObj.radius) : -1
-    readonly property bool radiusEnabled: curStyle === "auto" || curStyle === "round" || curStyle === "semicircle"
+    // a shape saved by an earlier version shows as the one it became
+    readonly property string curStyle: !styleObj.style || styleObj.style === "auto" ? "auto" : Shapes.kindOf(styleObj.style, false)
     readonly property bool isRight: cid === "tr" || cid === "br"
     readonly property bool isBottom: cid === "bl" || cid === "br"
 
@@ -101,7 +101,7 @@ PanelWindow {
                     color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
                 EditorLabel {
-                    text: cb.curStyle.toUpperCase() + (cb.curRadius >= 90 ? " · FULL" : cb.curRadius >= 0 ? (" · " + Math.round(cb.curRadius) + "PX") : "")
+                    text: cb.curStyle === "auto" ? qsTr("SHAPE FOLLOWS THE BAR") : ""
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                 }
                 Item { Layout.fillWidth: true }
@@ -134,19 +134,9 @@ PanelWindow {
             EditorOptionRow {
                 Layout.fillWidth: true
                 title: qsTr("SHAPE")
-                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "chamfer", t: qsTr("CUT") }, { v: "round", t: qsTr("ROUND") }, { v: "pill", t: qsTr("PILL") },
-                          { v: "semicircle", t: qsTr("ARC") }, { v: "concave", t: qsTr("CONCAVE") }]
+                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "quarter", t: qsTr("QUARTER") }, { v: "bracket", t: qsTr("BRACKET") }, { v: "wedge", t: qsTr("CUT") }, { v: "island", t: qsTr("ISLAND") }]
                 current: cb.curStyle
                 onPicked: v => cb.patchStyle({ style: v })
-            }
-            EditorOptionRow {
-                Layout.fillWidth: true
-                enabled: cb.radiusEnabled
-                opacity: cb.radiusEnabled ? 1 : 0.45
-                title: qsTr("RADIUS")
-                choices: [{ v: "0", t: qsTr("SHARP") }, { v: "14", t: qsTr("SOFT") }, { v: "28", t: qsTr("DEEP") }, { v: "48", t: qsTr("HALF") }, { v: "96", t: qsTr("FULL") }]
-                current: String(Math.round(cb.curRadius))
-                onPicked: v => cb.patchStyle({ style: cb.curStyle === "auto" ? "semicircle" : cb.curStyle, radius: Number(v) })
             }
             EditorOptionRow {
                 Layout.fillWidth: true

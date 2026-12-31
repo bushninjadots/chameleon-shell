@@ -23,10 +23,11 @@ const intent = {
     "classic-island": ["hairline", "none"],
     "cutout-prism": ["hairline", "none"], "prism-wings": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
+    "straight": ["hairline", "none"], "notch": ["hairline", "none"],
     // ported from the pen.dev sandbox (their own presets/*.json frame block)
     "neon-noir": ["glow", "none"]
 }
-const quiet = new Set(["classic-island", "cutout-prism", "prism-wings", "glass-pills", "minimal-islands", "rounded-islands"])
+const quiet = new Set(["classic-island", "cutout-prism", "prism-wings", "glass-pills", "minimal-islands", "rounded-islands", "straight", "notch"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
     const g = H.merge(defaults, p.geometry || {}), m = W.modes(g)

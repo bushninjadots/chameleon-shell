@@ -1,5 +1,7 @@
 import QtQuick
 import qs.services
+import "Plates.js" as Plates
+import "BarGeometry.js" as BarGeometry
 
 // Base for bar modules. DynamicBar sets these; a module reads them to pick its look.
 Item {
@@ -37,11 +39,25 @@ Item {
         const own = Number(ShellState.resolve(barId, moduleKey, "skewAngle")) || 0
         return shapeOverride === "parallelogram" ? (own || -16) : shapeOverride === "inherit" ? own : 0
     }
+    // the button style (Plates.js); a module with a shape or corners of its own keeps those
+    readonly property string plate: shapeOverride !== "inherit" || (ownCorner && _ov.buttonStyle === undefined) || !Plates.known(_plate) ? "" : _plate
+    readonly property string _plate: String(ShellState.resolve(barId, moduleKey, "buttonStyle") || "")
+    property bool rowFirst: true           // the ends of a row of joined buttons (BarSection)
+    property bool rowLast: true
+    // in a corner piece (CornerDock): { w, h } the cell it fills, round, cut + corner (a slanted plate cuts it off); "" | "hub" | "wide" its large face
+    property var cell: null
+    property string face: ""
+    readonly property bool faced: face !== "" || bigFace !== ""      // it stands on the piece itself, without a plate
+    property string bigFace: ""
+    // px of height a module may fill, for a face that needs more than one line of small text
+    readonly property real tall: vertical || !bar ? 0 : notchMaxH > 0 ? notchMaxH : Number(bar.barH) || 0
     // 3px clear of the island's edge; one more under the two borders that draw inside it
     readonly property bool _innerLine: ["double-bevel", "stepped"].indexOf(ShellState.barValue(barId, "border")) >= 0
-    readonly property real wellH: vertical || !bar || !(bar.barH > 0) ? 24 : Math.max(18, Math.min(24, bar.barH - (_innerLine && bar.shape !== "frameless" ? 8 : 6)))
+    readonly property real roomH: notchMaxH > 30 ? notchMaxH + 6 : bar ? Number(bar.barH) || 0 : 0     // the bar, or the whole piece in a deep bay
+    readonly property real wellH: vertical || !bar || !(bar.barH > 0) ? 24 : Math.max(18, Math.min(24, roomH - (_innerLine && bar.shape !== "frameless" ? 8 : 6)))
+        + (plate !== "" && !vertical && roomH >= 38 ? 4 : 0)      // a button with a style of its own is a little taller where there is room
     // side bars: every plate is as wide as the bar allows, so the column has straight edges; in a notch bay, as wide as the bay
-    readonly property real railW: !vertical ? 0 : notchMaxH > 0 ? Math.max(20, notchMaxH) : bar && bar.barW > 0 ? Math.max(24, Math.min(56, bar.barW - (_innerLine ? 12 : 8))) : 26
+    readonly property real railW: !vertical ? 0 : cell ? cell.w : notchMaxH > 0 ? Math.max(20, notchMaxH) : bar && bar.barW > 0 ? Math.max(24, Math.min(56, bar.barW - (_innerLine ? 12 : 8))) : 26
     property real ownPad: 0                // the slot's padding around a module that has its own box (BarModuleSlot)
     readonly property bool compactPressure: bar ? Boolean(bar.compactPressure) : false
     // true only while the module can actually be seen: walk the real parent chain (the Loader may stay
@@ -142,7 +158,9 @@ Item {
         }
         // Corner pods are not bars: the pod IS the island, so anchor to its inner edge instead of barH.
         if (b.isCorner) T = b.isBottom ? b.plateY : b.plateY + b.podH + b.stepRoom
-        return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
+        const wings = !b.isCorner && b.wingBoxes !== undefined && BarGeometry.isWings(b.cfg, b.barId)
+        if (wings && b.bezelMerged) T = b.frameRim + ShellState.wingDepth(b.barId)      // the frame's edge bends round the wing
+        return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, wing: wings ? mod.section : "", mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
                  inset: b.inset,
                  radius: mod.barCr,
                  chamfer: Number(ShellState.resolve(mod.barId, mod.moduleKey, "chamferSize")) || 0,

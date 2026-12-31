@@ -6,14 +6,15 @@
       "border": "hairline",
       "cornerRadius": 0,
       "chamferSize": 8,
-      "chamferAngle": 36,
+      "chamferAngle": 45,
       "borderSize": 1,
       "opacity": 0.94,
       "density": "compact",
       "prismRim": false,
       "hazardIntensity": 1,
       "visStyle": "strands",
-      "visColour": "gradient"
+      "visColour": "gradient",
+      "buttonStyle": "blade"
     },
     "bars": {
       "top": {}
@@ -39,7 +40,7 @@
         "edge": "top",
         "shape": "islands",
         "attach": "flush",
-        "height": 40,
+        "height": 46,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -78,7 +79,7 @@
             "net",
             "updates"
           ],
-          "showTag": true,
+          "showTag": false,
           "showPips": true,
           "pipStyle": "dots",
           "pipPos": "bottom",
@@ -181,8 +182,8 @@
       }
     },
     "moduleOverrides": {
-      "top.left.workspaces": {
-        "workspaceStyle": "pills"
+      "top.center.clock": {
+        "clockStyle": "large"
       }
     }
   },

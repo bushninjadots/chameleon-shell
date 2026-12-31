@@ -223,6 +223,7 @@ PanelWindow {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
                     FrameAttachSection { visible: !insp.all && ShellState.bezelWidth > 0; Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
+                    StyleRow { host: insp; styleKey: "buttonStyle"; title: qsTr("BUTTON STYLE"); fallback: "" }
                     StyleRow { host: insp; styleKey: "fill"; title: qsTr("FILL"); fallback: "solid" }
                     StyleRow { host: insp; styleKey: "border"; title: qsTr("BORDER"); fallback: "hairline" }
                     StyleRow { host: insp; styleKey: "stepShape"; title: qsTr("STEP SHAPE"); visible: insp.can.step; fallback: "original" }

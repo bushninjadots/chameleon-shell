@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
+import qs.modules.bar
 import "../herdr/HerdrGeom.js" as Geom
 
 // IslandPopup — the small popup that belongs to one bar island (Volume, Wi-Fi, Clock, Player…). On top bars it grows
@@ -26,7 +27,10 @@ PopupWindow {
     readonly property var host: module.hostInfo() || ({ kind: "island", x1: 0, x2: 200, T: 36, mid: 100, bottom: false, winW: 400, inset: 0, radius: 8, chamfer: 0, bezelChamfer: 17 })
     readonly property bool lateral: Boolean(bar && (bar.vertical || bar.isCorner))
     readonly property bool morph: !host.bottom && !lateral
-    readonly property real gap: morph ? 0 : 6
+    readonly property real gap: morph || bloom ? 0 : 6
+    // from a corner the piece itself grows into the panel (bar/CornerBloom.qml): this window holds the page alone, at its largest
+    readonly property BloomPage page: BloomPage { bar: pop.bar; open: !pop.leaving; w: pop.panelW; h: box.height; max: pop.maxBodyH + header.height + 26 }
+    readonly property var bloom: page.of
     readonly property var st: morph ? Geom.style(host.kind === "frameless" ? "pill" : host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
     readonly property real swellSide: morph ? Math.max(0, Math.min(Ui.swellRoom, dx1 - st.s - line.bleed, host.winW - dx1 - panelW - st.s - line.bleed)) : 0   // free window for the outline to swell with the screen frame
     readonly property var swell: morph ? Ui.panelSwell(bar, (bar.screenOriginX || 0) + dx1 - margin, swellSide, Ui.swellRoom, 1) : null
@@ -77,20 +81,20 @@ PopupWindow {
     readonly property real boxW: panelW + margin * 2
     readonly property real boxH: morph ? topPad + box.height + line.bleed + Ui.swellRoom : box.height + gap
     // around it, free window for its shadow; none towards the bar it hangs from
-    readonly property real room: Shadows.room; readonly property real roomTop: host.bottom || bar && bar.vertical ? room : 0
-    implicitWidth: boxW + 2 * room
-    implicitHeight: boxH + roomTop + (host.bottom ? 0 : room)
+    readonly property real room: bloom ? 0 : Shadows.room; readonly property real roomTop: bloom ? 0 : host.bottom || bar && bar.vertical ? room : 0
+    implicitWidth: bloom ? bloom.bodyW : boxW + 2 * room
+    implicitHeight: bloom ? page.max : boxH + roomTop + (host.bottom ? 0 : room)
     mask: Region { item: stage }
     color: "transparent"
-    visible: true
+    visible: page.ready || leaving
     grabFocus: pop.keyboardOpened
     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.close()
     anchor.window: bar
-    anchor.rect.x: -room + (bar && bar.vertical ? (bar.isRight ? Shadows.room - panelW - 6 : bar.width - Shadows.room + 6)
-                 : bar && bar.isCorner ? (bar.plateX + (bar.isRight ? bar.podW - panelW : 0)) : Math.round(dx1 - margin))
-    anchor.rect.y: -roomTop + (bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - boxH - 8, host.mid - boxH / 2)))
+    anchor.adjustment: bloom ? PopupAdjustment.None : PopupAdjustment.Slide
+    anchor.rect.x: bloom ? bloom.pageX(bloom.bodyW) : -room + (bar && bar.vertical ? (bar.isRight ? Shadows.room - panelW - 6 : bar.width - Shadows.room + 6)
+                 : Math.round(dx1 - margin))
+    anchor.rect.y: bloom ? bloom.pageY(page.max) : -roomTop + (bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - boxH - 8, host.mid - boxH / 2)))
                  : morph ? Math.round(host.T - topPad)
-                 : (bar && bar.isCorner && !host.bottom) ? bar.plateY + bar.podH + bar.stepRoom - 2
                  : Math.round(host.T - boxH))
 
     HyprlandFocusGrab {
@@ -103,7 +107,9 @@ PopupWindow {
     PanelShadows { part: "popups"; nearTop: pop.morph ? pop.topPad : 0 }
     Item {
         id: stage
-        x: pop.room; y: pop.roomTop; width: pop.boxW; height: pop.boxH
+        x: pop.bloom ? (pop.page.right ? pop.width - width : 0) : pop.room; y: pop.bloom ? (pop.page.low ? pop.height - height : 0) : pop.roomTop
+        width: pop.bloom ? pop.bloom.shownW : pop.boxW; height: pop.bloom ? pop.bloom.shownH : pop.boxH
+        clip: pop.bloom !== null; opacity: pop.bloom ? pop.bloom.page : 1
         PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
             visible: pop.morph
             width: pop.boxW; height: pop.boxH
@@ -129,16 +135,16 @@ PopupWindow {
 
         AdaptiveContainer {
             id: box
-            ShadowCaster { radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
+            ShadowCaster { on: !pop.bloom; radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
             chassisProfile: "panel"
             barId: pop.bar.barId; onBar: true
-            x: pop.margin
-            y: pop.morph ? pop.topPad : 0
-            width: pop.panelW
+            x: pop.page.right ? stage.width - width : pop.margin
+            y: (pop.morph ? pop.topPad : pop.page.low ? stage.height - height : 0) + (pop.bloom ? pop.bloom.slide : 0)
+            width: pop.bloom ? pop.bloom.bodyW : pop.panelW
             height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
-            useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
-            fillMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
-            borderMode: pop.morph ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
+            useBezelFinish: !pop.morph && !pop.bloom && Boolean(pop.bar && pop.bar.bezelMerged)
+            fillMode: pop.morph || pop.bloom ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
+            borderMode: pop.morph || pop.bloom ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
             textFloor: 0
             corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
             focus: true
@@ -193,5 +199,5 @@ PopupWindow {
         // materialises as a dot-matrix sweep from the island edge, like the drawer it replaces
         PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: pop.morph }
     }
-    Component.onCompleted: Qt.callLater(reveal.play)
+    Component.onCompleted: if (!bloom) Qt.callLater(reveal.play)
 }

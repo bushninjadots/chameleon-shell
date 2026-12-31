@@ -40,7 +40,12 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
+        Loader {
+            active: root.face !== ""; visible: active
+            sourceComponent: HubFace { kind: "weather"; face: root.face; root: well.mod }
+        }
         Grid {
+            visible: root.face === ""
             columns: root.vertical ? 1 : (root.severe ? 1 : 0) + 1 + (root.density !== "icon" && WeatherService.ok ? 1 : 0) + (root.density === "full" && WeatherService.ok ? 1 : 0)
             rowSpacing: 3
             columnSpacing: 4

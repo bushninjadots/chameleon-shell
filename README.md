@@ -12,7 +12,7 @@ A desktop shell for [Hyprland](https://hyprland.org/) that takes its colours fro
 ## What it does
 
 - **Colours from your wallpaper.** Change the picture and everything follows, through Matugen.
-- **A bar you shape yourself.** Seven looks to start from. Then drag parts around, and change corners, borders and glass while you watch; a risky change undoes itself unless you keep it.
+- **A bar you shape yourself.** Nine looks to start from. Then drag parts around, and change corners, borders and glass while you watch; a risky change undoes itself unless you keep it.
 - **Skins** (`Super+Shift+S`): save how the whole desktop looks, wallpaper and all, try your other skins on in a picture of it, and switch in one go. You can always go back.
 - **One launcher** for programs, files, sums, units, emoji, translation and the clipboard.
 - **Capture:** screenshots, recording, text and picture search on the screen, and the Stash, a shelf for files and pictures you want at hand.
@@ -26,7 +26,7 @@ Everything in detail, with all the commands: [docs/GUIDE.md](docs/GUIDE.md).
 
 ![The same desktop with two other wallpapers](docs/images/colours.jpg)
 
-![Six of the seven looks](docs/images/bars.jpg)
+![Six of the nine looks](docs/images/bars.jpg)
 
 ## Install
 

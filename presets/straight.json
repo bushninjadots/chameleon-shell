@@ -1,0 +1,75 @@
+{
+  "name": "Straight",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 10,
+      "chamferSize": 0,
+      "borderSize": 1,
+      "opacity": 0.94,
+      "density": "compact",
+      "buttonStyle": "segments"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "full",
+        "attach": "flush",
+        "height": 44,
+        "gapsOut": 0,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces",
+          "pinned",
+          "title"
+        ],
+        "center": [
+          "weather",
+          "clock",
+          "games"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "bento",
+          "settings"
+        ],
+        "groupCenter": false
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.center.clock": {
+        "clockStyle": "large"
+      }
+    }
+  },
+  "theme": {}
+}

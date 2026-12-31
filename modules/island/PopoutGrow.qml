@@ -12,7 +12,7 @@ Item {
     required property Item panel
     readonly property bool growing: stage.slideReveal && !stage.detached && !Theme.reducedMotion
     readonly property bool moving: growing && stage.reveal < 1
-    readonly property var span: M.grownSpan(moving ? stage.notchJoin : null, panel.x, panel.x + panel.width, stage.flare, M.growth(stage.reveal))
+    readonly property var span: M.grownSpan(moving ? stage.notchJoin || stage.wingJoin : null, panel.x, panel.x + panel.width, stage.cutJoin ? 0 : stage.flare, M.growth(stage.reveal))
     // content that arrives or folds while the panel is open (a network list, a tab) moves the far edge there; the page
     // itself is laid out once, and the box uncovers it
     property real restH: panel.height

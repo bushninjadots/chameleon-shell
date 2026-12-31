@@ -80,8 +80,9 @@ Item {
     readonly property real bandLift: islandMode ? Math.max(lift, rise + 2) : lift
     width: p.width
     x: -hostOff.x
-    y: (p.isBottom ? p.barEdge - dip : (islandMode ? p.edgeLine - bandLift : p.barEdge - bandLift)) - hostOff.y
-    height: islandMode ? (bandLift + 2) : (bandLift + Math.max(dip, 2))
+    y: (p.isBottom ? p.barEdge - 2 : (islandMode ? p.edgeLine - bandLift : p.barEdge - bandLift)) - hostOff.y
+    height: islandMode || p.isBottom ? (bandLift + 2) :      // at the bottom its fill lies over the panel: two rows, not the notch's depth
+         (bandLift + Math.max(dip, 2))
     clip: true
     opacity: stageOpacity
 

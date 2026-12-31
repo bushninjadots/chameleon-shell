@@ -77,9 +77,20 @@ function wingCorners(wing, up, slant, height) {
     out[near + "l"] = flat; out[near + "r"] = flat
     ;["left", "right"].forEach(function (side) {
         if (wing === side) out[far + side[0]] = flat
-        else if (s > 0) out[far + side[0]] = { radius: 0, run: s, rise: height - 6 }
+        else if (s > 0) out[far + side[0]] = { radius: 0, run: s, rise: height }
     })
     return out
+}
+// a bar of three prism wings on the screen's edge: in the frame its edge bends round each wing, whichever of the two modes is set
+function isWings(cfg, id) {
+    const p = (cfg || {}).prism || {}
+    return id === "top" && p.enabled === true && p.layout === "wings" && ((cfg.shape || "islands") === "islands")
+}
+// { x0, x1 } of a wing at the screen's edge, its height and slant, and how deep it reaches past the frame: the same line
+// as the wing without a frame, from where it leaves the frame. The outer wings run on into the frame's side
+function wingBay(wing, x0, x1, height, depth, slant) {
+    const s = Math.max(0, Math.min(40, numberOr(slant, 0))), run = s * depth / Math.max(1, height)
+    return { x0: x0 + (wing === "left" ? 0 : s - run), x1: x1 - (wing === "right" ? 0 : s - run), depth: depth, slope: run, radius: 0, wall: wing }
 }
 function frameMode(bezelCfg, bezelWidth, id) {
     if (!(bezelWidth > 0)) return "none"
@@ -87,6 +98,17 @@ function frameMode(bezelCfg, bezelWidth, id) {
     if (m === "tabs" && (id === "left" || id === "right")) return "fused"      // a side bar has no tabs
     if (m === "fused" || m === "tabs" || m === "floating") return m
     return bezelCfg.mergeBarsWithBezel === false ? "floating" : "fused"
+}
+
+// the mode a bar really gets: nothing to join under a frameless one; wings bend the frame like tabs; a bar whose buttons sit
+// in its notches keeps those notches, there are no islands to make tabs of
+function barFrameMode(cfg, id, bezelCfg, bezelWidth) {
+    const b = cfg || {}, m = frameMode(bezelCfg, bezelWidth, id), shape = id === "bottom" ? ({ notched: "notch", frameless: "frameless" })[b.mode] || b.shape : b.shape
+    if (m === "none") return m
+    if (id === "top" && shape === "frameless" || id === "bottom" && b.mode === "frameless") return "floating"
+    if (m === "fused" && isWings(b, id)) return "tabs"
+    if (m === "tabs" && shape === "notch" && (b.notches || []).some(function (n) { return ((n || {}).modules || []).length > 0 })) return "fused"
+    return m
 }
 
 // How one island sits: resolves its override against the bar's mode.

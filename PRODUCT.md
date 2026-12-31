@@ -39,7 +39,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 - **Strict Semantic Separation:** `Theme.signal` (`#FF4D29`) indicates focus/selection; `Theme.nominal` (`#B8FF2C`) indicates healthy/active state; `Theme.warning` (`#FFB800` + stripes + `[!]`) is reserved exclusively for faults.
 
 ## Capabilities and Constraints
-- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Seven bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Prism Wings, Cutout Prism and Neon Noir.
+- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Nine bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Prism Wings, Cutout Prism, Neon Noir, Straight and Notch.
 - Frame modes inside the bezel: each bar sits `fused`, as `tabs` or `floating`, and each island can attach to the frame on its own (CHAM-27).
 - Code rules live in `ARCHITECTURE.md`: file size ceilings, no `sh -c` (argument arrays only), all colour and type from `services/Theme.qml`, GPU-first static geometry (`QtQuick.Shapes`), `Canvas` only for live visualisers and the radial dial.
 - External tools are optional and must degrade gracefully when missing (`nmcli`, `bluetoothctl`, `cava`, `brightnessctl`, `matugen`, `herdr-app`, `hc`). Quickshell may start without `~/.local/bin` on `PATH`; launch user-installed tools PATH-safely.

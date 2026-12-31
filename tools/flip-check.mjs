@@ -37,7 +37,7 @@ ok("inspector offers Sectors and Glitch",
    && /v: "glitch"/.test(options) && /"clockStyle"/.test(options))
 const nn = JSON.parse(src("presets/neon-noir.json"))
 ok("Neon Noir is a classic-bar look with the parts", nn.layout.barStyle === "classic" && nn.layout.bars.bottom.enabled === true
-   && nn.layout.bars.bottom.notches[0].modules.includes("title") && nn.layout.moduleOverrides["bottom.left.workspaces"].workspaceStyle === "sectors"
+   && nn.layout.bars.bottom.notches[0].modules.includes("title") && nn.layout.moduleOverrides["bottom.left.workspaces"] === undefined && nn.geometry.global.buttonStyle === "light"
    && nn.layout.moduleOverrides["bottom.notch0.clock"].clockStyle === "glitch" && !nn.theme.fonts && nn.theme.lockPalette === true)
 ok("saved cyber state migrates to the Neon Noir look", /L\.barStyle === "cyber"\) \{ ShellState\.applyPreset\("neon-noir"\)/.test(src("modules/RemovedLooksGuard.qml")))
 ok("Inkwell sits under windows while closed, 150 px", /player\.raised \? WlrLayer\.Top : WlrLayer\.Bottom/.test(src("modules/inkwell/InkwellWindow.qml")) && /restRadius\(size\) \{ return clamp\(Number\(size\) \|\| 150/.test(src("modules/inkwell/Inkwell.js")))

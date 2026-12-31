@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.bar
 
 // BentoPillChip — reusable Inkform pill button/toggle chip with optional LineIcon, FocusRing & tooltip.
 Rectangle {
@@ -29,10 +30,11 @@ Rectangle {
     scale: Theme.reducedMotion ? 1.0 : (hit.pressed && enabled && root.interactive ? 0.95 : 1.0)
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
     opacity: enabled && root.interactive ? 1 : 0.48
-    color: root.active
+    PanelPlate { id: plate; hovered: hit.containsMouse && root.enabled && root.interactive; marked: root.active || hit.activeFocus; mark: root.active ? root.accentColor : Theme.signal }
+    color: plate.styled ? "transparent" : root.active
          ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
          : (hit.pressed && enabled && root.interactive ? Theme.base : hit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
-    border.width: 1
+    border.width: plate.styled ? 0 : 1
     border.color: root.active ? accentColor : (hit.activeFocus || hit.containsMouse ? Theme.signal : Theme.outline)
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
 

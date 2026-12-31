@@ -23,7 +23,7 @@ const CASES = [
         ["Screen frame", "geometry", "bezel", { enabled: true, mode: "solid", width: 14 }], ["Bar height", "layout", "bars.top.height", 42], ["Bar shape", "layout", "bars.top.shape", "full"],
         ["Gap around the bar", "layout", "bars.top.gapsOut", 20], ["Auto-hide", "layout", "bars.top.reveal.mode", "center"], ["Clock format", "layout", "clockFormat", "HH:mm:ss"],
         ["Module text", "geometry", "global.density", "icon"], ["Module text", "geometry", "global.density", "full"], ["Workspace style", "layout", "moduleOverrides", { "top.left.workspaces": { workspaceStyle: "pills" } }],
-        ["Shell glass opacity", "geometry", "global.opacity", 0.3], ["Bar corners", "geometry", "global.cornerRadius", 20], ["Left bar", "layout", "bars.left", { enabled: true, top: ["clock"], center: [], bottom: ["volume"], width: 44 }]]],
+        ["Shell glass opacity", "geometry", "global.opacity", 0.3], ["Button style", "geometry", "global.buttonStyle", "disc"], ["Bar corners", "geometry", "global.cornerRadius", 20], ["Left bar", "layout", "bars.left", { enabled: true, top: ["clock"], center: [], bottom: ["volume"], width: 44 }]]],
     ["BarSheet", LINES, [["Bar border", "geometry", "global.border", "accent"], ["Border thickness", "geometry", "global.borderSize", 3], ["Border colour", "geometry", "global.borderColor", "signal"]]],
     ["BarSheet", FRAME, [
         ["Screen frame border off", "layout", "shadows.edges.frame", false], ["Frame border style", "geometry", "bezel.border", "accent"], ["Frame border width", "geometry", "bezel.borderWidth", 4],

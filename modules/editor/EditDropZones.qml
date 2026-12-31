@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 import qs.components
-import "../../components/CornerGeometry.js" as CornerGeometry
+import "../../components/CornerShapes.js" as Shapes
 import "../bar/ModuleCatalog.js" as Catalog
 import "./PerimeterDrag.js" as PDrag
 
@@ -74,17 +74,12 @@ Item {
             readonly property bool isB: modelData === "bl" || modelData === "br"
             readonly property bool isHot: zones.hot !== null && zones.hot.kind === "corner" && zones.hot.id === modelData
             readonly property var curKeys: (ShellState.layout.corners || {})[modelData] || []
-            readonly property var spec: CornerGeometry.cornerMorphSpec(modelData, curKeys.length + (isHot ? 1 : 0), {
-                radius: Number(ShellState.barValue("top", "cornerRadius")) || 0,
-                chamfer: Number(ShellState.barValue("top", "chamferSize")) || 0,
-                chamferAngle: Number(ShellState.barValue("top", "chamferAngle")) || 45,
-                flush: ShellState.bar("top").attach === "flush",
-                cornerStyle: (ShellState.layout.cornerStyles || {})[modelData] || null
-            })
-            x: isR ? zones.width - width - 6 : 6
-            y: isB ? zones.height - height - 6 : 6
-            width: isHot ? 88 : 80
-            height: isHot ? 62 : 56
+            readonly property var plan: Shapes.layout(Shapes.kindOf(((ShellState.layout.cornerStyles || {})[modelData] || {}).style,
+                ShellState.cutCorners),
+                Array.from({ length: Math.max(0, curKeys.length + (isHot ? 1 : 0) - 1) }, () => ({ w: Shapes.CELL, h: Shapes.CELL })), { w: 42, h: 42 }, 8)
+            x: isR ? zones.width - width : 0
+            y: isB ? zones.height - height : 0
+            width: plan.w; height: plan.h
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -92,7 +87,7 @@ Item {
                     fillColor: cornerZone.isHot ? zones.hotFill : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.25)
                     strokeColor: cornerZone.isHot ? Theme.signal : Theme.textSecondary
                     strokeWidth: cornerZone.isHot ? 2 : 1
-                    PathSvg { path: CornerGeometry.cornerPath(cornerZone.width, cornerZone.height, Object.assign({ inset: 1, armX: 38, armY: 32 }, cornerZone.spec)) }
+                    PathSvg { path: Shapes.paths(cornerZone.plan, cornerZone.modelData, 0, 1).plate }
                 }
             }
         }

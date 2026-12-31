@@ -12,6 +12,7 @@ QtObject {
             chamferAngle: 45,          // degrees, 15–75
             borderSize: 1,
             opacity: 0.92,
+            buttonStyle: "",           // "" like the bar | tile | glass | blade | disc | key | light | segments | outline (modules/bar/Plates.js)
             density: "compact",        // icon | compact | full
             prismRim: false,           // Wave 1 prismatic chrome rim on bars (design/master-spec.md §2.2)
             liquidGauges: false,       // battery + volume chips hold liquid that sloshes when they move (Bar Lab)

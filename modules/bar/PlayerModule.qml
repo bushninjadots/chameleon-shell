@@ -64,7 +64,12 @@ Module {
             Behavior on x { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
         }
 
+        Loader {
+            active: root.face !== ""; visible: active
+            sourceComponent: HubFace { kind: "player"; face: root.face; root: well.mod }
+        }
         Row {
+            visible: root.face === ""
             spacing: 6
             EqBars {
                 visible: root.eqPill && MprisService.playing

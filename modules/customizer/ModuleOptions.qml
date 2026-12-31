@@ -68,8 +68,8 @@ ColumnLayout {
     CustomizerPicker {
         label: qsTr("Clock style")
         visible: opts.key === "clock"
-        options: [ { v: "plain", t: "PLAIN" }, { v: "glitch", t: "GLITCH" } ]
-        current: opts.ov.clockStyle === "glitch" ? "glitch" : "plain"
+        options: [ { v: "plain", t: "PLAIN" }, { v: "large", t: "LARGE" }, { v: "glitch", t: "GLITCH" } ]
+        current: opts.ov.clockStyle || "plain"
         onChose: v => ShellState.setModule(opts.mk, "clockStyle", v === "plain" ? undefined : v)
     }
     Heading { visible: opts.key === "overview"; text: "Overview layout" }

@@ -17,7 +17,7 @@ ColumnLayout {
         .concat(found.modules.map(m => ({ tier: "module", mk: m.mk, keys: m.keys })))
     property bool showAll: false
     readonly property var keyNames: ({ fill: qsTr("fill"), border: qsTr("border"), stepShape: qsTr("step shape"), stepShow: qsTr("what the step does"), borderSize: qsTr("thickness"),
-                                       borderColor: qsTr("colour"), cornerRadius: qsTr("rounding"), chamferSize: qsTr("corner cut") })
+                                       borderColor: qsTr("colour"), cornerRadius: qsTr("rounding"), chamferSize: qsTr("corner cut"), buttonStyle: qsTr("button style") })
 
     function title(r) {
         if (r.tier === "bar") return qsTr("%1 BAR").arg(r.barId.toUpperCase())

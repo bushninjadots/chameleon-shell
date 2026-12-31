@@ -9,6 +9,8 @@ Item {
     property string part: ""             // whose shadow it has (ShadowLook.PANELS); empty: that of its window
     property real radius: 0
     property real chamfer: 0
+    property real slantLeft: 0           // the sides lean in towards the bottom by so many px (a prism wing), under 0 towards the top
+    property real slantRight: 0
     readonly property bool casts: on && Shadows.panelsOn
     anchors.fill: parent
     Component.onCompleted: Shadows.addCaster(root)

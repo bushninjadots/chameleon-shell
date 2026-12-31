@@ -39,6 +39,9 @@ var styleOptions = {
     accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
     borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
     textColor: colorChoices(["text", "secondary", "muted", "signal", "nominal"]),
+    // the look of the buttons on a bar (Plates.js)
+    buttonStyle: [{ v: "", t: "LIKE THE BAR" }, { v: "tile", t: "CUT TILE" }, { v: "glass", t: "GLASS DROP" }, { v: "blade", t: "BLADE" }, { v: "disc", t: "SOLID DISC" }, { v: "key", t: "KEY CAP" },
+        { v: "light", t: "LIGHT LINE" }, { v: "segments", t: "SEGMENTS" }, { v: "outline", t: "OUTLINE PILL" }],
     density: [{ v: "", t: "AUTO" }, { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" }],
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
 }

@@ -2,10 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import qs.services
-import "../../bar/BarGeometry.js" as BarGeometry
-import "../../../components/CornerGeometry.js" as CornerGeometry
+import qs.modules.bar
+import qs.modules.apart.hands
+import "../../bar/ModuleCatalog.js" as Catalog
+import "../ApartMath.js" as AM
+import "../../../components/CornerShapes.js" as CornerShapes
 
-// MiniCorner — a corner piece (CornerDock) as it stands: one or two modules in a row, three or more along both edges.
+// MiniCorner — a corner piece (CornerDock) as it stands: the same shape, the same modules in the same places.
 Item {
     id: pod
     required property string cornerId
@@ -17,57 +20,57 @@ Item {
     readonly property bool isBottom: cornerId === "bl" || cornerId === "br"
     readonly property string barId: isBottom ? "bottom" : "top"
     readonly property var keys: ((ShellState.layout || {}).corners || {})[cornerId] || []
-    readonly property bool elbow: keys.length >= 3
     readonly property var own: (ShellState.layout.cornerStyles || {})[cornerId] || ({})
-    readonly property bool framed: ShellState.barInFrame(barId)
-    readonly property bool flush: framed || ShellState.bar(barId).attach === "flush" || ShellState.bar(barId).shape === "full"
-    readonly property real gap: flush ? 0 : Math.max(0, BarGeometry.numberOr(ShellState.bar("top").gapsOut, 6))
-    readonly property real armW: Math.max(44, hub.implicitWidth + 16, down.implicitWidth + 16)
-    readonly property real armH: 38
-    readonly property var line: Theme.barPopoutStroke({ barId: "top", edge: barId }, null)
-    readonly property var spec: CornerGeometry.cornerMorphSpec(cornerId, keys.length, {
-        radius: Number(ShellState.barValue("top", "cornerRadius")) || 0, chamfer: Number(ShellState.barValue("top", "chamferSize")) || 0,
-        chamferAngle: Number(ShellState.barValue("top", "chamferAngle")) || 45, flush: flush, cornerStyle: own,
-        concave: (ShellState.bar("top").notches || []).some(n => n && n.curve === "concave"),
-        bezelChamfer: ShellState.bezelWidth > 0 ? ShellState.bezelInnerChamfer : 0, bezelRadius: ShellState.bezelWidth > 0 ? ShellState.bezelInnerRadius : 0 })
+    readonly property string kind: CornerShapes.kindOf(own.style, ShellState.cutCorners)
+    readonly property bool framed: ShellState.bezelWidth > 0 && kind !== "island"
+    readonly property string fill: framed ? ShellState.bezelFinish.fill : ShellState.barValue("top", "fill") || "solid"
+    readonly property var line: Theme.barPopoutStroke({ barId: "top", edge: barId, bezelMerged: framed }, null)
+    readonly property var outline: CornerShapes.paths(pieces.plan, cornerId, framed && fill !== "glass" ? 3 : 0, 0)
     visible: keys.length > 0
-    width: elbow ? armW + across.implicitWidth + 18 : across.implicitWidth + 28
-    height: elbow ? armH + down.implicitHeight + 16 : 42
-    x: isRight ? stageW - width - ShellState.bezelRight - gap : ShellState.bezelLeft + gap
-    y: isBottom ? stageH - height - ShellState.bezelRimBottom - gap : ShellState.bezelRimTop + gap
+    width: pieces.plan.w; height: pieces.plan.h
+    x: isRight ? stageW - width - ShellState.bezelRight : ShellState.bezelLeft
+    y: isBottom ? stageH - height - ShellState.bezelRimBottom : ShellState.bezelRimTop
 
-    PaperBar { id: paper; output: pod.output; barId: pod.barId; barH: 32; barW: pod.armW }
-    component Mod: MiniModule { required property var modelData; carry: pod.carry; key: String(modelData); room: 26; paper: paper; section: pod.cornerId }
+    PaperBar { id: paper; output: pod.output; barId: pod.barId; barH: 32 }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Theme.fill(ShellState.barValue("top", "fill") || "solid", Number(ShellState.barValue("top", "opacity") ?? 0.92))
+            fillColor: Theme.fill(pod.fill, pod.framed ? ShellState.bezelFinish.opacity : Number(ShellState.barValue("top", "opacity") ?? 0.92))
+            strokeColor: "transparent"; strokeWidth: -1
+            PathSvg { path: pod.visible ? pod.outline.plate : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
             strokeColor: pod.line.on ? pod.line.color : "transparent"
             strokeWidth: pod.line.on ? pod.line.width : -1
-            PathSvg { path: pod.visible ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({ inset: pod.line.on ? pod.line.width / 2 : 0, armX: pod.armW, armY: pod.armH }, pod.spec)) : "" }
+            PathSvg { path: pod.visible ? pod.outline.edge : "" }
         }
     }
-    Item {
-        id: hub
-        visible: pod.elbow
-        implicitWidth: first.implicitWidth
-        width: pod.armW; height: pod.armH
-        x: pod.isRight ? pod.width - width : 0; y: pod.isBottom ? pod.height - height : 0
-        MiniModule { id: first; anchors.centerIn: parent; carry: pod.carry; key: pod.elbow ? String(pod.keys[0]) : ""; room: 26; paper: pod.elbow ? paper : null; section: pod.cornerId }
+    CornerPieces {
+        id: pieces
+        anchors.fill: parent
+        enabled: false                     // a picture: the hand over it takes the mouse
+        barWin: paper; cornerId: pod.cornerId; keys: pod.keys; kind: pod.kind
+        gap: Math.max(8, Number(ShellState.bar("top").gapsOut) || 0)
     }
-    Row {
-        id: across
-        spacing: 6
-        x: !pod.elbow ? (pod.width - width) / 2 : pod.isRight ? 8 : pod.armW + 6
-        y: pod.isBottom ? pod.height - ((pod.elbow ? pod.armH : pod.height) + height) / 2 : ((pod.elbow ? pod.armH : pod.height) - height) / 2
-        Repeater { model: pod.keys.filter((_, i) => !pod.elbow || i % 2 === 1); Mod {} }
-    }
-    Column {
-        id: down
-        spacing: 6
-        x: pod.isRight ? pod.width - (pod.armW + width) / 2 : (pod.armW - width) / 2
-        y: pod.isBottom ? 8 : pod.armH + 8
-        Repeater { model: pod.elbow ? pod.keys.filter((_, i) => i > 0 && i % 2 === 0) : []; Mod { narrow: true; anchors.horizontalCenter: parent?.horizontalCenter } }
+    Repeater {
+        model: pod.keys
+        Holder {
+            id: hold
+            required property string modelData
+            required property int index
+            readonly property Item on: pieces.live.indexOf(index) >= 0 ? pieces.slotAt(index) : null
+            visible: on !== null
+            x: on ? on.x - 2 : 0; y: on ? on.y - 2 : 0; width: on ? on.width + 4 : 0; height: on ? on.height + 4 : 0
+            carry: pod.carry; key: modelData; label: AM.sentence(Catalog.label(modelData.split("_")[0]))
+            Accessible.role: Accessible.Button
+            Accessible.name: label
+            Accessible.onPressAction: open()
+            onPicked: open()
+            function open() { Ui.settingsTab = "bar/modules"; Ui.settingsFocusModule = ""; Ui.settingsFocusModule = Catalog.keyOf("corner", pod.cornerId, modelData) }
+            Binding { target: hold.on; property: "opacity"; value: 0.25; when: hold.on !== null && hold.mine }
+            Rectangle { anchors.fill: parent; visible: parent.containsMouse && pod.carry !== null; radius: Theme.corner(6); antialiasing: true; color: Qt.alpha(Theme.text, 0.16) }
+        }
     }
 }

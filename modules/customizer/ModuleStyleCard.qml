@@ -81,6 +81,14 @@ CustomizerCard {
         }
     }
 
+    CustomizerFlowPicker {
+        Layout.fillWidth: true
+        showLabel: true
+        label: qsTr("Button style")
+        options: Catalog.styleOptions.buttonStyle
+        current: card.val("buttonStyle") || ""
+        onChose: v => card.setDraft("buttonStyle", v)
+    }
     CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     GridLayout {
         Layout.fillWidth: true

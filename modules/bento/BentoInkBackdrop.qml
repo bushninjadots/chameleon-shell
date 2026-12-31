@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import qs.services
 import qs.components
 
@@ -10,10 +11,12 @@ Item {
     id: root
     required property bool shown
     property real cornerRadius: Theme.corner(8)
+    property real cut: 0           // the panel's lower corners are cut off by so much (a cut look's island): nothing is drawn out there
     property bool edgeMarks: true
     property bool lineless: ShellState.lineless      // a widget has a switch of its own
     property string openEdge: ""   // "top" | "bottom": that edge opens into the bar, so it draws no hairline (it read as a seam)
     property bool showAmbientOrb: true
+    property real scrim: 0.86      // how much of the ink it covers; less on glass, so the panel keeps the tone of the bar it grows out of
     property bool scrimAll: false   // cover the ink with the readable Theme.base scrim (dense card views)
     property real silkOpacity: 0.56
     property bool useExternalPointer: false
@@ -77,7 +80,7 @@ Item {
 
     SilkField {
         id: silk
-        anchors.fill: parent
+        anchors { fill: parent; bottomMargin: root.cut }
         visible: root.shown && !Theme.reducedMotion && root.inkLook !== "off" && width > 0 && height > 0
         opacity: root.silkOpacity
         chroma: 1.0
@@ -151,11 +154,21 @@ Item {
 
     // Subtle Inkform fading edge hairlines & registration marks
     Rectangle {
-        visible: root.scrimAll
+        visible: root.scrimAll && root.cut <= 0
         anchors.fill: parent
         radius: root.cornerRadius
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.scrim)
         Accessible.ignored: true
+    }
+
+    Shape {
+        visible: root.scrimAll && root.cut > 0
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.scrim); strokeWidth: -1
+            PathSvg { path: `M0 0H${root.width}V${root.height - root.cut}L${root.width - root.cut} ${root.height}H${root.cut}L0 ${root.height - root.cut}Z` }
+        }
     }
 
     Rectangle {
@@ -183,7 +196,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks && !root.lineless
+        visible: root.edgeMarks && !root.lineless && root.cut <= 0
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
@@ -191,7 +204,7 @@ Item {
     }
 
     Text {
-        visible: root.edgeMarks && !root.lineless
+        visible: root.edgeMarks && !root.lineless && root.cut <= 0
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }

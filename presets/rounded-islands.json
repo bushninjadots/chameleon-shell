@@ -8,7 +8,8 @@
       "chamferSize": 0,
       "borderSize": 1,
       "opacity": 0.92,
-      "density": "compact"
+      "density": "compact",
+      "buttonStyle": "disc"
     },
     "bezel": {
       "enabled": true,
@@ -17,8 +18,8 @@
       "innerRadius": 28,
       "innerChamfer": 0,
       "frameModes": {
-        "top": "tabs",
-        "bottom": "tabs",
+        "top": "fused",
+        "bottom": "fused",
         "left": "fused",
         "right": "fused"
       },
@@ -37,38 +38,60 @@
       "top": {
         "enabled": true,
         "edge": "top",
-        "shape": "islands",
+        "shape": "notch",
         "attach": "flush",
-        "height": 34,
+        "height": 12,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "notches": [],
-        "left": [],
-        "center": [
-          "weather",
-          "clock",
-          "bento"
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 470,
+            "depth": 44,
+            "slope": 90,
+            "radius": 20,
+            "modules": [
+              "weather",
+              "clock",
+              "bento"
+            ],
+            "curve": "concave"
+          }
         ],
+        "left": [],
+        "center": [],
         "right": []
       },
       "bottom": {
         "enabled": true,
         "edge": "bottom",
-        "shape": "islands",
+        "shape": "notch",
         "attach": "flush",
-        "height": 34,
+        "height": 12,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "notches": [],
-        "left": [],
-        "center": [
-          "player",
-          "games"
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 430,
+            "depth": 34,
+            "slope": 90,
+            "radius": 20,
+            "modules": [
+              "player",
+              "games"
+            ],
+            "curve": "concave"
+          }
         ],
+        "left": [],
+        "center": [],
         "right": [],
-        "mode": "islands"
+        "mode": "notched"
       },
       "left": {
         "enabled": true,
@@ -83,9 +106,9 @@
           {
             "edge": "right",
             "pos": 0.5,
-            "width": 640,
+            "width": 460,
             "depth": 38,
-            "slope": 190,
+            "slope": 90,
             "radius": 20,
             "modules": [
               "launcher",
@@ -112,9 +135,9 @@
           {
             "edge": "left",
             "pos": 0.5,
-            "width": 640,
+            "width": 460,
             "depth": 38,
-            "slope": 190,
+            "slope": 90,
             "radius": 20,
             "modules": [
               "notifications",
@@ -131,7 +154,11 @@
         "bottom": []
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.notch0.clock": {
+        "clockStyle": "large"
+      }
+    }
   },
   "theme": {}
 }

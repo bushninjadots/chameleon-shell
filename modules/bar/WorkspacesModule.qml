@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "../../components/MotionText.js" as MT
+import "Plates.js" as Plates
 
 // Workspace pills 1–N. Active = solid vermilion square with dark text. Click to switch, scroll to step.
 Module {
@@ -40,12 +41,14 @@ Module {
     }
     readonly property string wsStyle: ShellState.resolve(barId, moduleKey, "workspaceStyle") || ""
     readonly property bool frameless: root.bar?.shape === "frameless"
-    readonly property bool pillStyle: !root.frameless && (root.wsStyle === "pills" || root.shapeOverride === "pill" || (root.barCr >= 99 && root.shapeOverride === "inherit"))
+    readonly property bool styled: !root.frameless && root.plate !== "" && !root.chevrons && !root.sectors && !root.cell
+    readonly property bool pillStyle: !root.frameless && !root.styled && (root.wsStyle === "pills" || root.shapeOverride === "pill" || (root.barCr >= 99 && root.shapeOverride === "inherit"))
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
-    readonly property bool sectors: !root.vertical && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
+    readonly property bool sectors: !root.vertical && root.face === "" && !root.cell && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
     readonly property bool inNotch: root.section.indexOf("notch") === 0
     readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : root.vertical ? 24 : root.surfaceOwned && root._ov.border === "double-bevel" ? 20 : root.wellH
+    readonly property real styledH: root.wellH
     readonly property bool tightNotch: root.inNotch && !root.vertical && !root.chevrons && !root.pillStyle && root.count > 6
     function focusInside() {
         let it = root.Window.window ? root.Window.window.activeFocusItem : null
@@ -75,8 +78,27 @@ Module {
         else Hypr.focusWorkspace(id)
     }
     WindowFeedHold { when: root.sectors && root.bar !== null && root.visible }
-    implicitWidth: root.sectors ? sectorTabs.implicitWidth : row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
-    implicitHeight: root.sectors ? sectorTabs.implicitHeight : root.vertical ? row.implicitHeight : root.effH
+    // a corner piece shows the number of the workspace you are on over a dot for each; a click opens the overview, scrolling moves on
+    readonly property bool numbered: root.face === "hub" || root.cell !== null && root.face === ""
+    BarWell {
+        id: well
+        visible: root.numbered
+        mod: root; hovered: spot.containsMouse; pressed: spot.pressed; focused: spot.activeFocus
+        Loader { active: root.numbered; sourceComponent: HubFace { kind: "workspaces"; face: root.face === "" ? "cell" : root.face; root: well.mod } }
+    }
+    MouseArea {
+        id: spot
+        anchors.fill: parent; visible: root.numbered; enabled: !Ui.editMode; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        activeFocusOnTab: root.numbered && !Ui.editMode
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Workspace %1, open the overview").arg(root.activeId)
+        Accessible.onPressAction: Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen
+        Keys.onReturnPressed: Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen
+        Keys.onSpacePressed: Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen
+        onClicked: Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen
+    }
+    implicitWidth: root.numbered ? well.implicitWidth : root.sectors ? sectorTabs.implicitWidth : row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
+    implicitHeight: root.numbered ? well.implicitHeight : root.sectors ? sectorTabs.implicitHeight : root.vertical ? row.implicitHeight : root.effH
     SectorTabs {
         id: sectorTabs
         visible: root.sectors
@@ -96,7 +118,7 @@ Module {
         readonly property real tR: target ? tL + (root.vertical ? target.height : target.width) : 0
         property real l: 0
         property real r: 0
-        visible: !root.chevrons && !root.sectors
+        visible: !root.chevrons && !root.sectors && !root.numbered
         function move() {
             const e = MT.snapEdges(l, r, tL, tR, 220)
             la.stop(); ra.stop()
@@ -150,14 +172,15 @@ Module {
 
     Grid {
         id: row
-        visible: !root.sectors
+        visible: !root.sectors && !root.numbered
         z: 1
         columns: root.vertical ? 1 : Math.max(1, root.count)
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
-        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-        anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-        spacing: (root.density === "full" || root.tightNotch) ? 3 : 4
+        // plain places, not anchors: one that is dropped would leave the row where it was
+        x: root.vertical ? Math.round((root.width - width) / 2) : 0
+        y: root.vertical ? 0 : Math.round((root.height - height) / 2)
+        spacing: root.styled ? Plates.gap(root.plate, 5) : (root.density === "full" || root.tightNotch) ? 3 : 4
         Repeater {
             id: rep
             onItemAdded: snap.built++
@@ -169,11 +192,11 @@ Module {
                 readonly property bool active: wsId === root.activeId
                 readonly property bool occupied: root.busy[pill.wsId] === true
                 readonly property bool isEmptyDot: !root.chevrons && root.pillStyle && !active && !occupied
-                width: root.chevrons ? 24
+                width: root.styled && !root.vertical ? Math.max(24, root.styledH + (root.plate === "blade" ? 6 : 0)) : root.chevrons ? 24
                      : root.vertical ? (pill.isEmptyDot ? 8 : Math.max(20, Math.min(32, root.railW - 4)))
                      : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
                      : ((root.density === "full" || root.tightNotch) ? 20 : 24)
-                height: root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
+                height: root.styled ? (!root.vertical ? root.styledH : Plates.round(root.plate) ? width : 24) : root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
                       : (root.pillStyle ? (pill.isEmptyDot ? 8 : Math.min(20, root.effH - 2)) : Math.min(root.density === "full" ? 18 : 20, Math.max(12, root.effH - 4)))
                 WellShape {
                     id: pillBg
@@ -187,7 +210,10 @@ Module {
                          : pill.isEmptyDot ? Theme.hairline
                          : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
                          : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                    lineWidth: mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
+                    kind: root.styled ? root.plate : ""; ink: root.accentColor; standing: root.vertical; lit: pill.active && !root.invertedStyle
+                    first: pill.index === 0; last: pill.index === root.count - 1
+                    heat: mouse.containsMouse ? 0.7 : 0
+                    lineWidth: root.styled ? (mouse.activeFocus ? 1 : 0) : mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
                     line: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.barOutline
                     Behavior on fill { ColorAnimation { duration: Theme.animMs(120) } }
                 }

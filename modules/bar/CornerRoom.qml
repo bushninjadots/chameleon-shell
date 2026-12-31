@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.services
 
 // CornerRoom — for a desktop whose only bar is its corner pieces (layout.cornerStyles.room): windows stop where the arms of
-// the pieces do, so none of them sits on a window's own buttons. Four windows that only reserve room. Off by default.
+// a bracket do, and under the first row of the other shapes, so none of them sits on a window's own buttons. Four windows that only reserve room. Off by default.
 Variants {
     id: room
     required property var pods               // the CornerPods of this screen
@@ -15,7 +15,7 @@ Variants {
         const flat = edge === "top" || edge === "bottom"
         return Math.round(pods.reduce((most, p) => {
             if (!p.visible || (flat ? p.edge !== edge : p.isRight !== (edge === "right"))) return most
-            return Math.max(most, flat ? (p.lMode ? p.armH : p.podH) + p.marginY : p.lMode ? p.armW + p.marginX : 0)
+            return Math.max(most, flat ? p.rest.depth + p.marginY : p.kind === "bracket" && p.cells.length > 1 ? p.rest.T + p.marginX : 0)
         }, 0))
     }
     model: room.on ? ["top", "bottom", "left", "right"] : []

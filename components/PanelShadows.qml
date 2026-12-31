@@ -8,10 +8,11 @@ import qs.services
 // Hyprland frosts what lies behind a glass window, a shadow too; services/Shadows.qml (frostFrom) keeps the two apart.
 Item {
     id: root
-    anchors { fill: parent; topMargin: nearTop }
+    anchors { fill: parent; topMargin: nearTop; bottomMargin: nearBottom }
     property string part: "panels"      // which part of the desktop this window is (ShadowLook.PANELS)
     property real nearTop: 0             // the bar a panel hangs from ends here: none above it
-    clip: nearTop > 0
+    property real nearBottom: 0          // the same over a bar at the bottom
+    clip: nearTop > 0 || nearBottom > 0
     z: -10
     readonly property var here: Shadows.panelsOn ? Shadows.casters.filter(c => c && root.shows(c)) : []
     // is it in this window, and to be seen? Apart from place(): the list must not be made again whenever a panel moves
@@ -62,6 +63,7 @@ Item {
             of: at ? Qt.rect(at.x, at.y - root.nearTop, at.w, at.h) : Qt.rect(0, 0, 0, 0)
             radius: at ? Math.min(modelData.radius * at.k, at.w / 2, at.h / 2) : 0
             chamfer: at ? modelData.chamfer * at.k : 0
+            slant: at ? Qt.vector2d(modelData.slantLeft * at.k, modelData.slantRight * at.k) : Qt.vector2d(0, 0)
             opacity: at ? at.shown : 0
             // the other pieces it would show through, the nearest four
             readonly property var others: {

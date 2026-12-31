@@ -7,7 +7,9 @@ var EVERYDAY = [
     { v: "prism-wings", t: "PRISM WINGS", h: "Three slanted wings that roll to more buttons; scroll to turn them" },
     { v: "minimal-islands", t: "MINIMAL", h: "No bar: a piece in each corner holds everything" },
     { v: "rounded-islands", t: "ROUNDED", h: "A soft round frame that swells at the sides to hold the buttons" },
-    { v: "glass-pills", t: "GLASS PILLS", h: "Three drops of glass hang from the top edge" }
+    { v: "glass-pills", t: "GLASS PILLS", h: "Three drops of glass hang from the top edge" },
+    { v: "straight", t: "STRAIGHT", h: "One plain flat bar along the top, its buttons joined in blocks" },
+    { v: "notch", t: "NOTCH", h: "No bar: one notch in the middle of the top edge holds everything" }
 ]
 var THEMED = [
     { v: "neon-noir", t: "Neon Noir", d: "A deck along the bottom with a raised middle, glitch clock, slanted workspace tabs, neon colours" }

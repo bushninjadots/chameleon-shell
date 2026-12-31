@@ -36,7 +36,7 @@ Module {
         padX: 4
 
         Grid {
-            columns: root.vertical ? 1 : Math.max(1, root.pins.length)
+            columns: root.cell ? Math.ceil(Math.sqrt(root.pins.length)) : root.vertical ? 1 : Math.max(1, root.pins.length)
             spacing: 3
 
             Repeater {

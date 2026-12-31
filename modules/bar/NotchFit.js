@@ -126,13 +126,15 @@ function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW,
 
 // Where content of contentW x contentH may live inside one bay. The horizontal inset is taken at the content
 // band's far edge from the bar (the narrowest point of the trapezoid), so the row never crosses a shoulder.
-// y centres the band in the bay; bottom bars mirror the same depth budget upward.
-function content(notch, boxWidth, barH, contentW, contentH, bottom) {
+// y centres the band in the bay; bottom bars mirror the same depth budget upward. roof: px of the bar over the bay that
+// are free too, so the band is centred in the whole height of the piece instead of hanging under an empty strip.
+function content(notch, boxWidth, barH, contentW, contentH, bottom, roof) {
     const b = bay(notch, boxWidth)
     const cw = Math.max(0, Number(contentW) || 0)
     const ch = Math.max(0, Number(contentH) || 0)
-    const t0 = Math.max(0, (b.depth - ch) / 2)
-    const t1 = Math.min(b.depth, t0 + ch)
+    const rf = Math.max(0, Number(roof) || 0), all = b.depth + rf
+    const t0 = (all - ch) / 2 - rf
+    const t1 = clamp(Math.max(0, t0) === t0 || rf > 0 ? t0 + ch : ch, 0, b.depth)
     const inset = b.slope * (b.depth > 0 ? clamp(t1 / b.depth, 0, 1) : 0) + b.radius + 2
     const left = b.x0 + inset
     const right = b.x1 - inset
@@ -142,11 +144,11 @@ function content(notch, boxWidth, barH, contentW, contentH, bottom) {
         ? Math.max(left, Math.min(right - w, b.x0 + (b.x1 - b.x0 - w) / 2))
         : left
     const y = bottom
-        ? Math.max(0, (b.depth - ch) / 2)
-        : barH + Math.max(0, (b.depth - ch) / 2)
-    const compact = b.depth < ch + 2
+        ? Math.max(0, (all - ch) / 2)
+        : barH - rf + Math.max(0, (all - ch) / 2)
+    const compact = all < ch + 2
     return {
-        x: x, y: y, width: w, height: Math.max(0, Math.min(ch, b.depth - 2)),
+        x: x, y: y, width: w, height: Math.max(0, Math.min(ch, all - 2)),
         innerLeft: left, innerRight: right, innerWidth: innerW,
         overflow: cw > innerW + 0.5,
         // 12 px is the compact floor: the painted module content (label + 10 px meter) is vertically centred,

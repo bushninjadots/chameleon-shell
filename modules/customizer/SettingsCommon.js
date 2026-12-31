@@ -26,6 +26,7 @@ var LIST = [
     { g: "bar", n: "Space around the bar", w: "margin padding spacing distance float", at: "bar/layout", c: "Top bar", l: "Gap around the bar" },
     { g: "bar", top: 1, n: "Hide the bar", w: "autohide auto-hide show reveal automatically hidden", at: "bar/layout", c: "Auto-hide", l: "" },
     { g: "bar", top: 1, n: "Bar border", w: "outline line edge width thickness color colour islands", at: "bar/style", c: "Bar and island style", l: "Border thickness" },
+    { g: "bar", top: 1, n: "Button style", w: "buttons modules pill pills border fill rounding round key cap segments outline shape", at: "bar/style", c: "Bar and island style", l: "Button style" },
     { g: "bar", n: "Bar transparency and fill", w: "opacity background glass see-through color colour transparent", at: "look/shape", c: "Shell glass", l: "Opacity" },
     { g: "bar", top: 1, n: "Add, move or remove modules", w: "icons tray title system battery wifi volume workspaces widgets items order buttons spacing", at: "bar/modules", c: "Bar modules", l: "" },
     { g: "bar", top: 1, n: "Clock and date format", w: "12 24 hour 24h seconds time timezone am pm", at: "bar/modules", c: "Clock", l: "Clock format" },

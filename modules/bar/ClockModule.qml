@@ -15,7 +15,10 @@ Module {
     readonly property string format: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool open: popupHost.open
     readonly property var activity: activitySrc.current          // IslandActivity: recording, charger, Song ID, timers
-    readonly property bool glitch: (ShellState.resolve(barId, moduleKey, "clockStyle") || "") === "glitch"
+    readonly property date now: clock.date
+    // the large time over the date (HubFace): in a corner piece, or in the middle of a bar with room for it (clockStyle "large")
+    bigFace: root.face !== "" ? root.face : !root.vertical && (ShellState.resolve(barId, moduleKey, "clockStyle") || "") === "large" && root.tall >= 38 ? "bar" : ""
+    readonly property bool glitch: root.bigFace === "" && (ShellState.resolve(barId, moduleKey, "clockStyle") || "") === "glitch"
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
     // the rail follows the 12 or 24 hour choice too (the AM/PM mark does not fit there)
     readonly property string hourText: /ap/i.test(format) ? Qt.formatDateTime(ChronoService.zoned(clock.date), "hh AP").slice(0, 2) : Qt.formatDateTime(ChronoService.zoned(clock.date), "HH")
@@ -42,8 +45,12 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
+        Loader {
+            active: root.bigFace !== ""; visible: active
+            sourceComponent: HubFace { kind: "clock"; face: root.bigFace; root: well.mod }
+        }
         Row {
-            visible: !root.vertical
+            visible: !root.vertical && root.bigFace === ""
             spacing: 6
             Item { visible: root.balanced; width: chevWrap.width; height: 1 }
             GlitchClock {
@@ -102,7 +109,7 @@ Module {
             }
         }
         Column {
-            visible: root.vertical
+            visible: root.vertical && root.bigFace === ""
             spacing: 1
             BarLabel {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -117,7 +124,7 @@ Module {
         }
     }
     MouseArea {
-        id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor
+        id: mouse; anchors { fill: parent; topMargin: -well.over; bottomMargin: -well.over } hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: m => { if (m.button === Qt.RightButton && root.glitch) glitchRef.cycle(); else root.toggleDrawer() }
     }
