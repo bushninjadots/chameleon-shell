@@ -24,32 +24,47 @@ ColumnLayout {
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "colours"; chips: chips
-        ThemeTab { ctx: lookTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            ThemeTab { ctx: lookTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "shape"; chips: chips
-        GeometryTab { ctx: lookTab.ctx }
-        DecalsFxCard { tab: lookTab }
+        cards: ColumnLayout {
+            spacing: 16
+            GeometryTab { ctx: lookTab.ctx }
+            DecalsFxCard { tab: lookTab }
+        }
     }
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "shadows"; chips: chips
-        ShadowCard {}
-        ShadowLifeCard {}
-        DeskStyleCard { indexed: false }        // HOME lists it
+        cards: ColumnLayout {
+            spacing: 16
+            ShadowCard {}
+            ShadowLifeCard {}
+            DeskStyleCard { indexed: false }        // HOME lists it
+        }
     }
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "motion"; chips: chips
-        PenMotionCard { ctx: lookTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            PenMotionCard { ctx: lookTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: lookTab.ctx; tabId: "look"; settingsSection: "ink"; chips: chips
-        InkLevelCard {}
-        WindowInkCard {}
-        InkBackdropCard {}
-        ArrivalCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            InkLevelCard {}
+            WindowInkCard {}
+            InkBackdropCard {}
+            ArrivalCard {}
+        }
     }
 }

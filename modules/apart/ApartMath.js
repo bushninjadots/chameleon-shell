@@ -89,6 +89,12 @@ function pose(mode, i, cur, hot, room) {
     if (on === "light" && v === "widgets") p.o = 0
     return p
 }
+// part of the way from one pose to another
+function between(a, b, t) {
+    var m = function(p, q) { return p + (q - p) * t }
+    return { x: m(a.x, b.x), y: m(a.y, b.y), s: m(a.s, b.s), tip: m(a.tip, b.tip), z: m(a.z, b.z), o: b.o }
+}
+function same(a, b) { return a.x === b.x && a.y === b.y && a.s === b.s && a.tip === b.tip && a.z === b.z }
 // where the lines to the labels start: the right corner of each sheet as it lies when nothing is picked out
 function corner(i, hot, room, w, h) { return at(matrix(pose("apart", i, -1, hot, room), w, h), w, h) }
 // labels never closer than `least`; the middle one stays

@@ -32,6 +32,7 @@ Rectangle {
     border.color: Theme.signal
     z: 60
 
+    signal lost()        // what was asked for is not on a page built so far: build them all
     function jumpIndex(n) { root.jumpEntry(root.results[n]) }
     // what is not a setting (SettingsCommon.DOORS): Settings makes way and it opens
     function openDoor(act) {
@@ -57,11 +58,11 @@ Rectangle {
         id: commonTimer
         property var want: null
         property int tries: 0
-        interval: 30
+        interval: 40
         onTriggered: {
             if (!want || !Ui.settingsOpen) { want = null; return }
             const e = SettingsIndex.commonEntry(want) || (++tries < 60 ? null : Ui.settingsCardEntry(want.c))
-            if (!e && tries < 60) { restart(); return }
+            if (!e && tries < 60) { if (tries === 4) root.lost(); restart(); return }
             want = null
             root.jumpEntry(e)
         }
@@ -90,7 +91,7 @@ Rectangle {
         onTriggered: {
             if (!want || !Ui.settingsOpen) return
             const e = SettingsIndex.rowOf(want) || (++tries < 40 ? null : Ui.settingsCardEntry("Bar modules"))
-            if (!e) { restart(); return }
+            if (!e) { if (tries === 4) root.lost(); restart(); return }
             want = ""
             jumpTimer.entry = e; jumpTimer.tries = 0; jumpTimer.restart()
         }
@@ -104,7 +105,7 @@ Rectangle {
         const want = Ui.settingsJumpCard
         if (!want || !Ui.settingsOpen) return
         const e = Ui.settingsCardEntry(want)
-        if (!e && ++cardTimer.tries < 40) { cardTimer.restart(); return }
+        if (!e && ++cardTimer.tries < 40) { if (cardTimer.tries === 4) root.lost(); cardTimer.restart(); return }
         cardTimer.tries = 0
         Ui.settingsJumpCard = ""
         if (!e) return

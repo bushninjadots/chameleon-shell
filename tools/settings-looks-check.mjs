@@ -42,8 +42,18 @@ ShellRoot {
         implicitWidth: 700; implicitHeight: 800; visible: true
         Column { width: 660; DesktopTab { id: desk; width: 660; ctx: rc } BarDecalsTab { id: bar; width: 660; ctx: rc } }
     }
+    // a page builds the section that is open and no other, until the search asks for all of them
     Timer {
-        interval: 1500; running: true
+        interval: 500; running: true
+        onTriggered: {
+            const built = [], left = []
+            for (const tab of [desk, bar]) for (const s of tab.children) if (s.settingsSection !== undefined) (s.page ? built : left).push(s.settingsSection)
+            if (built.join() !== "wallpaper,layout" || left.length !== 6) fail("sections built too early or missing: " + built + " / " + left)
+            rc.leanSections = false
+        }
+    }
+    Timer {
+        interval: 2500; running: true
         onTriggered: {
             if (rc.changedCount !== 0) fail("a new install already counts " + rc.changedCount + " changes")
             ShellState.set("layout", "games.placed", true)

@@ -123,7 +123,7 @@ ShellRoot {
         for (const c of item.children || []) walk(c, (path + " > " + kind).slice(-160), out)
     }
     QtObject {
-        id: ctx
+        id: hostCtx       // not "ctx": a page would then read its own property of that name
         readonly property string barId: "top"
         readonly property var screenNow: Quickshell.screens[0]
         property int risks: 0
@@ -152,13 +152,13 @@ ShellRoot {
         function bar() { return ShellState.bar(barId) }
         function setBar(key, v) {}
     }
-    Component { id: home; HomeTab { ctx: ctx } }
-    Component { id: look; LookTab { ctx: ctx } }
-    Component { id: bar; BarDecalsTab { ctx: ctx } }
-    Component { id: desktop; DesktopTab { ctx: ctx } }
-    Component { id: windows; WindowsTab { ctx: ctx } }
-    Component { id: panels; PanelsTab { ctx: ctx } }
-    Component { id: system; SystemTab { ctx: ctx } }
+    Component { id: home; HomeTab { ctx: hostCtx } }
+    Component { id: look; LookTab { ctx: hostCtx } }
+    Component { id: bar; BarDecalsTab { ctx: hostCtx } }
+    Component { id: desktop; DesktopTab { ctx: hostCtx } }
+    Component { id: windows; WindowsTab { ctx: hostCtx } }
+    Component { id: panels; PanelsTab { ctx: hostCtx } }
+    Component { id: system; SystemTab { ctx: hostCtx } }
     FloatingWindow {
         implicitWidth: 460; implicitHeight: 900; visible: true
         ColumnLayout { width: 440; Loader { id: page; Layout.fillWidth: true } }

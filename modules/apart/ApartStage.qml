@@ -19,7 +19,7 @@ FocusScope {
     property bool settledApart: false        // they have come apart: picking one out moves faster
     property bool leaving: false
     property bool listing: false             // the sheet with the common settings is open (ApartCommon)
-    onModeChanged: { listing = false; lens.out() }
+    onModeChanged: { if (mode !== "flat") standing = true; listing = false; lens.out() }
     readonly property string section: { const s = host.sectionOf(host.activeTab), all = Nav.sectionsFor(host.activeTab); return s || (all.length ? all[0].v : "") }
     readonly property int cur: AM.layerOf(host.activeTab, section)
     readonly property bool searching: Ui.settingsQuery.trim().length > 0
@@ -50,7 +50,19 @@ FocusScope {
     }
     Timer { id: leave; interval: Theme.animMs(540); onTriggered: Ui.settingsOpen = false }
     Timer { id: settle; interval: 620; running: stage.mode === "apart" && !stage.settledApart; onTriggered: stage.settledApart = true }
-    Timer { id: start; interval: 60; onTriggered: if (stage.mode === "flat" && !stage.leaving) stage.mode = "apart" }
+    // it comes apart once the sheets that stand for the desktop are there (they are built between the frames); not later
+    // than a third of a second
+    property bool standing: false
+    function _stands() { for (let i = 0; i < sheets.count; i++) { const s = sheets.itemAt(i); if (s && s.building && s.want.o > 0 && s.kind !== "widgets") return false } return true }
+    Timer {
+        id: start; interval: 16; repeat: true
+        property int tries: 0
+        onTriggered: {
+            if (++tries < 3 || tries < 20 && !stage._stands()) return
+            stop(); stage.standing = true
+            if (stage.mode === "flat" && !stage.leaving) stage.mode = "apart"
+        }
+    }
     Component.onCompleted: {
         // it covers the screen: what was open closes, or it would lie over this
         for (const k of Ui.exclusiveOverlays) if (Ui[k]) Ui[k] = false
@@ -67,6 +79,10 @@ FocusScope {
     // what opens over the desktop would open behind this: make way
     readonly property bool other: Ui.exclusiveOverlays.some(k => Ui[k]) || Ui.editMode || Ui.musicOpen || WidgetLayoutService.editMode
     property bool ready: false
+    // the page of a layer you point at is built while you look, so opening it does not hold anything up
+    function soon(i) { ahead.at = i; if (i >= 0) ahead.restart(); else ahead.stop() }
+    onHotChanged: soon(hot)
+    Timer { id: ahead; property int at: -1; interval: 90; onTriggered: stage.panel.markVisited(Nav.resolve(AM.LAYERS[at].open).tab) }
     onOtherChanged: if (other && ready) Ui.settingsOpen = false
 
     function find() { search.take("") }
@@ -104,9 +120,10 @@ FocusScope {
     Item {
         id: view
         anchors.fill: parent
-        opacity: stage.peek ? 0 : 1
+        // until every sheet of the desktop is there you see the desktop itself
+        opacity: stage.peek || !stage.standing && stage.mode === "flat" ? 0 : 1
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
+        Behavior on opacity { enabled: stage.mode === "one"; NumberAnimation { duration: Theme.animMs(220) } }
 
         // the room under the flat sheet, for its shelf (hands/Shelf.qml). Not in the sheet: Qt may stop asking a sheet's
         // children for the mouse where it is outside the sheet
@@ -118,6 +135,7 @@ FocusScope {
             height: Math.max(1, stage.height - 64 - y)
         }
         Repeater {
+            id: sheets
             model: AM.LAYERS.length
             ApartSheet { required index; stage: stage; z: index }
         }

@@ -151,40 +151,55 @@ ColumnLayout {
 
     SettingsSection {        // which bars there are, their shape, size and place, and when they hide
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "layout"; chips: chips
-        BarSurfaceCard { ctx: barTab.ctx }
-        TopBarCard { visible: barTab.classicBar; tab: barTab }
-        BottomBarCard { visible: barTab.classicBar; tab: barTab }
-        AutoHideCard { visible: barTab.classicBar; tab: barTab }
-        MonitorProfilePicker { visible: barTab.classicBar }
+        cards: ColumnLayout {
+            spacing: 16
+            BarSurfaceCard { ctx: barTab.ctx }
+            TopBarCard { visible: barTab.classicBar; tab: barTab }
+            BottomBarCard { visible: barTab.classicBar; tab: barTab }
+            AutoHideCard { visible: barTab.classicBar; tab: barTab }
+            MonitorProfilePicker { visible: barTab.classicBar }
+        }
     }
 
     SettingsSection {        // how the bars look
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "style"; chips: chips
-        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
-        BarBackgroundsCard { visible: barTab.classicBar; tab: barTab }
-        BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
-        InklineCard { visible: barTab.classicBar; ctx: barTab.ctx }
-        PenShellCard { ctx: barTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
+            BarBackgroundsCard { visible: barTab.classicBar; tab: barTab }
+            BarDensityCard { visible: barTab.classicBar; ctx: barTab.ctx }
+            InklineCard { visible: barTab.classicBar; ctx: barTab.ctx }
+            PenShellCard { ctx: barTab.ctx }
+        }
     }
 
     SettingsSection {        // what is on the bars
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
-        ModuleListCard { visible: barTab.classicBar; tab: barTab }
-        ClockCard { open: !barTab.classicBar }
-        BarVisualiserCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            ModuleListCard { visible: barTab.classicBar; tab: barTab }
+            ClockCard { open: !barTab.classicBar }
+            BarVisualiserCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "notch"; chips: chips
-        NotchesCard { ctx: barTab.ctx }
-        NotchMotionCard { tab: barTab }
-        NotchTextCard { visible: barTab.motionHasNotches; tab: barTab }
-        ActivityPillCard { visible: barTab.classicBar; barShape: barTab.topMetrics.shape }
-        PrismCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            NotchesCard { ctx: barTab.ctx }
+            NotchMotionCard { tab: barTab }
+            NotchTextCard { visible: barTab.motionHasNotches; tab: barTab }
+            ActivityPillCard { visible: barTab.classicBar; barShape: barTab.topMetrics.shape }
+            PrismCard { visible: barTab.classicBar; ctx: barTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "frame"; chips: chips
-        ScreenFrameCard { ctx: barTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            ScreenFrameCard { ctx: barTab.ctx }
+        }
     }
 }

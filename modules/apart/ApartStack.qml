@@ -39,7 +39,7 @@ Column {
                 }
             }
             Text { id: name; x: 50; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: AM.LAYERS[row.which].t; color: row.on ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeText; weight: row.on ? Font.Bold : Font.Normal } }
-            MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.ignored: true; onClicked: root.stage.go(row.which) }
+            MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.ignored: true; onContainsMouseChanged: root.stage.soon(containsMouse ? row.which : -1); onClicked: root.stage.go(row.which) }
         }
     }
 }
