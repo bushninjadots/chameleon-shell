@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // settings-bar-check — offscreen smoke for SYS.CFG navigation (map: modules/customizer/SettingsNav.js,
-// docs/superpowers/plans/2026-12-20-settings-ia.md). HOME · THEME · BAR · DESKTOP · WINDOWS · PANELS · SYSTEM; BAR opens on
+// the one map of the pages). HOME · THEME · BAR · DESKTOP · WINDOWS · PANELS · SYSTEM; BAR opens on
 // LAYOUT (5 chips; a themed style trims to LAYOUT + MODULES + SCREEN FRAME); every section shows at least one card; old deep links resolve.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // inventory — what is in the tree and which checks touch it, as Markdown. It names the commit it was made from:
-//   node tools/inventory.mjs > audit/INVENTORY-CURRENT.md
+//   node tools/inventory.mjs > docs/INVENTORY.md
 // "Named by a check" means a tools/*-check file mentions that file by name. It says where
 // a test exists, not that everything in the file is tested.
 import { execFileSync } from "node:child_process"
@@ -35,7 +35,7 @@ Made by \`node tools/inventory.mjs\` from commit \`${git("rev-parse", "--short",
 ${total.files} files, ${total.lines} lines, ${checks.length} checks, ${presets.length} presets (${presets.join(", ")}).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
-What needs a real desktop: [TESTING.md](../docs/TESTING.md).
+What needs a real desktop: [TESTING.md](TESTING.md).
 
 | Folder | Files | Lines | Longest file | Named by a check |
 |---|---:|---:|---|---:|`)

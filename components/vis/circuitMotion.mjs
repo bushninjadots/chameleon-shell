@@ -1,6 +1,6 @@
 // Ported unchanged from evil-disco/lib/circuitMotion.mjs (same author, 2026-11-27) — keep the two in sync.
-// Mechanical motion from the ED_* library (docs/superpowers/specs/2026-11-17-living-circuit.md,
-// "motion language"): a shutter whose slats roll off an island's content as it opens and back
+// Mechanical motion from the ED_* library ("living circuit"
+// motion language): a shutter whose slats roll off an island's content as it opens and back
 // over it as it closes (ED_Shutter), and the hazard band urgent notifications wear
 // (ED_Strip_Hatch), whose stripes a light runs across. The sizes come from the drawn assets;
 // these work out where each piece is at a given moment. Pure; shared with QML, so no

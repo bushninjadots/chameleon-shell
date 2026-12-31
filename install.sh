@@ -150,7 +150,7 @@ get_shell() {
     step "The shell"
     if [[ ! -e "$DEST" ]] || { [[ -d "$DEST" ]] && [[ -z "$(ls -A "$DEST")" ]]; }; then
         run mkdir -p "$(dirname "$DEST")"
-        run git clone --quiet "$REPO" "$DEST" || die "The shell could not be downloaded. Check the internet connection, then try again."
+        run git clone --quiet --filter=blob:none "$REPO" "$DEST" || die "The shell could not be downloaded. Check the internet connection, then try again."
         (( dry )) || say "Downloaded to $DEST"
         (( dry )) || python3 -I "$DEST/tools/starter.py" setup || note "The starting layout could not be set up, so the shell starts with its plain one."
         changed=1 fresh=1; return 0

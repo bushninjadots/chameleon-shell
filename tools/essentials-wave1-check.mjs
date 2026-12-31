@@ -65,7 +65,7 @@ const drives = DP.parseDrives(JSON.stringify({
             { name: "nvme0n1p2", path: "/dev/nvme0n1p2", fstype: "ext4", size: 500000000000, mountpoint: "/" }
         ]},
         { name: "sda", path: "/dev/sda", rm: true, hotplug: true, tran: "usb", model: "SanDisk Ultra", children: [
-            { name: "sda1", path: "/dev/sda1", label: "PROJECTS", fstype: "exfat", size: 32000000000, mountpoint: "/run/media/bender/PROJECTS" },
+            { name: "sda1", path: "/dev/sda1", label: "PROJECTS", fstype: "exfat", size: 32000000000, mountpoint: "/run/media/user/PROJECTS" },
             { name: "sda2", path: "/dev/sda2", label: "", fstype: "vfat", size: 4000000000, mountpoint: null }
         ]}
     ]

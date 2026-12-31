@@ -2,14 +2,14 @@
 
 > **SINGLE SOURCE OF TRUTH FOR ALL AGENTS (Claude Code, Antigravity, opencode)**
 > Read this file alongside `AGENTS.md` before planning, creating, or modifying any file.
-> When visual design questions arise, `design/chameleon.fig` and `design/screens/slice-01..06` win.
+> When visual design questions arise, `design/chameleon.fig` and `design/screens/` win.
 
 ---
 
 ## 1. Subsystem Architectural Audit & Industry Benchmark
 
 No line counts here, because they go stale: the ceilings are in §2, `node tools/lint-contract.mjs --all --report` checks them,
-and `node tools/inventory.mjs` counts the tree ([audit/INVENTORY-CURRENT.md](audit/INVENTORY-CURRENT.md)).
+and `node tools/inventory.mjs` counts the tree ([docs/INVENTORY.md](docs/INVENTORY.md)).
 
 | Subsystem | Current Implementation & Architecture | Pain Points / Tech Debt Resolved | Target Architecture & Tools | Industry Reference & Justification |
 | :--- | :--- | :--- | :--- | :--- |

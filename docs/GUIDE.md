@@ -91,7 +91,7 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts
 - `presets/` — 8 turnkey presets (see Features)
 - `AGENTS.md` — design spec + decisions shared by the agents that built this
-- `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art
+- `design/` — Figma source (`chameleon.fig`), rendered screens and the long-range spec
 
 
 ## Safety and privacy
@@ -108,7 +108,7 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - **Existing context profiles:** normal/off and Coding/Music use 1× optional polling intervals; Focus/Presentation use 1.5×; Gaming 2×; Battery 3×. Auto selects an existing context. Gaming/Battery suspend optional effects, and so does a full-screen game under any profile (HOME → Context profile → Your games). These multipliers are policy, not measured performance gains.
 - **AppImages:** registration is opt-in. It inspects already executable user-owned AppImages, does not execute them or grant permissions, and uses a generic icon if a safe PNG cannot be decoded. A partial scan is not a complete inventory.
 - **What is tested, and what needs a real desktop:** [TESTING.md](TESTING.md). **What goes online, and how to stop it:** [DATA-FLOWS.md](DATA-FLOWS.md).
-- **Verification:** the required portable checks must pass independently of historical failures. See [audit verification and workload matrix](reviews/post-implementation-verification.md). A green portable test does not certify lock behavior, compositor integration or GPU performance.
+- **Verification:** the required portable checks must pass independently of historical failures. A green portable test does not certify lock behavior, compositor integration or GPU performance.
 
 
 ## Recovery and moving your setup

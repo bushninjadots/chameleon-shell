@@ -1,5 +1,5 @@
 .pragma library
-// WidgetVisuals — the Visual axis of desktop widgets (docs/superpowers/plans/2026-12-19-widget-visuals.md).
+// WidgetVisuals — the Visual axis of desktop widgets.
 // Layout (the saved "style") says WHAT a widget shows; Visual says HOW its marks look. Pure: no QML, loads in node vm.
 // Missing or unknown saved values resolve to the defaults here and are never written back (no migration).
 

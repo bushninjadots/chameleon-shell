@@ -1,5 +1,5 @@
 .pragma library
-// PetPhysics — pure motion for the desk pet (spec: docs/superpowers/specs/2026-11-30-desk-pet-design.md).
+// PetPhysics — pure motion for the desk pet.
 // Positions are the body centre in zone pixels; dt in seconds. Semi-implicit Euler, no allocation beyond the
 // returned state object. Checked by tools/pet-check.mjs.
 

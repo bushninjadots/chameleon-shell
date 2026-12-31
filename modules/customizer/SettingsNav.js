@@ -4,7 +4,6 @@
 // ("look/desktop", "windows/effects", "cfg open hypr") working. The sidebar, the compact header, the section
 // strips, Ctrl+K groups, Alt+1..7 and the cfg IPC all read this table, so they can never disagree.
 // Every page has one job, and its first card is what you came for; rarer cards start closed under it.
-// Plan: docs/superpowers/plans/2026-12-20-settings-ia.md
 
 var TABS = [
     { v: "home",    t: "HOME",    icon: "bento",  sections: [] },

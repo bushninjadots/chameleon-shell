@@ -269,9 +269,9 @@ ShellRoot {
                     return q ? clips.filter(c => c.text.toLowerCase().indexOf(q) >= 0) : clips
                 }
                 if (activeMode === "files") return [
-                    { smart: true, command: true, file: true, fileKind: "open", kind: "OPEN", name: "Open ~/Documents", sub: "File manager", path: "/home/bender/Documents" },
-                    { smart: true, command: true, file: true, fileKind: "dir", kind: "DIR", name: "inkform/", sub: "Folder", path: "/home/bender/Documents/inkform" },
-                    { smart: true, command: true, file: true, fileKind: "file", kind: "FILE", name: "notes.md", sub: "4.2 KB", path: "/home/bender/Documents/notes.md" }
+                    { smart: true, command: true, file: true, fileKind: "open", kind: "OPEN", name: "Open ~/Documents", sub: "File manager", path: "/home/user/Documents" },
+                    { smart: true, command: true, file: true, fileKind: "dir", kind: "DIR", name: "inkform/", sub: "Folder", path: "/home/user/Documents/inkform" },
+                    { smart: true, command: true, file: true, fileKind: "file", kind: "FILE", name: "notes.md", sub: "4.2 KB", path: "/home/user/Documents/notes.md" }
                 ]
                 if (activeMode === "trans") return [
                     { smart: true, command: true, kind: "TRANS", name: "Hola mundo", sub: "EN → ES · Enter copy", value: "Hola mundo" }

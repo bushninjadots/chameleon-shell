@@ -11,7 +11,7 @@
   SP.greet = () => {
     const h = new Date().getHours();
     const part = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    const name = (load("chameleon-start-name", "bender") || "").trim();
+    const name = (load("chameleon-start-name", "") || "").trim();
     $("#greeting").textContent = name ? part + ", " + name : part;
   };
   function tick() {

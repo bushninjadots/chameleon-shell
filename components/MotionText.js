@@ -1,5 +1,5 @@
 .pragma library
-// MotionText — pure rules for the round-2 motion ideas (docs/reviews/chameleon-inspiration-brief.md R1, R3, R5).
+// MotionText — pure rules for the round-2 motion ideas.
 // Checked by tools/motion-check.mjs. Durations here are design values; QML passes them through Theme.animMs().
 
 var GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"

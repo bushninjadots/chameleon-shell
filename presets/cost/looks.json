@@ -3,7 +3,7 @@
     "generatedAt": "2026-12-09T20:43:15+00:00",
     "startupS": 1.49,
     "method": "tools/perf-baseline.py: copy of the shell beside the live one, settle 15s, sample 30s",
-    "machine": "bender-ender",
+    "machine": "reference desktop",
     "loadAvgBefore": 0.52
   },
   "classic-island": {

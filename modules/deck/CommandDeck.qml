@@ -8,7 +8,7 @@ import qs.components
 import qs.modules.deck
 import qs.modules.bento
 
-// CommandDeck — the Inkform deck (docs/superpowers/specs/2026-12-10-inkform-deck-design.md). Super+H opens it on
+// CommandDeck — the Inkform deck. Super+H opens it on
 // KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS and HISTORY. One centred stage: header (ink orb + display prompt + tabs),
 // the grouped list on the left, the inspector docked right with UPDATES and CAPTURE under it, a key-hint footer. Living
 // ink (DeckInk) sits between the glass and the content. Loader-gated: nothing exists, scans or animates while closed.
