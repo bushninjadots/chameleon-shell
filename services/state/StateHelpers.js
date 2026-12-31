@@ -147,7 +147,7 @@ function carryPinned(next, place, override) {
     if (!place || !next || !next.bars) return next
     const own = findPinned(next)
     if (own) {                               // the look has a place for them: only the person's apps come along
-        if (override) (next.moduleOverrides || (next.moduleOverrides = {}))[pinnedKey(own)] = override
+        if (override) (next.moduleOverrides || (next.moduleOverrides = {}))[pinnedKey(own)] = Object.assign({}, next.moduleOverrides[pinnedKey(own)], override)
         return next
     }
     if (place.corner) place = { barId: "top", section: "left", index: 0 }

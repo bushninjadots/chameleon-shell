@@ -33,7 +33,8 @@ function geometryFor(p, cur, def) {
     if (cur.hyprPersist !== undefined) prefs.hyprPersist = H.clone(cur.hyprPersist)
     if (cur.hyprBorder !== undefined) prefs.hyprBorder = H.clone(cur.hyprBorder)
     const g = H.merge(def, Object.assign(prefs, { dotVisualizer: cur.dotVisualizer }, p))
-    if (keep) { g.bezel = keep.bezel; if (keep.frameMusic) g.frameMusic = keep.frameMusic }   // moving with music is part of the frame
+    if (keep) { g.bezel = keep.bezel; if ((p.bezel || {}).frameModes) g.bezel.frameModes = H.clone(p.bezel.frameModes)      // how the bars sit in it belongs to the look
+        if (keep.frameMusic) g.frameMusic = keep.frameMusic }   // moving with music is part of the frame
     H.stripRetiredGeometry(g)
     return g
 }
@@ -43,6 +44,7 @@ function layoutFor(p, cur, def) {
     if (cur.reactor || cur.lookReactor) { cur = H.clone(cur); H.migrateDial(cur) }
     const pinPlace = H.findPinned(cur)
     const pinOverride = pinPlace ? H.clone(((cur.moduleOverrides || {})[H.pinnedKey(pinPlace)]) || null) : null
+    if (pinOverride) delete pinOverride.split                          // an island of its own or not: the look decides
     const next = H.merge(def, p)
     for (const key of LAYOUT_PREFS)
         if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])

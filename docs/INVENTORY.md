@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `6ee27f2` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `60fbcf5` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
 
-1532 files, 160473 lines, 177 checks, 12 presets (centre-pill, classic-island, cutout-prism, floating-islands, glass-pills, minimal-islands, neon-noir, notch, pills, prism-wings, rounded-islands, straight).
+1532 files, 160484 lines, 177 checks, 12 presets (centre-pill, classic-island, cutout-prism, floating-islands, glass-pills, minimal-islands, neon-noir, notch, pills, prism-wings, rounded-islands, straight).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -48,7 +48,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/visuals | 21 | 1393 | VisualsScreen.qml (185) | 11 |
 | modules/wallpaper | 71 | 9652 | KoiPaint.mjs (381) | 26 |
 | modules/widgets | 87 | 9289 | MediaOrbWidget.qml (282) | 48 |
-| presets | 12 | 1373 | prism-wings.json (187) | 3 |
+| presets | 12 | 1382 | prism-wings.json (187) | 3 |
 | presets/colours | 2 | 30 | neon.json (15) | 1 |
 | presets/cost | 1 | 16 | looks.json (16) | 0 |
 | services | 83 | 11572 | Hypr.qml (417) | 58 |
@@ -71,7 +71,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | services/settings | 2 | 38 | Corners.js (26) | 1 |
 | services/shadow | 3 | 295 | ShadowLook.js (154) | 3 |
 | services/skins | 1 | 149 | SkinLook.js (149) | 1 |
-| services/state | 24 | 2639 | StateHelpers.js (350) | 21 |
+| services/state | 24 | 2641 | StateHelpers.js (350) | 21 |
 | services/stats | 1 | 78 | StatsParse.js (78) | 1 |
 | services/sysinfo | 1 | 92 | SysInfoParse.js (92) | 1 |
 | services/theme | 5 | 420 | Oklch.js (191) | 4 |

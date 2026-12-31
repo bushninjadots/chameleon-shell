@@ -667,7 +667,7 @@ PanelWindow {
                 y: win.isBottom ? (1 + tabWrap.bottomTickShift + win.barH - tabWrap.baseH) : (tabWrap.baseH - tabWrap.roof + (tabWrap.liveD >= 24 ? 2 : 1))
                 width: fitData.width
                 height: tabWrap.bandH
-                opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
+                opacity: Math.min(1, Math.max(0, (liveD - Math.min(22, Number(win.baseNotches[index]?.depth) || 22) + 10) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
                 Keys.onShortcutOverride: event => {
                     if (event.key === Qt.Key_Escape && notchMotionHost.handlesEscape(tabWrap.index)) event.accepted = true
                 }

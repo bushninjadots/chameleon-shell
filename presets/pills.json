@@ -20,7 +20,10 @@
     },
     "bezel": {
       "enabled": false,
-      "mode": "off"
+      "mode": "off",
+      "frameModes": {
+        "top": "floating"
+      }
     },
     "windowFocus": {
       "mode": "hairline",

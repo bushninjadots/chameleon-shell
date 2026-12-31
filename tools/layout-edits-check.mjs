@@ -89,6 +89,13 @@ for (const f of readdirSync(fileURLToPath(new URL("../presets", import.meta.url)
     check("and stays there the next time", H.normalizeLayout(g) === false)
     const h = C.moveModuleAnywhere(look("glass-pills"), "stash", { kind: "bar", barId: "top", section: "right" }, 0)
     check("a button added by hand goes there too", h.bars.top.notches[2].modules.includes("stash") && !h.bars.top.right.length, h.bars.top)
+    // whether the pinned apps stand on an island of their own is the look's choice; the rest of their style is the person's
+    const full = n => JSON.parse(readFileSync(new URL("../presets/" + n + ".json", import.meta.url), "utf8")), wear = (n, l) => PA.apply(full(n), { layout: l, geometry: {} }, def).layout
+    const pills = wear("pills", { bars: { top: { left: ["pinned"] } }, moduleOverrides: { "top.left.pinned": { iconSize: 20 } } }), next = wear("floating-islands", pills)
+    check("Pills gives the pinned apps their own pill, and keeps their style", eq(pills.moduleOverrides["top.left.pinned"], { split: true, iconSize: 20 }), pills.moduleOverrides)
+    check("the next look takes them back in", eq(next.moduleOverrides["top.left.pinned"], { iconSize: 20 }), next.moduleOverrides)
+    const kept = PA.apply(full("pills"), { geometry: { bezel: { enabled: true, lockAcrossPresets: true, width: 9, frameModes: { top: "fused" } } }, layout: {} }, def).geometry.bezel
+    check("a kept frame lets a floating look float", kept.width === 9 && kept.enabled && kept.frameModes.top === "floating", kept)
     const f = look("floating-islands"); f.bars.top.right.push("stash")
     check("a bar with room keeps its sections", H.normalizeLayout(f) === false && f.bars.top.right.includes("stash"))
 }
