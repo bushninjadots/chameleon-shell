@@ -1,6 +1,6 @@
 "use strict";
-// Search box + suggestions: Sites (history/bookmarks, via the bridge) and Search (engine suggestions).
-// Keys: up/down pick, Tab completes into the box, Enter opens, Esc closes, "/" anywhere focuses the box.
+// Search box + suggestions: Open tabs, Sites (history/bookmarks, via the bridge) and Search (engine suggestions).
+// Keys: up/down pick, Tab completes into the box, Enter opens, Esc closes, "/" or any letter typed on the page focuses the box.
 (() => {
   const { $, send, on, address, bareHost, siteName } = SP;
   const form = $("#search");
@@ -15,7 +15,8 @@
 
   const go = option => {
     if (!option) return;
-    if (option.kind === "url") location.href = option.value;
+    if (option.kind === "tab") { send({ type: "act", name: "select", value: option.id }); input.value = typed = ""; close(); }
+    else if (option.kind === "url") location.href = option.value;
     else send({ type: "search", query: option.value });
   };
   const submitText = text => {
@@ -78,15 +79,19 @@
       options.push(option);
       list.append(li);
     };
-    if (url) add({ kind: "url", value: url.href }, "→", shortURL(url.href), "OPEN");
+    if (url) add({ kind: "url", value: url.href }, "→", shortURL(url.href), "Open");
+    const words = query.toLowerCase().split(/\s+/);
+    const tabs = (SP.state.overview?.tabs ?? []).filter(tab => words.every(w => (tab.title + " " + tab.url).toLowerCase().includes(w))).slice(0, 3);
+    if (tabs.length) group("Open tabs");
+    for (const tab of tabs) add({ kind: "tab", id: String(tab.id), value: tab.url }, SP.icons[SP.hostOf(tab.url)] || "◇", tab.title, "Go to tab");
     const places = (results.places.length ? results.places : localPlaces(query))
       .filter(p => !url || shortURL(p.url) !== shortURL(url.href)).slice(0, 5);
     if (places.length) group("Sites");
     for (const p of places) {
-      add({ kind: "url", value: p.url, fill: shortURL(p.url) }, p.icon || "◇", p.title || p.host, shortURL(p.url), p.bookmarked ? "BM" : "");
+      add({ kind: "url", value: p.url, fill: shortURL(p.url) }, p.icon || "◇", p.title || p.host, shortURL(p.url), p.bookmarked ? "Bookmark" : "");
     }
-    group("Search" + (results.engine ? " · " + results.engine : ""));
-    add({ kind: "search", value: query }, "⌕", query, "↵");
+    group(results.engine ? "Search with " + results.engine : "Search");
+    add({ kind: "search", value: query }, "⌕", query, "Enter");
     for (const phrase of results.phrases.slice(0, 5)) add({ kind: "search", value: phrase, fill: phrase }, "⌕", phrase, "");
     list.hidden = false;
     form.classList.add("open");
@@ -149,9 +154,9 @@
   input.addEventListener("blur", () => setTimeout(close, 120));
   form.addEventListener("submit", event => { event.preventDefault(); submitText(input.value); });
 
-  document.addEventListener("keydown", event => {
-    if (event.target.closest?.("input, textarea, dialog, [contenteditable]")) return;
-    if (event.key === "/" && !event.ctrlKey && !event.metaKey && SP.shown("search")) { event.preventDefault(); input.focus(); }
+  document.addEventListener("keydown", event => {   // typing anywhere on the page is searching
+    if (event.target.closest?.("input, textarea, dialog, [contenteditable]") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "/") { event.preventDefault(); input.focus(); } else if (event.key.length === 1 && event.key !== " ") input.focus();
   });
 
   on("suggest", message => {

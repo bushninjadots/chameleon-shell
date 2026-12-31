@@ -2,6 +2,7 @@
 //   player()            now playing via playerctl (any MPRIS player: mpd, Spotify, browsers…)
 //   playerCommand(cmd)  play-pause | next | previous
 //   essentials(win)     Zen Essentials tabs of a window; focusEssential(win, url) switches to one
+//   shell(dir, ask)     what the running shell knows (modules/ZenDesk.qml); shellAct(dir, name, value) its switches
 //   pickBackground(win) file picker -> copies the image next to the start page (chrome/startpage-bg.<ext>)
 // imported lazily and defensively: a failed static import would take the whole start page bridge (and the live
 // palette that loads it) down with it
@@ -20,14 +21,49 @@ const chrome = PathUtils.join(PathUtils.profileDir, "chrome");
 const SEP = "\x1f";
 let playerctlPath = null;
 
-async function run(args) {
-  playerctlPath ??= await lazy.Subprocess.pathSearch("playerctl").catch(() => "");
-  if (!playerctlPath) return { code: 127, out: "" };
-  const proc = await lazy.Subprocess.call({ command: playerctlPath, arguments: args, stderr: "stdout" });
+async function read(command, args) {
+  const proc = await lazy.Subprocess.call({ command, arguments: args, stderr: "stdout" });
   let out = "";
   for (let chunk; (chunk = await proc.stdout.readString());) out += chunk;
   const { exitCode } = await proc.wait();
   return { code: exitCode, out };
+}
+async function run(args) {
+  playerctlPath ??= await lazy.Subprocess.pathSearch("playerctl").catch(() => "");
+  return playerctlPath ? read(playerctlPath, args) : { code: 127, out: "" };
+}
+
+// this mod's folder is a link to <repo>/integrations/zen, and the shell runs from <repo>
+function repoOf(modDir) {
+  const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  dir.initWithPath(modDir);
+  dir.normalize();
+  return dir.parent.parent.path;
+}
+
+let qsPath = null, asking = null;
+async function ipc(modDir, args) {
+  qsPath ??= await lazy.Subprocess.pathSearch("qs").catch(() => "");
+  if (!qsPath) return "";
+  const { code, out } = await read(qsPath, ["ipc", "-p", repoOf(modDir), "call", "zendesk", ...args]);
+  return code === 0 ? out.trim() : "";
+}
+// several start pages can ask at once: they share one answer
+export async function shell(modDir, { song, art, list }) {
+  const key = [/^[0-9a-f]{32}$/.test(song) ? song : "-", list ? "1" : "0"];
+  if (asking?.key !== key.join()) {
+    const mine = asking = { key: key.join(), answer: ipc(modDir, ["state", ...key]) };
+    mine.answer.catch(() => {}).then(() => { if (asking === mine) asking = null; });
+  }
+  let state = null;
+  try { state = JSON.parse(await asking.answer); } catch { return null; }   // not running, or an older shell
+  if (!state?.player) return {};                                            // it has just begun to look
+  if (state.player.art !== art) state.player.picture = await artFor(state.player.art);
+  return state;
+}
+export async function shellAct(modDir, name, value) {
+  if (!/^[a-z]+$/.test(name) || value.length > 2000) return "ERR: unknown action";
+  return await ipc(modDir, ["act", name, encodeURIComponent(value) || "-"]);
 }
 
 export function dataURI(bytes, mimeType, limit = 96 * 1024) {
@@ -133,10 +169,7 @@ export function focusEssential(win, url, index) {
 let usageCache = { at: 0, data: null };
 export async function aiUsage(modDir) {
   if (usageCache.data && Date.now() - usageCache.at < 60000) return usageCache.data;
-  const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  dir.initWithPath(modDir);
-  const real = dir.isSymlink() ? dir.target : dir.path;
-  const script = PathUtils.join(PathUtils.parent(PathUtils.parent(real)), "tools", "ai-usage.py");
+  const script = PathUtils.join(repoOf(modDir), "tools", "ai-usage.py");
   const python = await lazy.Subprocess.pathSearch("python3").catch(() => "");
   if (!python || !(await IOUtils.exists(script))) return null;
   const proc = await lazy.Subprocess.call({ command: python, arguments: ["-I", script, "7"], stderr: "pipe" });
