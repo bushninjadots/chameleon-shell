@@ -616,43 +616,24 @@ PanelWindow {
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, tabWrap.baseH,
                                                                  tabRow.implicitWidth, tabWrap.roof > 0 ? Math.max(22, tabWrap.bandH - 10) : Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom, tabWrap.roof)
-                // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
-                // never re-enter the model that created it (the DelegateModel index loop).
-                property var widths: ({})
-                property var pendingWidths: ({})
-                property bool widthFlushQueued: false
-                property bool refitQueued: false
-                property var shownKeys: []
-                property int hiddenCount: 0
-                readonly property var hiddenKeys: keys.slice(shownKeys.length)
-                readonly property int gap: fitData.compact ? 6 : 10
+                // Whole modules only. Every module stays loaded and those past the room are hidden, as in BarSection: taking them
+                // out of the model rebuilt the row, each new module reported a loading width, and the row never settled.
+                readonly property string keyList: keys.join(",")          // text: an equal list is no change, so nothing is rebuilt
+                readonly property int gap: fitData.compact ? 6 : 8
                 readonly property real innerW: fitData.innerWidth
-                function noteWidth(k, w) {
-                    if (!k || w <= 0 || widths[k] === w || pendingWidths[k] === w) return
-                    const p = Object.assign({}, pendingWidths); p[k] = w; pendingWidths = p
-                    if (!widthFlushQueued) { widthFlushQueued = true; Qt.callLater(tabWrap.flushWidths) }
+                readonly property var widths: {
+                    const out = {}
+                    for (let i = 0; i < tabRep.count; i++) { const it = tabRep.itemAt(i); if (it) out[it.key] = it.measuredW }
+                    return out
                 }
-                function flushWidths() {
-                    widthFlushQueued = false
-                    if (Object.keys(pendingWidths).length === 0) return
-                    widths = Object.assign({}, widths, pendingWidths)
-                    pendingWidths = ({})
-                    if (!refitQueued) { refitQueued = true; Qt.callLater(tabWrap.refit) }
-                }
-                function refit() {
-                    refitQueued = false
+                readonly property var shownKeys: {
                     const first = NotchFit.fittedKeys(keys, widths, innerW, gap, 0, 44)
-                    const over = first.length < keys.length
                     // reserve the interactive +N badge width (26px) plus the row gap so it never lands on the last module
-                    const next = over ? NotchFit.fittedKeys(keys, widths, innerW, gap, 26 + gap, 44) : first
-                    const same = next.length === shownKeys.length && next.every((k, i) => shownKeys[i] === k)
-                    if (!same) shownKeys = next
-                    if (hiddenCount !== keys.length - next.length) hiddenCount = keys.length - next.length
+                    return first.length < keys.length ? NotchFit.fittedKeys(keys, widths, innerW, gap, 26 + gap, 44) : first
                 }
-                onKeysChanged: refit()
-                onInnerWChanged: refit()
-                onGapChanged: refit()
-                Component.onCompleted: refit()
+                // a folded module (no battery, silence) is not "one more"
+                readonly property string hiddenList: keys.slice(shownKeys.length).filter(k => widths[k] === undefined || widths[k] > 0.5).join(",")
+                readonly property var hiddenKeys: hiddenList ? hiddenList.split(",") : []
                 parent: singleBox
                 readonly property real bayScreenX: singleBox.x + fitData.x
                 readonly property bool popoutCovers: !barPopouts.notchJoin && barPopouts.overlapsBay(bayScreenX, fitData.width)
@@ -686,13 +667,14 @@ PanelWindow {
                     spacing: tabWrap.gap
                     onImplicitWidthChanged: if (implicitWidth > 0) notchMotionHost.noteContentWidth(tabWrap.index, implicitWidth)
                     Repeater {
-                        model: tabWrap.shownKeys   // kept alive while folded: hidden by tabWrap.visible, not rebuilt mid-morph
+                        id: tabRep
+                        model: tabWrap.keyList ? tabWrap.keyList.split(",") : []   // kept alive while folded: hidden by tabWrap.visible, not rebuilt mid-morph
                         ModuleSlot {
                             required property string modelData
                             key: modelData; section: "notch" + tabWrap.index
                             notchMaxH: tabWrap.fitData.height
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth)
+                            overflowHidden: tabWrap.hiddenKeys.indexOf(modelData) >= 0
                         }
                     }
                     OverflowBadge {
