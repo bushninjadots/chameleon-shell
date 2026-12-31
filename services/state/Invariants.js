@@ -20,7 +20,8 @@ function check(d) {
         const b = bars[id]
         if (!b || b.enabled === false) continue
         if (b.height === undefined) continue
-        if (!_num(b.height) || b.height < 12) add("fatal", "layout", "bars." + id + ".height", "bar is " + b.height + " px high: too thin to see or click")
+        const bare = b.shape === "notch" && (b.notches || []).some(n => (n.modules || []).length > 0 && n.depth >= 24)     // the notch alone holds the buttons: its bar may be a mere line
+        if (!_num(b.height) || b.height < (bare ? 1 : 12)) add("fatal", "layout", "bars." + id + ".height", "bar is " + b.height + " px high: too thin to see or click")
         else if (b.height > 96) add("warn", "layout", "bars." + id + ".height", "bar is " + b.height + " px high")
     }
     if (bars.top && bars.top.enabled === false && bars.bottom && bars.bottom.enabled === false && !layout.penBar)

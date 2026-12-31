@@ -28,7 +28,7 @@
         "edge": "top",
         "shape": "notch",
         "attach": "flush",
-        "height": 12,
+        "height": 1,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -36,8 +36,8 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 960,
-            "depth": 46,
+            "width": 1040,
+            "depth": 60,
             "slope": 34,
             "radius": 14,
             "modules": [

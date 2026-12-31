@@ -36,7 +36,7 @@ ColumnLayout {
     readonly property var can: Pill.styleControls(barId, section, ov, k => ShellState.resolve(row.styleBar, row.mk, k))
     readonly property bool hasOv: Object.keys(ov).length > 0
     readonly property real expanderSpan: Catalog.isVerticalBar(barId) ? (tab.ctx.screenNow?.height || 0) : (tab.ctx.screenNow?.width || 0)
-    function styleValue(k, fallback) { return Number(ShellState.resolve(row.styleBar, row.mk, k) ?? fallback) }
+    function styleValue(k, fallback) { const v = ShellState.resolve(row.styleBar, row.mk, k) ?? fallback; return typeof fallback === "number" ? Number(v) : v }
     readonly property bool expanded: tab.expandedModKey === mk
     readonly property bool isBay: String(section).indexOf("notch") === 0
     readonly property string sectionLabel: isBay ? "N" + (Number(String(section).slice(5)) + 1) : barId === "corner" ? section.toUpperCase() : section.charAt(0).toUpperCase()
@@ -268,10 +268,12 @@ ColumnLayout {
                     options: Catalog.styleOptions.shapeOverride
                     current: row.ov.shapeOverride === "inherit" ? "" : (row.ov.shapeOverride || ""); onChose: v => row.put({ shapeOverride: v })
                 }
+                CustomizerFlowPicker {
+                    showLabel: true; label: qsTr("Button style"); options: Catalog.styleOptions.buttonStyle
+                    current: row.styleValue("buttonStyle", ""); onChose: v => row.put({ buttonStyle: v })
+                }
                 CustomizerPicker {
-                    showLabel: true
-                    label: qsTr("Module border")
-                    options: Catalog.styleOptions.border
+                    showLabel: true; label: qsTr("Module border"); options: Catalog.styleOptions.border
                     current: row.ov.border || ""; onChose: v => row.put({ border: v })
                 }
                 Repeater {
@@ -301,11 +303,8 @@ ColumnLayout {
                     current: row.ov.textColor || ""; onChose: v => row.put({ textColor: v })
                 }
                 CustomizerPicker {
-                    showLabel: true
-                    label: qsTr("Module text")
-                    options: Catalog.styleOptions.density
-                    current: row.ov.density || ""
-                    onChose: v => row.put({ density: v })
+                    showLabel: true; label: qsTr("Module text"); options: Catalog.styleOptions.density
+                    current: row.ov.density || ""; onChose: v => row.put({ density: v })
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8

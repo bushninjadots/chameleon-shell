@@ -612,11 +612,12 @@ PanelWindow {
                 readonly property real bottomTickShift: win.isBottom && index === 0 && index < win.notchList.length
                     ? Math.max(0, (Number(win.notchList[0].depth) || 0) - tabWrap.liveD) : 0
                 // nothing of the bar's own above or below the bay: its modules stand in the middle of the whole piece
+                readonly property real baseH: win.bezelMerged ? Math.max(win.barH, win.frameRim) : win.barH     // a bar thinner than the frame it sits in
                 readonly property var seat: NotchFit.bay(bayData, singleBox.width)
-                readonly property real roof: win.shape !== "notch" || secC.shown > 0 || (secL.shown > 0 && secL.x + secL.contentW > seat.x0) || (secR.shown > 0 && secR.x + secR.width - secR.contentW < seat.x1) ? 0 : win.barH
+                readonly property real roof: win.shape !== "notch" || secC.shown > 0 || (secL.shown > 0 && secL.x + secL.contentW > seat.x0) || (secR.shown > 0 && secR.x + secR.width - secR.contentW < seat.x1) ? 0 : tabWrap.baseH
                 readonly property real bandH: Math.max(0, tabWrap.liveD + roof - (tabWrap.liveD >= 24 ? 3 : 2))
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
-                readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
+                readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, tabWrap.baseH,
                                                                  tabRow.implicitWidth, tabWrap.roof > 0 ? Math.max(22, tabWrap.bandH - 10) : Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom, tabWrap.roof)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
@@ -666,7 +667,7 @@ PanelWindow {
                 enabled: !coveredByOverlay
                 clip: true
                 x: fitData.x
-                y: win.isBottom ? (1 + tabWrap.bottomTickShift) : (win.barH - tabWrap.roof + (tabWrap.liveD >= 24 ? 2 : 1))
+                y: win.isBottom ? (1 + tabWrap.bottomTickShift + win.barH - tabWrap.baseH) : (tabWrap.baseH - tabWrap.roof + (tabWrap.liveD >= 24 ? 2 : 1))
                 width: fitData.width
                 height: tabWrap.bandH
                 opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)

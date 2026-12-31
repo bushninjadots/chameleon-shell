@@ -59,6 +59,8 @@ Module {
             }
             BarLabel {
                 id: netWord
+                property bool settled: false                                     // an animation started before the item is built would stop short of its end
+                Component.onCompleted: settled = true
                 visible: root.density !== "icon"
                 text: root.word
                 width: root.vertical ? implicitWidth : Math.min(implicitWidth, 150)
@@ -70,7 +72,7 @@ Module {
                 strong: true
                 // R5: a status change drops the new word in where you look (no toast); instant under reduced motion
                 transform: Translate { id: netDrop }
-                onTextChanged: if (Theme.reducedMotion) { netMorph.stop(); netDrop.y = 0 } else netMorph.restart()
+                onTextChanged: if (Theme.reducedMotion) { netMorph.stop(); netDrop.y = 0 } else if (netWord.settled) netMorph.restart()
                 NumberAnimation { id: netMorph; target: netDrop; property: "y"; from: -5; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
             }
             BarLabel {   // icon-only density: the fault still reads as [!] (warnings always carry the marker)
