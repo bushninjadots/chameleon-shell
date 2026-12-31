@@ -19,7 +19,9 @@ QtObject {
                 center: ["bento", "clock"],
                 right: ["net", "volume"],
                 reveal: {
-                    mode: "all",             // all | center | left | right | center-left | center-right | edges
+                    mode: "all",             // all | none (hides altogether, bar/BarAway.qml) | center | left | right | center-left | center-right | edges
+                    byPointer: true,         // none: the pointer at the edge brings it out, `reach` px away from it
+                    reach: 8,
                     trigger: "pinned",       // pinned | module | edge
                     triggerModule: "clock",
                     origin: "center",        // center | edge | slide-y
@@ -78,6 +80,7 @@ QtObject {
                 right: [],
                 reveal: {
                     mode: "all",
+                    byPointer: true, reach: 8,
                     trigger: "pinned",
                     triggerModule: "visualizer",
                     origin: "center",
@@ -108,6 +111,7 @@ QtObject {
                 gapsOut: 6,
                 islandGap: 8,
                 exclusiveZone: true,
+                reveal: { mode: "all", byPointer: true, reach: 8, openDelayMs: 60, closeDelayMs: 650 },     // all | none
                 notches: [],
                 top: [],
                 center: [],
@@ -122,6 +126,7 @@ QtObject {
                 gapsOut: 6,
                 islandGap: 8,
                 exclusiveZone: true,
+                reveal: { mode: "all", byPointer: true, reach: 8, openDelayMs: 60, closeDelayMs: 650 },     // all | none
                 notches: [],
                 top: [],
                 center: [],

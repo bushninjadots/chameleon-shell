@@ -127,8 +127,8 @@ PanelWindow {
     margins.right: isRight ? floatOffX : 0
     implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra + stepRoom) + 4 + Shadows.room
     readonly property real stepRoom: inh("border", "") === "stepped" ? StepShape.room(inh("stepShape", ""), inh("stepShow", ""), true) : 0     // a step that comes out
-    exclusionMode: cfg.exclusiveZone !== false && !bezelMerged ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : -1     // -1, never 0: a zone puts the mode back to Normal
+    exclusionMode: cfg.exclusiveZone !== false && !bezelMerged && !away.hides ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged && !away.hides ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : -1     // -1, never 0: a zone puts the mode back to Normal
     color: "transparent"
     WlrLayershell.namespace: "chameleon-" + barId + "-rail"
     WlrLayershell.layer: WlrLayer.Top
@@ -161,7 +161,12 @@ PanelWindow {
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
     Shortcut { enabled: win.keyMode; sequence: "F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), 1) }
     Shortcut { enabled: win.keyMode; sequence: "Shift+F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), -1) }
-    mask: Ui.editMode ? null : railMask
+    mask: Ui.editMode ? null : away.still ? railMask : away.mask
+    BarAway {
+        id: away
+        bar: win; span: win.width; rim: win.floatOffX + (win.attach === "flush" ? 0 : win.inset); corner0: win.topClear; corner1: win.botClear
+        held: win.keyMode || Ui.editMode || win.bentoView !== "" || win.sidePanel !== null || Ui.drag !== null || win.dragNotchExtra > 0 || Ui.previewBarReveal && Ui.previewRevealBarId === win.barId
+    }
 
     Region {
         id: railMask
