@@ -1,6 +1,6 @@
 .pragma library
 
-// BentoLogic — pure decisions for the Bento Control Center (docs/superpowers/specs/2026-11-30-bento-control-center-design.md).
+// BentoLogic — pure decisions for the Bento Control Center.
 // Checked by tools/bento-check.mjs. No QML, no services: callers pass plain values.
 
 var views = ["home", "wifi", "bt", "audio", "agenda", "power", "media"]

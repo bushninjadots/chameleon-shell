@@ -1,5 +1,5 @@
 .pragma library
-// PetFloor — where the desk pet may go on the floor strip (spec: docs/superpowers/specs/2026-12-01-desk-pet-v2-design.md).
+// PetFloor — where the desk pet may go on the floor strip.
 // All x values are screen px along the floor. Checked by tools/pet-check.mjs.
 
 var CARD_W = 244, CARD_H = 156, PAD = 12, DECAL_CARD_X1 = 260, CORNER = 360, HOP_MIN = 60, HOP_SPAN = 160, HOME_INSET = 24

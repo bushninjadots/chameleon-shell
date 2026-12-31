@@ -1,6 +1,6 @@
 .pragma library
-// PetBrain — the desk pet's behaviour as a pure state machine (specs: docs/superpowers/specs/2026-11-30-desk-pet-design.md,
-// 2026-12-01-desk-pet-v2-design.md). States: sleep | wander | curious | petted | peek | perch | held | flung (perch: up under
+// PetBrain — the desk pet's behaviour as a pure state machine.
+// States: sleep | wander | curious | petted | peek | perch | held | flung (perch: up under
 // the prism island, drawn by pet/PetPerch.qml). Every call returns a
 // new object; DeskPet.qml feeds it events and asks wantsFrames() whether the frame loop may run. opts: { reducedMotion,
 // mood } (mood() of the hour). Checked by tools/pet-check.mjs.

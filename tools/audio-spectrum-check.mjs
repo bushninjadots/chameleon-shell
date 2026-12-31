@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // audio-spectrum-check — isolated offscreen regression fixture for services/AudioService.qml
-// (bd chameleon-9tv.4; docs/reviews/chameleon-widgets-audit.md).
+// (bd chameleon-9tv.4).
 // Covers genuine provider exit (backoff retry + retry-cap EOF + re-demand), intentional stop with
 // trailing SIGTERM stdout, multi-consumer refcount + cancelling a pending retry, and the order of cava's bars.
 // Never touches live PipeWire, Wayland, or running Quickshell services (uses temp XDG_RUNTIME_DIR,

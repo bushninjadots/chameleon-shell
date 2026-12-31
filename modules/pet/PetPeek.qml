@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 
-// PetPeek — the desk pet's head popping over a window's bottom edge (spec: docs/superpowers/specs/2026-12-01-desk-pet-v2-design.md).
+// PetPeek — the desk pet's head popping over a window's bottom edge.
 // Layer Top over the window, but mask: Region {} so it never takes a click. Rises, looks left and right, ducks back
 // (~1.5 s), then emits finished. DeskPet creates it only while PetBrain is in "peek".
 PanelWindow {

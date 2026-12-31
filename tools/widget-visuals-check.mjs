@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // widget-visuals-check — executable registry-driven compatibility tests for the desktop widget Visual axis.
-// Plan: docs/superpowers/plans/2026-12-19-widget-visuals.md
 // Fixtures: tools/fixtures/widget-visuals/{registry,state,rotation}.json
 //
 // Pure Node / vm checks only (no live UI, no runtime edits, no commits). The baseline matrix is derived from

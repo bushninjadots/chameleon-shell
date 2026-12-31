@@ -5,7 +5,7 @@ import qs.services
 import "PetFloor.js" as PF
 import "PetColor.js" as PC
 
-// PetSenses — what the desk pet notices (spec: docs/superpowers/specs/2026-12-01-desk-pet-v2-design.md): HUD cards on
+// PetSenses — what the desk pet notices: HUD cards on
 // the floor (keep-outs), windows over the floor (peeks; holds Hypr.windowUsers only while he is awake), the wallpaper
 // colour under his feet (sampled once per settle from a 96×54 copy, never per frame) and new toasts/captures (snacks).
 Item {

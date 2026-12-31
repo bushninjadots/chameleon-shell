@@ -215,7 +215,7 @@
   $("#layout-edit").onclick = () => { dialog.close(); setEditing(true); };
 
   const nameInput = $("#set-name");
-  nameInput.value = load("chameleon-start-name", "bender");
+  nameInput.value = load("chameleon-start-name", "");
   nameInput.oninput = () => { save("chameleon-start-name", nameInput.value.trim()); SP.greet(); };
 
   // background: shell wallpaper (wallpaper.sys.mjs sets --cham-wallpaper on :root) | my image | none

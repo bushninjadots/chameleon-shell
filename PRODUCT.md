@@ -49,7 +49,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 
 ## Evidence on Hand
 - Figma source of truth: `https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP` (pages 01–04 original design, 05 tokens, 06 live components, 07 live screens, 08 Herdr monitor, 09 frame modes, now built); local copy `design/chameleon.fig`, layer tree `design/figma-layer-tree.txt`.
-- Rendered references: `design/screens/` (6-step flow slices, module renders); concept mood board `design/concepts/` (inspiration only, not spec).
+- Rendered references: `design/screens/` (6-step flow slices, module renders).
 - Presets: `presets/*.json` (8). Real usage only — there are no users, testimonials, metrics or benchmarks yet; do not invent any.
 
 ## Product Principles

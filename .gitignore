@@ -20,7 +20,7 @@ __pycache__/
 # personal Claude Code notes
 CLAUDE.local.md
 
-# agent tooling: skill installs, caches, lockfiles and the Beads export (tracked files under these stay tracked)
+# agent tooling: skill installs, caches, lockfiles and the Beads export (only .beads has tracked files)
 .agents/
 .augment/
 .autohand/
@@ -31,8 +31,10 @@ data/
 skills-lock.json
 .beads/
 
-# audit screenshots stay local (archived outside the repo); REPORT.md, inventory.md and logs are tracked
-audit/shots/
+# working papers (plans, reviews, audits, mockups) stay on the maintainer's computer: a download holds what the shell needs
+/audit/
+/docs/reviews/
+/docs/superpowers/
 
 # the Sleeper is drawn from somebody else's picture: tools/sleeper-install.sh puts it in ~/.local/share, never commit it
 sleeper-figure.png*

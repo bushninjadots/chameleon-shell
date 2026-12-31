@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// frames-check — window focus frame contract (docs/reviews/chameleon-frames-audit.md WF-01, RW-2, RW-3).
+// frames-check — window focus frame contract.
 // Runs every preset through the shell's own StateHelpers.merge over GeometryState defaults, then asks
 // modules/WindowFocusRules.js what the overlay draws. Run: node tools/frames-check.mjs  (exit 1 on failure)
 import { readFileSync, readdirSync } from "node:fs"

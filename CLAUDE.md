@@ -11,8 +11,6 @@ Read both before a non-trivial change. Folder-specific rules auto-load from `.cl
   Where the Beads block says "use bd for ALL tracking", this section overrides it.
 
 ## Historical — do NOT act on
-- `RUN_THIS_FIRST.md`: one-off deployment protocol (git am from ~/Downloads, `refactor/zip-waves`). Already done.
-  Read its Wave appendix for context only; never execute its steps.
 - `AGENTS.md` "Work split" (CHAM-1..6 owners, opencode quota): history, not current assignments.
 - Figma pages 01–04 are design history; don't edit them.
 
@@ -59,7 +57,7 @@ tools/smoke.sh [--lock]   # full IPC smoke test — STOPS/RESTARTS the live cham
   `Theme.animMs()`; gate timers, `FrameAnimation` and shader uniform updates on `visible && active && !Theme.reducedMotion`.
 - Shaders: no `shader-glsl` skill is installed; use `glassmorphism` / `figma:figma-shaders` for ideas only, Qt docs MCP for `ShaderEffect` + `qsb`.
 - Figma MCP when syncing tokens or screens (see "Figma mirror" in `AGENTS.md`).
-- Don't pull video, marketing or web-framework packs (`.agents/skills/` holds ~400 general skills) into context for shell work.
+- Don't pull video, marketing or web-framework packs (`.agents/skills/`, on the maintainer's computer only) into context for shell work.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Beads Issue Tracker

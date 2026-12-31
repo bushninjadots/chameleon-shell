@@ -1,5 +1,5 @@
 .pragma library
-// WindowFocusRules — what WindowFocusOverlay draws (docs/reviews/chameleon-frames-audit.md WF-01, RW-2, RW-3).
+// WindowFocusRules — what WindowFocusOverlay draws.
 // Pure, checked by tools/frames-check.mjs.
 
 // geometry = ShellState.geometry; lineless = ShellState.windowLineless: no frames, whatever is saved

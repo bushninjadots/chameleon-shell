@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// motion-check — pure motion rules in components/MotionText.js (docs/reviews/chameleon-inspiration-brief.md round 2:
+// motion-check — pure motion rules in components/MotionText.js (round 2:
 // R1 decode labels, R3 snap line, R5 in-place status). Run: node tools/motion-check.mjs  (exit 1 on failure)
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"

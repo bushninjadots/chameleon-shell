@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // matugen-ink-check — status ink (accentNominal / accentWarning) stays readable on the chassis
-// (bd chameleon-9tv.2; docs/reviews/chameleon-widgets-audit.md). Renders matugen/chameleon.json with a
+// (bd chameleon-9tv.2). Renders matugen/chameleon.json with a
 // hook-free temporary Matugen config into a temp dir (no post hooks, no other templates, isolated HOME),
 // for several seed colours, and checks WCAG contrast against chassisElevated and chassisBase;
 // also kitty.conf ANSI green/yellow against the kitty background.
