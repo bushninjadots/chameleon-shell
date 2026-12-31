@@ -87,6 +87,7 @@ function prismError(file, where, value, shapes) {
     if (sub === "homeDelay") return num(0, 20) ? "" : bad("0..20 seconds")
     if (sub === "flashSec") return num(1, 10) ? "" : bad("1..10 seconds")
     if (sub === "pad") return num(8, 28) ? "" : bad("8..28 px")
+    if (sub === "slant") return num(0, 40) ? "" : bad("0..40 px")
     if (sub === "tilt") return num(0, 15) ? "" : bad("0..15 degrees")
     if (sub === "faces") return Array.isArray(value) && value.length <= 6 ? "" : bad("a list of at most 6 faces")
     if (/^faces\.\d+$/.test(sub)) return value !== null && typeof value === "object" && !Array.isArray(value) ? "" : bad("a face { name, keys }")

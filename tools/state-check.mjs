@@ -181,6 +181,13 @@ H.carryPinned(railNext, railPlace, null);
 eq(railNext.bars.left.bottom, ["pinned"]);
 const bayPlace = H.findPinned({ bars: { top: { notches: [{ modules: ["pinned"] }] } } });
 eq(bayPlace, { barId: "top", bay: 0 });
+// a look with a place of its own for them keeps it, once, and gets the person's apps; a hidden bar is no place
+const ownPlace = { bars: { top: { enabled: false, left: ["pinned"] }, bottom: { mode: "notched", left: ["launcher", "pinned"] } }, moduleOverrides: {} };
+H.carryPinned(ownPlace, pinnedPlace, { apps: ["kitty"] });
+eq(ownPlace.bars.bottom.left, ["launcher", "pinned"]);
+eq(ownPlace.bars.top.left, ["pinned"]);
+eq(ownPlace.moduleOverrides, { "bottom.left.pinned": { apps: ["kitty"] } });
+eq(H.pinnedKey(H.findPinned({ bars: {}, corners: { bl: ["pinned"] } })), "corner.bl.pinned");
 
 // audit wave 1: Hypr's overlay ring honours the border saved by `hypr general:col:active_border …` (persisted with ':')
 eq(/extra\["general:col:active_border"\] === undefined/.test(readFileSync(new URL("../services/Hypr.qml", import.meta.url), "utf8")), true);

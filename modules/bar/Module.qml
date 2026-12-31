@@ -84,7 +84,7 @@ Item {
         if (kind === "bezel") T = b.isBottom ? b.height - Math.max(edgeGap + b.barH, ShellState.bezelRimBottom) : Math.max(edge, ShellState.bezelRimTop)
         if (kind === "notch") {
             // the notch tab's flat bottom: live depth / width / slope from the bar, centred on this module
-            const n = (b.notchList || [])[Number(mod.section.slice(5)) || 0] || {}
+            const n = (b.motionNotchList || b.notchList || [])[Number(mod.section.slice(5)) || 0] || {}   // at rest: a panel widens its notch, which must not move the panel
             const half = Math.max(mod.width / 2 + 8, (Number(n.width) || mod.width + 40) / 2 - (Number(n.slope) || 12))
             const mid = p.x + mod.width / 2
             x1 = mid - half; x2 = mid + half

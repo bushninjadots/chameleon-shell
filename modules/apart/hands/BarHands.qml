@@ -63,7 +63,7 @@ Item {
             }
         }
     }
-    readonly property bool fixed: !bars.some(b => b.item && b.item.visible && b.item.pulls !== undefined && !b.item.themed)     // only a finished bar, which arranges itself
+    readonly property bool fixed: !["tl", "tr", "bl", "br"].some(c => ((ShellState.layout.corners || {})[c] || []).length > 0) && !bars.some(b => b.item && b.item.visible && b.item.pulls !== undefined && !b.item.themed)     // only a finished bar, which arranges itself
     Text {
         visible: root.fixed && root.sheet.under >= 40
         y: root.height + 14 * root.sheet.px

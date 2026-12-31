@@ -27,12 +27,12 @@ Item {
     readonly property real column: Number(((ShellState.hypr || {}).scrolling || {}).column_width) || 0.65
     readonly property real main: Number(((ShellState.hypr || {}).master || {}).mfact) || 0.55
     readonly property string side: ((ShellState.hypr || {}).master || {}).orientation || "left"
-    readonly property real roomW: width - ShellState.bezelLeft - ShellState.bezelRight - 2 * gapsOut
+    readonly property real roomW: width - ShellState.bezelCutLeft - ShellState.bezelCutRight - 2 * gapsOut
     readonly property real roomH: height - ShellState.topBarReservedHeight - ShellState.bottomBarReservedHeight - 2 * gapsOut
     readonly property bool model: real.length === 0 || (sheet !== null && sheet.mine)
     readonly property var plan: AM.tiles(layoutName, {
         w: width, h: height, inner: gapsIn, outer: gapsOut,
-        top: ShellState.topBarReservedHeight, bottom: ShellState.bottomBarReservedHeight, left: ShellState.bezelLeft, right: ShellState.bezelRight,
+        top: ShellState.topBarReservedHeight, bottom: ShellState.bottomBarReservedHeight, left: ShellState.bezelCutLeft, right: ShellState.bezelCutRight,
         column: column, main: main, side: side
     }, model && real.length > 1 ? real.length : real.length === 0 ? 3 : 1)
     readonly property var order: real.slice().sort((a, b) => a.x - b.x || a.y - b.y)

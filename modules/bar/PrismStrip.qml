@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import "PrismMath.js" as PM
+import "BarGeometry.js" as BarGeometry
 
 // PrismStrip — the centre section as a prism island (chameleon-66b, opt-in: bars.<id>.prism.enabled).
 // Each face is a row of ordinary bar modules (PrismFace). It rolls on scroll (modules that use the wheel keep it),
@@ -38,6 +39,8 @@ Item {
     readonly property string pipStyle: pcfg.pipStyle || "bars"
     readonly property string pipPos: pcfg.pipPos || "bottom"
     readonly property bool sheen: pcfg.sheen !== false
+    // on the screen's edge the top is straight; prism.slant (px) cuts the free corners long, so the sides read as wings
+    readonly property bool docked: barWin.attach === "flush"; readonly property real slant: docked ? Math.max(0, Number(pcfg.slant) || 0) : 0
     readonly property string eventAction: pcfg.eventAction === "roll" ? "roll" : "flash"
     property bool facePinned: false            // middle-click pins the current face (pauses homeTimer)
     property real faceH: barWin.barH         // the cutout pill sits a little inside the bar (DynamicBar passes barH - 4)
@@ -179,11 +182,13 @@ Item {
     }
     PrismReact { prism: prism }
 
+    // a slanted island's shadow stays under its straight part
+    ShadowCaster { on: prism.slant > 0; anchors { leftMargin: prism.wing === "left" ? 0 : prism.slant * 0.8; rightMargin: prism.wing === "right" ? 0 : prism.slant * 0.8 } }
     AdaptiveContainer {
-        id: chassis; casts: true; onBar: true
+        id: chassis; casts: !(prism.slant > 0); onBar: true
         anchors.fill: parent
         chassisProfile: "island"
-        edge: prism.barWin.edge
+        edge: prism.barWin.edge; corners: prism.docked ? BarGeometry.wingCorners(prism.wing, prism.barWin.isBottom, prism.slant, prism.height) : null
         barId: prism.barWin.barId; stepKey: prism.barWin.outputName + ":" + prism.barWin.barId; stepFirst: prism.wing === ""
         fillMode: prism.barWin.shape === "frameless" ? "none" : prism.barWin.cfg.islandFills?.[prism.wing || "center"] || chassis.inh("fill", "solid")
         borderMode: prism.barWin.shape === "frameless" ? "none" : chassis.inh("border", "hairline")
@@ -223,7 +228,7 @@ Item {
             }
             PrismFlash { id: flash; anchors.fill: parent; prism: prism }
             // cylindrical drum vignette: top & bottom inner edge shade so turning faces visibly tuck inside
-            DrumShade { z: 8; box: chassis }
+            DrumShade { z: 8; box: chassis; visible: !(prism.slant > 0) }
             // away-from-home / pinned accent rail: subtle signal hairline along the bottom edge
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }

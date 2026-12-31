@@ -42,9 +42,7 @@ function layoutFor(p, cur, def) {
     if (p.reactor) { p = H.clone(p); H.migrateDial(p) }              // a look saved while the music dial existed
     if (cur.reactor || cur.lookReactor) { cur = H.clone(cur); H.migrateDial(cur) }
     const pinPlace = H.findPinned(cur)
-    const pinOverride = pinPlace && pinPlace.section
-        ? H.clone(((cur.moduleOverrides || {})[pinPlace.barId + "." + pinPlace.section + ".pinned"]) || null)
-        : null
+    const pinOverride = pinPlace ? H.clone(((cur.moduleOverrides || {})[H.pinnedKey(pinPlace)]) || null) : null
     const next = H.merge(def, p)
     for (const key of LAYOUT_PREFS)
         if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])

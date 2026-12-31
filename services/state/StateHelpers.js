@@ -126,7 +126,7 @@ function findPinned(L) {
     const bars = (L && L.bars) || {}
     for (const bid of ["top", "bottom", "left", "right"]) {
         const b = bars[bid]
-        if (!b) continue
+        if (!b || b.enabled === false || b.mode === "off") continue        // a hidden bar holds nothing
         for (const sec of ["left", "center", "right", "top", "bottom"]) {
             const arr = b[sec]
             if (Array.isArray(arr) && arr.indexOf("pinned") >= 0)
@@ -135,10 +135,22 @@ function findPinned(L) {
         for (let i = 0; i < (b.notches || []).length; i++)
             if (((b.notches[i] || {}).modules || []).indexOf("pinned") >= 0) return { barId: bid, bay: i }
     }
+    for (const id of ["tl", "tr", "bl", "br"])
+        if ((((L && L.corners) || {})[id] || []).indexOf("pinned") >= 0) return { corner: id }
     return null
+}
+// where that module keeps its settings (layout.moduleOverrides): the apps the person picked
+function pinnedKey(place) {
+    return !place ? "" : place.corner ? "corner." + place.corner + ".pinned" : place.barId + "." + (place.section || "notch" + place.bay) + ".pinned"
 }
 function carryPinned(next, place, override) {
     if (!place || !next || !next.bars) return next
+    const own = findPinned(next)
+    if (own) {                               // the look has a place for them: only the person's apps come along
+        if (override) (next.moduleOverrides || (next.moduleOverrides = {}))[pinnedKey(own)] = override
+        return next
+    }
+    if (place.corner) place = { barId: "top", section: "left", index: 0 }
     const b = next.bars[place.barId]
     if (!b) return next
     if (place.section) {
@@ -271,6 +283,8 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
         keys.forEach(function (k) { if (Array.isArray(b[k])) out.push({ bar: b, holder: b, key: k }) });
         (Array.isArray(b.notches) ? b.notches : []).forEach(function (n) { if (n && Array.isArray(n.modules)) out.push({ bar: b, holder: n, key: "modules" }) })
     })
+    var corners = L.corners || {};
+    ["tl", "tr", "bl", "br"].forEach(function (id) { if (Array.isArray(corners[id])) out.push({ bar: corners, holder: corners, key: id }) })
     return out
 }
 // `key` is the module and its layout settings alike: "games" (the gamepad)

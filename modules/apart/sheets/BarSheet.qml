@@ -24,6 +24,11 @@ Item {
         model: ["left", "right"]
         MiniRail { required property string modelData; output: root.output; roof: { const t = bars.itemAt(0); return t && t.visible ? t.y + t.height * t.grow + 6 : 0 } carry: root.carry; barId: modelData; stageW: root.width; stageH: root.height }
     }
+    Repeater {
+        id: corners
+        model: ["tl", "tr", "bl", "br"]
+        MiniCorner { required property string modelData; cornerId: modelData; output: root.output; carry: root.carry; stageW: root.width; stageH: root.height }
+    }
     Loader {
         id: hands
         anchors.fill: parent

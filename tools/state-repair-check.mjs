@@ -95,7 +95,7 @@ presets.corner = { layout: { inkwell: { enabled: true, place: "bottom-right", si
 let s = step(off, "corner")
 assert.deepEqual([s.layout.inkwell.enabled, s.layout.inkwell.place, s.layout.inkwell.closed, s.theme.fonts.ui], [true, "bottom-right", "drop", "Inter"])
 s = step(s, "neon-noir")
-assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.size, s.theme.fonts.ui], ["bottom-left", 150, "Mine"])
+assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.size, s.theme.fonts.ui], ["top-right", 150, "Mine"])
 s = step(step(s, "neon-noir"), "minimal-islands")
 assert.deepEqual(s.layout.inkwell, plain(off.layout.inkwell)); assert.equal(s.layout.lookInkwell, undefined); assert.equal(s.theme.fonts.ui, "Mine")
 s = step(off, "neon-noir"); s.layout.inkwell.place = "top-left"

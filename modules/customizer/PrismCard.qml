@@ -285,6 +285,12 @@ CustomizerCard {
                 value: card.pcfg.pad !== undefined ? Number(card.pcfg.pad) : 14
                 onMoved: v => card.setP("pad", Math.round(v))
             }
+            CustomizerSlider {
+                visible: card.ctx.bar().attach === "flush"
+                Layout.fillWidth: true; label: qsTr("Slant of the ends"); from: 0; to: 40; step: 1; unit: " px"; displayScale: 1
+                value: Number(card.pcfg.slant) || 0
+                onMoved: v => card.setP("slant", Math.round(v))
+            }
         }
         CustomizerMore {
             text: qsTr("Events")

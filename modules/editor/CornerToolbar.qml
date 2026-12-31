@@ -148,6 +148,13 @@ PanelWindow {
                 current: String(Math.round(cb.curRadius))
                 onPicked: v => cb.patchStyle({ style: cb.curStyle === "auto" ? "semicircle" : cb.curStyle, radius: Number(v) })
             }
+            EditorOptionRow {
+                Layout.fillWidth: true
+                title: qsTr("WINDOWS")
+                choices: [{ v: "false", t: qsTr("UNDER THE CORNERS") }, { v: "true", t: qsTr("CLEAR OF THEM") }]
+                current: String((ShellState.layout.cornerStyles || {}).room === true)
+                onPicked: v => ShellState.set("layout", "cornerStyles.room", v === "true")
+            }
         }
     }
 }

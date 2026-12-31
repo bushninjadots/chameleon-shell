@@ -53,11 +53,33 @@ function sectionModules(cfg, profile, sec) {
 //   tabs      thin rim; each island grows out of the rim's inner edge as a tab the bezel draws
 //   floating  thin rim; the bar keeps its own islands, chassis and exclusive zone inside the frame
 // Per-island override (moduleOverrides[key].frameAttach): inherit | tab | float | fused.
-// A side bar's body width; 0 when it is off or empty (SideRailBar.barW).
+// A side bar's body width; 0 when it is off or empty (SideRailBar.barW). With every module in its notches the body between
+// them may be as thin as a blade.
+function railMin(cfg) {
+    const has = function (k) { return ((cfg || {})[k] || []).length > 0 }
+    return !["top", "center", "bottom"].some(has) && (cfg && cfg.notches || []).some(function (n) { return ((n || {}).modules || []).length > 0 }) ? 6 : 32
+}
 function railWidth(cfg) {
     if (!cfg || cfg.enabled === false) return 0
     const held = ["top", "center", "bottom", "notches"].some(function (k) { return (cfg[k] || []).length > 0 })
-    return held ? Math.max(32, Math.min(72, numberOr(cfg.width, 38))) : 0
+    return held ? Math.max(railMin(cfg), Math.min(72, numberOr(cfg.width, 38))) : 0
+}
+// how far a side bar's deepest notch reaches past the bar itself: windows keep clear of it, as they do of the top and bottom ones
+function railBay(cfg) {
+    if (!(railWidth(cfg) > 0)) return 0
+    return (cfg.notches || []).reduce(function (m, n) { return Math.max(m, n && n.enabled !== false ? Math.max(0, numberOr(n.depth, 0)) : 0) }, 0)
+}
+// the corners of an island that touches the screen's edge: straight there, and with a slant (px, 40 at most) its free ones are cut long.
+// wing: "left" and "right" touch the side of the screen too. A corner left out keeps the bar's own rounding
+function wingCorners(wing, up, slant, height) {
+    const flat = { radius: 0, chamfer: 0 }, s = Math.max(0, Math.min(40, numberOr(slant, 0)))
+    const far = up ? "t" : "b", near = up ? "b" : "t", out = {}
+    out[near + "l"] = flat; out[near + "r"] = flat
+    ;["left", "right"].forEach(function (side) {
+        if (wing === side) out[far + side[0]] = flat
+        else if (s > 0) out[far + side[0]] = { radius: 0, run: s, rise: height - 6 }
+    })
+    return out
 }
 function frameMode(bezelCfg, bezelWidth, id) {
     if (!(bezelWidth > 0)) return "none"

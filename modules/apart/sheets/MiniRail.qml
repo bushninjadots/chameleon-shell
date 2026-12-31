@@ -44,4 +44,17 @@ Item {
             Repeater { id: mods; model: rail.cfg[col.modelData] || []; MiniModule { required property var modelData; carry: rail.carry; key: String(modelData); room: 26; narrow: true; paper: paper; section: col.modelData; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined } }
         }
     }
+    Repeater {       // what sits in its notches
+        model: rail.cfg.notches || []
+        Column {
+            id: bay
+            required property var modelData
+            required property int index
+            readonly property real reach: rail.width + (Number(modelData.depth) || 0)
+            x: (rail.barId === "left" ? 0 : rail.width - reach) + (reach - width) / 2
+            y: (Number(modelData.pos) || 0.5) * rail.height - height / 2
+            spacing: 8
+            Repeater { model: bay.modelData.modules || []; MiniModule { required property var modelData; carry: rail.carry; key: String(modelData); room: 26; narrow: true; paper: paper; section: "notch" + bay.index; anchors.horizontalCenter: parent?.horizontalCenter } }
+        }
+    }
 }

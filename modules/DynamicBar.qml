@@ -654,8 +654,8 @@ PanelWindow {
                 Component.onCompleted: refit()
                 parent: singleBox
                 readonly property real bayScreenX: singleBox.x + fitData.x
-                readonly property bool popoutCovers: barPopouts.overlapsBay(bayScreenX, fitData.width)
-                readonly property bool bentoCovers: win.bentoView !== "" && win.bentoPanel !== null && win.bentoPanel.openT > 0.01
+                readonly property bool popoutCovers: !barPopouts.notchJoin && barPopouts.overlapsBay(bayScreenX, fitData.width)
+                readonly property bool bentoCovers: win.bentoView !== "" && win.bentoPanel !== null && win.bentoPanel.openT > 0.01 && !win.bentoPanel.notchJoin
                     && win.bentoPanel.mouthX2 > bayScreenX + 2 && win.bentoPanel.mouthX1 < bayScreenX + fitData.width - 2
                 readonly property real coverReveal: popoutCovers ? barPopouts.reveal : (bentoCovers && win.bentoPanel ? win.bentoPanel.openT : 0)
                 readonly property bool coveredByOverlay: popoutCovers || bentoCovers
@@ -672,7 +672,7 @@ PanelWindow {
                 }
                 Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
-                    visible: tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
+                    visible: win.barH >= 24 && !win.bezelMerged && !ShellState.barLineless && tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
                     x: Math.round((parent.width - width) / 2)
                     y: win.isBottom ? parent.height - 1 : 0
                     width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))

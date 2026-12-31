@@ -72,6 +72,8 @@ ShellRoot {
             if (WidgetLayoutService.focusedOutput && !WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length) fail("the ready layout was not applied")
             rc.revert()
             if (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length) fail("the ready layout was not taken back")
+            // the look applied last may have its own weather; only the one placed here may be found
+            for (const z of ["left", "center"]) ShellState.set("layout", "bars.top." + z, [])
             ShellState.set("layout", "bars.top.right", ["weather", "battery"])
             const e = SettingsIndex.search("weather units")[0]
             if (!e || e.kind !== "module") return done("weather units is not found")

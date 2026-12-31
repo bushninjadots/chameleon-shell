@@ -313,10 +313,9 @@ function stepModule(L, barId, section, key, dir) {
 
 // Whether a module can be seen: placed in a corner or on a bar that is on. A bar that is off keeps its old list.
 function isShown(L, key) {
-    var at = locateAnywhere(L, key)
-    if (!at || !at.barId) return Boolean(at)
-    var b = ((L || {}).bars || {})[at.barId] || {}
-    return b.enabled !== false && b.mode !== "off"
+    var bars = (L || {}).bars || {}, on = {}
+    barIds.forEach(function (id) { var b = bars[id]; if (b && b.enabled !== false && b.mode !== "off") on[id] = b })      // it may sit on a hidden bar as well
+    return Boolean(locateAnywhere({ bars: on, corners: (L || {}).corners }, key))
 }
 
 // Modules the add tray offers: every word of the query must start a word of the name or key; names that begin with the

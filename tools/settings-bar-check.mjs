@@ -200,9 +200,9 @@ ShellRoot {
                 motion.reveal()
                 if (!motion.visible || section(style, "colours").visible) return root.fail("reveal() did not open MOTION")
                 if (motion.children[0].title !== "Motion") return root.fail("merged motion card: " + motion.children[0].title)
-                // HOME: Context profile, Looks gallery (8 presets), canonical quick switches
+                // HOME: Context profile, Looks gallery (7 presets), canonical quick switches
                 const gal = kids(home, c => c.title === "Looks")
-                if (!gal || gal.everyday.length + gal.themed.length !== 8) return root.fail("Looks gallery should hold 8 presets")
+                if (!gal || gal.everyday.length + gal.themed.length !== 7) return root.fail("Looks gallery should hold 7 presets")
                 if (!kids(home, c => c.title === "Context profile")) return root.fail("Context profile missing on HOME")
                 if (kids(home, c => c.title === "More")) return root.fail("More card still present")
                 gal.preview("neon-noir", "NEON NOIR")
