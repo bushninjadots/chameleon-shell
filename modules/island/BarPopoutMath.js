@@ -131,6 +131,12 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
     return { fill: stroke + lid.map(p => " L" + p[0].toFixed(2) + "," + y(p[1]).toFixed(2)).join("") + " Z", stroke: stroke }
 }
 
+// The corners of a panel follow its bar's; a really round bar gets really round panels.
+function panelCorner(barRadius) {
+    const r = Math.max(0, Number(barRadius === undefined || barRadius === null ? 8 : barRadius) || 0)
+    return Math.min(r >= 20 ? 26 : 18, Math.max(4, Math.round(r) + 4))
+}
+
 // revealOpacity / revealScale: keep identical to services/Theme.qml revealOpacity / revealScale (same maths, Theme's
 // current style). pop: scale 60 % -> 100 % and opacity 0 -> 1 (1.4x, so it is opaque by 70 % open); zoom: scale 110 %
 // -> 100 %, same fade; fade: the fade alone; slide (Bouncy too): neither.
@@ -182,6 +188,12 @@ function centerOnNotchFlat(nf, moduleX, panelW, flare) {
     const half = Math.max(0, Number(panelW) || 0) / 2 + Math.max(0, Number(flare) || 0) + 2
     const lo = nf.flatX1 + half, hi = nf.flatX2 - half
     return lo > hi ? nf.cx : Math.max(lo, Math.min(hi, Number(moduleX) || 0))
+}
+
+// The same on a pill round `cx`: under the module, but clear of the pill's round ends. A pill too short for it: its middle.
+function centerOnPill(cx, pillW, pillH, moduleX, panelW, flare) {
+    const flat = Math.max(0, (Number(pillW) || 0) - (Number(pillH) || 0)) / 2
+    return centerOnNotchFlat({ cx: cx, flatX1: cx - flat, flatX2: cx + flat }, moduleX, panelW, flare)
 }
 
 // Hover opens a module's popout, except over a notch bay that holds modules (a dock): the panel would grow out of

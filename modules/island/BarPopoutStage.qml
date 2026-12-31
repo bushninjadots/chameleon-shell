@@ -27,7 +27,7 @@ Item {
     readonly property var wingJoin: chamfered && wing !== "" && !detached && (open || reveal > 0) && panel.width > 0 ? M.wingJoinFor(bar, wing, panel.x, panel.x + panel.width) : null
     readonly property bool cutJoin: wingJoin !== null || (chamfered && !detached && panel.width > 0 && M.notchJoinFor(bar, panel.x, panel.x + panel.width) !== null)
     readonly property int corner: !bar ? 12 : cutJoin ? 18 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
-        : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
+        : M.panelCorner(ShellState.barValue(bar.barId, "cornerRadius"))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
     readonly property alias outlineSvg: grow.svg; readonly property alias panelItem: panel; readonly property alias growItem: grow; readonly property alias travelling: way.running   // Inkline
     readonly property real frameClear: bar && bar.bezelMerged ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + (Ui.swellRoom > 0 ? 16 : 8) : 0   // and the frame's side, which swells
@@ -173,7 +173,7 @@ Item {
     function anchorFor(name, item) {
         const wide = name === "overview", pill = bar && bar.pillMode && bar.pillHost && bar.pillHost.visible ? bar.pillHost : null, notch = notchFor(item, wide), under = middleOf(item), pg = pages.pageFor(name)
         const w = pg ? pg.implicitWidth : 360, bay = notch && (wide || M.notchSwallows(notch, under, w, flare)) ? notch : null
-        return { bay: bay, x: pill ? pill.x + pill.width / 2 : bay ? bay.cx : notch ? M.centerOnNotchFlat(notch, under, w, flare) : wide ? root.width / 2 : under }
+        return { bay: bay, x: pill ? wide ? root.width / 2 : M.centerOnPill(root.width / 2, pill.idleW, bar.barH, under, w, flare) : bay ? bay.cx : notch ? M.centerOnNotchFlat(notch, under, w, flare) : wide ? root.width / 2 : under }
     }
     // forced: a click or a key asked for it. That beats a pinned panel, and a hover never replaces it while it waits.
     function show(name, item, host, forced) {

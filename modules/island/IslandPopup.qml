@@ -27,7 +27,11 @@ PopupWindow {
     readonly property var host: module.hostInfo() || ({ kind: "island", x1: 0, x2: 200, T: 36, mid: 100, bottom: false, winW: 400, inset: 0, radius: 8, chamfer: 0, bezelChamfer: 17 })
     readonly property bool lateral: Boolean(bar && (bar.vertical || bar.isCorner))
     readonly property bool morph: !host.bottom && !lateral
-    readonly property real gap: morph || bloom ? 0 : 6
+    readonly property bool sideways: Boolean(bar && bar.vertical && bar.edgeAt)      // it grows out of the bar at the side (bar/SideBloom.qml)
+    readonly property var side: sideLoader.item
+    readonly property real pageH: box.height
+    readonly property Item faded: sideways || bloom ? box : contentItem
+    readonly property real gap: morph || bloom || sideways ? 0 : 6
     // from a corner the piece itself grows into the panel (bar/CornerBloom.qml): this window holds the page alone, at its largest
     readonly property BloomPage page: BloomPage { bar: pop.bar; open: !pop.leaving; w: pop.panelW; h: box.height; max: pop.maxBodyH + header.height + 26 }
     readonly property var bloom: page.of
@@ -69,25 +73,29 @@ PopupWindow {
     property bool leaving: false
     function dismiss(done) {
         pop.heldW = pop.pageW; enter.stop(); pop.leaving = true; leaveAnim.done = done
-        const over = Boolean(bloom && bloom.on && Ui.islandPopup !== "")      // another panel comes in its place: gone at once
-        leaveAnim.duration = Theme.animMs(over ? 90 : 140); leaveAnim.easing.type = over ? Easing.OutCubic : Easing.InCubic
+        if (side && !Theme.reducedMotion && bar.sidePanel === side) {       // back into the bar, unless the next one takes its place
+            Qt.callLater(() => { if (pop.leaving && bar.sidePanel === side) side.hide() })
+            if (Ui.islandPopup === "") return
+        }
+        const over = Boolean((bloom && bloom.on || side) && Ui.islandPopup !== "")      // another panel comes in its place: gone at once
+        leaveAnim.duration = Theme.animMs(over ? side ? 70 : 90 : 140); leaveAnim.easing.type = over ? Easing.OutCubic : Easing.InCubic
         leaveAnim.restart()
     }
-    function undismiss() { leaveAnim.stop(); enter.stop(); pop.leaving = false; pop.contentItem.opacity = 1 }
+    function undismiss() { leaveAnim.stop(); enter.stop(); pop.leaving = false; faded.opacity = 1; if (side) side.take() }
     // in a corner: the page is as wide as the piece makes it, and one that leaves keeps the width it had
     property real heldW: 0
     readonly property real pageW: !bloom ? panelW : leaving ? heldW : bloom.bodyW
     // it takes the place of another panel of its corner: that one goes first
     SequentialAnimation {
         id: enter
-        PropertyAction { target: pop.contentItem; property: "opacity"; value: 0 }
-        PauseAnimation { duration: Theme.animMs(80) }
-        NumberAnimation { target: pop.contentItem; property: "opacity"; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+        PropertyAction { target: pop.faded; property: "opacity"; value: 0 }
+        PauseAnimation { duration: Theme.animMs(pop.sideways ? 45 : 80) }
+        NumberAnimation { target: pop.faded; property: "opacity"; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
     }
     NumberAnimation {
         id: leaveAnim
         property var done: null
-        target: pop.contentItem; property: "opacity"; to: 0
+        target: pop.faded; property: "opacity"; to: 0
         duration: Theme.animMs(140); easing.type: Easing.InCubic
         onFinished: if (leaveAnim.done) leaveAnim.done()
     }
@@ -97,18 +105,18 @@ PopupWindow {
     readonly property real boxH: morph ? topPad + box.height + line.bleed + Ui.swellRoom : box.height + gap
     // around it, free window for its shadow; none towards the bar it hangs from
     readonly property real room: bloom ? 0 : Shadows.room; readonly property real roomTop: bloom ? 0 : host.bottom || bar && bar.vertical ? room : 0
-    implicitWidth: bloom ? pageW : boxW + 2 * room
-    implicitHeight: bloom ? page.max : boxH + roomTop + (host.bottom ? 0 : room)
+    implicitWidth: sideways ? panelW + room + 6 : bloom ? pageW : boxW + 2 * room
+    implicitHeight: sideways ? bar.height : bloom ? page.max : boxH + roomTop + (host.bottom ? 0 : room)
     mask: Region { item: stage }
     color: "transparent"
     visible: page.ready || leaving
     grabFocus: pop.keyboardOpened
     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.close()
     anchor.window: bar
-    anchor.adjustment: bloom ? PopupAdjustment.None : PopupAdjustment.Slide
-    anchor.rect.x: bloom ? bloom.pageX(pageW) : -room + (bar && bar.vertical ? (bar.isRight ? Shadows.room - panelW - 6 : bar.width - Shadows.room + 6)
+    anchor.adjustment: bloom || sideways ? PopupAdjustment.None : PopupAdjustment.Slide
+    anchor.rect.x: side ? (side.atRight ? bar.width - side.edge + Math.max(0, side.overlap) - width : side.edge - Math.max(0, side.overlap)) : bloom ? bloom.pageX(pageW) : -room + (bar && bar.vertical ? (bar.isRight ? Shadows.room - panelW - 6 : bar.width - Shadows.room + 6)
                  : Math.round(dx1 - margin))
-    anchor.rect.y: bloom ? bloom.pageY(page.max) : -roomTop + (bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - boxH - 8, host.mid - boxH / 2)))
+    anchor.rect.y: sideways ? 0 : bloom ? bloom.pageY(page.max) : -roomTop + (bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - boxH - 8, host.mid - boxH / 2)))
                  : morph ? Math.round(host.T - topPad)
                  : Math.round(host.T - boxH))
 
@@ -120,11 +128,12 @@ PopupWindow {
 
     FrameLinkReporter { bar: pop.bar; part: "popup"; value: pop.morph && pop.bar.bezelMerged ? { x0: pop.dx1 - pop.st.s, x1: pop.dx1 + pop.panelW + pop.st.s, reach: box.height, amount: 1 } : null }
     PanelShadows { part: "popups"; nearTop: pop.morph ? pop.topPad : 0 }
+    Loader { id: sideLoader; anchors.fill: parent; active: pop.sideways; sourceComponent: SideBloom { pop: pop; onGone: if (pop.leaving && leaveAnim.done) leaveAnim.done() } }
     Item {
         id: stage
-        x: pop.bloom ? (pop.page.right ? pop.width - width : 0) : pop.room; y: pop.bloom ? (pop.page.low ? pop.height - height : 0) : pop.roomTop
-        width: pop.bloom ? Math.min(pop.pageW, pop.bloom.shownW) : pop.boxW; height: pop.bloom ? pop.bloom.shownH : pop.boxH
-        clip: pop.bloom !== null; opacity: pop.bloom ? pop.bloom.page : 1
+        x: pop.side ? pop.side.at.x : pop.bloom ? (pop.page.right ? pop.width - width : 0) : pop.room; y: pop.side ? pop.side.at.y : pop.bloom ? (pop.page.low ? pop.height - height : 0) : pop.roomTop
+        width: pop.side ? pop.side.at.width : pop.bloom ? Math.min(pop.pageW, pop.bloom.shownW) : pop.boxW; height: pop.side ? pop.side.at.height : pop.bloom ? pop.bloom.shownH : pop.boxH
+        clip: pop.bloom !== null || pop.sideways; opacity: pop.bloom ? pop.bloom.page : 1
         PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
             visible: pop.morph
             width: pop.boxW; height: pop.boxH
@@ -150,16 +159,16 @@ PopupWindow {
 
         AdaptiveContainer {
             id: box
-            ShadowCaster { on: !pop.bloom; radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
+            ShadowCaster { on: !pop.bloom && !pop.sideways; radius: pop.morph ? pop.st.br : box.effRadius; chamfer: pop.morph ? 0 : box.effChamfer }
             chassisProfile: "panel"
             barId: pop.bar.barId; onBar: true
-            x: pop.page.right ? stage.width - width : pop.margin
+            x: pop.side ? (pop.side.atRight ? 0 : stage.width - width) : pop.page.right ? stage.width - width : pop.margin
             y: (pop.morph ? pop.topPad : pop.page.low ? stage.height - height : 0) + (pop.bloom ? pop.bloom.slide : 0)
             width: pop.pageW
             height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
-            useBezelFinish: !pop.morph && !pop.bloom && Boolean(pop.bar && pop.bar.bezelMerged)
-            fillMode: pop.morph || pop.bloom ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
-            borderMode: pop.morph || pop.bloom ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
+            useBezelFinish: !pop.morph && !pop.bloom && !pop.sideways && Boolean(pop.bar && pop.bar.bezelMerged)
+            fillMode: pop.morph || pop.bloom || pop.sideways ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
+            borderMode: pop.morph || pop.bloom || pop.sideways ? "none" : pop.fillSpec.custom ? pop.fillSpec.mode : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
             textFloor: 0
             corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
             focus: true
@@ -214,5 +223,5 @@ PopupWindow {
         // materialises as a dot-matrix sweep from the island edge, like the drawer it replaces
         PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: pop.morph }
     }
-    Component.onCompleted: if (!bloom) Qt.callLater(reveal.play); else if (bloom.handing && !Theme.reducedMotion) enter.start()
+    Component.onCompleted: if (!bloom && !sideways) Qt.callLater(reveal.play); else if ((sideways ? side.last : bloom.handing) && !Theme.reducedMotion) enter.start()
 }
