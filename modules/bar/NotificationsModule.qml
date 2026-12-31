@@ -85,7 +85,7 @@ Module {
 
     Rectangle {       // in a corner's small button the number is a dot on the bell
         visible: root.cell !== null && !root.dnd && root.count > 0
-        x: Math.round(well.width / 2) + 4; y: Math.round(well.height / 2) - 9; width: 7; height: 7; radius: 3.5
+        x: Math.round(well.width / 2) + 4; y: Math.round(well.height / 2) - 9; width: 7; height: 7; radius: width / 2
         color: root.accentColor
     }
 

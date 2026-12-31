@@ -35,7 +35,7 @@ for (const w of HG.rule.match(/\((.*)\)\$$/)[1].split("|").filter(w => /^[a-z-]+
 // the windows that draw the shadow of a panel: frosted ones, each with PanelShadows in its file, and no such file left out
 const casts = new RegExp(HG.shadow), files = new Set([...found].filter(([n]) => casts.test(n)).map(([, f]) => f))
 for (const [n] of found) if (casts.test(n)) assert.ok(blurred.test(n), n + " starts its frost later, but is not blurred")
-for (const f of files) if (!/Inkform/.test(f)) assert.match(readFileSync(join(root, f), "utf8"), /PanelShadows \{/, f + " is in SHADOW_NAMESPACE_REGEX and draws no shadow")
+for (const f of files) if (!/Inkform/.test(f)) assert.match(readFileSync(join(root, f), "utf8"), /(Panel|Bar)Shadows \{/, f + " is in SHADOW_NAMESPACE_REGEX and draws no shadow")
 const veiled = new Set(["modules/deck/CommandDeck.qml", "modules/essentials/TaskManagerDrawer.qml", "modules/essentials/PolkitDialog.qml"])      // a dark veil lies behind these: all frosted anyway
 for (const f of new Set(found.values())) if (/PanelShadows \{/.test(readFileSync(join(root, f), "utf8"))) assert.ok(files.has(f) || veiled.has(f), f + " draws a shadow that Hyprland would frost: add its window to SHADOW_NAMESPACE_REGEX")
 assert.match(HG.lua(0.41), /chameleon-blur"[^}]*\}, blur = true.*chameleon-blur-shadow"[^}]*\}, ignore_alpha = 0.41/, "the later rule moves the frost")

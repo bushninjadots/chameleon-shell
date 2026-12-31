@@ -122,7 +122,7 @@ for (const look of ["soft", "halo"]) for (const strength of [0.2, 1, 1.6]) for (
   for (const look of ["soft", "halo", "hard"]) { const at = side => S.resolve({ look, side }, 0.5, orange, "panel").x; ok("sideways goes left and right", at(-1) < at(0) && at(1) > at(0) && at(1) - at(0) === at(0) - at(-1), look) }
   const s = S.resolve({ look: "soft", side: 1 }, 0.5, orange, true), lit = L.live(s, { x: -40, y: 10, far: 0.5 }, 1, 0, 0)
   ok("the light moves the shadow, and sideways stays on top", lit.x === -40 + s.side && s.side > 0, lit.x)
-  const files = ["DynamicBar", "SideRailBar", "CornerDock", "island/IslandPopup", "BentoControlCenter", "launcher/LauncherWindow", "notif/NotifToasts", "essentials/AppDock"].map(f => src(`modules/${f}.qml`).match(/PanelShadows \{ part: "(\w+)"/)?.[1])
+  const files = ["DynamicBar", "SideRailBar", "CornerDock", "island/IslandPopup", "BentoControlCenter", "launcher/LauncherWindow", "notif/NotifToasts", "essentials/AppDock"].map(f => src(`modules/${f}.qml`).match(/(?:Panel|Bar)Shadows \{ part: "(\w+)"/)?.[1])
   ok("every window says which part it is", files.every(p => S.PANELS.includes(p)) && new Set(files).size === 6, files)
   const map = src("modules/customizer/ShadowMap.qml"); ok("every part can be clicked", S.PARTS.every(p => map.includes(`id: "${p}"`))) }
 // ── the list of what casts must not hang on where it is, nor on the map it makes: that ran for ever (one core busy at rest) ──

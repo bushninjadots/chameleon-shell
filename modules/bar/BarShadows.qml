@@ -6,7 +6,7 @@ import qs.components
 PanelShadows {
     required property var barWin
     readonly property bool below: barWin.bezelMerged && barWin.popouts.reveal > 0
-    part: "bar"; visible: barWin.popoutStageH > 0
+    visible: barWin.popoutStageH > 0
     nearTop: below && !barWin.isBottom ? barWin.popouts.barEdge : 0
     nearBottom: below && barWin.isBottom ? barWin.height - barWin.popouts.barEdge : 0
 }

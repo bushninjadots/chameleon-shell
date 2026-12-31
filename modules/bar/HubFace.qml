@@ -74,7 +74,7 @@ Item {
                 readonly property bool has: MprisService.hasPlayer && String(MprisService.artUrl) !== ""
                 InkwellCover { anchors.fill: parent; visible: parent.has; url: parent.has ? MprisService.artUrl : "" }
                 Rectangle {
-                    anchors.fill: parent; radius: 20
+                    anchors.fill: parent; radius: height / 2
                     visible: !parent.has
                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                     LineIcon { anchors.centerIn: parent; name: "note"; width: 18; height: 18; color: MprisService.playing ? Theme.text : Theme.textSecondary }
@@ -100,7 +100,7 @@ Item {
                     model: hub.root.ids.slice(0, hub.face === "cell" ? 4 : 8)
                     Rectangle {
                         required property var modelData
-                        width: hub.face === "cell" ? 3 : modelData === hub.root.activeId ? 10 : 6; height: 3; radius: 1.5
+                        width: hub.face === "cell" ? 3 : modelData === hub.root.activeId ? 10 : 6; height: 3; radius: height / 2
                         color: modelData === hub.root.activeId ? hub.root.accentColor : hub.root.busy[modelData] ? Theme.textSecondary : Theme.hairline
                         Behavior on width { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
                     }
