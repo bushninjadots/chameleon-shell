@@ -35,7 +35,7 @@ Scope {
     // IPC preset path: resolve the short alias, apply the bundle, and arm the same 10 s revert unless kept.
     // Lives here because the revert bookkeeping (pendingChanges/countdown) is this component's.
     function applyLook(name, guarded) {
-        const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
+        const alias = { islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
         const id = Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name
         if (id === "only-shadows") { Shadows.setStyle("shadows"); return "OK" }     // not a bar look: it leaves the bar alone
         let result = ""

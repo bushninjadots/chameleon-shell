@@ -131,8 +131,6 @@ function findPinned(L) {
             const arr = b[sec]
             if (Array.isArray(arr) && arr.indexOf("pinned") >= 0)
                 return { barId: bid, section: sec, index: arr.indexOf("pinned") }
-            if (Array.isArray(arr) && arr.indexOf("sentence") >= 0)          // the sentence says the first of them, and the games
-                return { barId: bid, section: sec, index: arr.indexOf("sentence"), key: "sentence" }
         }
         for (let i = 0; i < (b.notches || []).length; i++)
             if (((b.notches[i] || {}).modules || []).indexOf("pinned") >= 0) return { barId: bid, bay: i }
@@ -143,7 +141,7 @@ function findPinned(L) {
 }
 // where that module keeps its settings (layout.moduleOverrides): the apps the person picked
 function pinnedKey(place) {
-    return !place ? "" : place.corner ? "corner." + place.corner + ".pinned" : place.barId + "." + (place.section || "notch" + place.bay) + "." + (place.key || "pinned")
+    return !place ? "" : place.corner ? "corner." + place.corner + ".pinned" : place.barId + "." + (place.section || "notch" + place.bay) + ".pinned"
 }
 function carryPinned(next, place, override) {
     if (!place || !next || !next.bars) return next
@@ -290,7 +288,7 @@ function _moduleLists(L) {   // every list of a layout that can hold a module: [
     return out
 }
 // `key` is the module and its layout settings alike: "games" (the gamepad)
-function onBar(L, key) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && (l.holder[l.key].indexOf(key) >= 0 || key === "games" && l.holder[l.key].indexOf("sentence") >= 0) }) }
+function onBar(L, key) { return _moduleLists(L).some(function (l) { return l.bar.enabled !== false && l.holder[l.key].indexOf(key) >= 0 }) }
 function putOnBar(L, key) {   // beside the clock, else at the start of the first bar's last section; false = nothing to do
     if (onBar(L, key)) return false
     var all = _moduleLists(L).filter(function (l) { return l.bar.enabled !== false })

@@ -15,7 +15,7 @@ desktop — Linux, Qt6/QML via Quickshell 0.3 on Wayland (Hyprland). Not web, iO
 Chameleon Shell is a parametric Wayland desktop shell for Hyprland built in Qt6/QML (`Quickshell`) with live `Matugen` wallpaper theming. It solves the split between clean daily-driver minimalism and high-density hardware telemetry by morphing one unified codebase live between **Minimal Islands** and **Cyber Cockpit** without restarting.
 
 ## Positioning
-One parametric geometry engine renders every look from the same modules: the same bar becomes islands, pill, notch, dock, frameless or part of a unibody screen bezel, and density moves from whisper-minimal to full cockpit HUD, live, with a 10-second auto-revert safety net. Other shells ship a fixed layout with themes on top; here the shape itself is the setting.
+One parametric geometry engine renders every look from the same modules: the same bar becomes islands, pill, notch, dock, frameless or part of a unibody screen bezel, and density moves from bare minimal to full cockpit HUD, live, with a 10-second auto-revert safety net. Other shells ship a fixed layout with themes on top; here the shape itself is the setting.
 
 ## Operating Context
 - **Primary surface mode is `Operate`:** scanability, semantic state clarity, keyboard accessibility and zero idle CPU/GPU burn take precedence over decorative chrome.
@@ -39,7 +39,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 - **Strict Semantic Separation:** `Theme.signal` (`#FF4D29`) indicates focus/selection; `Theme.nominal` (`#B8FF2C`) indicates healthy/active state; `Theme.warning` (`#FFB800` + stripes + `[!]`) is reserved exclusively for faults.
 
 ## Capabilities and Constraints
-- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Eight bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Prism Wings, Cutout Prism and Neon Noir.
+- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Seven bundled presets: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Prism Wings, Cutout Prism and Neon Noir.
 - Frame modes inside the bezel: each bar sits `fused`, as `tabs` or `floating`, and each island can attach to the frame on its own (CHAM-27).
 - Code rules live in `ARCHITECTURE.md`: file size ceilings, no `sh -c` (argument arrays only), all colour and type from `services/Theme.qml`, GPU-first static geometry (`QtQuick.Shapes`), `Canvas` only for live visualisers and the radial dial.
 - External tools are optional and must degrade gracefully when missing (`nmcli`, `bluetoothctl`, `cava`, `brightnessctl`, `matugen`, `herdr-app`, `hc`). Quickshell may start without `~/.local/bin` on `PATH`; launch user-installed tools PATH-safely.

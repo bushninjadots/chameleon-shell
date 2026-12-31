@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The shapes and buttons of the eight looks (presets/*.json): every look holds the buttons used most, none of them twice on one
-// side; the sentence bar's wording (modules/bar/Sentence.js); slanted wings, side notches and notches at the end of a bar.
+// The shapes and buttons of the looks (presets/*.json): every look holds the buttons used most, none of them twice on one
+// side; slanted wings, side notches and notches at the end of a bar.
 // Run: node tools/bar-shapes-check.mjs
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
@@ -15,7 +15,6 @@ function load(path, names, extra = {}) {
 const plain = v => JSON.parse(JSON.stringify(v))
 const Geometry = load("components/Geometry.js", "path, normalizeNotches")
 const BG = load("modules/bar/BarGeometry.js", "wingCorners, railWidth, railBay, railMin", { Geometry })
-const S = load("modules/bar/Sentence.js", "build, fit, text, length")
 
 // ── every look has the buttons you use most ──
 const most = ["launcher", "workspaces", "clock", "bento", "notifications", "volume", "net", "battery", "player", "pinned", "games"]
@@ -36,23 +35,9 @@ for (const file of readdirSync(new URL("../presets/", import.meta.url)).filter(f
     lists.push(...Object.values(L.corners || {}))
     const all = lists.flat()
     for (const list of lists) assert.equal(new Set(list).size, list.length, `${file}: a button twice in one group: ${list}`)
-    if (all.includes("sentence")) continue                     // its words are those buttons, checked below
     const missing = most.filter(k => !all.includes(k) && !(file === "classic-island.json" && (k === "launcher" || k === "games")))     // the first look, kept as it was; the gamepad is put on it at the first start
     assert.deepEqual(missing, [], `${file} leaves out ${missing}`)
 }
-
-// ── the sentence ──
-const now = { time: "11:20 PM", temp: "14°", desk: "2", news: "", online: true, wired: false, ssid: "Casa Azul", sound: "62%", muted: false, battery: "80%", low: false, song: "Far Side", playing: true, app: "kitty", unread: 1 }
-const full = S.text(S.build(now, 0))
-assert.equal(full, "It's 11:20 PM and 14°, on desk 2. You're on Casa Azul, sound at 62%, battery at 80%, and Far Side is playing. Search, or open controls, kitty, a game, 1 message or settings.")
-const bare = S.text(S.build({ ...now, temp: "", battery: null, song: "", app: "", unread: 0 }, 0))
-assert.equal(bare, "It's 11:20 PM, on desk 2. You're on Casa Azul and sound at 62%. Search, or open controls, a game, messages or settings.")
-assert.match(S.text(S.build({ ...now, online: false }, 0)), /\[!\] offline/i)
-assert.match(S.text(S.build({ ...now, news: "Signal: See you at eight?" }, 0)), /eight\? Search/)
-assert.match(S.text(S.build({ ...now, news: "Signal: Marta" }, 0)), /Marta\. Search/)
-for (const level of [0, 1, 2]) for (const s of [now, { ...now, news: "x".repeat(300) }, { ...now, battery: null, song: "" }])
-    assert.doesNotMatch(S.text(S.build(s, level)), / {2}|undefined|null|\.\.| ,|NaN/)
-assert.ok(S.length(S.fit(now, 120)) < full.length, "a narrow screen gets a shorter sentence")
 
 // ── slanted wings ──
 assert.deepEqual(plain(BG.wingCorners("left", false, 30, 40)), { tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 }, br: { radius: 0, run: 30, rise: 34 } })

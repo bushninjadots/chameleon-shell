@@ -18,7 +18,7 @@ const ok = (cond, name, extra) => {
 
 // 1. Preset matrix checks across every preset file
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 8, "8 preset JSON files exist", files.length)
+ok(files.length === 7, "7 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {
@@ -33,10 +33,10 @@ for (const f of files) {
         const main = [top, bot].find(b => b.enabled !== false && b.mode !== "off") || top      // the bar this look is about
         const tall = main.height + Math.max(0, ...(main.notches || []).map(n => n.modules?.length ? n.depth : 0))
         ok(main.height <= 40 && tall >= 28 && tall <= 72, f + " bar at most 40 px, 28..72 with its notches", tall)
-        // the Control Center's button is on a bar that is on, in a notch, on a rolling face, in a corner, or a word of the sentence
+        // the Control Center's button is on a bar that is on, in a notch, on a rolling face or in a corner
         const on = Object.values(p.layout?.bars || {}).filter(b => b.enabled !== false && b.mode !== "off")
         const doors = on.flatMap(b => [b.left, b.center, b.right, b.top, b.bottom, ...(b.notches || []).map(n => n.modules), ...(b.prism?.enabled ? b.prism.faces.map(x => x.keys) : [])]).concat(Object.values(p.layout?.corners || {}))
-        ok(doors.some(l => (l || []).includes("bento") || (l || []).includes("sentence")), f + " has the Control Center's button")
+        ok(doors.some(l => (l || []).includes("bento")), f + " has the Control Center's button")
     }
     ok(!("decals" in (p.geometry || {})), f + " has zero decals block")
 

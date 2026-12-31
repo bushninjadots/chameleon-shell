@@ -300,7 +300,7 @@ Singleton {
         if (editMode) { keyReturnTimer.stop(); keyReturnItem = null; barKeys = ""; islandPopup = "" }
         else { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false; prismEditOpen = false; previewExpanderKey = "" }
     }
-    // every Control Center button now on a bar (BentoModule, the sentence): shortcuts open it from one of these
+    // every Control Center button now on a bar (BentoModule): shortcuts open it from one of these
     property var bentoDoors: []
     function bentoDoor(item, on) { bentoDoors = bentoDoors.filter(d => d && d !== item).concat(on ? [item] : []) }
     // One keyboard-owning overlay at a time: opening one closes the others, so a menu can't linger half-hidden under
