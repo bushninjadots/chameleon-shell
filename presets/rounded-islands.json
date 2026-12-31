@@ -49,8 +49,8 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 470,
-            "depth": 44,
-            "slope": 90,
+            "depth": 32,
+            "slope": 80,
             "radius": 20,
             "modules": [
               "weather",
@@ -154,11 +154,7 @@
         "bottom": []
       }
     },
-    "moduleOverrides": {
-      "top.notch0.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

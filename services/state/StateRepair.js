@@ -21,7 +21,28 @@ function migrateRetired(file, doc) {
     }
     walk(doc, 0)
     if (file === "layout") for (var gone of ["radio", "news"]) if (doc[gone] !== undefined) { delete doc[gone]; changed = true }
+    if (file === "layout" && slimBar(doc)) changed = true
     return (file === "layout" && dropModules(doc, 0)) || changed
+}
+// For a few hours on 2026-12-31 the looks came with taller bars and a large clock. A setup that still has exactly those sizes gets
+// the slim ones: [clock, bar height, its notch depths], before and after. Without its large clock a bar is somebody's own choice.
+var GREW = {
+    "classic-island": ["top.notch0.clock", 42, [30], 34, [16]], "cutout-prism": ["top.notch0.clock", 38, [36], 30, [20]],
+    "glass-pills": ["top.notch1.clock", 12, [38, 56, 38], 12, [32, 38, 32]], "notch": ["top.notch0.clock", 1, [60], 1, [42]],
+    "prism-wings": ["top.center.clock", 46, [], 40, []], "rounded-islands": ["top.notch0.clock", 12, [44], 12, [32]],
+    "straight": ["top.center.clock", 44, [], 34, []]
+}
+function slimBar(doc) {
+    var g = doc && Object.prototype.hasOwnProperty.call(GREW, doc.look) ? GREW[doc.look] : null
+    var bar = g && doc.bars && doc.bars.top, clock = g && doc.moduleOverrides && doc.moduleOverrides[g[0]]
+    if (!bar || !clock || clock.clockStyle !== "large" || bar.height !== g[1]) return false
+    var bays = Array.isArray(bar.notches) ? bar.notches : []
+    if (bays.length !== g[2].length || bays.some(function (n, i) { return !n || n.depth !== g[2][i] })) return false
+    bar.height = g[3]
+    bays.forEach(function (n, i) { n.slope = Math.round((Number(n.slope) || 0) * g[4][i] / n.depth); n.depth = g[4][i] })
+    delete clock.clockStyle
+    if (!Object.keys(clock).length) delete doc.moduleOverrides[g[0]]
+    return true
 }
 // The pirate radio, the spoken news and the Front page widget were removed 2026-12-30: older settings, skins and setups lose their
 // button, their settings and the widget, and keep the rest.

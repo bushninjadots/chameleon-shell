@@ -37,7 +37,7 @@
         "edge": "top",
         "shape": "notch",
         "attach": "flush",
-        "height": 38,
+        "height": 30,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -46,8 +46,8 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 440,
-            "depth": 36,
-            "slope": 36,
+            "depth": 20,
+            "slope": 20,
             "radius": 0,
             "modules": [
               "weather",
@@ -91,7 +91,7 @@
         "edge": "bottom",
         "shape": "islands",
         "attach": "flush",
-        "height": 34,
+        "height": 28,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -156,9 +156,6 @@
           "drives"
         ],
         "direction": "left"
-      },
-      "top.notch0.clock": {
-        "clockStyle": "large"
       }
     }
   },

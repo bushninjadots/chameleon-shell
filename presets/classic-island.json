@@ -28,7 +28,7 @@
         "edge": "top",
         "shape": "notch",
         "attach": "floating",
-        "height": 42,
+        "height": 34,
         "gapsOut": 8,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -36,9 +36,9 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 340,
-            "depth": 30,
-            "slope": 24,
+            "width": 300,
+            "depth": 16,
+            "slope": 16,
             "radius": 14,
             "modules": [
               "weather",
@@ -86,11 +86,7 @@
         "enabled": false
       }
     },
-    "moduleOverrides": {
-      "top.notch0.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

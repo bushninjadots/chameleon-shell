@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `772e79aa` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `973bc96` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
 
-1526 files, 159881 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
+1527 files, 159907 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -10,8 +10,8 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | Folder | Files | Lines | Longest file | Named by a check |
 |---|---:|---:|---|---:|
 | (top) | 1 | 199 | shell.qml (199) | 1 |
-| components | 98 | 7698 | Geometry.js (469) | 56 |
-| components/shaders | 96 | 7019 | frame-music-swell.frag (463) | 29 |
+| components | 99 | 7723 | Geometry.js (469) | 57 |
+| components/shaders | 96 | 7027 | frame-music-swell.frag (471) | 29 |
 | components/vis | 6 | 1312 | circuitVisPaint.mjs (333) | 5 |
 | integrations/dropdown | 2 | 349 | cham-fetch.py (254) | 0 |
 | integrations/zen | 16 | 3064 | startpage-browser.sys.mjs (413) | 8 |
@@ -20,7 +20,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules | 40 | 7101 | DynamicBar.qml (719) | 29 |
 | modules/activity | 6 | 474 | ActivityFace.qml (158) | 1 |
 | modules/apart | 41 | 2922 | ApartMath.js (246) | 8 |
-| modules/bar | 103 | 10411 | PrismStrip.qml (346) | 57 |
+| modules/bar | 103 | 10410 | PrismStrip.qml (346) | 57 |
 | modules/bento | 42 | 6673 | BentoSlab.qml (350) | 11 |
 | modules/connections | 6 | 568 | ConnWifiList.qml (252) | 2 |
 | modules/customizer | 134 | 11399 | ModuleRow.qml (349) | 58 |
@@ -48,7 +48,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/visuals | 21 | 1393 | VisualsScreen.qml (185) | 11 |
 | modules/wallpaper | 71 | 9652 | KoiPaint.mjs (381) | 26 |
 | modules/widgets | 87 | 9289 | MediaOrbWidget.qml (282) | 48 |
-| presets | 9 | 1120 | prism-wings.json (191) | 3 |
+| presets | 9 | 1093 | prism-wings.json (187) | 3 |
 | presets/colours | 2 | 30 | neon.json (15) | 1 |
 | presets/cost | 1 | 16 | looks.json (16) | 0 |
 | services | 83 | 11572 | Hypr.qml (417) | 58 |
@@ -71,7 +71,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | services/settings | 2 | 38 | Corners.js (26) | 1 |
 | services/shadow | 3 | 295 | ShadowLook.js (154) | 3 |
 | services/skins | 1 | 149 | SkinLook.js (149) | 1 |
-| services/state | 24 | 2585 | StateHelpers.js (317) | 21 |
+| services/state | 24 | 2606 | StateHelpers.js (317) | 21 |
 | services/stats | 1 | 78 | StatsParse.js (78) | 1 |
 | services/sysinfo | 1 | 92 | SysInfoParse.js (92) | 1 |
 | services/theme | 5 | 420 | Oklch.js (191) | 4 |

@@ -11,7 +11,7 @@ ShaderEffect {
     readonly property var _bays: FM.bayUniforms(swell.topBays, 6).concat(FM.bayUniforms(swell.bottomBays, 6), FM.bayUniforms(swell.leftBays, 2), FM.bayUniforms(swell.rightBays, 2))
     readonly property var _panels: FM.panelUniforms(swell.panels, 8)
     // Geometry.filleted gives a corner at most half the straight run beside it
-    function room(bays) { return (bays || []).reduce((r, b) => Math.min(r, Math.max(0, b.x0 / 2), Math.max(0, (swell.opening[2] - swell.opening[0] - b.x1) / 2)), swell.cornerRadius) }
+    function room(bays) { return (bays || []).reduce((r, b) => Math.min(r, b.wall === "left" ? r : Math.max(0, b.x0 / 2), b.wall === "right" ? r : Math.max(0, (swell.opening[2] - swell.opening[0] - b.x1) / 2)), swell.cornerRadius) }
     function v4(a) { return Qt.vector4d(a[0], a[1], a[2], a[3]) }
     function rgba(c) { return Qt.vector4d(c.r, c.g, c.b, c.a) }
     function take(b, p) {      // a column of the shader's matrix is a column here: bands 0-3, 4-7, 8-11, then the single numbers
