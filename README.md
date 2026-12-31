@@ -26,7 +26,7 @@ Everything in detail, with all the commands: [docs/GUIDE.md](docs/GUIDE.md).
 
 ![The same desktop with two other wallpapers](docs/images/colours.jpg)
 
-![Six of the nine looks](docs/images/bars.jpg)
+![Six of the twelve looks](docs/images/bars.jpg)
 
 ## Install
 

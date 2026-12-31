@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bar-presets-check — validates the 9 bar presets, LineIcon coverage,
+// bar-presets-check — validates the 12 bar presets, LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -18,7 +18,7 @@ const ok = (cond, name, extra) => {
 
 // 1. Preset matrix checks across every preset file
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 9, "9 preset JSON files exist", files.length)
+ok(files.length === 12, "12 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {

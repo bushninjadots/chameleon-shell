@@ -8,6 +8,9 @@ var EVERYDAY = [
     { v: "minimal-islands", t: "MINIMAL", h: "No bar: a piece in each corner holds everything" },
     { v: "rounded-islands", t: "ROUNDED", h: "A soft round frame that swells at the sides to hold the buttons" },
     { v: "glass-pills", t: "GLASS PILLS", h: "Three drops of glass hang from the top edge" },
+    { v: "floating-islands", t: "FLOATING ISLANDS", h: "Three rounded islands float clear of the edge: left, middle and right" },
+    { v: "pills", t: "PILLS", h: "Every button is a round pill of its own" },
+    { v: "centre-pill", t: "CENTRE PILL", h: "One round pill floats in the middle and holds everything" },
     { v: "straight", t: "STRAIGHT", h: "One plain flat bar along the top, its buttons joined in blocks" },
     { v: "notch", t: "NOTCH", h: "No bar: one notch in the middle of the top edge holds everything" }
 ]
