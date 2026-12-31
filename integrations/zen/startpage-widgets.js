@@ -1,263 +1,122 @@
 "use strict";
-// Widgets: greeting + clock + calendar, Essentials, Most visited, Now playing, AI wellbeing, Notes.
+// The picture across the top: clock, greeting, recent tabs under the search box, the song with its words, the weather.
 (() => {
-  const { $, send, on, load, save } = SP;
+  const { $, h, ic, ib, put, line, fav, load, send, state } = SP;
 
-  // ---- greeting, clock, calendar ----------------------------------------------------------------------------------
+  // ---- clock and greeting -----------------------------------------------------------------------------------------
   const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const monthFormat = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
-  const dayNames = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(new Date(2024, 0, 1 + i)));
   SP.greet = () => {
-    const h = new Date().getHours();
-    const part = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-    const name = (load("chameleon-start-name", "") || "").trim();
-    $("#greeting").textContent = name ? part + ", " + name : part;
-  };
-  function tick() {
-    const now = new Date();
-    const day = 1 + (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 1)) / 86400000;
-    $("#hm").textContent = timeFormat.format(now);
-    $("#ss").textContent = String(now.getSeconds()).padStart(2, "0");
+    const now = new Date(), hour = now.getHours(), sunset = state.desk?.weather.daily[0]?.sunset;
+    const part = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    const name = (load("chameleon-start-name", null) ?? state.overview?.user ?? "").trim();
+    const sun = sunset && new Date(sunset) > now ? `. Sunset ${timeFormat.format(new Date(sunset))}` : "";
+    $("#greeting").textContent = part + (name ? ", " + name : "") + sun;
+    $("#clock").textContent = timeFormat.format(now);
     $("#clock").dateTime = now.toISOString();
-    $("#date").textContent = dateFormat.format(now) + " ▾";
-    $("#stamp").textContent = "DAY " + String(day).padStart(3, "0") + " / " + now.getFullYear();
-    if (now.getSeconds() === 0) SP.greet();
-  }
-  tick();
-  SP.greet();
-  setInterval(tick, 1000);
-
-  const calendar = $("#calendar");
-  const dateButton = $("#date");
-  let shownMonth = new Date();
-  function drawCalendar() {
-    const year = shownMonth.getFullYear(), month = shownMonth.getMonth();
-    $("#cal-title").textContent = monthFormat.format(shownMonth);
-    const grid = $("#cal-grid");
-    grid.replaceChildren(...dayNames.map(n => Object.assign(document.createElement("span"), { className: "dow", textContent: n })));
-    const offset = (new Date(year, month, 1).getDay() + 6) % 7;   // Monday first
-    const days = new Date(year, month + 1, 0).getDate();
-    const today = new Date();
-    for (let i = 0; i < offset; i++) grid.append(document.createElement("span"));
-    for (let d = 1; d <= days; d++) {
-      const cell = document.createElement("span");
-      cell.className = "day";
-      cell.textContent = d;
-      const date = new Date(year, month, d);
-      if (date.toDateString() === today.toDateString()) { cell.classList.add("today"); cell.setAttribute("aria-current", "date"); }
-      if (date.getDay() === 0 || date.getDay() === 6) cell.classList.add("weekend");
-      grid.append(cell);
-    }
-  }
-  function toggleCalendar(open = calendar.hidden) {
-    calendar.hidden = !open;
-    dateButton.setAttribute("aria-expanded", String(open));
-    if (open) { shownMonth = new Date(); drawCalendar(); }
-  }
-  dateButton.onclick = () => toggleCalendar();
-  $("#cal-prev").onclick = () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1); drawCalendar(); };
-  $("#cal-next").onclick = () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1); drawCalendar(); };
-  $("#cal-today").onclick = () => { shownMonth = new Date(); drawCalendar(); };
-  document.addEventListener("click", event => { if (!calendar.hidden && !event.target.closest(".date-wrap")) toggleCalendar(false); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && !calendar.hidden) { toggleCalendar(false); dateButton.focus(); } });
-
-  // ---- Essentials (Zen pinned essentials, mirrored) ---------------------------------------------------------------
-  const essentials = $("#essentials");
-  const viewButton = $("#view");
-  SP.state.essentials = load("chameleon-essentials-v1", []);
-  function setView(iconsOnly) {
-    essentials.classList.toggle("icons", iconsOnly);
-    viewButton.setAttribute("aria-pressed", String(iconsOnly));
-    viewButton.textContent = iconsOnly ? "NAMES" : "ICONS";
-    viewButton.title = iconsOnly ? "Show names" : "Show icons only";
-  }
-  function drawEssentials() {
-    const list = SP.state.essentials;
-    essentials.replaceChildren(...list.map((e, index) => {
-      const host = SP.bareHost(e.url);
-      const name = e.title ? SP.siteName(e.title, host) : host;
-      const item = document.createElement("li");
-      const link = SP.tile({ href: e.url, name, host, icon: e.icon });
-      link.title = name;
-      link.addEventListener("click", event => {   // switch to the essential tab instead of loading it here
-        if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey) return;
-        event.preventDefault();
-        if (!SP.bridged) { location.href = e.url; return; }
-        send({ type: "focusEssential", url: e.url, index });
-      });
-      item.append(link);
-      return item;
-    }));
-    $("#essentials-empty").hidden = list.length > 0;
-  }
-  viewButton.onclick = () => {
-    const iconsOnly = !essentials.classList.contains("icons");
-    save("chameleon-essentials-view", iconsOnly ? "icons" : "names");
-    setView(iconsOnly);
+    $("#date").textContent = dateFormat.format(now);
   };
-  on("essentials", message => {
-    SP.bridged = true;
-    SP.state.essentials = message.list ?? [];
-    save("chameleon-essentials-v1", SP.state.essentials);
-    drawEssentials();
-  });
-  setView(load("chameleon-essentials-view", "names") === "icons");
-  setTimeout(() => send({ type: "essentials" }), 3000);   // again once Zen has restored its Essentials (start page at launch)
-  drawEssentials();
 
-  // ---- Most visited -----------------------------------------------------------------------------------------------
-  const frequent = $("#frequent");
-  SP.state.topSites = load("chameleon-top-sites-v1", []);
-  function drawFrequent() {
-    const sites = SP.state.topSites.slice(0, 10);
-    const most = Math.max(1, ...sites.map(s => s.visits || 0));
-    frequent.replaceChildren(...sites.map((site, index) => {
-      const item = document.createElement("li");
-      item.append(SP.tile({ href: site.url, name: SP.siteName(site.title, site.host), host: site.host, icon: site.icon, index,
-        share: Math.max(4, Math.round(100 * Math.sqrt((site.visits || 0) / most))) }));
-      return item;
-    }));
-    $("#frequent-empty").hidden = sites.length > 0;
-  }
-  on("top", message => {
-    SP.bridged = true;
-    SP.state.topSites = message.sites ?? [];
-    save("chameleon-top-sites-v1", SP.state.topSites);
-    drawFrequent();
-  });
-  document.addEventListener("keydown", event => {
-    if (!event.altKey || !/^[1-9]$/.test(event.key) || event.target.closest?.("textarea") || !SP.shown("frequent")) return;
-    const site = SP.state.topSites[Number(event.key) - 1];
-    if (site) { event.preventDefault(); location.href = site.url; }
-  });
-  drawFrequent();
+  // ---- recent tabs ------------------------------------------------------------------------------------------------
+  SP.drawQuick = () => {
+    const tabs = (state.overview?.tabs ?? []).filter(tab => !tab.sound).sort((a, b) => a.asleep - b.asleep || b.used - a.used).slice(0, 5);
+    put($("#quick"), h`${tabs.map(tab => h`<button type="button" data-do="tab" data-value="${tab.id}" title="${tab.title}">${fav(SP.icons[SP.hostOf(tab.url)], SP.bareHost(tab.url), 16)}<span class="tx">${tab.title}</span></button>`)}`);
+  };
 
-  // ---- Now playing (playerctl via the bridge) ---------------------------------------------------------------------
-  let player = null, playerAt = 0;
-  const clockText = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  function drawPlayer() {
-    const p = player;
-    const none = !p || p.none;
-    $("#track-title").textContent = none ? (p && !p.available ? "playerctl is not installed" : "Nothing playing") : (p.title || "Unknown track");
-    $("#track-artist").textContent = none ? "" : [p.artist, p.album].filter(Boolean).join(" — ");
-    $("#player-name").textContent = none ? "" : (p.name || "").toUpperCase();
-    $("#play").classList.toggle("playing", !!p?.playing);
-    $("#play").setAttribute("aria-label", p?.playing ? "Pause" : "Play");
-    document.querySelectorAll(".controls button").forEach(b => { b.disabled = none; });
-    const art = $("#art");
-    const src = none ? "" : p.art || "";
-    if (art.dataset.src !== src) {
-      art.dataset.src = src;
-      art.replaceChildren();
-      if (src) { const img = document.createElement("img"); img.alt = ""; img.onerror = () => { img.remove(); art.append("♪"); }; img.src = src; art.append(img); }
-      else art.append("♪");
+  // ---- music: from the shell, or playerctl when it is not running -------------------------------------------------
+  let player = null, at = 0, picture = { key: null, src: "" }, words = { song: "", lines: [] };
+  SP.songState = () => ({ song: words.song, art: picture.key });
+  SP.setPlayer = (next, lyrics) => {
+    if (!next) return;
+    if (next.picture !== undefined) picture = { key: next.art, src: next.picture };
+    if (lyrics) words = { song: next.song, lines: lyrics };
+    else if (next.song !== words.song) words = { song: "", lines: [] };
+    player = next; at = Date.now();
+    SP.drawMusic();
+  };
+  SP.on("player", message => {   // the fallback answer: the picture itself stands in `art`
+    if (state.desk) return;
+    const s = message.state;
+    SP.setPlayer({ ...s, picture: s.art, art: s.art, next: true, previous: true, seek: false, song: "", nudge: 0 });
+  });
+  const position = () => Math.min(player.length || Infinity, player.position + (player.playing ? (Date.now() - at) / 1000 : 0));
+  SP.drawMusic = () => {
+    const p = player, box = $("#music");
+    if (!p || p.none) {
+      put(box, h`<div class="mu"><div class="cov">${ic("note")}</div><div><p class="big">${p ? "Nothing playing" : ""}</p><p class="so">${p?.available === false ? "Install playerctl to see your music here." : p ? "Start a song and it shows up here." : ""}</p></div></div>`);
+      return;
     }
-    updateProgress();
-  }
-  function updateProgress() {
-    const p = player;
-    if (!p || p.none || !p.length) { $("#progress-fill").style.width = "0%"; $("#time-pos").textContent = ""; $("#time-len").textContent = ""; return; }
-    const pos = Math.min(p.length, p.position + (p.playing ? (Date.now() - playerAt) / 1000 : 0));
-    $("#progress-fill").style.width = (100 * pos / p.length).toFixed(2) + "%";
-    $("#time-pos").textContent = clockText(pos);
-    $("#time-len").textContent = clockText(p.length);
-  }
-  on("player", message => { SP.bridged = true; player = message.state; playerAt = Date.now(); drawPlayer(); });
-  document.querySelectorAll(".controls button").forEach(button => {
-    button.onclick = () => send({ type: "playerCommand", command: button.dataset.cmd });
+    put(box, h`<div class="mu"><div class="cov">${picture.src ? h`<img alt="" src="${picture.src}" data-or="">` : ic("note")}</div><div>
+      <p class="big tx" title="${p.title}">${p.title || "Unknown song"}</p><p class="so tx">${[p.artist, p.album].filter(Boolean).join(", ")}</p><p id="words" class="tx"></p>
+      <div class="trk" id="seek" ${p.seek && h`role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="${Math.round(p.length)}"`}></div>
+      <div class="row"><div class="mb">${ib("previous", "Previous song", h`data-music="previous" ${!p.previous && h`disabled`}`)}${ib(p.playing ? "pause" : "play", p.playing ? "Pause" : "Play", h`data-music="toggle"`, "pl")}${ib("next", "Next song", h`data-music="next" ${!p.next && h`disabled`}`)}</div>
+      <span class="so r" id="when-in-song"></span></div></div></div>`);
+    SP.tickMusic();
+  };
+  let pulling = null;   // where the pointer holds the song
+  SP.tickMusic = () => {
+    const bar = $("#seek");
+    if (!bar || !player || player.none) return;
+    const now = pulling ?? position(), line = words.lines.findLast(l => l.t <= now - player.nudge);
+    $("#words").textContent = line?.text ?? "";
+    bar.style.setProperty("--v", (player.length ? now / player.length * 100 : 0).toFixed(2) + "%");
+    if (player.seek) { bar.setAttribute("aria-valuenow", Math.round(now)); bar.setAttribute("aria-valuetext", SP.clock(now)); }
+    $("#when-in-song").textContent = player.length ? `${SP.clock(now)} of ${SP.clock(player.length)}` : SP.clock(now);
+  };
+  const seekTo = seconds => {
+    player.position = Math.max(0, Math.min(player.length, seconds)); at = Date.now();
+    SP.act("seek", player.position.toFixed(2));
+    SP.tickMusic();
+  };
+  $("#music").addEventListener("pointerdown", event => {
+    const bar = event.target.closest("#seek");
+    if (!bar || !player?.seek || !player.length) return;
+    const place = e => { const r = bar.getBoundingClientRect(); pulling = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * player.length; SP.tickMusic(); };
+    const end = e => {
+      removeEventListener("pointermove", place); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+      const to = pulling; pulling = null;
+      if (e.type === "pointerup") seekTo(to);
+    };
+    place(event);
+    addEventListener("pointermove", place); addEventListener("pointerup", end); addEventListener("pointercancel", end);
   });
-  setInterval(() => { if (SP.shown("player")) send({ type: "player" }); }, 2000);
-  setInterval(() => { if (player?.playing && SP.shown("player")) updateProgress(); }, 500);
-  drawPlayer();
+  $("#music").addEventListener("keydown", event => {
+    const step = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[event.key];
+    if (event.target.id === "seek" && step) { event.preventDefault(); seekTo(position() + step); }
+  });
+  SP.music = command => {
+    if (command === "toggle" && player) { player.position = position(); at = Date.now(); player.playing = !player.playing; SP.drawMusic(); }
+    if (state.desk) SP.act(command); else send({ type: "playerCommand", command: command === "toggle" ? "play-pause" : command });
+  };
 
-  // ---- AI wellbeing -----------------------------------------------------------------------------------------------
-  const toolVar = ["--cham-primary", "--cham-secondary", "--cham-tertiary", "--cham-muted", "--cham-primary-container"];
-  function drawAI({ usage, web }) {
-    if (!usage?.days?.length) { $("#ai-total").textContent = "—"; $("#ai-nudge").textContent = "No AI usage data found."; return; }
-    const tools = usage.tools;
-    const days = usage.days;
-    const today = days[days.length - 1];
-    const minutes = d => tools.reduce((sum, t) => sum + (d.tools[t]?.minutes || 0), 0);
-    const total = minutes(today);
-    const past = days.slice(0, -1).map(minutes);
-    const avg = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 0;
-    $("#ai-total").textContent = SP.fmtDuration(total);
-    $("#ai-delta").textContent = avg ? (total >= avg ? "+" : "−") + Math.abs(Math.round(100 * (total - avg) / avg)) + "% vs 7-day avg (" + SP.fmtDuration(avg) + ")" : "";
-    const hour = new Date().getHours();
-    const recent = usage.hours.slice(Math.max(0, hour - 2), hour + 1).reduce((a, b) => a + b, 0);
-    $("#ai-nudge").textContent = hour < 5 && usage.hours[hour] > 5 ? "It's late — the work will still be there tomorrow."
-      : recent > 150 ? "Three busy hours straight. A short break helps."
-      : total > 360 ? "Long AI day. Consider stepping away for a bit."
-      : total === 0 ? "No AI sessions yet today." : "Pace looks fine.";
-    const webToday = web?.[today.date] || 0;
-    $("#ai-tools").replaceChildren(...tools.map((tool, i) => {
-      const t = today.tools[tool] || { minutes: 0, sessions: 0, tokens: 0 };
-      const li = document.createElement("li");
-      li.style.setProperty("--c", `var(${toolVar[i % toolVar.length]})`);
-      li.style.setProperty("--w", (total ? 100 * t.minutes / Math.max(...tools.map(x => today.tools[x]?.minutes || 0)) : 0).toFixed(1) + "%");
-      const name = Object.assign(document.createElement("span"), { className: "name", textContent: tool });
-      const val = Object.assign(document.createElement("span"), { className: "val", textContent: SP.fmtDuration(t.minutes) });
-      const sub = Object.assign(document.createElement("span"), { className: "sub",
-        textContent: t.sessions + (t.sessions === 1 ? " session" : " sessions") + (t.tokens ? " · " + SP.fmtCount(t.tokens) + " tok" : "") });
-      const bar = Object.assign(document.createElement("span"), { className: "bar" });
-      li.append(name, val, sub, bar);
-      return li;
-    }), Object.assign(document.createElement("li"), { className: "web", textContent: "Web AI chats · " + webToday + (webToday === 1 ? " visit" : " visits") + " today" }));
-    const most = Math.max(1, ...days.map(minutes));
-    const week = $("#ai-week");
-    week.replaceChildren(...days.map((d, di) => {
-      const col = document.createElement("span");
-      col.className = "col" + (di === days.length - 1 ? " now" : "");
-      col.title = d.date + " · " + SP.fmtDuration(minutes(d));
-      tools.forEach((tool, i) => {
-        const seg = document.createElement("span");
-        seg.style.height = (100 * (d.tools[tool]?.minutes || 0) / most).toFixed(1) + "%";
-        seg.style.background = `var(${toolVar[i % toolVar.length]})`;
-        col.append(seg);
-      });
-      const label = Object.assign(document.createElement("i"), { textContent: new Date(d.date + "T12:00").toLocaleDateString(undefined, { weekday: "narrow" }) });
-      col.append(label);
-      return col;
-    }));
-    week.setAttribute("aria-label", "Active AI minutes per day, last 7 days: " + days.map(d => SP.fmtDuration(minutes(d))).join(", "));
-    const hours = $("#ai-hours");
-    const peak = Math.max(1, ...usage.hours);
-    hours.replaceChildren(...usage.hours.map((m, h) => {
-      const cell = document.createElement("span");
-      cell.style.setProperty("--a", (m / peak).toFixed(2));
-      cell.title = String(h).padStart(2, "0") + ":00 · " + SP.fmtDuration(m);
-      if (h === hour) cell.className = "now";
-      return cell;
-    }));
-    hours.setAttribute("aria-label", "Active AI minutes per hour today");
-    $("#ai-updated").textContent = "UPDATED " + timeFormat.format(new Date(usage.generated * 1000));
+  // ---- weather ----------------------------------------------------------------------------------------------------
+  const degrees = t => Math.round(t) + "°", hourOf = time => Number(time.slice(11, 13)) + ":00";
+  function temperatures(name, hourly) {
+    const list = hourly.map(x => x.temp), low = Math.min(...list), high = Math.max(...list);
+    return line(name, list, low - 2, high + 1, i => `${hourOf(hourly[i].time)}, ${degrees(list[i])}, rain ${hourly[i].pop ?? 0}%`);
   }
-  on("aiUsage", message => { SP.bridged = true; save("chameleon-ai-usage-v1", message); drawAI(message); });
-  const cachedAI = load("chameleon-ai-usage-v1", null);
-  if (cachedAI) drawAI(cachedAI);
-  setInterval(() => { if (SP.shown("ai")) send({ type: "aiUsage" }); }, 5 * 60000);
-
-  // ---- Notes ------------------------------------------------------------------------------------------------------
-  const notes = $("#notes");
-  const notesState = $("#notes-state");
-  notes.value = load("chameleon-notes-v1", "");
-  let noteTimer = 0;
-  const countWords = () => { const n = notes.value.trim() ? notes.value.trim().split(/\s+/).length : 0; return n + (n === 1 ? " WORD" : " WORDS"); };
-  notesState.textContent = countWords();
-  notes.addEventListener("input", () => {
-    notesState.textContent = "SAVING…";
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => { save("chameleon-notes-v1", notes.value); notesState.textContent = "SAVED · " + countWords(); }, 400);
-  });
-  window.addEventListener("storage", event => {
-    if (event.key === "chameleon-notes-v1" && document.activeElement !== notes) notes.value = load("chameleon-notes-v1", "");
-  });
-
-  SP.refresh = () => {
-    send({ type: "top" });
-    send({ type: "essentials" });
-    if (SP.shown("player")) send({ type: "player" });
-    if (SP.shown("ai")) send({ type: "aiUsage" });
+  SP.drawSky = () => {
+    const w = state.desk?.weather;
+    if (!w?.ok) {
+      put($("#sky"), h`<p class="big">Weather</p><p class="so">${state.desk === null ? "Comes from Chameleon Shell, which isn't answering." : w?.error || "One moment"}</p>`);
+      return;
+    }
+    const wet = w.hourly.findIndex(x => (x.pop ?? 0) >= 40);
+    put($("#sky"), h`<div class="row"><button type="button" class="big" data-open="weather">${degrees(w.now.temp)}, ${w.word.toLowerCase()}</button><span class="so r">${wet < 0 ? "No rain in sight" : wet === 0 ? "Rain is likely now" : "Rain from " + hourOf(w.hourly[wet].time)}</span></div>
+      <div class="curve">${temperatures("sky", w.hourly)}</div><div class="ax">${w.hourly.filter((_, i) => i % 3 === 0).map(x => h`<span>${hourOf(x.time)}<br><b>${degrees(x.temp)}</b></span>`)}</div>`);
+  };
+  SP.panels.weather = {
+    get title() { return "Weather" + (state.desk?.weather.place ? " in " + state.desk.weather.place : ""); }, note: () => "",
+    body: () => {
+      const w = state.desk?.weather;
+      if (!w?.ok) return h`<p class="none">${w?.error || "One moment"}</p>`;
+      const unit = w.units === "imperial" ? "mph" : "km/h", today = w.daily[0] ?? {};
+      return h`<div class="st gap"><span><b>${degrees(w.now.temp)}</b><span class="so">${w.word.toLowerCase()}</span></span><span><b>${degrees(w.now.feels)}</b><span class="so">feels like</span></span>
+        <span><b>${Math.round(w.now.wind)} ${unit}</b><span class="so">wind</span></span><span><b>${Math.round(w.now.humidity)}%</b><span class="so">humidity</span></span>
+        ${today.sunrise && h`<span><b>${today.sunrise.slice(11, 16)}</b><span class="so">sunrise</span></span><span><b>${today.sunset.slice(11, 16)}</b><span class="so">sunset</span></span>`}</div>
+        <div class="curve tall">${temperatures("skyBig", w.hourly)}</div><div class="ax">${w.hourly.filter((_, i) => i % 2 === 0).map(x => h`<span>${hourOf(x.time)}<br>${degrees(x.temp)}<br>${x.pop ?? 0}%</span>`)}</div>
+        <p class="so">The last line is the chance of rain.</p>
+        <div class="gap">${w.daily.map((d, i) => h`<div class="row"><span class="weekday">${i ? SP.day(d.date, { weekday: "long" }) : "Today"}</span><span class="tx">${d.word}</span><span class="so">Rain ${d.pop ?? 0}%</span><span class="so amount">${degrees(d.min)}</span><span class="amount">${degrees(d.max)}</span></div>`)}</div>`;
+    },
   };
 })();

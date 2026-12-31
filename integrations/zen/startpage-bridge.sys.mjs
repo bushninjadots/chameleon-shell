@@ -4,6 +4,7 @@ import { SearchService } from "moz-src:///toolkit/components/search/SearchServic
 import { SearchSuggestionController } from "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs";
 import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 import * as Desk from "./startpage-desk.sys.mjs";
+import * as Browser from "./startpage-browser.sys.mjs";
 
 const chrome = PathUtils.join(PathUtils.profileDir, "chrome");
 const source = PathUtils.join(chrome, "sine-mods", "chameleon-live-palette");
@@ -51,14 +52,19 @@ export async function installStartPage() {
     ["startpage-core.js", "startpage-core.js"],
     ["startpage-search.js", "startpage-search.js"],
     ["startpage-widgets.js", "startpage-widgets.js"],
+    ["startpage-panels.js", "startpage-panels.js"],
+    ["startpage-stats.js", "startpage-stats.js"],
     ["matugen-colors.css", "startpage-palette.css"],
   ];
+  await IOUtils.copy(PathUtils.join(source, "InstrumentSans.woff2"), PathUtils.join(chrome, "startpage-font.woff2"))
+    .catch(error => console.warn("Chameleon start page font:", error));
   await Promise.all(files.map(async ([from, to]) => {
     const target = PathUtils.join(chrome, to);
     const contents = await IOUtils.readUTF8(PathUtils.join(source, from));
     await IOUtils.writeUTF8(target, contents, { tmpPath: target + ".next" });
   }));
   applyStartPageMode();
+  void Browser.startRecording().catch(error => console.warn("Chameleon start page statistics:", error));
   const channel = new WebChannel("chameleon-startpage", Services.io.newURI(startPageURL));
   channel._originCheckCallback = principal => startPageURLs.includes(principal.URI?.spec);
   channel.listen((_id, message, { browser, browsingContext, principal }) => {
@@ -73,6 +79,47 @@ export async function installStartPage() {
     // the tab's chrome window: browser.ownerGlobal is empty for WebChannel senders on this Gecko, so fall back
     const win = [browser.ownerGlobal, browsingContext.topChromeWindow, Services.wm.getMostRecentWindow("navigator:browser")]
       .find(w => w?.gBrowser);
+    // ---- the browser itself (startpage-browser.sys.mjs)
+    if (type === "overview") {
+      const known = new Set(Array.isArray(message.icons) ? message.icons : []);   // the page keeps the icons it was sent
+      void Browser.overview(win, url => iconFor(url, originOf(url))).then(state => {
+        for (const tab of state.tabs) { const { host } = new URL(tab.url); if (known.has(host)) delete tab.icon; else if (tab.icon) known.add(host); }
+        reply({ type: "overview", state: { ...state, user: Services.dirsvc.get("Home", Ci.nsIFile).leafName } });
+      }).catch(fail("overview"));
+      return;
+    }
+    if (type === "act" && typeof message.name === "string") {
+      void Browser.act(win, message.name, String(message.value ?? "")).catch(fail("tab or download")).then(() => reply({ type: "acted" }));
+      return;
+    }
+    if (type === "statistics" && ["Today", "Week", "Month"].includes(message.period)) {
+      void Browser.statistics(message.period, iconFor).then(state => reply({ type: "statistics", state })).catch(error => {
+        fail("statistics")(error);
+        reply({ type: "statistics", state: null });
+      });
+      return;
+    }
+    if (type === "site" && typeof message.site === "string") {
+      void Browser.site(message.site, iconFor).then(state => reply({ type: "site", state })).catch(fail("site"));
+      return;
+    }
+    if (type === "clearSite" && typeof message.site === "string") {
+      void Browser.clearSite(message.site).then(() => reply({ type: "cleared", site: message.site })).catch(fail("clearing a site"));
+      return;
+    }
+    if (type === "about") {
+      void Browser.about(win).then(state => reply({ type: "about", state })).catch(fail("browser numbers"));
+      return;
+    }
+    // ---- the computer, from the running shell (modules/ZenDesk.qml)
+    if (type === "desk") {
+      void Desk.shell(source, message).then(state => reply({ type: "desk", state })).catch(error => { fail("shell")(error); reply({ type: "desk", state: null }); });
+      return;
+    }
+    if (type === "deskAct" && typeof message.name === "string") {
+      void Desk.shellAct(source, message.name, String(message.value ?? "")).then(error => reply({ type: "deskActed", name: message.name, error })).catch(fail("shell"));
+      return;
+    }
     if (type === "player") {
       void Desk.player().then(state => reply({ type: "player", state })).catch(fail("player"));
       return;
@@ -122,6 +169,7 @@ const iconCache = new Map();   // page url -> data: URI ("" = none)
 const dataURI = Desk.dataURI;
 
 async function iconFor(...urls) {
+  if (iconCache.size > 600) iconCache.clear();
   for (const url of urls.filter(Boolean)) {
     if (iconCache.has(url)) { if (iconCache.get(url)) return iconCache.get(url); continue; }
     let icon = "";

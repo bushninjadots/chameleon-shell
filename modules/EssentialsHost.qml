@@ -28,6 +28,7 @@ Scope {
 
     LazyLoader { active: true; source: Qt.resolvedUrl("skins/SkinsHost.qml") }     // saved looks of the whole desktop, and putting one on
     PolkitOverlay { id: polkit }
+    ZenDesk {}                  // answers the start page of the Zen browser
     DriveToast {}
 
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
