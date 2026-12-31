@@ -52,27 +52,18 @@ Scope {
         property real bentoAnchorX: isRight && screen ? screen.width - 40 : 40
         signal settingsRequested()
         onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-        function toggleBento(v) {   // same contract as DynamicBar: animated close, a press mid-close reopens
-            const want = v || "home"
-            if (bentoPanel && bentoPanel.closing) { bentoPanel.cancelClose(); if (v) bentoView = want; return }
-            const nxt = bentoView === want ? "" : want
-            if (nxt === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
-            else bentoView = nxt
-        }
-        readonly property var bentoPanel: bentoLoader.item
+        readonly property alias bentoPanel: center.panel
         property bool bentoKeyboardOpened: false
-        Timer { id: bentoSwap; interval: 80; onTriggered: if (pod.bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod, keyboardOpened: pod.bentoKeyboardOpened }) }
-        function openBento(v) { if (bentoPanel && bentoPanel.closing) bentoPanel.cancelClose(); bentoView = v || "home" }
+        property var bentoOpener: null
+        BarBentoHost { id: center; bar: pod; wanted: pod.keys.indexOf("bento") >= 0 }
+        function toggleBento(v) { center.toggle(v) }
+        function openBento(v) { center.open(v) }
         function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
-        Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) pod.bentoView = "" }
-        onBentoViewChanged: {
-            if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = "" }
-            if (bentoView && !bentoLoader.item) bentoSwap.restart()
-            else if (!bentoView) { bentoSwap.stop(); bentoLoader.source = "" }
-        }
-
-        readonly property alias plan: pieces.plan
+        readonly property alias rest: pieces.plan
+        readonly property var plan: bloom.on ? bloom.plan : rest
+        readonly property alias bloom: bloom
+        CornerBloom { id: bloom; pod: pod; rest: pieces.plan; cells: pieces.cells.map(i => pieces.sizes[i] || ({ w: 0, h: 0 })); hub: pieces.sizes[pieces.hub] || ({ w: 0, h: 0 }) }
         readonly property alias hub: pieces.hub
         readonly property alias cells: pieces.cells
         readonly property var outline: Shapes.paths(plan, cornerId, bezelFusedCorner && fillMode !== "glass" ? 3 : 0, 0)
@@ -104,9 +95,9 @@ Scope {
         }
         // the window reaches the screen's edges, and on the other two sides it has room for the pod's shadow
         readonly property real room: Ui.editMode || bezelFusedCorner ? 0 : Shadows.room
-        readonly property real plateX: isRight ? room : marginX; readonly property real plateY: isBottom ? room : marginY
-        implicitWidth: podW + marginX + room
-        implicitHeight: podH + marginY + room
+        readonly property real plateX: isRight ? width - marginX - podW : marginX; readonly property real plateY: isBottom ? height - marginY - podH : marginY
+        implicitWidth: bloom.span.w + marginX + room
+        implicitHeight: bloom.span.h + marginY + room
         readonly property real podW: plan.w
         readonly property real podH: plan.h
         readonly property real stepRoom: 0          // hostInfo asks: a corner piece has no level edge a step could come out of
@@ -118,7 +109,7 @@ Scope {
 
         function syncCornerReport() {
             const k = (scope.screen ? scope.screen.name : "") + ":" + cornerId
-            if (visible && keys.length > 0 && !bezelFusedCorner) Ui.reportCornerSize(k, podW + marginX, podH + marginY)
+            if (visible && keys.length > 0 && !bezelFusedCorner) Ui.reportCornerSize(k, rest.w + marginX, rest.h + marginY)
             else Ui.reportCornerSize(k, 0, 0)
         }
         onVisibleChanged: Qt.callLater(syncCornerReport)
@@ -197,7 +188,7 @@ Scope {
             }
         }
 
-        CornerPieces { id: pieces; anchors.fill: parent; barWin: pod; cornerId: pod.cornerId; keys: pod.keys; kind: pod.kind; gap: Math.max(8, pod.rawInset) }
+        CornerPieces { id: pieces; anchors.fill: parent; barWin: pod; cornerId: pod.cornerId; keys: pod.keys; kind: pod.kind; grown: bloom.on ? bloom.plan : null; gap: Math.max(8, pod.rawInset) }
 
         // Edit-mode corner shape / arc selector pill
         Rectangle {

@@ -29,7 +29,7 @@ PopupWindow {
     readonly property bool twoCol: pop.slabSize.twoCol
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: Math.min(760, Math.max(110,
-        (pop.bar.screen?.height ?? 1080) - (isRail ? 24 : ((pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.height) + pop.topPad + pop.gap + 12))))
+        (pop.bar.screen?.height ?? 1080) - (grow.bloom ? grow.bloom.row.h + 60 : isRail ? 24 : ((pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.height) + pop.topPad + pop.gap + 12))))
     readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
     readonly property bool centerAnchored: !pop.opensUp && !isRail && !isCorner && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < Math.max(140, pop.midNotch / 2)
     readonly property real midNotch: (pop.bar.motionNotchList || []).reduce((w, n) => Math.abs(Number(n.pos) - 0.5) < 0.02 ? Math.max(w, Number(n.width) || 0) : w, 0)     // it opens in the middle of a middle notch
@@ -47,10 +47,10 @@ PopupWindow {
     readonly property real hostX2: pop.host ? (pop.continuousHost || pop.cutJoin ? pop.bar.width - pop.contPad : pop.host.x2) : pop.bar.width
     readonly property real growAnchorX: pop.morph ? Math.max(0, Math.min(pop.boxW, (pop.centerAnchored ? pop.bar.width / 2 : pop.host.mid) - pop.x0)) : pop.panelW / 2
     readonly property real growAnchorY: pop.opensUp ? pop.boxH - pop.topPad : pop.topPad
-    readonly property real growYScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.90 + 0.10 * pop.openT) : M.revealScale(pop.openT, Theme.motionStyle, Theme.reducedMotion)
-    readonly property real growXScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.96 + 0.04 * pop.openT) : pop.growYScale
-    readonly property real revealAlpha: pop.morph ? M.revealOpacity(pop.openT, Theme.motionStyle, Theme.reducedMotion) : pop.openT
-    readonly property real gap: pop.detached ? 4 : pop.morph || pop.centerAnchored ? 0 : 6
+    readonly property real growYScale: !pop.morph ? (Theme.reducedMotion || grow.bloom ? 1 : 0.90 + 0.10 * pop.openT) : M.revealScale(pop.openT, Theme.motionStyle, Theme.reducedMotion)
+    readonly property real growXScale: !pop.morph ? (Theme.reducedMotion || grow.bloom ? 1 : 0.96 + 0.04 * pop.openT) : pop.growYScale
+    readonly property real revealAlpha: grow.bloom ? grow.bloom.page : pop.morph ? M.revealOpacity(pop.openT, Theme.motionStyle, Theme.reducedMotion) : pop.openT
+    readonly property real gap: pop.detached ? 4 : grow.bloom || pop.morph || pop.centerAnchored ? 0 : 6
     readonly property bool roundContinuous: Boolean(pop.morph && (pop.host.chamfer || 0) <= 0 && (pop.continuousHost || pop.centerAnchored))
     readonly property var st: !pop.morph ? ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
         : pop.cutJoin ? ({ s: 0, sh: "square", br: 18, bst: "chamfer", hr: 0 })
@@ -128,13 +128,13 @@ PopupWindow {
     readonly property real boxW: pop.morph ? pop.panelW + pop.margin * 2 : pop.panelW
     readonly property real boxH: pop.morph ? pop.topPad + slab.height + pop.line.bleed + Ui.swellRoom : slab.height + pop.gap
     // around it, free window for its shadow; none towards the bar it hangs from. boxX, boxY: the box's place in the bar's window
-    readonly property real room: Shadows.room; readonly property real roomTop: pop.opensUp || pop.isRail ? pop.room : 0
+    readonly property real room: grow.bloom ? 0 : Shadows.room; readonly property real roomTop: grow.bloom ? (pop.opensUp ? pop.maxH - pop.boxH : 0) : pop.opensUp || pop.isRail ? pop.room : 0
     readonly property real boxX: pop.anchor.rect.x + pop.room; readonly property real boxY: pop.anchor.rect.y + pop.roomTop
     implicitWidth: pop.boxW + 2 * pop.room
-    implicitHeight: pop.boxH + pop.roomTop + (pop.opensUp ? 0 : pop.room)
+    implicitHeight: grow.bloom ? pop.maxH : pop.boxH + pop.roomTop + (pop.opensUp ? 0 : pop.room)
     mask: Region { item: unroll }
     color: "transparent"
-    visible: !pop.parked
+    visible: !pop.parked && (grow.page.ready || pop.closing)
     grabFocus: pop.keyboardOpened
     onVisibleChanged: {
         if (visible) pop.armGrab()
@@ -146,17 +146,15 @@ PopupWindow {
 
     anchor {
         window: pop.bar
-        adjustment: pop.morph ? PopupAdjustment.None : PopupAdjustment.Slide      // the panel keeps itself on the screen; its room for a shadow may reach past it
-        rect.x: -pop.room + (pop.morph ? Math.round(pop.x0) : pop.isRail
+        adjustment: pop.morph || grow.bloom ? PopupAdjustment.None : PopupAdjustment.Slide      // the panel keeps itself on the screen; its room for a shadow may reach past it
+        rect.x: grow.bloom ? grow.bloom.pageX(pop.panelW) : -pop.room + (pop.morph ? Math.round(pop.x0) : pop.isRail
             ? (pop.bar.isRight ? Shadows.room - pop.panelW - 6 : pop.bar.width - Shadows.room + 6)
-            : pop.isCorner ? (pop.bar.plateX + (pop.bar.isRight ? pop.bar.podW - pop.panelW : 0))
             : pop.centerAnchored ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2))))
-        rect.y: -pop.roomTop + (pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.boxH + pop.topPad : pop.hostT - pop.topPad)
+        rect.y: grow.bloom ? grow.bloom.pageY(pop.maxH) : -pop.roomTop + (pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.boxH + pop.topPad : pop.hostT - pop.topPad)
               : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.boxH) / 2))
               : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.boxH : 0))
               : pop.opensUp ? (pop.host ? Math.round(pop.host.T) - pop.boxH : (pop.bar.plateY || 0) - pop.boxH + 2)      // the bar window also holds the islands' room above the bar
-              : pop.isCorner ? pop.bar.plateY + pop.bar.podH + pop.bar.stepRoom - 2
               : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2))
     }
 
@@ -281,7 +279,7 @@ PopupWindow {
         width: pop.boxW; height: pop.boxH
         Item {
             x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: pop.revealAlpha
-            ShadowCaster { on: grow.height > 8; radius: pop.cutJoin ? 0 : pop.morph ? grow.br : slab.effRadius; chamfer: pop.cutJoin ? grow.br : pop.morph ? 0 : slab.effChamfer }
+            ShadowCaster { on: !grow.bloom && grow.height > 8; radius: pop.cutJoin ? 0 : pop.morph ? grow.br : slab.effRadius; chamfer: pop.cutJoin ? grow.br : pop.morph ? 0 : slab.effChamfer }
         }
         Item {
             id: finishClip
@@ -313,13 +311,13 @@ PopupWindow {
                 views: viewsObj
                 x: pop.morph ? pop.margin : 0
                 y: pop.morph ? (pop.opensUp ? pop.boxH - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
-                useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
-                fillMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
-                borderMode: pop.morph || pop.detached && !pop.line.on ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
+                useBezelFinish: !pop.morph && !grow.bloom && Boolean(pop.bar && pop.bar.bezelMerged)
+                fillMode: pop.morph || grow.bloom || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
+                borderMode: pop.morph || grow.bloom || pop.detached && !pop.line.on ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
                 textFloor: pop.morph ? 0 : pop.detached ? 0.94 : 0.86
                 opacity: pop.revealAlpha
                 transform: [
-                    Translate { y: pop.morph ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) },
+                    Translate { y: pop.morph || grow.bloom ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) },
                     Scale { origin.x: Math.max(0, pop.growAnchorX - slab.x); origin.y: pop.opensUp ? slab.height : 0; xScale: pop.morph ? pop.growXScale : 1; yScale: pop.morph ? pop.growYScale : 1 }
                 ]
             }

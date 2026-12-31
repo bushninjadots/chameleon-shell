@@ -124,7 +124,7 @@ Module {
         }
     }
     MouseArea {
-        id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor
+        id: mouse; anchors { fill: parent; topMargin: -well.over; bottomMargin: -well.over } hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: m => { if (m.button === Qt.RightButton && root.glitch) glitchRef.cycle(); else root.toggleDrawer() }
     }

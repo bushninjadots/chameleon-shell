@@ -193,6 +193,7 @@ function place(s, corner, p) { return { x: corner[1] === "r" ? s.w - p.x : p.x, 
 
 // how wide the piece is at the height y (from the corner), and that as bands from the top down: where it takes the pointer
 function reachAt(s, y) {
+    if (s.grown) return y < (s.m || 0) + s.box.h ? (s.m || 0) + s.box.w : 0
     if (s.closed) return y < s.m ? 0 : s.w
     if (s.R) return y >= s.R ? 0 : Math.sqrt(s.R * s.R - y * y)
     if (s.D) return Math.max(0, s.D - y)
@@ -205,4 +206,47 @@ function bands(s, corner, n) {
         out.push({ x: corner[1] === "r" ? s.w - w : 0, y: Math.floor(y), w: w, h: Math.ceil(h) + 1 })
     }
     return out
+}
+
+// ── a piece that opens into its panel ───────────────────────────────────────────────────────────────────────────────
+// Its modules leave the curve and stand in one row at the edge, the hub first and then in the order they have along it, so none
+// crosses another. → places, the row's height and its width
+function row(s, cells, hub) {
+    const m = s.m || 0, turn = cells.map((c, i) => i).sort((i, j) => (s.at[i] ? s.at[i].x - s.at[i].y : 0) - (s.at[j] ? s.at[j].x - s.at[j].y : 0))
+    const b = cells.map(box), h = Math.ceil(Math.max(hub.h + 12, ...b.map(c => c.h + 14), 46)), out = []
+    let x = 12 + hub.w + 10
+    for (const i of turn) { out[i] = pt(m + x + b[i].w / 2, m + h / 2); x += b[i].w + GAP }
+    return { hub: pt(m + 12 + hub.w / 2, m + h / 2), at: out, h: h, w: x + 6 }
+}
+// the piece on its way (t: 0 the piece, 1 the open panel, W × H from the corner): the same outline all the way, so the edge
+// swells and never jumps. w, h: always the open size, with everything measured from the corner
+function bloom(s, line, W, H, t) {
+    const L = (a, b) => a + (b - a) * t, F = 16, m = s.m || 0, k = Math.max(0, Math.min(1, t))
+    const mixed = (a, b) => pt(L(a.x, b.x), L(a.y, b.y), Math.max(0, L(a.r, b.r)))
+    const o = { kind: s.kind, w: Math.ceil(m + W + F), h: Math.ceil(m + H + F), m: s.m, closed: s.closed, grown: true, depth: s.depth }
+    o.hub = mixed(s.hub, line.hub); o.at = s.at.map((p, i) => Object.assign(mixed(p, line.at[i] || p), { w: p.w ? L(p.w, CELL) : undefined, cut: (p.cut || 0) * (1 - k) }))
+    if (s.R) {
+        const w = L(s.R, W), h = L(s.R, H), r = L(s.R, 26), e = 0.199 * s.R
+        const lean = v => Math.asin(clamp((e - (v - r)) / r, 0, 1)), a = lean(h), b = lean(w)
+        const p = pt(w - r + r * Math.cos(a), Math.max(e, h - r)), q = pt(Math.max(e, w - r), h - r + r * Math.cos(b))
+        o.line = [{ x: w + F, y: 0 }, { cx: w + 1, cy: 0, x: p.x, y: e }, { x: p.x, y: p.y }, { rad: r, x: q.x, y: q.y }, { x: e, y: q.y }, { cx: 0, cy: h + 1, x: 0, y: h + F }]
+        o.box = { w: w, h: h, r: r }
+    } else if (s.D) {
+        const w = L(s.D, W), h = L(s.D, H), c = L(s.D, 20)
+        o.line = [{ x: w, y: 0 }, { x: w, y: h - c }, { x: w - c, y: h }, { x: 0, y: h }]
+        o.box = { w: w, h: h, cut: c }
+    } else if (s.closed) {
+        const w = L(s.w - m, W), h = L(s.h - m, H), r = L(17, 20)
+        o.line = rounded([pt(m, m, L(26, 20)), pt(m + w, m, r), pt(m + w, m + h, r), pt(m, m + h, r)], true)
+        o.box = { w: w, h: h, r: r }
+    } else {
+        // the bracket's two arms fill up until its elbow is the panel's free corner
+        const n = s.pts.length, mid = s.pts.findIndex(p => p.x === p.y)
+        const arm = (c, along, across) => c === 2 ? [pt(along + F, 0), pt(along, 0, F)] : [pt(along + F, 0), pt(along, 0, F), pt(along, across * 0.3), pt(along, across * 0.6)]
+        const back = arm(n - 1 - mid, H, W).map(p => pt(p.y, p.x, p.r)).reverse()
+        const to = arm(mid, W, H).concat([pt(W, H, 24)], back)
+        o.line = rounded(s.pts.map((p, i) => mixed(p, to[i])), false)
+        o.box = { w: L(s.H, W), h: L(s.H, H), r: L(17, 24) }
+    }
+    return o
 }

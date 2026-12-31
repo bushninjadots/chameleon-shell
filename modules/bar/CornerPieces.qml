@@ -18,6 +18,7 @@ Item {
     // a module gets can change its width again.
     property var sizes: []
     function measure() {
+        if (grown) return           // on their way: measured again when the panel has closed
         const out = []
         for (let i = 0; i < slots.count; i++) {
             const it = slots.itemAt(i)
@@ -34,6 +35,10 @@ Item {
         const size = i => sizes[i] || { w: 0, h: 0 }
         return Shapes.layout(kind, cells.map(size), hub >= 0 ? size(hub) : { w: 0, h: 0 }, gap)
     }
+    // the piece while it opens into its panel (CornerBloom): the same places, on their way into the row
+    property var grown: null
+    readonly property var now: grown || plan
+    onGrownChanged: if (!grown) Qt.callLater(measure)
     function slotAt(i) { return slots.itemAt(i) }
 
     Repeater {
@@ -47,8 +52,8 @@ Item {
             required property int index
             readonly property bool isHub: index === pieces.hub
             readonly property int nth: pieces.cells.indexOf(index)
-            readonly property var spot: isHub ? pieces.plan.hub : nth >= 0 ? pieces.plan.at[nth] || null : null
-            readonly property var mid: spot ? Shapes.place(pieces.plan, pieces.cornerId, spot) : { x: 0, y: 0 }
+            readonly property var spot: isHub ? pieces.now.hub : nth >= 0 ? pieces.now.at[nth] || null : null
+            readonly property var mid: spot ? Shapes.place(pieces.now, pieces.cornerId, spot) : { x: 0, y: 0 }
             readonly property bool faced: isHub && Shapes.faces.indexOf(modelData) >= 0
             readonly property real cellW: spot && spot.w ? spot.w : isHub ? 40 : Shapes.CELL
             readonly property real cellCut: spot && spot.cut ? spot.cut : 0
@@ -61,7 +66,8 @@ Item {
             onImplicitWidthChanged: Qt.callLater(pieces.measure)
             onImplicitHeightChanged: Qt.callLater(pieces.measure)
             onContextHiddenChanged: Qt.callLater(pieces.measure)
-            x: Math.round(mid.x - width / 2); y: Math.round(mid.y - height / 2)
+            readonly property bool gliding: pieces.barWin.bloom ? pieces.barWin.bloom.moving : false
+            x: gliding ? mid.x - width / 2 : Math.round(mid.x - width / 2); y: gliding ? mid.y - height / 2 : Math.round(mid.y - height / 2)
         }
     }
     Connections { target: Ui; function onEditModeChanged() { Qt.callLater(pieces.measure) } }

@@ -15,7 +15,7 @@ Variants {
         const flat = edge === "top" || edge === "bottom"
         return Math.round(pods.reduce((most, p) => {
             if (!p.visible || (flat ? p.edge !== edge : p.isRight !== (edge === "right"))) return most
-            return Math.max(most, flat ? p.plan.depth + p.marginY : p.kind === "bracket" && p.cells.length > 1 ? p.plan.T + p.marginX : 0)
+            return Math.max(most, flat ? p.rest.depth + p.marginY : p.kind === "bracket" && p.cells.length > 1 ? p.rest.T + p.marginX : 0)
         }, 0))
     }
     model: room.on ? ["top", "bottom", "left", "right"] : []

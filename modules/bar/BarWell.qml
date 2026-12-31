@@ -37,8 +37,11 @@ Item {
     readonly property real contentW: _child ? Math.max(0, Number(_child.width > 0 ? _child.width : _child.implicitWidth) || 0) : 0
     readonly property real contentH: _child ? Math.max(0, Number(_child.height > 0 ? _child.height : _child.implicitHeight) || 0) : 0
 
-    height: root.vertical ? implicitHeight : (root.mod ? root.mod.wellH : 24)
-    implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(root.cell ? root.cell.h : root.lowH, (root.contentH + 10) * root.zoom) : root.cell ? root.cell.h : root.lowH) : Math.max(24, root.mod ? root.mod.wellH : 24)
+    height: root.vertical ? implicitHeight : Math.max(root.mod ? root.mod.wellH : 24, root.tallFace)
+    implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(root.cell ? root.cell.h : root.lowH, (root.contentH + 10) * root.zoom) : root.cell ? root.cell.h : root.lowH) : Math.max(24, root.mod ? root.mod.wellH : 24, root.tallFace)
+    // in a corner piece the large face is a button all the way; in a bar it reaches past its line (over) without moving the others
+    readonly property real tallFace: root.faced && !root.vertical && root.mod.bar?.isCorner ? root.contentH + 2 : 0
+    readonly property alias over: shape.over
     implicitWidth: root.vertical
         ? Math.round(Math.max(root.mod ? root.mod.railW : 26, root.contentW * root.zoom + 4))
         : Math.round(root.contentW > 0 ? Math.max(root.minW, root.contentW + root.effectivePadX * 2) : root.minW)
@@ -64,6 +67,7 @@ Item {
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
 
     WellShape {
+        id: shape
         readonly property real grow: root.bare && root.mod && !root.mod.splitIsland ? root.mod.ownPad : 0   // fill the module's box, not only its text
         x: root.vertical ? 0 : -grow; width: root.width + (root.vertical ? 0 : 2 * grow)
         readonly property real over: root.faced && !root.vertical ? Math.max(0, Math.round((root.contentH + 2 - root.height) / 2)) : 0      // round a time with its date under it
