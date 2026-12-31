@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `d1effdd3`, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `1d8700ee`, 2026-12-31. Do not edit it; run it again.
 
-1524 files, 159562 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
+1526 files, 159725 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -10,18 +10,18 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | Folder | Files | Lines | Longest file | Named by a check |
 |---|---:|---:|---|---:|
 | (top) | 1 | 199 | shell.qml (199) | 1 |
-| components | 98 | 7642 | Geometry.js (469) | 56 |
+| components | 98 | 7686 | Geometry.js (469) | 56 |
 | components/shaders | 96 | 7019 | frame-music-swell.frag (463) | 29 |
 | components/vis | 6 | 1312 | circuitVisPaint.mjs (333) | 5 |
 | integrations/dropdown | 2 | 349 | cham-fetch.py (254) | 0 |
 | integrations/zen | 16 | 3064 | startpage-browser.sys.mjs (413) | 8 |
 | lock | 12 | 1348 | SealFace.qml (246) | 8 |
 | matugen | 1 | 29 | chameleon.json (29) | 1 |
-| modules | 40 | 7107 | DynamicBar.qml (719) | 29 |
+| modules | 40 | 7096 | DynamicBar.qml (719) | 29 |
 | modules/activity | 6 | 474 | ActivityFace.qml (158) | 1 |
 | modules/apart | 41 | 2884 | ApartMath.js (240) | 8 |
-| modules/bar | 101 | 10291 | PrismStrip.qml (346) | 57 |
-| modules/bento | 42 | 6669 | BentoSlab.qml (350) | 11 |
+| modules/bar | 103 | 10411 | PrismStrip.qml (346) | 57 |
+| modules/bento | 42 | 6673 | BentoSlab.qml (350) | 11 |
 | modules/connections | 6 | 568 | ConnWifiList.qml (252) | 2 |
 | modules/customizer | 134 | 11304 | ModuleRow.qml (349) | 58 |
 | modules/deck | 20 | 2130 | CommandDeck.qml (305) | 3 |
@@ -32,7 +32,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/inkfx | 7 | 494 | WorkspaceInkSweep.qml (115) | 2 |
 | modules/inkline | 12 | 1106 | InklineLayer.qml (311) | 7 |
 | modules/inkwell | 27 | 2139 | InkwellPlayer.qml (347) | 10 |
-| modules/island | 42 | 3575 | BarPopoutStage.qml (350) | 24 |
+| modules/island | 42 | 3581 | BarPopoutStage.qml (350) | 24 |
 | modules/launcher | 34 | 5964 | emojis.json (1916) | 20 |
 | modules/lens | 1 | 259 | LensOverlay.qml (259) | 1 |
 | modules/mixer | 3 | 163 | MixerStreamList.qml (142) | 0 |
