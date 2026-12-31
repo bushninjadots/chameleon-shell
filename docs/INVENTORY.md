@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `772e79a` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `973bc96` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
 
-1526 files, 159730 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
+1527 files, 159907 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -10,23 +10,23 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | Folder | Files | Lines | Longest file | Named by a check |
 |---|---:|---:|---|---:|
 | (top) | 1 | 199 | shell.qml (199) | 1 |
-| components | 98 | 7690 | Geometry.js (469) | 56 |
+| components | 99 | 7723 | Geometry.js (469) | 57 |
 | components/shaders | 96 | 7027 | frame-music-swell.frag (471) | 29 |
 | components/vis | 6 | 1312 | circuitVisPaint.mjs (333) | 5 |
 | integrations/dropdown | 2 | 349 | cham-fetch.py (254) | 0 |
 | integrations/zen | 16 | 3064 | startpage-browser.sys.mjs (413) | 8 |
 | lock | 12 | 1348 | SealFace.qml (246) | 8 |
 | matugen | 1 | 29 | chameleon.json (29) | 1 |
-| modules | 40 | 7096 | DynamicBar.qml (719) | 29 |
+| modules | 40 | 7101 | DynamicBar.qml (719) | 29 |
 | modules/activity | 6 | 474 | ActivityFace.qml (158) | 1 |
-| modules/apart | 41 | 2884 | ApartMath.js (240) | 8 |
+| modules/apart | 41 | 2922 | ApartMath.js (246) | 8 |
 | modules/bar | 103 | 10410 | PrismStrip.qml (346) | 57 |
 | modules/bento | 42 | 6673 | BentoSlab.qml (350) | 11 |
 | modules/connections | 6 | 568 | ConnWifiList.qml (252) | 2 |
-| modules/customizer | 134 | 11304 | ModuleRow.qml (349) | 58 |
+| modules/customizer | 134 | 11399 | ModuleRow.qml (349) | 58 |
 | modules/deck | 20 | 2130 | CommandDeck.qml (305) | 3 |
 | modules/editor | 23 | 2426 | ModuleInspector.qml (349) | 12 |
-| modules/essentials | 13 | 1896 | TaskManagerDrawer.qml (297) | 12 |
+| modules/essentials | 13 | 1902 | TaskManagerDrawer.qml (303) | 12 |
 | modules/games | 3 | 387 | GamesBody.qml (157) | 0 |
 | modules/herdr | 9 | 1423 | HerdrDetailCard.qml (292) | 3 |
 | modules/inkfx | 7 | 494 | WorkspaceInkSweep.qml (115) | 2 |

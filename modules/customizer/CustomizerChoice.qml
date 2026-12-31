@@ -28,7 +28,7 @@ Rectangle {
     readonly property bool usable: enabled && interactive
     readonly property bool filled: active && usable   // unavailable: the chosen option is outlined, so its name stays readable
     opacity: usable ? 1 : active ? 0.8 : 0.5
-    ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
+    HintTip { shown: m.containsMouse && (ch.hint.length > 0 || caption.truncated); text: ch.hint || ch.text }
 
     // In a layout a chip asks for its whole caption and is never narrower than its longest word; past that the caption
     // wraps and the chip grows taller, so larger text or a narrow panel never cuts it off.

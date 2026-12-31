@@ -36,13 +36,14 @@ PanelWindow {
     property bool _preloadStarted: false
     property var _preloadQueue: []
     readonly property var _tabKeys: ["home", "look", "bar", "desktop", "windows", "panels", "system"]
-    readonly property bool allTabsLoaded: _preloadStarted && _preloadQueue.length === 0
+    readonly property bool allTabsLoaded: _preloadStarted && _preloadQueue.length === 0 && indexRev >= _tabKeys.length && host.sectionsBuilding === 0
     property int indexRev: 0
     readonly property bool wideMode: !apart && chassis.width >= 620
     onWideModeChanged: host.sidebarSections = panel.wideMode
     function beginPreloadTabs() {
         if (_preloadStarted) return
         _preloadStarted = true
+        host.leanSections = false
         _preloadQueue = _tabKeys.filter(k => !visitedTabs[k])
         if (_preloadQueue.length > 0) preloadTimer.restart()
     }
@@ -306,13 +307,13 @@ PanelWindow {
                     ApartOften { visible: panel.apart && count > 0; stage: panel.stage; panel: panel }
                     FirstRunTips { onHome: panel.host.activeTab === "home" }
 
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home"; active: Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look"; active: Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar"; active: Boolean(panel.visitedTabs["bar"]); onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "desktop"; active: Boolean(panel.visitedTabs["desktop"]); onLoaded: panel.indexRev++; sourceComponent: DesktopTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "panels"; active: Boolean(panel.visitedTabs["panels"]); onLoaded: panel.indexRev++; sourceComponent: PanelsTab { ctx: panel.host } }
-                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system"; active: Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "home"; active: Boolean(panel.visitedTabs["home"]); onLoaded: panel.indexRev++; sourceComponent: HomeTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "look"; active: Boolean(panel.visitedTabs["look"]); onLoaded: panel.indexRev++; sourceComponent: LookTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "bar"; active: Boolean(panel.visitedTabs["bar"]); onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "desktop"; active: Boolean(panel.visitedTabs["desktop"]); onLoaded: panel.indexRev++; sourceComponent: DesktopTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "windows"; active: Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "panels"; active: Boolean(panel.visitedTabs["panels"]); onLoaded: panel.indexRev++; sourceComponent: PanelsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; asynchronous: !visible; visible: panel.host.activeTab === "system"; active: Boolean(panel.visitedTabs["system"]); onLoaded: panel.indexRev++; sourceComponent: SystemTab { ctx: panel.host } }
                 }
 
                 SettingsHighlight { id: searchHighlight; flick: flick }
@@ -340,7 +341,7 @@ PanelWindow {
                 CustomizerChoice { visible: flick.contentY > 140; text: "↑ TOP"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
             }
 
-            SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev; allowed: !panel.apart }
+            SettingsSearchPopup { id: searchPopup; onLost: panel.beginPreloadTabs(); flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev; allowed: !panel.apart }
         }
 
         PanelResizeGrips { panel: panel; visible: !panel.apart }

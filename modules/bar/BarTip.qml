@@ -3,7 +3,7 @@ import qs.services
 import qs.components
 
 // BarTip — the hover hint of a bar module (or of one item in it: a tray icon, a pin): what it is and what each click does.
-// Bars have room for it inside their own window (ChameleonTooltip). Side rails, corner docks and the folding group's shelf
+// Bars have room for it inside their own window (HintTip). Side rails, corner docks and the folding group's shelf
 // are too small to hold it, so there it gets a window of its own beside the item (BarTipWindow).
 Item {
     id: tip
@@ -16,7 +16,7 @@ Item {
     anchors.fill: parent
     Accessible.ignored: true
 
-    ChameleonTooltip { visible: tip.shown && tip.roomy; delay: 500; text: tip.text }
+    HintTip { shown: tip.shown && tip.roomy; text: tip.text }
     property bool due: false
     onShownChanged: { due = false; if (shown && !roomy) dwell.restart(); else dwell.stop() }
     Component.onCompleted: if (shown && !roomy) dwell.restart()

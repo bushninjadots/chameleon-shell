@@ -36,15 +36,21 @@ PanelWindow {
     ListModel { id: rows }
     function syncRows() {
         const src = ProcessService.filtered
+        let made = 0
         for (let i = 0; i < src.length; i++) {
             const p = src[i]
             const r = { pid: p.pid, identity: p.identity, name: p.comm, cmdline: p.cmdline, cpu: p.cpu, rssMiB: p.rssMiB, critical: p.critical === true }
-            if (i >= rows.count) { rows.append(r); continue }
+            if (i >= rows.count) {
+                // the rows you see come a few a frame: all at once they hold everything up while the window opens
+                if (rows.count < 24 && ++made > 4) { more.restart(); return }
+                rows.append(r); continue
+            }
             const o = rows.get(i)
             if (o.pid !== r.pid || o.identity !== r.identity || o.cpu !== r.cpu || o.rssMiB !== r.rssMiB || o.name !== r.name || o.cmdline !== r.cmdline || o.critical !== r.critical) rows.set(i, r)
         }
         if (rows.count > src.length) rows.remove(src.length, rows.count - src.length)
     }
+    Timer { id: more; interval: 16; onTriggered: win.syncRows() }
     Connections { target: ProcessService; function onFilteredChanged() { win.syncRows() } }
     Component.onCompleted: syncRows()
 

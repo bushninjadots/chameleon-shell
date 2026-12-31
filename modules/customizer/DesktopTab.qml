@@ -24,20 +24,29 @@ ColumnLayout {
 
     SettingsSection {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "wallpaper"; chips: chips
-        WallpaperPickerCard {}
-        PenWallCard { ctx: deskTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            WallpaperPickerCard {}
+            PenWallCard { ctx: deskTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "widgets"; chips: chips
-        DesktopWidgetsCard { ctx: deskTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            DesktopWidgetsCard { ctx: deskTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: deskTab.ctx; tabId: "desktop"; settingsSection: "dock"; chips: chips
-        AppDockCard {}
-        DeskPetCard {}
-        SleeperCard {}
-        AlbumInkCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            AppDockCard {}
+            DeskPetCard {}
+            SleeperCard {}
+            AlbumInkCard {}
+        }
     }
 }

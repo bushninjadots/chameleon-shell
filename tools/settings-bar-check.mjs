@@ -124,7 +124,7 @@ ShellRoot {
         }
         Timer {
             interval: 600; running: true
-            function kids(item, pred) { for (const c of item.children) if (pred(c)) return c; return null }
+            function kids(item, pred) { for (const c of (item.page || item).children) if (pred(c)) return c; return null }
             function section(item, s) { return kids(item, c => c.settingsSection === s) }
             function chips(item) { return kids(item, c => c.tabId !== undefined && c.options !== undefined && c.current !== undefined) }
             onTriggered: {
@@ -134,7 +134,7 @@ ShellRoot {
                 if (bc.options.length !== 5 || bc.current !== "layout") return root.fail("bar chips " + bc.options.length + " " + bc.current)
                 const app = section(tab, "layout"), mods = section(tab, "modules")
                 if (!app.visible || mods.visible) return root.fail("only LAYOUT should show first")
-                const surf = app.children[0]
+                const surf = app.page.children[0]
                 if (!surf || surf.title !== "Bar style") return root.fail("BarSurfaceCard missing in LAYOUT: " + (surf ? surf.title : "none"))
                 // every section of every tab holds at least one card that shows, and the cards sit where the map says
                 Ui.settingsAdvanced = false
@@ -151,7 +151,7 @@ ShellRoot {
                         if (!sec) return root.fail("section missing " + tid + "/" + s.v)
                         sec.reveal()                         // a closed section hides its cards (visible is effective visibility)
                         const shown = []
-                        for (const c of sec.children) if (c.visible !== false && c.title !== undefined) shown.push(c.title)
+                        for (const c of sec.page.children) if (c.visible !== false && c.title !== undefined) shown.push(c.title)
                         if (!shown.length && !(tid === "bar" && s.v === "notch") && !(tid === "look" && s.v !== "motion")) return root.fail("empty section " + tid + "/" + s.v)
                         const w = where[tid + "/" + s.v]
                         if (w && !kids(sec, c => c.title === w)) return root.fail(tid + "/" + s.v + " should hold " + w + ": " + shown.join(", "))
@@ -192,14 +192,14 @@ ShellRoot {
                 if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 5) return root.fail("classic not restored")
                 if (sc.options.length !== 5 || sc.current !== "colours") return root.fail("theme chips " + sc.options.length + " " + sc.current)
                 const shapeSec = section(style, "shape")
-                if (kids(shapeSec.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")
+                if (kids(shapeSec.page.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")
                 Ui.settingsAdvanced = true
                 if (sc.options.length !== 5) return root.fail("THEME should keep 5 chips with ADVANCED")
                 const motion = section(style, "motion")
                 if (motion.visible) return root.fail("motion open early")
                 motion.reveal()
                 if (!motion.visible || section(style, "colours").visible) return root.fail("reveal() did not open MOTION")
-                if (motion.children[0].title !== "Motion") return root.fail("merged motion card: " + motion.children[0].title)
+                if (motion.page.children[0].title !== "Motion") return root.fail("merged motion card: " + motion.page.children[0].title)
                 // HOME: Context profile, Looks gallery (9 presets), canonical quick switches
                 const gal = kids(home, c => c.title === "Looks")
                 if (!gal || gal.everyday.length + gal.themed.length !== 9) return root.fail("Looks gallery should hold 9 presets")

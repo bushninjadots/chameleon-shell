@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import qs.services
 import "../services/settings/Touched.js" as Touched
 
@@ -138,39 +139,50 @@ Item {
         width: root.inlineHeader ? root.width - x - (root.resettable ? 72 : 56) : parent.width; height: 6
         Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: root.activeFocus ? (root.settingsRow ? Theme.signal : Theme.text) : sliderPointer.containsMouse && root.settingsRow ? Theme.textSecondary : Theme.hairline }
         // segments
-        Rectangle {
-            visible: root.rainbow
+        Loader {
+            active: root.rainbow
             x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
-            gradient: Gradient { orientation: Gradient.Horizontal
+            sourceComponent: Rectangle { gradient: Gradient { orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: Theme.hueColors[0] } GradientStop { position: 0.17; color: Theme.hueColors[1] }
                 GradientStop { position: 0.33; color: Theme.hueColors[2] } GradientStop { position: 0.5; color: Theme.hueColors[3] }
                 GradientStop { position: 0.67; color: Theme.hueColors[4] } GradientStop { position: 0.83; color: Theme.hueColors[5] }
                 GradientStop { position: 1.0; color: Theme.hueColors[6] } }
+            }
         }
-        Row {
+        // three items, not one for each tick: the unlit strip, the lit strip, and one drawing of the gaps over both
+        Item {
             id: segs
             visible: !root.striped && !root.rainbow
             x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
-            spacing: 1
-            readonly property real segW: root.segments > 0 ? Math.max(0, (width - (root.segments - 1) * spacing) / root.segments) : 0
-            Repeater {
-                model: root.segments
-                Rectangle {
-                    required property int index
-                    width: segs.segW; height: segs.height
-                    color: (index + 0.5) / root.segments <= root.frac ? Theme.signal : Theme.elevated
+            readonly property real segW: root.segments > 0 ? Math.max(0, (width - (root.segments - 1)) / root.segments) : 0
+            readonly property int lit: Math.max(0, Math.min(root.segments, Math.floor(root.frac * root.segments + 0.5 + 1e-6)))
+            Rectangle { anchors.fill: parent; color: Theme.elevated }
+            Rectangle { width: segs.lit * (segs.segW + 1) - (segs.lit === root.segments ? 1 : 0); height: parent.height; visible: segs.lit > 0; color: Theme.signal }
+            Shape {
+                visible: segs.segW > 0
+                ShapePath {
+                    strokeWidth: -1; fillColor: Theme.base
+                    PathSvg {
+                        path: {
+                            let d = ""
+                            for (let i = 1; i < root.segments; i++) d += "M" + (i * (segs.segW + 1) - 1).toFixed(2) + " 0h1v" + segs.height + "h-1z"
+                            return d
+                        }
+                    }
                 }
             }
         }
         // striped fill (Tactical Island look)
-        Item {
-            visible: root.striped
+        Loader {
+            active: root.striped
             x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
-            clip: true
-            Rectangle { anchors.fill: parent; color: Theme.elevated }
-            HazardBar {
-                width: parent.width * root.frac; height: parent.height
-                variant: "signal"; stripeWidth: 3; stripeGap: 3
+            sourceComponent: Item {
+                clip: true
+                Rectangle { anchors.fill: parent; color: Theme.elevated }
+                HazardBar {
+                    width: parent.width * root.frac; height: parent.height
+                    variant: "signal"; stripeWidth: 3; stripeGap: 3
+                }
             }
         }
         // thumb

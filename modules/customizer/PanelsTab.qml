@@ -24,23 +24,35 @@ ColumnLayout {
 
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "launcher"; chips: chips
-        LauncherCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            LauncherCard {}
+        }
     }
 
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "control"; chips: chips
-        ControlCenterCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            ControlCenterCard {}
+        }
     }
 
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "music"; chips: chips
-        PlayerCard { ctx: panelsTab.ctx }
-        InkwellCard { ctx: panelsTab.ctx }
-        VisualsCard { ctx: panelsTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            PlayerCard { ctx: panelsTab.ctx }
+            InkwellCard { ctx: panelsTab.ctx }
+            VisualsCard { ctx: panelsTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: panelsTab.ctx; tabId: "panels"; settingsSection: "games"; chips: chips
-        GamesCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            GamesCard {}
+        }
     }
 }
