@@ -58,11 +58,12 @@ Singleton {
         return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
     }
     // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
-    function frameModeOf(id) { return bezelWidth > 0 && (id === "top" && bar(id).shape === "frameless" || id === "bottom" && bar(id).mode === "frameless") ? "floating" : BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
+    function frameModeOf(id) { return bezelWidth > 0 && (id === "top" && bar(id).shape === "frameless" || id === "bottom" && bar(id).mode === "frameless") ? "floating" : BarGeometry.isWings(bar(id), id) && BarGeometry.frameMode(bezelCfg, bezelWidth, id) === "fused" ? "tabs" : BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
     function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
     function floatRim(id) { return BarGeometry.floatOffset(frameModeOf(id), bezelWidth, bezelRim(id)).y }   // CH-A12/FR-02: vertical gap from this edge's own rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
-    function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
+    function wingDepth(id) { return Math.max(8, BarGeometry.metrics(bar(id), false, {}, true).height - bezelEdges.height) }     // how far a prism wing reaches past the frame
+    function frameTabRestDepth(id) { return bezelWidth > 0 && barInFrame(id) && BarGeometry.isWings(bar(id), id) ? wingDepth(id) : bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     // the frame's left and right sides: a side bar that is part of the frame makes its side as wide as the bar
     readonly property real bezelLeft: bezelSide("left")
     readonly property real bezelRight: bezelSide("right"); readonly property real bezelCutLeft: bezelLeft + bezelSideBay("left"); readonly property real bezelCutRight: bezelRight + bezelSideBay("right")

@@ -77,9 +77,20 @@ function wingCorners(wing, up, slant, height) {
     out[near + "l"] = flat; out[near + "r"] = flat
     ;["left", "right"].forEach(function (side) {
         if (wing === side) out[far + side[0]] = flat
-        else if (s > 0) out[far + side[0]] = { radius: 0, run: s, rise: height - 6 }
+        else if (s > 0) out[far + side[0]] = { radius: 0, run: s, rise: height }
     })
     return out
+}
+// a bar of three prism wings on the screen's edge: in the frame its edge bends round each wing, whichever of the two modes is set
+function isWings(cfg, id) {
+    const p = (cfg || {}).prism || {}
+    return id === "top" && p.enabled === true && p.layout === "wings" && ((cfg.shape || "islands") === "islands")
+}
+// { x0, x1 } of a wing at the screen's edge, its height and slant, and how deep it reaches past the frame: the same line
+// as the wing without a frame, from where it leaves the frame. The outer wings run on into the frame's side
+function wingBay(wing, x0, x1, height, depth, slant) {
+    const s = Math.max(0, Math.min(40, numberOr(slant, 0))), run = s * depth / Math.max(1, height)
+    return { x0: x0 + (wing === "left" ? 0 : s - run), x1: x1 - (wing === "right" ? 0 : s - run), depth: depth, slope: run, radius: 0, wall: wing }
 }
 function frameMode(bezelCfg, bezelWidth, id) {
     if (!(bezelWidth > 0)) return "none"

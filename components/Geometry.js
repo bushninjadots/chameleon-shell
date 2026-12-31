@@ -255,7 +255,7 @@ function sanitizeBays(bays, safeL, safeR) {
         const x0 = Math.max(b.x0, safeL), x1 = Math.min(b.x1, safeR), w = x1 - x0
         if (w < 16) continue
         out.push({ x0: x0, x1: x1, depth: b.depth, radius: b.radius, curve: b.curve || "",
-                   slope: clamp(b.slope, 0, Math.min(w * 0.45, (w - 12) / 2)) })
+                   slope: clamp(b.slope, 0, Math.min(w * 0.45, (w - 12) / 2)), wall: b.wall || "" })
     }
     return out
 }
@@ -380,7 +380,10 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     if (!bays) return []
     const c = bays.corner, top = bays.top, bot = bays.bot, leftB = bays.left, rightB = bays.right
     const br = b => b.radius, ch = c.chamfer, r = c.radius
-    const pts = ch > 0 ? [{ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 }] : [{ x: x0, y: y0, r: r }]
+    // a wing at the very side of the screen: the opening's corner sits at its foot, not beside it (BarGeometry.wingBay)
+    const wallL = top.length && top[0].wall === "left" ? top[0].depth : 0, wallR = top.length && top[top.length - 1].wall === "right" ? top[top.length - 1].depth : 0
+    const yl = y0 + wallL, yr = y0 + wallR
+    const pts = ch > 0 ? [{ x: x0, y: yl + ch, r: 0 }, { x: x0 + ch, y: yl, r: 0 }] : [{ x: x0, y: yl, r: r }]
     // a bar in the frame has its steps on the opening's edge (opts.steps, as in path(); v goes into the plate)
     const walk = (name, bays, lo, hi, put) => {
         const back = name === "bottom" || name === "left"
@@ -392,14 +395,16 @@ function cutoutBase(x0, y0, x1, y1, opts) {
         for (const b of back ? bays.slice().reverse() : bays) {
             const bay = _cutoutBay(name, b, name === "top" ? y0 : name === "bottom" ? y1 : name === "right" ? x1 : x0, br(b))
             steps(back ? b.x1 : from, back ? from : b.x0, 0)
-            pts.push(bay[0], bay[1]); if (!b.panel) steps(b.x0 + b.slope, b.x1 - b.slope, b.depth); pts.push(bay[2], bay[3])
+            if (name !== "top" || b.wall !== "left") pts.push(bay[0], bay[1])
+            if (!b.panel) steps(b.x0 + b.slope, b.x1 - b.slope, b.depth)
+            if (name !== "top" || b.wall !== "right") pts.push(bay[2], bay[3])
             from = back ? b.x0 : b.x1
         }
         steps(back ? lo : from, back ? from : hi, 0)
     }
     walk("top", top, x0, x1, (u, v) => ({ x: u, y: y0 - v }))
-    if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 })
-    else pts.push({ x: x1, y: y0, r: r })
+    if (ch > 0) pts.push({ x: x1 - ch, y: yr, r: 0 }, { x: x1, y: yr + ch, r: 0 })
+    else pts.push({ x: x1, y: yr, r: r })
     walk("right", rightB, y0, y1, (u, v) => ({ x: x1 + v, y: u }))
     if (ch > 0) pts.push({ x: x1, y: y1 - ch, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
     else pts.push({ x: x1, y: y1, r: r })

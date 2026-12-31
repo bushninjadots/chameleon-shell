@@ -60,12 +60,18 @@ Item {
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); ws.push(it ? it.contentW : 0) }
         return PM.widthAt(angle, ws)
     }
-    width: Math.round(contentW + pad * 2 + sidePipPad)
+    // the button beside a slant ends where the slant does; the outer end of a wing needs less
+    readonly property real padIn: slant > 0 ? Math.max(pad, slant * 0.85 + 6) : pad
+    readonly property real padL: wing === "left" && slant > 0 ? Math.min(pad, 14) + (framed ? ShellState.bezelLeft : 0) : padIn
+    readonly property real padR: wing === "right" && slant > 0 ? Math.min(pad, 14) + (framed ? ShellState.bezelRight : 0) : padIn
+    // part of the screen frame: the frame draws the wing (its edge bends round it), this one has no plate, line or shadow
+    readonly property bool framed: barWin.bezelMerged === true && docked
+    width: Math.round(contentW + padL + padR + sidePipPad)
     // the widest face: neighbours lay out against this, so nothing beside the prism moves while it rolls
     readonly property real layoutW: {
         let w = 0
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); if (it) w = Math.max(w, it.contentW) }
-        return Math.round(w + pad * 2 + sidePipPad)
+        return Math.round(w + padL + padR + sidePipPad)
     }
     height: faceH
 
@@ -182,16 +188,16 @@ Item {
     }
     PrismReact { prism: prism }
 
-    // a slanted island's shadow stays under its straight part
-    ShadowCaster { on: prism.slant > 0; anchors { leftMargin: prism.wing === "left" ? 0 : prism.slant * 0.8; rightMargin: prism.wing === "right" ? 0 : prism.slant * 0.8 } }
+    ShadowCaster { on: prism.slant > 0 && !prism.framed; slantLeft: prism.wing === "left" ? 0 : Math.min(40, prism.slant); slantRight: prism.wing === "right" ? 0 : Math.min(40, prism.slant) }
+    FrameWing { prism: prism }
     AdaptiveContainer {
-        id: chassis; casts: !(prism.slant > 0); onBar: true
+        id: chassis; casts: !(prism.slant > 0) && !prism.framed; onBar: true
         anchors.fill: parent
         chassisProfile: "island"
         edge: prism.barWin.edge; corners: prism.docked ? BarGeometry.wingCorners(prism.wing, prism.barWin.isBottom, prism.slant, prism.height) : null
         barId: prism.barWin.barId; stepKey: prism.barWin.outputName + ":" + prism.barWin.barId; stepFirst: prism.wing === ""
-        fillMode: prism.barWin.shape === "frameless" ? "none" : prism.barWin.cfg.islandFills?.[prism.wing || "center"] || chassis.inh("fill", "solid")
-        borderMode: prism.barWin.shape === "frameless" ? "none" : chassis.inh("border", "hairline")
+        fillMode: prism.framed || prism.barWin.shape === "frameless" ? "none" : prism.barWin.cfg.islandFills?.[prism.wing || "center"] || chassis.inh("fill", "solid")
+        borderMode: prism.framed || prism.barWin.shape === "frameless" ? "none" : chassis.inh("border", "hairline")
         prismRim: prism.barWin.prismRimOn && prism.barWin.shape !== "frameless"
         prismBevel: chassis.prismRim
         prismGlint: prism.barWin.glintValue
@@ -202,7 +208,7 @@ Item {
 
         Item {
             id: view
-            anchors.fill: parent
+            anchors { fill: parent; leftMargin: Math.max(0, prism.padL - prism.padR); rightMargin: Math.max(0, prism.padR - prism.padL) }
             clip: true   // neighbouring faces must not spill above or below the bar
             Repeater {
                 id: faceRep

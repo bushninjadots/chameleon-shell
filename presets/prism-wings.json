@@ -78,7 +78,7 @@
             "net",
             "updates"
           ],
-          "showTag": true,
+          "showTag": false,
           "showPips": true,
           "pipStyle": "dots",
           "pipPos": "bottom",

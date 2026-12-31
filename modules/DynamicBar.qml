@@ -41,7 +41,7 @@ PanelWindow {
     readonly property bool bezelMerged: frameMode === "fused" || frameMode === "tabs"
     readonly property real frameRim: isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop
     readonly property real tabBase: BarGeometry.tabBaseDepth(cfg, isBottom, ShellState.bezelCfg)
-    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
+    readonly property real frameReach: frameMode === "none" ? 0 : bezelMerged && BarGeometry.isWings(cfg, barId) ? ShellState.wingDepth(barId) : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool outputBarEnabled: { const sp = (ShellState.layout.screenProfiles || {})[outputName] || {}; return sp.barEnabled !== false && sp.enabled !== false }
@@ -478,7 +478,7 @@ PanelWindow {
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, Math.max(ShellState.bezelLeft, ShellState.bezelRight), frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
-    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, frameMode === "tabs" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + 2 : ShellState.bezelBarX, inset, floatRim)
+    readonly property real stripInset: bezelMerged && BarGeometry.isWings(cfg, barId) ? 0 : BarGeometry.stripInset(frameMode, bezelMerged, frameMode === "tabs" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + 2 : ShellState.bezelBarX, inset, floatRim)
     readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null; readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
     readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0; readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)

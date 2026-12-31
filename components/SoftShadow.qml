@@ -9,6 +9,7 @@ ShaderEffect {
     property rect of                     // the panel
     property real radius: 0
     property real chamfer: 0
+    property vector2d slant: Qt.vector2d(0, 0)   // how far its left and right sides lean in towards the bottom
     readonly property real room: spec ? Math.max(spec.range * 0.7, spec.near > 0 ? 18 : 0) + Math.max(Math.abs(spec.x), Math.abs(spec.y)) + 2 + 52 * parting : 0
     x: of.x - room; y: of.y - room
     width: of.width + 2 * room; height: of.height + 2 * room

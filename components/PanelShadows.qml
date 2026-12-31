@@ -62,6 +62,7 @@ Item {
             of: at ? Qt.rect(at.x, at.y - root.nearTop, at.w, at.h) : Qt.rect(0, 0, 0, 0)
             radius: at ? Math.min(modelData.radius * at.k, at.w / 2, at.h / 2) : 0
             chamfer: at ? modelData.chamfer * at.k : 0
+            slant: at ? Qt.vector2d(modelData.slantLeft * at.k, modelData.slantRight * at.k) : Qt.vector2d(0, 0)
             opacity: at ? at.shown : 0
             // the other pieces it would show through, the nearest four
             readonly property var others: {
