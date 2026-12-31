@@ -75,18 +75,17 @@ ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes("
 ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
 
 // what the pointer means (PopoutIntent.js)
-const I = runInNewContext(readFileSync(join(worktreeRoot, "modules/island/PopoutIntent.js"), "utf8").replace(/^\.pragma library\s*/m, "") + "\n;({ graceMs, over, tooFar, finishFirst, hover })", { Math, Number })
-ok("neighbours hand the panel over, further modules close it (240 px or 35% of the bar)", I.tooFar(200, 1500, 1920) && !I.tooFar(1500, 1700, 1920) && !I.tooFar(1056, 953, 1920)
-    && I.tooFar(250, 500, 600) && !I.tooFar(250, 470, 600) && !I.tooFar(1000, 1660, 1920) && I.tooFar(1000, 1680, 1920))
+const I = runInNewContext(readFileSync(join(worktreeRoot, "modules/island/PopoutIntent.js"), "utf8").replace(/^\.pragma library\s*/m, "") + "\n;({ graceMs, over, finishFirst, hover })", { Math, Number })
 ok("a module has 4 px of give at both ends, and none when it is hidden", I.over(100, 40, 96) && I.over(100, 40, 144) && !I.over(100, 40, 95) && !I.over(100, 0, 100))
 ok("the player's panel waits longer for the pointer", I.graceMs("player") === 700 && I.graceMs("volume") === 280)
-ok("a closing panel finishes first when the next one is over 40 px away", I.finishFirst(false, 0.5, 100, 400) && !I.finishFirst(false, 0.5, 100, 120) && !I.finishFirst(true, 0.5, 100, 400))
+ok("a nearly closed panel finishes first when the next one is over 40 px away, a more open one turns round", I.finishFirst(false, 0.3, 100, 400) && !I.finishFirst(false, 0.3, 100, 120)
+    && !I.finishFirst(true, 0.3, 100, 400) && !I.finishFirst(false, 0.6, 100, 400))
 {
-    const base = { onPanel: false, onBar: true, hit: true, between: false, open: true, pinned: false, same: false, page: false, taken: false, far: false }
+    const base = { onPanel: false, onBar: true, hit: true, between: false, open: true, pinned: false, same: false, page: false, taken: false }
     const says = (more, verdict) => assert.equal(I.hover({ ...base, ...more }), verdict, JSON.stringify(more))
     says({ onPanel: true, onBar: false }, "hold"); says({ onBar: false }, "leave"); says({ hit: false }, "leave"); says({ hit: false, between: true }, "hold")
     says({ open: false }, "show"); says({ open: false, taken: true }, "leave"); says({ same: true, page: true }, "hold"); says({ page: true }, "show")
-    says({}, "next"); says({ far: true }, "leave"); says({ far: true, pinned: true }, "hold"); says({ pinned: true }, "hold")
+    says({}, "next"); says({ pinned: true }, "hold")
     pass++
 }
 
@@ -107,6 +106,7 @@ import QtTest
 import qs.modules.bar as Bar
 import qs.modules.island as Island
 import qs.services as Services
+import qs.components as Parts
 
 ShellRoot {
     id: root
@@ -133,6 +133,12 @@ ShellRoot {
             function anySlotAt(px, py) { return px >= otherSlot.x && px <= otherSlot.x + otherSlot.width && py <= 38 }
 
             TestEvent { id: pointer }
+            Item {      // sent off again at the very moment it lands: that must hold (the next island never opened)
+                id: turned
+                property real p: 1; property real v: 0; property bool again: false
+                onPChanged: if (p === 0 && !again) { again = true; turn.go(1) }
+                Parts.SpringTravel { id: turn; target: turned; property: "p"; velocityProperty: "v" }
+            }
             Island.IslandButton {
                 id: testAction
                 x: 16; y: 120; text: "Test"
@@ -171,6 +177,7 @@ ShellRoot {
 
     Component.onCompleted: Qt.callLater(step1)
     function step1() {
+        turn.go(0)
         pointer.mouseClick(testAction, 10, 10, Qt.LeftButton, Qt.NoModifier, 0)
         pointer.mouseMove(mockBar, 500, 300, 0, 0, 0)
         if (testAction.clicks !== 1 || testAction.keyFocused) fail("mouse action retained keyboard highlight")
@@ -210,9 +217,9 @@ ShellRoot {
         stage.trackPointer(true, Qt.point(1191, 15))
         if (stage._hostRev !== revision) fail("moving inside one trigger refreshed panel geometry")
 
-        // Hover near-side net -> waits 75ms switchDelay, then switches after timer fires
+        // Hover near-side net -> waits for switchDelay, then switches after timer fires
         stage.trackPointer(true, Qt.point(1110, 15))
-        if (stage.current !== "volume" || !stage.pending || stage.pending.name !== "net") fail("same-side switch should wait for 75ms switchDelay")
+        if (stage.current !== "volume" || !stage.pending || stage.pending.name !== "net") fail("same-side switch should wait for switchDelay")
         switchWait.start()
     }
     Timer {
@@ -221,22 +228,22 @@ ShellRoot {
         onTriggered: root.step2()
     }
     function step2() {
-        if (stage.current !== "net" || stage.pending !== null) fail("75ms switchDelay failed to switch to net: " + stage.current)
+        if (stage.current !== "net" || stage.pending !== null) fail("switchDelay failed to switch to net: " + stage.current)
 
         // Slider busy hold prevents leave timer from closing
         const outgoing = stage.page
         stage.trackPointer(true, Qt.point(1190, 15))
         stage.show("volume", volMod, hVol, true)
-        if (outgoing.visible) fail("previous page still visible under incoming controls")
+        if (outgoing.enabled || !stage.page.enabled || outgoing.mine || stage.page.opacity > 0.5) fail("the page that leaves must let go of its controls, the next one comes in after it")
         stage.setBusy("volume", true)
         stage.trackPointer(false, null)
         if (!stage.open) fail("busy hold failed to keep panel open")
         stage.setBusy("volume", false)
         stage.stay()
 
-        // Far-side trigger (player on left half) starts close instead of jumping across screen
+        // An island at the other end gets the panel too: it flows there (PopoutTravel)
         stage.trackPointer(true, Qt.point(140, 15))
-        if (stage.pending !== null) fail("far-side hover must not queue immediate switch")
+        if (!stage.pending || stage.pending.name !== "player") fail("an island far away must get the panel as well")
 
         // Click-to-pin + keyboard toggle + Escape close
         stage.trackPointer(true, Qt.point(1110, 15))
@@ -265,7 +272,7 @@ ShellRoot {
         if (Services.Ui.keyReturnItem !== null) fail("pointer-opened popout must not return keys on escape")
 
         // Queued open when closing from far side
-        stage.revealRaw = 0.5
+        stage.revealRaw = 0.3
         stage.drawnCenter = 1195
         stage.show("player", playerMod, hPlayer, false)
         if (!stage.queued || stage.queued.name !== "player" || stage.open) fail("expected queued show while closing on far side")
@@ -283,6 +290,7 @@ ShellRoot {
     }
     Timer { id: rmTimer; interval: 160; onTriggered: root.step3() }
     function step3() {
+        if (!turned.again || !(turned.p > 0)) fail("a panel asked for while the last one lands must open: " + turned.p)
         if (Services.Ui.barKeys !== "TEST-1") fail("focus return did not hand the keys back to the bar: " + Services.Ui.barKeys)
         Services.Ui.barKeys = ""
         // ReducedMotion forces instant reveal (0ms -> reveal jumps straight to 1)

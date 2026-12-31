@@ -13,6 +13,7 @@ QtObject {
         if (!(prism.slant > 0) || !b || !b.wingBoxes) return 0
         const st = b.popouts, pn = b.bentoPanel
         const by = (j, p) => j && j.wing === root.wing && p > 0.001 ? (j.want - prism.restW) * PM.growth(p, Theme.motionStyle) : 0
-        return Math.round(Math.max(0, by(st && st.wingJoin, st ? st.reveal : 0), by(pn && (b.bentoView !== "" || pn.closing) && pn.wingJoin, pn ? pn.openT : 0)))
+        const way = st && st.travelling && st.wingJoin ? PM.wingJoinFor(b, root.wing, st.panelItem.x, st.panelItem.x + st.panelW, true) : null
+        return Math.round(Math.max(0, by(st && (way || st.wingJoin), st ? st.reveal : 0), by(pn && (b.bentoView !== "" || pn.closing) && pn.wingJoin, pn ? pn.openT : 0)))
     }
 }

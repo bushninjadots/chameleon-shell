@@ -40,9 +40,10 @@ QtObject {
         onTriggered: {
             const dt = Spring.frameStep(frameTime, root.ticks++)
             const r = Spring.travel(root.target[root.property], root.target[root.velocityProperty], root.to, dt, root.style, root.speed)
-            root.target[root.property] = r.p
+            if (r.done) root.running = false       // first: what hears that it has landed may send it off again, and that must hold
             root.target[root.velocityProperty] = r.v
-            if (r.done) { root.running = false; root.finished() }
+            root.target[root.property] = r.p
+            if (r.done && !root.running) root.finished()
         }
     }
 }

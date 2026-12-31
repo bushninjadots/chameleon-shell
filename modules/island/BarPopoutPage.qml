@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.bento
 
-// BarPopoutPage — crossfading/sliding page wrapper inside BarPopoutStage with lazy body loading.
+// BarPopoutPage — crossfading page wrapper inside BarPopoutStage with lazy body loading.
 Item {
     id: page
     required property string name
@@ -37,13 +37,28 @@ Item {
     anchors.top: popouts.isBottom ? undefined : parent.top
     anchors.bottom: popouts.isBottom ? parent.bottom : undefined
     anchors.horizontalCenter: parent.horizontalCenter
-    opacity: popouts.shownName === name ? 1 : 0
-    // The host resizes immediately. Never paint the outgoing body inside the new page.
-    visible: popouts.shownName === name && opacity > 0
+    // The panel flows from island to island (PopoutTravel): the page that leaves goes with it and fades first, the next one comes in after it.
+    readonly property bool mine: popouts.shownName === name
+    opacity: 0
+    visible: opacity > 0
+    onMineChanged: turn()
+    Component.onCompleted: turn()
+    function turn() {
+        fade.stop()
+        if (popouts.instant || popouts.reveal <= 0 || Theme.reducedMotion) { opacity = mine ? 1 : 0; return }
+        wait.duration = mine ? Theme.animMs(50) : 0
+        shade.to = mine ? 1 : 0; shade.duration = Theme.animMs(mine ? 150 : 90)
+        fade.start()
+    }
+    SequentialAnimation {
+        id: fade
+        PauseAnimation { id: wait }
+        NumberAnimation { id: shade; target: page; property: "opacity"; easing.type: Easing.OutCubic }
+    }
     enabled: here
 
     transform: Translate {
-        y: page.popouts.shownName === page.name ? 0 : (page.popouts.isBottom ? -4 : 4)     // enter away from the bar edge so the header never sits outside the panel clip
+        y: page.mine ? 0 : (page.popouts.isBottom ? -4 : 4)     // enter away from the bar edge so the header never sits outside the panel clip
         Behavior on y {
             enabled: page.popouts.open && !page.popouts.instant && !Theme.reducedMotion
             NumberAnimation {
@@ -53,14 +68,6 @@ Item {
             }
         }
     }
-    Behavior on opacity {
-        enabled: page.popouts.open && !page.popouts.instant && !Theme.reducedMotion
-        NumberAnimation {
-            duration: Theme.animMs(145)
-            easing.type: Easing.OutCubic
-        }
-    }
-
     RowLayout {
         id: header
         visible: page.titleText.length > 0

@@ -259,10 +259,18 @@ function notchJoinFor(bar, m1, m2, pad) {
 
 // A panel under a prism wing (BarGeometry.isWings): the wing at rest, as a notch the panel grows out of (grownSpan), and how
 // wide it must become to hold the panel between its slants, free of its neighbours. wing: "left" | "center" | "right"
-function wingJoinFor(bar, wing, m1, m2) {
+// passing: the panel is on its way from one wing to another (PopoutTravel). Each wing it touches opens as far as the panel is under
+// it; none asks where its neighbours end, for they move at the same time.
+function wingJoinFor(bar, wing, m1, m2, passing) {
     const at = (bar && bar.wingBoxes || {})[wing], prism = at ? at.prism : null
     if (!prism || !(prism.slant > 0) || !(m2 > m1)) return null
     const w = prism.restW, mid = at.x + at.width / 2, s = prism.slant, box = bar.wingBoxes, free = 12
+    if (passing) {
+        const x0 = wing === "left" ? 0 : wing === "right" ? bar.width - w : mid - w / 2, under = Math.min(m2, x0 + w) - Math.max(m1, x0)
+        const most = wing === "left" ? m2 + s : wing === "right" ? bar.width - m1 + s : 2 * Math.max(mid - m1, m2 - mid) + 2 * s
+        const f = Math.max(0, Math.min(1, under / (0.5 * Math.min(w, m2 - m1))))
+        return { wing: wing, want: w + Math.max(0, Math.min(most, bar.width / 2) - w) * f }
+    }
     if (wing === "left") return { wing: wing, x0: -s, x1: w, cx: w / 2, reachRun: s, pad: 0, want: Math.max(w, Math.min(m2 + s, box.center.x - free)) }
     if (wing === "right") return { wing: wing, x0: bar.width - w, x1: bar.width + s, cx: bar.width - w / 2, reachRun: s, pad: 0, want: Math.max(w, Math.min(bar.width - m1 + s, bar.width - box.center.x - box.center.width - free)) }
     const room = 2 * Math.min(mid - box.left.x - box.left.width, box.right.x - mid) - 2 * free

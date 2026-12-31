@@ -13,14 +13,11 @@ Item {
     readonly property bool growing: stage.slideReveal && !stage.detached && !Theme.reducedMotion
     readonly property bool moving: growing && stage.reveal < 1
     readonly property var span: M.grownSpan(moving ? stage.notchJoin || stage.wingJoin : null, panel.x, panel.x + panel.width, stage.cutJoin ? 0 : stage.flare, M.growth(stage.reveal))
-    // content that arrives or folds while the panel is open (a network list, a tab) moves the far edge there; the page
-    // itself is laid out once, and the box uncovers it
-    property real restH: panel.height
-    Behavior on restH {
-        enabled: grow.stage.reveal > 0.02 && !grow.stage.detached && !Theme.reducedMotion
-        NumberAnimation { duration: Theme.animMs(170); easing.type: Easing.OutCubic }
-    }
-    readonly property bool clipping: moving || Math.abs(restH - panel.height) > 0.5
+    // the panel's own way to another island, or to the height of content that arrives or folds (PopoutTravel): the pages are
+    // laid out once, and the box uncovers them
+    property bool travelling: false
+    readonly property real restH: panel.height
+    readonly property bool clipping: moving || travelling
     readonly property real hidden: stage.isBottom ? panel.height - height : height - restH      // how far the page is pushed back
     readonly property real corner: Math.min(stage.corner, height / 2)
     readonly property var flares: !moving ? stage.flares : stage.sideFlares(x, width, M.flareRadius(stage.flare, y, height, corner, stage.edgeLine, stage.isBottom))
