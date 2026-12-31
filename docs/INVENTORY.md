@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `fc242ee`, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `b5a6f6b`, 2026-12-31. Do not edit it; run it again.
 
-1507 files, 157820 lines, 174 checks, 7 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, prism-wings, rounded-islands).
+1513 files, 158826 lines, 175 checks, 7 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, prism-wings, rounded-islands).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -14,10 +14,10 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | components/shaders | 96 | 7008 | frame-music-swell.frag (463) | 29 |
 | components/vis | 6 | 1312 | circuitVisPaint.mjs (333) | 5 |
 | integrations/dropdown | 2 | 349 | cham-fetch.py (254) | 0 |
-| integrations/zen | 12 | 2203 | wallpaper.sys.mjs (404) | 4 |
+| integrations/zen | 16 | 3064 | startpage-browser.sys.mjs (413) | 8 |
 | lock | 12 | 1348 | SealFace.qml (246) | 8 |
 | matugen | 1 | 29 | chameleon.json (29) | 1 |
-| modules | 39 | 7179 | DynamicBar.qml (719) | 29 |
+| modules | 40 | 7208 | DynamicBar.qml (719) | 29 |
 | modules/activity | 6 | 474 | ActivityFace.qml (158) | 1 |
 | modules/apart | 41 | 2881 | ApartMath.js (240) | 8 |
 | modules/bar | 92 | 9758 | PrismStrip.qml (350) | 56 |
@@ -26,7 +26,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/customizer | 134 | 11294 | ModuleRow.qml (350) | 58 |
 | modules/deck | 20 | 2130 | CommandDeck.qml (305) | 3 |
 | modules/editor | 23 | 2440 | ModuleInspector.qml (348) | 12 |
-| modules/essentials | 12 | 1780 | TaskManagerDrawer.qml (297) | 11 |
+| modules/essentials | 13 | 1896 | TaskManagerDrawer.qml (297) | 12 |
 | modules/games | 3 | 387 | GamesBody.qml (157) | 0 |
 | modules/herdr | 9 | 1423 | HerdrDetailCard.qml (292) | 3 |
 | modules/inkfx | 7 | 494 | WorkspaceInkSweep.qml (115) | 2 |

@@ -19,6 +19,7 @@ Read both before a non-trivial change. Folder-specific rules auto-load from `.cl
 node tools/geometry-check.mjs                 # components/Geometry.js cutout cases
 node tools/herdr-parse-check.mjs              # services/herdr/*.js parsers
 node tools/deck-check.mjs                     # services/deck/DeckRank.js (Command Deck ranking)
+node tools/zen-stats-check.mjs                # Zen start page: statistics dates, escaping, panels and switches
 /usr/lib/qt6/bin/qmlformat path/File.qml >/dev/null   # parse one QML file (Qt tools are NOT on PATH)
 tools/reload-check.sh                         # after every QML edit: did the LIVE shell take it? (exit 4 = reload failed)
 bash -n tools/x.sh ; python3 -m py_compile tools/x.py

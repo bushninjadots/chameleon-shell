@@ -47,4 +47,5 @@ Music lookups never send the titles of browser tabs or bare file names. Answers 
 ## Not ours to switch
 
 Apps and players you use with the shell (a browser, Spotify, MPD streams, `hyprimate`) have their own connections.
-The Zen start page asks nothing online by itself; the browser does.
+The Zen start page asks nothing online by itself; the browser does. What it shows of the weather and GitHub comes from the
+running shell, by the rows above. Its web statistics are counted on this computer and stay in the browser's profile.
