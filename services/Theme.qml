@@ -270,6 +270,7 @@ Singleton {
     readonly property int sizeXs: Math.round(9 * textScale); readonly property int sizeSm: Math.round(10 * textScale)
     readonly property int sizeMd: Math.round((dotMatrix ? 12 : 11) * textScale); readonly property int sizeLg: Math.round((dotMatrix ? 13 : 12) * textScale)
     readonly property int sizeXl: Math.round((dotMatrix ? 19 : 18) * textScale)
+    readonly property int sizeHero: Math.round((dotMatrix ? 27 : 26) * textScale)      // the clock of a bar's middle and of a corner piece
     readonly property int sizeRead: Math.round(11 * textScale); readonly property int sizeText: Math.round(12 * textScale); readonly property int sizeTitle: Math.round(15 * textScale)   // read at arm's length, not from the bar; Text and Title: Settings and the panels
 
     // corner(px): a corner drawn as px at the reference shell radius (8), scaled to the look's own: square looks (radius 0 or

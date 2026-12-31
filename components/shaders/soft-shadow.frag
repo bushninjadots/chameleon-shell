@@ -38,8 +38,10 @@ float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.
 // the same box with its sides leaning in
 float shape(vec2 p, vec4 r, float round, float cut) {
     float d = box(p, r, round, cut), v = (p.y - r.y) / r.w;
-    if (slant.x > 0.0) d = max(d, (r.x + slant.x * v - p.x) * r.w / length(vec2(r.w, slant.x)));
-    if (slant.y > 0.0) d = max(d, (p.x - r.x - r.z + slant.y * v) * r.w / length(vec2(r.w, slant.y)));
+    // under 0: they lean in towards the top
+    vec2 lean = vec2(slant.x > 0.0 ? slant.x * v : -slant.x * (1.0 - v), slant.y > 0.0 ? slant.y * v : -slant.y * (1.0 - v));
+    if (slant.x != 0.0) d = max(d, (r.x + lean.x - p.x) * r.w / length(vec2(r.w, slant.x)));
+    if (slant.y != 0.0) d = max(d, (p.x - r.x - r.z + lean.y) * r.w / length(vec2(r.w, slant.y)));
     return d;
 }
 

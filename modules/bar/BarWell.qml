@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "Plates.js" as Plates
 
 // BarWell — 24px uniform pill/well host for bar modules.
 // A quiet tint in the bar's own shape (WellShape, Module.wellRadius/wellCut/wellSkew), never a box around a box: a border
@@ -25,7 +26,7 @@ Item {
     readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
     readonly property real effectivePadX: root.mod && root.mod.surfaceOwned && !root.mod.splitIsland ? 0
         : (root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX)
-        + (root.mod && !root.vertical && !root.bare ? (root.mod.wellSkew !== 0 ? 4 : root.radius >= 12 ? 2 : 0) : 0)   // slanted and round ends need air
+        + (root.mod && !root.vertical && !root.bare ? (root.plateKind !== "" ? Plates.air(root.plateKind) : root.mod.wellSkew !== 0 ? 4 : root.radius >= 12 ? 2 : 0) : 0)   // slanted and round ends need air
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
     readonly property Item _child: {
         for (let i = 0; i < inner.children.length; i++) {
@@ -37,14 +38,21 @@ Item {
     readonly property real contentH: _child ? Math.max(0, Number(_child.height > 0 ? _child.height : _child.implicitHeight) || 0) : 0
 
     height: root.vertical ? implicitHeight : (root.mod ? root.mod.wellH : 24)
-    implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(26, root.contentH + 10) : 26) : 24
+    implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(root.cell ? root.cell.h : root.lowH, (root.contentH + 10) * root.zoom) : root.cell ? root.cell.h : root.lowH) : Math.max(24, root.mod ? root.mod.wellH : 24)
     implicitWidth: root.vertical
-        ? Math.round(Math.max(root.mod ? root.mod.railW : 26, root.contentW + 4))
-        : Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.effectivePadX * 2) : 24)
-    readonly property real radius: root.mod ? root.mod.wellRadius : 6
+        ? Math.round(Math.max(root.mod ? root.mod.railW : 26, root.contentW * root.zoom + 4))
+        : Math.round(root.contentW > 0 ? Math.max(root.minW, root.contentW + root.effectivePadX * 2) : root.minW)
+    // a button with a style of its own is never narrower than it is high
+    readonly property real lowH: !Plates.round(root.plateKind) ? 26 : Math.min(32, root.mod.railW)      // a round button in a column is a disc
+    readonly property real minW: root.plateKind === "" || !root.mod ? 24 : root.mod.wellH + (root.plateKind === "blade" ? 6 : 0)
+    readonly property var cell: root.mod ? root.mod.cell : null
+    readonly property bool faced: root.mod ? root.mod.faced : false            // a large face stands on the piece itself: no plate at rest
+    readonly property string plateKind: root.mod && !root.bare ? root.mod.plate : ""
+    readonly property real zoom: root.cell && !root.faced ? 1.2 : 1                    // the icons of a corner piece are a little larger
+    readonly property real radius: root.faced ? Math.min(14, height / 2) : root.cell && root.cell.round && root.plateKind === "" ? height / 2 : root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     property color wellColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b,
-        root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare ? 0 : 0.065)
+        root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare || root.faced ? 0 : 0.065)
     readonly property color plate: root.frameless ? "transparent" : root.wellColor     // what is drawn
     readonly property real lineWidth: !root.frameless && (root.fault || root.active || root.focused) ? 1 : 0
     // plain positions, not anchors: a module learns that it sits on a side rail only after loading, and an anchor that is
@@ -63,6 +71,13 @@ Item {
         fill: root.plate
         lineWidth: root.lineWidth
         line: root.fault ? Theme.warning : root.accent
+        kind: root.frameless || root.faced ? "" : root.plateKind
+        ink: root.accent
+        standing: root.vertical
+        first: !root.mod || root.mod.rowFirst; last: !root.mod || root.mod.rowLast
+        heat: root.pressed ? 1 : root.active || root.hovered ? 0.6 : 0
+        cutCorner: root.cell && root.cell.corner ? root.cell.corner : ""; cutBy: root.cell && root.cell.cut ? root.cell.cut : 0
+        Behavior on heat { NumberAnimation { duration: Theme.animMs(120) } }
     }
 
     Item {
@@ -80,6 +95,13 @@ Item {
         y: Math.round((root.height - height) / 2)
         width: root.contentW
         height: root.contentH
+        scale: root.zoom
+        // off a corner that is cut away, and off a key's foot
+        readonly property real shift: root.cell && root.cell.cut > 0 ? Math.min(3, root.cell.cut * 0.22) : 0
+        transform: Translate {
+            x: inner.shift === 0 ? 0 : root.cell.corner[1] === "r" ? -inner.shift : inner.shift
+            y: inner.shift === 0 ? (root.plateKind === "key" && !root.faced ? -1 : 0) : root.cell.corner[0] === "b" ? -inner.shift : inner.shift
+        }
     }
 
     Rectangle {

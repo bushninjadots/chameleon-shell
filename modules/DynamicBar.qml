@@ -554,7 +554,7 @@ PanelWindow {
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         // one shared plate behind the centre modules (bars.<id>.groupCenter, default on) instead of one per module
-        readonly property bool groupCenter: win.cfg.groupCenter !== false && win.shape !== "frameless"
+        readonly property bool groupCenter: win.cfg.groupCenter !== false && !inh("buttonStyle", "") && win.shape !== "frameless"
         GroupPlate { id: groupPlate; parent: singleBody; z: -1; barWin: win; chassis: singleBox; target: secC; visible: singleBox.groupCenter && !barPopouts.detached && secC.visible && secC.shown > 0 && !win.isCutout }
         PrismPlate { parent: singleBody; barWin: win; target: secL; section: "left"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
         PrismPlate { parent: singleBody; barWin: win; target: secR; section: "right"; padX: Math.min(8, Math.max(0, win.pad - 2)) }
@@ -611,10 +611,13 @@ PanelWindow {
                 readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0
                 readonly property real bottomTickShift: win.isBottom && index === 0 && index < win.notchList.length
                     ? Math.max(0, (Number(win.notchList[0].depth) || 0) - tabWrap.liveD) : 0
-                readonly property real bandH: Math.max(0, tabWrap.liveD - (tabWrap.liveD >= 24 ? 3 : 2))
+                // nothing of the bar's own above or below the bay: its modules stand in the middle of the whole piece
+                readonly property var seat: NotchFit.bay(bayData, singleBox.width)
+                readonly property real roof: win.shape !== "notch" || secC.shown > 0 || (secL.shown > 0 && secL.x + secL.contentW > seat.x0) || (secR.shown > 0 && secR.x + secR.width - secR.contentW < seat.x1) ? 0 : win.barH
+                readonly property real bandH: Math.max(0, tabWrap.liveD + roof - (tabWrap.liveD >= 24 ? 3 : 2))
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
-                                                                 tabRow.implicitWidth, Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom)
+                                                                 tabRow.implicitWidth, tabWrap.roof > 0 ? Math.max(22, tabWrap.bandH - 10) : Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom, tabWrap.roof)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
                 property var widths: ({})
@@ -663,7 +666,7 @@ PanelWindow {
                 enabled: !coveredByOverlay
                 clip: true
                 x: fitData.x
-                y: win.isBottom ? (1 + tabWrap.bottomTickShift) : (win.barH + (tabWrap.liveD >= 24 ? 2 : 1))
+                y: win.isBottom ? (1 + tabWrap.bottomTickShift) : (win.barH - tabWrap.roof + (tabWrap.liveD >= 24 ? 2 : 1))
                 width: fitData.width
                 height: tabWrap.bandH
                 opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
@@ -672,7 +675,7 @@ PanelWindow {
                 }
                 Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
-                    visible: win.barH >= 24 && !win.bezelMerged && !ShellState.barLineless && tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
+                    visible: tabWrap.roof === 0 && win.barH >= 24 && !win.bezelMerged && !ShellState.barLineless && tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
                     x: Math.round((parent.width - width) / 2)
                     y: win.isBottom ? parent.height - 1 : 0
                     width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))

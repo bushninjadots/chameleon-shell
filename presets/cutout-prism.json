@@ -8,7 +8,9 @@
       "chamferSize": 6,
       "borderSize": 1,
       "opacity": 0.96,
-      "density": "compact"
+      "density": "compact",
+      "buttonStyle": "tile",
+      "chamferAngle": 45
     },
     "bezel": {
       "enabled": true,
@@ -35,7 +37,7 @@
         "edge": "top",
         "shape": "notch",
         "attach": "flush",
-        "height": 30,
+        "height": 38,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -43,9 +45,9 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 470,
-            "depth": 34,
-            "slope": 58,
+            "width": 440,
+            "depth": 36,
+            "slope": 36,
             "radius": 0,
             "modules": [
               "weather",
@@ -89,7 +91,7 @@
         "edge": "bottom",
         "shape": "islands",
         "attach": "flush",
-        "height": 28,
+        "height": 34,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -97,9 +99,9 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 560,
-            "depth": 28,
-            "slope": 58,
+            "width": 480,
+            "depth": 26,
+            "slope": 26,
             "radius": 0,
             "modules": [
               "pinned",
@@ -144,9 +146,6 @@
       }
     },
     "moduleOverrides": {
-      "top.left.workspaces": {
-        "workspaceStyle": "pills"
-      },
       "bottom.right.expander": {
         "modules": [
           "updates",
@@ -157,6 +156,9 @@
           "drives"
         ],
         "direction": "left"
+      },
+      "top.notch0.clock": {
+        "clockStyle": "large"
       }
     }
   },

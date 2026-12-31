@@ -46,7 +46,7 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : (root.dnd ? root.density !== "icon" : root.count > 0) ? 2 : 1   // Grid still spaces out hidden columns
+            columns: root.vertical || root.cell ? 1 : (root.dnd ? root.density !== "icon" : root.count > 0) ? 2 : 1   // Grid still spaces out hidden columns
             rowSpacing: 3
             columnSpacing: 4
             horizontalItemAlignment: Grid.AlignHCenter
@@ -57,7 +57,7 @@ Module {
                 color: root.dnd ? Theme.textSecondary : (root.count > 0 ? Theme.text : Theme.textSecondary)
             }
             Rectangle {
-                visible: !root.dnd && root.count > 0
+                visible: !root.dnd && root.count > 0 && !root.cell
                 width: Math.max(16, countLbl.implicitWidth + 8)
                 height: 15
                 radius: root.barCh > 0 ? 0 : 7.5
@@ -81,6 +81,12 @@ Module {
                 strong: true
             }
         }
+    }
+
+    Rectangle {       // in a corner's small button the number is a dot on the bell
+        visible: root.cell !== null && !root.dnd && root.count > 0
+        x: Math.round(well.width / 2) + 4; y: Math.round(well.height / 2) - 9; width: 7; height: 7; radius: 3.5
+        color: root.accentColor
     }
 
     MouseArea {

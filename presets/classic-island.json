@@ -8,7 +8,8 @@
       "chamferSize": 0,
       "borderSize": 1,
       "opacity": 0.78,
-      "density": "compact"
+      "density": "compact",
+      "buttonStyle": "key"
     },
     "bezel": {
       "enabled": false,
@@ -27,7 +28,7 @@
         "edge": "top",
         "shape": "notch",
         "attach": "floating",
-        "height": 34,
+        "height": 42,
         "gapsOut": 8,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -35,10 +36,15 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 280,
-            "depth": 16,
-            "slope": 16,
-            "radius": 10
+            "width": 340,
+            "depth": 30,
+            "slope": 24,
+            "radius": 14,
+            "modules": [
+              "weather",
+              "clock",
+              "bento"
+            ]
           }
         ],
         "notchMotion": {
@@ -61,10 +67,7 @@
           "workspaces",
           "pinned"
         ],
-        "center": [
-          "bento",
-          "clock"
-        ],
+        "center": [],
         "right": [
           "player",
           "net",
@@ -81,6 +84,11 @@
       },
       "right": {
         "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.notch0.clock": {
+        "clockStyle": "large"
       }
     }
   },

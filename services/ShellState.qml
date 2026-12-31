@@ -171,6 +171,8 @@ Singleton {
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
     // module → section → bar → global (services/state/ModuleStyle.js)
     function resolve(barId, moduleKey, key) { return MS.value(geometry, layout, barId, moduleKey, key) }
+    // the bars have cut corners, not round ones: what a corner piece left on AUTO follows (CornerShapes.kindOf)
+    readonly property bool cutCorners: (Number(barValue("top", "chamferSize")) || 0) > 0 && !((Number(barValue("top", "cornerRadius")) || 0) > 0)
     function barValue(barId, key) { return geometrySlice.barValue(barId, key) }
     function sourceOf(barId, moduleKey, key) { return MS.source(geometry, layout, barId, moduleKey, key) }
     // a Module style edit: fn(G, L) works on clones and returns { geometry, layout } (what changed); both are validated first

@@ -10,7 +10,8 @@
       "opacity": 0.94,
       "density": "full",
       "borderColor": "signal",
-      "chamferAngle": 45
+      "chamferAngle": 45,
+      "buttonStyle": "light"
     },
     "bezel": {
       "enabled": false,
@@ -32,7 +33,7 @@
         "edge": "bottom",
         "shape": "islands",
         "attach": "flush",
-        "height": 36,
+        "height": 40,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -41,8 +42,8 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 680,
-            "depth": 32,
-            "slope": 64,
+            "depth": 36,
+            "slope": 36,
             "radius": 0,
             "modules": [
               "weather",
@@ -105,9 +106,6 @@
       }
     },
     "moduleOverrides": {
-      "bottom.left.workspaces": {
-        "workspaceStyle": "sectors"
-      },
       "bottom.notch0.clock": {
         "clockStyle": "glitch"
       }

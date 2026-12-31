@@ -1,0 +1,96 @@
+{
+  "name": "Notch",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 14,
+      "chamferSize": 0,
+      "borderSize": 1,
+      "opacity": 0.94,
+      "density": "compact",
+      "buttonStyle": "outline"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "notch",
+        "attach": "flush",
+        "height": 12,
+        "gapsOut": 0,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 960,
+            "depth": 46,
+            "slope": 34,
+            "radius": 14,
+            "modules": [
+              "launcher",
+              "workspaces",
+              "pinned",
+              "games",
+              "clock",
+              "player",
+              "net",
+              "volume",
+              "battery",
+              "notifications",
+              "bento",
+              "settings"
+            ]
+          }
+        ],
+        "left": [],
+        "center": [],
+        "right": [],
+        "notchMotion": {
+          "behavior": "static",
+          "trigger": "click",
+          "openDelayMs": 60,
+          "closeDelayMs": 650,
+          "extendDepth": 22,
+          "extendWidth": 140,
+          "modules": [],
+          "peekOnEvents": [
+            "notifications",
+            "volume",
+            "music",
+            "workspace"
+          ],
+          "peekHoldMs": 3000
+        }
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.notch0.clock": {
+        "clockStyle": "large"
+      }
+    }
+  },
+  "theme": {}
+}

@@ -48,11 +48,12 @@
     },
     "corners": {
       "tl": [
-        "launcher",
         "workspaces",
+        "launcher",
         "pinned"
       ],
       "tr": [
+        "clock",
         "notifications",
         "volume",
         "net",
@@ -60,14 +61,13 @@
         "settings"
       ],
       "bl": [
-        "games",
         "player",
+        "games",
         "stash"
       ],
       "br": [
-        "bento",
-        "clock",
-        "weather"
+        "weather",
+        "bento"
       ]
     },
     "cornerStyles": {

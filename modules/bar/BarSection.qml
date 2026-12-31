@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "SideFit.js" as SideFit
+import "Plates.js" as Plates
 
 // BarSection — one row of bar modules (a section, or the modules of one island). Extracted from DynamicBar.
 // shown / contentW count only modules taking room: a folded module's slot leaves the Row (see BarModuleSlot).
@@ -53,7 +54,16 @@ Row {
         }
         return -1
     }
-    readonly property real gap: grouped ? 0 : (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8
+    readonly property string plateKind: String(ShellState.barValue(barWin.barId, "buttonStyle") || "")
+    readonly property bool joined: plateKind === "segments" && !grouped
+    readonly property real gap: grouped ? 0 : Plates.gap(plateKind, (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8)
+    // joined buttons: the workspaces are a group of their own, the rest of the row another
+    function lead(i) { return joined && i > firstShown && (keys[i] === "workspaces" || keys[i - 1] === "workspaces") ? 8 : 0 }
+    readonly property int lastShown: {
+        let at = -1
+        for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && it.visible) at = i }
+        return at
+    }
     spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
     OverflowBadge {
         id: badgeStart
@@ -72,6 +82,9 @@ Row {
             key: modelData
             section: sec.name
             required property int index
+            leadGap: sec.lead(index)
+            rowFirst: !sec.joined || index === sec.firstShown || leadGap > 0
+            rowLast: !sec.joined || index === sec.lastShown || sec.lead(index + 1) > 0
             insideSplitIsland: sec.insideSplitIsland || sec.grouped
             inSingleBar: sec.inSingleBar
             dividerBefore: sec.grouped && index > sec.firstShown && sec.firstShown >= 0
