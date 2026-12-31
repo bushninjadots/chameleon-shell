@@ -40,7 +40,7 @@ for (const rel of ["modules/bento/cards/MediaCard.qml", "modules/island/ShardPla
 }
 for (const rel of ["modules/customizer/CustomizerChoice.qml", "modules/bar/BarTip.qml"]) {   // every bar module hints through BarTip
     const src = readFileSync(join(root, rel), "utf8")
-    ok(`${rel} uses ChameleonTooltip`, src.includes("ChameleonTooltip {") && !src.includes("Controls.ToolTip"))
+    ok(`${rel} uses HintTip`, src.includes("HintTip {") && !src.includes("Controls.ToolTip"))
 }
 for (const rel of ["modules/customizer/SettingsPanel.qml", "modules/customizer/pen/PenTokensCard.qml", "modules/deck/DeckInspector.qml"]) {
     const src = readFileSync(join(root, rel), "utf8")

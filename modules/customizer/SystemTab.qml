@@ -31,30 +31,42 @@ ColumnLayout {
 
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "screen"; chips: chips
-        IdleLockCard {}
-        PrivacyCard {}
-        RecordingCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            IdleLockCard {}
+            PrivacyCard {}
+            RecordingCard {}
+        }
     }
 
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "start"; chips: chips
-        StartAppsCard {}
-        PointerCard {}
-        HotCornersCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            StartAppsCard {}
+            PointerCard {}
+            HotCornersCard {}
+        }
     }
 
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "history"; chips: chips
-        EditHistoryCard {}
-        ResetCard { ctx: sysTab.ctx }
+        cards: ColumnLayout {
+            spacing: 16
+            EditHistoryCard {}
+            ResetCard { ctx: sysTab.ctx }
+        }
     }
 
     SettingsSection {
         ctx: sysTab.ctx; tabId: "system"; settingsSection: "about"; chips: chips
-        ShortcutsCard {}
-        AboutCard { ctx: sysTab.ctx }
-        PenTokensCard { ctx: sysTab.ctx }
-        PenEventsCard { ctx: sysTab.ctx }
-        StateFolderCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            ShortcutsCard {}
+            AboutCard { ctx: sysTab.ctx }
+            PenTokensCard { ctx: sysTab.ctx }
+            PenEventsCard { ctx: sysTab.ctx }
+            StateFolderCard {}
+        }
     }
 }

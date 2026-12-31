@@ -65,8 +65,8 @@ Rectangle {
         font.weight: root.active ? Font.DemiBold : Font.Medium
     }
 
-    ChameleonTooltip {
-        visible: hit.containsMouse && root.label.length > 0 && !root.hasText
+    HintTip {
+        shown: hit.containsMouse && root.label.length > 0 && !root.hasText
         delay: 420
         text: root.label
     }

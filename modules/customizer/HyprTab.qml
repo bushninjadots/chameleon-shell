@@ -33,30 +33,39 @@ ColumnLayout {
 
     SettingsSection {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "layout"; chips: tab.chips
-        WindowLayoutCard { tab: tab }
+        cards: ColumnLayout {
+            spacing: 16
+            WindowLayoutCard { tab: tab }
 
-        ScrollingLayoutCard { tab: tab }
+            ScrollingLayoutCard { tab: tab }
 
-        DwindleMasterCard { tab: tab }
+            DwindleMasterCard { tab: tab }
 
-        WorkspaceLayoutsCard { tab: tab }
+            WorkspaceLayoutsCard { tab: tab }
+        }
     }
 
     SettingsSection {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "look"; chips: tab.chips
-        WindowEffectsCard { tab: tab }
+        cards: ColumnLayout {
+            spacing: 16
+            WindowEffectsCard { tab: tab }
 
-        HyprGlassCard {}
+            HyprGlassCard {}
 
-        HyprimateCard {}
+            HyprimateCard {}
+        }
     }
 
     SettingsSection {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "frames"; chips: tab.chips
-        WindowFramesCard {}
+        cards: ColumnLayout {
+            spacing: 16
+            WindowFramesCard {}
 
-        LitEdgeCard {}
+            LitEdgeCard {}
 
-        WindowBordersCard { tab: tab }
+            WindowBordersCard { tab: tab }
+        }
     }
 }

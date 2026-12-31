@@ -183,6 +183,8 @@ Scope {
     // section chips: the open section per tab (in memory; a tab with no entry opens its first section)
     property bool sidebarSections: false
     property var sections: ({})
+    property bool leanSections: true          // a page builds only the section that is open; false: all (the search asks)
+    property int sectionsBuilding: 0
     function sectionOf(tab) { return root.sections[tab] || "" }
     function showSection(tab, s) {
         const r = Nav.resolve(tab + "/" + s)
@@ -255,6 +257,9 @@ Scope {
             hyprTimer.stop(); hyprPending = ({}); Hypr.refreshRuntime()
         }
     }
+    // or built ahead in small pieces, a while after the shell starts, so that first opening does not hold everything up
+    property int warmMs: 9000
+    Timer { interval: root.warmMs; running: true; onTriggered: if (!panelLoader.active) panelLoader.loading = true }
     LazyLoader { id: panelLoader; active: root.panelWanted; SettingsPanel { host: root } }
 
     AutoRevertToast {

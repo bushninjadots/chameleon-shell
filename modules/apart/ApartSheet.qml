@@ -20,21 +20,31 @@ Item {
     // the free room under it while it lies flat, down to the thread, in the screen's pixels
     readonly property real under: stage.room.narrow ? 0 : stage.height - 64 - (stage.room.one.y + stage.height * stage.room.one.s / 2)
 
-    property real mx: want.x; property real my: want.y; property real scaleNow: want.s
-    property real tip: want.tip; property real lift: want.z
-    component Glide: NumberAnimation { duration: Theme.animMs(sheet.stage.mode === "apart" && sheet.stage.settledApart ? 220 : 520); easing.type: Easing.InOutCubic }
-    Behavior on mx { Glide {} }
-    Behavior on my { Glide {} }
-    Behavior on scaleNow { Glide {} }
-    Behavior on tip { Glide {} }
-    Behavior on lift { Glide {} }
+    // one number moves it from where it is to where it is wanted: one new matrix a frame, not one for each of the five parts
+    property var _at: null
+    property var _from: null
+    property string _size: ""
+    readonly property var now: _at || want
+    property real way: 1
+    readonly property real scaleNow: now.s
+    readonly property real tip: now.tip
+    onWantChanged: {
+        if (!_at || AM.same(_at, want)) return
+        const size = stage.width + "x" + stage.height
+        if (!stage.standing || size !== _size) { _size = size; _at = want; glide.stop(); return }     // the window is still getting its size
+        glide.stop(); _from = _at; way = 0
+        glide.restart()
+    }
+    onWayChanged: if (_from) _at = way >= 1 ? want : AM.between(_from, want, way)
+    Component.onCompleted: { _size = stage.width + "x" + stage.height; _at = want }
+    NumberAnimation { id: glide; target: sheet; property: "way"; to: 1; duration: Theme.animMs(sheet.stage.mode === "apart" && sheet.stage.settledApart ? 220 : 520); easing.type: Easing.InOutCubic }
     Behavior on opacity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
 
     width: stage.width; height: stage.height
     opacity: want.o
     visible: opacity > 0.01
     transform: Matrix4x4 {
-        readonly property var m: AM.matrix({ x: sheet.mx, y: sheet.my, s: sheet.scaleNow, tip: sheet.tip, z: sheet.lift }, sheet.width, sheet.height)
+        readonly property var m: AM.matrix(sheet.now, sheet.width, sheet.height)
         matrix: Qt.matrix4x4(m.a, m.b, 0, m.x, m.c, m.d, 0, m.y, 0, 0, 1, 0, 0, 0, 0, 1)
     }
 
@@ -57,22 +67,26 @@ Item {
     Component { id: panels; PanelsSheet { sheet: sheet_ } }
     Component { id: light; LightSheet { sheet: sheet_ } }
     readonly property Item sheet_: sheet
+    readonly property bool building: body.status === Loader.Loading
     // what the hand can do here: the sheet says it itself where that depends on your settings
     readonly property string hint: body.item && body.item.hint !== undefined ? body.item.hint : AM.LAYERS[index].h
     ApartNear {
         sheet: sheet_
         anchors.fill: parent
+        opacity: body.status === Loader.Loading ? 0 : 1
+        Behavior on opacity { enabled: sheet.stage.mode !== "flat"; NumberAnimation { duration: Theme.animMs(160) } }
         Loader {
             id: body
             anchors.fill: parent
-            asynchronous: sheet.kind === "widgets"
+            asynchronous: true          // built in small pieces between the frames; it fades in when it is there
+            active: sheet.want.o > 0 || sheet.stage.standing      // first what stands for the desktop, then the rest
             sourceComponent: sheet.starting ? start : [machine, wall, widgets, windows, bar, panels, light][sheet.index]
         }
     }
     Binding { target: sheet.stage; property: "closeAt"; value: sheet.closeAt; when: sheet.mine; restoreMode: Binding.RestoreNone }
     Rectangle {
         anchors.fill: parent
-        visible: sheet.tip > 0.02 || sheet.stage.mode === "one"
+        visible: sheet.tip > 0.02 || sheet.stage.mode === "one" && !sheet.building
         color: "transparent"
         antialiasing: true
         border.width: Math.max(1, 1.2 / Math.max(0.1, sheet.scaleNow))

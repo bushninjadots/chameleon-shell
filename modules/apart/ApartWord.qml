@@ -24,7 +24,7 @@ Item {
     Keys.onReturnPressed: if (usable) picked()
     Keys.onEnterPressed: if (usable) picked()
     Keys.onSpacePressed: if (usable) picked()
-    ChameleonTooltip { visible: area.containsMouse && root.hint !== ""; delay: 600; text: root.hint }
+    HintTip { shown: area.containsMouse && root.hint !== ""; delay: 600; text: root.hint }
     Rectangle {
         anchors.fill: parent
         radius: Theme.corner(root.framed ? 16 : 4)
