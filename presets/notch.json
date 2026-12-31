@@ -37,8 +37,8 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 1040,
-            "depth": 60,
-            "slope": 34,
+            "depth": 42,
+            "slope": 28,
             "radius": 14,
             "modules": [
               "launcher",
@@ -86,11 +86,7 @@
         "enabled": false
       }
     },
-    "moduleOverrides": {
-      "top.notch0.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

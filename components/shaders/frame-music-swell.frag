@@ -107,6 +107,11 @@ float cornerEdge(vec2 near, float r) {
     return (sqrt(n.x) + sqrt(n.y) - sqrt(r)) * 2.0 * sqrt(g.x * g.y / (g.x + g.y));
 }
 
+// how far down a bay that runs into the side of the screen beside this point moves that side's top corner
+float footOf(vec4 b, vec2 p, vec2 size) {
+    return b.z > 0.01 && (p.x < size.x * 0.5 ? b.x - b.y <= 0.0 : b.x + b.y >= size.x) ? b.z : 0.0;
+}
+
 // one cell: round, its joint a narrow valley (a plain sqrt is a crack there, and the glow showed it as a ray)
 float scallop(float s) { return sqrt(sqrt(s * s + 0.02)); }
 
@@ -259,7 +264,10 @@ void main() {
     hang(u.panel7, p, q, t2, r2, b2, l2);
     top = t2.y; bottom = b2.y; left = l2.y; right = r2.y;
 
-    float corner = cornerEdge(min(p, q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
+    // under a wing at the side of the screen the opening's corner sits at the wing's foot, as in Geometry.cutoutBase
+    float foot = max(max(max(footOf(u.top0, p, size), footOf(u.top1, p, size)), max(footOf(u.top2, p, size), footOf(u.top3, p, size))),
+                     max(footOf(u.top4, p, size), footOf(u.top5, p, size)));
+    float corner = cornerEdge(min(p - vec2(0.0, foot), q), p.y < q.y ? u.holdAmount.z : u.holdAmount.w);
     float edge = min(min(min(top, bottom), min(left, right)), corner);
     float root = min(min(min(t2.x, b2.x), min(l2.x, r2.x)), corner);   // the edge as the resting frame draws it
     if (alone && edge > reachMax || edge < -10.0 - u.cover.z) { fragColor = vec4(0.0); return; }

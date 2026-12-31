@@ -102,6 +102,18 @@ s = step(off, "neon-noir"); s.layout.inkwell.place = "top-left"
 s = step(s, "minimal-islands")
 assert.deepEqual([s.layout.inkwell.place, s.layout.inkwell.enabled], ["top-left", false], "a place you moved it to yourself stays")
 
+// ── the tall bars of 2026-12-31 become slim, once, and only where nobody changed them ──
+const grown = (more, clock) => ({ look: "prism-wings", bars: { top: Object.assign({ height: 46 }, more) }, moduleOverrides: { "top.center.clock": Object.assign({ clockStyle: "large" }, clock) } })
+let tall = grown()
+assert.equal(R.migrateRetired("layout", tall), true)
+assert.deepEqual([tall.bars.top.height, tall.moduleOverrides], [40, {}])
+tall.bars.top.height = 46
+assert.equal(R.migrateRetired("layout", tall), false, "a height chosen afterwards stays")
+assert.equal(R.migrateRetired("layout", grown({ height: 50 })), false)
+tall = Object.assign(grown({ height: 42, notches: [{ width: 340, depth: 30, slope: 24 }] }), { look: "classic-island", moduleOverrides: { "top.notch0.clock": { clockStyle: "large", accent: "x" } } })
+R.migrateRetired("layout", tall)
+assert.deepEqual(plain(tall), { look: "classic-island", bars: { top: { height: 34, notches: [{ width: 340, depth: 16, slope: 13 }] } }, moduleOverrides: { "top.notch0.clock": { accent: "x" } } })
+
 // ── Do Not Disturb lets critical alerts through ──
 const ns = read("services/NotificationService.qml")
 assert.match(ns, /toastActive && \(!root\.dnd \|\| list\[i\]\.urgency === "critical"\)/)
