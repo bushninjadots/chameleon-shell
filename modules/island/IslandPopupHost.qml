@@ -46,11 +46,11 @@ Item {
         if (swap.running) { swap.stop(); return }               // a second click inside the swap window cancels it
         if (open) { Ui.islandPopup = ""; return }
         keyboardOpened = !!module.bar.keyMode
-        const busy = module.bar.bentoView !== "" || Ui.islandPopup !== "" || keyboardOpened
+        // straight from one panel to the next; the keyboard and the Control Center first let go of what they hold
+        if (module.bar.bentoView === "" && !keyboardOpened) { Ui.islandPopup = popupId; Ui.barKeys = ""; return }
         if (module.bar.bentoView !== "") module.bar.bentoView = ""
         Ui.islandPopup = ""
-        if (busy) swap.restart()
-        else Ui.islandPopup = popupId
+        swap.restart()
         Ui.barKeys = ""
     }
 

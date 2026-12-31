@@ -27,9 +27,9 @@ Item {
     readonly property var wingJoin: chamfered && wing !== "" && !detached && (open || reveal > 0) && panel.width > 0 ? M.wingJoinFor(bar, wing, panel.x, panel.x + panel.width) : null
     readonly property bool cutJoin: wingJoin !== null || (chamfered && !detached && panel.width > 0 && M.notchJoinFor(bar, panel.x, panel.x + panel.width) !== null)
     readonly property int corner: !bar ? 12 : cutJoin ? 18 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
-        : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
+        : M.panelCorner(ShellState.barValue(bar.barId, "cornerRadius"))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
-    readonly property alias outlineSvg: grow.svg; readonly property alias panelItem: panel; readonly property alias growItem: grow   // Inkline
+    readonly property alias outlineSvg: grow.svg; readonly property alias panelItem: panel; readonly property alias growItem: grow; readonly property alias travelling: way.running   // Inkline
     readonly property real frameClear: bar && bar.bezelMerged ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + (Ui.swellRoom > 0 ? 16 : 8) : 0   // and the frame's side, which swells
     readonly property real maxBodyH: Math.max(160, (bar && bar.screen ? bar.screen.height : 900) * 0.62 - 60)
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
@@ -53,7 +53,7 @@ Item {
     property string shownName: ""
     property bool instant: false
     property real center: 0
-    property real drawnCenter: center
+    property real drawnCenter: panel.x + panel.width / 2
     property real revealRaw: 0        // spring progress (SpringTravel); may pass 1 on lively styles
     property real revealV: 0
     readonly property real reveal: Math.max(0, Math.min(1, revealRaw))
@@ -79,10 +79,12 @@ Item {
     readonly property real barEdge: (notchJoin ? notchJoin.T : hostBounds.T) + (detached ? (isBottom ? -4 : 4) : 0)
     readonly property real strokeHalf: line.on ? line.width / 2 : 0
     readonly property real edgeLine: isBottom ? (barEdge + strokeHalf) : (barEdge - strokeHalf)
+    // on its way over from another island, and not at this one yet: it hangs free, with round corners all round
+    readonly property bool adrift: !detached && !continuousBar && way.running && (panel.x > hostBounds.x2 || panel.x + panel.width < hostBounds.x1)
     readonly property bool hostCoversPanel: !detached && (continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2))
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
-    readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : sideFlares(panel.x, panel.width, maxR)
+    readonly property var flares: detached || adrift ? ({ detached: true, left: 0, right: 0 }) : sideFlares(panel.x, panel.width, maxR)
     function sideFlares(x, w, r) { return cutJoin ? ({ left: 0, right: 0 }) : M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostCorner) }
     readonly property real hostCorner: hostBounds.item ? Math.min(hostBounds.item.height / 2, Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0)) : 0
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
@@ -157,7 +159,7 @@ Item {
             onPanel: panelHover.hovered || (at !== null && inPanelZone(at.x, at.y)), onBar: at !== null, hit: hit !== null,
             between: at !== null && !hit && open && betweenModules(at.x, at.y), open: open, pinned: pinned,
             same: hit !== null && hit.name === current && hit.item === currentItem, page: hit !== null && hit.name === current,
-            taken: bar.bentoView !== "" || Boolean(bar.herdrPinned), far: hit !== null && Intent.tooFar(center, middleOf(hit.item), root.width)
+            taken: bar.bentoView !== "" || Boolean(bar.herdrPinned)
         })
         if (verdict !== "next") pending = null
         else if (pending !== hit) { pending = hit; switchDelay.restart() }
@@ -171,7 +173,7 @@ Item {
     function anchorFor(name, item) {
         const wide = name === "overview", pill = bar && bar.pillMode && bar.pillHost && bar.pillHost.visible ? bar.pillHost : null, notch = notchFor(item, wide), under = middleOf(item), pg = pages.pageFor(name)
         const w = pg ? pg.implicitWidth : 360, bay = notch && (wide || M.notchSwallows(notch, under, w, flare)) ? notch : null
-        return { bay: bay, x: pill ? pill.x + pill.width / 2 : bay ? bay.cx : notch ? M.centerOnNotchFlat(notch, under, w, flare) : wide ? root.width / 2 : under }
+        return { bay: bay, x: pill ? wide ? root.width / 2 : M.centerOnPill(root.width / 2, pill.idleW, bar.barH, under, w, flare) : bay ? bay.cx : notch ? M.centerOnNotchFlat(notch, under, w, flare) : wide ? root.width / 2 : under }
     }
     // forced: a click or a key asked for it. That beats a pinned panel, and a hover never replaces it while it waits.
     function show(name, item, host, forced) {
@@ -189,7 +191,7 @@ Item {
             if (!open) pinned = false      // never pinned with nothing open
             return
         }
-        instant = !open                    // a panel that was closed starts at its place, it does not glide there
+        instant = !open && reveal === 0    // a panel that was closed starts at its place, it does not glide there
         center = spot.x
         notchCx = spot.bay ? spot.bay.cx : NaN
         notchW = spot.bay ? Math.max(0, spot.bay.flatX2 - spot.bay.flatX1 - 2 * flare - 8) : 0
@@ -273,13 +275,10 @@ Item {
         revealAnim.go(open ? 1 : 0)   // a spring: turning round mid-way carries on from where and how fast it is
         if (open && pinned) Qt.callLater(root.focusPanel)
     }
-    Timer { id: switchDelay; interval: 75; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
+    Timer { id: switchDelay; interval: 45; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
     Timer { id: closeTimer; interval: Intent.graceMs(root.current); onTriggered: if (!root.pinned && !root.busy && !panelHover.hovered) root.close() }
     SpringTravel { id: revealAnim; target: root; property: "revealRaw"; velocityProperty: "revealV"; speed: Theme.motionSpeed * 0.78 }
-    Behavior on drawnCenter {
-        enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
-        NumberAnimation { duration: Theme.animMs(165); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-    }
+    PopoutTravel { id: way; stage: root; toX: panel.restX; toW: panel.restW; toH: root.page ? root.page.implicitHeight : 0 }
     CornerClaim { name: "popout"; low: root.isBottom; active: root.open && panel.width > 0; screen: root.bar ? root.bar.screen : null; x1: (root.bar ? root.bar.screenOriginX || 0 : 0) + panel.x; x2: x1 + panel.width }
     Item {
         id: revealClip
@@ -315,10 +314,11 @@ Item {
                     focus: root.open && root.pinned
                     Accessible.role: Accessible.Pane
                     Accessible.name: root.page ? root.page.titleText : ""
-                    width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
-                    height: root.page ? root.page.implicitHeight : 0
-                    readonly property real seat: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel + root.frameClear)   // clear the bar's chamfered end and its inner line
-                    x: root.wing === "center" && root.chamfered ? Math.round(root.bar.wingBoxes.center.x + (root.bar.wingBoxes.center.width - width) / 2) : root.detached || root.continuousBar || !root.hostBounds.item || root.wing !== "" ? seat : M.flushWithHost(seat, width, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
+                    // where it belongs (rest) and where it is on its way from island to island (PopoutTravel); a page keeps its own size
+                    readonly property real restW: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
+                    width: way.w; height: way.h; x: way.x
+                    readonly property real seat: M.clampedCenterX(root.center, restW, root.width, root.flare, 18 + root.barBevel + root.frameClear)   // clear the bar's chamfered end and its inner line
+                    readonly property real restX: root.wing === "center" && root.chamfered ? Math.round(root.bar.wingBoxes.center.x + (root.bar.wingBoxes.center.width - restW) / 2) : root.detached || root.continuousBar || !root.hostBounds.item || root.wing !== "" ? seat : M.flushWithHost(seat, restW, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
                     y: root.isBottom ? root.barEdge - height : root.barEdge
                     clip: true
                     Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }
@@ -336,14 +336,13 @@ Item {
                         acceptedButtons: Qt.AllButtons
                         onActiveChanged: if (active && root.open) { root.pinned = true; panel.forceActiveFocus(Qt.MouseFocusReason) }
                     }
-                    // Its size snaps when a page swaps: animating it would lay out the whole body and the outline every frame.
                     BarPopoutPages { id: pages; host: root }
                 }
                 BarPopoutChrome { popouts: root; panel: panel; showDots: false; showRim: false }
             }
         }
     }
-    PopoutGrow { id: grow; stage: root; panel: panel }
+    PopoutGrow { id: grow; stage: root; panel: panel; travelling: way.running }
     Item { x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: stage.opacity; ShadowCaster { part: "popups"; on: root.reveal > 0 && parent.height > 8; radius: root.cutJoin ? 0 : grow.corner; chamfer: root.cutJoin ? grow.corner : 0 } }
     Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
     BarPopoutSeam { id: seam; popouts: root; panel: grow; stageOpacity: stage.opacity }

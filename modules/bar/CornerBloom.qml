@@ -28,9 +28,13 @@ Item {
     readonly property real bodyW: Math.max(want.w, row.w)
     property real bodyH: want.h
     property var want: ({ w: 0, h: 0, max: 0 })
-    // what comes later (a list of networks) moves the far edge gently
-    Behavior on bodyH { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(170); easing.type: Easing.OutCubic } }
-    readonly property var plan: Shapes.bloom(rest, row, bodyW + lip, row.h + bodyH + lip, t)
+    // what comes later (a list of networks), or another panel of this corner, moves the free edges gently. The windows of the pages
+    // take the size itself (bodyW): one that changed its size in every frame would flicker
+    property real drawnW: bodyW
+    Behavior on bodyH { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(190); easing.type: Easing.OutCubic } }
+    Behavior on drawnW { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(190); easing.type: Easing.OutCubic } }
+    readonly property bool handing: on && ready && t > 0.6      // open: the next panel takes this one's place
+    readonly property var plan: Shapes.bloom(rest, row, drawnW + lip, row.h + bodyH + lip, t)
     // The window is large enough for its panels all the time: a window at the right or bottom edge that changes its size shows its
     // old picture in the wrong place for a moment. (24: a lively spring goes a little past the panel's size)
     readonly property bool holdsCenter: pod.keys.indexOf("bento") >= 0
@@ -52,7 +56,7 @@ Item {
     // for the page's window: where it stands in the piece's window, and how much of it the piece uncovers
     function pageX(w) { return pod.isRight ? pod.width - pod.marginX - edge - w : pod.marginX + edge }
     function pageY(h) { return pod.isBottom ? pod.height - pod.marginY - edge - row.h - h : pod.marginY + edge + row.h }
-    readonly property real shownW: Math.max(0, Math.min(bodyW, plan.box.w - free))
+    readonly property real shownW: Math.max(0, Math.min(drawnW, plan.box.w - free))
     readonly property real shownH: Math.max(0, plan.box.h - row.h - free)
     readonly property real free: Math.max(lip, plan.box.cut ? plan.box.cut * 0.5 : (plan.box.r || 0) * 0.3)      // so far in, its corner stays inside the round or cut one
     readonly property real page: Math.max(0, Math.min(1, (t - 0.35) / 0.5))

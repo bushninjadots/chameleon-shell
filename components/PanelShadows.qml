@@ -66,6 +66,7 @@ Item {
             slant: at ? Qt.vector2d(modelData.slantLeft * at.k, modelData.slantRight * at.k) : Qt.vector2d(0, 0)
             opacity: at ? at.shown : 0
             // the other pieces it would show through, the nearest four
+            readonly property var same: ({ list: [] })
             readonly property var others: {
                 const out = []
                 for (let i = 0; at && i < all.count; i++) {
@@ -73,7 +74,11 @@ Item {
                     if (o && c && o.x < at.x + at.w + room && o.x + o.w > at.x - room && o.y < at.y + at.h + room && o.y + o.h > at.y - room)
                         out.push({ r: Math.min(c.radius * o.k, o.w / 2, o.h / 2), x: o.x - shade.x, y: o.y - root.nearTop - shade.y, w: o.w, h: o.h, far: Math.hypot(o.x + o.w / 2 - at.x - at.w / 2, o.y + o.h / 2 - at.y - at.h / 2) })
                 }
-                return out.sort((a, b) => a.far - b.far).slice(0, 4)
+                out.sort((a, b) => a.far - b.far).splice(4)
+                // the same list as before is the same one: a panel on the move would work out the shadows of the whole bar in every frame
+                const old = same.list
+                if (old.length !== out.length || out.some((o, i) => o.x !== old[i].x || o.y !== old[i].y || o.w !== old[i].w || o.h !== old[i].h || o.r !== old[i].r)) same.list = out
+                return same.list
             }
             function other(i, key) { return others[i] ? others[i][key] : 0 }
             // each column is one of them (Qt's matrices are given row by row)

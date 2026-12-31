@@ -9,7 +9,7 @@ import { runInNewContext } from "node:vm";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const src = readFileSync(join(root, "modules/island/BarPopoutMath.js"), "utf8").replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "");
-const M = runInNewContext(src + "\n;({ notchAt, centralNotch, notchSwallows, centerOnNotchFlat })", { Math, Number, isFinite, CC: {} });
+const M = runInNewContext(src + "\n;({ notchAt, centralNotch, notchSwallows, centerOnNotchFlat, centerOnPill })", { Math, Number, isFinite, CC: {} });
 let failed = 0;
 const ok = (c, name, extra) => { if (c) console.log("PASS " + name); else { failed++; console.log("FAIL " + name + (extra === undefined ? "" : " :: " + JSON.stringify(extra))) } };
 
@@ -25,6 +25,10 @@ ok(M.notchSwallows(n, 500, 360, 14), "a module on the slope swallows the notch")
 const bay = M.notchAt([{ edge: "bottom", pos: 0.5, width: 260, depth: 24, slope: 24 }], 0, 1920, 960);
 ok(M.notchSwallows(bay, 960, 360, 14), "a small bay still swallows: the panel is wider than its flat bottom");
 ok(M.centralNotch(wide, 0, 1920).flatX1 === 542, "centralNotch carries the same notch info");
+ok(M.centerOnPill(960, 800, 40, 1000, 360, 14) === 1000, "on a wide pill a panel opens under its own button");
+const end = M.centerOnPill(960, 800, 40, 1330, 360, 14);
+ok(end < 1330 && end + 180 + 14 <= 1340, "a button at the pill's end keeps its panel off the round end", end);
+ok(M.centerOnPill(960, 300, 40, 1040, 360, 14) === 960, "a pill narrower than the panel opens it in its middle");
 
 console.log(failed ? "notch-popout-check: " + failed + " FAILED" : "notch-popout-check: all passed");
 process.exit(failed ? 1 : 0);

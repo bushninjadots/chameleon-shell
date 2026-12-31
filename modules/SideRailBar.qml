@@ -59,6 +59,24 @@ PanelWindow {
 
     readonly property var _cTop: Ui.cornerSizes[outputName + ":" + (isRight ? "tr" : "tl")] || null
     readonly property var _cBot: Ui.cornerSizes[outputName + ":" + (isRight ? "br" : "bl")] || null
+    // ── a panel that hangs from the bar (bar/SideBloom.qml): where the bar's free edge is, and the bay as wide as the panel needs it
+    property var sidePanel: null
+    function edgeAt(section) {
+        const n = String(section).indexOf("notch") === 0 ? notchList[Number(String(section).slice(5)) || 0] : null, rim = isRight ? ShellState.bezelRight : ShellState.bezelLeft
+        if (n) return (bezelMerged ? rim : inset + barW) + (Number(n.depth) || 0)
+        return bezelMerged ? Math.max(rim, barW) : (attach === "flush" ? 0 : inset) + barW
+    }
+    readonly property var liveNotches: {
+        const p = sidePanel, g = p ? 1 - (1 - p.reveal) * (1 - p.reveal) : 0
+        if (!(g > 0) || p.notch < 0) return notchList
+        return notchList.map((n, i) => {
+            if (i !== p.notch) return n
+            const c = notchY(n), half = (Number(n.width) || 0) / 2, need = Number(n.slope !== undefined ? n.slope : n.depth) + p.flare + 4
+            const y0 = Math.min(c - half, p.way.x - railSingle.y - need), y1 = Math.max(c + half, p.way.x + p.way.w - railSingle.y + need)
+            const a = c - half + (y0 - c + half) * g, b = c + half + (y1 - c - half) * g
+            return Object.assign({}, n, { pos: Math.max(2, (a + b) / 2), width: b - a })
+        })
+    }
     function notchY(n) { return Number(n.pos) > 1 ? Number(n.pos) : (Number(n.pos) || 0.5) * railSingle.height }   // along the bar's own box; the frame's bay follows it
     // in a frame the corner piece starts at the frame's rim, not at the screen's edge (CornerDock.marginY)
     function cornerMargin(id) { return ShellState.bezelWidth <= 0 ? 0 : (id === "top" ? ShellState.bezelRimTop : ShellState.bezelRimBottom) + (ShellState.frameModeOf(id) === "fused" ? 0 : 6) }
@@ -217,7 +235,7 @@ PanelWindow {
         y: win.attach === "flush" ? 0 : 4
         width: win.barW + win.notchDepth
         height: Math.max(48, win.height - y * 2)
-        notches: win.notchList
+        notches: win.liveNotches
         corners: win.attach === "flush" ? win.flatEdgeCorners : inh("corners", null)
         radius: (win.shape === "full" && win.attach === "flush") ? 0 : win.roundEnds ? Math.round(win.barW / 2) : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
@@ -289,7 +307,7 @@ PanelWindow {
 
     FrameNotchReporter {
         barKey: win.outputName + ":" + win.barId
-        bays: win.bezelMerged ? win.notchList.map(n => ({ pos: Math.max(2, win.topClear + railSingle.y + win.notchY(n) - ShellState.bezelRimTop), width: Number(n.width), depth: Number(n.depth), slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })) : []
+        bays: win.bezelMerged ? win.liveNotches.map(n => ({ pos: Math.max(2, win.topClear + railSingle.y + win.notchY(n) - ShellState.bezelRimTop), width: Number(n.width), depth: Number(n.depth), slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })) : []
         active: win.bezelMerged && win.notchList.length > 0
     }
 
