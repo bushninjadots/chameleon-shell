@@ -100,6 +100,17 @@ function frameMode(bezelCfg, bezelWidth, id) {
     return bezelCfg.mergeBarsWithBezel === false ? "floating" : "fused"
 }
 
+// the mode a bar really gets: nothing to join under a frameless one; wings bend the frame like tabs; a bar whose buttons sit
+// in its notches keeps those notches, there are no islands to make tabs of
+function barFrameMode(cfg, id, bezelCfg, bezelWidth) {
+    const b = cfg || {}, m = frameMode(bezelCfg, bezelWidth, id), shape = id === "bottom" ? ({ notched: "notch", frameless: "frameless" })[b.mode] || b.shape : b.shape
+    if (m === "none") return m
+    if (id === "top" && shape === "frameless" || id === "bottom" && b.mode === "frameless") return "floating"
+    if (m === "fused" && isWings(b, id)) return "tabs"
+    if (m === "tabs" && shape === "notch" && (b.notches || []).some(function (n) { return ((n || {}).modules || []).length > 0 })) return "fused"
+    return m
+}
+
 // How one island sits: resolves its override against the bar's mode.
 function islandAttach(mode, override) {
     const a = (override || {}).frameAttach

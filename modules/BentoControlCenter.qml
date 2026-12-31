@@ -31,15 +31,20 @@ PopupWindow {
     readonly property real maxH: Math.min(760, Math.max(110,
         (pop.bar.screen?.height ?? 1080) - (isRail ? 24 : ((pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.height) + pop.topPad + pop.gap + 12))))
     readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
-    readonly property bool centerAnchored: !pop.opensUp && !isRail && !isCorner && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
+    readonly property bool centerAnchored: !pop.opensUp && !isRail && !isCorner && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < Math.max(140, pop.midNotch / 2)
+    readonly property real midNotch: (pop.bar.motionNotchList || []).reduce((w, n) => Math.abs(Number(n.pos) - 0.5) < 0.02 ? Math.max(w, Number(n.width) || 0) : w, 0)     // it opens in the middle of a middle notch
     readonly property var host: pop.bar.bentoHost || null
     readonly property bool detached: Boolean(!isRail && !isCorner && pop.bar.popouts?.detached)
     readonly property bool morph: !pop.detached && !pop.opensUp && !isRail && !isCorner && pop.host !== null
     readonly property bool continuousHost: Boolean(pop.morph && !pop.inTabs && pop.host.kind !== "notch" && pop.host.kind !== "frameless"
         && (pop.bar.shape === "full" || pop.bar.shape === "notch" || pop.bar.shape === "pill" || pop.bar.shape === "cutout" || pop.bar.bezelMerged))
     readonly property real contPad: (pop.bar.bezelMerged || pop.bar.attach === "flush") ? 0 : pop.bar.inset
-    readonly property real hostX1: pop.host ? (pop.continuousHost ? pop.contPad : pop.host.x1) : 0
-    readonly property real hostX2: pop.host ? (pop.continuousHost ? pop.bar.width - pop.contPad : pop.host.x2) : pop.bar.width
+    // a cut look's panel under a notch or a wing: no shoulders, the slope runs straight into its sides, and larger cuts below
+    readonly property real restX: (pop.host && pop.host.wing === "center" ? pop.bar.wingBoxes.center.x + pop.bar.wingBoxes.center.width / 2 : pop.centerAnchored ? pop.bar.width / 2 : pop.host ? pop.host.mid : 0) - pop.panelW / 2
+    readonly property bool cutJoin: Boolean(pop.morph && (pop.host.chamfer || 0) > 0 && (pop.host.wing || M.notchJoinFor(pop.bar, pop.restX, pop.restX + pop.panelW)))
+    readonly property var wingJoin: pop.cutJoin && pop.host.wing ? M.wingJoinFor(pop.bar, pop.host.wing, pop.dx1, pop.dx1 + pop.panelW) : null
+    readonly property real hostX1: pop.host ? (pop.continuousHost || pop.cutJoin ? pop.contPad : pop.host.x1) : 0
+    readonly property real hostX2: pop.host ? (pop.continuousHost || pop.cutJoin ? pop.bar.width - pop.contPad : pop.host.x2) : pop.bar.width
     readonly property real growAnchorX: pop.morph ? Math.max(0, Math.min(pop.boxW, (pop.centerAnchored ? pop.bar.width / 2 : pop.host.mid) - pop.x0)) : pop.panelW / 2
     readonly property real growAnchorY: pop.opensUp ? pop.boxH - pop.topPad : pop.topPad
     readonly property real growYScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.90 + 0.10 * pop.openT) : M.revealScale(pop.openT, Theme.motionStyle, Theme.reducedMotion)
@@ -48,22 +53,23 @@ PopupWindow {
     readonly property real gap: pop.detached ? 4 : pop.morph || pop.centerAnchored ? 0 : 6
     readonly property bool roundContinuous: Boolean(pop.morph && (pop.host.chamfer || 0) <= 0 && (pop.continuousHost || pop.centerAnchored))
     readonly property var st: !pop.morph ? ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
+        : pop.cutJoin ? ({ s: 0, sh: "square", br: 18, bst: "chamfer", hr: 0 })
         : pop.roundContinuous ? ({ s: 14, sh: "round", br: Math.min(18, Math.max(4, Math.round(pop.host.radius || 8) + 4)), bst: "round", hr: 0 })
         : Geom.style(pop.host.kind === "frameless" ? "pill" : pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer)
     readonly property real baseMargin: pop.morph ? pop.st.s + pop.line.bleed : 0
     readonly property real swellSide: pop.morph ? Math.max(0, Math.min(Ui.swellRoom, pop.dx1 - pop.baseMargin, pop.bar.width - pop.dx1 - pop.panelW - pop.baseMargin)) : 0   // free window for the outline to swell with the screen frame
     readonly property real margin: pop.baseMargin + pop.swellSide; readonly property var swell: pop.morph ? Ui.panelSwell(pop.bar, (pop.bar.screenOriginX || 0) + pop.x0, pop.swellSide, Ui.swellRoom, pop.openT) : null
     readonly property real topPad: pop.morph ? pop.st.s + pop.st.hr + 3 : 0
-    readonly property real edgeMin: pop.morph && (pop.host.kind === "ruler" || pop.host.kind === "bezel" || pop.hostX1 <= 0) ? 0 : (pop.host ? pop.host.inset : 12)
+    readonly property real edgeMin: pop.morph && pop.host.kind === "bezel" ? Math.max(ShellState.bezelLeft, ShellState.bezelRight) + (Ui.swellRoom > 0 ? 16 : 8) : pop.morph && (pop.host.kind === "ruler" || pop.hostX1 <= 0) ? 0 : (pop.host ? pop.host.inset : 12)
     readonly property real dx1: {   // centred on the module (or bar center in notch mode), kept on screen
         if (!pop.morph) return 0
-        let a = pop.centerAnchored
+        let a = pop.cutJoin && pop.host.wing === "center" ? Math.round(pop.restX) : pop.centerAnchored
             ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.max(pop.edgeMin, Math.min(pop.host.mid - pop.panelW / 2, pop.bar.width - pop.edgeMin - pop.panelW))
         if (Math.abs(a - pop.hostX1) < 24) a = pop.hostX1
         else if (Math.abs(a + pop.panelW - pop.hostX2) < 24) a = pop.hostX2 - pop.panelW
         const left = Math.max(pop.baseMargin, pop.edgeMin)
-        return Math.round(Math.max(left, Math.min(pop.bar.width - pop.baseMargin - pop.panelW, a)))
+        return Math.round(Math.max(left, Math.min(pop.bar.width - left - pop.panelW, a)))
     }
     readonly property real x0: pop.dx1 - pop.margin; readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
     readonly property var outline: pop.morph ? pop.outlineAt(grow.x, grow.width, grow.height, grow.s, grow.br) : null
@@ -86,7 +92,7 @@ PopupWindow {
     readonly property real mouthX1: pop.morph ? (pop.dx1 - pop.st.s) : pop.boxX
     readonly property real mouthX2: pop.morph ? (pop.dx1 + pop.panelW + pop.st.s) : (pop.boxX + pop.panelW)
     // the module islands' notch rule (M.notchJoinFor): a mouth touching a notch hangs from its floor (NotchMotionHost widens it)
-    readonly property var notchJoin: pop.morph ? M.notchJoinFor(pop.bar, pop.mouthX1, pop.mouthX2) : null; readonly property real hostT: pop.notchJoin ? pop.notchJoin.T : pop.host ? pop.host.T : 0
+    readonly property var notchJoin: pop.morph ? M.notchJoinFor(pop.bar, pop.mouthX1, pop.mouthX2, pop.cutJoin ? 0 : undefined) : null; readonly property real hostT: pop.notchJoin ? pop.notchJoin.T : pop.host ? pop.host.T : 0
 
     property string pwTargetSsid: ""
     property date agendaDate: ChronoService.zoned(new Date())
@@ -140,6 +146,7 @@ PopupWindow {
 
     anchor {
         window: pop.bar
+        adjustment: pop.morph ? PopupAdjustment.None : PopupAdjustment.Slide      // the panel keeps itself on the screen; its room for a shadow may reach past it
         rect.x: -pop.room + (pop.morph ? Math.round(pop.x0) : pop.isRail
             ? (pop.bar.isRight ? Shadows.room - pop.panelW - 6 : pop.bar.width - Shadows.room + 6)
             : pop.isCorner ? (pop.bar.plateX + (pop.bar.isRight ? pop.bar.podW - pop.panelW : 0))
@@ -252,10 +259,7 @@ PopupWindow {
     NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic; onFinished: panelGlint.trigger() }
     BentoViews { id: viewsObj; panel: pop }
 
-    HoverHandler {
-        id: bentoHover
-        enabled: Boolean(pop.bar && pop.bar.dotEnabled && pop.bar.dotSettings?.dotPointer !== false)
-    }
+    HoverHandler { id: bentoHover; enabled: Boolean(pop.bar && pop.bar.dotEnabled && pop.bar.dotSettings?.dotPointer !== false) }
 
     HyprlandFocusGrab {
         // Popup only: including the bar let the compositor keep keyboard focus on the bar, so the popup's
@@ -277,7 +281,7 @@ PopupWindow {
         width: pop.boxW; height: pop.boxH
         Item {
             x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: pop.revealAlpha
-            ShadowCaster { on: grow.height > 8; radius: pop.morph ? grow.br : slab.effRadius; chamfer: pop.morph ? 0 : slab.effChamfer }
+            ShadowCaster { on: grow.height > 8; radius: pop.cutJoin ? 0 : pop.morph ? grow.br : slab.effRadius; chamfer: pop.cutJoin ? grow.br : pop.morph ? 0 : slab.effChamfer }
         }
         Item {
             id: finishClip
@@ -322,13 +326,11 @@ PopupWindow {
         }
 
         Item {
-            id: rimClip
-            y: finishClip.y
+            id: rimClip; y: finishClip.y
             width: pop.boxW; height: pop.boxH - y; clip: y > 0
             PrismRim {
                 readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
-                visible: rimOn
-                active: rimOn
+                visible: rimOn; active: rimOn
                 y: -rimClip.y; width: pop.boxW; height: pop.boxH
                 opacity: pop.revealAlpha
                 path: pop.outline ? pop.outline.stroke : ""; swell: pop.swell; swellBox: Qt.rect(grow.x, pop.topPad - pop.strokeHalf, grow.width, grow.height + pop.strokeHalf)

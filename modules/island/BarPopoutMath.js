@@ -239,19 +239,34 @@ function notchJoin(list, bx, bw, m1, m2) {
         bestOv = ov
         // once widened the 0.45-width clamp no longer bites, so reach with the notch's own slope / curve run
         best = { i: i, x0: x0, x1: x1, cx: cx, depth: d, run: notchRun(n, x1 - x0, d), reachRun: notchRun(n, 1e6, d), m1: m1, m2: m2 }
+        if (n.curve !== "concave" && Number(n.radius) > 0) best.pad = 4 + Number(n.radius) * 0.6      // clear of the notch's own round corner
     }
     return best
 }
 
 // notchJoin on a live bar, with T: the notch floor's distance in bar coordinates (top bars: from the top)
-function notchJoinFor(bar, m1, m2) {
+// pad: flat floor left beside the mouth (4); 0 for a cut look, where the slope runs straight into the panel's side
+function notchJoinFor(bar, m1, m2, pad) {
     if (!bar || bar.shape !== "notch" || bar.pillMode || !bar.chassis || !(m2 > m1)) return null
     const c = bar.chassis, j = notchJoin(bar.motionNotchList || bar.notchList, c.x, c.width, m1, m2)
     if (!j) return null
     const gap = ((bar.isRuler || bar.attach === "flush") ? 0 : (Number(bar.inset) || 0)) + (Number(bar.floatRimY) || 0)
     const edge = gap + (Number(bar.barH) || 0) + j.depth
     j.T = bar.isBottom ? bar.height - edge : edge
+    if (pad !== undefined) j.pad = pad
     return j
+}
+
+// A panel under a prism wing (BarGeometry.isWings): the wing at rest, as a notch the panel grows out of (grownSpan), and how
+// wide it must become to hold the panel between its slants, free of its neighbours. wing: "left" | "center" | "right"
+function wingJoinFor(bar, wing, m1, m2) {
+    const at = (bar && bar.wingBoxes || {})[wing], prism = at ? at.prism : null
+    if (!prism || !(prism.slant > 0) || !(m2 > m1)) return null
+    const w = prism.restW, mid = at.x + at.width / 2, s = prism.slant, box = bar.wingBoxes, free = 12
+    if (wing === "left") return { wing: wing, x0: -s, x1: w, cx: w / 2, reachRun: s, pad: 0, want: Math.max(w, Math.min(m2 + s, box.center.x - free)) }
+    if (wing === "right") return { wing: wing, x0: bar.width - w, x1: bar.width + s, cx: bar.width - w / 2, reachRun: s, pad: 0, want: Math.max(w, Math.min(bar.width - m1 + s, bar.width - box.center.x - box.center.width - free)) }
+    const room = 2 * Math.min(mid - box.left.x - box.left.width, box.right.x - mid) - 2 * free
+    return { wing: wing, x0: mid - w / 2, x1: mid + w / 2, cx: mid, reachRun: s, pad: 0, want: Math.max(w, Math.min(2 * Math.max(mid - m1, m2 - mid) + 2 * s, room)) }
 }
 
 // How far a notch has widened for a panel that is p open (0..1). slide: the panel's own width follows it, leading its
@@ -266,7 +281,7 @@ function growth(p, style) {
 // notch it has its full width from the start. fl: the room its shoulders take on each side.
 function grownSpan(j, x0, x1, fl, g) {
     if (!j || g >= 1) return { x0: x0, x1: x1 }
-    const room = j.reachRun + 4 + Math.max(0, Number(fl) || 0)
+    const room = j.reachRun + (j.pad === undefined ? 4 : j.pad) + Math.max(0, Number(fl) || 0)
     let s0 = Math.max(x0, j.x0 + room), s1 = Math.min(x1, j.x1 - room)
     if (s1 - s0 < 24) { const mid = Math.max(x0 + 12, Math.min(x1 - 12, j.cx)); s0 = mid - 12; s1 = mid + 12 }
     return { x0: Math.round(s0 + (x0 - s0) * g), x1: Math.round(s1 + (x1 - s1) * g) }
@@ -275,7 +290,7 @@ function grownSpan(j, x0, x1, fl, g) {
 // the span (bar frame) notch j must widen to so its mouth sits on the flat floor, kept inside [lo, hi]; null: it already does
 function notchReach(j, lo, hi, pad) {
     if (!j) return null
-    const p = pad === undefined ? 4 : pad
+    const p = pad !== undefined ? pad : j.pad !== undefined ? j.pad : 4
     const x0 = Math.max(lo, Math.min(j.x0, j.m1 - j.reachRun - p)), x1 = Math.min(hi, Math.max(j.x1, j.m2 + j.reachRun + p))
     // a bar end in the way: no room for the full slope / curve, so it tightens to what fits while the panel is open
     let room = Infinity

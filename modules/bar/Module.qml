@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import "Plates.js" as Plates
+import "BarGeometry.js" as BarGeometry
 
 // Base for bar modules. DynamicBar sets these; a module reads them to pick its look.
 Item {
@@ -157,7 +158,9 @@ Item {
         }
         // Corner pods are not bars: the pod IS the island, so anchor to its inner edge instead of barH.
         if (b.isCorner) T = b.isBottom ? b.plateY : b.plateY + b.podH + b.stepRoom
-        return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
+        const wings = !b.isCorner && b.wingBoxes !== undefined && BarGeometry.isWings(b.cfg, b.barId)
+        if (wings && b.bezelMerged) T = b.frameRim + ShellState.wingDepth(b.barId)      // the frame's edge bends round the wing
+        return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, wing: wings ? mod.section : "", mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
                  inset: b.inset,
                  radius: mod.barCr,
                  chamfer: Number(ShellState.resolve(mod.barId, mod.moduleKey, "chamferSize")) || 0,

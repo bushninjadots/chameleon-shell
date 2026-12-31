@@ -261,7 +261,7 @@ PanelWindow {
     readonly property var bentoPanel: bentoHostLoader.panel
     BarBentoHost { id: bentoHostLoader; bar: win }          // loader + open/toggle hand-off (modules/bar)
     readonly property alias popouts: barPopouts; readonly property alias ink: inkMount; readonly property alias centerSeat: seat
-    readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
+    readonly property var wingBoxes: ({ left: leftBox, center: centerBox, right: rightBox }); readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
         if (win.pillMode && dynPill.visible) {
             bentoHost = dynPill.hostInfo()
@@ -493,7 +493,7 @@ PanelWindow {
     function singleBarBand() { return SingleBarBand.of(win, singleBox, [secL, win.isCutout ? null : secC, secR, win.centerPill]) }
     DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar && !win.prismPillOn; visible: win.pillMode && !win.isRuler && !win.prismPillOn; z: 5 }
     PrismPillHost { id: prismPill; barWin: win }
-    PanelShadows { part: "bar"; visible: win.popoutStageH > 0 }
+    BarShadows { barWin: win }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
@@ -601,11 +601,8 @@ PanelWindow {
                 readonly property var keys: {
                     const out = []
                     const mods = (index >= 0 && index < win.baseNotches.length && win.baseNotches[index]) ? win.baseNotches[index].modules : null
-                    const base = mods ? Array.from(mods) : []
-                    for (const k of base) if (out.indexOf(k) < 0) out.push(k)
-                    if (index === 0) {
-                        for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
-                    }
+                    for (const k of mods ? Array.from(mods) : []) if (out.indexOf(k) < 0) out.push(k)
+                    if (index === 0) for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
                     return out
                 }
                 readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0

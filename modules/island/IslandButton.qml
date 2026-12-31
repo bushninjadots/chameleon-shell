@@ -2,6 +2,7 @@ import QtQuick
 import qs.services
 import qs.components
 import qs.modules.bento
+import qs.modules.bar
 
 // IslandButton — the popups' small outlined button (text + accessible action). `on` = ON state (nominal),
 // `selected` = the current choice (signal).
@@ -14,11 +15,12 @@ Rectangle {
     signal activated()
     readonly property bool keyFocused: act.activeFocus
     function takeFocus() { act.forceActiveFocus(Qt.TabFocusReason) }
-    implicitWidth: Math.max(28, lbl.implicitWidth + 14)
+    implicitWidth: Math.max(28, lbl.implicitWidth + (plate.styled ? 20 : 14))
     implicitHeight: 24
     radius: Theme.corner(6)
-    color: act.containsMouse && root.enabled ? Theme.surface : Theme.base
-    border.width: 1
+    PanelPlate { id: plate; hovered: act.containsMouse && root.enabled; marked: act.activeFocus || root.selected || root.on; mark: act.activeFocus || root.selected ? Theme.signal : Theme.nominal }
+    color: plate.styled ? "transparent" : act.containsMouse && root.enabled ? Theme.surface : Theme.base
+    border.width: plate.styled ? 0 : 1
     border.color: act.activeFocus || root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.outline
     Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
     BentoLabel {

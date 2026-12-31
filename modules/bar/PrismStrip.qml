@@ -66,7 +66,9 @@ Item {
     readonly property real padR: wing === "right" && slant > 0 ? Math.min(pad, 14) + (framed ? ShellState.bezelRight : 0) : padIn
     // part of the screen frame: the frame draws the wing (its edge bends round it), this one has no plate, line or shadow
     readonly property bool framed: barWin.bezelMerged === true && docked
-    width: Math.round(contentW + padL + padR + sidePipPad)
+    readonly property real restW: Math.round(contentW + padL + padR + sidePipPad)
+    width: restW + reach.extra      // a panel hangs from it: the wing widens to hold it
+    WingReach { id: reach; prism: prism }
     // the widest face: neighbours lay out against this, so nothing beside the prism moves while it rolls
     readonly property real layoutW: {
         let w = 0
@@ -208,7 +210,7 @@ Item {
 
         Item {
             id: view
-            anchors { fill: parent; leftMargin: Math.max(0, prism.padL - prism.padR); rightMargin: Math.max(0, prism.padR - prism.padL) }
+            anchors { fill: parent; leftMargin: Math.max(0, prism.padL - prism.padR) + (prism.wing === "right" ? reach.extra : 0); rightMargin: Math.max(0, prism.padR - prism.padL) + (prism.wing === "left" ? reach.extra : 0) }
             clip: true   // neighbouring faces must not spill above or below the bar
             Repeater {
                 id: faceRep
@@ -235,19 +237,7 @@ Item {
             PrismFlash { id: flash; anchors.fill: parent; prism: prism }
             // cylindrical drum vignette: top & bottom inner edge shade so turning faces visibly tuck inside
             DrumShade { z: 8; box: chassis; visible: !(prism.slant > 0) }
-            // away-from-home / pinned accent rail: subtle signal hairline along the bottom edge
-            Rectangle {
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                width: prism.facePinned ? Math.max(24, parent.width * 0.42) : Math.max(16, parent.width * 0.22)
-                height: prism.facePinned ? 2 : 1.5
-                radius: 1
-                z: 9
-                color: Theme.signal
-                opacity: prism.awayFromHome ? (prism.facePinned ? 0.9 : 0.5) : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
-                Accessible.ignored: true
-            }
+            PrismRail { prism: prism }
         }
         PrismPips { prism: prism }
     }

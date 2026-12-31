@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.bar
 
 // BentoTile — Inkform icon-led quick control tile with InkPointerReaction wash, status rail,
 // expanding ink ripple, press recoil, and compact drill pill.
@@ -23,15 +24,16 @@ Item {
     scale: Theme.reducedMotion ? 1.0 : (body.pressed ? 0.965 : 1.0)
     Behavior on scale { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
 
+    PanelPlate { id: plate; hovered: body.containsMouse; marked: tile.on || body.activeFocus; mark: body.activeFocus ? Theme.signal : Theme.nominal }
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        radius: Theme.corner(7)
+        radius: plate.ball ? plate.endRadius : Theme.corner(7)
         clip: true
-        color: tile.on
+        color: plate.styled ? "transparent" : tile.on
              ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.84)
              : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
-        border.width: 1
+        border.width: plate.styled ? 0 : 1
         border.color: body.activeFocus ? Theme.signal
                     : tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.58)
                     : Theme.hairline
@@ -39,10 +41,10 @@ Item {
 
         InkPointerReaction {
             z: 0
-            radius: Theme.corner(7)
+            radius: cardBg.radius
+            showRail: !plate.styled
             selected: tile.on
             accent: tile.on ? Theme.nominal : Theme.signal
-            showRail: true
         }
 
         Rectangle {
@@ -73,10 +75,10 @@ Item {
 
     Rectangle {
         id: iconWell
-        anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: plate.ball ? 11 : 8 }
         width: 24
         height: 24
-        radius: Theme.corner(5)
+        radius: plate.ball ? 12 : Theme.corner(5)
         color: tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.22) : Theme.surface
 
         LineIcon {
@@ -141,7 +143,7 @@ Item {
     Rectangle {
         id: detail
         visible: tile.drill
-        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 4 }
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: plate.ball ? 10 : 4 }
         width: 22
         height: 28
         radius: Theme.corner(5)

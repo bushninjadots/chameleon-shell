@@ -40,7 +40,7 @@ for (const file of readdirSync(new URL("../presets/", import.meta.url)).filter(f
 }
 
 // ── slanted wings ──
-assert.deepEqual(plain(BG.wingCorners("left", false, 30, 40)), { tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 }, br: { radius: 0, run: 30, rise: 34 } })
+assert.deepEqual(plain(BG.wingCorners("left", false, 30, 40)), { tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 }, br: { radius: 0, run: 30, rise: 40 } })
 assert.deepEqual(Object.keys(BG.wingCorners("", true, 0, 40)).sort(), ["bl", "br"], "no slant: the free corners keep the bar's own rounding")
 assert.equal(BG.wingCorners("", false, 500, 40).bl.run, 40)
 

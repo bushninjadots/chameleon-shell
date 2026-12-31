@@ -58,15 +58,13 @@ Singleton {
         return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
     }
     // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
-    function frameModeOf(id) { return bezelWidth > 0 && (id === "top" && bar(id).shape === "frameless" || id === "bottom" && bar(id).mode === "frameless") ? "floating" : BarGeometry.isWings(bar(id), id) && BarGeometry.frameMode(bezelCfg, bezelWidth, id) === "fused" ? "tabs" : BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
-    function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
+    function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }     function frameModeOf(id) { return BarGeometry.barFrameMode(bar(id), id, bezelCfg, bezelWidth) }
     function floatRim(id) { return BarGeometry.floatOffset(frameModeOf(id), bezelWidth, bezelRim(id)).y }   // CH-A12/FR-02: vertical gap from this edge's own rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
     function wingDepth(id) { return Math.max(8, BarGeometry.metrics(bar(id), false, {}, true).height - bezelEdges.height) }     // how far a prism wing reaches past the frame
     function frameTabRestDepth(id) { return bezelWidth > 0 && barInFrame(id) && BarGeometry.isWings(bar(id), id) ? wingDepth(id) : bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     // the frame's left and right sides: a side bar that is part of the frame makes its side as wide as the bar
-    readonly property real bezelLeft: bezelSide("left")
-    readonly property real bezelRight: bezelSide("right"); readonly property real bezelCutLeft: bezelLeft + bezelSideBay("left"); readonly property real bezelCutRight: bezelRight + bezelSideBay("right")
+    readonly property real bezelLeft: bezelSide("left"); readonly property real bezelRight: bezelSide("right"); readonly property real bezelCutLeft: bezelLeft + bezelSideBay("left"); readonly property real bezelCutRight: bezelRight + bezelSideBay("right")
     function bezelSide(id) { return bezelWidth <= 0 ? 0 : Math.max(bezelWidth, frameModeOf(id) === "fused" ? BarGeometry.railWidth(bar(id)) : 0) } function bezelSideBay(id) { return frameModeOf(id) === "fused" ? BarGeometry.railBay(bar(id)) : 0 }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
     readonly property var bezelEdges: BarGeometry.frameEdges(bezelCfg, bezelWidth)   // top/bottom height, window spacing x (sides) / y
@@ -173,8 +171,7 @@ Singleton {
     function resolve(barId, moduleKey, key) { return MS.value(geometry, layout, barId, moduleKey, key) }
     // the bars have cut corners, not round ones: what a corner piece left on AUTO follows (CornerShapes.kindOf)
     readonly property bool cutCorners: (Number(barValue("top", "chamferSize")) || 0) > 0 && !((Number(barValue("top", "cornerRadius")) || 0) > 0)
-    function barValue(barId, key) { return geometrySlice.barValue(barId, key) }
-    function sourceOf(barId, moduleKey, key) { return MS.source(geometry, layout, barId, moduleKey, key) }
+    function barValue(barId, key) { return geometrySlice.barValue(barId, key) }    function sourceOf(barId, moduleKey, key) { return MS.source(geometry, layout, barId, moduleKey, key) }
     // a Module style edit: fn(G, L) works on clones and returns { geometry, layout } (what changed); both are validated first
     function editModuleStyle(fn) {
         const next = { geometry: clone(geometry), layout: clone(layout) }, r = fn(next.geometry, next.layout) || {}

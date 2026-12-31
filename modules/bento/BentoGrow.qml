@@ -10,7 +10,7 @@ QtObject {
     required property Item slab
     readonly property bool growing: pop.morph && Theme.motionStyle === "slide" && !Theme.reducedMotion
     readonly property bool moving: growing && pop.openT < 1
-    readonly property var span: M.grownSpan(moving ? pop.notchJoin : null, pop.dx1, pop.dx1 + pop.panelW, pop.st.s, M.growth(pop.openT))
+    readonly property var span: M.grownSpan(moving ? pop.notchJoin || pop.wingJoin : null, pop.dx1, pop.dx1 + pop.panelW, pop.st.s, M.growth(pop.openT))
     readonly property real x: pop.morph ? span.x0 - pop.x0 : 0
     readonly property real width: pop.morph ? span.x1 - span.x0 : pop.boxW
     readonly property real over: growing && pop.openT > 1 ? Math.min(12, (pop.openT - 1) * slab.height * 0.4) : 0      // as PopoutGrow

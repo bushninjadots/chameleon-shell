@@ -49,7 +49,7 @@ Item {
     readonly property bool faced: root.mod ? root.mod.faced : false            // a large face stands on the piece itself: no plate at rest
     readonly property string plateKind: root.mod && !root.bare ? root.mod.plate : ""
     readonly property real zoom: root.cell && !root.faced ? 1.2 : 1                    // the icons of a corner piece are a little larger
-    readonly property real radius: root.faced ? Math.min(14, height / 2) : root.cell && root.cell.round && root.plateKind === "" ? height / 2 : root.mod ? root.mod.wellRadius : 6
+    readonly property real radius: root.faced ? (root.plateKind === "" || Plates.round(root.plateKind) || root.plateKind === "key" ? Math.min(14, height / 2) : 4) : root.cell && root.cell.round && root.plateKind === "" ? height / 2 : root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     property color wellColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b,
         root.pressed ? 0.17 : (root.active || root.hovered) ? 0.12 : root.bare || root.faced ? 0 : 0.065)
@@ -66,7 +66,8 @@ Item {
     WellShape {
         readonly property real grow: root.bare && root.mod && !root.mod.splitIsland ? root.mod.ownPad : 0   // fill the module's box, not only its text
         x: root.vertical ? 0 : -grow; width: root.width + (root.vertical ? 0 : 2 * grow)
-        height: root.height
+        readonly property real over: root.faced && !root.vertical ? Math.max(0, Math.round((root.contentH + 2 - root.height) / 2)) : 0      // round a time with its date under it
+        y: -over; height: root.height + 2 * over
         radius: root.radius; cut: root.mod ? root.mod.wellCut : 0; cutAngle: root.mod ? root.mod.wellCutAngle : 45; skew: root.mod && !root.vertical ? root.mod.wellSkew : 0
         fill: root.plate
         lineWidth: root.lineWidth

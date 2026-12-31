@@ -12,18 +12,21 @@ Item {
     id: root
     required property var bar
     property string current: ""
-    property bool pinned: false
-    property bool keyboardOpened: false
+    property bool pinned: false; property bool keyboardOpened: false
     property var _busySources: ({})
     readonly property bool busy: Object.keys(_busySources).length > 0
     readonly property bool open: current !== ""
     // mask the panel's resting rect (hitArea, untransformed): a Region on the sliding panel froze mid-reveal and cut off its lower half
     readonly property Item hitbox: reveal > 0 ? hitArea : null
-    readonly property int flare: chamfered ? Math.max(6, corner) : 14
+    readonly property int flare: chamfered ? Math.min(18, Math.max(6, Number(ShellState.barValue(bar.barId, "chamferSize")))) : 14
     readonly property int overlap: 2; readonly property bool isBottom: Boolean(bar && bar.isBottom)
     readonly property bool continuousBar: Boolean(bar) && (["full", "notch", "pill", "cutout"].includes(bar.shape) || Boolean(bar.bezelMerged))
     readonly property bool chamfered: Boolean(bar && bar.shape !== "pill" && Number(ShellState.barValue(bar.barId, "chamferSize")) > 0)
-    readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
+    // a cut look's panel under a notch or a wing: no shoulders, their slope runs straight into its sides, and larger cuts below
+    readonly property string wing: hostBounds.wing
+    readonly property var wingJoin: chamfered && wing !== "" && !detached && (open || reveal > 0) && panel.width > 0 ? M.wingJoinFor(bar, wing, panel.x, panel.x + panel.width) : null
+    readonly property bool cutJoin: wingJoin !== null || (chamfered && !detached && panel.width > 0 && M.notchJoinFor(bar, panel.x, panel.x + panel.width) !== null)
+    readonly property int corner: !bar ? 12 : cutJoin ? 18 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
     readonly property alias outlineSvg: grow.svg; readonly property alias panelItem: panel; readonly property alias growItem: grow   // Inkline
@@ -35,7 +38,7 @@ Item {
     // set only when the panel swallows a notch (M.notchSwallows): centred on it, at least as wide as its flat floor
     property real notchCx: NaN; property real notchW: 0; readonly property bool notchHosted: isFinite(notchCx)
     // one notch rule with Bento (M.notchJoinFor): a mouth touching a notch hangs from its floor; NotchMotionHost widens the notch to hold it
-    readonly property var notchJoin: !detached && (open || reveal > 0) && panel.width > 0 ? M.notchJoinFor(bar, panel.x - flare, panel.x + panel.width + flare) : null
+    readonly property var notchJoin: !detached && (open || reveal > 0) && panel.width > 0 ? (cutJoin ? M.notchJoinFor(bar, panel.x, panel.x + panel.width, 0) : M.notchJoinFor(bar, panel.x - flare, panel.x + panel.width + flare)) : null
     function notchFor(item, force) {
         if (!bar || bar.shape !== "notch" || (!bar.single && !force) || !item) return null
         const bx = (Number(bar.inset) || 0) + (Number(bar.floatRim) || 0)
@@ -71,7 +74,7 @@ Item {
         if (pill) { void pill.x; void pill.width }
         const h = pill && pill.hostInfo() || (typeof currentItem?.hostInfo === "function" ? currentItem.hostInfo() : null)
         const strip = bar ? bar.barSurfaceH : 38
-        return h ? { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null } : { T: isBottom ? height - strip : strip, x1: 0, x2: width }
+        return h ? { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null, wing: h.wing || "" } : { T: isBottom ? height - strip : strip, x1: 0, x2: width, wing: "" }
     }
     readonly property real barEdge: (notchJoin ? notchJoin.T : hostBounds.T) + (detached ? (isBottom ? -4 : 4) : 0)
     readonly property real strokeHalf: line.on ? line.width / 2 : 0
@@ -80,7 +83,7 @@ Item {
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
     readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : sideFlares(panel.x, panel.width, maxR)
-    function sideFlares(x, w, r) { return M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostCorner) }
+    function sideFlares(x, w, r) { return cutJoin ? ({ left: 0, right: 0 }) : M.sideFlares(flare, x, w, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, r, hostCorner) }
     readonly property real hostCorner: hostBounds.item ? Math.min(hostBounds.item.height / 2, Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0)) : 0
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left); readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
@@ -315,7 +318,7 @@ Item {
                     width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
                     height: root.page ? root.page.implicitHeight : 0
                     readonly property real seat: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel + root.frameClear)   // clear the bar's chamfered end and its inner line
-                    x: root.detached || root.continuousBar || !root.hostBounds.item ? seat : M.flushWithHost(seat, width, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
+                    x: root.wing === "center" && root.chamfered ? Math.round(root.bar.wingBoxes.center.x + (root.bar.wingBoxes.center.width - width) / 2) : root.detached || root.continuousBar || !root.hostBounds.item || root.wing !== "" ? seat : M.flushWithHost(seat, width, root.hostBounds.x1, root.hostBounds.x2, root.hostCorner + root.flare)
                     y: root.isBottom ? root.barEdge - height : root.barEdge
                     clip: true
                     Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }
@@ -341,7 +344,7 @@ Item {
         }
     }
     PopoutGrow { id: grow; stage: root; panel: panel }
-    Item { x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: stage.opacity; ShadowCaster { part: "popups"; on: root.reveal > 0 && parent.height > 8; radius: grow.corner } }
+    Item { x: grow.x; y: grow.y; width: grow.width; height: grow.height; opacity: stage.opacity; ShadowCaster { part: "popups"; on: root.reveal > 0 && parent.height > 8; radius: root.cutJoin ? 0 : grow.corner; chamfer: root.cutJoin ? grow.corner : 0 } }
     Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
     BarPopoutSeam { id: seam; popouts: root; panel: grow; stageOpacity: stage.opacity }
 }

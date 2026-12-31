@@ -189,7 +189,7 @@ AdaptiveContainer {
     BentoInkBackdrop {
         id: inkBg; anchors.fill: parent; anchors.margins: 2
         edgeMarks: !root.panel.detached; openEdge: root.panel.detached ? "" : "top"   // no hairline across the mouth
-        shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius
+        shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius; cut: root.panel.cutJoin ? root.panel.st.br : 0; scrim: root.panel.morph && root.panel.fillSpec && root.panel.fillSpec.mode !== "solid" ? 0.5 : 0.86
         showAmbientOrb: !root.monolithActive; silkOpacity: root.monolithActive ? 0.24 : 0.56
         scrimAll: !root.monolithActive; settleWhenIdle: !MprisService.playing
         useExternalPointer: true; extMousePos: ptrInk.pointerPos; extMouseStrength: ptrInk.pointerStrength
