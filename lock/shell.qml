@@ -19,7 +19,7 @@ ShellRoot {
     property bool autoLight: false
     property string mode: "dark"; property var lightTok: null; property bool lockPalette: false; property var matTok: null; property var matLight: null
     readonly property bool wantLight: mode === "light" || (mode === "auto" && autoLight)
-    readonly property var tok: root.matugenPath && root.matTok ? Object.assign({}, root.baseTok, root.wantLight && root.matLight ? root.matLight : root.matTok)
+    readonly property var tok: root.worn ? Object.assign({}, root.baseTok, root.worn) : root.matugenPath && root.matTok ? Object.assign({}, root.baseTok, root.wantLight && root.matLight ? root.matLight : root.matTok)
         : root.wantLight && !root.lockPalette && root.lightTok ? Object.assign({}, root.baseTok, root.lightTok) : root.baseTok
     property var baseTok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
                          textPrimary: "#F2F2F0", textMuted: "#7A7E85", accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800" })
@@ -42,14 +42,16 @@ ShellRoot {
         }
     }
     // what the shell tells the lock (services/LockModeSync.qml): light or dark, the Sleeper's colours, and how many notifications wait. Never their text
-    property int unread: 0
-    property var sleeperTones: []
+    property int unread: 0; property var sleeperTones: []
+    property var worn: null; property real dimText: 0.65      // the colours the desktop shows, ready to use; without them they are worked out here from theme.json
     FileView {
         path: Quickshell.shellDir + "/../state/lock-mode.json"
         blockLoading: true; printErrors: false; watchChanges: true
         onFileChanged: reload()
         onLoaded: { try { const j = JSON.parse(text()); root.autoLight = j.light === true; root.unread = Math.max(0, Math.floor(Number(j.unread) || 0))
-            root.sleeperTones = Array.isArray(j.sleeper) && j.sleeper.length === 3 && j.sleeper.every(c => /^#[0-9a-f]{6}$/i.test(c)) ? j.sleeper : [] } catch (e) {} }
+            root.sleeperTones = Array.isArray(j.sleeper) && j.sleeper.length === 3 && j.sleeper.every(c => /^#[0-9a-f]{6}$/i.test(c)) ? j.sleeper : []
+            const w = j.colours; root.worn = w && typeof w === "object" && Object.keys(root.baseTok).every(k => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(w[k])) ? w : null
+            root.dimText = Math.max(0.5, Math.min(1, Number(j.dim) || 0.65)) } catch (e) {} }
     }
     property bool sleeper: true            // hud.sleeper.lock: the figure behind the time (SleeperFigure.qml)
     FileView {
@@ -80,7 +82,7 @@ ShellRoot {
     }
     // same HSL shift as services/Theme.qml shift(): hue/sat on signal+nominal only, contrast on all
     property var hsl: ({})
-    function sh(v, acc) { const c = Qt.color(v), h = hsl.hue || 0, s = hsl.saturation || 0, k = hsl.contrast || 0; if (!h && !s && !k) return c
+    function sh(v, acc) { const c = Qt.color(v), h = hsl.hue || 0, s = hsl.saturation || 0, k = hsl.contrast || 0; if (worn || !h && !s && !k) return c
         let hu = c.hslHue < 0 ? 0 : c.hslHue, sa = c.hslSaturation; if (acc) { hu = ((hu * 360 + h) % 360 + 360) % 360 / 360; sa = Math.max(0, Math.min(1, sa * (1 + s))) }
         return Qt.hsla(hu, sa, Math.max(0, Math.min(1, 0.5 + (c.hslLightness - 0.5) * (1 + k))), c.a) }
     readonly property color cBase: sh(tok.chassisBase)
@@ -88,7 +90,7 @@ ShellRoot {
     readonly property color cElev: sh(tok.chassisElevated)
     readonly property color cLine: sh(tok.strokeHairline)
     readonly property color cText: sh(tok.textPrimary)
-    readonly property color cTextSecondary: Qt.rgba(cText.r, cText.g, cText.b, 0.65)
+    readonly property color cTextSecondary: Qt.rgba(cText.r, cText.g, cText.b, dimText)
     readonly property color cMuted: sh(tok.textMuted)
     readonly property color cSignal: sh(tok.accentSignal, true)
     readonly property color cNominal: sh(tok.accentNominal, true)

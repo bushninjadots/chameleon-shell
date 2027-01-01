@@ -84,8 +84,8 @@ ColumnLayout {
     property string modulesOn: "top"
     readonly property bool onCorners: barTab.modulesOn === "corners"
     readonly property var modulesBar: barTab.onCorners ? ({}) : ShellState.bar(barTab.modulesOn)
-    readonly property var modulePlaces: [{ v: "top", t: qsTr("TOP BAR") }, { v: "bottom", t: qsTr("BOTTOM BAR") }, { v: "left", t: qsTr("LEFT BAR") }, { v: "right", t: qsTr("RIGHT BAR") }]
-        .filter(o => o.v === "top" || barTab.barOn(o.v)).concat([{ v: "corners", t: qsTr("CORNERS") }])
+    readonly property var modulePlaces: [{ v: "top", t: qsTr("Top bar") }, { v: "bottom", t: qsTr("Bottom bar") }, { v: "left", t: qsTr("Left bar") }, { v: "right", t: qsTr("Right bar") }]
+        .filter(o => o.v === "top" || barTab.barOn(o.v)).concat([{ v: "corners", t: qsTr("Corners") }])
     onModulePlacesChanged: if (!barTab.modulePlaces.some(o => o.v === barTab.modulesOn)) barTab.modulesOn = "top"
     onExpandedModKeyChanged: {                                    // opened from the live editor: show the list it is in
         const at = Catalog.parseKey(barTab.expandedModKey)

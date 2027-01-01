@@ -14,8 +14,8 @@ CustomizerCard {
     required property var ctx
     title: "Bar and island style"
     searchWords: "stepped steps border shape fill rounding"
-    badge: (scopeSel.count === 1 ? qsTr("1 MODULE") : qsTr("%1 MODULES").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
-    description: "The look of the bars themselves and of their islands: pick a bar or one part of it, set the style, then press APPLY. For the pills inside, use BAR › MODULES: one at a time, or ALL MODULES AT ONCE."
+    badge: (scopeSel.count === 1 ? qsTr("1 module") : qsTr("%1 modules").arg(scopeSel.count)) + " · " + (card.val("border") || "hairline").toUpperCase()
+    description: "The look of the bars themselves and of their islands: pick a bar or one part of it, set the style, then press Apply. For the pills inside, use Bar › Modules: one at a time, or All modules at once."
 
     LinesOffNote { part: "bar" }
 
@@ -61,7 +61,7 @@ CustomizerCard {
             anchors.centerIn: parent
             spacing: 8
             Repeater {
-                model: [qsTr("CLOCK"), qsTr("NETWORK"), qsTr("VOLUME")]
+                model: [qsTr("Clock"), qsTr("Network"), qsTr("Volume")]
                 AdaptiveContainer {
                     id: sample
                     required property string modelData
@@ -75,7 +75,7 @@ CustomizerCard {
                     radius: Number(card.val("cornerRadius") ?? 4)
                     chamfer: Number(card.val("chamferSize") ?? 0)
                     panelOpacity: 0.92
-                    CustomizerLabel { id: label; anchors.centerIn: parent; text: sample.modelData; color: Theme.text; font.pixelSize: Theme.sizeSm }
+                    CustomizerLabel { id: label; anchors.centerIn: parent; text: sample.modelData; color: Theme.text; font.pixelSize: Theme.sizeRead }
                 }
             }
         }
@@ -157,7 +157,7 @@ CustomizerCard {
         CustomizerChoice {
             Layout.fillWidth: false
             implicitWidth: captionWidth + 20
-            text: qsTr("PILL")
+            text: qsTr("Pill")
             hint: qsTr("Fully rounded ends")
             active: Number(card.val("cornerRadius") ?? 4) >= 99
             onPicked: card.setDraft("cornerRadius", active ? 4 : 999)
@@ -172,7 +172,7 @@ CustomizerCard {
             Layout.fillWidth: true
             enabled: card.dirty && (card.scope.kind !== "selected" || card.scope.modules.length > 0)
             active: enabled
-            text: qsTr("APPLY TO %1").arg(scopeSel.name.toUpperCase())
+            text: qsTr("Apply to %1").arg(scopeSel.name.toUpperCase())
             hint: card.scope.kind === "selected" ? qsTr("Writes these modules' own style")
                 : qsTr("Writes the shared style of %1 modules; nothing is set per module").arg(scopeSel.count)
             onPicked: card.apply()
@@ -181,7 +181,7 @@ CustomizerCard {
             Layout.fillWidth: false
             implicitWidth: captionWidth + 20
             enabled: card.dirty
-            text: qsTr("DISCARD")
+            text: qsTr("Discard")
             hint: qsTr("Drop the draft and show the current style")
             onPicked: card.draft = ({})
         }

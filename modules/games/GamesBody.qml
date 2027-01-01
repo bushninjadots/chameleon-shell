@@ -77,7 +77,7 @@ ColumnLayout {
             text: field.text ? qsTr("No game is called \"%1\"").arg(field.text) : root.tab === "pinned" && GameLibrary.games.length ? qsTr("Nothing pinned yet. Choose a game and press its star.")
                 : !GameLibrary.checked ? qsTr("Looking for your games") : qsTr("No games found yet. Steam, Heroic, Lutris and Anker Launcher games show up on their own. For games in a folder, add that folder.")
         }
-        IslandButton { visible: GameLibrary.checked && !GameLibrary.games.length; Layout.alignment: Qt.AlignHCenter; text: qsTr("ADD A FOLDER"); onActivated: root.settings() }
+        IslandButton { visible: GameLibrary.checked && !GameLibrary.games.length; Layout.alignment: Qt.AlignHCenter; text: qsTr("Add a folder"); onActivated: root.settings() }
     }
     BentoFault { message: GameLibrary.error }
 
@@ -87,7 +87,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Repeater {
-            model: [{ v: "recent", t: qsTr("RECENT") }, { v: "pinned", t: qsTr("PINNED") }, { v: "all", t: qsTr("ALL %1").arg(GameLibrary.games.length || "") }]
+            model: [{ v: "recent", t: qsTr("Recent") }, { v: "pinned", t: qsTr("Pinned") }, { v: "all", t: qsTr("All %1").arg(GameLibrary.games.length || "") }]
             IslandButton {
                 required property var modelData
                 text: modelData.t

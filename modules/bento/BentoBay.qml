@@ -169,7 +169,7 @@ Item {
                                             onReleased: root.panel.endDrag(); onCanceled: root.panel.cancelDrag()
                                         }
                                     }
-                                    BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+                                    BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
                                     BentoLabel {
                                         text: "−"; font.pixelSize: Theme.sizeMd; color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
                                         PanelAction { id: hideHit; hoverEnabled: true; label: qsTr("Hide %1").arg(slot.meta.title); cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -4; onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() } }
@@ -245,7 +245,7 @@ Item {
                                 visible: cardLoader.failed
                                 text: "[!] Card unavailable"
                                 color: Theme.warning
-                                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                                 font.features: Theme.fontFeatures
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
@@ -272,7 +272,7 @@ Item {
                     BentoLabel {
                         anchors.centerIn: parent
                         text: root.panel.dragCardId !== "" ? "Drop card here" : "Empty place"
-                        font.pixelSize: Theme.sizeSm
+                        font.pixelSize: Theme.sizeRead
                         color: root.panel.dragCardId !== "" ? Theme.signal : Theme.muted
                     }
                 }

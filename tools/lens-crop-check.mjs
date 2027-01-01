@@ -53,7 +53,7 @@ try {
         "modules/CaptureToast.qml,modules/Launcher.qml,modules/lens/LensOverlay.qml,services/CaptureService.qml", uses)
     const row = src("modules/Launcher.qml").split("\n").find(l => l.includes('item.kind === "GOOGLE"')) || ""
     ok("the launcher hands the crop over before it closes", row.indexOf("webLens(") > 0 && row.indexOf("webLens(") < row.indexOf("launcherOpen = false"), row)
-    ok("both upload buttons say Google", /text: "GOOGLE LENS"[^\n]*"search"/.test(src("modules/lens/LensOverlay.qml")) && /GOOGLE LENS: uploads the crop/.test(src("services/CaptureService.qml")))
+    ok("both upload buttons say Google", /text: "Google Lens"[^\n]*"search"/.test(src("modules/lens/LensOverlay.qml")) && /GOOGLE LENS: uploads the crop/.test(src("services/CaptureService.qml")))
 
     if (!hasProgram("quickshell")) { if (!fails) skip("quickshell is not installed (the script cases passed)"); process.exit(1) }
     // ── the service: every way a read can end ──

@@ -27,7 +27,7 @@ ColumnLayout {
     CustomizerMore {
         id: more
         text: qsTr("Choose for one app")
-        status: Object.keys(WindowMatch.apps).length ? qsTr("%1 CHOSEN").arg(Object.keys(WindowMatch.apps).length) : ""
+        status: Object.keys(WindowMatch.apps).length ? qsTr("%1 chosen").arg(Object.keys(WindowMatch.apps).length) : ""
         WindowFeedHold { when: section.visible && more.open }
 
         // the apps with a window open, and the ones something was chosen for
@@ -77,7 +77,7 @@ ColumnLayout {
         }
         CustomizerChoice {
             visible: more.choice.room !== "auto" || more.choice.set !== "auto"
-            text: qsTr("FORGET THIS APP"); hint: qsTr("It goes back to what every app does")
+            text: qsTr("Forget this app"); hint: qsTr("It goes back to what every app does")
             implicitWidth: Math.max(60, captionWidth + 14); implicitHeight: 24; Layout.fillWidth: false
             onPicked: { const a = more.app; WindowMatch.choose(a, "room", "auto"); WindowMatch.choose(a, "set", "auto") }
         }

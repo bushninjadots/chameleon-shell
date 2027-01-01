@@ -18,8 +18,8 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        ConnLabel { id: titleLabel; text: sh.title; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        ConnLabel { id: titleLabel; text: sh.title; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         Item { Layout.fillWidth: true }
-        ConnLabel { id: metaLabel; visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; elide: Text.ElideRight; Layout.maximumWidth: Math.max(60, Math.round(sh.width * 0.55)) }
+        ConnLabel { id: metaLabel; visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; elide: Text.ElideRight; Layout.maximumWidth: Math.max(60, Math.round(sh.width * 0.55)) }
     }
 }

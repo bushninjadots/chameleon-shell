@@ -97,7 +97,7 @@ ColumnLayout {
         visible: NetworkService.btBusyMac !== ""
         text: qsTr("Waiting. Confirm on the device")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
         Layout.fillWidth: true
     }

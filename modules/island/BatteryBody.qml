@@ -80,7 +80,7 @@ ColumnLayout {
                         : root.onMains ? (root.percent >= 98 ? qsTr("Fully charged on AC") : qsTr("Plugged in · held at %1%").arg(root.percent))   // a charge limit (UPower: pending charge)
                         : UPowerDeviceState.toString(root.device.state)
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                 }
             }
 
@@ -128,7 +128,7 @@ ColumnLayout {
             Column {
                 spacing: 2
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
-                BentoLabel { text: metricTile.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: metricTile.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 BentoLabel { text: metricTile.value; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd }
             }
         }
@@ -152,7 +152,7 @@ ColumnLayout {
     }
 
     // Power profile selector
-    BentoLabel { text: qsTr("Power profile"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+    BentoLabel { text: qsTr("Power profile"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
     BentoLabel {
         visible: BentoPowerService.profiles.length === 0
         text: BentoPowerService.busy ? qsTr("Checking profiles…") : qsTr("Power profiles unavailable")
@@ -181,7 +181,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: BentoPowerService.label(profBtn.modelData)
                     color: profBtn.selected ? Theme.signal : Theme.text
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                 }
                 PanelAction {
                     id: profAction

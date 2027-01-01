@@ -22,10 +22,10 @@ Column {
         text: "$ " + (root.past ? root.it.said || "" : ""); font.letterSpacing: 0.4
     }
     ChamLabel {
-        text: root.code === -1 ? qsTr("RUNNING IN BACKGROUND…") : root.code === 0 ? (root.past ? qsTr("✓ IT WORKED") : qsTr("✓ DONE"))
-            : root.stopped ? qsTr("STOPPED") : qsTr("[!] FAILED (CODE %1)").arg(root.code)
+        text: root.code === -1 ? qsTr("Running in background…") : root.code === 0 ? (root.past ? qsTr("✓ It worked") : qsTr("✓ Done"))
+            : root.stopped ? qsTr("Stopped") : qsTr("[!] Failed (code %1)").arg(root.code)
         color: root.code === 0 ? Theme.nominal : root.code > 0 && !root.stopped ? Theme.warning : Theme.textSecondary
-        font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
+        font.pixelSize: Theme.sizeRead; font.letterSpacing: 1
     }
     Rectangle {
         width: parent.width; height: outT.implicitHeight + 12; radius: Theme.corner(4)
@@ -36,7 +36,7 @@ Column {
             text: root.lines.length ? root.lines.join("\n") : !root.past ? qsTr("(no output yet)")
                 : root.it.tui ? qsTr("It had its own window, so what it showed is not kept.") : qsTr("It said nothing.")
             textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere
-            color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+            color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
         }
     }
 }

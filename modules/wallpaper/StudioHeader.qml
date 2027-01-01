@@ -13,7 +13,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 6
 
-    component Label: Text { color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; textFormat: Text.PlainText }
+    component Label: Text { color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; textFormat: Text.PlainText }
 
     RowLayout {
         Layout.fillWidth: true
@@ -82,7 +82,7 @@ ColumnLayout {
                 clip: true
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 selectByMouse: true
                 onTextEdited: WallpaperStudioService.searchText = text
                 Binding on text { value: WallpaperStudioService.searchText }

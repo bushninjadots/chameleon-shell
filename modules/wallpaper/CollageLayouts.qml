@@ -56,7 +56,7 @@ GridLayout {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
                 text: tile.modelData.t
                 color: tile.chosen ? Theme.signal : Theme.text
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
             MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.collage.mode = tile.modelData.k }
         }

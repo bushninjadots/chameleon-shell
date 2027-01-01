@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import "../../services/settings/Touched.js" as Touched
 import "SettingsIndex.js" as SettingsIndex
+import "../../components/PlainWords.js" as Plain
 
 // CustomizerFlowPicker — the CustomizerPicker contract (options / current / reset / Ctrl+K registration) with
 // wrapping chips, for option sets too wide for one row: the nine wallpaper colour styles overflowed the panel.
@@ -65,7 +66,7 @@ ColumnLayout {
             model: pk.options
             CustomizerChoice {
                 required property var modelData
-                text: modelData.t
+                text: Plain.say(modelData.t)
                 hint: modelData.hint || ""
                 // chips are width-less by design (they stretch in a RowLayout); in a Flow each needs its own width
                 width: Math.max(44, captionWidth + 16)

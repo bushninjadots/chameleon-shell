@@ -51,7 +51,7 @@ PanelWindow {
                        : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
         border.width: 1; border.color: primary ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
-        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: primary && pma.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: primary && pma.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pb.label; onClicked: pb.triggered() }
     }
 
@@ -91,10 +91,10 @@ PanelWindow {
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "eyedropper"; width: 12; height: 12; color: Theme.signal }
                     }
-                    Text { text: qsTr("COLOR PICKER"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
-                    Text { visible: ColorPickService.copiedLabel !== ""; text: ColorPickService.copiedLabel; color: Theme.nominal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { text: qsTr("Color picker"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { visible: ColorPickService.copiedLabel !== ""; text: ColorPickService.copiedLabel; color: Theme.nominal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Item { Layout.fillWidth: true }
-                    PillBtn { label: qsTr("PICK NEW"); primary: true; onTriggered: { Ui.colorPickerOpen = false; Qt.callLater(() => ColorPickService.pick()) } }
+                    PillBtn { label: qsTr("Pick new"); primary: true; onTriggered: { Ui.colorPickerOpen = false; Qt.callLater(() => ColorPickService.pick()) } }
                     PillBtn { label: qsTr("ESC"); onTriggered: Ui.colorPickerOpen = false }
                 }
 
@@ -115,7 +115,7 @@ PanelWindow {
                 Item {
                     visible: win.fmt === null
                     Layout.fillWidth: true; Layout.preferredHeight: 68
-                    Text { anchors.centerIn: parent; text: qsTr("Click PICK NEW to sample a screen pixel"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeSm } }
+                    Text { anchors.centerIn: parent; text: qsTr("Click Pick new to sample a screen pixel"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                 }
 
                 Repeater {
@@ -135,9 +135,9 @@ PanelWindow {
                         RowLayout {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                             spacing: 8
-                            Text { Layout.preferredWidth: 48; text: fmtRow.modelData.k; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fmtRow.modelData.v; color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeSm } }
-                            Text { text: qsTr("COPY"); color: fma.containsMouse ? Theme.signal : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            Text { Layout.preferredWidth: 48; text: fmtRow.modelData.k; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fmtRow.modelData.v; color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
+                            Text { text: qsTr("Copy"); color: fma.containsMouse ? Theme.signal : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                         }
                         MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy %1 %2").arg(fmtRow.modelData.k).arg(fmtRow.modelData.v); Accessible.onPressAction: clicked(null); onClicked: ColorPickService.copyValue(fmtRow.modelData.v, fmtRow.modelData.k) }
                     }
@@ -146,9 +146,9 @@ PanelWindow {
                 RowLayout {
                     visible: ColorPickService.history.length > 0
                     Layout.fillWidth: true
-                    Text { text: qsTr("RECENT SWATCHES"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { text: qsTr("Recent swatches"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Item { Layout.fillWidth: true }
-                    PillBtn { label: qsTr("CLEAR"); onTriggered: ColorPickService.clearHistory() }
+                    PillBtn { label: qsTr("Clear"); onTriggered: ColorPickService.clearHistory() }
                 }
 
                 GridLayout {

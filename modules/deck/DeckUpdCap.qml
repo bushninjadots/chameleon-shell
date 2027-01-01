@@ -12,7 +12,7 @@ Item {
 
     component Mono: Text {
         textFormat: Text.PlainText
-        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
         font.weight: Font.Bold; font.letterSpacing: 0.5; color: Theme.text
     }
 
@@ -22,7 +22,7 @@ Item {
         x: parent.width - 30; y: 8; implicitWidth: 18; implicitHeight: 10
         variant: "warning"; stripeWidth: 2; stripeGap: 3
     }
-    Mono { x: 12; y: 8; text: cap.failed ? qsTr("[!] UPDATES") : qsTr("UPDATES"); color: cap.failed ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    Mono { x: 12; y: 8; text: cap.failed ? qsTr("[!] Updates") : qsTr("Updates"); color: cap.failed ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Mono {
         x: 12; y: 26
         text: UpdatesService.checking || !UpdatesService.checked ? qsTr("Checking…")
@@ -31,7 +31,7 @@ Item {
             : UpdatesService.aur > 0 ? qsTr("%1 waiting, %2 from AUR").arg(UpdatesService.total).arg(UpdatesService.aur)
             : qsTr("%1 waiting").arg(UpdatesService.total)
         color: UpdatesService.total > 0 ? Theme.text : Theme.textSecondary
-        font.pixelSize: cap.failed ? Theme.sizeXs : Theme.sizeMd
+        font.pixelSize: cap.failed ? Theme.sizeRead : Theme.sizeMd
         width: parent.width - 24; elide: Text.ElideRight
     }
     Mono {
@@ -39,8 +39,8 @@ Item {
         visible: !UpdatesService.checking
         readonly property bool upgrades: !cap.failed && UpdatesService.total > 0
         x: 12; y: 50
-        text: upgrades ? qsTr("UPDATE ALL") : qsTr("CHECK AGAIN")
-        color: hit.containsMouse ? Theme.text : Theme.signal; font.pixelSize: Theme.sizeXs
+        text: upgrades ? qsTr("Update all") : qsTr("Check again")
+        color: hit.containsMouse ? Theme.text : Theme.signal; font.pixelSize: Theme.sizeRead
         MouseArea {
             id: hit
             anchors.fill: parent; anchors.margins: -4

@@ -14,7 +14,7 @@ Item {
     width: parent ? parent.width : 0
     implicitHeight: chips.height
     height: implicitHeight
-    EditorLabel { y: 6; text: row.title; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    EditorLabel { y: 6; text: row.title; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Flow {
         id: chips
         x: 58; width: row.width - x

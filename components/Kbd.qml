@@ -8,7 +8,7 @@ Rectangle {
 
     property alias text: legend.text
     property alias foregroundColor: legend.color
-    property int pixelSize: Theme.sizeSm
+    property int pixelSize: Theme.sizeRead
     property bool bare: false               // only the letters, no cap: for text that lies straight on the wallpaper
 
     implicitHeight: Math.round(1.75 * Theme.sizeRead)

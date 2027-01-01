@@ -14,19 +14,19 @@ CustomizerCard {
     description: "A small line in the first notch for new notifications, song changes and lyrics. The notch grows a few pixels instead of opening."
     readonly property var tk: (textCard.tab.motionBar().notchMotion || {}).ticker || ({})
     readonly property var shows: [tk.notifications !== false ? "NOTIFICATIONS" : "", tk.music !== false ? "SONG" : "", tk.lyrics === true ? "LYRICS" : ""].filter(s => s)
-    badge: shows.length ? shows.join(" · ") : "OFF"
+    badge: shows.length ? shows.join(" · ") : "Off"
     open: false
     function setTk(key, v) { textCard.tab.setMotionBar("notchMotion", "ticker." + key, v) }
 
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        CustomizerChoice { text: "TOP BAR"; active: textCard.tab.motionBarId === "top"; onPicked: textCard.tab.selectMotionBar("top") }
-        CustomizerChoice { text: "BOTTOM BAR"; active: textCard.tab.motionBarId === "bottom"; onPicked: textCard.tab.selectMotionBar("bottom") }
+        CustomizerChoice { text: "Top bar"; active: textCard.tab.motionBarId === "top"; onPicked: textCard.tab.selectMotionBar("top") }
+        CustomizerChoice { text: "Bottom bar"; active: textCard.tab.motionBarId === "bottom"; onPicked: textCard.tab.selectMotionBar("bottom") }
     }
     CustomizerLabel {
         visible: !textCard.tab.motionCanMorph
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: "This bar has no notch. Give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT."
+        text: "This bar has no notch. Give it the Notch shape or the Centre notch placement in Bar › Layout."
         color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     readonly property bool pillAlerts: ActivityService.enabled && ActivityService.hasEvent("notifications")
@@ -41,11 +41,11 @@ CustomizerCard {
     RowLayout {
         Layout.fillWidth: true; spacing: 3
         enabled: textCard.tab.motionCanMorph
-        CustomizerChoice { visible: !textCard.pillAlerts; text: "NOTIFICATIONS"; implicitHeight: 24; hint: "New notifications as one line. Click it to open the drawer."
+        CustomizerChoice { visible: !textCard.pillAlerts; text: "Notifications"; implicitHeight: 24; hint: "New notifications as one line. Click it to open the drawer."
                            active: textCard.tk.notifications !== false; onPicked: textCard.setTk("notifications", !active) }
-        CustomizerChoice { visible: !textCard.pillSongs; text: "SONG CHANGE"; implicitHeight: 24; hint: "Artist and title when the song changes"
+        CustomizerChoice { visible: !textCard.pillSongs; text: "Song change"; implicitHeight: 24; hint: "Artist and title when the song changes"
                            active: textCard.tk.music !== false; onPicked: textCard.setTk("music", !active) }
-        CustomizerChoice { text: "LYRICS"; implicitHeight: 24; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
+        CustomizerChoice { text: "Lyrics"; implicitHeight: 24; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
                            active: textCard.tk.lyrics === true; onPicked: textCard.setTk("lyrics", !active) }
     }
     CustomizerPicker {

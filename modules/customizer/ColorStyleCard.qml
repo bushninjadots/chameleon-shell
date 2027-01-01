@@ -7,7 +7,7 @@ import "../../services/theme/Oklch.js" as OK
 CustomizerCard {
     id: card
     title: qsTr("Colour finish")
-    description: qsTr("How strongly the wallpaper's colours show. Pick one to preview it, then press APPLY. Your borders, corners and opacity stay.")
+    description: qsTr("How strongly the wallpaper's colours show. Pick one to preview it, then press Apply. Your borders, corners and opacity stay.")
     property string draft: ""
     readonly property string styleName: draft || Theme.colorStyle
     // glass optics has one control, THEME › CORNERS & GLASS › Shell glass; the preview shows whatever is set there
@@ -17,7 +17,7 @@ CustomizerCard {
         if (draft) ShellState.set("theme", "colorStyle", draft)
         draft = ""
     }
-    badge: dirty ? qsTr("PREVIEW") : qsTr("LIVE")
+    badge: dirty ? qsTr("Preview") : qsTr("Live")
     CustomizerFlowPicker {
         label: qsTr("Colour finish")
         options: OK.STYLES.map(v => ({ v: v, t: v.toUpperCase() }))
@@ -30,19 +30,19 @@ CustomizerCard {
         wrapMode: Text.WordWrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeText
-        text: qsTr("The preview uses your glass optics (%1), set in THEME › CORNERS & GLASS › Shell glass.").arg(card.optics.toUpperCase())
-              + " " + (card.optics === "liquid" ? qsTr("LIQUID bends what is on screen at the rim of glass and tinted panels. Solid and frameless ones keep their fill.")
+        text: qsTr("The preview uses your glass optics (%1), set in Theme › Corners & Glass › Shell glass.").arg(card.optics.toUpperCase())
+              + " " + (card.optics === "liquid" ? qsTr("Liquid bends what is on screen at the rim of glass and tinted panels. Solid and frameless ones keep their fill.")
                                                 : qsTr("The coloured rim is switched there too."))
     }
     RowLayout {
         Layout.fillWidth: true
         CustomizerChoice {
-            text: qsTr("CANCEL")
+            text: qsTr("Cancel")
             enabled: card.dirty
             onPicked: card.draft = ""
         }
         CustomizerChoice {
-            text: qsTr("APPLY")
+            text: qsTr("Apply")
             enabled: card.dirty
             active: card.dirty
             onPicked: card.applyDraft()

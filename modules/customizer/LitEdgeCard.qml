@@ -12,7 +12,7 @@ CustomizerCard {
 
     title: qsTr("Lit window edge")
     description: qsTr("A glowing line under the window you are in. A window that asks for attention gets a striped one.")
-    badge: card.cfg.on ? qsTr("ON") : qsTr("OFF")
+    badge: card.cfg.on ? qsTr("On") : qsTr("Off")
 
     TacticalToggle { settingsRow: true; label: qsTr("Lit window edge"); checked: card.cfg.on; settingFile: "geometry"; settingPath: "frame.litEdge.enabled"; onToggled: on => card.setKey("enabled", on) }
     ColumnLayout {
@@ -21,13 +21,13 @@ CustomizerCard {
         spacing: 8
         CustomizerPicker {
             showLabel: true; label: qsTr("Lit edge side"); settingFile: "geometry"; settingPath: "frame.litEdge.edge"
-            options: [{ v: "bottom", t: qsTr("BOTTOM") }, { v: "top", t: qsTr("TOP") }, { v: "left", t: qsTr("LEFT") }, { v: "right", t: qsTr("RIGHT") }, { v: "all", t: qsTr("ALL") }]
+            options: [{ v: "bottom", t: qsTr("Bottom") }, { v: "top", t: qsTr("Top") }, { v: "left", t: qsTr("Left") }, { v: "right", t: qsTr("Right") }, { v: "all", t: qsTr("All") }]
             current: card.cfg.edges.length > 1 ? "all" : card.cfg.edges[0]
             onChose: v => card.setKey("edge", v)
         }
         CustomizerPicker {
             showLabel: true; label: qsTr("Lit edge colour"); settingFile: "geometry"; settingPath: "frame.litEdge.color"
-            options: [{ v: "window", t: qsTr("MATCH FRAME") }, { v: "rim", t: qsTr("WALLPAPER") }, { v: "signal", t: qsTr("ACCENT") }]
+            options: [{ v: "window", t: qsTr("Match frame") }, { v: "rim", t: qsTr("Wallpaper") }, { v: "signal", t: qsTr("Accent") }]
             current: card.cfg.color
             onChose: v => card.setKey("color", v)
         }

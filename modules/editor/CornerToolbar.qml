@@ -97,12 +97,12 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: ({ tl: qsTr("TOP LEFT CORNER"), tr: qsTr("TOP RIGHT CORNER"), bl: qsTr("BOTTOM LEFT CORNER"), br: qsTr("BOTTOM RIGHT CORNER") })[cb.cid] || ""
+                    text: ({ tl: qsTr("Top left corner"), tr: qsTr("Top right corner"), bl: qsTr("Bottom left corner"), br: qsTr("Bottom right corner") })[cb.cid] || ""
                     color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
                 EditorLabel {
-                    text: cb.curStyle === "auto" ? qsTr("SHAPE FOLLOWS THE BAR") : ""
-                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                    text: cb.curStyle === "auto" ? qsTr("Shape follows the bar") : ""
+                    color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
                 }
                 Item { Layout.fillWidth: true }
                 EditorChip { text: "↺"; hint: qsTr("Back to the automatic shape"); Layout.fillWidth: false; implicitWidth: 24; onPicked: cb.resetStyle() }
@@ -110,7 +110,7 @@ PanelWindow {
             }
             Flow {        // what sits in this corner: the name opens its settings, ✕ takes it out
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: cb.mods.length ? qsTr("MODULES") : qsTr("EMPTY CORNER"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; width: cb.mods.length ? 54 : implicitWidth; height: 24; verticalAlignment: Text.AlignVCenter }
+                EditorLabel { text: cb.mods.length ? qsTr("Modules") : qsTr("Empty corner"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; width: cb.mods.length ? 54 : implicitWidth; height: 24; verticalAlignment: Text.AlignVCenter }
                 Repeater {
                     model: cb.mods
                     RowLayout {
@@ -125,7 +125,7 @@ PanelWindow {
                         }
                         EditorChip {
                             text: "✕"; Layout.fillWidth: false; implicitWidth: 24
-                            hint: qsTr("Remove %1 from this corner (add it back from + MODULE)").arg(modChip.label)
+                            hint: qsTr("Remove %1 from this corner (add it back from + Module)").arg(modChip.label)
                             onPicked: cb.removeModule(String(modChip.modelData))
                         }
                     }
@@ -133,15 +133,15 @@ PanelWindow {
             }
             EditorOptionRow {
                 Layout.fillWidth: true
-                title: qsTr("SHAPE")
-                choices: [{ v: "auto", t: qsTr("AUTO") }, { v: "quarter", t: qsTr("QUARTER") }, { v: "bracket", t: qsTr("BRACKET") }, { v: "wedge", t: qsTr("CUT") }, { v: "island", t: qsTr("ISLAND") }]
+                title: qsTr("Shape")
+                choices: [{ v: "auto", t: qsTr("Auto") }, { v: "quarter", t: qsTr("Quarter") }, { v: "bracket", t: qsTr("Bracket") }, { v: "wedge", t: qsTr("Cut") }, { v: "island", t: qsTr("Island") }]
                 current: cb.curStyle
                 onPicked: v => cb.patchStyle({ style: v })
             }
             EditorOptionRow {
                 Layout.fillWidth: true
-                title: qsTr("WINDOWS")
-                choices: [{ v: "false", t: qsTr("UNDER THE CORNERS") }, { v: "true", t: qsTr("CLEAR OF THEM") }]
+                title: qsTr("Windows")
+                choices: [{ v: "false", t: qsTr("Under the corners") }, { v: "true", t: qsTr("Clear of them") }]
                 current: String((ShellState.layout.cornerStyles || {}).room === true)
                 onPicked: v => ShellState.set("layout", "cornerStyles.room", v === "true")
             }

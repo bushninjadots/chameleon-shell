@@ -56,7 +56,7 @@ ColumnLayout {
                 CustomizerLabel { anchors.centerIn: parent; text: row.sectionLabel; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
             }
             CustomizerLabel {
-                text: row.all ? qsTr("ALL MODULES AT ONCE") : row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
+                text: row.all ? qsTr("All modules at once") : row.tab.modLabel(row.key) + (row.hasOv ? "*" : "")
                 color: row.isSplit || row.all ? Theme.text : Theme.textSecondary
                 font.pixelSize: Theme.sizeText; Layout.fillWidth: true; elide: Text.ElideRight
             }
@@ -66,7 +66,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignRight; spacing: 3
             CustomizerChoice {
                 visible: row.can.split && !row.all; hint: row.isSplit ? "Put it back with the others" : "Give it its own island"
-                text: "SPLIT"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
+                text: "Split"; active: row.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
                 onPicked: row.isSplit ? ShellState.setModuleMany(row.mk, { split: undefined, attach: undefined }) : row.tab.splitModule(row.mk, { split: true })
             }
             CustomizerChoice { text: row.expanded ? "▴" : "✎"; hint: row.all ? qsTr("Shape, border, colours and fill for all of them") : qsTr("Change this module"); active: row.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: row.tab.expandedModKey = row.expanded ? "" : row.mk }
@@ -96,7 +96,7 @@ ColumnLayout {
                     visible: row.all
                     showLabel: true
                     label: qsTr("Change")
-                    options: [{ v: "bar", t: row.barId === "corner" ? qsTr("THE CORNERS") : qsTr("THIS BAR") }, { v: "every", t: qsTr("EVERY BAR AND CORNER") }]
+                    options: [{ v: "bar", t: row.barId === "corner" ? qsTr("The corners") : qsTr("This bar") }, { v: "every", t: qsTr("Every bar and corner") }]
                     current: row.reach
                     onChose: v => row.reach = v
                 }
@@ -119,7 +119,7 @@ ColumnLayout {
                         Layout.fillWidth: true; spacing: 4
                         CustomizerLabel { text: "Folding group · " + expCol.expMods.length + (expCol.expMods.length === 1 ? " module" : " modules"); color: Theme.text; font.pixelSize: Theme.sizeText; Layout.fillWidth: true }
                         CustomizerChoice {
-                            text: Ui.previewExpanderKey === row.mk ? "● PREVIEWING" : "PREVIEW OPEN"
+                            text: Ui.previewExpanderKey === row.mk ? "● Previewing" : "Preview open"
                             active: Ui.previewExpanderKey === row.mk
                             Layout.fillWidth: false; implicitWidth: 88; implicitHeight: 24
                             onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === row.mk ? "" : row.mk)
@@ -195,7 +195,7 @@ ColumnLayout {
                         CustomizerSlider { Layout.fillWidth: true; label: "Widest size"; from: 140; to: 520; step: 10; unit: "px"; displayScale: 1
                                            value: Catalog.expanderWidth(row.expanderSpan, row.ov.direction, row.ov.maxWidth)
                                            onMoved: v => ShellState.setModule(row.mk, "maxWidth", v) }
-                        CustomizerChoice { text: "AUTO"; active: row.ov.maxWidth === undefined
+                        CustomizerChoice { text: "Auto"; active: row.ov.maxWidth === undefined
                                            onPicked: ShellState.resetModule(row.mk, "maxWidth") }
                     }
                     CustomizerSlider { Layout.fillWidth: true; label: "Stays open after an event"; from: 500; to: 6000; step: 100; unit: "ms"; displayScale: 1
@@ -236,7 +236,7 @@ ColumnLayout {
                     visible: row.all && row.can.split
                     showLabel: true
                     label: qsTr("Islands")
-                    options: [{ v: "merge", t: qsTr("TOGETHER") }, { v: "split", t: qsTr("EACH ITS OWN") }]
+                    options: [{ v: "merge", t: qsTr("Together") }, { v: "split", t: qsTr("Each its own") }]
                     current: row.isSplit ? "split" : row.targets.some(k => (ShellState.layout.moduleOverrides || {})[k]?.split) ? "" : "merge"
                     onChose: v => row.put(v === "split" ? { split: true } : { split: undefined, attach: undefined })
                 }
@@ -340,8 +340,8 @@ ColumnLayout {
                 ModulePlaceRow { visible: !row.all; barId: row.barId; section: row.section; onMove: to => row.tab.moveMod(row.mk, to) }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
-                    CustomizerChoice { visible: row.hasOv; text: row.all ? qsTr("↺ ALL BACK TO THE BAR'S LOOK") : "↺ RESET"; onPicked: row.all ? row.put(Pill.clearPatch()) : ShellState.clearModule(row.mk) }
-                    CustomizerChoice { visible: !row.all; text: row.barId === "corner" ? "TAKE OUT OF THE CORNER" : "TAKE OFF THE BAR"; onPicked: { row.tab.expandedModKey = ""; row.tab.removeMod(row.key, row.section) } }
+                    CustomizerChoice { visible: row.hasOv; text: row.all ? qsTr("↺ All back to the bar's look") : "↺ Reset"; onPicked: row.all ? row.put(Pill.clearPatch()) : ShellState.clearModule(row.mk) }
+                    CustomizerChoice { visible: !row.all; text: row.barId === "corner" ? "Take out of the corner" : "Take off the bar"; onPicked: { row.tab.expandedModKey = ""; row.tab.removeMod(row.key, row.section) } }
                 }
             }
         }

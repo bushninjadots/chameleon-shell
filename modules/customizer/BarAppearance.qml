@@ -14,7 +14,7 @@ ColumnLayout {
 
     CustomizerLabel {
         visible: root.frameless || root.joined
-        text: root.frameless ? qsTr("FRAMELESS has no background or outline, and hides those of its modules too.")
+        text: root.frameless ? qsTr("Frameless has no background or outline, and hides those of its modules too.")
               : qsTr("The screen frame supplies the surface for attached bar sections.")
         color: Theme.textSecondary
         wrapMode: Text.Wrap

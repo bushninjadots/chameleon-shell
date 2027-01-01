@@ -26,12 +26,12 @@ ColumnLayout {
             CustomizerChoice {
                 Layout.fillWidth: true; implicitHeight: 28
                 text: qsTr("App window blur ›")
-                hint: qsTr("Hyprland blur, shadows and opacity for app windows live in WINDOWS › LOOK")
+                hint: qsTr("Hyprland blur, shadows and opacity for app windows live in Windows › Look")
                 onPicked: root.tab.ctx.jumpTo("windows", "look")
             }
             CustomizerChoice {
                 Layout.fillWidth: true; implicitHeight: 28
-                text: "RELAY GLASS"
+                text: "Relay glass"
                 hint: "A ready finish: 70% glass, 10 px cut corners, thin borders. You can undo it for 10 seconds"
                 onPicked: root.tab.ctx.risky("Relay glass", () => {      // seven values at once: undo with the 10 s toast
                     root.tab.ctx.setG("fill", "glass"); root.tab.ctx.setG("opacity", 0.7)

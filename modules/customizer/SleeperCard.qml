@@ -16,7 +16,7 @@ CustomizerCard {
     property bool installed: false
     readonly property bool wantsGirl: card.sleeper.who === "cybergirl"
     title: qsTr("Ash figure")
-    badge: !card.installed && !AshFigure.girl ? qsTr("NO FIGURE YET") : card.onDesk || card.onLock ? qsTr("ON") : qsTr("OFF")
+    badge: !card.installed && !AshFigure.girl ? qsTr("No figure yet") : card.onDesk || card.onLock ? qsTr("On") : qsTr("Off")
     description: qsTr("Move the pointer along the bottom of the desktop and ash gathers into a figure that comes apart where you touch it. Left alone, it sinks back.")
 
     FileView {
@@ -30,8 +30,8 @@ CustomizerCard {
     CustomizerLabel { text: qsTr("Who rises on the desktop"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        CustomizerChoice { text: qsTr("DEMON"); hint: qsTr("The Sleeper, or the figure you made from a picture"); active: !card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "demon") }
-        CustomizerChoice { text: qsTr("CYBERGIRL"); hint: qsTr("She smokes a cigarette and blows the smoke at the screen"); active: card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "cybergirl") }
+        CustomizerChoice { text: qsTr("Demon"); hint: qsTr("The Sleeper, or the figure you made from a picture"); active: !card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "demon") }
+        CustomizerChoice { text: qsTr("Cybergirl"); hint: qsTr("She smokes a cigarette and blows the smoke at the screen"); active: card.wantsGirl; onPicked: ShellState.set("hud", "sleeper.who", "cybergirl") }
     }
     CustomizerLabel {
         visible: card.wantsGirl && !AshFigure.girlInstalled
@@ -46,7 +46,7 @@ CustomizerCard {
         color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerChoice {
-        text: qsTr("USE YOUR OWN PICTURE")
+        text: qsTr("Use your own picture")
         hint: qsTr("Opens the Wallpaper Studio: drop a picture there and it becomes the figure")
         onPicked: { Ui.wallStudioPage = "figure"; Ui.wallStudioOpen = true; Ui.settingsOpen = false }
     }

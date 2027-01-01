@@ -69,7 +69,7 @@ ColumnLayout {
         showLabel: true
         settingFile: "geometry"
         settingPath: "frameMusic.layer"
-        options: [{ v: "bottom", t: qsTr("BELOW WINDOWS") }, { v: "top", t: qsTr("ABOVE WINDOWS") }]
+        options: [{ v: "bottom", t: qsTr("Below windows") }, { v: "top", t: qsTr("Above windows") }]
         current: String(card.cfg.layer || "bottom")
         onChose: v => ShellState.set("geometry", "frameMusic.layer", v)
     }

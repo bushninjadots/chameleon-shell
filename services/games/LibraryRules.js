@@ -26,8 +26,8 @@ function rank(name, q) {
     var n = name.toLowerCase(), at = n.indexOf(q)
     if (at === 0) return 4
     if (at > 0) return /[^a-z0-9]/.test(n[at - 1]) ? 3 : 1
-    var short = n.split(/[^a-z0-9]+/).map(function (w) { return w.charAt(0) }).join("")
-    return q.length > 1 && short.indexOf(q) === 0 ? 2 : 0
+    var initials = n.split(/[^a-z0-9]+/).map(function (w) { return w.charAt(0) }).join("")
+    return q.length > 1 && initials.indexOf(q) === 0 ? 2 : 0
 }
 
 // tab: recent (played, then the rest while few were) | pinned | all; a search looks at every game

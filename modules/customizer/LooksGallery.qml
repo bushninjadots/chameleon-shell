@@ -43,12 +43,12 @@ CustomizerCard {
     function nameOf(v) { const l = card.everyday.concat(card.themed).find(o => o.v === v); return l ? l.t.toUpperCase() : v.toUpperCase().replace(/-/g, " ") }
 
     title: "Looks"
-    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : card.inUse ? card.nameOf(card.inUse) + (card.since ? " · " + (card.since === 1 ? qsTr("1 CHANGE SINCE") : qsTr("%1 CHANGES SINCE").arg(card.since)) : qsTr(" · IN USE")) : (card.everyday.length + card.themed.length) + " LOOKS"
+    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "Preview · " + card.picked.toUpperCase().replace(/-/g, " ") : card.inUse ? card.nameOf(card.inUse) + (card.since ? " · " + (card.since === 1 ? qsTr("1 change since") : qsTr("%1 changes since").arg(card.since)) : qsTr(" · In use")) : (card.everyday.length + card.themed.length) + " looks"
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
     CustomizerChoice {
         Layout.fillWidth: true
-        text: qsTr("YOUR SKINS")
+        text: qsTr("Your skins")
         hint: qsTr("Save how your desktop looks now, wallpaper and all, and switch between them")
         onPicked: Ui.skinsOpen = true
     }

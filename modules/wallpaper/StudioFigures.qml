@@ -59,7 +59,7 @@ StudioPage {
     component Line: Text {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap; textFormat: Text.PlainText
-        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
     }
 
     Rectangle {
@@ -161,5 +161,5 @@ StudioPage {
         }
     }
 
-    Line { text: qsTr("It stays on this computer. Switch the ash on or off in Settings, Desktop, Backdrops."); font.pixelSize: Theme.sizeXs }
+    Line { text: qsTr("It stays on this computer. Switch the ash on or off in Settings, Desktop, Backdrops."); font.pixelSize: Theme.sizeRead }
 }

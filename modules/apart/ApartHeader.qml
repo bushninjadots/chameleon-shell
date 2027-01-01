@@ -24,7 +24,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: root.about.d; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
-        CustomizerChoice { visible: root.host.changedCount > 0; text: qsTr("%1 CHANGED").arg(root.host.changedCount); hint: qsTr("Opens Undo & reset"); Layout.fillWidth: false; implicitWidth: captionWidth + 12; onPicked: root.host.jumpTo("system", "history") }
-        CustomizerChoice { text: qsTr("ADVANCED"); hint: qsTr("Shows the finer settings"); active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+        CustomizerChoice { visible: root.host.changedCount > 0; text: qsTr("%1 changed").arg(root.host.changedCount); hint: qsTr("Opens Undo & reset"); Layout.fillWidth: false; implicitWidth: captionWidth + 12; onPicked: root.host.jumpTo("system", "history") }
+        CustomizerChoice { text: qsTr("Advanced"); hint: qsTr("Shows the finer settings"); active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
     }
 }

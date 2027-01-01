@@ -217,7 +217,7 @@ FloatingWindow {
                         visible: dropArea.containsDrag
                         anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.corner(4)
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : Ui.wallStudioPage === "compose" ? qsTr("Drop to add to the collage") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: Ui.wallStudioPage === "figure" ? qsTr("Drop to make it the ash figure") : Ui.wallStudioPage === "compose" ? qsTr("Drop to add to the collage") : qsTr("Drop to open it here"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
                     }
                 }
 
@@ -254,14 +254,14 @@ FloatingWindow {
                     anchors { left: parent.left; leftMargin: 8; right: busyTag.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight; textFormat: Text.PlainText; text: WallpaperStudioService.statusLine
                     color: WallpaperStudioService.statusError ? Theme.warning : Theme.textSecondary
-                    font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                    font.family: Theme.font; font.pixelSize: Theme.sizeRead
                 }
                 Text {
                     id: busyTag
                     anchors { right: stopBtn.visible ? stopBtn.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: WallpaperStudioService.busy && WallpaperStudioService.progress > 0 ? Math.round(WallpaperStudioService.progress * 100) + "%" : WallpaperStudioService.busy ? qsTr("Working…") : WallpaperStudioService.scanning ? qsTr("Reading sizes…") : ""
                     color: WallpaperStudioService.busy ? Theme.signal : Theme.muted
-                    font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                 }
                 StudioBtn {
                     id: stopBtn

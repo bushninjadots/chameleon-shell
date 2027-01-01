@@ -11,7 +11,7 @@ CustomizerCard {
     readonly property bool on: card.cfg.enabled
     function put(key, value) { ShellState.set("hud", "albumInk." + key, value) }
     title: qsTr("Album art in ink")
-    badge: card.on ? qsTr("ON") : qsTr("OFF")
+    badge: card.on ? qsTr("On") : qsTr("Off")
     description: qsTr("When a song plays, its cover gathers on the desktop in grains of ink. The pointer loosens it. Press and drag to move it; it stays where you put it. Tiled windows hide it; it is there on an empty workspace.")
     searchWords: "music cover song record vinyl player ink album art"
 
@@ -32,10 +32,10 @@ CustomizerCard {
         CustomizerFlowPicker {
             label: qsTr("How long it stays"); showLabel: true
             settingFile: "hud"; settingPath: "albumInk.stay"
-            options: [ { v: "song", t: qsTr("UNTIL THE NEXT SONG"), hint: qsTr("It stays the whole song and changes with the next one") },
-                       { v: "while", t: qsTr("FOR A WHILE"), hint: qsTr("It shows when a song starts, then leaves") },
-                       { v: "wear", t: qsTr("WEARS AWAY"), hint: qsTr("It loses grains as the song goes on; the last ones fall at the end") },
-                       { v: "call", t: qsTr("ONLY WHEN CALLED"), hint: qsTr("Nothing shows until the pointer touches the bottom edge of the desktop") } ]
+            options: [ { v: "song", t: qsTr("Until the next song"), hint: qsTr("It stays the whole song and changes with the next one") },
+                       { v: "while", t: qsTr("For a while"), hint: qsTr("It shows when a song starts, then leaves") },
+                       { v: "wear", t: qsTr("Wears away"), hint: qsTr("It loses grains as the song goes on; the last ones fall at the end") },
+                       { v: "call", t: qsTr("Only when called"), hint: qsTr("Nothing shows until the pointer touches the bottom edge of the desktop") } ]
             current: card.cfg.stay
             onChose: v => card.put("stay", v)
         }
@@ -57,25 +57,25 @@ CustomizerCard {
         CustomizerFlowPicker {
             label: qsTr("When the song changes"); showLabel: true
             settingFile: "hud"; settingPath: "albumInk.swap"
-            options: [ { v: "turn", t: qsTr("TURNS INTO THE NEXT"), hint: qsTr("The grains of one cover become the other") },
-                       { v: "leave", t: qsTr("LEAVES FIRST"), hint: qsTr("One cover goes before the next one comes") } ]
+            options: [ { v: "turn", t: qsTr("Turns into the next"), hint: qsTr("The grains of one cover become the other") },
+                       { v: "leave", t: qsTr("Leaves first"), hint: qsTr("One cover goes before the next one comes") } ]
             current: card.cfg.swap
             onChose: v => card.put("swap", v)
         }
         CustomizerFlowPicker {
             label: qsTr("How it comes and goes"); showLabel: true
             settingFile: "hud"; settingPath: "albumInk.from"
-            options: [ { v: "player", t: qsTr("THE MUSIC PLAYER"), hint: qsTr("It pours out of Inkwell's round cover and back into it. Without that cover it rises from the ash") },
-                       { v: "ash", t: qsTr("ASH"), hint: qsTr("It rises from the bottom edge and sinks back, like the ash figure") },
-                       { v: "smoke", t: qsTr("SMOKE"), hint: qsTr("It blows in on the wind and blows away again") } ]
+            options: [ { v: "player", t: qsTr("The music player"), hint: qsTr("It pours out of Inkwell's round cover and back into it. Without that cover it rises from the ash") },
+                       { v: "ash", t: qsTr("Ash"), hint: qsTr("It rises from the bottom edge and sinks back, like the ash figure") },
+                       { v: "smoke", t: qsTr("Smoke"), hint: qsTr("It blows in on the wind and blows away again") } ]
             current: card.cfg.from
             onChose: v => card.put("from", v)
         }
         CustomizerFlowPicker {
             label: qsTr("Cover shape"); showLabel: true
             settingFile: "hud"; settingPath: "albumInk.shape"
-            options: [ { v: "cover", t: qsTr("COVER") }, { v: "record", t: qsTr("RECORD"), hint: qsTr("A round record that turns while the song plays") },
-                       { v: "torn", t: qsTr("TORN"), hint: qsTr("A piece with loose, uneven edges") } ]
+            options: [ { v: "cover", t: qsTr("Cover") }, { v: "record", t: qsTr("Record"), hint: qsTr("A round record that turns while the song plays") },
+                       { v: "torn", t: qsTr("Torn"), hint: qsTr("A piece with loose, uneven edges") } ]
             current: card.cfg.shape
             onChose: v => card.put("shape", v)
         }

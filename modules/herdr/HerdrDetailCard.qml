@@ -240,7 +240,7 @@ Item {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                         verticalAlignment: TextInput.AlignVCenter; clip: true
                         color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                        font { family: Theme.font; pixelSize: Theme.sizeSm }
+                        font { family: Theme.font; pixelSize: Theme.sizeRead }
                         Accessible.role: Accessible.EditableText; Accessible.name: qsTr("Quick reply to agent")
                         Keys.onEscapePressed: focus = false
                         onAccepted: sender.send(card.activeAddr, text)

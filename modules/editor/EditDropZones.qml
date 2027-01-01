@@ -58,7 +58,7 @@ Item {
                         visible: edge.off && !cell.isHot
                         rotation: edge.modelData === "left" ? -90 : edge.modelData === "right" ? 90 : 0
                         text: zones.ov.editor.barName(edge.modelData) + " · " + zones.ov.editor.placeName(cell.section)
-                        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
                     }
                 }
             }
@@ -115,11 +115,11 @@ Item {
             id: ghostRow
             anchors.centerIn: parent
             spacing: 8
-            EditorLabel { text: ghost.d ? zones.ov.editor.labelOf(ghost.d.key) : ""; color: Theme.text; font.pixelSize: Theme.sizeSm }
+            EditorLabel { text: ghost.d ? zones.ov.editor.labelOf(ghost.d.key) : ""; color: Theme.text; font.pixelSize: Theme.sizeRead }
             EditorLabel {
                 objectName: "dropNote"
-                text: zones.toBin ? "→ " + qsTr("REMOVE") : zones.hot ? "→ " + [zones.hot.label, zones.orderNote(zones.hot)].filter(s => s).join(" · ") + zones.ov.offNote : qsTr("take it to an edge")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium
+                text: zones.toBin ? "→ " + qsTr("Remove") : zones.hot ? "→ " + [zones.hot.label, zones.orderNote(zones.hot)].filter(s => s).join(" · ") + zones.ov.offNote : qsTr("take it to an edge")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
             }
         }
     }

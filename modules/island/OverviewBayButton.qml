@@ -26,7 +26,7 @@ Rectangle {
         id: lbl
         anchors.centerIn: parent
         text: btn.label
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         color: area.containsMouse || btn.activeFocus ? Theme.text : Theme.textSecondary
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.triggered() }

@@ -12,9 +12,9 @@ CustomizerCard {
         settingFile: "layout"
         settingPath: "inkLevel"
         options: [
-            { v: "full", t: qsTr("FULL"), hint: qsTr("Everything as it was designed") },
-            { v: "light", t: qsTr("LIGHT"), hint: qsTr("Half the grains, for a slower graphics card or a laptop") },
-            { v: "off", t: qsTr("OFF"), hint: qsTr("No ink. Panels still open and close smoothly") }
+            { v: "full", t: qsTr("Full"), hint: qsTr("Everything as it was designed") },
+            { v: "light", t: qsTr("Light"), hint: qsTr("Half the grains, for a slower graphics card or a laptop") },
+            { v: "off", t: qsTr("Off"), hint: qsTr("No ink. Panels still open and close smoothly") }
         ]
         current: InkLevel.level
         onChose: v => ShellState.set("layout", "inkLevel", v)

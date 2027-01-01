@@ -24,7 +24,7 @@ Item {
         property alias text: label.text
         width: label.implicitWidth + 12; height: label.implicitHeight + 6
         radius: Theme.corner(3); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
-        Text { id: label; anchors.centerIn: parent; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm }
+        Text { id: label; anchors.centerIn: parent; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead }
     }
     Tag { text: qsTr("Before"); anchors { right: bar.left; rightMargin: 8; verticalCenter: bar.verticalCenter } }
     Tag { text: qsTr("After"); anchors { left: bar.right; leftMargin: 8; verticalCenter: bar.verticalCenter } }

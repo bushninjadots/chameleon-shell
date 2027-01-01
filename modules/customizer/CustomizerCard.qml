@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "SettingsIndex.js" as SettingsIndex
+import "../../components/PlainWords.js" as Plain
 
 Rectangle {
     id: card
@@ -95,7 +96,7 @@ Rectangle {
 
                 CustomizerLabel {
                     id: titleText
-                    text: card.title
+                    text: Plain.say(card.title)
                     wrapMode: Text.WordWrap
                     color: Theme.text
                     font.pixelSize: Theme.sizeText
@@ -116,12 +117,12 @@ Rectangle {
                     CustomizerLabel {
                         id: badgeText
                         anchors.centerIn: parent
-                        text: card.badge
+                        text: Plain.say(card.badge)
                         width: Math.min(implicitWidth, Math.floor(headerBar.width * 0.5))   // a long badge leaves room for the title
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.sizeSm
+                        font.pixelSize: Theme.sizeRead
                     }
                 }
             }
@@ -162,7 +163,7 @@ Rectangle {
                     font.pixelSize: Theme.sizeText
                     font.weight: Font.Normal
                     color: Theme.textSecondary
-                    text: card.description
+                    text: Plain.say(card.description)
                 }
 
                 ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 8 }

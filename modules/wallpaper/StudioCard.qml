@@ -56,7 +56,7 @@ Item {
             Text {
                 id: stLbl; anchors.centerIn: parent
                 text: root.badgeText
-                color: root.badgeColor; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                color: root.badgeColor; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
         }
 
@@ -87,7 +87,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.queuePos >= 0 ? ("#" + (root.queuePos + 1)) : "+"
                 color: root.queuePos >= 0 ? Theme.base : Theme.textSecondary
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
             MouseArea {
                 id: qMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -110,7 +110,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.batchSelected ? "✓" : ""
                 color: root.batchSelected ? Theme.base : Theme.textSecondary
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
             MouseArea {
                 id: batchMa; anchors.fill: parent; anchors.margins: -3
@@ -127,13 +127,13 @@ Item {
                 anchors { left: parent.left; leftMargin: 4; right: dimLbl.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                 text: root.itemData.name; elide: Text.ElideMiddle
                 textFormat: Text.PlainText
-                color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead
             }
             Text {
                 id: dimLbl
                 anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                 text: root.itemData.w > 0 ? (root.itemData.w + "×" + root.itemData.h) : "—"
-                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
             }
         }
     }
@@ -144,6 +144,6 @@ Item {
         text: qsTr("Preview unavailable")
         color: Theme.textSecondary
         font.family: Theme.font
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
     }
 }

@@ -11,7 +11,7 @@ Item {
     implicitHeight: 22
     width: parent ? parent.width : 0
     Text { anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.textSecondary
-           font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+           font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.8 }
     Row {
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         spacing: 4

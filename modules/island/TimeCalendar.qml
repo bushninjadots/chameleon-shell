@@ -38,7 +38,7 @@ ColumnLayout {
                 required property string modelData
                 text: modelData
                 color: Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
             }
@@ -60,7 +60,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: -2
                     text: cell.modelData.day
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     color: cell.isSel ? Theme.signal : cell.modelData.inMonth ? Theme.text : Theme.muted
                 }
                 Rectangle {
@@ -90,7 +90,7 @@ ColumnLayout {
         text: root.selected === TimeService.dayKey(root.today)
               ? qsTr("Notes")
               : Qt.formatDate(new Date(root.selected + "T12:00:00"), "dddd d MMMM")
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         Layout.fillWidth: true
     }
     Repeater {
@@ -104,11 +104,11 @@ ColumnLayout {
                 visible: noteRow.modelData.remindAt > 0
                 text: Qt.formatTime(new Date(noteRow.modelData.remindAt), "HH:mm")
                 color: noteRow.modelData.fired ? Theme.textSecondary : Theme.nominal
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
             }
             BentoLabel {
                 text: noteRow.modelData.text
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
@@ -121,7 +121,7 @@ ColumnLayout {
         visible: root.dayNotes.length === 0
         text: qsTr("No notes for this day")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
     }
     RowLayout {
         spacing: 4
@@ -130,7 +130,7 @@ ColumnLayout {
         IslandField { id: timeField; placeholder: qsTr("HH:MM"); maximumLength: 5; Layout.preferredWidth: 58; onAccepted: root.add() }
         IslandButton { text: "+"; label: qsTr("Add note"); onActivated: root.add() }
     }
-    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeSm }
+    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeRead }
 
     function shift(delta) {
         const d = new Date(root.year, root.month + delta, 1)

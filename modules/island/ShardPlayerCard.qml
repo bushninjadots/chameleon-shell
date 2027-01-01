@@ -96,7 +96,7 @@ ColumnLayout {
             BentoLabel {
                 text: !root.loaded ? qsTr("Media") : root.playing ? qsTr("Playing · %1").arg(root.playerName(root.player)) : qsTr("Paused · %1").arg(root.playerName(root.player))
                 color: root.playing ? Theme.nominal : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 Layout.fillWidth: true
             }
             BentoLabel {
@@ -137,7 +137,7 @@ ColumnLayout {
                 BentoLabel {
                     visible: MprisService.length > 0
                     text: qsTr("%1 / %2").arg(seek.formatTime(seek.displayPosition)).arg(seek.formatTime(MprisService.length))
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     color: Theme.textSecondary
                 }
             }

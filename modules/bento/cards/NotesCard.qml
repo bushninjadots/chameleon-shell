@@ -56,7 +56,7 @@ ColumnLayout {
         }
         BentoLabel {
             text: root.day ? root.dayLabel : qsTr("Notes without a date")
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             color: root.day ? Theme.signal : Theme.textSecondary
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
@@ -137,7 +137,7 @@ ColumnLayout {
     BentoLabel {
         visible: root.status !== "" && root.status.indexOf("[!]") !== 0
         text: root.status
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         color: Theme.textSecondary
         Layout.fillWidth: true
     }
@@ -158,7 +158,7 @@ ColumnLayout {
             BentoLabel {
                 visible: root.day ? root.dated.length === 0 : root.lines.length === 0
                 text: root.day ? qsTr("No notes for this day. Type above.") : qsTr("No notes yet. Type above.")
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 color: Theme.muted
                 Layout.fillWidth: true
             }
@@ -182,7 +182,7 @@ ColumnLayout {
                         BentoLabel {
                             visible: dayRow.modelData.remindAt > 0
                             text: dayRow.modelData.remindAt > 0 ? Qt.formatTime(new Date(dayRow.modelData.remindAt), ChronoService.timeFormat(false)) : ""
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             color: dayRow.modelData.fired ? Theme.muted : Theme.textSecondary
                         }
                         BentoLabel {
@@ -230,7 +230,7 @@ ColumnLayout {
 
                         BentoLabel {
                             text: noteRow.modelData.done ? "✓" : "○"
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             color: noteRow.modelData.done ? Theme.nominal : Theme.textSecondary
                             PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Toggle note done"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.toggleDone(noteRow.modelData.id) }
                         }

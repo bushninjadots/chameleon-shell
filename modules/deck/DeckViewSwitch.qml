@@ -17,7 +17,7 @@ Rectangle {
         x: 3; anchors.verticalCenter: parent.verticalCenter
         spacing: 2
         Repeater {
-            model: [{ map: false, label: qsTr("LIST") }, { map: true, label: qsTr("KEYBOARD"), keys: "Alt+K" }]
+            model: [{ map: false, label: qsTr("List") }, { map: true, label: qsTr("Keyboard"), keys: "Alt+K" }]
             Rectangle {
                 id: seg
                 required property var modelData
@@ -33,7 +33,7 @@ Rectangle {
                     ChamLabel {
                         visible: seg.modelData.keys !== undefined
                         anchors.verticalCenter: parent.verticalCenter
-                        text: seg.modelData.keys || ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                        text: seg.modelData.keys || ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                     }
                 }
                 MouseArea {

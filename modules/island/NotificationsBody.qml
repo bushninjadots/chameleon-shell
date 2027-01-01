@@ -53,7 +53,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
                     BentoLabel { Layout.fillWidth: true; text: (row.urgent ? "[!] " : "") + (row.modelData.summary || row.modelData.appName); color: row.urgent ? Theme.warning : Theme.text; font.pixelSize: Theme.sizeMd }
-                    BentoLabel { text: NotificationService.formatTime(row.modelData.timestamp); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    BentoLabel { text: NotificationService.formatTime(row.modelData.timestamp); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     IslandButton { text: "×"; label: qsTr("Dismiss"); implicitWidth: 24; implicitHeight: 20; onActivated: NotificationService.dismiss(row.modelData.id) }
                 }
                 Text {
@@ -62,7 +62,7 @@ ColumnLayout {
                     textFormat: Text.PlainText
                     text: row.modelData.body || ""
                     color: Theme.textSecondary
-                    font { family: Theme.font; pixelSize: Theme.sizeSm }
+                    font { family: Theme.font; pixelSize: Theme.sizeRead }
                     wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                 }
                 Flow {
@@ -80,6 +80,6 @@ ColumnLayout {
     BentoLabel {
         visible: root.list.length > 6
         text: qsTr("%1 more in the full list").arg(root.list.length - 6)
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeSm
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
     }
 }

@@ -95,7 +95,7 @@ ColumnLayout {
                 text: previewImage.status === Image.Error ? qsTr("Preview unavailable") : qsTr("Loading preview…")
                 color: Theme.textSecondary
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
@@ -108,7 +108,7 @@ ColumnLayout {
                     color: Theme.textSecondary
                     font.family: Theme.font
                     font.features: Theme.fontFeatures
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeRead
                 }
             }
             Text {
@@ -119,7 +119,7 @@ ColumnLayout {
                 text: qsTr("Click a picture to see it here")
                 color: Theme.textSecondary
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; top: parent.top }
@@ -131,7 +131,7 @@ ColumnLayout {
                     text: qsTr("It will look like this")
                     color: Theme.signal
                     font.family: Theme.font
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Bold
                 }
             }
@@ -169,7 +169,7 @@ ColumnLayout {
         color: Theme.textSecondary
         font.family: Theme.font
         font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
     }
 
     StudioChoice {

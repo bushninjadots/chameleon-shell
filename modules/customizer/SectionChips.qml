@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import "ChipFit.js" as ChipFit
+import "../../components/PlainWords.js" as Plain
 
 // SectionChips — the section strip at the top of a SYS.CFG tab: one section shows at a time (SettingsSection).
 // Text tabs with an underline, so they never read as one more option picker. The open section lives in the host
@@ -83,7 +84,7 @@ Item {
                     width: parent.width - 4
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: chip.modelData.t
+                    text: Plain.say(chip.modelData.t)
                     color: chip.on ? Theme.text : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeText; font.weight: chip.on ? Font.Bold : Font.Medium
                     font.letterSpacing: 0.6

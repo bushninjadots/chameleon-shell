@@ -26,7 +26,7 @@ Rectangle {
         anchors.centerIn: parent
         text: chip.editor.labelOf(chip.moduleKey)
         color: ma.containsMouse || chip.activeFocus ? Theme.text : Theme.textSecondary
-        font.pixelSize: Math.max(11, Theme.sizeSm); font.weight: Font.Medium
+        font.pixelSize: Math.max(11, Theme.sizeRead); font.weight: Font.Medium
     }
     MouseArea {
         id: ma

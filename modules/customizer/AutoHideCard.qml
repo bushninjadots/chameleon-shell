@@ -23,9 +23,9 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        CustomizerChoice { text: "TOP BAR"; active: revCard.tab.motionBarId === "top"; onPicked: revCard.tab.selectMotionBar("top") }
-        CustomizerChoice { text: "BOTTOM BAR"; active: revCard.tab.motionBarId === "bottom"; onPicked: revCard.tab.selectMotionBar("bottom") }
-        CustomizerChoice { text: Ui.previewBarReveal ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewBarReveal; enabled: (revCard.rev.mode || "all") !== "all"; onPicked: { Ui.previewRevealBarId = revCard.tab.motionBarId; Ui.previewBarReveal = !Ui.previewBarReveal } }
+        CustomizerChoice { text: "Top bar"; active: revCard.tab.motionBarId === "top"; onPicked: revCard.tab.selectMotionBar("top") }
+        CustomizerChoice { text: "Bottom bar"; active: revCard.tab.motionBarId === "bottom"; onPicked: revCard.tab.selectMotionBar("bottom") }
+        CustomizerChoice { text: Ui.previewBarReveal ? "● Previewing" : "Preview"; active: Ui.previewBarReveal; enabled: (revCard.rev.mode || "all") !== "all"; onPicked: { Ui.previewRevealBarId = revCard.tab.motionBarId; Ui.previewBarReveal = !Ui.previewBarReveal } }
     }
     CustomizerFlowPicker {
         showLabel: true

@@ -46,9 +46,9 @@ Item {
             LauncherLabel {
                 visible: root.imgFailed
                 anchors.centerIn: parent
-                text: qsTr("[!] PREVIEW UNAVAILABLE")
+                text: qsTr("[!] Preview unavailable")
                 color: Theme.warning
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
             }
 
@@ -68,27 +68,27 @@ Item {
             LauncherLabel {
                 text: qsTr("Your picture")
                 color: Theme.signal
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.letterSpacing: 0.8
             }
 
             LauncherLabel {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: !root.ready ? qsTr("SCANNING QR + TEXT…")
-                      : (root.qrCount + root.textCount === 0 ? qsTr("NO TEXT OR CODE FOUND")
+                text: !root.ready ? qsTr("Scanning QR + Text…")
+                      : (root.qrCount + root.textCount === 0 ? qsTr("No text or code found")
                                                              : root.qrCount + " QR · " + root.textCount + " TEXT")
                 color: root.ready && root.qrCount + root.textCount === 0 ? Theme.muted : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
             }
 
             LauncherLabel {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: qsTr("CLICK THE STILL TO OPEN IT")
+                text: qsTr("Click the still to open it")
                 color: Theme.muted
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Medium
             }
         }

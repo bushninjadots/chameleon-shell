@@ -89,7 +89,7 @@ Scope {
                     out.push({
                         id: id,
                         raw: raw,
-                        text: binMatch ? ("IMAGE · " + binMatch[1]) : preview,
+                        text: binMatch ? ("Image · " + binMatch[1]) : preview,
                         isImage: !!binMatch,
                         imgMeta: binMatch ? binMatch[1] : ""
                     })

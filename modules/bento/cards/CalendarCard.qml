@@ -68,7 +68,7 @@ ColumnLayout {
         BentoLabel {
             visible: !/d/.test(root.clockFmt)      // the clock already shows the date
             text: Qt.formatDate(root.zonedNow, "ddd dd MMM")
-            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            font.pixelSize: Math.round(Theme.sizeRead * root.ts)
             color: root.widgetInk.textSecondary
         }
         BentoPillChip {
@@ -97,7 +97,7 @@ ColumnLayout {
         Layout.fillWidth: true
         BentoLabel {
             text: root.monthLabel
-            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            font.pixelSize: Math.round(Theme.sizeRead * root.ts)
             font.weight: root.vis === "editorial" ? Font.Light : root.vis === "stencil" || root.vis === "brutalist" ? Font.Bold : Font.DemiBold
             font.letterSpacing: root.vis === "brutalist" ? 0
                 : root.vis === "editorial" ? 0.8 : 0.5
@@ -136,7 +136,7 @@ ColumnLayout {
                 required property string modelData
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
-                font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                font.pixelSize: Math.round(Theme.sizeRead * root.ts)
                 font.letterSpacing: root.vis === "technical" ? 0.8 : root.vis === "brutalist" ? 0 : 0.5
                 color: root.widgetInk.muted
                 Layout.fillWidth: true
@@ -185,7 +185,7 @@ ColumnLayout {
                         ? (dayBox.todayFilled ? Theme.base : dayBox.todayOutlined ? root.widgetInk.signal : root.widgetInk.text)
                         : dayBox.modelData.inMonth ? root.widgetInk.text : root.widgetInk.muted
                     font {
-                        pixelSize: Math.round(Theme.sizeXs * root.ts)
+                        pixelSize: Math.round(Theme.sizeRead * root.ts)
                         weight: dayBox.isToday || dayBox.chosen ? Font.Bold : root.dayWeight
                         letterSpacing: root.dayTracking
                         underline: dayBox.chosen && root.vis === "original"

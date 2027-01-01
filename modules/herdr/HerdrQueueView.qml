@@ -142,7 +142,7 @@ Item {
             text: qsTr("No agent is waiting.")
             color: Theme.textSecondary
             font.family: Theme.font
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
         }
 
         Keys.onPressed: event => {

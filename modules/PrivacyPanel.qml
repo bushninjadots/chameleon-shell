@@ -35,7 +35,7 @@ Scope {
     function builtinRows(s) {
         const usage = s.usage || {}, cam = names(usage.cam), mic = s.mic_muted
         return [
-            { id: "mic",   label: "Microphone", on: mic === false, onText: "On", offText: mic === null ? "None" : "Muted", args: mic === null ? null : ["mic"],
+            { id: "mic",   label: "Microphone", on: mic === false, onText: "Allowed", offText: mic === null ? "None" : "Muted", args: mic === null ? null : ["mic"],
               detail: names(usage.mic).join(", ") || "not in use" },
             { id: "cam",   label: "Camera", on: cam.length > 0, onText: "In use", offText: "Free", args: null, detail: cam.join(", ") || "not in use" },
             { id: "share", label: "Share mode", on: s.share_mode, onText: "On", offText: "Off", args: ["pref", "share_mode", String(!s.share_mode)],
@@ -54,7 +54,7 @@ Scope {
                                    detail: s.builtin ? "microphones were muted; restore them" : "mic and camera were cut; restore them" }] : []
         if (s.builtin) return panic.concat(builtinRows(s))
         return panic.concat([
-            { id: "mic",   label: "Microphone", on: !s.mic_muted, onText: "On", offText: "Muted", args: ["mic"],
+            { id: "mic",   label: "Microphone", on: !s.mic_muted, onText: "Allowed", offText: "Muted", args: ["mic"],
               detail: names((s.usage || {}).mic).join(", ") || "not in use" },
             { id: "cam",   label: "Camera", on: !s.cam_off, onText: "Connected", offText: "Unplugged", args: ["cam", s.cam_off ? "on" : "off"],
               detail: names((s.usage || {}).cam).join(", ") || "not in use" },
@@ -240,7 +240,7 @@ Scope {
                                     Label {
                                         width: parent.width; elide: Text.ElideRight
                                         text: row.modelData.detail
-                                        color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Normal
+                                        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Normal
                                     }
                                 }
                                 Rectangle {
@@ -258,7 +258,7 @@ Scope {
                                         text: root.busy === row.modelData.id ? "…"
                                             : (row.modelData.id === "panic" ? "[!] " : "") + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
                                         color: row.stateColor
-                                        font.pixelSize: Theme.sizeSm
+                                        font.pixelSize: Theme.sizeRead
                                     }
                                 }
                                 MouseArea {

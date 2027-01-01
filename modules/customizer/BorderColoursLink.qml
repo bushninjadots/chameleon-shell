@@ -4,7 +4,7 @@ import qs.services
 
 // BorderColoursLink — on the cards about a border's shape: opens the card that holds all border colours.
 CustomizerChoice {
-    text: qsTr("BORDER COLOURS ›")
+    text: qsTr("Border colours ›")
     hint: qsTr("Opens Borders & outlines, where every border colour is")
     Layout.fillWidth: false
     implicitWidth: captionWidth + 20

@@ -11,8 +11,8 @@ CustomizerCard {
     Layout.fillWidth: true
     title: "Bottom bar"
     visible: botCard.tab.classicBar
-    description: "FRAMELESS puts modules directly on the wallpaper. RULER is a thin strip with marks, and DOCK fills the whole edge."
-    badge: botCard.tab.bottomVisible ? botCard.tab.bottomConfig.mode.toUpperCase() : "OFF"
+    description: "Frameless puts modules directly on the wallpaper. Ruler is a thin strip with marks, and Dock fills the whole edge."
+    badge: botCard.tab.bottomVisible ? botCard.tab.bottomConfig.mode.toUpperCase() : "Off"
     CustomizerPicker {
         showLabel: true
         label: qsTr("Bottom bar shape")

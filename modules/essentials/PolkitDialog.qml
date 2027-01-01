@@ -39,16 +39,11 @@ PanelWindow {
         pwInput.text = ""
     }
 
-    HyprlandFocusGrab {
-        windows: [win]
-        active: win.visible
-        onCleared: win.cancel()
-    }
-
+    // it covers the screen and holds the keyboard: a click beside it is no answer, only Escape and the buttons cancel
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.56)
-        MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: win.cancel() }
+        MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: pwInput.forceActiveFocus() }
     }
 
     WallpaperTex { id: wallTex; visible: false }
@@ -58,7 +53,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(430, win.width - 32)
         height: cardCol.implicitHeight + 32
-        Keys.onEscapePressed: { win.cancel(); e.accepted = true }
+        Keys.onEscapePressed: event => { win.cancel(); event.accepted = true }
 
         AdaptiveContainer {
             id: card; casts: true
@@ -87,20 +82,11 @@ PanelWindow {
                         width: 44; height: 44
                         InkOrb { cx: 22; cy: 22; orbR: 18; orbScale: 1 + win.pulse * 0.14; wallTex: wallTex; interactive: true }
                     }
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 2
-                        Text {
-                            text: qsTr("AUTHENTICATION REQUIRED")
-                            color: (win.flow && win.flow.supplementaryIsError) ? Theme.warning : Theme.signal
-                            font { family: Theme.fontDisplay; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 0.8 }
-                        }
-                        Text {
-                            Layout.fillWidth: true; elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                            text: (win.flow && win.flow.actionId) ? win.flow.actionId : qsTr("org.freedesktop.policykit.exec")
-                            color: Theme.muted
-                            font { family: Theme.font; pixelSize: Theme.sizeXs }
-                        }
+                    Text {
+                        Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                        text: win.flow && win.flow.supplementaryIsError ? qsTr("[!] That did not work") : qsTr("Password needed")
+                        color: win.flow && win.flow.supplementaryIsError ? Theme.warning : Theme.text
+                        font { family: Theme.fontDisplay; pixelSize: Theme.sizeTitle; weight: Font.DemiBold }
                     }
                     Rectangle {
                         width: 24; height: 24; radius: Theme.corner(6)
@@ -113,15 +99,15 @@ PanelWindow {
                 Text {
                     Layout.fillWidth: true; wrapMode: Text.Wrap
                     textFormat: Text.PlainText
-                    text: (win.flow && win.flow.message) ? win.flow.message : qsTr("Authentication is needed to run this privileged action.")
+                    text: (win.flow && win.flow.message) ? win.flow.message : qsTr("A program wants to do something only an administrator may.")
                     color: Theme.text
-                    font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Medium }
+                    font { family: Theme.font; pixelSize: Theme.sizeText; weight: Font.Medium }
                 }
 
                 RowLayout {
                     visible: Boolean(win.flow && win.flow.identities && win.flow.identities.length > 0)
                     Layout.fillWidth: true; spacing: 6
-                    Text { text: qsTr("USER"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { text: qsTr("As"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                     Repeater {
                         model: (win.flow && win.flow.identities) ? win.flow.identities : []
                         delegate: Rectangle {
@@ -130,7 +116,7 @@ PanelWindow {
                             width: idLbl.implicitWidth + 14; height: 22; radius: Theme.corner(5)
                             color: sel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: 1; border.color: sel ? Theme.signal : Theme.outline
-                            Text { id: idLbl; anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            Text { id: idLbl; anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.displayName || String(modelData); color: sel ? Theme.text : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeText; weight: Font.DemiBold } }
                             MouseArea {
                                 anchors.fill: parent; anchors.margins: -1; cursorShape: Qt.PointingHandCursor
                                 Accessible.role: Accessible.RadioButton; Accessible.name: idLbl.text; Accessible.checked: parent.sel; Accessible.onPressAction: act()
@@ -156,7 +142,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                             echoMode: (win.flow && win.flow.responseVisible) ? TextInput.Normal : TextInput.Password
-                            font { family: Theme.font; pixelSize: Theme.sizeMd }
+                            font { family: Theme.font; pixelSize: Theme.sizeText }
                             onTextEdited: win.triggerPulse()
                             Keys.onReturnPressed: win.submit()
                             Keys.onEnterPressed: win.submit()
@@ -175,25 +161,30 @@ PanelWindow {
                     ColumnLayout {
                         id: supCol; anchors { fill: parent; margins: 6 } spacing: 4
                         HazardBar { visible: parent.parent.err; Layout.fillWidth: true; height: 5; variant: "warning"; opacity: 0.7 }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: (parent.parent.err ? "[!] " : "") + (win.flow ? win.flow.supplementaryMessage : ""); color: parent.parent.err ? Theme.warning : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: (parent.parent.err ? "[!] " : "") + (win.flow ? win.flow.supplementaryMessage : ""); color: parent.parent.err ? Theme.warning : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeText; weight: Font.DemiBold } }
                     }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Item { Layout.fillWidth: true }
+                    Text {     // the action's own name, for those who want to look it up
+                        Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText
+                        text: (win.flow && win.flow.actionId) || ""
+                        color: Theme.textSecondary
+                        font { family: Theme.font; pixelSize: Theme.sizeRead }
+                    }
                     Rectangle {
                         width: cLbl.implicitWidth + 18; height: 28; radius: Theme.corner(6)
                         color: cMa.containsMouse ? Theme.surface : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                         border.width: 1; border.color: Theme.outline
-                        Text { id: cLbl; anchors.centerIn: parent; text: qsTr("CANCEL"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { id: cLbl; anchors.centerIn: parent; text: qsTr("Cancel"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeText; weight: Font.DemiBold } }
                         MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Cancel authentication"); onClicked: win.cancel() }
                     }
                     Rectangle {
                         width: aLbl.implicitWidth + 20; height: 28; radius: Theme.corner(6)
                         color: aMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.24)
                         border.width: 1; border.color: Theme.signal
-                        Text { id: aLbl; anchors.centerIn: parent; text: qsTr("AUTHENTICATE"); color: aMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { id: aLbl; anchors.centerIn: parent; text: qsTr("Allow"); color: aMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeText; weight: Font.DemiBold } }
                         MouseArea { id: aMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Authenticate"); onClicked: win.submit() }
                     }
                 }

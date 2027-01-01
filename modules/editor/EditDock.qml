@@ -66,7 +66,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: qsTr("EDIT BAR"); color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.rightMargin: 4 }
+                EditorLabel { text: qsTr("Edit bar"); color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.rightMargin: 4 }
                 Repeater {   // the bars that are on: the one lit is the one this dock changes
                     model: win.editor.liveBars
                     EditorChip {
@@ -80,24 +80,24 @@ PanelWindow {
                 }
                 Item { Layout.fillWidth: true }
                 EditorHistoryChips {}
-                EditorChip { Layout.fillWidth: false; Layout.leftMargin: 2; implicitWidth: captionWidth + 24; text: qsTr("DONE"); active: true; onPicked: Ui.editMode = false }
+                EditorChip { Layout.fillWidth: false; Layout.leftMargin: 2; implicitWidth: captionWidth + 24; text: qsTr("Done"); active: true; onPicked: Ui.editMode = false }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 12
                 EditorOptionRow {
                     Layout.preferredWidth: 372
-                    title: qsTr("EDGE")
-                    choices: [{ v: "floating", t: qsTr("FLOATING"), hint: qsTr("A gap between the bar and the screen edge") },
-                              { v: "flush", t: qsTr("FLUSH EDGE"), hint: qsTr("The bar touches the screen edge") },
-                              { v: "center-flush", t: qsTr("CENTER NOTCH"), hint: qsTr("Only the centre touches the screen edge") }]
+                    title: qsTr("Edge")
+                    choices: [{ v: "floating", t: qsTr("Floating"), hint: qsTr("A gap between the bar and the screen edge") },
+                              { v: "flush", t: qsTr("Flush edge"), hint: qsTr("The bar touches the screen edge") },
+                              { v: "center-flush", t: qsTr("Center notch"), hint: qsTr("Only the centre touches the screen edge") }]
                     current: win.editor.bar.attach || (win.editor.bar.shape === "full" ? "flush" : "floating")
                     onPicked: v => ShellState.set("layout", "bars." + win.editor.barId + ".attach", v)
                 }
                 EditorOptionRow {
                     Layout.fillWidth: true
-                    title: qsTr("ISLANDS")
-                    choices: [{ v: "split", t: qsTr("SPLIT ALL"), hint: qsTr("Every module gets its own island") },
-                              { v: "merge", t: qsTr("MERGE ALL"), hint: qsTr("Modules share one island per section") }]
+                    title: qsTr("Islands")
+                    choices: [{ v: "split", t: qsTr("Split all"), hint: qsTr("Every module gets its own island") },
+                              { v: "merge", t: qsTr("Merge all"), hint: qsTr("Modules share one island per section") }]
                     current: "-"
                     onPicked: v => ShellState.splitAllModules(win.editor.barId, v === "split")
                 }
@@ -106,17 +106,17 @@ PanelWindow {
                 Layout.fillWidth: true; spacing: 12
                 EditorOptionRow {
                     Layout.preferredWidth: 372
-                    title: qsTr("ADD")
-                    choices: [{ v: "module", t: "+ " + qsTr("MODULE") }, { v: "expander", t: "+ " + qsTr("GROUP"), hint: qsTr("A folding group that holds other modules") },
-                              { v: "notch", t: "+ " + qsTr("NOTCH"), hint: qsTr("A bay cut into the bar's edge") }]
+                    title: qsTr("Add")
+                    choices: [{ v: "module", t: "+ " + qsTr("Module") }, { v: "expander", t: "+ " + qsTr("Group"), hint: qsTr("A folding group that holds other modules") },
+                              { v: "notch", t: "+ " + qsTr("Notch"), hint: qsTr("A bay cut into the bar's edge") }]
                     current: Ui.addOpen ? "module" : ""
                     onPicked: v => { if (v === "module") Ui.addOpen = !Ui.addOpen; else if (v === "expander") win.editor.addExpander(); else win.editor.addNotch() }
                 }
                 EditorOptionRow {
                     Layout.fillWidth: true
-                    title: qsTr("MORE")
-                    choices: (win.editor.barId === "top" ? [{ v: "prism", t: qsTr("PRISM"), hint: qsTr("The rolling centre island") }] : [])
-                        .concat([{ v: "cfg", t: qsTr("ALL SETTINGS"), hint: qsTr("Open Settings at the bar's modules") }])
+                    title: qsTr("More")
+                    choices: (win.editor.barId === "top" ? [{ v: "prism", t: qsTr("Prism"), hint: qsTr("The rolling centre island") }] : [])
+                        .concat([{ v: "cfg", t: qsTr("All settings"), hint: qsTr("Open Settings at the bar's modules") }])
                     current: Ui.prismEditOpen ? "prism" : Ui.settingsOpen ? "cfg" : ""
                     onPicked: v => {
                         if (v === "prism") { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }
@@ -132,7 +132,7 @@ PanelWindow {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
             EditorLabel {
                 Layout.fillWidth: true; elide: Text.ElideRight
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; font.letterSpacing: 0
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; font.letterSpacing: 0
                 text: EditHistory.note || (Ui.addOpen ? qsTr("Click a module to add it, or drag it to any bar, notch or corner · Esc closes the list")
                     : qsTr("Drag a module to move it, click it to change it · drag a notch's edges to size it · Esc closes"))
             }
@@ -147,7 +147,7 @@ PanelWindow {
             border.color: win.overBin ? Theme.signal : Theme.textSecondary
             EditorLabel {
                 anchors.centerIn: parent
-                text: win.removing ? qsTr("DROP HERE TO REMOVE %1").arg(win.editor.labelOf(Ui.drag.key)) : ""
+                text: win.removing ? qsTr("Drop here to remove %1").arg(win.editor.labelOf(Ui.drag.key)) : ""
                 color: Theme.text; font.pixelSize: Theme.sizeMd
             }
         }

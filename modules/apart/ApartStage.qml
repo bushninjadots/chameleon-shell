@@ -48,8 +48,8 @@ FocusScope {
         leaving = true; hot = -1; settledApart = false; mode = "flat"
         leave.restart()
     }
-    Timer { id: leave; interval: Theme.animMs(540); onTriggered: Ui.settingsOpen = false }
-    Timer { id: settle; interval: 620; running: stage.mode === "apart" && !stage.settledApart; onTriggered: stage.settledApart = true }
+    Timer { id: leave; interval: Theme.animMs(300); onTriggered: Ui.settingsOpen = false }      // as long as the sheets need to fall together (ApartSheet.glide)
+    Timer { id: settle; interval: Theme.animMs(440); running: stage.mode === "apart" && !stage.settledApart; onTriggered: stage.settledApart = true }
     // it comes apart once the sheets that stand for the desktop are there (they are built between the frames); not later
     // than a third of a second
     property bool standing: false

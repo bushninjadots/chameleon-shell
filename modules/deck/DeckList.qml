@@ -93,12 +93,12 @@ ListView {
             id: hdrT
             x: 40; y: 12
             text: DeckService.sectLabel(hdr.section, list.deckWin.query !== "")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
         }
         Mono {
             id: hdrN
             x: hdrT.x + hdrT.implicitWidth + 8; anchors.baseline: hdrT.baseline
-            text: hdr.count; color: Theme.muted; font.pixelSize: Theme.sizeXs
+            text: hdr.count; color: Theme.muted; font.pixelSize: Theme.sizeRead
         }
         Rectangle { x: hdrN.x + hdrN.implicitWidth + 10; y: Math.round(hdrT.y + hdrT.height / 2); width: Math.max(0, parent.width - x - 10); height: 1; color: Theme.hairline }
     }
@@ -112,7 +112,7 @@ ListView {
             visible: parent.aside > 0
             x: 40; y: 14; width: parent.width - x - 12; wrapMode: Text.WordWrap
             text: qsTr("%1 of Chameleon's own helpers are not listed. Search to find them.").arg(parent.aside)
-            color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+            color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
         }
     }
 
@@ -170,7 +170,7 @@ ListView {
                 text: list.marked(row.it.blurb || "")
                 textFormat: Text.StyledText
                 elide: Text.ElideRight
-                color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+                color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeRead
             }
         }
         Row {
@@ -181,7 +181,7 @@ ListView {
             Mono {
                 visible: DeckService.isPinned(row.it.id)
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("PINNED"); color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs
+                text: qsTr("Pinned"); color: Theme.prismPrimary; font.pixelSize: Theme.sizeRead
             }
             Repeater {
                 model: row.caps
@@ -190,20 +190,20 @@ ListView {
                     required property string modelData
                     width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: Theme.corner(4)
                     color: row.on ? Theme.signal : Theme.surface; border.width: 1; border.color: row.on ? Theme.signal : Theme.outline
-                    Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: row.on ? Theme.base : Theme.text }
+                    Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeRead; color: row.on ? Theme.base : Theme.text }
                 }
             }
             Mono {   // a second combo (up / down pairs): the full set is in the inspector
                 readonly property int more: row.isKey ? (row.it.keys || []).length - 1 : 0
                 visible: more > 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: "+" + more; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                text: "+" + more; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
             Mono {
                 visible: text !== "" && row.own === ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: DeckService.tag(row.it)
-                color: text === "✓" ? Theme.nominal : text.startsWith("[!]") ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                color: text === "✓" ? Theme.nominal : text.startsWith("[!]") ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
         }
         HoverHandler { id: hover }

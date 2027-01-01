@@ -9,7 +9,7 @@ Text {
     color: Theme.text
     font.family: Theme.font
     font.features: Theme.fontFeatures
-    font.pixelSize: size === "xs" ? Theme.sizeXs : size === "md" ? Theme.sizeMd : Theme.sizeSm
+    font.pixelSize: size === "xs" ? Theme.sizeRead : size === "md" ? Theme.sizeMd : Theme.sizeRead
     font.weight: strong ? Font.Bold : Font.Medium
     font.letterSpacing: size === "xs" ? 0.6 : 0.3
     verticalAlignment: Text.AlignVCenter

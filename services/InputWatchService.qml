@@ -29,7 +29,7 @@ Singleton {
     function showLed(kind) { root._askLed = kind; probeLeds() }
     function _sayLed(kind) {
         const on = kind === "CAPS" ? root.capsOn : root.numOn
-        root.osdRequested(kind, on ? 1 : 0, on, on ? qsTr("LOCK ON") : qsTr("LOCK OFF"))
+        root.osdRequested(kind, on ? 1 : 0, on, on ? qsTr("On") : qsTr("Off"))
     }
 
     signal osdRequested(string kind, real value, bool active, string text)
@@ -120,7 +120,7 @@ Singleton {
         function onMicMutedChanged() {
             if (!root.armed) return
             const live = !AudioService.micMuted
-            root.osdRequested("MIC", live ? 1 : 0, live, live ? qsTr("LIVE") : qsTr("MUTED"))
+            root.osdRequested("MIC", live ? 1 : 0, live, live ? qsTr("On") : qsTr("Muted"))
         }
     }
 

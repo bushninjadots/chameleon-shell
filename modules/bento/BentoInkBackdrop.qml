@@ -23,8 +23,8 @@ Item {
     property vector2d extMousePos: Qt.vector2d(-999, -999)
     property real extMouseStrength: 0
     // The silk moves while the pointer does, slows down over a moment and holds its last frame, so an open panel costs
-    // nothing at rest (DESIGN.md: no idle animation). Every panel but a control center with music playing.
-    property bool settleWhenIdle: false
+    // nothing at rest (DESIGN.md: no idle animation). Every panel but a control center with music playing (BentoSlab).
+    property bool settleWhenIdle: true
     readonly property bool awake: !root.settleWhenIdle || root._left > 0
     property real _left: 0          // seconds until it rests
     property real _pace: 1          // 0..1: how fast the ink goes, so it neither stops nor starts with a jerk
@@ -199,7 +199,7 @@ Item {
         visible: root.edgeMarks && !root.lineless && root.cut <= 0
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
-        font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
+        font { family: Theme.fontMono; pixelSize: Theme.sizeRead }
         Accessible.ignored: true
     }
 
@@ -207,7 +207,7 @@ Item {
         visible: root.edgeMarks && !root.lineless && root.cut <= 0
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
-        font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
+        font { family: Theme.fontMono; pixelSize: Theme.sizeRead }
         Accessible.ignored: true
     }
 }

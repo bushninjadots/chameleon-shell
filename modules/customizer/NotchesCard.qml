@@ -16,8 +16,8 @@ CustomizerCard {
     // classic bar only: a themed bar style has no notch bays
     visible: (ShellState.layout.barStyle || "classic") === "classic" && tab.topMetrics.shape === "notch"
     title: "Notches"
-    description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "With the screen frame in TABS mode there are no notches. Choose FUSED or FLOATING in BAR › SCREEN FRAME." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
-    badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " NOTCHES" : ""
+    description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "With the screen frame in Tabs mode there are no notches. Choose Fused or Floating in Bar › Screen frame." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
+    badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " notches" : ""
     RowLayout {
         visible: tab.drawsBays
         Layout.fillWidth: true

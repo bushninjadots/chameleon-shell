@@ -23,6 +23,7 @@ ok("the soft shadow is dark, the halo light", lum(S.colour("soft", 0.6, orange))
 ok("a hard shadow on a dark wallpaper is not dark on dark", lum(S.colour("hard", 0.02, orange)) > 0.15 && lum(S.colour("hard", 0.6, orange)) < 0.05)
 const halo = Ok.toOklch(S.colour("halo", 0.02, orange)), grey = Ok.toOklch(S.colour("halo", 0.02, { h: 45, c: 0 }))
 ok("the halo has the wallpaper's hue, and none on a grey one", Math.abs(halo.h - 45) < 4 && halo.c > 0.08 && grey.c < 0.01, [halo, grey])
+ok("under a panel the halo stays nearly grey, still lighter than a dark wallpaper", Ok.toOklch(S.colour("halo", 0.02, orange, true)).c < 0.04 && lum(S.colour("halo", 0.02, orange, true)) > 0.1)
 ok("a colour without a tint is still a colour", Number.isFinite(S.colour("halo", 0.02, null).r))
 
 for (const look of ["soft", "halo", "hard"]) for (const size of [0.1, 1, 9]) for (const strength of [0, 1, 9]) for (const drop of [-3, 1, 9]) for (const widget of [false, true]) {
@@ -92,7 +93,7 @@ ok("the light rests with the mouse, with less motion and without widgets", /if \
     && /wanted: users > 0 && \(follows \|\| parts\)/.test(light) && /lit: !editing && frames\.length > 0 && Hypr\.activeWindow\?\.fullscreen !== true/.test(layer))
 ok("no borders: containers, popouts, the screen frame, window frames and Hyprland's own ask the switch of their part",
     /edged: lineBorder && borderSize > 0 && !lineless/.test(src("components/AdaptiveContainer.qml")) && /if \(ShellState\.barLineless \|\| mode === "none"/.test(theme)
-    && /bezelFinish\(frameLineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.windowLineless\)/.test(src("shell.qml")) && /if \(ShellState\.windowLineless\) tree\.general\.border_size = 0/.test(hypr))
+    && /bezelFinish\(frameLineless \?/.test(src("services/ShellState.qml")) && /modes\(ShellState\.geometry, ShellState\.windowLineless\)/.test(src("shell.qml")) && /borderSize: ShellState\.windowLineless \? 0 :/.test(hypr) && /ShellState\.windowLineless/.test(hypr))
 { const none = { lines: false }, bar = Object.assign({}, none, D.edged(none, "bar", true)), at = s => D.EDGES.filter(p => D.lined(s, p)).join()
   ok("a border on the bar and none on the windows", at(none) === "" && at(bar) === "bar" && D.mixed(bar) && !D.mixed(none), bar)
   const all = D.EDGES.reduce((s, p) => Object.assign({}, s, D.edged(s, p, true)), none)

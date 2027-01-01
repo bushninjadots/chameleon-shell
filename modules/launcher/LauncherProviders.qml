@@ -33,7 +33,7 @@ Scope {
         if (!p) return null
         if (p.mode === "calc") {
             if (!p.term) return [{ smart: true, palette: "calc", kind: "CALC", name: qsTr("Type math or unit conversion…"),
-                                   sub: qsTr("E.G. = (1920*0.65)  ·  48PX TO REM  ·  25C TO F"), value: "" }]
+                                   sub: qsTr("E.G. = (1920*0.65)  ·  48PX To rem  ·  25C To f"), value: "" }]
             const res = Calc.evaluate(p.term)
             if (res && res.ok) return [{ smart: true, palette: "calc", kind: "CALC", name: res.formatted, sub: res.detail + " · ENTER TO COPY",
                                          value: res.formatted, payload: { copy: res.formatted } }]
@@ -54,7 +54,7 @@ Scope {
             return [{
                 smart: true, palette: "noteAdd", kind: "NOTE",
                 name: p.term ? qsTr("Save note: %1").arg(p.term) : qsTr("Type note or [] to-do…"),
-                sub: qsTr("ENTER SAVES TO INKFORM NOTES"), value: p.term
+                sub: qsTr("Enter saves to inkform notes"), value: p.term
             }]
         }
         if (p.mode === "notes") {
@@ -73,7 +73,7 @@ Scope {
             return [{
                 smart: true, palette: "timeline", kind: "TIME",
                 name: p.term ? qsTr("Search timeline: %1").arg(p.term) : qsTr("Open the activity history"),
-                sub: qsTr("NOTIFICATIONS · CLIPBOARD · SCREENSHOTS · NOTES · HERDR"), value: p.term
+                sub: qsTr("Notifications · Clipboard · Screenshots · Notes · Herdr"), value: p.term
             }]
         }
         return null
@@ -100,7 +100,7 @@ Scope {
             if (!item.value) return
             const r = NotesService.capture(item.value, "line")
             if (r && r.ok) Ui.launcherOpen = false
-            else InputWatchService.osdRequested("NOTE", 0, false, qsTr("NOT SAVED"))
+            else InputWatchService.osdRequested("NOTE", 0, false, qsTr("Not saved"))
             return
         }
         Ui.launcherOpen = false

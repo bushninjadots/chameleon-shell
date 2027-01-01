@@ -9,7 +9,7 @@ CustomizerCard {
     id: wpCard
     title: "Wallpaper picker"
     readonly property string pickerNow: (ShellState.layout || {}).wallpaperPicker || "skwd"
-    badge: pickerNow === "chameleon" ? "CHAMELEON" : "SKWD-WALL"
+    badge: pickerNow === "chameleon" ? "Chameleon" : "skwd-wall"
     description: "Choose what opens from Super+W and Chameleon’s wallpaper buttons."
     CustomizerPicker {
         label: qsTr("Wallpaper picker")

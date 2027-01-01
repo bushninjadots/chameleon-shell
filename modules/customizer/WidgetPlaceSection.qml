@@ -18,7 +18,7 @@ ColumnLayout {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         enabled: section.widgets.length > 0 && section.frameThere
-        label: qsTr("Where your widgets live") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: qsTr("Where your widgets live") + (current === "mixed" ? qsTr(" · Mixed") : "")
         options: [ { v: "desktop", t: "ON THE DESKTOP" }, { v: "frame", t: "IN THE FRAME" } ]
         current: section.hanging === 0 ? "desktop" : section.hanging === section.widgets.length ? "frame" : "mixed"
         onChose: v => WidgetLayoutService.setAllPlace(WidgetLayoutService.focusedOutput, v)

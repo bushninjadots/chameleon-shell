@@ -25,8 +25,8 @@ ColumnLayout {
         : kind === "selected" ? qsTr("%1 picked").arg(scope.modules.length)
         : qsTr("%1 bar").arg(barName)
 
-    function barTitle(b) { return ({ top: qsTr("TOP"), bottom: qsTr("BOTTOM"), left: qsTr("LEFT"), right: qsTr("RIGHT") })[b] || String(b).toUpperCase() }
-    function where(m) { return m.barId === "corner" ? qsTr("CORNER") : barTitle(m.barId) + " · " + (m.section.indexOf("notch") === 0 ? qsTr("BAY %1").arg(Number(m.section.slice(5)) + 1) : m.section.toUpperCase()) }
+    function barTitle(b) { return ({ top: qsTr("Top"), bottom: qsTr("Bottom"), left: qsTr("Left"), right: qsTr("Right") })[b] || String(b).toUpperCase() }
+    function where(m) { return m.barId === "corner" ? qsTr("Corner") : barTitle(m.barId) + " · " + (m.section.indexOf("notch") === 0 ? qsTr("Bay %1").arg(Number(m.section.slice(5)) + 1) : m.section.toUpperCase()) }
     function toggle(mk) { picked = picked.indexOf(mk) >= 0 ? picked.filter(k => k !== mk) : picked.concat([mk]) }
     onBarIdChanged: if (MS.sectionsOf(barId).indexOf(section) < 0) section = MS.sectionsOf(barId)[0]
 
@@ -36,9 +36,9 @@ ColumnLayout {
     CustomizerPicker {
         showLabel: true
         label: qsTr("Style applies to")
-        options: [ { v: "bar", t: qsTr("BAR"), hint: qsTr("Every module on one bar (the shell-wide style lives in THEME › CORNERS & GLASS)") },
-                   { v: "section", t: qsTr("SECTION"), hint: qsTr("One section of one bar") },
-                   { v: "selected", t: qsTr("PICK"), hint: qsTr("Modules you pick below") } ]
+        options: [ { v: "bar", t: qsTr("Bar"), hint: qsTr("Every module on one bar (the shell-wide style lives in Theme › Corners & Glass)") },
+                   { v: "section", t: qsTr("Section"), hint: qsTr("One section of one bar") },
+                   { v: "selected", t: qsTr("Pick"), hint: qsTr("Modules you pick below") } ]
         current: sc.kind
         onChose: v => sc.kind = v
     }

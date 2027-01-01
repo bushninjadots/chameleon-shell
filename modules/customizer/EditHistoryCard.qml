@@ -10,8 +10,8 @@ CustomizerCard {
     visible: !ShellState.safeMode
     RowLayout {
         Layout.fillWidth: true
-        CustomizerChoice { text: qsTr("UNDO (%1)").arg(ShellState.undoCount); enabled: ShellState.undoCount > 0 && !ShellState.pendingWrites; onPicked: ShellState.stepHistory(true) }
-        CustomizerChoice { text: qsTr("REDO (%1)").arg(ShellState.redoCount); enabled: ShellState.redoCount > 0 && !ShellState.pendingWrites; onPicked: ShellState.stepHistory(false) }
+        CustomizerChoice { text: qsTr("Undo (%1)").arg(ShellState.undoCount); enabled: ShellState.undoCount > 0 && !ShellState.pendingWrites; onPicked: ShellState.stepHistory(true) }
+        CustomizerChoice { text: qsTr("Redo (%1)").arg(ShellState.redoCount); enabled: ShellState.redoCount > 0 && !ShellState.pendingWrites; onPicked: ShellState.stepHistory(false) }
     }
     CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: ShellState.historyStatus; visible: text.length > 0; color: Theme.textSecondary }
 }

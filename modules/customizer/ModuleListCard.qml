@@ -7,11 +7,11 @@ CustomizerCard {
     id: card
     required property var tab
     title: "Bar modules"
-    description: card.corners ? qsTr("The modules in the four screen corners. Open ✎ to change one, or ALL MODULES AT ONCE to change them together. Click a module at the bottom to add it to the bottom right corner.")
-        : qsTr("The modules on this bar, in order. SPLIT gives one its own island. Open ✎ to change one: its shape, border, colours and fill. ALL MODULES AT ONCE changes them together. Click a module at the bottom to add it at the end.")
+    description: card.corners ? qsTr("The modules in the four screen corners. Open ✎ to change one, or All modules at once to change them together. Click a module at the bottom to add it to the bottom right corner.")
+        : qsTr("The modules on this bar, in order. Split gives one its own island. Open ✎ to change one: its shape, border, colours and fill. All modules at once changes them together. Click a module at the bottom to add it at the end.")
     readonly property bool corners: card.tab.onCorners
     readonly property string barId: card.corners ? "corner" : card.tab.modulesOn
-    badge: card.tab.activeMods.length + (card.corners ? " IN THE CORNERS" : " ON THE BAR")
+    badge: card.tab.activeMods.length + (card.corners ? " in the corners" : " on the bar")
     // chameleon-66b: with the prism on (and a shape that seats it) the CENTRE list is not drawn; the faces are
     readonly property var prismCfg: card.tab.ctx.bar().prism || ({})
     readonly property bool prismReplacesCenter: card.barId === "top" && card.prismCfg.enabled === true && ["cutout", "islands", "frameless"].indexOf(card.tab.ctx.bar().shape || "islands") >= 0
@@ -30,14 +30,14 @@ CustomizerCard {
                 text: qsTr("The prism is on: the modules in the centre (C) are not shown. The prism's faces show instead.")
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             }
-            CustomizerChoice { text: qsTr("EDIT FACES"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/notch" }
+            CustomizerChoice { text: qsTr("Edit faces"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/notch" }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 4
-            CustomizerChoice { text: "DRAG ON THE BAR"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
-            CustomizerChoice { visible: !card.corners; text: "+ FOLDING GROUP"; onPicked: { const res = ShellState.addExpander(card.barId, card.tab.addSection); if (res) card.tab.expandedModKey = res.moduleKey } }
-            CustomizerChoice { visible: !card.corners; text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(card.barId, true) }
-            CustomizerChoice { visible: !card.corners; text: "MERGE ALL"; onPicked: ShellState.splitAllModules(card.barId, false) }
+            CustomizerChoice { text: "Drag on the bar"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
+            CustomizerChoice { visible: !card.corners; text: "+ Folding group"; onPicked: { const res = ShellState.addExpander(card.barId, card.tab.addSection); if (res) card.tab.expandedModKey = res.moduleKey } }
+            CustomizerChoice { visible: !card.corners; text: "Split all"; onPicked: ShellState.splitAllModules(card.barId, true) }
+            CustomizerChoice { visible: !card.corners; text: "Merge all"; onPicked: ShellState.splitAllModules(card.barId, false) }
         }
 
         ModuleFind { card: card }

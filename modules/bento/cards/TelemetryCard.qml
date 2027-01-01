@@ -79,19 +79,19 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeSm; color: tile.fault ? Theme.warning : Theme.textSecondary }
+                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeRead; color: tile.fault ? Theme.warning : Theme.textSecondary }
                 Item { Layout.fillWidth: true }
                 BentoLabel { text: tile.value; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: tile.fault ? Theme.warning : Theme.text }
             }
             BentoSpark { values: tile.values; max: tile.max; floor: tile.floor; color: tile.fault ? Theme.warning : Theme.prismPrimary; Layout.fillWidth: true; Layout.preferredHeight: 20 }
-            BentoLabel { visible: tile.sub.length > 0; text: tile.sub; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; color: Theme.textSecondary; Layout.fillWidth: true }
+            BentoLabel { visible: tile.sub.length > 0; text: tile.sub; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; color: Theme.textSecondary; Layout.fillWidth: true }
         }
     }
 
     BentoLabel {
         Layout.fillWidth: true
         text: qsTr("History: %1 s · sample: %2 s").arg(SystemStats.historySpanSecs).arg(SystemStats.sampleIntervalMs / 1000)
-        font.pixelSize: Math.max(10, Theme.sizeSm)
+        font.pixelSize: Math.max(10, Theme.sizeRead)
         color: Theme.textSecondary
     }
     GridLayout {
@@ -133,10 +133,10 @@ ColumnLayout {
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
-            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("Disk"); font.pixelSize: Theme.sizeSm; color: root.diskFull ? Theme.warning : Theme.textSecondary }
+            BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("Disk"); font.pixelSize: Theme.sizeRead; color: root.diskFull ? Theme.warning : Theme.textSecondary }
             BentoLabel {
                 text: SystemStats.diskSize > 0 ? P.gib(SystemStats.diskUsed) + " / " + P.gib(SystemStats.diskSize) + " GiB" : "—"
-                font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true
+                font.pixelSize: Theme.sizeRead; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true
             }
         }
         Rectangle {
@@ -153,7 +153,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 2
             spacing: 4
-            BentoLabel { text: "↓" + P.rate(NetworkService.rxRate) + " ↑" + P.rate(NetworkService.txRate); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+            BentoLabel { text: "↓" + P.rate(NetworkService.rxRate) + " ↑" + P.rate(NetworkService.txRate); font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
             BentoPillChip {
                 id: batteryAction
                 compact: true
@@ -198,10 +198,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("Cores"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: qsTr("Cores"); font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
                     BentoLabel {
                         text: qsTr("%1 threads · peak %2").arg(SystemStats.cores.length).arg(root.pct(Math.max(0, ...SystemStats.cores)))
-                        font.pixelSize: Theme.sizeSm; color: Theme.textSecondary
+                        font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
                     }
                 }
                 Row {
@@ -233,7 +233,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("Network"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: qsTr("Network"); font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
                     BentoLabel { text: "↓ " + P.rate(NetworkService.rxRate) + "/s"; font.pixelSize: Theme.sizeRead }
                     BentoLabel { text: "↑ " + P.rate(NetworkService.txRate) + "/s"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
                 }
@@ -252,9 +252,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BentoLabel { text: qsTr("Busiest"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.fillWidth: true }
-                    BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
-                    BentoLabel { text: "Memory"; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+                    BentoLabel { text: qsTr("Busiest"); font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.fillWidth: true }
+                    BentoLabel { text: "CPU"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
+                    BentoLabel { text: "Memory"; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                 }
                 Repeater {
                     model: SystemStats.topProcs.slice(0, 3)
@@ -276,6 +276,6 @@ ColumnLayout {
         spacing: 6
         Layout.fillWidth: true
         HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-        BentoLabel { text: root.faultText; color: Theme.warning; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
+        BentoLabel { text: root.faultText; color: Theme.warning; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
     }
 }

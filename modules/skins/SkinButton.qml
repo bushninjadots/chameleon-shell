@@ -44,7 +44,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.key !== ""
             text: root.key
-            font.pixelSize: Theme.sizeSm; font.letterSpacing: 0; font.weight: Font.Normal
+            font.pixelSize: Theme.sizeRead; font.letterSpacing: 0; font.weight: Font.Normal
             color: root.strong ? root.ink.base : root.ink.muted
         }
     }

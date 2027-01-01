@@ -7,7 +7,7 @@ import qs.components
 // are too small to hold it, so there it gets a window of its own beside the item (BarTipWindow).
 Item {
     id: tip
-    property Module owner: null
+    property Item owner: null      // a Module; not by its type, which needs this file
     property Item target: parent
     property string text: ""
     property bool wanted: false

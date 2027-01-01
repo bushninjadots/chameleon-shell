@@ -10,7 +10,7 @@ CustomizerCard {
     id: root
     title: qsTr("Monitors")
     open: false
-    badge: selectedOutput ? selectedOutput : qsTr("ALL MONITORS")
+    badge: selectedOutput ? selectedOutput : qsTr("All monitors")
     description: qsTr("Pick a monitor to give its bar its own shape, module text, height and gap. Everything else follows the settings for all monitors.")
 
     property string selectedOutput: ""
@@ -31,7 +31,7 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 4
         CustomizerChoice {
-            text: qsTr("ALL MONITORS")
+            text: qsTr("All monitors")
             width: Math.max(44, captionWidth + 16)     // a Flow gives no width
             active: root.selectedOutput === ""
             onPicked: root.selectedOutput = ""
@@ -101,7 +101,7 @@ CustomizerCard {
         RowLayout {
             Layout.fillWidth: true
             CustomizerChoice {
-                text: qsTr("↺ RESET MONITOR")
+                text: qsTr("↺ Reset monitor")
                 active: false
                 onPicked: ShellState.set("layout", "screenProfiles." + root.selectedOutput, undefined)
             }

@@ -58,7 +58,7 @@ FocusScope {
 
     Column {
         x: 20; y: 16; width: Math.max(0, parent.width - 40); spacing: 10
-        Mono { text: pane.adding && !pane.now.length ? qsTr("KEYS FOR") : qsTr("NEW KEYS FOR"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        Mono { text: pane.adding && !pane.now.length ? qsTr("Keys for") : qsTr("New keys for"); color: Theme.muted; font.pixelSize: Theme.sizeRead }
         Mono { width: parent.width; wrapMode: Text.Wrap; text: pane.it ? pane.it.name : ""; font.pixelSize: Theme.sizeLg }
         Mono {
             visible: pane.now.length > 1
@@ -75,7 +75,7 @@ FocusScope {
                     readonly property bool on: pane.which === index
                     width: oldT.implicitWidth + 18; height: 26; radius: Theme.corner(5)
                     color: Theme.surface; border.width: 1; border.color: on && pane.now.length > 1 ? Theme.signal : Theme.outline
-                    Mono { id: oldT; anchors.centerIn: parent; text: old.modelData.split("+").join(" + "); font.pixelSize: Theme.sizeXs; color: old.on ? Theme.text : Theme.textSecondary }
+                    Mono { id: oldT; anchors.centerIn: parent; text: old.modelData.split("+").join(" + "); font.pixelSize: Theme.sizeRead; color: old.on ? Theme.text : Theme.textSecondary }
                     PanelAction { anchors.fill: parent; label: qsTr("Change %1").arg(old.modelData); onActivated: { pane.which = old.index; pane.forceActiveFocus() } }
                 }
             }

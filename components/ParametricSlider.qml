@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 import "../services/settings/Touched.js" as Touched
+import "./PlainWords.js" as Plain
 
 // ParametricSlider — Figma "Control/Tactical_Slider": label + vermilion value badge, segmented track,
 // filled part vermilion (solid blocks, or diagonal stripes with `striped`), white pill thumb.
@@ -10,7 +11,7 @@ import "../services/settings/Touched.js" as Touched
 Item {
     id: root
     property string label: ""
-    property int textSize: settingsRow ? Theme.sizeRead : Theme.sizeXs           // label, value and reset
+    property int textSize: settingsRow ? Theme.sizeRead : Theme.sizeRead           // label, value and reset
     property real value: 0
     property real from: 0
     property real to: 1
@@ -92,7 +93,7 @@ Item {
             // a settings row grows to fit its label; the compact form keeps one fixed line
             wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
             elide: root.settingsRow ? Text.ElideNone : Text.ElideRight
-            text: root.settingsRow ? root.label : root.label.toUpperCase()
+            text: Plain.say(root.label)
             color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: root.textSize; font.weight: Font.Bold
             font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
         }

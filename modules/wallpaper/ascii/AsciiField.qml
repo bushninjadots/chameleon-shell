@@ -26,7 +26,7 @@ Item {
     // the cell: the chosen type-scale step, a little larger, at the mono font's advance and line height
     readonly property int px: {
         const s = view.config ? view.config.cellSize : "md"
-        return Math.round((s === "sm" ? Theme.sizeSm : s === "lg" ? Theme.sizeLg : s === "xl" ? Theme.sizeXl : Theme.sizeMd) * 1.3)
+        return Math.round((s === "sm" ? Theme.sizeRead : s === "lg" ? Theme.sizeLg : s === "xl" ? Theme.sizeXl : Theme.sizeMd) * 1.3)
     }
     FontMetrics {
         id: fm

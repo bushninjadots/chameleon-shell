@@ -89,15 +89,14 @@ ColumnLayout {
         visible: !root.expandedPreview
         Layout.fillWidth: true; Layout.preferredHeight: 24; spacing: 4
         WallRowLabel { visible: root.roomy; text: qsTr("View") }
-        Repeater {
-            model: WVS.MODES
-            Chip {
-                id: vc
-                required property string modelData
-                text: WVS.MODE_META[modelData].label; hint: WVS.MODE_META[modelData].hint
-                active: root.viewMode === modelData
-                onClicked: root.viewSelected(vc.modelData)
-            }
+        ChameleonSelect {
+            id: viewPick
+            Layout.preferredWidth: Math.round(11 * Theme.sizeRead); Layout.preferredHeight: 24
+            model: WVS.MODES.map(m => WVS.MODE_META[m].label)
+            currentIndex: WVS.MODES.indexOf(root.viewMode)
+            Accessible.name: qsTr("View"); Accessible.description: WVS.MODE_META[root.viewMode]?.hint ?? ""
+            onActivated: i => { root.returnFocusRequested(); root.viewSelected(WVS.MODES[i]) }
+            ChameleonTooltip { visible: viewPick.hovered && !viewPick.listOpen; text: qsTr("%1. V takes the next view.").arg(viewPick.Accessible.description); width: Math.min(280, implicitWidth) }
         }
         Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; Layout.leftMargin: 4; Layout.rightMargin: 4; color: Theme.hairline }
         WallRowLabel { visible: root.roomy && !root.whActive; text: qsTr("Order") }

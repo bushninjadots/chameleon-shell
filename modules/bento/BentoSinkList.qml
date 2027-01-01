@@ -17,7 +17,7 @@ ColumnLayout {
         visible: sinks.devices.length === 0
         text: sinks.input ? qsTr("No microphones") : qsTr("No output devices")
         color: Theme.muted
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
     }
     Repeater {
         model: sinks.devices
@@ -43,7 +43,7 @@ ColumnLayout {
                     color: sinkRow.isDefault ? Theme.nominal : Theme.text
                     font.weight: sinkRow.isDefault ? Font.Bold : Font.Medium
                 }
-                BentoLabel { text: sinkRow.isDefault ? "Default" : "Use"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeSm }
+                BentoLabel { text: sinkRow.isDefault ? "Default" : "Use"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeRead }
             }
             PanelAction {
                 id: sinkMouse

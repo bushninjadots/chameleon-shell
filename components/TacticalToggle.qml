@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import "../services/settings/Touched.js" as Touched
+import "./PlainWords.js" as Plain
 
 // TacticalToggle — compact labeled tactical switch (height 22, switch housing 28x12).
 // autoToggle defaults to false so declarative `checked: Service.prop` bindings stay intact;
@@ -102,7 +103,7 @@ Rectangle {
                 wrapMode: root.settingsRow ? Text.Wrap : Text.NoWrap
                 color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: root.settingsRow ? Theme.sizeText : Theme.sizeSm
+                font.pixelSize: root.settingsRow ? Theme.sizeText : Theme.sizeRead
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
@@ -117,7 +118,7 @@ Rectangle {
                 color: Theme.signal
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Bold
                 anchors.verticalCenter: parent.verticalCenter
                 MouseArea {
@@ -133,10 +134,10 @@ Rectangle {
             Text {
                 id: stateText
                 visible: !root.settingsRow
-                text: root.checked ? root.labelOn : root.labelOff
+                text: Plain.say(root.checked ? root.labelOn : root.labelOff)
                 color: root.checked ? Theme.nominal : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter

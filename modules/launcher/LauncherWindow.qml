@@ -117,10 +117,10 @@ PanelWindow {
 
                             Text {
                                 visible: searchInput.text.length === 0
-                                text: win.launcher.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
+                                text: win.launcher.clipMode ? "Filter clipboard..." : "Search applications..."
                                 color: Theme.textSecondary
                                 font.family: Theme.font
-                                font.pixelSize: Theme.sizeSm
+                                font.pixelSize: Theme.sizeRead
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -129,7 +129,7 @@ PanelWindow {
                             visible: win.launcher.query.length > 0
                             text: "✕"
                             color: Theme.textSecondary
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeRead
                             PanelAction {
                                 label: qsTr("Clear search")
                                 anchors.fill: parent
@@ -165,7 +165,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: win.launcher.clipMode ? qsTr("Nothing copied yet") : qsTr("No app by that name")
                     color: Theme.muted
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Medium
                 }
 
@@ -239,14 +239,14 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: rowItem.modelData.smart ? rowItem.modelData.kind : (rowItem.modelData.name || "?").charAt(0).toUpperCase()
                                     color: Theme.muted
-                                    font.pixelSize: Theme.sizeXs
+                                    font.pixelSize: Theme.sizeRead
                                 }
                             }
 
                             LauncherLabel {
                                 text: rowItem.modelData.name || ""
                                 color: rowItem.modelData.kind === "WARN" ? Theme.textSecondary : rowItem.selected ? Theme.text : Theme.textSecondary
-                                font.pixelSize: Theme.sizeSm
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: rowItem.selected ? Font.Bold : Font.Medium
                                 elide: Text.ElideRight
                                 Layout.maximumWidth: rowItem.modelData.smart ? 380 : 200
@@ -256,16 +256,16 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: rowItem.modelData.command ? (rowItem.modelData.sub || "") : (rowItem.modelData.smart ? "" : (rowItem.modelData.sub || ""))
                                 color: Theme.muted
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
 
                             LauncherLabel {
                                 visible: rowItem.selected
-                                text: "ENTER"
+                                text: "Enter"
                                 color: Theme.signal
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                             }
                         }
 
@@ -282,14 +282,14 @@ PanelWindow {
                                 implicitWidth: 26
                                 implicitHeight: 14
                                 color: Theme.nominal
-                                LauncherLabel { anchors.centerIn: parent; text: "IMG"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                                LauncherLabel { anchors.centerIn: parent; text: "Img"; color: Theme.base; font.pixelSize: Theme.sizeRead }
                             }
 
                             LauncherLabel {
                                 visible: rowItem.modelData.isImage !== true
                                 text: "#" + String(rowItem.modelData.id || "")
                                 color: Theme.muted
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: Font.Medium
                                 Layout.preferredWidth: 30
                             }
@@ -298,7 +298,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: rowItem.modelData.text || ""
                                 color: rowItem.selected ? Theme.text : Theme.textSecondary
-                                font.pixelSize: Theme.sizeSm
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: rowItem.selected ? Font.Bold : Font.Medium
                                 elide: Text.ElideRight
                             }
@@ -307,7 +307,7 @@ PanelWindow {
                                 visible: rowItem.selected || rowMouse.containsMouse
                                 text: "✕"
                                 color: Theme.textSecondary
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                                 PanelAction {
                                     label: qsTr("Delete clipboard item")
                                     anchors.fill: parent

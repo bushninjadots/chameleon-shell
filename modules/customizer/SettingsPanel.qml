@@ -173,7 +173,7 @@ PanelWindow {
 
         BentoInkBackdrop {
             anchors.fill: parent; anchors.margins: 2; z: -1
-            shown: panel.visible; showAmbientOrb: false; cornerRadius: chassis.radius; silkOpacity: 0.22; settleWhenIdle: true
+            shown: panel.visible; showAmbientOrb: false; cornerRadius: chassis.radius; silkOpacity: 0.22
             useExternalPointer: true; extMousePos: cfgPtrInk.pointerPos; extMouseStrength: cfgPtrInk.pointerStrength
         }
         PointerInkLayer { id: cfgPtrInk; anchors.fill: parent; z: 60; active: panel.visible }
@@ -299,7 +299,7 @@ PanelWindow {
                             }
                             CustomizerChoice {
                                 visible: Object.keys(ShellState.saveErrors).length > 0; Layout.fillWidth: false; implicitWidth: 84
-                                text: qsTr("RETRY"); onPicked: ShellState.retryFailedSaves()
+                                text: qsTr("Retry"); onPicked: ShellState.retryFailedSaves()
                             }
                             CustomizerChoice { visible: !Object.keys(ShellState.saveErrors).length; Layout.fillWidth: false; implicitWidth: 32; text: "✕"; hint: qsTr("Dismiss search message"); onPicked: Ui.settingsSearchError = "" }
                         }
@@ -331,14 +331,14 @@ PanelWindow {
                 id: footerBar; visible: !panel.apart
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 8 }
                 height: visible ? 24 : 0; spacing: 6
-                Kbd { text: "ALT+1-" + panel.allTabs.length }
-                CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
+                Kbd { text: "Alt+1–" + panel.allTabs.length }
+                CustomizerLabel { text: "Tabs"; color: Theme.muted; font.pixelSize: Theme.sizeRead }
                 Kbd { text: "CTRL+K" }
-                CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
+                CustomizerLabel { text: "Search"; color: Theme.muted; font.pixelSize: Theme.sizeRead }
                 Kbd { text: "ESC" }
-                CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeSm }
+                CustomizerLabel { text: "Close"; color: Theme.muted; font.pixelSize: Theme.sizeRead }
                 Item { Layout.fillWidth: true }
-                CustomizerChoice { visible: flick.contentY > 140; text: "↑ TOP"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
+                CustomizerChoice { visible: flick.contentY > 140; text: "↑ Top"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
             }
 
             SettingsSearchPopup { id: searchPopup; onLost: panel.beginPreloadTabs(); flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev; allowed: !panel.apart }

@@ -197,7 +197,7 @@ PopupWindow {
                 height: visible ? 18 : 0
                 BentoLabel { text: pop.title; font.pixelSize: Theme.sizeMd }
                 Item { Layout.fillWidth: true }
-                BentoLabel { text: pop.meta; color: pop.metaColor; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: pop.meta; color: pop.metaColor; font.pixelSize: Theme.sizeRead }
             }
             Rectangle { visible: header.visible; x: 10; y: header.y + header.height + 5; width: parent.width - 20; height: 1; color: Theme.hairline }
 

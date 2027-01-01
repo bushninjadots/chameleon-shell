@@ -25,9 +25,9 @@ Column {
         Rectangle { y: 9; width: 8; height: 8; radius: 4; color: Theme.prismPrimary }
         Mono {
             x: 16; anchors.verticalCenter: parent.verticalCenter
-            text: s.deckWin.assign ? qsTr("COMMAND DECK · NEW SHORTCUT") : !s.deckWin.query ? qsTr("COMMAND DECK")
-                : s.history ? qsTr("COMMAND DECK · SEARCHING WHAT YOU RAN") : qsTr("COMMAND DECK · SEARCHING ALL TABS")
-            color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4
+            text: s.deckWin.assign ? qsTr("Command deck · New shortcut") : !s.deckWin.query ? qsTr("Command deck")
+                : s.history ? qsTr("Command deck · Searching what you ran") : qsTr("Command deck · Searching all tabs")
+            color: Theme.prismPrimary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
         }
         Rectangle {   // one plate slides between the tabs; hidden while a query searches all of them
             readonly property Item on: tabRep.count ? tabRep.itemAt(Math.max(0, DeckService.tabs.indexOf(Ui.deckTab))) : null
@@ -61,7 +61,7 @@ Column {
                         id: tabT
                         anchors.centerIn: parent
                         text: tab.modelData + "  " + DeckService.count(tab.modelData)
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeRead
                         color: tab.on ? Theme.text : Theme.textSecondary
                     }
                     MouseArea {
@@ -144,8 +144,8 @@ Column {
             id: count
             visible: !viewSwitch.visible
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            text: DeckService.scanning && !DeckService.items.length ? qsTr("LOOKING…") : s.deckWin.query ? qsTr("%1 FOUND").arg(s.deckWin.rows.length) : ""
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+            text: DeckService.scanning && !DeckService.items.length ? qsTr("Looking…") : s.deckWin.query ? qsTr("%1 found").arg(s.deckWin.rows.length) : ""
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
     }
 
