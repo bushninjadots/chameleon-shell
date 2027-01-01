@@ -44,7 +44,7 @@ PanelWindow {
         const list = [
             {
                 icon: "▣",
-                label: qsTr("STASHBOX"),
+                label: qsTr("Stashbox"),
                 hint: qsTr("Open saved drops"),
                 active: false,
                 enabled: true,
@@ -52,7 +52,7 @@ PanelWindow {
             },
             {
                 icon: StashService.feedMode ? "●" : "◉",
-                label: StashService.feedMode ? qsTr("STOP FEEDING") : qsTr("FEED MODE"),
+                label: StashService.feedMode ? qsTr("Stop feeding") : qsTr("Feed mode"),
                 hint: StashService.feedMode ? qsTr("Click to finish") : qsTr("Drop files onto Cham"),
                 active: StashService.feedMode,
                 enabled: true,
@@ -60,7 +60,7 @@ PanelWindow {
             },
             {
                 icon: "▲",
-                label: qsTr("BAR NEST"),
+                label: qsTr("Bar nest"),
                 hint: menu.hasBarGap ? qsTr("Stroll top bar gap") : qsTr("No free bar gap"),
                 active: false,
                 enabled: menu.hasBarGap,
@@ -70,7 +70,7 @@ PanelWindow {
         if (menu.hasPrism) {
             list.push({
                 icon: "◎",
-                label: qsTr("PRISM WHEEL"),
+                label: qsTr("Prism wheel"),
                 hint: qsTr("Run the prism"),
                 active: false,
                 enabled: true,
@@ -79,7 +79,7 @@ PanelWindow {
         }
         list.push({
             icon: "◐",
-            label: qsTr("CAMO"),
+            label: qsTr("Camo"),
             hint: qsTr("Shift colour"),
             active: false,
             enabled: true,
@@ -103,7 +103,7 @@ PanelWindow {
             border.color: Theme.signal
             Text {
                 anchors.centerIn: parent
-                text: qsTr("DROP TO STASH")
+                text: qsTr("Drop to stash")
                 color: Theme.signal
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeXs
@@ -149,7 +149,7 @@ PanelWindow {
                 Layout.topMargin: 2
                 Layout.bottomMargin: 2
                 Text {
-                    text: qsTr("CHAM // ACTIONS")
+                    text: qsTr("Cham // Actions")
                     color: Theme.muted
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.sizeXs

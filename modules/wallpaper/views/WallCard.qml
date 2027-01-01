@@ -126,7 +126,7 @@ Item {
         width: 17; height: 17; radius: 8.5
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.2)
-        Text { anchors.centerIn: parent; text: "★"; color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+        Text { anchors.centerIn: parent; text: "★"; color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead } }
     }
 
     Rectangle {

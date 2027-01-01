@@ -34,7 +34,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
-        BentoLabel { Layout.fillWidth: true; Layout.leftMargin: 6; text: qsTr("Frames per second"); font.pixelSize: Theme.sizeSm }
+        BentoLabel { Layout.fillWidth: true; Layout.leftMargin: 6; text: qsTr("Frames per second"); font.pixelSize: Theme.sizeRead }
         Repeater {
             model: [30, 60, 120]
             IslandButton { required property int modelData; text: String(modelData); label: qsTr("%1 frames per second").arg(modelData); selected: root.now.fps === modelData; onActivated: CaptureService.setRecordChoice("fps", modelData) }

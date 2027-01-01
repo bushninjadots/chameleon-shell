@@ -1,0 +1,84 @@
+{
+  "name": "Floating Islands",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 12,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.94,
+      "density": "compact",
+      "prismRim": false,
+      "hazardIntensity": 1,
+      "visStyle": "strands",
+      "visColour": "gradient"
+    },
+    "bars": {
+      "top": {}
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off",
+      "frameModes": {
+        "top": "floating"
+      }
+    },
+    "windowFocus": {
+      "mode": "hairline",
+      "padding": 6
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "islands",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 8,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces",
+          "pinned",
+          "title"
+        ],
+        "center": [
+          "weather",
+          "clock",
+          "bento",
+          "games"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ]
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {}
+  },
+  "theme": {}
+}

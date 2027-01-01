@@ -113,7 +113,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text.length === 0
-            text: root.compact ? qsTr("SEARCH…") : qsTr("SEARCH SETTINGS…")
+            text: root.compact ? qsTr("Search…") : qsTr("Search settings…")
             color: Theme.textSecondary
             font.family: Theme.font
             font.features: Theme.fontFeatures

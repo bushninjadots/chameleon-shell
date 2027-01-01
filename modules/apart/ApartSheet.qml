@@ -37,7 +37,7 @@ Item {
     }
     onWayChanged: if (_from) _at = way >= 1 ? want : AM.between(_from, want, way)
     Component.onCompleted: { _size = stage.width + "x" + stage.height; _at = want }
-    NumberAnimation { id: glide; target: sheet; property: "way"; to: 1; duration: Theme.animMs(sheet.stage.mode === "apart" && sheet.stage.settledApart ? 220 : 520); easing.type: Easing.InOutCubic }
+    NumberAnimation { id: glide; target: sheet; property: "way"; to: 1; duration: Theme.animMs(sheet.stage.leaving ? 280 : sheet.stage.settledApart ? 220 : 420); easing.type: sheet.stage.leaving ? Easing.InOutCubic : Easing.OutCubic }
     Behavior on opacity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
 
     width: stage.width; height: stage.height

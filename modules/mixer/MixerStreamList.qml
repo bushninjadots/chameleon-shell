@@ -26,7 +26,7 @@ Item {
         anchors.centerIn: parent
         text: "Nothing is playing sound"
         color: Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
     }
 
@@ -93,7 +93,7 @@ Item {
                                     elide: Text.ElideRight
                                     text: streamCard.appName
                                     color: streamCard.isMuted ? Theme.muted : Theme.text
-                                    font.pixelSize: Theme.sizeSm
+                                    font.pixelSize: Theme.sizeRead
                                 }
 
                                 MixerLabel {
@@ -102,7 +102,7 @@ Item {
                                     elide: Text.ElideRight
                                     text: streamCard.mediaTitle
                                     color: Theme.muted
-                                    font.pixelSize: Theme.sizeXs
+                                    font.pixelSize: Theme.sizeRead
                                     font.weight: Font.Medium
                                 }
                             }

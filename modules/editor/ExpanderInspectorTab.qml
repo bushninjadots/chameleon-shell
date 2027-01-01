@@ -30,7 +30,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        EditorLabel { text: "OPENS ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: "Opens on"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
         Repeater {
             model: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOVER + PIN" }, { v: "event", t: "EVENT" } ]
             EditorChip { required property var modelData; text: modelData.t; active: (tab.ov.trigger || "hover+click") === modelData.v; onPicked: ShellState.setModule(tab.mk, "trigger", modelData.v) }
@@ -38,7 +38,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        EditorLabel { text: "SLIDES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: "Slides"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
         Repeater {
             model: Catalog.expanderDirections
             EditorChip { required property var modelData; text: modelData.t; active: (tab.ov.direction || "left") === modelData.v; onPicked: ShellState.setModule(tab.mk, "direction", modelData.v) }
@@ -46,12 +46,12 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        EditorLabel { text: "BUTTON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: "Button"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
         Repeater {
             model: [ { v: "chevrons", t: "‹›" }, { v: "plus", t: "+" }, { v: "dots", t: "::" }, { v: "count", t: "+N" }, { v: "custom", t: "TEXT" } ]
             EditorChip { required property var modelData; text: modelData.t; active: (tab.ov.glyph || "chevrons") === modelData.v; onPicked: ShellState.setModule(tab.mk, "glyph", modelData.v) }
         }
-        EditorChip { text: Ui.previewExpanderKey === tab.mk ? "● OPEN" : "PREVIEW"; active: Ui.previewExpanderKey === tab.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === tab.mk ? "" : tab.mk) }
+        EditorChip { text: Ui.previewExpanderKey === tab.mk ? "● Open" : "Preview"; active: Ui.previewExpanderKey === tab.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === tab.mk ? "" : tab.mk) }
     }
     Rectangle {
         radius: Theme.corner(4)
@@ -79,14 +79,14 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        EditorLabel { text: "OPENED"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
-        EditorChip { text: "PART OF THE BAR"; active: (tab.ov.panelStyle || "inherit") === "inherit"; onPicked: ShellState.setModule(tab.mk, "panelStyle", "inherit") }
-        EditorChip { text: "OWN BACKGROUND"; active: tab.ov.panelStyle === "detached"; onPicked: ShellState.setModule(tab.mk, "panelStyle", "detached") }
-        EditorChip { text: "COUNT"; active: tab.ov.showCount !== false; onPicked: ShellState.setModule(tab.mk, "showCount", tab.ov.showCount === false) }
+        EditorLabel { text: "Opened"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
+        EditorChip { text: "Part of the bar"; active: (tab.ov.panelStyle || "inherit") === "inherit"; onPicked: ShellState.setModule(tab.mk, "panelStyle", "inherit") }
+        EditorChip { text: "Own background"; active: tab.ov.panelStyle === "detached"; onPicked: ShellState.setModule(tab.mk, "panelStyle", "detached") }
+        EditorChip { text: "Count"; active: tab.ov.showCount !== false; onPicked: ShellState.setModule(tab.mk, "showCount", tab.ov.showCount === false) }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: "Show on"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
         Repeater {
             model: [ { v: "notifications", t: "ALERTS" }, { v: "volume", t: "VOLUME" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "SPACES" } ]
             EditorChip { required property var modelData; text: modelData.t; active: tab.expEvents.indexOf(modelData.v) >= 0; onPicked: tab.toggleEvent(modelData.v) }
@@ -109,11 +109,11 @@ ColumnLayout {
             CustomizerSlider { Layout.fillWidth: true; label: "Widest size"; from: 140; to: 520; step: 10; unit: "px"; displayScale: 1
                                value: Catalog.expanderWidth(tab.expanderSpan, tab.ov.direction, tab.ov.maxWidth)
                                onMoved: v => ShellState.setModule(tab.mk, "maxWidth", v) }
-            EditorChip { text: "AUTO"; Layout.fillWidth: false; implicitWidth: 46; active: tab.ov.maxWidth === undefined
+            EditorChip { text: "Auto"; Layout.fillWidth: false; implicitWidth: 46; active: tab.ov.maxWidth === undefined
                          onPicked: ShellState.resetModule(tab.mk, "maxWidth") }
         }
     }
-    EditorLabel { text: "MODULES INSIDE THE GROUP (" + tab.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    EditorLabel { text: "Modules inside the group (" + tab.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Flow {
         Layout.fillWidth: true; spacing: 3
         Repeater {

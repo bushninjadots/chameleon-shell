@@ -12,12 +12,12 @@ CustomizerCard {
     searchWords: "record vinyl water glass music lyrics queue super m"
     description: qsTr("The song as a picture, with its lyrics, queue and playlists beside it. Super+M opens it, or Super+Shift+M where Super+M was taken. Record: the grooves are the song. Water: the cover stands in a dark sea. Glass: the song slides ribbed glass off the cover.")
 
-    CustomizerChoice { text: Ui.musicOpen ? qsTr("CLOSE IT") : qsTr("OPEN IT NOW"); onPicked: Ui.musicOpen = !Ui.musicOpen }
+    CustomizerChoice { text: Ui.musicOpen ? qsTr("Close it") : qsTr("Open it now"); onPicked: Ui.musicOpen = !Ui.musicOpen }
     CustomizerPicker {
         showLabel: true
         label: qsTr("Player look")
         settingFile: "layout"; settingPath: "player.look"
-        options: [ { v: "record", t: qsTr("RECORD") }, { v: "water", t: qsTr("WATER") }, { v: "glass", t: qsTr("GLASS") } ]
+        options: [ { v: "record", t: qsTr("Record") }, { v: "water", t: qsTr("Water") }, { v: "glass", t: qsTr("Glass") } ]
         current: IM.look((ShellState.layout.player || {}).look)
         onChose: v => ShellState.set("layout", "player.look", v)
     }

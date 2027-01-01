@@ -77,7 +77,7 @@ ClippingRectangle {
                 PanelAction { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; label: arrow.by > 0 ? qsTr("Next picture") : qsTr("Previous picture"); onActivated: hero.step(arrow.by) }
             }
             Arrow { by: -1 }
-            BentoLabel { anchors.verticalCenter: parent.verticalCenter; text: (hero.at + 1) + " / " + hero.pictures.length; font.pixelSize: Theme.sizeSm }
+            BentoLabel { anchors.verticalCenter: parent.verticalCenter; text: (hero.at + 1) + " / " + hero.pictures.length; font.pixelSize: Theme.sizeRead }
             Arrow {}
         }
     }
@@ -95,7 +95,7 @@ ClippingRectangle {
                 visible: hero.playing
                 spacing: 6
                 Rectangle { implicitWidth: 7; implicitHeight: 7; radius: width / 2; color: Theme.nominal }
-                BentoLabel { text: qsTr("PLAYING"); color: Theme.nominal; font.pixelSize: Theme.sizeSm }
+                BentoLabel { text: qsTr("Playing"); color: Theme.nominal; font.pixelSize: Theme.sizeRead }
             }
             BentoLabel { Layout.fillWidth: true; text: hero.game ? hero.game.name : ""; font.pixelSize: Math.round(Theme.sizeXl * 1.35); wrapMode: Text.Wrap; maximumLineCount: 2; font.letterSpacing: 0 }
             BentoLabel {
@@ -110,7 +110,7 @@ ClippingRectangle {
                 visible: !!hero.game && (hero.game.programs || []).length > 1 && !hero.playing
                 spacing: 6
                 BentoLabel { Layout.maximumWidth: 260; text: qsTr("Starts %1").arg(hero.game && hero.game.program ? hero.game.program.split("/").pop() : ""); color: Theme.textSecondary; font.weight: Font.Normal; elide: Text.ElideMiddle }
-                IslandButton { text: qsTr("USE ANOTHER"); implicitHeight: 20; onActivated: GameLibrary.nextProgram(hero.gameId) }
+                IslandButton { text: qsTr("Use another"); implicitHeight: 20; onActivated: GameLibrary.nextProgram(hero.gameId) }
             }
         }
         IslandButton {
@@ -126,7 +126,7 @@ ClippingRectangle {
             visible: hero.playing
             Layout.alignment: Qt.AlignBottom
             implicitHeight: 34; implicitWidth: 96
-            text: hero.sure ? qsTr("SURE? CLOSE") : qsTr("CLOSE")
+            text: hero.sure ? qsTr("Sure? Close") : qsTr("Close")
             onActivated: if (hero.sure) { hero.sure = false; GameLibrary.quit() } else { hero.sure = true; unsure.restart() }
             Timer { id: unsure; interval: 4000; onTriggered: hero.sure = false }
         }
@@ -142,7 +142,7 @@ ClippingRectangle {
                 anchors.centerIn: parent
                 spacing: 8
                 LineIcon { visible: main.can && !hero.playing; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; name: "play"; color: Theme.base; fill: Theme.base }
-                BentoLabel { text: hero.playing ? qsTr("GO TO GAME") : hero.starting ? qsTr("STARTING") : qsTr("PLAY"); font.pixelSize: Theme.sizeMd; color: main.can ? Theme.base : Theme.textSecondary }
+                BentoLabel { text: hero.playing ? qsTr("Go to game") : hero.starting ? qsTr("Starting") : qsTr("Play"); font.pixelSize: Theme.sizeMd; color: main.can ? Theme.base : Theme.textSecondary }
             }
             PanelAction { id: mainAct; anchors.fill: parent; enabled: main.can; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: hero.playing ? qsTr("Go to the game") : qsTr("Play"); onActivated: hero.play() }
         }

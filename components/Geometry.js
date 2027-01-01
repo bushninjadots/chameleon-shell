@@ -113,7 +113,7 @@ function path(w, h, opts) {
             const cx2 = ch, cy2 = clamp(ch * Math.tan(angle), 0, 0.45 * lim)
             return [{ x: cx, y: cy + dy * cy2, r: r }, { x: cx + dx * cx2, y: cy, r: r }]
         }
-        return [{ x: cx, y: cy, r: r }]
+        return [{ x: cx, y: cy, r: r, pill: adx === 0 && r >= lim / 2 && r > 0 }]
     }
     function cw(list, flip) { return flip ? list.reverse() : list }
 
@@ -207,7 +207,10 @@ function filleted(pts) {
         if (r < 0.5) { d += (i === 0 ? "M " : " L ") + f(p.x) + " " + f(p.y); continue }
         const ax = p.x + (a.x - p.x) * r / la, ay = p.y + (a.y - p.y) * r / la
         const bx = p.x + (b.x - p.x) * r / lb, by = p.y + (b.y - p.y) * r / lb
-        d += (i === 0 ? "M " : " L ") + f(ax) + " " + f(ay) + " Q " + f(p.x) + " " + f(p.y) + " " + f(bx) + " " + f(by)
+        d += (i === 0 ? "M " : " L ") + f(ax) + " " + f(ay) 
+        // the end of a pill is a true half circle (a quadratic there reads as a soft square)
+        d += p.pill ? " C " + f(ax + (p.x - ax) * 0.5523) + " " + f(ay + (p.y - ay) * 0.5523) + " " + f(bx + (p.x - bx) * 0.5523) + " " + f(by + (p.y - by) * 0.5523) + " " + f(bx) + " " + f(by)
+                    : " Q " + f(p.x) + " " + f(p.y) + " " + f(bx) + " " + f(by)
     }
     return d + " Z"
 }

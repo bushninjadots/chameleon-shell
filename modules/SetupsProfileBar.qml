@@ -46,7 +46,7 @@ Item {
             id: lbl
             anchors.centerIn: parent
             text: p.label
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             color: p.active ? Theme.signal : Theme.text
         }
         MouseArea {

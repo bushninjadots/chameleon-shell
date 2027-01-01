@@ -193,7 +193,7 @@ Scope {
                     shown: win.visible
                     showAmbientOrb: false
                     cornerRadius: Theme.corner(12)
-                    silkOpacity: 0.24; settleWhenIdle: true
+                    silkOpacity: 0.24
                     useExternalPointer: true
                     extMousePos: deckPtrInk.pointerPos
                     extMouseStrength: deckPtrInk.pointerStrength
@@ -249,16 +249,23 @@ Scope {
                     spacing: 8
                     ChamLabel {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
-                        text: win.query.length > 0 ? qsTr("NOTHING FOUND FOR “%1”").arg(win.query.trim())
-                            : Ui.deckTab === "HISTORY" ? qsTr("NOTHING RUN FROM HERE YET") : DeckService.scanning ? qsTr("LOOKING FOR YOUR TOOLS…") : qsTr("NOTHING HERE YET")
+                        text: win.query.length > 0 ? qsTr("Nothing found for “%1”").arg(win.query.trim())
+                            : Ui.deckTab === "HISTORY" ? qsTr("Nothing run from here yet") : DeckService.scanning ? qsTr("Looking for your tools…") : qsTr("Nothing here yet")
                         elide: Text.ElideMiddle
                         color: Theme.text; font.pixelSize: Theme.sizeMd; font.letterSpacing: 1.2
+                    }
+                    ChamLabel {
+                        visible: win.query.length === 0 && !DeckService.scanning
+                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                        text: Ui.deckTab === "HISTORY" ? qsTr("What you start here is listed, to run it again") : qsTr("The deck reads the keys from Hyprland, and your scripts, aliases and tools. None of them has anything for this page.")
+                        wrapMode: Text.Wrap
+                        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                     }
                     ChamLabel {
                         visible: win.query.length > 0
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
                         text: Ui.deckTab === "HISTORY" ? qsTr("Searched what you ran · Esc clears the search") : qsTr("Searched keys, tools and commands · Esc clears the search")
-                        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                     }
                 }
 

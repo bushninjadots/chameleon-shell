@@ -11,11 +11,11 @@ CustomizerCard {
     title: qsTr("Desktop style")
     searchWords: "preset shadows only no borders no boxes panels widgets windows frameless lines style border bar windows only"
     description: qsTr("One click for all windows, widgets, panels and the bar's border. Shapes, colours and wallpaper stay as they are.")
-    badge: styles.find(s => s.v === Shadows.style)?.t ?? qsTr("YOUR OWN MIX")
+    badge: styles.find(s => s.v === Shadows.style)?.t ?? qsTr("Your own mix")
     readonly property var styles: [
-        { v: "shadows", t: qsTr("ONLY SHADOWS"), d: qsTr("No lines, no boxes") },
-        { v: "boxes", t: qsTr("BOXES"), d: qsTr("Widgets in boxes, no lines") },
-        { v: "borders", t: qsTr("BORDERS"), d: qsTr("Boxes with lines around them") } ]
+        { v: "shadows", t: qsTr("Only shadows"), d: qsTr("No lines, no boxes") },
+        { v: "boxes", t: qsTr("Boxes"), d: qsTr("Widgets in boxes, no lines") },
+        { v: "borders", t: qsTr("Borders"), d: qsTr("Boxes with lines around them") } ]
 
     RowLayout {
         Layout.fillWidth: true
@@ -85,8 +85,8 @@ CustomizerCard {
                     id: words
                     anchors { left: parent.left; right: parent.right; top: scene.bottom; margins: 8 }
                     spacing: 1
-                    CustomizerLabel { text: tile.modelData.t; color: tile.active ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-                    CustomizerLabel { Layout.fillWidth: true; text: tile.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; wrapMode: Text.WordWrap }
+                    CustomizerLabel { text: tile.modelData.t; color: tile.active ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
+                    CustomizerLabel { Layout.fillWidth: true; text: tile.modelData.d; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; wrapMode: Text.WordWrap }
                 }
                 MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.pick() }
             }
@@ -101,8 +101,8 @@ CustomizerCard {
         columns: width < 520 ? 3 : 5; uniformCellWidths: true
         columnSpacing: 4; rowSpacing: 4
         Repeater {
-            model: [ { v: "bar", t: qsTr("BAR"), d: qsTr("The bars, and what opens from them") }, { v: "frame", t: qsTr("SCREEN FRAME"), d: qsTr("The frame around the whole screen, while it is on") }, { v: "windows", t: qsTr("APP WINDOWS"), d: qsTr("The windows of your apps") },
-                     { v: "widgets", t: qsTr("WIDGETS"), d: qsTr("Desktop widgets. A border needs a box, so if none has one they get theirs back") }, { v: "panels", t: qsTr("PANELS"), d: qsTr("Launcher, notifications, Settings and other panels, and the buttons in them") } ]
+            model: [ { v: "bar", t: qsTr("Bar"), d: qsTr("The bars, and what opens from them") }, { v: "frame", t: qsTr("Screen frame"), d: qsTr("The frame around the whole screen, while it is on") }, { v: "windows", t: qsTr("App windows"), d: qsTr("The windows of your apps") },
+                     { v: "widgets", t: qsTr("Widgets"), d: qsTr("Desktop widgets. A border needs a box, so if none has one they get theirs back") }, { v: "panels", t: qsTr("Panels"), d: qsTr("Launcher, notifications, Settings and other panels, and the buttons in them") } ]
             CustomizerChoice {
                 required property var modelData
                 text: modelData.t; hint: modelData.d
@@ -112,5 +112,5 @@ CustomizerCard {
         }
     }
     CustomizerNote { text: qsTr("Click a part to give it a border or take it away. A picture above sets all of them again.") }
-    CustomizerNote { text: qsTr("Switch back any time: every widget gets the box it had. One widget alone: DESKTOP › WIDGETS, edit, and select it.") }
+    CustomizerNote { text: qsTr("Switch back any time: every widget gets the box it had. One widget alone: Desktop › Widgets, edit, and select it.") }
 }

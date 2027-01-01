@@ -24,6 +24,6 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: qsTr("Do not disturb is on. Only urgent alerts pop up.")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
     }
 }

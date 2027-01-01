@@ -76,7 +76,7 @@ Item {
         height: visible ? 18 : 0
         BentoLabel { text: page.titleText; font.pixelSize: Theme.sizeMd }
         Item { Layout.fillWidth: true }
-        BentoLabel { text: page.metaText; color: page.metaCol; font.pixelSize: Theme.sizeXs }
+        BentoLabel { text: page.metaText; color: page.metaCol; font.pixelSize: Theme.sizeRead }
     }
     Rectangle {
         visible: header.visible

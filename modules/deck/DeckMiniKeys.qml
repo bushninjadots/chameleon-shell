@@ -33,7 +33,7 @@ Item {
             ChamLabel {
                 visible: cap.on
                 anchors.centerIn: parent; width: parent.width - 2; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: cap.modelData.legend; color: Theme.base; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                text: cap.modelData.legend; color: Theme.base; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
         }
     }

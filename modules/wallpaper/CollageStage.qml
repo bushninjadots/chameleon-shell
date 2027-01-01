@@ -154,6 +154,6 @@ Item {
         horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; textFormat: Text.PlainText
         text: !root.collage.ready ? (root.collage.queue.length ? qsTr("Add one more to see it here") : qsTr("Press + on two pictures, or drop some here"))
             : root.collage.path ? "" : root.collage.running ? qsTr("Making the preview…") : ""
-        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
     }
 }

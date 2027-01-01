@@ -110,6 +110,7 @@ function follow(list, targets, dt, riseTime, fallTime, least) {
 
 // The frame's bays (Geometry.cutoutBays) as the shader reads them, count per edge: [centre, half width at the floor, depth,
 // slope run per px of depth, negative for S-curved shoulders], along the edge from the opening's corner. More bays than slots: the last ones merge into one.
+var WALL = 400
 function bayUniforms(list, count) {
     var bays = (list || []).filter(function (b) { return b && b.depth > 0 }), out = []
     if (bays.length > count) {
@@ -119,6 +120,9 @@ function bayUniforms(list, count) {
     }
     for (var i = 0; i < count; i++) {
         var b = bays[i]
+        // a wing against the side of the screen runs on into it (Geometry.cutoutBase): its outer shoulder lies far outside
+        if (b && b.wall === "left") b = Object.assign({}, b, { x0: -WALL })
+        if (b && b.wall === "right") b = Object.assign({}, b, { x1: b.x1 + WALL })
         out.push(b ? [(b.x0 + b.x1) / 2, Math.max(0, (b.x1 - b.x0) / 2 - (b.slope || 0)), b.depth, (b.curve === "concave" && b.slope >= 2 ? -1 : 1) * (b.slope || 0) / b.depth] : [0, 0, 0, 0])
     }
     return out

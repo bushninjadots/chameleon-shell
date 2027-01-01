@@ -7,7 +7,7 @@ import ".."
 QtObject {
     id: root
     required property var hypr
-    readonly property string look: JSON.stringify([Shadows.hyprOptions, Shadows.ruleLua, root.hypr.borderSize])
+    readonly property string look: JSON.stringify([Shadows.hyprOptions, Shadows.ruleLua, root.hypr.borderOurs, root.hypr.borderSize])
     readonly property real frost: Shadows.frostFrom      // the bars' and panels' shadows (services/shadow/ShadowLook.js)
     onFrostChanged: later.restart()
     property real _frost: -1
@@ -25,7 +25,7 @@ QtObject {
             if (root.frost !== root._frost) { root._frost = root.frost; root.hypr.ensureLayerRules(); root.hypr.saveRuntime() }
             if (root.look === root._sent) return
             root._sent = root.look
-            const live = { "general:border_size": root.hypr.borderSize }
+            const live = root.hypr.borderOurs ? { "general:border_size": root.hypr.borderSize } : ({})
             for (const k in Shadows.hyprOptions) if (root.hypr.perimeterOverrides["decoration:shadow:" + k] === undefined) live["decoration:shadow:" + k] = Shadows.hyprOptions[k]
             root.hypr.setOptions(live)
             root.hypr.luaEval(Shadows.ruleLua)

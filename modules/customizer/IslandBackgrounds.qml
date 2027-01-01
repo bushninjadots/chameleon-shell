@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import "../bar/ModuleCatalog.js" as Catalog
 import "../bar/BarGeometry.js" as Geometry
+import "../../components/PlainWords.js" as Plain
 
 // The bar surface, a group of modules, and the panel they open have separate owners.
 ColumnLayout {
@@ -33,7 +34,7 @@ ColumnLayout {
         visible: !root.individual && root.single && !root.frameless && !ShellState.barInFrame(root.barId)
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: qsTr("This bar is one piece. Choose ISLANDS in BAR › LAYOUT for separate backgrounds, or use BAR › MODULES › ✎ for one module.")
+        text: qsTr("This bar is one piece. Choose Islands in Bar › Layout for separate backgrounds, or use Bar › Modules › ✎ for one module.")
         color: Theme.textSecondary
     }
     Repeater {
@@ -47,7 +48,7 @@ ColumnLayout {
             CustomizerLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: qsTr("%1 island · %2").arg(group.modelData.toUpperCase()).arg((group.value || root.barFill).toUpperCase())
+                text: Plain.say(qsTr("%1 island · %2").arg(group.modelData.toUpperCase()).arg((group.value || root.barFill).toUpperCase()))
             }
             CustomizerFlowPicker {
                 label: qsTr("%1 island background").arg(group.modelData)
@@ -76,7 +77,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeText
-        text: root.individual ? qsTr("Default follows the bar's own popout background (BAR › STYLE).")
-            : qsTr("Applies to panels opened by modules. For one module, use BAR › MODULES › ✎ › Popout background.")
+        text: root.individual ? qsTr("Default follows the bar's own popout background (Bar › Style).")
+            : qsTr("Applies to panels opened by modules. For one module, use Bar › Modules › ✎ › Popout background.")
     }
 }

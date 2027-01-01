@@ -10,14 +10,14 @@ CustomizerCard {
     title: "Dwindle and master layouts"
     advanced: (tab.h.layout || "dwindle") === "scrolling" && !Object.values(tab.wl).some(l => l === "dwindle" || l === "master")   // shows itself when in use
     searchWords: "mfact orientation preserve split"
-    description: "DWINDLE halves the space for each new window. MASTER keeps one big window beside the rest."
-    badge: "MASTER " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
+    description: "Dwindle halves the space for each new window. Master keeps one big window beside the rest."
+    badge: "Master " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
     open: (tab.h.layout || "dwindle") !== "scrolling"
 
     RowLayout {
         Layout.fillWidth: true; spacing: 8
         TacticalToggle { settingsRow: true; label: "Dwindle keeps its split direction"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
-        CustomizerChoice { text: "TURN SPLIT"; hint: "Turn the split around the focused window: side by side, or one above the other"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
+        CustomizerChoice { text: "Turn split"; hint: "Turn the split around the focused window: side by side, or one above the other"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
     }
     CustomizerSlider {
         Layout.fillWidth: true; label: "Master window size"; from: 0.30; to: 0.70; step: 0.01

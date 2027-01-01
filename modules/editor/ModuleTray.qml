@@ -26,7 +26,7 @@ Column {
                 verticalAlignment: TextInput.AlignVCenter
                 clip: true; selectByMouse: true; activeFocusOnTab: true
                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead
                 Accessible.role: Accessible.EditableText
                 Accessible.name: qsTr("Find a module to add")
                 onAccepted: if (text && tray.found.length) { tray.editor.addModule(tray.found[0]); clear() }
@@ -39,13 +39,13 @@ Column {
                 anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                 visible: !field.text
                 text: qsTr("Find a module, Enter adds it")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
             }
         }
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 4
-            EditorLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTr("ADDS TO"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; rightPadding: 4 }
+            EditorLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Adds to"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; rightPadding: 4 }
             Repeater {
                 model: Catalog.sectionsFor(tray.editor.barId)
                 EditorChip {
@@ -72,7 +72,7 @@ Column {
         EditorLabel {
             visible: tray.found.length === 0
             text: field.text ? qsTr("Nothing left to add matches \"%1\"").arg(field.text) : qsTr("Every module is already on a bar")
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; font.letterSpacing: 0
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; font.letterSpacing: 0
         }
     }
 }

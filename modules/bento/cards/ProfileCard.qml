@@ -144,7 +144,7 @@ Item {
                 }
                 BentoLabel {
                     text: ControlCenterService.userName + (root.panel.editLayout ? " · " + qsTr("editing") : "")
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     color: Theme.textSecondary
                     Layout.fillWidth: true
                 }
@@ -235,7 +235,7 @@ Item {
                 id: tuner
                 y: frame.height + 6
                 width: parent.width; spacing: 4
-                BentoLabel { text: qsTr("Drag the grips to resize"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
+                BentoLabel { text: qsTr("Drag the grips to resize"); font.pixelSize: Theme.sizeRead; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
                 Item { width: 6; height: 18 }
                 ProfileChip { text: qsTr("System info"); on: ControlCenterService.profile.fetch; label: qsTr("Show system info in the banner"); onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch) }
                 ProfileChip {
@@ -269,7 +269,7 @@ Item {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1
         border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.outline
-        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeSm; color: chip.on ? Theme.nominal : Theme.textSecondary }
+        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeRead; color: chip.on ? Theme.nominal : Theme.textSecondary }
         PanelAction { id: chipAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: chip.activated() }
     }
 }

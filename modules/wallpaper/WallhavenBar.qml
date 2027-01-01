@@ -10,7 +10,7 @@ Column {
     property bool showKey: false
     property bool roomy: false                 // the big switcher has room for normal-sized controls; the bottom strip has not
     readonly property int rowH: roomy ? 24 : 18
-    readonly property int textSize: roomy ? Theme.sizeRead : Theme.sizeXs
+    readonly property int textSize: roomy ? Theme.sizeRead : Theme.sizeRead
     function focusSearch() { searchIn.forceActiveFocus() }
     spacing: 4
 
@@ -76,7 +76,7 @@ Column {
 
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline }
 
-        Chip { text: "SFW"; on: WallhavenService.sfw; onClicked: WallhavenService.togglePurity(0) }
+        Chip { text: "Sfw"; on: WallhavenService.sfw; onClicked: WallhavenService.togglePurity(0) }
         Chip { text: qsTr("Sketchy"); on: WallhavenService.sketchy; accent: Theme.decor; onClicked: WallhavenService.togglePurity(1) }
         Chip {
             text: WallhavenService.hasApiKey ? "NSFW" : qsTr("NSFW, needs a key")

@@ -29,12 +29,12 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 6; anchors.rightMargin: 6
                 spacing: 6
-                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeSm }
+                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 BentoLabel { Layout.fillWidth: true; text: vpnRow.modelData.name; color: vpnRow.modelData.active ? Theme.nominal : Theme.text }
                 BentoLabel {
                     text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "On" : "Off")
                     color: vpnRow.isBusy ? Theme.signal : (vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary)
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                 }
             }
             PanelAction {

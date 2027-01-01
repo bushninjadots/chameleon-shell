@@ -13,7 +13,7 @@ RowLayout {
     spacing: 8
     CustomizerNote { text: note.text }
     CustomizerChoice {
-        text: qsTr("BRING THEM BACK"); hint: note.part ? qsTr("Only here. For the other parts: Desktop style") : qsTr("Borders around windows, widgets, bars and panels")
+        text: qsTr("Bring them back"); hint: note.part ? qsTr("Only here. For the other parts: Desktop style") : qsTr("Borders around windows, widgets, bars and panels")
         implicitWidth: Math.max(60, captionWidth + 14); implicitHeight: 24; Layout.fillWidth: false
         onPicked: Shadows.setLines(note.part, true)
     }

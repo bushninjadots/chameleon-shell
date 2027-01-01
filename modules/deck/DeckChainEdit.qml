@@ -43,16 +43,16 @@ Item {
             id: line
             x: 8; width: parent.width - 16; anchors.verticalCenter: parent.verticalCenter; clip: true
             color: Theme.text; selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.3); selectedTextColor: Theme.text
-            font.family: Theme.font; font.pixelSize: Theme.sizeSm
+            font.family: Theme.font; font.pixelSize: Theme.sizeRead
             Accessible.role: Accessible.EditableText; Accessible.name: field.hint
             Keys.onEscapePressed: pane.focusBack()
         }
-        Mono { visible: !line.text; x: 8; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; elide: Text.ElideRight; text: field.hint; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        Mono { visible: !line.text; x: 8; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; elide: Text.ElideRight; text: field.hint; color: Theme.muted; font.pixelSize: Theme.sizeRead }
     }
 
     MouseArea { anchors.fill: parent }
     ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.surface; stroke: Theme.signal }
-    Mono { id: head; x: 14; y: 10; text: pane.draft.id ? qsTr("CHANGE A CHAIN") : qsTr("NEW CHAIN"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2 }
+    Mono { id: head; x: 14; y: 10; text: pane.draft.id ? qsTr("Change a chain") : qsTr("New chain"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2 }
     Field {
         id: nameField
         x: 14; y: 30; width: parent.width - 28; hint: qsTr("Its name, like “Update everything”")
@@ -73,14 +73,14 @@ Item {
         Mono {
             visible: steps.count === 0; width: parent.width; y: 6; wrapMode: Text.WordWrap
             text: qsTr("Pick commands in the list and press Add to chain (Alt+A), or type one below. They run in this order and stop if one fails.")
-            color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+            color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeRead
         }
         delegate: Item {
             id: step
             required property var modelData
             required property int index
             width: steps.width; height: 24
-            Mono { anchors.verticalCenter: parent.verticalCenter; width: parent.width - tools.width - 8; elide: Text.ElideRight; text: (step.index + 1) + ".  " + step.modelData.name; font.pixelSize: Theme.sizeXs; color: Theme.text }
+            Mono { anchors.verticalCenter: parent.verticalCenter; width: parent.width - tools.width - 8; elide: Text.ElideRight; text: (step.index + 1) + ".  " + step.modelData.name; font.pixelSize: Theme.sizeRead; color: Theme.text }
             Row {
                 id: tools
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 2
@@ -127,13 +127,13 @@ Item {
         id: warn
         visible: pane.when !== ""
         x: 14; y: buttons.y - implicitHeight - 8; width: parent.width - 28; wrapMode: Text.WordWrap
-        text: qsTr("Then it runs in the background, so it can't ask for a password. A message says how it went."); color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+        text: qsTr("Then it runs in the background, so it can't ask for a password. A message says how it went."); color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeRead
     }
     Row {
         id: buttons
         x: 14; y: parent.height - height - 10; spacing: 4
         DeckButton { text: qsTr("Save"); primary: true; onActivated: pane.save(); onEscaped: pane.focusBack() }
         DeckButton { text: qsTr("Throw away"); onActivated: { DeckChains.draft = null; pane.focusBack() } onEscaped: pane.focusBack() }
-        Mono { visible: pane.trouble !== ""; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6; text: "[!] " + pane.trouble; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+        Mono { visible: pane.trouble !== ""; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6; text: "[!] " + pane.trouble; color: Theme.warning; font.pixelSize: Theme.sizeRead }
     }
 }

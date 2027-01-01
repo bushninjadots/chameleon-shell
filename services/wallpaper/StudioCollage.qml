@@ -97,7 +97,7 @@ Scope {
     function render() {
         if (!ready) return
         if (worker.busy) { worker.pending = true; return }
-        const long = large ? 1600 : 720, w = Math.round(shape >= 1 ? long : long * shape), h = Math.round(shape >= 1 ? long / shape : long)
+        const side = large ? 1600 : 720, w = Math.round(shape >= 1 ? side : side * shape), h = Math.round(shape >= 1 ? side / shape : side)
         worker.pending = false; worker.busy = true; worker.line = ""; worker.reason = ""
         worker.made = queue.slice(); worker.scale = studio.minW / w
         worker.command = args(cache + "/collage-draft.jpg", w, h).concat(["--draft", "--json"])

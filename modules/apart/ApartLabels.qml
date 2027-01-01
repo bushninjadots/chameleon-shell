@@ -18,7 +18,7 @@ Item {
     readonly property var ys: AM.spread(corners.map(c => c.y), 2 * Theme.sizeTitle + 18)
     opacity: on ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.on ? 420 : 160); easing.type: Easing.InQuad } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.on ? 220 : 140); easing.type: Easing.OutCubic } }
 
     Repeater {
         id: rep

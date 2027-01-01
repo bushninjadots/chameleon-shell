@@ -102,13 +102,13 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Wallpaper"
-        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in DESKTOP › WALLPAPER."
-        badge: root.procedural ? "PROCEDURAL · " + root.procedural.toUpperCase()
-             : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
+        description: "Your colours come from the wallpaper. Choose an image, or draw a procedural one from a seed in Desktop › Wallpaper."
+        badge: root.procedural ? "Procedural · " + root.procedural.toUpperCase()
+             : WallpaperService.current ? WallpaperService.current.split("/").pop() : ""
         RowLayout {
             Layout.fillWidth: true; spacing: 4
-            CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (change effects are under Options there)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
-            CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in DESKTOP › WALLPAPER"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
+            CustomizerChoice { text: "Choose image"; hint: "Open the wallpaper picker (change effects are under Options there)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
+            CustomizerChoice { text: "Procedural ›"; hint: "Style, seed, hue and bands in Desktop › Wallpaper"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("desktop", "wallpaper") }
         }
     }
 

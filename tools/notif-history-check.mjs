@@ -15,7 +15,17 @@ const toasts = read("modules/notif/NotifToasts.qml")
 
 assert.ok(hist.trimEnd().split("\n").length <= 350, "NotifHistory over 350 lines")
 assert.match(hist, /mask: Region \{ item: drawerFrame \}/, "history layer input masks to the visible frame")
-assert.match(hist, /margins \{ top: drawerWin\.drawer\.topClearance(?: - room)?; right: Ui\.panelInset(?: - room)?; bottom:/, "history drawer keeps the shared top clearance")
+assert.match(hist, /margins \{ top: drawerWin\.drawer\.topClearance(?: - room)?; right: Place\.right\(Ui\.notificationsFrom, [^\n]*Ui\.panelInset\)(?: - room)?; bottom:/, "history drawer keeps the shared top clearance")
+{   // next to the bell that opened it, and never off the screen; without one at the top right
+    const P = runInNewContext(read("modules/notif/NotifPlace.js").replace(/^\.pragma.*$/m, "") + "\n;({ right, y, WIDE })", { Math })
+    assert.equal(P.right(null, 1920, 14), 14); assert.equal(P.y(null, 30, 40, 1000, 300), 40)
+    assert.equal(P.right({ side: "right", at: 500, clear: 44 }, 1920, 14), 52)
+    assert.equal(P.right({ side: "left", at: 500, clear: 44 }, 1920, 14), 1920 - P.WIDE - 52)
+    assert.equal(P.y({ side: "right", at: 500, clear: 44 }, 30, 40, 1000, 300), 360, "level with the bell")
+    assert.equal(P.y({ side: "bottom", at: 900 }, 30, 40, 1000, 300), 660)
+    for (const at of [0, 400, 960, 1915]) { const r = P.right({ side: "top", at }, 1920, 14); assert.ok(r >= 14 && r + P.WIDE + 14 <= 1920) }
+    for (const at of [0, 500, 1080]) { const t = P.y({ side: "right", at, clear: 44 }, 30, 40, 1000, 300); assert.ok(t >= 40 && t + 300 <= 960) }
+}
 assert.match(drawer, /readonly property real topClearance: Ui\.panelTop\b/, "notification top clearance is the shared one")
 assert.ok(!/topClearance:[\s\S]{0,240}topBarReservedHeight/.test(drawer), "top clearance does not add the bar's reserved height again")
 assert.match(toasts, /margins \{\s*top: toastWin\.drawer\.topClearance(?: - room)?\s*right: ToastPlace\.rightMargin\(Ui\.cornerPanels,/, "toasts share the same aligned top clearance and keep clear of open panels")

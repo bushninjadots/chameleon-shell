@@ -34,11 +34,11 @@ ColumnLayout {
     readonly property string style: (card.presets.find(p => Object.keys(p.set).every(k => JSON.stringify(card.cfg[k]) === JSON.stringify(p.set[k]))) || { v: "" }).v
 
     readonly property var presets: [
-        { v: "full", t: qsTr("FULL"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 142, taper: 0.0, join: "auto", material: "silk", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.32, crestStrength: 0.9, glow: 0.52 } },
-        { v: "open", t: qsTr("OPEN"), set: { edges: ["left", "bottom", "right"], span: 1.0, depth: 164, taper: 0.0, join: "auto", material: "liquid", shape: "flow", effect: "caustic", effectStrength: 0.48, bodyOpacity: 0.34, crestStrength: 0.94, glow: 0.58 } },
-        { v: "rails", t: qsTr("RAILS"), set: { edges: ["left", "right"], span: 0.86, depth: 190, taper: 0.2, join: "separate", material: "aurora", shape: "filament", effect: "afterglow", effectStrength: 0.44, bodyOpacity: 0.1, crestStrength: 1.12, glow: 0.74 } },
-        { v: "horizon", t: qsTr("HORIZON"), set: { edges: ["bottom"], span: 0.88, depth: 188, taper: 0.18, join: "auto", material: "silk", shape: "ribbon", effect: "shimmer", effectStrength: 0.28, bodyOpacity: 0.2, crestStrength: 0.88, glow: 0.42 } },
-        { v: "contour", t: qsTr("CONTOUR"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 128, taper: 0.0, join: "auto", material: "contour", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.03, crestStrength: 1.06, glow: 0.24 } }
+        { v: "full", t: qsTr("Full"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 142, taper: 0.0, join: "auto", material: "silk", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.32, crestStrength: 0.9, glow: 0.52 } },
+        { v: "open", t: qsTr("Open"), set: { edges: ["left", "bottom", "right"], span: 1.0, depth: 164, taper: 0.0, join: "auto", material: "liquid", shape: "flow", effect: "caustic", effectStrength: 0.48, bodyOpacity: 0.34, crestStrength: 0.94, glow: 0.58 } },
+        { v: "rails", t: qsTr("Rails"), set: { edges: ["left", "right"], span: 0.86, depth: 190, taper: 0.2, join: "separate", material: "aurora", shape: "filament", effect: "afterglow", effectStrength: 0.44, bodyOpacity: 0.1, crestStrength: 1.12, glow: 0.74 } },
+        { v: "horizon", t: qsTr("Horizon"), set: { edges: ["bottom"], span: 0.88, depth: 188, taper: 0.18, join: "auto", material: "silk", shape: "ribbon", effect: "shimmer", effectStrength: 0.28, bodyOpacity: 0.2, crestStrength: 0.88, glow: 0.42 } },
+        { v: "contour", t: qsTr("Contour"), set: { edges: ["top", "right", "bottom", "left"], span: 1.0, depth: 128, taper: 0.0, join: "auto", material: "contour", shape: "flow", effect: "clean", effectStrength: 0.38, bodyOpacity: 0.03, crestStrength: 1.06, glow: 0.24 } }
     ]
 
     TacticalToggle {
@@ -111,10 +111,10 @@ ColumnLayout {
                         Keys.onEnterPressed: card.toggleEdge(eBtn.modelData)
                         Text {
                             anchors.centerIn: parent
-                            text: eBtn.name.toUpperCase()
+                            text: eBtn.name
                             color: eBtn.active ? Theme.base : Theme.text
                             font.family: Theme.font
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             font.weight: Font.Bold
                         }
                         MouseArea {
@@ -133,7 +133,7 @@ ColumnLayout {
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.material"
-            options: [{ v: "silk", t: qsTr("SILK") }, { v: "aurora", t: qsTr("AURORA") }, { v: "contour", t: qsTr("CONTOUR") }, { v: "liquid", t: qsTr("LIQUID") }]
+            options: [{ v: "silk", t: qsTr("Silk") }, { v: "aurora", t: qsTr("Aurora") }, { v: "contour", t: qsTr("Contour") }, { v: "liquid", t: qsTr("Liquid") }]
             current: String(card.cfg.material || "silk")
             onChose: v => card.setKey("material", v)
         }
@@ -144,7 +144,7 @@ ColumnLayout {
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.colorMode"
-            options: [{ v: "flow", t: qsTr("FLOW") }, { v: "spectrum", t: qsTr("SPECTRUM") }, { v: "pulse", t: qsTr("PULSE") }, { v: "static", t: qsTr("STATIC") }]
+            options: [{ v: "flow", t: qsTr("Flow") }, { v: "spectrum", t: qsTr("Spectrum") }, { v: "pulse", t: qsTr("Pulse") }, { v: "static", t: qsTr("Static") }]
             current: String(card.cfg.colorMode || "flow")
             onChose: v => card.setKey("colorMode", v)
         }
@@ -155,7 +155,7 @@ ColumnLayout {
             showLabel: true
             settingFile: "geometry"
             settingPath: "frameMusic.idleMode"
-            options: [{ v: "ambient", t: qsTr("SLIGHTLY RAISED") }, { v: "hidden", t: qsTr("PLAIN FRAME") }]
+            options: [{ v: "ambient", t: qsTr("Slightly raised") }, { v: "hidden", t: qsTr("Plain frame") }]
             current: String(card.cfg.idleMode || "ambient")
             onChose: v => card.setKey("idleMode", v)
         }
@@ -168,7 +168,7 @@ ColumnLayout {
                 showLabel: true
                 settingFile: "geometry"
                 settingPath: "frameMusic.shape"
-                options: [{ v: "flow", t: qsTr("FLOW") }, { v: "ribbon", t: qsTr("RIBBON") }, { v: "cells", t: qsTr("CELLS") }, { v: "filament", t: qsTr("FILAMENT") }]
+                options: [{ v: "flow", t: qsTr("Flow") }, { v: "ribbon", t: qsTr("Ribbon") }, { v: "cells", t: qsTr("Cells") }, { v: "filament", t: qsTr("Filament") }]
                 current: String(card.cfg.shape || "flow")
                 onChose: v => card.setKey("shape", v)
             }
@@ -179,8 +179,8 @@ ColumnLayout {
                 settingFile: "geometry"
                 settingPath: "frameMusic.effect"
                 options: [
-                    { v: "clean", t: qsTr("CLEAN") }, { v: "shimmer", t: qsTr("SHIMMER") }, { v: "echo", t: qsTr("ECHO") },
-                    { v: "prism", t: qsTr("PRISM") }, { v: "bloom", t: qsTr("BLOOM") }, { v: "caustic", t: qsTr("CAUSTIC") }, { v: "afterglow", t: qsTr("AFTERGLOW") }
+                    { v: "clean", t: qsTr("Clean") }, { v: "shimmer", t: qsTr("Shimmer") }, { v: "echo", t: qsTr("Echo") },
+                    { v: "prism", t: qsTr("Prism") }, { v: "bloom", t: qsTr("Bloom") }, { v: "caustic", t: qsTr("Caustic") }, { v: "afterglow", t: qsTr("Afterglow") }
                 ]
                 current: String(card.cfg.effect || "clean")
                 onChose: v => card.setKey("effect", v)
@@ -191,7 +191,7 @@ ColumnLayout {
                 showLabel: true
                 settingFile: "geometry"
                 settingPath: "frameMusic.join"
-                options: [{ v: "auto", t: qsTr("JOINED") }, { v: "separate", t: qsTr("SEPARATE") }]
+                options: [{ v: "auto", t: qsTr("Joined") }, { v: "separate", t: qsTr("Separate") }]
                 current: String(card.cfg.join || "auto")
                 onChose: v => card.setKey("join", v)
             }
@@ -201,7 +201,7 @@ ColumnLayout {
                 showLabel: true
                 settingFile: "geometry"
                 settingPath: "frameMusic.flow"
-                options: [{ v: "clockwise", t: qsTr("CLOCKWISE") }, { v: "counterclockwise", t: qsTr("COUNTERCLOCKWISE") }]
+                options: [{ v: "clockwise", t: qsTr("Clockwise") }, { v: "counterclockwise", t: qsTr("Counterclockwise") }]
                 current: String(card.cfg.flow || "clockwise")
                 onChose: v => card.setKey("flow", v)
             }
@@ -212,8 +212,8 @@ ColumnLayout {
                 settingFile: "geometry"
                 settingPath: "frameMusic.profile"
                 options: [
-                    { v: "flat", t: qsTr("FLAT") }, { v: "bass", t: qsTr("BASS") }, { v: "warm", t: qsTr("WARM") },
-                    { v: "vocal", t: qsTr("VOCAL") }, { v: "treble", t: qsTr("TREBLE") }, { v: "smile", t: qsTr("SMILE") }
+                    { v: "flat", t: qsTr("Flat") }, { v: "bass", t: qsTr("Bass") }, { v: "warm", t: qsTr("Warm") },
+                    { v: "vocal", t: qsTr("Vocal") }, { v: "treble", t: qsTr("Treble") }, { v: "smile", t: qsTr("Smile") }
                 ]
                 current: String(card.cfg.profile || "flat")
                 onChose: v => card.setKey("profile", v)

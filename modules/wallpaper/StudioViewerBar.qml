@@ -37,7 +37,7 @@ Item {
                     root.entry ? V.sizeText(root.entry.size) : "",
                     root.entry && root.entry.mtime ? Qt.formatDateTime(new Date(root.entry.mtime), "d MMM yyyy, HH:mm") : ""].filter(t => t).join("  ·  ")
                 elide: Text.ElideRight; textFormat: Text.PlainText
-                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
             }
         }
         KeyHints {

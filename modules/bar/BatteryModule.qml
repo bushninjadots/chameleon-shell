@@ -81,7 +81,7 @@ Module {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeColor: root.tint
+                        strokeColor: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.55)
                         strokeWidth: 1.25
                         fillColor: "transparent"
                         startX: 0.75; startY: 0.75
@@ -91,7 +91,7 @@ Module {
                         PathLine { x: 0.75; y: 0.75 }
                     }
                 }
-                Rectangle { x: 18.5; y: 3.5; width: 1.5; height: 4; color: root.tint }
+                Rectangle { x: 18.5; y: 3.5; width: 1.5; height: 4; color: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 0.55) }
                 Rectangle {
                     x: 2.5; y: 2.5; width: 13; height: 6
                     color: root.tint

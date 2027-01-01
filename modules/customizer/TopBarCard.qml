@@ -12,8 +12,8 @@ CustomizerCard {
     visible: topCard.tab.classicBar
     title: "Top bar"
     searchWords: "reserve edge exclusive zone split gap"
-    description: "FRAMELESS puts modules directly on the wallpaper. ISLANDS makes separate groups, PILL one rounded bar."
-    badge: topCard.tab.topMetrics.shape.toUpperCase() + (ShellState.bezelWidth > 0 ? " · " + ShellState.frameModeOf("top").toUpperCase() + " IN FRAME" : "")
+    description: "Frameless puts modules directly on the wallpaper. Islands makes separate groups, Pill one rounded bar."
+    badge: topCard.tab.topMetrics.shape.toUpperCase() + (ShellState.bezelWidth > 0 ? " · " + ShellState.frameModeOf("top").toUpperCase() + " in frame" : "")
     TacticalToggle { settingsRow: true;
         label: "Top bar"; checked: topCard.tab.ctx.bar().enabled !== false
         onToggled: on => {

@@ -22,7 +22,7 @@ RowLayout {
         Text {
             id: bgLbl
             anchors.centerIn: parent
-            text: root.stage.backdropOn ? qsTr("DIM") : qsTr("CLEAR")
+            text: root.stage.backdropOn ? qsTr("Dim") : qsTr("Clear")
             color: !root.stage.backdropOn ? root.stage.accentTint : (bgHit.containsMouse ? root.stage.ink : root.stage.fgSub)
             font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6
         }

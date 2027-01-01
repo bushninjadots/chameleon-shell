@@ -22,22 +22,22 @@ CustomizerCard {
 
     RowLayout {
         Layout.fillWidth: true; spacing: 4
-        CustomizerChoice { text: "TOP BAR"; active: nmCard.tab.motionBarId === "top"; onPicked: nmCard.tab.selectMotionBar("top") }
-        CustomizerChoice { text: "BOTTOM BAR"; active: nmCard.tab.motionBarId === "bottom"; onPicked: nmCard.tab.selectMotionBar("bottom") }
-        CustomizerChoice { text: Ui.previewNotch ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewNotch; enabled: nmCard.canMorph && (nmCard.nm.behavior || "static") !== "static"; onPicked: { Ui.previewNotchBarId = nmCard.tab.motionBarId; Ui.previewNotch = !Ui.previewNotch } }
+        CustomizerChoice { text: "Top bar"; active: nmCard.tab.motionBarId === "top"; onPicked: nmCard.tab.selectMotionBar("top") }
+        CustomizerChoice { text: "Bottom bar"; active: nmCard.tab.motionBarId === "bottom"; onPicked: nmCard.tab.selectMotionBar("bottom") }
+        CustomizerChoice { text: Ui.previewNotch ? "● Previewing" : "Preview"; active: Ui.previewNotch; enabled: nmCard.canMorph && (nmCard.nm.behavior || "static") !== "static"; onPicked: { Ui.previewNotchBarId = nmCard.tab.motionBarId; Ui.previewNotch = !Ui.previewNotch } }
     }
     CustomizerLabel {
         Layout.fillWidth: true; wrapMode: Text.Wrap
         visible: !nmCard.canMorph
         text: nmCard.edgeMode === "tabs"
-            ? "With the screen frame in TABS mode the notch does not open. Choose FLOATING or FUSED in BAR › SCREEN FRAME."
-            : "Turn this bar on and give it the NOTCH shape or the CENTRE NOTCH placement in BAR › LAYOUT first."
+            ? "With the screen frame in Tabs mode the notch does not open. Choose Floating or Fused in Bar › Screen frame."
+            : "Turn this bar on and give it the Notch shape or the Centre notch placement in Bar › Layout first."
         color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {
         showLabel: true
         label: qsTr("Notch behaviour")
-        options: [ { v: "static", t: "STAYS PUT", hint: "The notch never moves" }, { v: "fold-in", t: "FOLD IN", hint: "Its modules fold in until you need them" }, { v: "extend", t: "EXTEND", hint: "The notch grows to show its modules" }, { v: "fold-away", t: "FOLD AWAY", hint: "The notch goes away until you need it" } ]
+        options: [ { v: "static", t: "STAYS PUT", hint: "The notch never moves" }, { v: "fold-in", t: "Fold in", hint: "Its modules fold in until you need them" }, { v: "extend", t: "Extend", hint: "The notch grows to show its modules" }, { v: "fold-away", t: "Fold away", hint: "The notch goes away until you need it" } ]
         current: nmCard.nm.behavior || "static"
         onChose: v => nmCard.tab.setMotionBar("notchMotion", "behavior", v)
     }
@@ -88,7 +88,7 @@ CustomizerCard {
                 readonly property bool byText: (modelData.v === "notifications" && (nmCard.nm.ticker || {}).notifications !== false)
                     || (modelData.v === "music" && (nmCard.nm.ticker || {}).music !== false)
                 readonly property bool byPill: ActivityService.enabled && ActivityService.hasEvent(modelData.v)
-                text: byPill ? modelData.t + " (PILL)" : byText ? modelData.t + " (AS TEXT)" : modelData.t; implicitHeight: 24
+                text: byPill ? modelData.t + " (Pill)" : byText ? modelData.t + " (As text)" : modelData.t; implicitHeight: 24
                 interactive: !byText && !byPill
                 hint: byPill ? "The activity pill shows this in the notch. Turn it off under Activity pill to open the notch fully." : byText ? "Shown as a line by Notch text below. Turn it off there to open the notch fully." : ""
                 active: !byText && !byPill && nmCard.nmEvents.indexOf(modelData.v) >= 0

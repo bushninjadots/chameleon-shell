@@ -21,7 +21,7 @@ Flow {
             required property var modelData
             spacing: 4
             Kbd { id: cap; text: hint.modelData.k }
-            Text { anchors.verticalCenter: cap.verticalCenter; text: hint.modelData.l; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm }
+            Text { anchors.verticalCenter: cap.verticalCenter; text: hint.modelData.l; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead }
         }
     }
 }

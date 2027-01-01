@@ -27,7 +27,7 @@ StudioPage {
         Layout.fillWidth: true
         visible: root.count > 0
         spacing: 4
-        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: root.width < 290 ? "" : qsTr("%1 of %2").arg(root.count).arg(root.collage.most); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm }
+        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: root.width < 290 ? "" : qsTr("%1 of %2").arg(root.count).arg(root.collage.most); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead }
         StudioBtn { visible: root.count > 1; text: root.collage.large ? qsTr("Small") : qsTr("Large"); hint: qsTr("Shows the preview large, in place of the folder's pictures"); active: root.collage.large; onClicked: root.collage.large = !root.collage.large }
         StudioBtn { visible: root.count > 1; text: qsTr("Mix"); hint: qsTr("Puts the pictures in another order. You can also drag them above."); onClicked: root.collage.mix() }
         StudioBtn { text: qsTr("Take out"); hint: qsTr("Takes the marked picture out of the collage"); enabledBtn: root.pickedPath !== ""; onClicked: root.collage.remove(root.pickedPath) }
@@ -39,7 +39,7 @@ StudioPage {
         text: root.ticked.length === 1 ? qsTr("Add the ticked picture") : qsTr("Add the %1 ticked pictures").arg(root.ticked.length)
         onClicked: root.collage.add(root.ticked)
     }
-    Text { text: qsTr("Layout"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+    Text { text: qsTr("Layout"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
     CollageLayouts {}
     StudioNote { text: root.collage.hasBackdrop ? qsTr("The first picture lies behind the others.") : root.collage.mode === "feature" ? qsTr("The first picture is the large one.") : root.collage.mode === "mosaic" ? qsTr("Cuts off as little of each picture as it can.") : "" }
     StudioChoice {

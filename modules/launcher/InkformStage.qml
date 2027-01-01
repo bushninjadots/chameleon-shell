@@ -31,7 +31,7 @@ Item {
     }
     readonly property int visSelIdx: Math.max(0, Math.min(Math.max(0, visCount - 1), curIdx - visStart))
     readonly property string modeNow: stage.launcher.activeMode || (stage.launcher.clipMode ? "clip" : "apps")
-    readonly property string sectionTitle: ({ files: qsTr("FILES & FOLDERS"), trans: qsTr("LIVE TRANSLATOR"), calc: qsTr("CALCULATOR"), units: qsTr("UNIT CONVERTER"), emoji: qsTr("EMOJI PICKER"), clip: qsTr("CLIPBOARD HISTORY") })[modeNow] || qsTr("RANKED RESULTS")
+    readonly property string sectionTitle: ({ files: qsTr("Files & Folders"), trans: qsTr("Live translator"), calc: qsTr("Calculator"), units: qsTr("Unit converter"), emoji: qsTr("Emoji picker"), clip: qsTr("Clipboard history") })[modeNow] || (stage.launcher.query.trim() ? qsTr("Results") : qsTr("Your apps"))
     // clear: dark ink over a bright screen and light ink over a dark one (linear light, so the middle is 0.2), whatever the theme.
     // Without a picture of the screen the wallpaper decides, and over windows the theme.
     readonly property real groundLuma: ground.brightness(0.2, 0.26, 0.6, 0.5)
@@ -97,8 +97,6 @@ Item {
             id: topHdr
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 36; spacing: 10
-            Rectangle { Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9; color: stage.accentTint }
-            LauncherLabel { text: qsTr("INKFORM"); color: stage.ink; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
             LauncherSmartActions { launcher: stage.launcher; ink: stage.ink; sub: stage.fgSub; dim: stage.fgDim; wash: stage.wash; visible: !stage.launcher.clipMode }
             InkformBackdropToggle { visible: !stage.dock; stage: stage }
@@ -226,14 +224,14 @@ Item {
                     Layout.fillWidth: true
                     LauncherLabel { text: stage.sectionTitle; color: stage.ink; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
                     Item { Layout.fillWidth: true }
-                    LauncherLabel { text: stage.emptyMatches ? (stage.res[0]?.web ? qsTr("No matches") : "") : String(stage.res.length).padStart(2, "0") + " " + qsTr("FOUND"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
+                    LauncherLabel { text: stage.emptyMatches ? (stage.res[0]?.web ? qsTr("No matches") : "") : String(stage.res.length); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
                 }
                 LauncherLensPreview { Layout.fillWidth: true; visible: !stage.launcher.clipMode && CaptureService.rows.length > 0 && CaptureService.lensFile.length > 0 }
                 Item {
                     id: listHost
                     Layout.fillWidth: true; clip: true
                     Layout.preferredHeight: stage.res.length > 0 ? Math.min(276, stage.res.length * 46) : 52
-                    LauncherLabel { visible: stage.res.length === 0; anchors.centerIn: parent; text: stage.launcher.clipMode ? qsTr("CLIPBOARD HISTORY EMPTY") : qsTr("No matches"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
+                    LauncherLabel { visible: stage.res.length === 0; anchors.centerIn: parent; text: stage.launcher.clipMode ? qsTr("Clipboard history empty") : qsTr("No matches"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
                     Rectangle {
                         visible: stage.activeRowInView
                         x: 0; width: listHost.width; height: 46; z: 0
@@ -307,13 +305,12 @@ Item {
             id: keyBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 32; spacing: 12
-            LauncherLabel { visible: !stage.emptyMatches; text: stage.launcher.query.trim().length > 0 ? qsTr("LIVE MATCH · %1").arg(stage.activeItem ? (stage.activeItem.name || stage.activeItem.text || "") : qsTr("NONE")) : qsTr("READY"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             RowLayout {
                 spacing: 8
                 Repeater {
-                    model: stage.launcher.clipMode ? [{ k: "↑↓", l: "NAV" }, { k: "↵", l: "COPY" }, { k: "DEL", l: "REMOVE" }, { k: "CTRL+TAB", l: "APPS" }, { k: "ESC", l: "CLOSE" }]
-                                                   : [{ k: "~/", l: "FILES" }, { k: "TAB", l: "DIR" }, { k: "TR", l: "TRANS" }, { k: "=", l: "CALC" }, { k: "#", l: "UNITS" }, { k: ":", l: "EMOJI" }, { k: "ALT+↵", l: "WEB" }]
+                    model: stage.launcher.clipMode ? [{ k: "↑↓", l: qsTr("Choose") }, { k: "↵", l: qsTr("Copy") }, { k: "Del", l: qsTr("Remove") }, { k: "Ctrl+Tab", l: qsTr("Apps") }, { k: "Esc", l: qsTr("Close") }]
+                                                   : [{ k: "↵", l: qsTr("Open") }, { k: "Tab", l: qsTr("Complete a folder") }, { k: "Alt+↵", l: qsTr("Search the web") }, { k: "Esc", l: qsTr("Close") }]
                     RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k; bare: stage.clear; foregroundColor: stage.clear ? stage.ink : Theme.textSecondary } LauncherLabel { text: kh.modelData.l; color: stage.fgSub; font.pixelSize: Theme.sizeRead } }
                 }
             }

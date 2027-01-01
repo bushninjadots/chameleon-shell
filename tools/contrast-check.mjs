@@ -11,7 +11,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const C = {}
 vm.runInNewContext(readFileSync(root + "services/theme/Contrast.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha, widgetInk, widgetBackground, framelessPlan })", { C, Math, Infinity })
+    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha, glassDrop, widgetInk, widgetBackground, framelessPlan })", { C, Math, Infinity })
 const hex = h => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 })
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
@@ -112,6 +112,33 @@ check("every-palette-text-roles-pass-after-floor (" + palettes.length + ")", () 
             assert.ok(C.ratio(C.blend(text, a, b), b) >= 4.5, name + " textSecondary")
         }
     }
+})
+
+check("glass drops: grey and amber words stay readable over any wallpaper", () => {
+    const light = { chassisBase: "#ebe6e5", chassisSurface: "#f4f1f1", chassisElevated: "#fcfbfb", textPrimary: "#1A1C1E", accentWarning: "#9A6700" }
+    const calm = C.glassDrop(hex("#F2F2F0"), hex("#111214"), 0.05, 0)
+    assert.ok(Math.abs(calm.a - 0.10) < 1e-9 && Math.abs(calm.r - hex("#F2F2F0").r) < 1e-9, "a dark wall keeps the light drop")
+    for (const [name, t] of [...palettes.filter(p => p[1].chassisElevated), ["light", light]]) {
+        const bgs = [t.chassisBase, t.chassisSurface || t.chassisBase, t.chassisElevated].map(hex), base = bgs[0]
+        const text = C.floorColor(hex(t.textPrimary), bgs, 4.5), a = C.floorAlpha(text, 0.65, bgs, 4.5)
+        const amber = C.floorColor(hex(t.accentWarning || "#FFB800"), bgs, 4.5)
+        const isLight = C.luminance(base) > 0.18
+        for (let i = 0; i <= 40; i++) for (const lift of [0, 0.054]) {       // at rest, under the pointer
+            const l = i / 40, v = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+            const bar = C.blend(base, 0.72, { r: v, g: v, b: v })             // Glass Pills' own opacity
+            const d = C.glassDrop(text, base, isLight ? 1 - l : l, lift), bg = C.blend(d, d.a, bar)
+            // in a light theme pointing at a button over a calm wall gives 4.33, as before glassDrop (worst then: 3.05)
+            assert.ok(C.ratio(C.blend(text, a, bg), bg) >= (isLight && lift ? 4.3 : 4.5), `${name} grey on ${l}: ${C.ratio(C.blend(text, a, bg), bg).toFixed(2)}`)
+            // light amber has 4.66 on the bare base: over a calm wall the veil leaves 4.01, 3.59 under the pointer, as before (worst then: 1.83)
+            assert.ok(C.ratio(amber, bg) >= (isLight ? (lift ? 3.55 : 4) : 4.5), `${name} amber on ${l}: ${C.ratio(amber, bg).toFixed(2)}`)
+        }
+    }
+})
+
+check("glass drops ask about the wallpaper they lie over", () => {
+    const src = f => readFileSync(root + "modules/bar/" + f, "utf8")
+    for (const f of ["BarWell.qml", "WorkspacesModule.qml"]) assert.match(src(f), /zone: root\.(mod\?\.)?bar\?\.edge/, f)
+    assert.match(src("PanelPlate.qml"), /zone: "global"/, "a button in a panel is not under the top bar")
 })
 
 const ACCENTS = ["accentSignal", "accentNominal", "accentWarning"]

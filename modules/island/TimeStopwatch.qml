@@ -37,8 +37,8 @@ ColumnLayout {
             required property real modelData
             required property int index
             Layout.fillWidth: true
-            BentoLabel { text: qsTr("Lap %1").arg(String(TimeService.stopwatch.laps.length - lap.index).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
-            BentoLabel { text: TimeService.fmt(lap.modelData, true); font.pixelSize: Theme.sizeSm }
+            BentoLabel { text: qsTr("Lap %1").arg(String(TimeService.stopwatch.laps.length - lap.index).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+            BentoLabel { text: TimeService.fmt(lap.modelData, true); font.pixelSize: Theme.sizeRead }
         }
     }
 }

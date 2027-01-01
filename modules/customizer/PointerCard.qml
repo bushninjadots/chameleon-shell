@@ -9,7 +9,7 @@ CustomizerCard {
     id: card
     title: qsTr("Mouse pointer")
     searchWords: "cursor size theme arrow bigger pointer mouse"
-    badge: PointerService.size + " PX"
+    badge: PointerService.size + " px"
     description: qsTr("How large the mouse pointer is, everywhere. Some apps that are open take it after you start them again.")
     Component.onCompleted: PointerService.look()
     CustomizerSlider {

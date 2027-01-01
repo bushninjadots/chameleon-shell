@@ -36,7 +36,7 @@ ColumnLayout {
         border.width: 1
         border.color: root.wellLine
     }
-    component Small: BentoLabel { color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    component Small: BentoLabel { color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
 
     BentoLabel {
         visible: !WeatherService.ok && !WeatherService.error
@@ -103,7 +103,7 @@ ColumnLayout {
                         color: WeatherService.isSevere(hourCol.modelData.code) ? Theme.warning : Theme.text
                         Layout.alignment: Qt.AlignHCenter
                     }
-                    BentoLabel { text: WeatherService.temp(hourCol.modelData.temp); font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; Layout.alignment: Qt.AlignHCenter }
+                    BentoLabel { text: WeatherService.temp(hourCol.modelData.temp); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; Layout.alignment: Qt.AlignHCenter }
                     Small {
                         text: Number(hourCol.modelData.pop) >= 20 ? hourCol.modelData.pop + "%" : " "
                         Layout.alignment: Qt.AlignHCenter
@@ -133,7 +133,7 @@ ColumnLayout {
                     BentoLabel {
                         text: (WeatherService.isSevere(dayRow.modelData.code) ? "[!] " : "") + WeatherService.dayName(dayRow.modelData.date, dayRow.index)
                         color: WeatherService.isSevere(dayRow.modelData.code) ? Theme.warning : dayRow.index === 0 ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.sizeSm
+                        font.pixelSize: Theme.sizeRead
                         Layout.preferredWidth: 44
                     }
                     WeatherGlyph {
@@ -147,7 +147,7 @@ ColumnLayout {
                     }
                     BentoLabel {
                         text: WeatherService.temp(dayRow.modelData.min)
-                        color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+                        color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
                         horizontalAlignment: Text.AlignRight
                         Layout.preferredWidth: 30
                     }
@@ -166,7 +166,7 @@ ColumnLayout {
                     }
                     BentoLabel {
                         text: WeatherService.temp(dayRow.modelData.max)
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
                         Layout.preferredWidth: 30
                     }
                 }
@@ -189,7 +189,7 @@ ColumnLayout {
                 spacing: 2
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 6 }
                 Small { text: tile.label }
-                BentoLabel { text: tile.value; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight; width: parent.width }
+                BentoLabel { text: tile.value; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; width: parent.width }
             }
         }
         Tile { label: qsTr("Wind"); value: root.cur.wind === undefined ? "--" : Math.round(root.cur.wind) + " " + WeatherService.windUnit }

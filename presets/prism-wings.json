@@ -40,7 +40,7 @@
         "edge": "top",
         "shape": "islands",
         "attach": "flush",
-        "height": 46,
+        "height": 40,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
@@ -181,11 +181,7 @@
         }
       }
     },
-    "moduleOverrides": {
-      "top.center.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

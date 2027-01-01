@@ -58,7 +58,7 @@ Item {
                         anchors.centerIn: parent
                         text: chip.modelData.label + " · " + chip.modelData.count
                         color: chip.selected ? Theme.signal : Theme.textSecondary
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeRead
                     }
 
                     PanelAction {

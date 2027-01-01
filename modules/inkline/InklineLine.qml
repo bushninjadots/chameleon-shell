@@ -52,7 +52,7 @@ Item {
         readonly property real amp: line.amp
         readonly property real ptrK: line.ptrK
         readonly property real fault: line.fault
-        readonly property real grain: 1.7
+        readonly property real grain: 1.15
         readonly property real bead: line.bead
     }
     Repeater {

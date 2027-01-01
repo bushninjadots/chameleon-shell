@@ -15,7 +15,7 @@ function count(a, b) {
     for (const k in a) keys[k] = true
     for (const k in b) keys[k] = true
     let n = 0
-    for (const k in keys) n += count(a[k], b[k])
+    for (const k in keys) if (k !== "owned") n += count(a[k], b[k])      // hypr.owned says whose a value is, it is no setting itself
     return n
 }
 

@@ -5,6 +5,7 @@ import qs.services
 import "../../services/settings/Touched.js" as Touched
 import "SettingsIndex.js" as SettingsIndex
 import "ChipFit.js" as ChipFit
+import "../../components/PlainWords.js" as Plain
 
 // a caption (showLabel) above the options, then the options and their reset button in one row
 ColumnLayout {
@@ -101,7 +102,7 @@ ColumnLayout {
                         segmented: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: seg.fit.cell || captionWidth + captionPad
-                        text: modelData.t
+                        text: Plain.say(modelData.t)
                         hint: modelData.hint || ""
                         active: pk.current === modelData.v
                         onPicked: pk.emitChose(modelData.v)

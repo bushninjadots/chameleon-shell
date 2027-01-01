@@ -37,8 +37,8 @@
             "edge": "bottom",
             "pos": 0.17,
             "width": 450,
-            "depth": 38,
-            "slope": 60,
+            "depth": 32,
+            "slope": 56,
             "radius": 0,
             "modules": [
               "launcher",
@@ -52,8 +52,8 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 440,
-            "depth": 56,
-            "slope": 70,
+            "depth": 38,
+            "slope": 62,
             "radius": 0,
             "modules": [
               "weather",
@@ -67,8 +67,8 @@
             "edge": "bottom",
             "pos": 0.82,
             "width": 600,
-            "depth": 38,
-            "slope": 60,
+            "depth": 32,
+            "slope": 56,
             "radius": 0,
             "modules": [
               "player",
@@ -110,11 +110,7 @@
         "enabled": false
       }
     },
-    "moduleOverrides": {
-      "top.notch1.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

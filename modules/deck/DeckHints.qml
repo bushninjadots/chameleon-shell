@@ -36,14 +36,14 @@ Flow {
                         required property string modelData
                         width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: Theme.corner(4)
                         color: Theme.surface; border.width: 1; border.color: Theme.outline
-                        ChamLabel { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+                        ChamLabel { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
                     }
                 }
                 ChamLabel {
                     anchors.verticalCenter: parent.verticalCenter
                     leftPadding: 4
                     text: hint.modelData.label
-                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                    color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                 }
             }
         }

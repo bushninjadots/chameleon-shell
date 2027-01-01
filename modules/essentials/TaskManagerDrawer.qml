@@ -94,7 +94,7 @@ PanelWindow {
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
         border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Theme.outlineOf(Theme.text, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
-        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pb.forceActiveFocus(Qt.MouseFocusReason); pb.triggered() } }
     }
 
@@ -144,17 +144,17 @@ PanelWindow {
                         border.width: 1; border.color: Theme.outlineOf(Theme.decor, 0.4)
                         LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.text }
                     }
-                    Text { text: qsTr("TASK MANAGER"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { text: qsTr("Task manager"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
                     Text {
-                        text: qsTr("CPU %1% · RAM %2/%3 GB%4")
+                        text: qsTr("CPU %1% · RAM %2/%3 gb%4")
                             .arg(Math.round(SystemStats.cpu * 100))
                             .arg(SystemStats.memUsedGiB.toFixed(1))
                             .arg(Math.round(SystemStats.memTotalGiB))
                             .arg(SystemStats.cpuTemp > 0 ? (" · " + Math.round(SystemStats.cpuTemp) + "°C") : "")
-                        color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }
+                        color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead }
                     }
                     Item { Layout.fillWidth: true }
-                    Text { text: qsTr("LIVE · %1 s").arg(ProcessService.intervalSec.replace(/\.0$/, "")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                    Text { text: qsTr("LIVE · %1 s").arg(ProcessService.intervalSec.replace(/\.0$/, "")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                     PillBtn { label: qsTr("ESC"); onTriggered: Ui.tasksOpen = false }
                 }
 
@@ -174,7 +174,7 @@ PanelWindow {
                             anchors { left: sIcon.right; leftMargin: 6; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                             clip: true
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                            font { family: Theme.font; pixelSize: Theme.sizeSm }
+                            font { family: Theme.font; pixelSize: Theme.sizeRead }
                             text: ProcessService.query
                             onTextEdited: ProcessService.query = text
                             Text { visible: searchInput.text.length === 0; text: qsTr("Filter process name, command or PID…"); color: Theme.muted; font: searchInput.font }
@@ -195,10 +195,10 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8 + (procList.contentHeight > procList.height ? 6 : 0); spacing: 8
                     Item { Layout.preferredWidth: 18 }
-                    Text { Layout.fillWidth: true; text: qsTr("PROCESS"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("PID"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight; text: qsTr("CPU"); color: ProcessService.sortBy === "cpu" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: qsTr("MEM"); color: ProcessService.sortBy === "mem" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { Layout.fillWidth: true; text: qsTr("Process"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("Pid"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight; text: qsTr("CPU"); color: ProcessService.sortBy === "cpu" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: qsTr("Mem"); color: ProcessService.sortBy === "mem" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Item { Layout.preferredWidth: win.colAct }
                 }
 
@@ -244,31 +244,31 @@ PanelWindow {
                                     visible: rowItem.appEntry === null
                                     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
                                     border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.14)
-                                    Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                    Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                                 }
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: rowItem.name; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: rowItem.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: rowItem.name; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: rowItem.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                             }
-                            Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: String(rowItem.pid); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                            Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: String(rowItem.pid); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                             Text {
                                 Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight
                                 text: rowItem.cpu.toFixed(1) + "%"
                                 color: rowItem.hot ? Theme.text : Theme.textSecondary
-                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: rowItem.hot ? Font.Black : Font.Bold }
+                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: rowItem.hot ? Font.Black : Font.Bold }
                             }
-                            Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                            Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                             Row {
                                 Layout.preferredWidth: win.colAct; layoutDirection: Qt.RightToLeft; spacing: 6
                                 Text {      // the compositor, the user session: ending them logs you out
                                     visible: rowItem.critical; anchors.verticalCenter: parent.verticalCenter
-                                    text: qsTr("SESSION"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold }
+                                    text: qsTr("Session"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold }
                                 }
                                 PillBtn {
                                     visible: !rowItem.critical
-                                    label: rowItem.armedKill ? qsTr("[!] SURE") : qsTr("KILL")
+                                    label: rowItem.armedKill ? qsTr("[!] Sure") : qsTr("Kill")
                                     active: rowItem.armedKill
                                     accent: Theme.warning
                                     enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
@@ -279,7 +279,7 @@ PanelWindow {
                                 }
                                 PillBtn {
                                     visible: !rowItem.critical
-                                    label: qsTr("END"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
+                                    label: qsTr("End"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
                                     onTriggered: ProcessService.terminate(rowItem.pid, rowItem.name, rowItem.identity)
                                 }
                             }
@@ -292,9 +292,9 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true; elide: Text.ElideRight
                         textFormat: Text.PlainText
-                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes · CPU is a share of the whole machine · END asks to quit, KILL twice forces").arg(ProcessService.filtered.length))
+                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes · CPU is a share of the whole machine · End asks to quit, Kill twice forces").arg(ProcessService.filtered.length))
                         color: (ProcessService.errorMsg || ProcessService.listError) ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
-                        font { family: Theme.font; pixelSize: Theme.sizeXs; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }
+                        font { family: Theme.font; pixelSize: Theme.sizeRead; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }
                     }
                 }
             }

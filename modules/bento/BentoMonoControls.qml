@@ -8,7 +8,7 @@ import qs.modules.bento
 import "ControlCenterLayout.js" as LayoutMath
 
 // BentoMonoControls — default frameless right-field lens (CONTROL) in BentoMonolith.
-// Uses fading hairlines, VOL/LUM sliders, 2x3 frameless Ink Switches, and a bottom vitals ribbon.
+// Uses fading hairlines, VOL/LUM sliders, 2x3 frameless Ink Switches, and a bottom vitals ribbon (the one place for processor and memory).
 ColumnLayout {
     id: root
     required property var slab
@@ -41,15 +41,6 @@ ColumnLayout {
         { v: "off", t: qsTr("Off") }
     ])
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
-    readonly property string wakeMode: (ShellState.layout || {}).pointerInk || "subtle"
-    readonly property var wakeModes: (["off", "subtle", "lively"])
-    function cycleWake() { ShellState.set("layout", "pointerInk", wakeModes[(wakeModes.indexOf(wakeMode) + 1) % wakeModes.length]) }
-    readonly property var glyphModes: ContextProfile.inkGlyphs
-    readonly property string glyphMode: (ShellState.layout || {}).inkGlyph || "morph"
-    function cycleGlyph() {
-        const i = glyphModes.indexOf(glyphMode)
-        ShellState.set("layout", "inkGlyph", glyphModes[(i + 1) % glyphModes.length])
-    }
 
     spacing: 12
 
@@ -190,7 +181,7 @@ ColumnLayout {
     // 2x3 Frameless Ink Switches
     GridLayout {
         columns: 2; columnSpacing: 12; rowSpacing: 10
-        Layout.fillWidth: true
+        Layout.fillWidth: true; Layout.fillHeight: true      // the switches have the room; the ink itself is set in Settings › Theme › Ink
         Repeater {
             id: swRep
             model: root.controlKeys
@@ -207,7 +198,7 @@ ColumnLayout {
                 busy: root.busy(modelData)
                 canToggle: root.available(modelData)
                 sub: root.subtitle(modelData)
-                Layout.fillWidth: true
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.maximumHeight: 76
                 onToggled: { root.slab.burstAt(sw, 28); root.activate(modelData, sw.bodyAction) }
                 onDrilled: root.panel.openSubView(destination, sw.detailsAction)
             }
@@ -217,94 +208,6 @@ ColumnLayout {
     BentoFault { message: NetworkService.wifiRadioError }
 
     Item { Layout.fillHeight: true }
-
-    // Flowy GPU backdrop live switcher (applies across Control Center, Notes, Search & Overview)
-    RowLayout {
-        Layout.fillWidth: true
-        id: inkRow
-        spacing: 6
-        readonly property bool compact: width < flowOptions.implicitWidth + wakeChip.implicitWidth + glyphChip.implicitWidth + 40 + backdropMetrics.advanceWidth
-        TextMetrics { id: backdropMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.5; text: qsTr("Backdrop") }
-        BentoLabel {
-            Layout.fillWidth: inkRow.compact
-            Layout.preferredWidth: inkRow.compact ? implicitWidth : backdropMetrics.advanceWidth
-            text: inkRow.compact ? qsTr("Backdrop: %1").arg(root.flowModes.find(m => m.v === root.inkLook)?.t ?? "") : qsTr("Backdrop")
-            font.pixelSize: Theme.sizeRead
-            font.weight: Font.Bold
-            color: flowCycle.activeFocus ? Theme.signal : inkRow.compact ? Theme.text : Theme.muted
-            PanelAction {
-                id: flowCycle; anchors.fill: parent; visible: inkRow.compact; cursorShape: Qt.PointingHandCursor
-                label: qsTr("Ink backdrop: %1 — click to cycle").arg(root.inkLook)
-                onActivated: { root.cycleInk(); root.slab.burstAt(flowCycle, 22); root.panel.changed() }
-            }
-        }
-        Row {
-            id: flowOptions
-            visible: !inkRow.compact
-            Layout.fillWidth: true
-            spacing: 6
-            Repeater {
-                model: root.flowModes
-                Item {
-                    id: flowOpt
-                    required property var modelData
-                    readonly property bool act: root.inkLook === modelData.v
-                    implicitWidth: flowLbl.implicitWidth + 4
-                    implicitHeight: 18
-                    BentoLabel {
-                        id: flowLbl
-                        anchors.centerIn: parent
-                        text: flowOpt.modelData.t
-                        font.pixelSize: Theme.sizeRead
-                        font.weight: flowOpt.act ? Font.Bold : Font.Medium
-                        color: flowOpt.act ? Theme.signal : (flowAct.containsMouse || flowAct.activeFocus ? Theme.text : Theme.textSecondary)
-                    }
-                    Rectangle {
-                        visible: flowOpt.act
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: 1.5; radius: 1; color: Theme.signal
-                    }
-                    PanelAction {
-                        id: flowAct
-                        anchors.fill: parent; anchors.margins: -3; hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        Accessible.role: Accessible.RadioButton; Accessible.checked: flowOpt.act
-                        label: qsTr("Ink backdrop: %1").arg(flowOpt.modelData.t)
-                        onActivated: {
-                            ShellState.set("layout", "inkBackdrop", flowOpt.modelData.v)
-                            root.slab.burstAt(flowOpt, 24)
-                            root.panel.changed()
-                        }
-                    }
-                }
-            }
-        }
-        Rectangle {
-            id: wakeChip
-            readonly property bool on: root.wakeMode !== "off"
-            implicitWidth: wakeLbl.implicitWidth + 12; implicitHeight: 22; radius: Theme.corner(4)
-            color: on ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
-            border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.outline)
-            BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: qsTr("Pointer ink: %1").arg(root.wakeMode); font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
-            PanelAction {
-                id: wakeAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                label: qsTr("Pointer ink wake: %1 — click to cycle").arg(root.wakeMode)
-                onActivated: { root.cycleWake(); root.slab.burstAt(wakeChip, 22); root.panel.changed() }
-            }
-        }
-        Rectangle {
-            id: glyphChip
-            implicitWidth: glyphLbl.implicitWidth + 12; implicitHeight: 22; radius: Theme.corner(4)
-            color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16)
-            border.width: 1; border.color: glyphAct.activeFocus ? Theme.signal : Theme.prismPrimary
-            BentoLabel { id: glyphLbl; anchors.centerIn: parent; text: qsTr("Shape: %1").arg(root.glyphMode); font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.text }
-            PanelAction {
-                id: glyphAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                label: qsTr("Arrival glyph shape: %1 — click to cycle").arg(root.glyphMode)
-                onActivated: { root.cycleGlyph(); root.slab.burstAt(glyphChip, 22); root.panel.changed() }
-            }
-        }
-    }
 
     // Fading hairline above telemetry ribbon
     Rectangle {
@@ -336,7 +239,7 @@ ColumnLayout {
             }
         }
         BentoLabel {
-            text: (root.battPct < 0 ? "Plugged in" : "Battery " + Math.round(root.battPct * 100) + "%") + " ›"
+            text: (root.battPct < 0 ? qsTr("Power") : "Battery " + Math.round(root.battPct * 100) + "%") + " ›"
             font.pixelSize: Theme.sizeRead
             color: batHit.containsMouse || batHit.activeFocus ? Theme.signal : Theme.textSecondary
             PanelAction {

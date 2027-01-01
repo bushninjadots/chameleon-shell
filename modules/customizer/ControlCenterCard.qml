@@ -8,7 +8,7 @@ CustomizerCard {
     title: "Control center"
     badge: ControlCenterService.style.toUpperCase()
         + (ControlCenterService.style === "monolith" ? " · " + ControlCenterService.orbMode.toUpperCase() : "")
-    description: "MONOLITH is one tall panel around a ring of ink. GRID is a set of cards you can arrange."
+    description: "Monolith is one tall panel around a ring of ink. Grid is a set of cards you can arrange."
     CustomizerPicker {
         showLabel: true
         label: qsTr("Control center style")

@@ -27,6 +27,7 @@ QtObject {
     })
 
     readonly property var defaultHypr: ({
+        owned: [],                              // the options chosen in the shell; the rest stays as your hyprland.lua has it (hypr/HyprOwned.js)
         layout: "dwindle",                      // scrolling | dwindle | master
         scrolling: {
             direction: "right",                 // right | left | down | up

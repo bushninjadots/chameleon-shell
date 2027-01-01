@@ -8,7 +8,7 @@ import Quickshell
 CustomizerCard {
     title: "State folder"
     open: Object.keys(ShellState.saveErrors).length > 0
-    badge: Object.keys(ShellState.saveErrors).length ? "WRITE FAILED" : ShellState.pendingWrites ? "SAVING" : "JSON"
+    badge: Object.keys(ShellState.saveErrors).length ? "Write failed" : ShellState.pendingWrites ? "Saving" : "JSON"
     description: "The shell keeps your settings in this folder. Copy it as a backup, but change values here in Settings or in Tokens JSON above, not in the files."
     CustomizerLabel { Layout.fillWidth: true; text: ShellState.dir; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; wrapMode: Text.WrapAnywhere }
     CustomizerLabel {
@@ -19,8 +19,8 @@ CustomizerCard {
     }
     CustomizerChoice {
         visible: Object.keys(ShellState.saveErrors).length > 0
-        text: qsTr("RETRY SAVING"); hint: qsTr("Retry writing unsaved settings to disk")
+        text: qsTr("Retry saving"); hint: qsTr("Retry writing unsaved settings to disk")
         onPicked: ShellState.retryFailedSaves()
     }
-    CustomizerChoice { text: "OPEN FOLDER"; hint: "Open the state folder in your file manager"; onPicked: AppCatalog.open(ShellState.dir) }
+    CustomizerChoice { text: "Open folder"; hint: "Open the state folder in your file manager"; onPicked: AppCatalog.open(ShellState.dir) }
 }

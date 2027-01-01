@@ -112,20 +112,20 @@ Scope {
                             Text {
                                 text: Math.round(snipWin.zoomFactor * 100) + "% · " + Math.round(snipWin.snipOpacity * 100) + "%"
                                 color: Theme.textSecondary
-                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }
+                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead }
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: rLbl.implicitWidth + 10; height: 19; radius: Theme.corner(4)
                                 color: rMa.containsMouse ? Theme.surface : "transparent"
-                                Text { id: rLbl; anchors.centerIn: parent; text: "1:1"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                Text { id: rLbl; anchors.centerIn: parent; text: "1:1"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                                 MouseArea { id: rMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset zoom"); onClicked: { snipWin.zoomFactor = 1.0; snipWin.snipOpacity = 1.0 } }
                             }
                             Rectangle {
                                 width: cLbl.implicitWidth + 10; height: 19; radius: Theme.corner(4)
                                 color: cMa.containsMouse ? Theme.surface : "transparent"
-                                Text { id: cLbl; anchors.centerIn: parent; text: qsTr("COPY"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                                MouseArea { id: cMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy picture"); onClicked: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", snipWin.modelData.path]); InputWatchService.osdRequested("COPY", 1, true, qsTr("PICTURE")) } }
+                                Text { id: cLbl; anchors.centerIn: parent; text: qsTr("Copy"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                                MouseArea { id: cMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy picture"); onClicked: { Quickshell.execDetached([Quickshell.shellDir + "/tools/copy-image.sh", snipWin.modelData.path]); InputWatchService.osdRequested("COPY", 1, true, qsTr("Picture")) } }
                             }
                             Rectangle {
                                 width: 19; height: 19; radius: Theme.corner(4)

@@ -6,7 +6,7 @@ import qs.services
 // ArrivalCard — THEME › INK: the ink ring around the clock: its shape, and what it reacts to.
 CustomizerCard {
     title: qsTr("Ink ring")
-    badge: ({ ambient: "TIME OF DAY", reactive: "DESKTOP", conscious: "AI AGENTS", hybrid: "EVERYTHING" })[ArrivalCore.mode] || ArrivalCore.mode.toUpperCase()
+    badge: ({ ambient: "Time of day", reactive: "Desktop", conscious: "AI agents", hybrid: "Everything" })[ArrivalCore.mode] || ArrivalCore.mode.toUpperCase()
     searchWords: "arrival core ambient reactive conscious hybrid orb living glyph"
     description: qsTr("The ring of ink around the clock and in other panels, and what it reacts to. Scrolling on the clock's ring changes its shape too.")
     InkOffNote {}
@@ -16,10 +16,10 @@ CustomizerCard {
         settingFile: "layout"
         settingPath: "arrivalMode"
         options: [
-            { v: "ambient", t: qsTr("TIME OF DAY"), hint: qsTr("Evolve with the time of day") },
-            { v: "reactive", t: qsTr("DESKTOP"), hint: qsTr("Respond to music, notifications, transfers and system status") },
-            { v: "conscious", t: qsTr("AI AGENTS"), hint: qsTr("Show Herdr agent activity and requests") },
-            { v: "hybrid", t: qsTr("EVERYTHING"), hint: qsTr("Combine ambient, desktop and agent reactions") }
+            { v: "ambient", t: qsTr("Time of day"), hint: qsTr("Evolve with the time of day") },
+            { v: "reactive", t: qsTr("Desktop"), hint: qsTr("Respond to music, notifications, transfers and system status") },
+            { v: "conscious", t: qsTr("AI agents"), hint: qsTr("Show Herdr agent activity and requests") },
+            { v: "hybrid", t: qsTr("Everything"), hint: qsTr("Combine ambient, desktop and agent reactions") }
         ]
         current: ArrivalCore.mode
         onChose: v => ShellState.set("layout", "arrivalMode", v)

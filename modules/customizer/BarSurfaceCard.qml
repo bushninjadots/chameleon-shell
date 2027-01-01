@@ -30,10 +30,10 @@ CustomizerCard {
     }
 
     title: "Bar style"
-    badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "CLASSIC"
+    badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "Classic"
     description: card.themedBar
-        ? "This bar comes with its own modules. You can change its edge, thickness, distance and length. Pick CLASSIC to go back to your own bar."
-        : "CLASSIC is the bar you set up yourself below. RELAY is a finished bar that takes its place."
+        ? "This bar comes with its own modules. You can change its edge, thickness, distance and length. Pick Classic to go back to your own bar."
+        : "Classic is the bar you set up yourself below. Relay is a finished bar that takes its place."
 
     CustomizerPicker {
         showLabel: true

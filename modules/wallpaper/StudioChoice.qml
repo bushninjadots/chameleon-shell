@@ -13,7 +13,7 @@ ColumnLayout {
     signal picked(var key)
     Layout.fillWidth: true
     spacing: 4
-    Text { visible: text !== ""; text: root.label; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+    Text { visible: text !== ""; text: root.label; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
     Flow {
         Layout.fillWidth: true
         spacing: 4

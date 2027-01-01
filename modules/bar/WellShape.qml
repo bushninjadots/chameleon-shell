@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 import "../../components/Geometry.js" as G
+import "../../services/theme/Contrast.js" as Contrast
 import "Plates.js" as Plates
 
 // WellShape — the plate behind one bar module (or one workspace tile). Without a button style it is round, pill, cut or slanted
@@ -25,6 +26,7 @@ Item {
     property real heat: 0
     property bool lit: false
     property color ink: Theme.signal
+    property string zone: "top"          // the part of the wallpaper it lies over (Theme.zoneLuma)
     readonly property bool styled: Plates.known(kind)
     readonly property bool sliced: cutBy > 0 && cutCorner !== ""
     readonly property bool ball: styled && !sliced && Plates.round(kind)       // truly round ends need no Shape
@@ -32,10 +34,12 @@ Item {
     readonly property bool hollow: Plates.open(kind)
     readonly property real edge: told || hollow || kind === "glass" ? 1.25 : 0
     readonly property color body: lit ? ink : hollow ? tone(heat * 0.12)
-        : tone((kind === "disc" ? 0.17 : kind === "key" ? 0.14 : kind === "glass" ? 0.10 : 0.12) + heat * 0.09)
+        : kind === "glass" ? drop()
+        : tone((kind === "disc" ? 0.17 : kind === "key" ? 0.14 : 0.12) + heat * 0.09)
     readonly property color rim: told ? line : lit ? ink
         : kind === "light" ? Qt.rgba(ink.r, ink.g, ink.b, 0.5 + heat * 0.4)
         : kind === "glass" ? tone(0.26 + heat * 0.2) : hollow ? tone(0.36 + heat * 0.3) : "transparent"
+    function drop() { const c = Contrast.glassDrop(Theme.text, Theme.base, Theme.zoneInkLuma(zone), heat * 0.09); return Qt.rgba(c.r, c.g, c.b, c.a) }
     function tone(a) { return Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, a) }
     readonly property bool plain: !styled && !sliced && cut <= 0 && skew === 0
 

@@ -11,7 +11,7 @@ CustomizerCard {
     description: "Pick a format, or write your own: hh or HH for the hour (12 or 24 h), mm minutes, ss seconds, AP for am/pm."
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property string tz: ShellState.layout.clockTimezone || ""
-    badge: fmt.toUpperCase() + (tz ? " · " + tz.toUpperCase() : " · LOCAL")
+    badge: fmt + (tz ? " · " + tz : " · Local")
     property string error: ""
     function apply(key, value) { const e = ShellState.set("layout", key, value); card.error = e || "" }
 

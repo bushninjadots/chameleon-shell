@@ -30,7 +30,7 @@ ColumnLayout {
         signal picked(string v)
         Layout.fillWidth: true
         spacing: 4
-        EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 78 }
+        EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 78 }
         Repeater {
             model: row.choices
             EditorChip {
@@ -64,7 +64,7 @@ ColumnLayout {
     }
     EditorChip {
         visible: sec.placement.bar.single
-        text: "USE ISLANDS"
+        text: "Use islands"
         onPicked: {
             const path = "bars." + sec.bid + (sec.bid === "bottom" ? ".mode" : ".shape")
             ShellState.set("layout", path, "islands")
@@ -72,7 +72,7 @@ ColumnLayout {
     }
     ChipRow {
         visible: !sec.placement.bar.single && sec.placement.bar.active && !sec.placement.bar.ruler
-        label: "BEZEL"
+        label: "Bezel"
         current: sec.placement.requested
         choices: [{ v: "inherit", t: "INHERIT" }, { v: "tab", t: "TAB" }, { v: "float", t: "FLOAT" }]
                  .concat(sec.barMode === "fused" ? [{ v: "fused", t: "FUSED" }] : [])
@@ -82,7 +82,7 @@ ColumnLayout {
     // ── TAB EXTRUSION ──
     ChipRow {
         visible: sec.isTab
-        label: "SHAPE"
+        label: "Shape"
         current: sec.ov.tabShape || ShellState.bezelCfg.tabShoulder || "chamfer"
         choices: [{ v: "chamfer", t: "CUT" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         onPicked: v => ShellState.setModule(sec.mk, "tabShape", v)
@@ -98,7 +98,7 @@ ColumnLayout {
     }
     ChipRow {
         visible: sec.isTab
-        label: "HOVER EXTEND"
+        label: "Hover extend"
         current: sec.ov.tabExtend || "off"
         choices: [{ v: "off", t: "OFF" }, { v: "hover", t: "HOVER" }, { v: "event", t: "EVENT" }]
         onPicked: v => ShellState.setModule(sec.mk, "tabExtend", v === "off" ? undefined : v)

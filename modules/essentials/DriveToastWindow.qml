@@ -65,8 +65,8 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 1
-                    Text { text: qsTr("DRIVE CONNECTED"); color: Theme.nominal; font { family: Theme.fontDisplay; pixelSize: Theme.sizeXs; weight: Font.Bold; letterSpacing: 0.5 } }
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: win.drive ? (win.drive.label + " · " + win.drive.sizeText) : ""; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                    Text { text: qsTr("Drive connected"); color: Theme.nominal; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.5 } }
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: win.drive ? (win.drive.label + " · " + win.drive.sizeText) : ""; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                 }
                 Rectangle {
                     width: 22; height: 22; radius: Theme.corner(5)
@@ -78,13 +78,13 @@ PanelWindow {
 
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { textFormat: Text.PlainText; text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("MOUNTED") : qsTr("UNMOUNTED"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                Text { textFormat: Text.PlainText; text: win.drive ? (win.drive.fstype + " · " + (win.drive.mounted ? qsTr("Mounted") : qsTr("Unmounted"))) : ""; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     width: openLbl.implicitWidth + 16; height: 24; radius: Theme.corner(5)
                     color: openMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2)
                     border.width: 1; border.color: Theme.signal
-                    Text { id: openLbl; anchors.centerIn: parent; text: (win.drive && win.drive.mounted) ? qsTr("OPEN FOLDER") : qsTr("MOUNT & OPEN"); color: openMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { id: openLbl; anchors.centerIn: parent; text: (win.drive && win.drive.mounted) ? qsTr("Open folder") : qsTr("Mount & Open"); color: openMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     MouseArea {
                         id: openMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button; Accessible.name: openLbl.text
@@ -101,7 +101,7 @@ PanelWindow {
                     width: mLbl.implicitWidth + 14; height: 24; radius: Theme.corner(5)
                     color: mMa.containsMouse ? Theme.surface : "transparent"
                     border.width: 1; border.color: Theme.outline
-                    Text { id: mLbl; anchors.centerIn: parent; text: qsTr("MANAGE"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { id: mLbl; anchors.centerIn: parent; text: qsTr("Manage"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     MouseArea { id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Manage drives"); onClicked: { if (win.host) win.host.dismiss(); Ui.drivesOpen = true } }
                 }
             }

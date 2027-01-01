@@ -29,7 +29,7 @@ Rectangle {
         selectionColor: Theme.signal
         selectedTextColor: Theme.base
         font.family: Theme.font
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         clip: true
         activeFocusOnTab: true
         Accessible.role: Accessible.EditableText
@@ -43,7 +43,7 @@ Rectangle {
         visible: !input.text && (field.hintStays || !input.activeFocus)
         text: field.placeholder
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
     }
 }

@@ -17,7 +17,8 @@ Singleton {
     readonly property bool dnd: (ShellState.layout || {}).dnd === true
 
     // Array of plain snapshots (newest first):
-    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, desktopEntry, pid, dismissed, toastActive, read, passing }
+    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, desktopEntry, pid, dismissed, toastActive, read, passing,
+    //   holdMs (how long its sender wants it up, 0: as usual), stays (until it is closed) }
     // One from before the restart has a number below zero, no buttons and no live notification behind it.
     property var notifications: []
     property var _liveMap: ({})
@@ -38,6 +39,7 @@ Singleton {
     readonly property int unreadCount: activeNotifications.length          // every notification still in the history
     readonly property int newCount: activeNotifications.filter(e => !e.read).length   // of those, not yet seen
 
+    function oneLine(n) { return Keep.oneLine(n) }          // the notch's single line says all of it; a card shows the others
     function isRead(id) { const e = root.notifications.find(n => n.id === id); return !!(e && e.read) }
     function markRead(id) {
         if (!root.notifications.some(e => e.id === id && !e.read)) return
@@ -72,9 +74,7 @@ Singleton {
         }
     }
 
-    function _plain(v) {
-        return String(v || "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&")
-    }
+    function _plain(v) { return Keep.words(v) }
     function _urgencyName(u) {
         if (u === NotificationUrgency.Critical) return "critical"
         if (u === NotificationUrgency.Low) return "low"
@@ -139,7 +139,7 @@ Singleton {
         root._put({
             id: id, appName: String(note.appName || "Chameleon"), summary: root._plain(note.summary), body: root._plain(note.body), urgency: "normal", timestamp: Date.now(),
             actions: list.map(a => ({ id: a.id, label: a.label })), image: "", appIcon: "", desktopEntry: "", pid: 0, hasInlineReply: false, inlineReplyPlaceholder: "",
-            dismissed: false, toastActive: !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Number(note.holdMs) || 0
+            dismissed: false, toastActive: !root.dnd && ContextProfile.allows("notify", "normal"), read: false, holdMs: Math.max(5000, Number(note.holdMs) || 0)
         })
         return id
     }
@@ -200,7 +200,7 @@ Singleton {
         return ago <= 0 ? time : ago === 1 ? qsTr("Yesterday %1").arg(time) : Qt.formatDate(d, "d MMM") + " " + time
     }
 
-    readonly property var _parts: ["summary", "body", "urgency", "actions", "image", "appName", "appIcon", "desktopEntry", "hasInlineReply"]
+    readonly property var _parts: ["summary", "body", "urgency", "actions", "image", "appName", "appIcon", "desktopEntry", "hasInlineReply", "expireTimeout"]
     property var _stale: ({})
     function _changed(id, obj) { if (root._liveMap[String(id)] === obj) { root._stale[String(id)] = true; Qt.callLater(root._renew) } }      // its parts change one by one
     function _renew() {
@@ -217,8 +217,9 @@ Singleton {
             }
         }
 
+        const wish = Keep.wish(n.expireTimeout)
         return {
-            id: n.id,
+            id: n.id, holdMs: wish.holdMs, stays: wish.stays,
             appName: String(n.appName || "SYSTEM"),
             summary: root._plain(n.summary),
             body: root._plain(n.body),   // markup is not advertised (bodyMarkupSupported false): drop any tags a sender sends anyway

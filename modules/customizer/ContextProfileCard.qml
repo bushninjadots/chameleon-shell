@@ -10,7 +10,7 @@ CustomizerCard {
     title: qsTr("Context profile")
     badge: ContextProfile.current.toUpperCase()
     searchWords: "gaming battery focus presentation music coding polling power profile games steam full screen pause"
-    description: qsTr("The shell can work lighter or quieter depending on what you do. AUTO picks for you. Your saved look never changes.")
+    description: qsTr("The shell can work lighter or quieter depending on what you do. Auto picks for you. Your saved look never changes.")
     function nameOf(cls) { return AppCatalog.labelForEntry(AppCatalog.entryForClass(cls), cls) }
     // open windows that are not known as games, one per app
     readonly property var openApps: [...new Set(Hyprland.toplevels.values.map(t => String(t.lastIpcObject?.class || "").toLowerCase()))]
@@ -64,7 +64,7 @@ CustomizerCard {
     }
     CustomizerMore {
         text: qsTr("Your games")
-        status: GameService.mine.length ? qsTr("%1 ADDED").arg(GameService.mine.length) : ""
+        status: GameService.mine.length ? qsTr("%1 added").arg(GameService.mine.length) : ""
         CustomizerNote { text: qsTr("Steam games, Minecraft, installed games and full screen Windows games are recognised on their own. For any other, open the game, then add it here.") }
         Flow {
             Layout.fillWidth: true

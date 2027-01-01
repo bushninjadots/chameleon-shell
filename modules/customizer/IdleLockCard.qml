@@ -10,15 +10,15 @@ import qs.components
 CustomizerCard {
     id: idleCard
     title: qsTr("Screen & lock")
-    badge: IdleService.busy ? qsTr("SAVING") : CaffeineService.enabled ? qsTr("KEEP AWAKE ON") : IdleService.theirs ? qsTr("YOUR OWN SETUP") : !IdleService.works && IdleService.state !== "" ? qsTr("[!] OFF") : (IdleService.lock > 0 ? qsTr("LOCK %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("NO AUTO-LOCK"))
+    badge: IdleService.busy ? qsTr("Saving") : CaffeineService.enabled ? qsTr("Keep awake on") : IdleService.theirs ? qsTr("Your own setup") : !IdleService.works && IdleService.state !== "" ? qsTr("[!] Off") : (IdleService.lock > 0 ? qsTr("Lock %1").arg(idleCard.fmt(IdleService.lock)) : qsTr("No auto-lock"))
     searchWords: "lock screen time dim screen idle timeout sleep screensaver suspend sound"
     description: qsTr("What happens when you leave the computer alone, and after how long.")
 
     function fmt(s) {
-        if (s <= 0) return qsTr("NEVER")
+        if (s <= 0) return qsTr("Never")
         if (s < 60) return qsTr("%1 S").arg(s)
         if (s % 3600 === 0) return qsTr("%1 H").arg(s / 3600)
-        return qsTr("%1 MIN").arg(Math.round(s / 6) / 10)
+        return qsTr("%1 min").arg(Math.round(s / 6) / 10)
     }
     readonly property var rows: [
         { key: "dim", label: qsTr("Dim the screen"), hint: qsTr("Lower the brightness as a warning"), presets: [0, 60, 120, 180, 270, 300, 600, 900] },
@@ -108,6 +108,6 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 6
-        CustomizerChoice { text: qsTr("LOCK NOW"); hint: qsTr("Lock the screen now"); onPicked: SessionService.leave("lock") }
+        CustomizerChoice { text: qsTr("Lock now"); hint: qsTr("Lock the screen now"); onPicked: SessionService.leave("lock") }
     }
 }

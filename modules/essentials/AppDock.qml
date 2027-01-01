@@ -107,11 +107,11 @@ PanelWindow {
             border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.2)
             Row {
                 id: menuRow; anchors.centerIn: parent; spacing: 8; rightPadding: -6   // the last hit area reaches into the edge
-                Text { textFormat: Text.PlainText; text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                Text { textFormat: Text.PlainText; text: win.menuItem ? AppCatalog.labelFor(win.menuItem.appId) : ""; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                 MouseArea {
                     width: nl.implicitWidth + 10; height: 24; cursorShape: Qt.PointingHandCursor   // 20 px chip, 24 px hit area
                     Rectangle { anchors { fill: parent; topMargin: 2; bottomMargin: 2 } radius: Theme.corner(4); color: Theme.surface }
-                    Text { id: nl; anchors.centerIn: parent; text: qsTr("NEW"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { id: nl; anchors.centerIn: parent; text: qsTr("New"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open a new window"); Accessible.onPressAction: act()
                     function act() { if (win.menuItem) AppCatalog.launch(win.menuItem.appId); win.menuIdx = -1 }
                     onClicked: act()
@@ -119,7 +119,7 @@ PanelWindow {
                 MouseArea {
                     width: pl.implicitWidth + 10; height: 24; cursorShape: Qt.PointingHandCursor   // 20 px chip, 24 px hit area
                     Rectangle { anchors { fill: parent; topMargin: 2; bottomMargin: 2 } radius: Theme.corner(4); color: Theme.surface }
-                    Text { id: pl; anchors.centerIn: parent; text: (win.menuItem && win.menuItem.pinned) ? qsTr("UNPIN") : qsTr("PIN"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { id: pl; anchors.centerIn: parent; text: (win.menuItem && win.menuItem.pinned) ? qsTr("Unpin") : qsTr("Pin"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Accessible.role: Accessible.Button; Accessible.name: (win.menuItem && win.menuItem.pinned) ? qsTr("Unpin from the dock") : qsTr("Pin to the dock"); Accessible.onPressAction: act()
                     function act() { if (win.menuItem) win.togglePin(win.menuItem); win.menuIdx = -1 }
                     onClicked: act()
@@ -128,7 +128,7 @@ PanelWindow {
                     visible: Boolean(win.menuItem && win.menuItem.running)
                     width: cl.implicitWidth + 10; height: 24; cursorShape: Qt.PointingHandCursor   // 20 px chip, 24 px hit area
                     Rectangle { anchors { fill: parent; topMargin: 2; bottomMargin: 2 } radius: Theme.corner(4); color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.2) }
-                    Text { id: cl; anchors.centerIn: parent; text: qsTr("CLOSE"); color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { id: cl; anchors.centerIn: parent; text: qsTr("Close"); color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Close all windows"); Accessible.onPressAction: act()
                     function act() { if (win.menuItem) win.closeAll(win.menuItem); win.menuIdx = -1 }
                     onClicked: act()

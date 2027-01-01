@@ -55,6 +55,10 @@ run() {   # its stdin is the terminal, not this script when that is piped in
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 sc() { systemctl --user "$@"; }
+# the Qt that Quickshell runs on ("6.11.0"), or nothing when it does not say
+qt_used() { have qs && qs --version --verbose 2>/dev/null | sed -n 's/^Qt: \([0-9.]*\).*/\1/p' | head -n 1; }
+qt_is_new() { local v; v=$(qt_used); [[ -z "$v" || "$(printf '%s\n' 6.11 "$v" | sort -V | head -n 1)" == 6.11 ]]; }      # QML here uses Rotation.distanceToPlane, new in 6.11
+check_qt() { qt_is_new || note "The shell needs Qt 6.11 or later, and your Quickshell uses Qt $(qt_used). It will not start until Qt is updated."; }
 # piped from curl, stdin is this script: ask the terminal itself
 yes_no() {
     local answer hint="[y/N]"; [[ "$2" == y ]] && hint="[Y/n]"
@@ -111,12 +115,12 @@ packages() {
     if fetch milkdrop; then list+=("${MILKDROP[@]}"); fi
     mapfile -t miss < <(missing_of "${list[@]}")
     step "Programs"
-    if (( ${#miss[@]} == 0 )); then say "Everything the shell needs is here."; return 0; fi
+    if (( ${#miss[@]} == 0 )); then say "Everything the shell needs is here."; check_qt; return 0; fi
     if ! have pacman; then
         say "Not found: ${miss[*]}"
         have qs && have git && have python3 && have jq || die "This installer adds programs on Arch Linux and its relatives only. Install those with your own package manager (names can differ), then run it again."
         note "These programs were not found, so what uses them stays off: ${miss[*]}"
-        return 0
+        check_qt; return 0
     fi
     for x in paru yay; do have "$x" && helper="$x"; done
     for p in "${miss[@]}"; do
@@ -139,6 +143,7 @@ packages() {
         else note "Your package sources do not have: ${other[*]}. They may be in the AUR."; fi
     fi
     if (( ! dry )) && ! { have qs && have git; }; then die "Quickshell or git is still missing, so the shell cannot start."; fi
+    check_qt
     if wants controls && (( ! dry )) && ! systemctl is-active --quiet NetworkManager 2>/dev/null; then
         note "The Wi-Fi controls need NetworkManager, which is not running. If nothing else manages your network: sudo systemctl enable --now NetworkManager"
     fi

@@ -31,6 +31,26 @@ function unpack(text) {
         })
 }
 
+// Text a sender wrote, without markup. Only the tags notifications really use go: "Vec<String>" and "a < b and c > d" are words.
+var TAG = /<\/?(?:b|i|u|a|img|br|p|em|strong|span|tt|small|big|font)(?:\s[^<>]*)?\/?>/gi
+function words(v) {
+    return String(v || "").replace(/<br\s*\/?>/gi, "\n").replace(TAG, "")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&")
+}
+
+// How long its sender wants it up: { holdMs, stays }. Below zero: no wish (holdMs 0). Zero: until it is closed. Quickshell 0.3
+// hands on the milliseconds of the D-Bus call, but its documentation says seconds: a number too small for one is read as the other.
+function wish(expire) {
+    var n = Number(expire)
+    if (!isFinite(n) || expire === undefined || expire === null || n < 0) return { holdMs: 0, stays: false }
+    if (n === 0) return { holdMs: 0, stays: true }
+    return { holdMs: Math.max(2000, Math.min(60000, Math.round(n <= 60 ? n * 1000 : n))), stays: false }
+}
+// Says it all in its title: the one line a notch has room for is enough. Anything with a text, a button or a reply needs a card.
+function oneLine(n) {
+    return !!n && !String(n.body || "").trim() && !n.hasInlineReply && !n.stays && !(n.actions || []).some(function (a) { return a.id !== "default" })
+}
+
 function plain(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
 // every word you typed is somewhere in the sender, the title or the text; capitals and accents don't matter
 function matches(n, query) {

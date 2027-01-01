@@ -66,11 +66,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        BentoLabel { text: qsTr("Workspaces"); font.pixelSize: Math.round(Theme.sizeXs * root.ts); color: root.widgetInk.textSecondary }
+        BentoLabel { text: qsTr("Workspaces"); font.pixelSize: Math.round(Theme.sizeRead * root.ts); color: root.widgetInk.textSecondary }
         Item { Layout.fillWidth: true }
         BentoLabel {
             text: root.wsList.length + " · " + (root.monitor ? String(root.monitor.name || "") : "—")
-            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            font.pixelSize: Math.round(Theme.sizeRead * root.ts)
             color: root.widgetInk.muted
         }
     }
@@ -140,7 +140,7 @@ ColumnLayout {
                                 visualCtx: root.widgetVisual
                                 text: String(tile.apps.length)
                                 family: Theme.font
-                                pixelSize: Math.round(Theme.sizeXs * root.ts)
+                                pixelSize: Math.round(Theme.sizeRead * root.ts)
                                 weight: Font.Bold
                                 color: root.widgetInk.textSecondary
                             }
@@ -160,7 +160,7 @@ ColumnLayout {
                             BentoLabel {
                                 visible: tile.apps.length > 4 && tile.width >= 72
                                 text: "+" + (tile.apps.length - 4)
-                                font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                                font.pixelSize: Math.round(Theme.sizeRead * root.ts)
                                 color: root.widgetInk.textSecondary
                             }
                         }
@@ -168,7 +168,7 @@ ColumnLayout {
                         BentoLabel {
                             visible: tile.apps.length === 0
                             text: qsTr("Empty")
-                            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                            font.pixelSize: Math.round(Theme.sizeRead * root.ts)
                             color: root.widgetInk.muted
                         }
                     }

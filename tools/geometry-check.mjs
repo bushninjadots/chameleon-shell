@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stepWidth, sameCut })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { path, cutoutPath, cutoutBase, bezelCorner, stepWidth, sameCut })", { G, Math, Object, Number })
 const ticksSrc = readFileSync(fileURLToPath(new URL("../components/RulerTicks.js", import.meta.url)), "utf8")
 vm.runInNewContext(ticksSrc.replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(G, { stripTicks })", { G, Math, Object, Number })
 
@@ -204,6 +204,16 @@ check("19 round tabs overlapping by 4px", W, Object.assign({ chamfer: 17, topTab
     const good = G.sameCut(c, Object.assign({}, c)) && G.sameCut(null, null) && !G.sameCut(c, null)
         && Object.keys(c).every(k => !G.sameCut(c, Object.assign({}, c, { [k]: 99 })))
     if (!good) { fails++; console.log("FAIL sameCut") } else console.log("ok   sameCut: equal, missing and each changed field")
+}
+
+// the ends of a pill are half circles, an ordinary round corner keeps its soft one
+{
+    const pill = G.path(100, 34, { radius: 999, notches: [] }), box = G.path(100, 34, { radius: 8, notches: [] })
+    const n = pill.match(/-?[\d.]+/g).map(Number)      // M x y, then C c1 c2 end: the first end's middle must lie on the circle round (17, 17)
+    const mid = i => (n[i] + 3 * n[i + 2] + 3 * n[i + 4] + n[i + 6]) / 8
+    const off = Math.abs(Math.hypot(mid(0) - 17, mid(1) - 17) - 17)
+    if (/Q/.test(pill) || off > 0.1 || /C/.test(box)) { fails++; console.log("FAIL pill ends are half circles (off by " + off + ")") }
+    else console.log("ok   pill ends are half circles")
 }
 
 // helpers produce well-formed paths

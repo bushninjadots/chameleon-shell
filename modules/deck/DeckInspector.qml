@@ -51,7 +51,7 @@ Item {
         visible: leaf.it === null
         x: 18; y: 18; width: Math.max(0, parent.width - 36)
         spacing: 8
-        Mono { text: qsTr("COMMAND DECK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2 }
+        Mono { text: qsTr("Command deck"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2 }
         Mono {
             width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
             text: qsTr("Keys lists every keybind. Tools and Commands run what you pick. History keeps what you ran and how it went. Type to search. Pin what you use most and it stays on top.")
@@ -74,7 +74,7 @@ Item {
             width: scroller.width
             spacing: 8
 
-            Mono { text: leaf.it ? DeckService.sectLabel(leaf.it.group, true) : ""; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Mono { text: leaf.it ? DeckService.sectLabel(leaf.it.group, true) : ""; color: Theme.muted; font.pixelSize: Theme.sizeRead }
             Mono { width: parent.width; wrapMode: Text.Wrap; text: leaf.it ? leaf.it.name : ""; font.pixelSize: String(text).length > 28 ? Theme.sizeLg : Theme.sizeXl }
             Mono {
                 width: parent.width; wrapMode: Text.WordWrap
@@ -226,7 +226,7 @@ Item {
 
             DeckOutcome { leaf: leaf; width: parent.width }
             Mono { visible: leaf.deckWin.message.length > 0; width: parent.width; wrapMode: Text.WordWrap
-                   text: "[!] " + leaf.deckWin.message; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+                   text: "[!] " + leaf.deckWin.message; color: Theme.warning; font.pixelSize: Theme.sizeRead }
 
             // anatomy: one row per token, signal tick + explanation
             Column {
@@ -246,7 +246,7 @@ Item {
                             x: 14; y: tokenText.height + 2; width: parent.width - x
                             text: tok.modelData[1]
                             wrapMode: Text.WordWrap
-                            color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+                            color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeRead
                         }
                     }
                 }
@@ -254,7 +254,7 @@ Item {
 
             Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: helpT.visible || helpHint.visible }
             Mono { id: helpHint; visible: !leaf.isKey && leaf.it !== null && leaf.it.source !== "chain" && !leaf.isRun && leaf.it.installed && DeckService.helpFor !== (leaf.it ? leaf.it.id : "") && leaf.it && leaf.it.kind !== "ipc"
-                   text: qsTr("Alt+/ looks for help"); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                   text: qsTr("Alt+/ looks for help"); color: Theme.muted; font.pixelSize: Theme.sizeRead }
             Text {
                 id: helpT
                 visible: leaf.it !== null && DeckService.helpFor === leaf.it.id
@@ -265,7 +265,7 @@ Item {
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAnywhere
                 color: Theme.textSecondary
-                font.family: Theme.font; font.pixelSize: Theme.sizeXs
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead
             }
         }
     }

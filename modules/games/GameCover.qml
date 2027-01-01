@@ -56,7 +56,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 22
             color: Theme.scrim
-            ChamLabel { x: 6; y: 3; text: Math.round(tile.game.progress * 100) + " %"; font.pixelSize: Theme.sizeXs }
+            ChamLabel { x: 6; y: 3; text: Math.round(tile.game.progress * 100) + " %"; font.pixelSize: Theme.sizeRead }
             Rectangle { y: 18; width: parent.width * Math.max(0, Math.min(1, tile.game.progress)); height: 4; color: Theme.text }
         }
     }

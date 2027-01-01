@@ -25,7 +25,7 @@ CustomizerCard {
     title: qsTr("Ink line and pictures")
     searchWords: "ink line inkline hide show particles grains"
     open: card.on
-    badge: card.on ? qsTr("ON") : qsTr("OFF")
+    badge: card.on ? qsTr("On") : qsTr("Off")
     description: qsTr("Ink that pours from your bar into its panels to draw the clock, the volume, the weather or the album cover, and writes news on the bar. A line of it can run along the bar’s edge and show the song or the day. Your modules, their order and the bar’s shape stay as you set them.")
 
     TacticalToggle {
@@ -53,9 +53,9 @@ CustomizerCard {
             showLabel: true
             label: qsTr("The line shows")
             settingFile: "layout"; settingPath: "inkline.line"
-            options: [ { v: "song", t: qsTr("THE SONG"), hint: qsTr("How far the song has got; it rests while nothing plays") },
-                       { v: "day", t: qsTr("THE DAY"), hint: qsTr("How much of today has gone") },
-                       { v: "none", t: qsTr("JUST INK"), hint: qsTr("A plain lit line") } ]
+            options: [ { v: "song", t: qsTr("The song"), hint: qsTr("How far the song has got; it rests while nothing plays") },
+                       { v: "day", t: qsTr("The day"), hint: qsTr("How much of today has gone") },
+                       { v: "none", t: qsTr("Just ink"), hint: qsTr("A plain lit line") } ]
             current: card.ink.line || "song"
             onChose: v => card.put("line", v)
         }
@@ -63,15 +63,15 @@ CustomizerCard {
             showLabel: true
             label: qsTr("Search opens")
             settingFile: "layout"; settingPath: "inkline.search"
-            options: [ { v: "bar", t: qsTr("FROM THE BAR"), hint: qsTr("Your Inkform search hangs from the bar, over your windows") },
-                       { v: "own", t: qsTr("FULL SCREEN"), hint: qsTr("Your Inkform search as it is without the ink line") } ]
+            options: [ { v: "bar", t: qsTr("From the bar"), hint: qsTr("Your Inkform search hangs from the bar, over your windows") },
+                       { v: "own", t: qsTr("Full screen"), hint: qsTr("Your Inkform search as it is without the ink line") } ]
             current: card.ink.search || "bar"
             onChose: v => card.put("search", v)
         }
         CustomizerLabel {
             visible: (card.ink.search || "bar") === "bar" && ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("This needs the Inkform launcher (PANELS › LAUNCHER). The Classic one keeps its own window.")
+            text: qsTr("This needs the Inkform launcher (Panels › Launcher). The Classic one keeps its own window.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         TacticalToggle {
@@ -99,7 +99,7 @@ CustomizerCard {
         CustomizerLabel {
             visible: card.ink.news !== false && ActivityService.enabled
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in BAR › NOTCH & PILL to let the ink write it.")
+            text: qsTr("[!] The activity pill shows the news now, so the ink stays quiet. Turn the pill off in Bar › Notch & Pill to let the ink write it.")
             color: Theme.warning; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {

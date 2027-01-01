@@ -94,9 +94,8 @@ RowLayout {
             Layout.fillWidth: true
         }
         BentoLabel {
+            visible: ControlCenterService.hostName !== ""      // the line above is the user's name then
             text: ControlCenterService.userName
-                + (SystemStats.cpuAvailable ? " · CPU " + Math.round(SystemStats.cpu * 100) + "%" : "")
-                + (SystemStats.memTotalGiB > 0 ? " · Memory " + Math.round(SystemStats.mem * 100) + "%" : "")
             font.pixelSize: Theme.sizeRead
             color: Theme.textSecondary
             Layout.fillWidth: true

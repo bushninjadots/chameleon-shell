@@ -48,9 +48,9 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 470,
-            "depth": 44,
-            "slope": 90,
+            "width": 450,
+            "depth": 32,
+            "slope": 56,
             "radius": 20,
             "modules": [
               "weather",
@@ -77,9 +77,9 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 430,
-            "depth": 34,
-            "slope": 90,
+            "width": 400,
+            "depth": 32,
+            "slope": 56,
             "radius": 20,
             "modules": [
               "player",
@@ -106,9 +106,9 @@
           {
             "edge": "right",
             "pos": 0.5,
-            "width": 460,
-            "depth": 38,
-            "slope": 90,
+            "width": 430,
+            "depth": 36,
+            "slope": 60,
             "radius": 20,
             "modules": [
               "launcher",
@@ -135,9 +135,9 @@
           {
             "edge": "left",
             "pos": 0.5,
-            "width": 460,
-            "depth": 38,
-            "slope": 90,
+            "width": 430,
+            "depth": 36,
+            "slope": 60,
             "radius": 20,
             "modules": [
               "notifications",
@@ -154,11 +154,7 @@
         "bottom": []
       }
     },
-    "moduleOverrides": {
-      "top.notch0.clock": {
-        "clockStyle": "large"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {}
 }

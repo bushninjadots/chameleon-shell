@@ -29,7 +29,7 @@ ColumnLayout {
         CustomizerLabel { text: "Modules"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         CustomizerLabel {
             Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; font.pixelSize: Theme.sizeText
-            text: bay.mods.length === 0 ? (Math.abs((Number(bay.notch?.pos) || 0) - 0.5) < 0.05 ? "EMPTY · CENTRE MODULES SEAT HERE" : "EMPTY") : bay.room < 14 ? "[!] " + bay.room + "PX ROOM · DEEPEN FOR TEXT" : bay.room + "PX ROOM"
+            text: bay.mods.length === 0 ? (Math.abs((Number(bay.notch?.pos) || 0) - 0.5) < 0.05 ? "Empty · Centre modules seat here" : "Empty") : bay.room < 14 ? "[!] " + bay.room + "px room · Deepen for text" : bay.room + "px room"
             color: bay.mods.length > 0 && bay.room < 14 ? Theme.warning : Theme.textSecondary
         }
     }
@@ -47,7 +47,7 @@ ColumnLayout {
         }
         CustomizerChoice {
             width: implicitWidth; implicitWidth: Math.max(54, captionWidth + 14); Layout.fillWidth: false
-            text: bay.picking ? "DONE" : "+ ADD"; active: bay.picking
+            text: bay.picking ? "Done" : "+ Add"; active: bay.picking
             hint: "Put a module in this bay"
             onPicked: bay.picking = !bay.picking
         }
@@ -62,7 +62,7 @@ ColumnLayout {
                 readonly property var at: Catalog.locate(bay.ctx.bar(), modelData, bay.ctx.barId)
                 width: implicitWidth; implicitWidth: captionWidth + 14; Layout.fillWidth: false
                 text: Catalog.label(modelData)
-                hint: at ? "Move from " + (at.section ? at.section.toUpperCase() : "BAY " + (at.bay + 1)) + " into this bay" : "Add to this bay"
+                hint: at ? "Move from " + (at.section ? at.section.toUpperCase() : "Bay " + (at.bay + 1)) + " into this bay" : "Add to this bay"
                 onPicked: bay.edit(L => Catalog.placeInBay(L, bay.ctx.barId, modelData, bay.bayIndex))
             }
         }

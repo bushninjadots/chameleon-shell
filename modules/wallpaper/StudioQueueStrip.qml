@@ -56,7 +56,7 @@ Item {
                 anchors { left: parent.left; bottom: parent.bottom; margins: 2 }
                 width: number.implicitWidth + 6; height: 14
                 color: entry.picked ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
-                Text { id: number; anchors.centerIn: parent; text: (entry.index + 1) + (entry.soft ? " !" : ""); color: entry.picked ? Theme.base : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { id: number; anchors.centerIn: parent; text: (entry.index + 1) + (entry.soft ? " !" : ""); color: entry.picked ? Theme.base : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
             }
             MouseArea {
                 id: mouse

@@ -46,7 +46,7 @@ Item {
     readonly property real mediaFrac: root.loaded && MprisService.length > 0
         ? Math.max(0, Math.min(1, MprisService.position / MprisService.length)) : 0
     readonly property real clockFrac: root.battPct >= 0 ? Math.max(0, Math.min(1, root.battPct))
-        : (SystemStats.cpuAvailable ? Math.max(0, Math.min(1, SystemStats.cpu)) : 0)
+        : root.zonedNow.getMinutes() / 60      // the hour so far. It was the processor's load, which nobody could read off a clock
     readonly property real ringProgress: root.showingMedia ? (root.scrubbing ? root.scrubFrac : root.mediaFrac) : root.clockFrac
 
     function fmtTime(sec) {
@@ -295,9 +295,8 @@ Item {
             visible: !root.showingMedia; Layout.fillWidth: true; Layout.alignment: Qt.AlignHCenter; spacing: 4
             BentoLabel {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
-                text: (root.battPct >= 0
-                        ? qsTr("Battery %1%, %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "charging" : root.fullBat ? "full" : BatteryWatch.discharging ? "on battery" : "plugged in")
-                        : qsTr("Plugged in · CPU %1% · Memory %2%").arg(SystemStats.cpuAvailable ? Math.round(SystemStats.cpu * 100) : 0).arg(SystemStats.memTotalGiB > 0 ? Math.round(SystemStats.mem * 100) : 0))
+                visible: root.battPct >= 0
+                text: qsTr("Battery %1%, %2").arg(Math.round(root.battPct * 100)).arg(root.charging ? "charging" : root.fullBat ? "full" : BatteryWatch.discharging ? "on battery" : "plugged in")
                 font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
             }
             BentoLabel {

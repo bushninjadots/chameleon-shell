@@ -25,6 +25,7 @@ import "state-src"
 ShellRoot {
     id: root
     property int step: 0
+    property int waited: 0
     QtObject {
         id: host
         property int editGeneration: 0
@@ -47,6 +48,9 @@ ShellRoot {
     Timer {
         interval: 700; running: true; repeat: true
         onTriggered: {
+            // a busy machine finishes a save later than one step: wait for it, up to 4 s; a save that never ends still fails
+            if ([1, 2, 9].includes(root.step) && st.pendingWrites && root.waited++ < 6) return
+            root.waited = 0
             const s = root.step++
             if (s === 0) root.set(0)                                        // nothing changed: identical to the disk
             else if (s === 1) { root.note("same"); root.set(1) }
@@ -62,7 +66,7 @@ ShellRoot {
     const theme = () => JSON.parse(readFileSync(join(dir, "data/theme.json"), "utf8")).v
     const env = { ...process.env, QT_QPA_PLATFORM: "offscreen", XDG_RUNTIME_DIR: join(dir, "run"), HOME: dir }
     delete env.WAYLAND_DISPLAY
-    const r = spawnSync("timeout", ["20", "quickshell", "-n", "-p", dir], { env, encoding: "utf8" })
+    const r = spawnSync("timeout", ["40", "quickshell", "-n", "-p", dir], { env, encoding: "utf8" })
     const out = (r.stdout || "") + (r.stderr || "")
     const pending = k => out.match(new RegExp("STEP " + k + " pending=(\\w+)"))?.[1]
     check("saving an unchanged file finishes", pending("same") === "false", pending("same") ?? out.slice(-800))

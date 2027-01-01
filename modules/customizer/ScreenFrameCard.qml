@@ -12,7 +12,7 @@ CustomizerCard {
     title: "Screen frame"
     searchWords: "border outline bezel thickness frame moves with music swell effects"
     description: qsTr("One frame around the whole screen. The bars can be part of it, and it can swell with your music.")
-    badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
+    badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " px" : "Off"
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property bool housed: ShellState.bezelWidth > 0
     // corner style is derived from which size is non-zero; setCorner always zeroes the other one
@@ -64,7 +64,7 @@ CustomizerCard {
     }
     CustomizerLabel {
         visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
-        text: qsTr("Only used while a bar joins the frame with TABS.")
+        text: qsTr("Only used while a bar joins the frame with Tabs.")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeText; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
     CustomizerSlider {
@@ -129,7 +129,7 @@ CustomizerCard {
         CustomizerChoice {
             Layout.fillWidth: false; implicitWidth: 66
             enabled: bezelCard.minGap <= 32
-            text: "SET GAP " + bezelCard.minGap
+            text: "Set gap " + bezelCard.minGap
             onPicked: { ShellState.set("geometry", "bezel.innerGapX", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapX)); ShellState.set("geometry", "bezel.innerGapY", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapY)) }
         }
     }

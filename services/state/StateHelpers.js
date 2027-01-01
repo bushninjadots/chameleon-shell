@@ -147,7 +147,7 @@ function carryPinned(next, place, override) {
     if (!place || !next || !next.bars) return next
     const own = findPinned(next)
     if (own) {                               // the look has a place for them: only the person's apps come along
-        if (override) (next.moduleOverrides || (next.moduleOverrides = {}))[pinnedKey(own)] = override
+        if (override) (next.moduleOverrides || (next.moduleOverrides = {}))[pinnedKey(own)] = Object.assign({}, next.moduleOverrides[pinnedKey(own)], override)
         return next
     }
     if (place.corner) place = { barId: "top", section: "left", index: 0 }
@@ -206,7 +206,40 @@ function normalizeLayout(layout) {
     const media = stripRetiredMedia(layout)
     const unused = normalizeUnused(layout)
     const retired = stripRetiredLayoutKeys(layout)
-    return dial || media || unused || retired
+    return seatLoose(layout) || dial || media || unused || retired
+}
+
+// A bar whose edge is thinner than a button (Glass Pills, Rounded, Notch) holds its buttons in the parts that hang from it. A
+// button in its left, middle or right section would be squashed into the edge: it goes to the nearest part, which grows to fit.
+// ModuleCatalog.thinSeat is the same rule for a button placed by hand (layout-edits-check holds the two together).
+function thinSeat(bar, section) {
+    const at = { left: 0, center: 0.5, right: 1 }[section], bays = (bar && bar.notches) || []
+    let best = -1, far = 9
+    if (at === undefined || !(Number(bar.height) < 24) || bar.shape === "islands" || bar.shape === "frameless") return -1
+    for (let i = 0; i < bays.length; i++) {
+        const n = bays[i], pos = Number(n && n.pos), d = Math.abs((pos > 1 ? pos / 1920 : pos) - at)
+        if (Array.isArray(n && n.modules) && n.modules.length && d < far) { best = i; far = d }
+    }
+    return best
+}
+function seatLoose(layout) {
+    let changed = false
+    for (const id of ["top", "bottom"]) {
+        const bar = ((layout && layout.bars) || {})[id], mo = (layout && layout.moduleOverrides) || {}
+        if (!bar || bar.enabled === false || bar.mode === "off") continue
+        for (const sec of ["left", "center", "right"]) {
+            const loose = Array.isArray(bar[sec]) ? bar[sec] : [], i = loose.length ? thinSeat(bar, sec) : -1
+            if (i < 0) continue
+            const bay = bar.notches[i], news = loose.filter(k => bay.modules.indexOf(k) < 0)
+            bay.modules = bay.modules.concat(news); bay.width = (Number(bay.width) || 260) + 44 * news.length; bar[sec] = []
+            for (const k of loose) {
+                const from = id + "." + sec + "." + k
+                if (mo[from]) { mo[id + ".notch" + i + "." + k] = mo[from]; delete mo[from] }
+            }
+            changed = true
+        }
+    }
+    return changed
 }
 
 // cornerArc was retired with CornerArcWidget (rectilinear-only refactor); dotVisualizer.<bar>.dotMode stopped being read

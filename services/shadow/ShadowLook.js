@@ -39,11 +39,12 @@ function dial(name, v) {
 // the look to draw: "auto" is a soft dark shadow on a bright wallpaper, a glow in its own colour on a dark one
 function kind(v, luma) { var l = look(v); return l === "auto" ? (Number(luma) > BRIGHT ? "soft" : "halo") : l }
 
-// tint: the wallpaper's hue { h, c } (WallInk.tint). -> { r, g, b }, 0..1
-function colour(kindName, luma, tint) {
+// tint: the wallpaper's hue { h, c } (WallInk.tint). panel: under a bar or a panel the glow is nearly grey: a coloured one around
+// every open panel looked like the accent, which says what has the focus. -> { r, g, b }, 0..1
+function colour(kindName, luma, tint, panel) {
     var h = tint ? tint.h : 0, c = Math.max(0, tint ? tint.c : 0)
     function at(l, most, share) { var o = Ok.fromOklch({ l: l, c: Math.min(most, c * share), h: h, a: 1 }); return { r: o.r, g: o.g, b: o.b } }
-    if (kindName === "halo") return at(0.72, 0.16, 2.4)
+    if (kindName === "halo") return panel ? at(0.55, 0.03, 0.4) : at(0.72, 0.16, 2.4)
     if (kindName === "hard" && !(Number(luma) > BRIGHT)) return at(0.6, 0.14, 2.2)      // black on black is nothing
     return at(0.13, 0.04, 0.6)
 }
@@ -85,7 +86,7 @@ function resolve(want, luma, tint, widget, lit) {
         y: Math.round(name === "halo" ? Math.max(0, drop - 1) * 28 : (hard ? k.y : k.y * Math.min(1.3, size)) * drop),
         alpha: Math.min(1, k.alpha * dial("strength", w.strength)),
         near: Math.min(0.6, (k.near || 0) * dial("strength", w.strength)),
-        colour: colour(name, luma, tint)
+        colour: colour(name, luma, tint, widget === "panel")
     }
 }
 

@@ -47,8 +47,8 @@ ColumnLayout {
     CustomizerCard {
         title: "Shell borders"
         advanced: true
-        description: "The outline of every bar and panel. For one bar, use BAR › STYLE. For the frame around the screen, use BAR › SCREEN FRAME."
-        badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
+        description: "The outline of every bar and panel. For one bar, use Bar › Style. For the frame around the screen, use Bar › Screen frame."
+        badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "px"
         LinesOffNote { text: qsTr("The shell draws no borders now, shadows hold everything. Stepped still gives the bars their step; the rest shows when the lines are back.") }
         CustomizerLabel { text: "Border style"; color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         // one enum, seven values: three structural forms and four finishes

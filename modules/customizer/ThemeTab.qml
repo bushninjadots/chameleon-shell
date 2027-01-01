@@ -36,12 +36,12 @@ ColumnLayout {
         title: "Colours"
         searchWords: "matugen palette extraction scheme"
         description: qsTr("Take colours from your wallpaper, or use a fixed set.")
-        badge: tab.locked ? qsTr("FROM LOOK") : tab.schemeLabel(WallpaperService.activeScheme)
+        badge: tab.locked ? qsTr("From look") : tab.schemeLabel(WallpaperService.activeScheme)
         ColourSetPicker { onSourceChosen: src => tab.useSource(src) }
         CustomizerPicker {
             showLabel: true
             label: qsTr("Light or dark")
-            options: [ { v: "dark", t: qsTr("DARK") }, { v: "light", t: qsTr("LIGHT") }, { v: "auto", t: qsTr("AUTO") } ]
+            options: [ { v: "dark", t: qsTr("Dark") }, { v: "light", t: qsTr("Light") }, { v: "auto", t: qsTr("Auto") } ]
             current: (ShellState.theme || {}).mode || "dark"
             onChose: v => ShellState.set("theme", "mode", v)
         }
@@ -50,7 +50,7 @@ ColumnLayout {
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: Theme.wantLight && !Theme.canLight
                 ? (tab.locked ? qsTr("This look has no light version, so it stays dark.") : qsTr("Making the light palette…"))
-                : qsTr("AUTO goes light on bright wallpapers. Apps themed by the wallpaper (terminal, GTK, browser) follow.")
+                : qsTr("Auto goes light on bright wallpapers. Apps themed by the wallpaper (terminal, GTK, browser) follow.")
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !tab.locked && !Theme.matugenData
@@ -73,7 +73,7 @@ ColumnLayout {
             visible: ShellState.theme.source === "matugen" && !tab.locked
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
-            text: qsTr("MATCH uses the image's own colours. SOFT calms them, BOLD and VIVID strengthen them, MONO is greyscale.")
+            text: qsTr("Match uses the image's own colours. Soft calms them, Bold and Vivid strengthen them, Mono is greyscale.")
         }
         // theme.palette: "oklch" builds the palette perceptually (services/theme/Oklch.js); off = the classic HSL pipeline
         TacticalToggle { settingsRow: true
@@ -84,9 +84,9 @@ ColumnLayout {
         GridLayout {
             Layout.fillWidth: true; columns: 5; rowSpacing: 6; columnSpacing: 6; uniformCellWidths: true
             Repeater {
-                model: [ { n: qsTr("BG"), c: Theme.base }, { n: qsTr("PANEL"), c: Theme.surface }, { n: qsTr("CARD"), c: Theme.elevated },
-                         { n: qsTr("ACCENT"), c: Theme.signal }, { n: qsTr("OK"), c: Theme.nominal }, { n: qsTr("FAULT"), c: Theme.warning },
-                         { n: qsTr("RIM 1"), c: Theme.prismPrimary }, { n: qsTr("RIM 2"), c: Theme.prismSecondary }, { n: qsTr("RIM 3"), c: Theme.prismTertiary } ]
+                model: [ { n: qsTr("Background"), c: Theme.base }, { n: qsTr("Panel"), c: Theme.surface }, { n: qsTr("Card"), c: Theme.elevated },
+                         { n: qsTr("Accent"), c: Theme.signal }, { n: qsTr("OK"), c: Theme.nominal }, { n: qsTr("Fault"), c: Theme.warning },
+                         { n: qsTr("Rim 1"), c: Theme.prismPrimary }, { n: qsTr("Rim 2"), c: Theme.prismSecondary }, { n: qsTr("Rim 3"), c: Theme.prismTertiary } ]
                 ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 3
@@ -106,7 +106,7 @@ ColumnLayout {
             label: qsTr("Text size")
             settingFile: "layout"
             settingPath: "textSize"
-            options: [ { v: "normal", t: qsTr("NORMAL") }, { v: "large", t: qsTr("LARGE") }, { v: "larger", t: qsTr("LARGER") } ]
+            options: [ { v: "normal", t: qsTr("Normal") }, { v: "large", t: qsTr("Large") }, { v: "larger", t: qsTr("Larger") } ]
             current: ShellState.layout.textSize || "normal"
             onChose: v => ShellState.set("layout", "textSize", v)
         }
@@ -114,9 +114,9 @@ ColumnLayout {
             showLabel: true
             label: qsTr("Shell font")
             options: [
-                { v: "DotMatrix Mono", t: qsTr("DOTMATRIX MONO") },
-                { v: "DotMatrix Code", t: qsTr("DOTMATRIX CODE") },
-                { v: "JetBrains Mono", t: qsTr("JETBRAINS MONO") }
+                { v: "DotMatrix Mono", t: qsTr("DotMatrix Mono") },
+                { v: "DotMatrix Code", t: qsTr("DotMatrix Code") },
+                { v: "JetBrains Mono", t: qsTr("JetBrains Mono") }
             ]
             current: (ShellState.theme.fonts || {}).ui || "JetBrains Mono"
             onChose: v => {
@@ -134,7 +134,7 @@ ColumnLayout {
             color: Theme.text
             font.family: Theme.font
             font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             textFormat: Text.PlainText
             elide: Text.ElideRight
         }
@@ -155,7 +155,7 @@ ColumnLayout {
             checked: Object.values(Shadows.lined).some(on => on)
             onToggled: on => Shadows.setLines("", on)
         }
-        CustomizerNote { visible: Shadows.style === "mix"; text: qsTr("Some parts have borders and some have none. Choose them one by one in Desktop style, on HOME.") }
+        CustomizerNote { visible: Shadows.style === "mix"; text: qsTr("Some parts have borders and some have none. Choose them one by one in Desktop style, on Home.") }
         CustomizerNote { visible: !Object.values(Shadows.lined).some(on => on); text: qsTr("No lines: shadows hold your windows and widgets. The colours below are kept for when the lines are back. What is focused or picked still gets one.") }
         CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("All of them"); color: Theme.textSecondary; font.pixelSize: Theme.sizeText }
         RowLayout {
@@ -220,13 +220,13 @@ ColumnLayout {
         advanced: true
         open: false
         searchWords: "hud contrast"
-        description: qsTr("How panels stay readable over the wallpaper. AUTO picks by its brightness.")
-        badge: qsTr("WALLPAPER %1% BRIGHT").arg(Math.round(WallpaperService.bgLuminance * 100))
+        description: qsTr("How panels stay readable over the wallpaper. Auto picks by its brightness.")
+        badge: qsTr("Wallpaper %1% bright").arg(Math.round(WallpaperService.bgLuminance * 100))
         CustomizerPicker {
             showLabel: true
             label: qsTr("Text on glass panels")
-            options: [ { v: "auto", t: qsTr("AUTO") }, { v: "scrim", t: qsTr("DIM BACKDROP") },
-                       { v: "dark", t: qsTr("DARK TEXT") }, { v: "light", t: qsTr("LIGHT TEXT") } ]
+            options: [ { v: "auto", t: qsTr("Auto") }, { v: "scrim", t: qsTr("Dim backdrop") },
+                       { v: "dark", t: qsTr("Dark text") }, { v: "light", t: qsTr("Light text") } ]
             current: ShellState.theme.hudContrast || "auto"
             onChose: v => ShellState.set("theme", "hudContrast", v)
         }
@@ -243,6 +243,6 @@ ColumnLayout {
                            onMoved: v => ShellState.set("theme", "hsl.contrast", v) }
         CustomizerSlider { Layout.fillWidth: true; label: qsTr("Hue turn"); from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
-        CustomizerChoice { text: qsTr("↺ RESET TWEAKS"); onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
+        CustomizerChoice { text: qsTr("↺ Reset tweaks"); onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
     }
 }

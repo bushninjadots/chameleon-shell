@@ -4,6 +4,7 @@ import qs.services
 import qs.components
 import "content"
 import "../../services/widgets/WidgetVisuals.js" as WV
+import "../../components/PlainWords.js" as Plain
 
 // WidgetVisualPicker — the editor's compact Visual picker for one widget. Browsing sets an in-memory draft on the
 // frame's WidgetVisualContext, so the real widget previews it on the real wallpaper with its live data and fill (no
@@ -155,11 +156,11 @@ FocusScope {
         }
         Text {
             width: grid.width
-            text: picker.draftVisual.toUpperCase() + (picker.visualCtx.compact ? qsTr("  ·  COMPACT AT THIS SIZE") : "")
+            text: Plain.say(picker.draftVisual.toUpperCase()) + (picker.visualCtx.compact ? qsTr("  ·  Compact at this size") : "")
                 + (picker.visualCtx.fallback ? "  ·  " + picker.visualCtx.fallback : "")
             color: Theme.textSecondary
             elide: Text.ElideRight
-            font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
+            font { family: Theme.fontMono; pixelSize: Theme.sizeRead }
         }
         Row {
             spacing: 3
@@ -168,16 +169,16 @@ FocusScope {
                 delegate: Rectangle {
                     id: option
                     required property string modelData
-                    readonly property string title: modelData === "typeScale" ? qsTr("TYPE") : modelData.toUpperCase()
+                    readonly property string title: modelData === "typeScale" ? qsTr("Type") : Plain.say(modelData.toUpperCase())
                     readonly property string value: WV.normalize(modelData, picker.visualCtx.effective[modelData])
                     width: (grid.width - 6) / 3; height: 30; radius: Theme.corner(4)
                     color: "transparent"
                     border.color: cycleButton.containsMouse ? Theme.signal : Theme.outline
                     Text {
                         anchors.centerIn: parent
-                        text: option.title + "\n" + option.value.toUpperCase()
+                        text: option.title + "\n" + Plain.say(option.value.toUpperCase())
                         horizontalAlignment: Text.AlignHCenter
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
                         color: Theme.text
                     }
                     WidgetAction {
@@ -195,8 +196,8 @@ FocusScope {
             spacing: 4
             Repeater {
                 model: [
-                    { k: "apply", t: qsTr("APPLY") }, { k: "all", t: qsTr("VISUAL TO ALL") },
-                    { k: "reset", t: qsTr("RESET") }, { k: "cancel", t: qsTr("ESC") }
+                    { k: "apply", t: qsTr("Apply") }, { k: "all", t: qsTr("Visual to all") },
+                    { k: "reset", t: qsTr("Reset") }, { k: "cancel", t: qsTr("ESC") }
                 ]
                 delegate: Rectangle {
                     id: btn
@@ -208,7 +209,7 @@ FocusScope {
                     Text {
                         id: bl; anchors.centerIn: parent; text: btn.modelData.t
                         color: btn.modelData.k === "apply" ? Theme.text : Theme.textSecondary
-                        font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold }
+                        font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold }
                     }
                     MouseArea {
                         id: btnMa

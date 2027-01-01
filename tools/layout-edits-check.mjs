@@ -12,7 +12,7 @@ const load = (rel, names, ctx) => {
     vm.runInNewContext(src + "\n;Object.assign(out, { " + names + " })", Object.assign({ out, JSON, Object, Array }, ctx))
     return out
 }
-const H = load("StateHelpers.js", "clone, merge, mergePresetTheme, stripRetiredGeometry, findPinned, pinnedKey, carryPinned, carryGames, normalizeLayout, toggleExpanderChild, toggleNotchChild")
+const H = load("StateHelpers.js", "clone, merge, mergePresetTheme, stripRetiredGeometry, findPinned, pinnedKey, carryPinned, carryGames, normalizeLayout, thinSeat, toggleExpanderChild, toggleNotchChild")
 const LE = load("LayoutEdits.js", "patchModule, clearModule, splitAll, addExpander, isExpanderKey", { H })
 const PA = load("PresetApply.js", "apply, unknownHyprKeys, HYPR_KEYS", { H })
 
@@ -73,5 +73,30 @@ for (const f of readdirSync(fileURLToPath(new URL("../presets", import.meta.url)
     const bad = PA.unknownHyprKeys(p.hypr).concat(Object.keys(p.hypr || {}).filter(k => k !== "decoration"))
     const vals = Object.values((p.hypr || {}).decoration || {}).every(v => typeof v === "number" || typeof v === "boolean")
     check(f + ": window options allowlisted, numbers/booleans only", !bad.length && vals, bad)
+}
+// a bar with a thin edge has no room for a button there: it goes to the nearest part that hangs from it
+{
+    const C = {}
+    vm.runInNewContext(readFileSync(fileURLToPath(new URL("../modules/bar/ModuleCatalog.js", import.meta.url)), "utf8").replace(/^\.(pragma|import).*$/gm, "") + "\n;Object.assign(C, { thinSeat, moveModuleAnywhere })", { C, qsTr: s => s })
+    const look = n => JSON.parse(readFileSync(new URL("../presets/" + n + ".json", import.meta.url), "utf8")).layout
+    for (const name of ["glass-pills", "rounded-islands", "notch", "classic-island", "floating-islands"])
+        for (const sec of ["left", "center", "right"])
+            check(name + " " + sec + ": loading and placing by hand agree", H.thinSeat(look(name).bars.top, sec) === C.thinSeat(look(name).bars.top, sec))
+    const g = look("glass-pills"), was = g.bars.top.notches[2].width
+    g.bars.top.right = ["stash"]; g.moduleOverrides = { "top.right.stash": { fill: "none" } }
+    check("a button squashed into a thin edge moves to the nearest part", H.normalizeLayout(g) && !g.bars.top.right.length && g.bars.top.notches[2].modules.includes("stash")
+        && g.bars.top.notches[2].width > was && !!g.moduleOverrides["top.notch2.stash"] && !g.moduleOverrides["top.right.stash"], g.bars.top)
+    check("and stays there the next time", H.normalizeLayout(g) === false)
+    const h = C.moveModuleAnywhere(look("glass-pills"), "stash", { kind: "bar", barId: "top", section: "right" }, 0)
+    check("a button added by hand goes there too", h.bars.top.notches[2].modules.includes("stash") && !h.bars.top.right.length, h.bars.top)
+    // whether the pinned apps stand on an island of their own is the look's choice; the rest of their style is the person's
+    const full = n => JSON.parse(readFileSync(new URL("../presets/" + n + ".json", import.meta.url), "utf8")), wear = (n, l) => PA.apply(full(n), { layout: l, geometry: {} }, def).layout
+    const pills = wear("pills", { bars: { top: { left: ["pinned"] } }, moduleOverrides: { "top.left.pinned": { iconSize: 20 } } }), next = wear("floating-islands", pills)
+    check("Pills gives the pinned apps their own pill, and keeps their style", eq(pills.moduleOverrides["top.left.pinned"], { split: true, iconSize: 20 }), pills.moduleOverrides)
+    check("the next look takes them back in", eq(next.moduleOverrides["top.left.pinned"], { iconSize: 20 }), next.moduleOverrides)
+    const kept = PA.apply(full("pills"), { geometry: { bezel: { enabled: true, lockAcrossPresets: true, width: 9, frameModes: { top: "fused" } } }, layout: {} }, def).geometry.bezel
+    check("a kept frame lets a floating look float", kept.width === 9 && kept.enabled && kept.frameModes.top === "floating", kept)
+    const f = look("floating-islands"); f.bars.top.right.push("stash")
+    check("a bar with room keeps its sections", H.normalizeLayout(f) === false && f.bars.top.right.includes("stash"))
 }
 process.exit(fails ? 1 : 0)

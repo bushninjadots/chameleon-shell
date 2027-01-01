@@ -24,7 +24,7 @@ Item {
     property string viewMode: (ShellState.layout || {}).wallView || "darkroom"; property var viewCfg: WVS.mergeConfig(null); property bool settingsOpen: false; property bool optionsOpen: false
     readonly property alias importing: importProc.running     // the file chooser is a normal window: InkplateWindow hides while it is up
     property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false; property bool _pendingColorReselect: false; property var pendingApply: null
-    property real _time: 0; property real _idleAcc: 0; property real _clock: 0; property real _lastInput: -9; property real _mx: -999; property real _my: -999; property real _mouseStrength: 0; property real openT: 0
+    property real _time: 0; property real _clock: 0; property real _lastInput: -9; property real _mx: -999; property real _my: -999; property real _mouseStrength: 0; property real openT: 0
 
     signal dismissRequested()
 
@@ -54,7 +54,7 @@ Item {
         if (WallpaperService.current) root.selectedPath = WallpaperService.current; if (!whActive) WallpaperService.scan(true)
         rebuildList(); Qt.callLater(() => root.forceActiveFocus())
     }
-    onActiveChanged: _initOpen()
+    onActiveChanged: { _initOpen(); _stir() }
     Component.onDestruction: { if (prefsSave.running) { prefsSave.stop(); root._writePrefs() } root._revertPreview() }
     onSearchQueryChanged: { if (activeHeader && activeHeader.searchField.text !== root.searchQuery) activeHeader.searchField.text = root.searchQuery; searchDebounce.restart() }
     Timer { id: searchDebounce; interval: 60; onTriggered: root.rebuildList() }
@@ -191,17 +191,23 @@ Item {
         onExited: code => { if (code === 2) root.statusMsg = qsTr("[!] Import needs zenity, which is not installed"); else if (code !== 0) root.statusMsg = qsTr("[!] Import failed") }
         stdout: StdioCollector { onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = lines.length === 1 ? qsTr("1 picture imported") : qsTr("%1 pictures imported").arg(lines.length) } } }
     }
+    // every frame while something moves, and 1.5 s after; then the silk slows down and lies still until the next touch
+    readonly property bool _moves: silk.settling || Boolean(darkroomLoader.item ? darkroomLoader.item.strip.moving : spatialLoader.item && spatialLoader.item.viewHost.moving)
+    property bool _lively: true
+    function _stir() { root._lastInput = root._clock; root._lively = true }
+    on_MovesChanged: root._stir()
+    function _tick(dt) {
+        root._clock += dt
+        root._time += dt * Math.max(0, Math.min(1, 2.7 - (root._clock - root._lastInput)))
+    }
     FrameAnimation {
-        running: root.active && !Theme.reducedMotion
+        running: root.active && !Theme.reducedMotion && root._lively
         onTriggered: {
-            const dt = Math.min(0.05, frameTime); root._clock += dt; root._idleAcc += dt
-            if (stageHover.hovered) {
-                const px = stageHover.point.position.x, py = stageHover.point.position.y
-                if (Math.abs(px - root._mx) + Math.abs(py - root._my) > 0.5) root._lastInput = root._clock
-                root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.14)
-            } else if (root._mouseStrength > 0) { root._mouseStrength = Math.max(0, root._mouseStrength - 0.08); root._lastInput = root._clock }
-            const mv = darkroomLoader.item ? darkroomLoader.item.strip.moving : (spatialLoader.item ? spatialLoader.item.viewHost.moving : false)
-            if (silk.settling || mv || root._clock - root._lastInput < 1.5 || root._idleAcc >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0 }
+            root._tick(Math.min(0.05, frameTime))
+            const on = stageHover.hovered
+            if (on) { root._mx = stageHover.point.position.x; root._my = stageHover.point.position.y }
+            root._mouseStrength = Math.max(0, Math.min(1, root._mouseStrength + (on ? 0.14 : -0.08)))
+            if (!root._moves && root._mouseStrength === (on ? 1 : 0) && root._clock - root._lastInput > 2.7) root._lively = false
         }
     }
     SequentialAnimation { id: bracketAnim; NumberAnimation { target: root; property: "applyPulse"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic } NumberAnimation { target: root; property: "applyPulse"; to: 0.0; duration: Theme.animMs(360); easing.type: Easing.OutCubic } }
@@ -240,11 +246,13 @@ Item {
         else if (e.key === Qt.Key_Slash && activeHeader) { activeHeader.focusSearch(); e.accepted = true }
     }
 
-    MouseArea { anchors.fill: parent; Accessible.ignored: true; onClicked: root.dismissRequested() }
-    Rectangle { anchors.fill: parent; enabled: false; visible: root.backdropOn; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.74, Theme.hudScrimAlpha)) }
-    HoverHandler { id: stageHover; enabled: root.backdropOn && silk.visible && !Theme.reducedMotion; blocking: false }
+    property real floor: 0        // px at the bottom that only the backdrop covers
+    anchors { fill: parent; bottomMargin: root.floor }
+    MouseArea { anchors { fill: parent; bottomMargin: -root.floor } Accessible.ignored: true; onClicked: root.dismissRequested() }
+    Rectangle { anchors { fill: parent; bottomMargin: -root.floor } enabled: false; visible: root.backdropOn; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.74, Theme.hudScrimAlpha)) }
+    HoverHandler { id: stageHover; enabled: root.backdropOn && silk.visible && !Theme.reducedMotion; blocking: false; onPointChanged: root._stir(); onHoveredChanged: root._stir() }
     SilkField {
-        id: silk; anchors.fill: parent; visible: root.backdropOn && root.active && width > 0 && height > 0 && silk.look !== "off"; opacity: root.openT
+        id: silk; anchors { fill: parent; bottomMargin: -root.floor } visible: root.backdropOn && root.active && width > 0 && height > 0 && silk.look !== "off"; opacity: root.openT
         look: ((ShellState.layout || {}).wallProcedural === "silk") ? SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look : ((ShellState.layout || {}).inkBackdrop || "ribbons")
         time: root._time; pulse: root.applyPulse; swatch: root.activePalette; mouseStrength: root._mouseStrength; mousePos: Qt.vector2d(root._mx, root._my)
     }

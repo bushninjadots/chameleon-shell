@@ -31,7 +31,9 @@ Item {
     readonly property bool prismOn: !strip.barWin.isBottom && prismCfg.enabled === true
                                     && (name === "center" || (prismCfg.layout === "wings" && (name === "left" || name === "right")))
     // SideFit: the width this side wants with every module shown (one shared island), and the room it gets
-    readonly property real need: clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
+    property int islandsRev: 0      // as BarSection.slotsRev
+    function recount() { islandsRev++ }
+    readonly property real need: islandsRev >= 0 && clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
     readonly property real sideBudget: strip.barWin.sideFit ? (strip.barWin.sideFit[name] ?? -1) : -1
     readonly property real revealSlideDx: {
         const w = strip.barWin
@@ -113,6 +115,8 @@ Item {
         Repeater {
             id: clRep
             model: strip.clusters
+            onItemAdded: Qt.callLater(strip.recount)
+            onItemRemoved: Qt.callLater(strip.recount)
             AdaptiveContainer {
                 id: cl; casts: true; onBar: true
                 // radius 999 = pill intent (glass-pills, GLASS chip): islands become capsules; smaller radii keep the 4px island bound

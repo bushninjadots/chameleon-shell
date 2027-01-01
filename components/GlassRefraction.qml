@@ -49,7 +49,7 @@ Item {
     readonly property var liveTexture: captureWanted ? LiveBackdrop.textureFor(captureScreenName, hostWindow) : null
     readonly property bool liveReady: captureWanted && liveTexture !== null
 
-    readonly property real effStrength: Math.max(0, Math.min(1, strength)) * Math.max(0.28, 1 - 0.9 * Math.max(0, Theme.bgLuma - 0.45))
+    readonly property real effStrength: Math.max(0, Math.min(1, strength)) * Math.max(0.28, 1 - 0.9 * Math.max(0, Theme.bgLuma - 0.45)) * (height > 0 && height <= 44 ? 0.65 : 1)
     readonly property bool wanted: visible && effStrength > 0.01 && Boolean(target) && target.visible && target.opacity > 0.01
         && (!Window.window || Window.window.visible)
     readonly property size screenSize: Qt.size(screen ? screen.width : 1920, screen ? screen.height : 1080)
@@ -115,7 +115,7 @@ Item {
         readonly property vector2d screenSize: Qt.vector2d(root.screenSize.width, root.screenSize.height)
         readonly property real radius: Math.max(0, root.radius)
         readonly property real chamfer: Math.max(0, root.chamfer)
-        readonly property real rim: Math.min(root.liquid ? 16 : 9, 0.4 * Math.min(width, height))   // liquid glass has a wider lip
+        readonly property real rim: Math.min(root.liquid ? 6 : 5, 0.22 * Math.min(width, height))   // keep compact bar pills crisp
         readonly property real strength: root.effStrength
         readonly property real live: root.liquid ? 1 : 0
     }

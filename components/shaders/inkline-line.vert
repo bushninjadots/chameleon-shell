@@ -70,11 +70,11 @@ void main() {
     float f = abs(u - 0.5) * 2.0 * 26.0, a = floor(f), v = mix(bin(a), bin(a + 1.0), smoothstep(0.0, 1.0, f - a));
     float d1 = (p.x - pulse.w) / 34.0, d2 = (p.x - pulse.x) / max(8.0, pulse.z);
     float z = v * amp * 10.0 + ptrK * 9.0 * exp(-d1 * d1) + pulse.y * exp(-d2 * d2);
-    float j = (s2 + s3 + s4 - 1.5) * 1.5;
+    float j = (s2 + s3 + s4 - 1.5) * 0.2;
     // beside an open panel the ink thins out into the panel's own fine line
     float thin = 1.0 - skip.z * (1.0 - smoothstep(0.0, 72.0, max(skip.x - p.x, p.x - skip.y)));
     z *= thin; j *= mix(0.12, 1.0, thin);
-    p.y += outward * (z * s1) + j;
+    p.y += outward * (z * (0.45 + 0.15 * s1)) + j;
 
     float at = (lit - u) * total, on = step(s2 * 5.0, at + 0.001);
     vec3 ink = mix(inkA.rgb, inkB.rgb, smoothstep(0.15, 1.0, u));

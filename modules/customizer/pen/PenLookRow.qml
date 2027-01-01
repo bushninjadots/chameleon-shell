@@ -79,9 +79,9 @@ Rectangle {
             }
             CustomizerLabel {
                 visible: row.tokens === null
-                text: "WALLPAPER PALETTE"
+                text: "Wallpaper palette"
                 color: Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
             }
         }
         CustomizerLabel {

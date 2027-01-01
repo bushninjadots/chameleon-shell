@@ -174,7 +174,7 @@ PanelWindow {
             visible: PhoneSendService.status.length > 0
             text: PhoneSendService.status
             color: PhoneSendService.statusFault ? Theme.warning : Theme.nominal
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }

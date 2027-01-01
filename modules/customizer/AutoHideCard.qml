@@ -45,7 +45,7 @@ CustomizerCard {
     CustomizerNote { visible: revCard.away; text: revCard.rev.byPointer !== false
         ? qsTr("Measured from the edge of the screen. Windows get the room of the bar, and it slides out over them. Clicks that near to the edge go to the bar, so keep the number small.")
         : qsTr("Then only shortcuts, its panels and what you choose below bring it out.") }
-    CustomizerChoice { Layout.fillWidth: true; visible: revCard.mode !== "all"; text: Ui.previewBarReveal ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewBarReveal
+    CustomizerChoice { Layout.fillWidth: true; visible: revCard.mode !== "all"; text: Ui.previewBarReveal ? "● Previewing" : "Preview"; active: Ui.previewBarReveal
                        onPicked: { Ui.previewRevealBarId = revCard.barId; Ui.previewBarReveal = !Ui.previewBarReveal } }
     CustomizerFlowPicker {
         showLabel: true

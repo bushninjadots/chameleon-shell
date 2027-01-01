@@ -45,7 +45,7 @@ Item {
     readonly property var others: Object.keys(bound).filter(k => placed.indexOf(k) < 0).map(k => ({ key: k, item: bound[k] }))
     readonly property var shown: hovered || selected
 
-    function layerLabel(id) { return id === "" ? qsTr("NO MODIFIER") : id }
+    function layerLabel(id) { return id === "" ? qsTr("No modifier") : id }
     function cycleLayer(d) {
         if (!layerIds.length) return
         activeLayer = layerIds[(Math.max(0, layerIds.indexOf(activeLayer)) + d + layerIds.length) % layerIds.length]
@@ -85,7 +85,7 @@ Item {
                     id: chipT
                     anchors.centerIn: parent
                     text: root.layerLabel(chip.modelData) + "  " + Object.keys(root.layers[chip.modelData]).length
-                    font.pixelSize: Theme.sizeXs; color: chip.on ? Theme.text : Theme.textSecondary
+                    font.pixelSize: Theme.sizeRead; color: chip.on ? Theme.text : Theme.textSecondary
                 }
                 MouseArea {
                     id: chipHit
@@ -130,7 +130,7 @@ Item {
                 ChamLabel {
                     x: 4; y: 3; width: parent.width - 8
                     text: cap.modelData.legend; elide: Text.ElideRight
-                    font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     color: cap.lit ? Theme.text : Theme.muted
                 }
                 ChamLabel {
@@ -138,7 +138,7 @@ Item {
                     x: 4; y: 15; width: parent.width - 8; height: parent.height - 17
                     text: cap.item ? cap.item.name : ""
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: cap.height >= 50 ? 3 : 2; elide: Text.ElideRight
-                    font.pixelSize: Theme.sizeXs; color: cap.sel ? Theme.text : Theme.textSecondary
+                    font.pixelSize: Theme.sizeRead; color: cap.sel ? Theme.text : Theme.textSecondary
                 }
                 MouseArea {
                     anchors.fill: parent; enabled: cap.item !== null || cap.open; hoverEnabled: true
@@ -167,7 +167,7 @@ Item {
                 height: 22; width: othT.implicitWidth + 14; radius: Theme.corner(5)
                 color: root.selected && root.selected.id === modelData.item.id ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : Theme.surface
                 border.width: 1; border.color: root.selected && root.selected.id === modelData.item.id ? Theme.signal : Theme.outline
-                ChamLabel { id: othT; anchors.centerIn: parent; text: oth.modelData.key + "  " + oth.modelData.item.name; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+                ChamLabel { id: othT; anchors.centerIn: parent; text: oth.modelData.key + "  " + oth.modelData.item.name; font.pixelSize: Theme.sizeRead; color: Theme.textSecondary }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
@@ -192,12 +192,12 @@ Item {
         ChamLabel {
             x: 12; y: 26; width: freeTip.x - 20; elide: Text.ElideRight
             text: root.free ? qsTr("Click it to choose what it does") : root.shown && root.shown.kind === "key" ? root.comboOf(root.shown) + "  ·  " + String(root.shown.group).replace(/^KEYS \/\/ /, "") : ""
-            font.pixelSize: Theme.sizeXs; color: Theme.textSecondary
+            font.pixelSize: Theme.sizeRead; color: Theme.textSecondary
         }
         ChamLabel {
             id: freeTip
             anchors { right: parent.right; rightMargin: 12 } y: 26
-            text: qsTr("Dim keys are free: click one to use it"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+            text: qsTr("Dim keys are free: click one to use it"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
         }
     }
 }

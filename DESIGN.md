@@ -33,6 +33,9 @@ Never write literal `font.pixelSize` numbers in shell QML; use the scale in `The
 - `Theme.sizeXl` (`18px`) — large numeric telemetry readouts.
 - `Theme.sizeRead` (`11px`), `Theme.sizeText` (`12px`), `Theme.sizeTitle` (`15px`) — panels and Settings, read at arm's length: details and hints, labels and rows, the panel's title. `sizeXs` and `sizeSm` belong on the bar.
 - **Panels speak plainly.** One `PanelHeader` (a plain title, an optional short note, the close button), no `SYS.X // Y` line above it; sentence case for labels, buttons and tabs; words a newcomer knows ("Sleep", "Memory", "Plugged in"). The bar and the cockpit look keep their short uppercase readouts.
+- **Names still in capitals** in Settings (a choice's `t`, a badge) are drawn through `components/PlainWords.js` `say()`: sentence case, short names such as GPU kept. Write new text in sentence case itself.
+- **A panel left alone lies still.** Ink, silk and clocks ease out a few seconds after the last touch and then draw nothing; only music that plays, a clock with seconds and a blinking cursor go on. Count pictures with `QSG_RENDER_TIMING=1`: one or two in six seconds.
+- **The accent says focus or selection**, not decoration: the glow under a panel is nearly grey (`ShadowLook.colour(…, panel)`), and the small volume and brightness window is drawn in the text colour.
 - `layout.textSize` (Look › Typography) scales all of them: normal ×1, large ×1.15, larger ×1.3. Give text rows a height that follows their text.
 
 ## Layout, Geometry & Anti-Slop Rules

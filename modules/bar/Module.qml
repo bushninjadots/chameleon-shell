@@ -53,9 +53,8 @@ Item {
     readonly property real tall: vertical || !bar ? 0 : notchMaxH > 0 ? notchMaxH : Number(bar.barH) || 0
     // 3px clear of the island's edge; one more under the two borders that draw inside it
     readonly property bool _innerLine: ["double-bevel", "stepped"].indexOf(ShellState.barValue(barId, "border")) >= 0
-    readonly property real roomH: notchMaxH > 30 ? notchMaxH + 6 : bar ? Number(bar.barH) || 0 : 0     // the bar, or the whole piece in a deep bay
+    readonly property real roomH: notchMaxH > 30 || (bar && notchMaxH > bar.barH) ? notchMaxH + 6 : bar ? Number(bar.barH) || 0 : 0     // the bar, or the whole piece in a deep bay
     readonly property real wellH: vertical || !bar || !(bar.barH > 0) ? 24 : Math.max(18, Math.min(24, roomH - (_innerLine && bar.shape !== "frameless" ? 8 : 6)))
-        + (plate !== "" && !vertical && roomH >= 38 ? 4 : 0)      // a button with a style of its own is a little taller where there is room
     // side bars: every plate is as wide as the bar allows, so the column has straight edges; in a notch bay, as wide as the bay
     readonly property real railW: !vertical ? 0 : cell ? cell.w : notchMaxH > 0 ? Math.max(20, notchMaxH) : bar && bar.barW > 0 ? Math.max(24, Math.min(56, bar.barW - (_innerLine ? 12 : 8))) : 26
     property real ownPad: 0                // the slot's padding around a module that has its own box (BarModuleSlot)

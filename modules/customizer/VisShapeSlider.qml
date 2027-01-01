@@ -18,7 +18,7 @@ CustomizerSlider {
     trackTouched: false
     from: f.from; to: f.to; step: f.step
     value: values.length ? values[0] : f.def
-    valueText: mixed ? qsTr("MIXED") : VF.text(key, value)
+    valueText: mixed ? qsTr("Mixed") : VF.text(key, value)
     customized: visWidgets.some(w => VF.isSet(key, w[key]))
     resetAction: () => WidgetLayoutService.setFocusedVisShape(root.key, null)
     onMoved: v => WidgetLayoutService.setFocusedVisShape(root.key, VF.store(root.key, v))

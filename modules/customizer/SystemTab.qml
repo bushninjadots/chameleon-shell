@@ -18,7 +18,7 @@ ColumnLayout {
     CustomizerLabel {
         visible: ShellState.safeMode
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("[!] SAFE MODE: defaults are temporary. Settings writes and compositor configuration updates are disabled. Restart normally to use your saved setup.")
+        text: qsTr("[!] Safe mode: defaults are temporary. Settings writes and compositor configuration updates are disabled. Restart normally to use your saved setup.")
         color: Theme.warning; font.pixelSize: Theme.sizeText
     }
 

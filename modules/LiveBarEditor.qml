@@ -77,7 +77,7 @@ Scope {
         }
     }
 
-    function barName(id) { return ({ top: qsTr("TOP BAR"), bottom: qsTr("BOTTOM BAR"), left: qsTr("LEFT BAR"), right: qsTr("RIGHT BAR"), corner: qsTr("CORNER") })[id] || "" }
+    function barName(id) { return ({ top: qsTr("Top bar"), bottom: qsTr("Bottom bar"), left: qsTr("Left bar"), right: qsTr("Right bar"), corner: qsTr("Corner") })[id] || "" }
     function placeName(sec) { return Catalog.placeNames[sec] || "" }
     function dockRectOn(scr, size) {
         const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080, d = size || dockSize
