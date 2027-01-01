@@ -76,7 +76,8 @@ Item {
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); if (it) w = Math.max(w, it.contentW) }
         return Math.round(w + padL + padR + sidePipPad)
     }
-    readonly property real needW: { let w = 0; for (let i = 0; i < faceRep.count; i++) w = Math.max(w, faceRep.itemAt(i)?.fullW ?? 0); return Math.round(w + padL + padR + sidePipPad) }   // with every module shown (SideFit)
+    property int facesRev: 0; function recount() { facesRev++ }      // as BarSection.slotsRev
+    readonly property real needW: { let w = 0; for (let i = 0; facesRev >= 0 && i < faceRep.count; i++) w = Math.max(w, faceRep.itemAt(i)?.fullW ?? 0); return Math.round(w + padL + padR + sidePipPad) }   // with every module shown (SideFit)
     height: faceH
 
     Accessible.role: Accessible.PageTabList
@@ -216,6 +217,7 @@ Item {
             clip: true   // neighbouring faces must not spill above or below the bar
             Repeater {
                 id: faceRep
+                onItemAdded: Qt.callLater(prism.recount)
                 model: prism.faces
                 PrismFace {
                     required property var modelData

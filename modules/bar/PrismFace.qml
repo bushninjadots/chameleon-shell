@@ -22,10 +22,12 @@ Item {
     // a wing with less room than its modules need: those at its inner end go behind +N, like a bar section's (BarSection)
     property real budget: -1
     readonly property real tagW: hasTag ? tag.implicitWidth + 12 : 0
+    property int slotsRev: 0      // as BarSection.slotsRev
+    function recount() { slotsRev++ }
     readonly property var _all: {
         const widths = {}
         let w = 0, n = 0
-        for (let i = 0; i < rep.count; i++) {
+        for (let i = 0; face.slotsRev >= 0 && i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (!it) continue
             const mw = it.measuredW
@@ -116,6 +118,7 @@ Item {
             }
             Repeater {
                 id: rep
+                onItemAdded: Qt.callLater(face.recount)
                 model: face.keyList
                 Item {
                     id: cell
