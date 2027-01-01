@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.services
+import qs.components
 
 // InkwellWindow — Inkwell, the music player, on one screen. The window always has room for the open player (resizing a layer
 // surface while it moves makes it jump) and takes input only where something is drawn. Closed it lies under other windows
@@ -32,11 +32,12 @@ PanelWindow {
         Region { item: player.want && !player.open ? player.lineHit : null; intersection: Intersection.Combine }
         Region { item: player.open ? player.listHit : null; intersection: Intersection.Combine }
     }
+    DeskCovered { id: desk; screen: win.screen }
     InkwellPlayer {
         id: player
         anchors.fill: parent
         active: win.visible
-        buried: !player.raised && (Hyprland.monitorFor(win.screen)?.activeWorkspace?.toplevels?.values ?? []).some(t => t.lastIpcObject?.floating !== true)      // tiled windows fill the screen
+        buried: !player.raised && desk.covered
         screenName: win.screen ? win.screen.name : ""
         screenWidth: win.screen ? win.screen.width : 1920
         screenHeight: win.screen ? win.screen.height : 1080

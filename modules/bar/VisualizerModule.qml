@@ -7,12 +7,12 @@ import "../../components/vis/circuitVis.mjs" as V
 import "../../components/vis/visShape.mjs" as VS
 
 // Bar visualiser inside BarWell: the spectrum only (the MEDIA PLAYER module shows the track). Appears while music
-// plays, folds to 0 width when idle (zero cava cost). No playback controls: a click
+// plays, folds to 0 width when idle or saving power (zero cava cost). No playback controls: a click
 // steps to the next visualiser style, a right-click goes back to the previous one.
 Module {
     id: root
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
-    readonly property bool shown: root.playing || Ui.editMode
+    readonly property bool shown: root.playing && !ContextProfile.lowMotion || Ui.editMode
     readonly property real visW: root.vertical ? 20 : density === "icon" ? 64 : density === "full" ? 140 : 100
     implicitWidth: root.shown ? well.implicitWidth : 0
     implicitHeight: root.vertical ? (root.shown ? well.implicitHeight : 0) : 24

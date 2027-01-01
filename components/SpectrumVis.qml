@@ -10,7 +10,7 @@ import "vis/visVisual.mjs" as VV
 //           (default = SYS.CFG → HUD Frames & Presets → VISUALISER, geometry.global.visStyle)
 //   colour: gradient (signal → nominal across the width; follows matugen) · accent (signal) · mono (text)
 //           — never amber: warning is reserved for faults.
-// Holds the cava stream only while `wanted` and visible (AudioService.spectrumUsers refcount), animates
+// Holds the cava stream only while `wanted`, on screen and not saving power (AudioService.spectrumUsers refcount), animates
 // waves/strands only while live, and at rest draws a faint flat line. `levels` overrides the live audio
 // (settings previews).
 Canvas {
@@ -43,7 +43,7 @@ Canvas {
 
     // ── stream refcount ──
     property bool holding: false
-    readonly property bool shouldHold: wanted && levels === null && visible && width > 0
+    readonly property bool shouldHold: wanted && levels === null && onScreen && !ContextProfile.lowMotion
     function sync() {
         if (shouldHold && !holding) { AudioService.spectrumUsers++; holding = true }
         else if (!shouldHold && holding) { AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1); holding = false }

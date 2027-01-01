@@ -22,6 +22,7 @@ Item {
     property bool hung: false             // it hangs from the screen frame (frame/FramePanel.qml): the frame is its ground, and gives it no other
     property string edge: ""             // the edge it hangs from, when hung
     property color ground: "transparent"  // the frame's fill, when hung
+    property bool buried: false           // windows lie over the desktop: its face stops listening to the music
     property var avoid: null              // { x, y, w, h } the editor's panels must not cover (its dock)
     z: editor.previewOpen ? 3 : selected ? 2 : 0
     readonly property bool selected: editing && WidgetLayoutService.isSelected(outputName, widgetData.id)
@@ -241,6 +242,7 @@ Item {
                     if (item.hasOwnProperty("accentSecondary")) item.accentSecondary = Qt.binding(() => root.accentSecondary)
                     if (item.hasOwnProperty("isFrameless")) item.isFrameless = Qt.binding(() => root.isFrameless)
                     if (item.hasOwnProperty("edge")) item.edge = Qt.binding(() => root.hung ? root.edge : "")
+                    if (item.hasOwnProperty("buried")) item.buried = Qt.binding(() => root.buried)
                     if (item.hasOwnProperty("wallTex")) item.wallTex = Qt.binding(() => wallTex)
                 }
             }

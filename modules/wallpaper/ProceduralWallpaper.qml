@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 
 // ProceduralWallpaper — the generated wallpaper on one screen (pen.dev sandbox procedural styles). shell.qml creates
 // one per screen only while layout.wallProcedural is set. Background layer, created after awww's surface, so it
@@ -30,8 +31,10 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-procwall"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    FrameGate { id: gate; target: win; active: win.visible && wall.stepping }
     ProceduralWallpaperContent {
         id: wall
+        onStepped: gate.step()
         anchors.fill: parent
         pointer: Qt.point(hover.point.position.x / Math.max(1, wall.width), hover.point.position.y / Math.max(1, wall.height))
         pointerInside: hover.hovered

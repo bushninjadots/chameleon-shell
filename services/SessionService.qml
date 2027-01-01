@@ -91,7 +91,7 @@ Singleton {
     IpcHandler {
         target: "sessions"
         function list(): string { return JSON.stringify(root.sessions) }
-        function save(name: string): void { root.saveCurrent(name, ContextProfile.current) }
+        function save(name: string): void { root.saveCurrent(name, ContextProfile.kept) }
         function restore(id: string): void { root.restore(id) }
     }
 }

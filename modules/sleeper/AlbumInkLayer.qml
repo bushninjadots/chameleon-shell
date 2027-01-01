@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
 import qs.components
@@ -24,6 +23,7 @@ AshLayer {
         function onCalled(name) { if (win.edged && win.screen && name === win.screen.name) body.disturb() }
     }
 
+    DeskCovered { id: desk; screen: win.screen }
     AlbumInkFigure {
         id: body
         width: parent.width; height: parent.height - win.floor
@@ -34,7 +34,7 @@ AshLayer {
         progress: MprisService.progress
         level: bands.wanted && bands.bands && bands.amount > 0 ? (bands.bands[0] + bands.bands[1] + bands.bands[2]) / 3 : 0
         still: Theme.reducedMotion
-        buried: (Hyprland.monitorFor(win.screen)?.activeWorkspace?.toplevels?.values ?? []).some(t => t.lastIpcObject?.floating !== true)      // as InkwellWindow
+        buried: desk.covered
         share: InkLevel.share
         tones: AlbumInk.cfg.themed ? LockModeSync.ashTones : []
         hole: win.cover

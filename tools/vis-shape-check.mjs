@@ -23,6 +23,7 @@ ok(VS.previousVisualizer("nope") === CV.VIS_STYLES[0] && VS.previousVisualizer(u
 ok(VS.isPlain({}) && VS.isPlain(null) && VS.isPlain({ count: 0, weight: "regular", lean: 0, bend: 0 }), "nothing set is plain (the bar's own drawing)");
 ok(!VS.isPlain({ lean: 10 }) && !VS.isPlain({ caps: false }), "any option set leaves the plain path");
 ok(JSON.stringify(VS.shapedPlan("bars", lv, W, H, {}, {}, null)) === JSON.stringify(VP.visPlan("bars", lv, W, H, {})), "bars with no options match the shared plan exactly");
+ok(String(VS.ease([0, 1], [1, 0], 0.5)) === "0.5,0.5" && String(VS.ease([], [0.4], 0.5)) === "0.4" && VS.ease([1], [], 0.5).length === 0 && String(VS.ease([0], [1], 1)) === "1", "levels are eased per sample, and start and stop at once");
 ok(VS.normShape({ count: 2 }).count === 4 && VS.normShape({ count: 999 }).count === 160 && VS.normShape({ lean: 90 }).lean === 60 && VS.normShape({ bend: -400 }).bend === -180, "values clamp to their ranges");
 
 for (const n of [8, 24, 64, 128]) {

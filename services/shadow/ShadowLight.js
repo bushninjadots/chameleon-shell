@@ -6,13 +6,13 @@ var LIGHTS = ["above", "mouse", "day"]
 var MOODS = {
     still: { light: "above", part: false, rise: false, music: false },
     gentle: { light: "mouse", part: false, rise: true, music: false },
-    alive: { light: "mouse", part: true, rise: true, music: true }
+    alive: { light: "mouse", part: true, rise: true, music: false }
 }
 function light(v) { return LIGHTS.indexOf(v) >= 0 ? v : "mouse" }
-// "still", "gentle", "alive", or "" for a mix of one's own
+// "still", "gentle", "alive", or "" for a mix of one's own. The music is an extra on top of alive: it redraws the display all song long
 function mood(cfg) {
     var c = cfg || {}
-    for (var m in MOODS) if (MOODS[m].light === light(c.light) && MOODS[m].part === (c.part !== false) && MOODS[m].rise === (c.rise !== false) && MOODS[m].music === (c.music !== false)) return m
+    for (var m in MOODS) if (MOODS[m].light === light(c.light) && MOODS[m].part === (c.part !== false) && MOODS[m].rise === (c.rise !== false) && (m === "alive" || MOODS[m].music === (c.music === true))) return m
     return ""
 }
 

@@ -10,7 +10,7 @@ var WALL_THEME = ["source", "matugenScheme", "mode", "palette", "colorStyle", "h
 var KEEP_THEME = ["reducedMotion", "matugenPath", "fetchAnim", "version"]
 var KEEP_LAYOUT = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallView", "wallBackdrop",
     "screenProfiles", "pinnedApps", "appImageAutoRegister", "activityTracking", "activityTrackApps", "contextProfile", "contextAdaptVisuals",
-    "contextOverrides", "contextAutoPower", "weather", "mediaOnline", "translationMyMemory", "notifKeep", "dnd", "textSize", "recording",
+    "contextOverrides", "contextAutoPower", "batterySaver", "weather", "mediaOnline", "translationMyMemory", "notifKeep", "dnd", "textSize", "recording",
     "games", "profile", "overviewLook", "settingsLook", "switcherStyle", "version"]
 var HUD = ["desktopWidgets", "codingWidgets", "codingWidgetsAuto", "sleeper", "albumInk", "frameWidgets"]
 var HYPR = ["decoration", "hyprglass"]

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.components
 
 // DesktopWidgetsLayer — per-monitor WlrLayer.Bottom host for the desktop widgets; edit mode lifts it to Top and adds
 // the editor (WidgetEditCanvas: backdrop, guides and keys · WidgetEditOverlay per widget · WidgetEditDock).
@@ -52,7 +53,9 @@ PanelWindow {
         }
     }
 
-    WidgetShadows { screen: win.screen; frames: frameHosts.all; editing: win.editing }
+    DeskCovered { id: desk; screen: win.screen }
+    readonly property bool buried: desk.covered && !win.editing
+    WidgetShadows { screen: win.screen; frames: frameHosts.all; editing: win.editing; buried: win.buried }
 
     WidgetEditCanvas {
         id: widgetCanvas
@@ -77,6 +80,7 @@ PanelWindow {
                 bounds: win.bounds
                 siblings: win.items
                 editing: win.editing
+                buried: win.buried && !hung
                 edge: win.editing ? FrameDock.edgeOf(win.outputName, modelData) : ""
                 hung: edge !== ""
                 ground: FrameDock.rooms[win.outputName]?.ground ?? "transparent"

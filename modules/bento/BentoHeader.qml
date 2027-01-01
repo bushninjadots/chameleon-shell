@@ -16,7 +16,7 @@ RowLayout {
     readonly property alias editButton: editChip.action
     readonly property var ctxCodes: ({ coding: "Coding", gaming: "Gaming", battery: "Battery", focus: "Focus", music: "Music", presentation: "Presenting", normal: "Normal" })
     readonly property string ctxText: {
-        if (ContextProfile.selection === "off") return "Modes"
+        if (ContextProfile.selection === "off" && !ContextProfile.saving) return "Modes"
         const code = ctxCodes[ContextProfile.current] || ContextProfile.current
         return ContextProfile.automatic ? "Auto · " + code : code
     }
@@ -122,7 +122,7 @@ RowLayout {
         visible: !hdr.panel.editLayout
         text: hdr.ctxText
         compact: true
-        active: ContextProfile.selection !== "off"
+        active: ContextProfile.selection !== "off" || ContextProfile.saving
         nominal: ContextProfile.automatic
         label: qsTr("Context profile: %1 — open setups, middle-click to toggle Auto").arg(ContextProfile.current)
         MouseArea {

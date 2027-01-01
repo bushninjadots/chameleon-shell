@@ -41,6 +41,14 @@ CustomizerCard {
     TacticalToggle {
         settingsRow: true
         settingFile: "layout"
+        settingPath: "batterySaver"
+        label: qsTr("Save power on battery")
+        checked: (ShellState.layout || {}).batterySaver !== false
+        onToggled: on => ShellState.set("layout", "batterySaver", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        settingFile: "layout"
         settingPath: "contextAutoPower"
         label: qsTr("Switch the power mode too")
         checked: (ShellState.layout || {}).contextAutoPower === true

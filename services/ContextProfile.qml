@@ -25,6 +25,9 @@ Singleton {
     readonly property var choices: Validator.enums.contextProfile
     readonly property string selection: choices.includes(ShellState.layout.contextProfile) ? ShellState.layout.contextProfile : "off"
     readonly property bool automatic: selection === "auto"
+    // layout.batterySaver: without a mode of your own choice, running on battery is one. Automatic knows the battery by itself.
+    readonly property bool saving: selection === "off" && (ShellState.layout || {}).batterySaver !== false && BatteryWatch.discharging
+    readonly property string kept: saving ? selection : current       // what a saved session remembers: not that it was on battery
     readonly property bool adaptVisuals: (ShellState.layout || {}).contextAdaptVisuals !== false
     readonly property var overrides: (ShellState.layout || {}).contextOverrides || ({})
     readonly property bool screenSharing: PrivacyWatch.screen.length > 0
@@ -34,7 +37,7 @@ Singleton {
         game: GameService.playing || GameService.isGame((Hypr.activeWindow || {}).class) }) : selection
     property string settled: "normal"
     readonly property bool sharing: screenSharing && PrivacyWatch.shareMode      // share mode: a shared screen shows no pop-ups, whatever is chosen
-    readonly property string current: sharing ? "presentation" : automatic ? settled : selection
+    readonly property string current: sharing ? "presentation" : automatic ? settled : saving ? "battery" : selection
     readonly property var profileFx: Rules.effects(current, overrides, adaptVisuals)
     readonly property var fx: GameService.paused ? Rules.paused(profileFx) : profileFx
     readonly property bool quiet: fx.quietToasts
@@ -119,6 +122,7 @@ Singleton {
                 selection: root.selection,
                 current: root.current,
                 automatic: root.automatic,
+                saving: root.saving,
                 adaptVisuals: root.adaptVisuals,
                 effectiveInkGlyph: root.effectiveInkGlyph,
                 effectiveInkBackdrop: root.effectiveInkBackdrop,

@@ -24,7 +24,10 @@ Item {
     property string choice: ""          // layout.wallProcedural: style or entry name ("" = nothing drawn)
     property var params: null           // layout.wallProceduralParams
     property bool active: true          // host: false while a fullscreen window covers the screen
-    property bool idle: false           // host: windows cover this screen's workspace (Koi drops to its idleFps)
+    property bool idle: false           // host: windows cover this screen's workspace (each style drops to its idleFps)
+    // the host draws one picture a step (components/FrameGate.qml): these styles have layers, which would make it two
+    readonly property bool stepping: silkTick.running || asciiTick.running || root.koi && root.live && fx.item !== null && fx.item.ready === true
+    signal stepped()
     property string tag: "pond"         // host: the screen's name (Koi's glyph atlas file is per screen)
     readonly property var config: Catalog.resolve(root.choice, root.params)
     readonly property bool live: root.visible && root.active && !Theme.reducedMotion && !ContextProfile.lowMotion && root.config !== null && root.width > 0
@@ -143,6 +146,7 @@ Item {
             tag: root.tag
             pointer: root.pointer
             pointerInside: root.pointerInside
+            onPainted: root.stepped()
         }
     }
 
@@ -190,8 +194,8 @@ Item {
         active: root.live && root.silk
         strength: root.silk ? root.config.silk.music : 0
     }
-    // full frame rate while something moves (music, pointer, a kick or glide); idleFps for the slow drift alone
-    readonly property bool silkBusy: root.silk && (music.moving || root.easing || (fx.item !== null && fx.item.moving === true))
+    // full frame rate while something moves (music, pointer, a kick or glide); idleFps for the slow drift alone, and under windows
+    readonly property bool silkBusy: root.silk && (music.moving && !root.idle || root.easing || (fx.item !== null && fx.item.moving === true))
 
     // Silk: one tick per frame while live; it advances the drift, steps the music drive and eases the pointer lens
     Timer {
@@ -207,6 +211,7 @@ Item {
             root.drift += dt * root.config.silk.speed * (1 + 0.8 * Math.min(1.5, music.mids));
             music.step(dt);
             root.ease(dt);
+            root.stepped();
         }
     }
 
@@ -237,6 +242,7 @@ Item {
             root.lastTick = now;
             root.asciiTime += dt * root.config.ascii.speed;
             root.ease(dt);
+            root.stepped();
         }
     }
 }

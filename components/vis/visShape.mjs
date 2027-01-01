@@ -54,6 +54,15 @@ export function normShape(s) {
         bend: num(o.bend, -180, 180, 0)
     };
 }
+// the way from the levels last shown to the new ones, once a sound sample: 1 = at once. An animation between two samples would
+// have Qt draw every frame instead of every sample
+export function ease(was, now, k) {
+    const n = now || [];
+    return Array.from({ length: n.length }, (_, i) => {
+        const to = Number(n[i]) || 0, from = was && was.length === n.length ? Number(was[i]) || 0 : to;
+        return from + (to - from) * k;
+    });
+}
 // nothing set: draw exactly as the bar does (SpectrumVis keeps its old path)
 export function isPlain(s) {
     const n = normShape(s);

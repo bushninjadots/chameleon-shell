@@ -6,11 +6,13 @@ import "stats/StatsParse.js" as P
 
 // SystemStats — CPU and memory use, read from /proc every 2s (only while someone uses it: `users`).
 // `detailUsers` (the Bento telemetry card) adds per-core use, 2-minute histories (CPU, memory, temperature, GPU,
-// network) and tools/telemetry-probe.sh every 4 s (GPU busy, clock, root disk, top processes). Zero work when idle.
+// network) and tools/telemetry-probe.sh every 4 s (GPU busy, clock, root disk, top processes), every 10 s while only the
+// desktop widget shows it (`deskUsers`, counted in detailUsers too). Zero work when idle.
 Singleton {
     id: root
     property int users: 0                  // modules increment/decrement this
     property int detailUsers: 0            // the telemetry card (implies a user)
+    property int deskUsers: 0
     readonly property bool wanted: users > 0 || detailUsers > 0
     readonly property bool detailed: detailUsers > 0
     property real cpu: 0                   // 0..1
@@ -83,7 +85,7 @@ Singleton {
         }
     }
     Timer {
-        interval: Math.round(4000 * ContextProfile.pollScale); running: root.detailed; repeat: true; triggeredOnStart: true
+        interval: Math.round((root.detailUsers > root.deskUsers ? 4000 : 10000) * ContextProfile.pollScale); running: root.detailed; repeat: true; triggeredOnStart: true
         onTriggered: if (!probe.running) probe.running = true
     }
     Process {

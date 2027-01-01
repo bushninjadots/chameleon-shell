@@ -17,6 +17,11 @@ Item {
     readonly property color colA: host ? host.accentPrimary : Theme.prismPrimary
     readonly property color colB: host ? host.accentSecondary : Theme.prismSecondary
     readonly property bool isLive: host ? host.isLive : false
+    // eased once per sound sample (the peaks slower); the Behaviors below only let it sink when the sound stops
+    readonly property bool motionOn: (host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0
+    property var eased: []
+    property var easedPeaks: []
+    onLvChanged: { eased = VS.ease(eased, lv, motionOn ? 0.7 : 1); easedPeaks = VS.ease(easedPeaks, lv, motionOn ? 0.45 : 1) }
     readonly property real bass: host ? host.bass : 0
 
     // the widget's shape (Shape panel / SYS.CFG): column count, thickness, peak marks, lean (a shear around the horizon,
@@ -29,9 +34,9 @@ Item {
     readonly property bool plain: !vis || vis.visual === "original"      // the gradient columns, driven by a transform
     readonly property real half: Math.abs(sh.bend) * Math.PI / 360          // half the arc's sweep
     readonly property bool arch: sh.bend > 0
-    function lvAt(i) {
-        const L = lv ? lv.length : 0
-        return L ? Number(lv[Math.min(L - 1, Math.floor((i + 0.5) * L / n))]) || 0 : 0
+    function lvAt(i, from) {
+        const a = from || eased, L = a.length
+        return L ? a[Math.min(L - 1, Math.floor((i + 0.5) * L / n))] : 0
     }
     // arc: phi of a point along the stage, its sag (0 at the ends) and the column's tilt in degrees
     function phiAt(x, w) { return half > 0 ? -half + (x / Math.max(1, w)) * 2 * half : 0 }
@@ -143,10 +148,10 @@ Item {
                         // Peak bar floating subtly above sky column
                         Rectangle {
                             visible: face.caps && face.isLive && col.norm > 0.08
-                            x: 0; y: Math.max(1, stage.midY - col.upH - 4)
+                            x: 0; y: Math.max(1, stage.midY - Math.max(2, Math.min(1, Math.pow(face.lvAt(col.index, face.easedPeaks), 0.84)) * stage.topSpan) - 4)
                             width: col.width; height: 2; radius: 1
                             color: face.colB
-                            Behavior on y { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMove > 0; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
+                            Behavior on y { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                         }
 
                         // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
@@ -163,7 +168,7 @@ Item {
                             transform: Scale {
                                 origin.y: stage.topSpan
                                 yScale: col.upH / Math.max(1, stage.topSpan)
-                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                             }
                         }
 
@@ -193,7 +198,7 @@ Item {
                             }
                             transform: Scale {
                                 yScale: col.dnH / Math.max(1, stage.botSpan * 0.72)
-                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                             }
                         }
                     }
