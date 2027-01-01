@@ -115,7 +115,7 @@ ColumnLayout {
         }
         CustomizerChoice {
             width: implicitWidth; implicitWidth: Math.max(54, captionWidth + 14); Layout.fillWidth: false
-            text: ed.picking ? qsTr("DONE") : qsTr("+ ADD"); active: ed.picking
+            text: ed.picking ? qsTr("Done") : qsTr("+ Add"); active: ed.picking
             interactive: ed.picking || !ed.full
             hint: ed.full && !ed.picking ? qsTr("A face holds at most %1 modules. Take one off to add another.").arg(ed.maxKeys)
                 : qsTr("Put a module on this face")

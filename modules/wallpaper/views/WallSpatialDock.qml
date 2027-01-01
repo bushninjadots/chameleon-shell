@@ -121,7 +121,7 @@ Rectangle {
                 opacity: root.hasSelection ? 1 : 0.45
                 color: Theme.signal
                 border.width: 1; border.color: Theme.signal
-                Text { anchors.centerIn: parent; text: qsTr("Apply ↵"); color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                Text { anchors.centerIn: parent; text: qsTr("Apply ↵"); color: Theme.base; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                 MouseArea { anchors.fill: parent; enabled: root.hasSelection; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Apply"); onClicked: root.applyRequested() }
             }
         }

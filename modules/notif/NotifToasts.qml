@@ -10,8 +10,10 @@ import "./ToastPlace.js" as ToastPlace
 PanelWindow {
     required property var drawer
     id: toastWin
-    readonly property var visibleToasts: (ContextProfile.quiet || Ui.notchOwnsNotifications || ActivityService.ownsNotifications)
+    // a notch's line takes those that are one line; one with a text or buttons gets its card, or nobody could read it
+    readonly property var visibleToasts: (ContextProfile.quiet || ActivityService.ownsNotifications)
         ? NotificationService.activeToasts.filter(t => t.urgency === "critical")
+        : Ui.notchOwnsNotifications ? NotificationService.activeToasts.filter(t => t.urgency === "critical" || !NotificationService.oneLine(t))
         : NotificationService.activeToasts
     visible: !Ui.notificationsOpen
              && !ContextProfile.hideAllToasts && visibleToasts.length > 0
@@ -116,7 +118,7 @@ PanelWindow {
                 readonly property real stamp: modelData.timestamp
                 readonly property var buttons: (modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the card
                 readonly property bool isCritical: modelData.urgency === "critical"
-                readonly property int durationMs: Math.max(5000, modelData.holdMs || 0)   // read aloud: as long as the voice
+                readonly property int durationMs: modelData.holdMs || 5000      // as long as its sender asked for
                 property real remainingMs: durationMs
                 readonly property bool hovered: cardHover.hovered || hoverArea.containsMouse
 
@@ -124,16 +126,18 @@ PanelWindow {
                 height: Math.max(52, bodyCol.implicitHeight + 22)
 
                 // a sender replacing the notification (new snapshot timestamp) restarts its countdown
-                onStampChanged: if (stamp > 0) countdown.restart()
+                onStampChanged: if (stamp > 0) remainingMs = durationMs
 
-                // auto-dismiss countdown: never for a critical one, which stays until it is clicked; pauses while hidden, hovered or replying; dismisses only on natural completion
-                NumberAnimation {
-                    id: countdown
-                    target: toastCard; property: "remainingMs"
-                    from: toastCard.durationMs; to: 0; duration: toastCard.durationMs
-                    running: true
-                    paused: running && (toastCard.isCritical || !(toastWin.visible && !toastCard.hovered && !replyInput.activeFocus))
-                    onFinished: if (toastCard.remainingMs <= 0) NotificationService.dismissToast(toastCard.modelData.id)
+                // auto-dismiss countdown: never for a critical one or one whose sender wants it kept, they stay until clicked; pauses while hidden, hovered or replying; dismisses only on natural completion
+                // ten steps, not an animation: nothing is drawn in between
+                readonly property bool stays: isCritical || modelData.stays === true
+                Timer {
+                    interval: Math.max(100, toastCard.durationMs / 10); repeat: true
+                    running: !toastCard.stays && !toastCard.leaving && toastWin.visible && !toastCard.hovered && !replyInput.activeFocus
+                    onTriggered: {
+                        toastCard.remainingMs = Math.max(0, toastCard.remainingMs - interval)
+                        if (toastCard.remainingMs < 1) NotificationService.dismissToast(toastCard.modelData.id)
+                    }
                 }
 
                 HoverHandler { id: cardHover; enabled: toastWin.visible; blocking: false }
@@ -184,7 +188,7 @@ PanelWindow {
                                 visible: toastCard.isCritical; width: critTag.implicitWidth + 8; height: 15; radius: Theme.corner(4)
                                 color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
                                 border.width: 1; border.color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55)
-                                NotifLabel { id: critTag; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                                NotifLabel { id: critTag; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold }
                             }
 
                             HazardBar { visible: toastCard.isCritical; variant: "warning"; Layout.preferredWidth: 34; Layout.preferredHeight: 6; Accessible.ignored: true }
@@ -193,13 +197,13 @@ PanelWindow {
                                 Layout.fillWidth: true; elide: Text.ElideRight
                                 text: toastCard.modelData.appName || qsTr("System")
                                 color: toastCard.isCritical ? Theme.warning : Theme.textSecondary
-                                font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold; font.letterSpacing: 0.7
+                                font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold; font.letterSpacing: 0.7
                             }
 
                             Rectangle {
                                 width: 18; height: 18; radius: Theme.corner(5)
                                 color: closeAct.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
-                                NotifLabel { anchors.centerIn: parent; text: "✕"; color: closeAct.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                                NotifLabel { anchors.centerIn: parent; text: "✕"; color: closeAct.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 PanelAction {
                                     id: closeAct; label: qsTr("Dismiss notification")
                                     anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -219,7 +223,7 @@ PanelWindow {
                             textFormat: Text.PlainText
                             visible: toastCard.modelData.body.length > 0; Layout.fillWidth: true
                             text: toastCard.modelData.body; color: Theme.textSecondary
-                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                         }
 
@@ -232,7 +236,7 @@ PanelWindow {
                                     width: actLbl.implicitWidth + 14; height: 20; radius: Theme.corner(6)
                                     color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                                     border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
-                                    NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label; color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
+                                    NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label; color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeRead }
                                     PanelAction {
                                         id: actMouse; label: qsTr("Run notification action")
                                         anchors.fill: parent; anchors.topMargin: -3; anchors.bottomMargin: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -251,21 +255,21 @@ PanelWindow {
                                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                 verticalAlignment: Text.AlignVCenter; color: Theme.text
                                 selectionColor: Theme.signal; selectedTextColor: Theme.base
-                                font.family: Theme.font; font.pixelSize: Theme.sizeXs; clip: true
+                                font.family: Theme.font; font.pixelSize: Theme.sizeRead; clip: true
                                 Keys.onReturnPressed: if (replyInput.text.trim().length > 0) { NotificationService.sendInlineReply(toastCard.modelData.id, replyInput.text); replyInput.clear() }
                                 Text {
                                     visible: replyInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter
                                     textFormat: Text.PlainText
                                     text: toastCard.modelData.inlineReplyPlaceholder || qsTr("Reply…")
-                                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+                                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
                                 }
                             }
                         }
 
                         Rectangle {
-                            visible: !toastCard.isCritical
+                            visible: !toastCard.stays
                             Layout.fillWidth: true; implicitHeight: 2; radius: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
-                            Rectangle { width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs))); height: 2; radius: 1; color: Theme.signal }
+                            Rectangle { width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs))); height: 2; radius: 1; color: Theme.textSecondary }
                         }
                     }
                 }

@@ -12,7 +12,7 @@ Rectangle {
     border.width: 1; border.color: cma.activeFocus ? Theme.text : chip.on ? Theme.signal : Theme.outline
     opacity: chip.enabled ? 1 : 0.45
     Text { id: ctext; anchors.centerIn: parent; text: chip.text; color: chip.on ? Theme.base : Theme.textSecondary
-           font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: chip.on ? Font.Bold : Font.Normal }
+           font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: chip.on ? Font.Bold : Font.Normal }
     MouseArea {
         id: cma
         anchors.fill: parent; anchors.margins: -2; cursorShape: Qt.PointingHandCursor; activeFocusOnTab: chip.enabled

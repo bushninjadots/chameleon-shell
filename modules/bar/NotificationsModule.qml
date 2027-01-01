@@ -34,7 +34,15 @@ Module {
         // a click on the bell while the drawer is open first clears the drawer's focus grab (closing it):
         // that same click must not open it again
         if (!Ui.notificationsOpen && Date.now() - Ui.notificationsGrabClosedAt < 400) return
+        if (!Ui.notificationsOpen) Ui.notificationsFrom = root.place()
         Ui.notificationsOpen = !Ui.notificationsOpen
+    }
+    // where on the screen this bell is: the list opens next to it
+    function place() {
+        if (!root.bar) return null
+        const p = root.mapToItem(null, root.width / 2, root.height / 2)
+        if (root.bar.vertical) return { side: root.bar.isRight ? "right" : "left", at: p.y, clear: root.bar.edgeAt ? root.bar.edgeAt(root.section) : 0 }
+        return { side: root.bar.isBottom ? "bottom" : "top", at: (root.bar.screenOriginX || 0) + p.x, clear: 0 }
     }
 
     BarWell {

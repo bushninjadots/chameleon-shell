@@ -60,7 +60,7 @@ Item {
                 spacing: 6
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: sample.index === 0 ? qsTr("BORDER") : qsTr("BORDERLESS")
+                    text: sample.index === 0 ? qsTr("Border") : qsTr("Borderless")
                     font { family: Theme.fontMono; pixelSize: Theme.sizeText; weight: Font.Bold; letterSpacing: 0.8 }
                     color: preview.typeInk
                 }

@@ -49,7 +49,7 @@ Item {
             ? "Wi-Fi is off"
             : (NetworkService.scanning ? "Scanning…" : "No networks found")
         color: Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
     }
 
@@ -115,7 +115,7 @@ Item {
                                 elide: Text.ElideRight
                                 text: netEntry.modelData.ssid
                                 color: netEntry.modelData.active ? Theme.nominal : Theme.text
-                                font.pixelSize: Theme.sizeSm
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: netEntry.modelData.active ? Font.Bold : Font.Medium
                             }
 
@@ -123,7 +123,7 @@ Item {
                                 visible: netEntry.modelData.secured && !netEntry.modelData.active
                                 text: netEntry.modelData.saved ? "Saved" : "Locked"
                                 color: Theme.muted
-                                font.pixelSize: Theme.sizeXs
+                                font.pixelSize: Theme.sizeRead
                                 font.weight: Font.Medium
                             }
 
@@ -181,7 +181,7 @@ Item {
                                 selectionColor: Theme.signal
                                 selectedTextColor: Theme.base
                                 font.family: Theme.font
-                                font.pixelSize: Theme.sizeSm
+                                font.pixelSize: Theme.sizeRead
                                 echoMode: TextInput.Password
                                 clip: true
                                 focus: netEntry.isPromptOpen
@@ -204,7 +204,7 @@ Item {
                                     text: "Password"
                                     color: Theme.textSecondary
                                     font.family: Theme.font
-                                    font.pixelSize: Theme.sizeXs
+                                    font.pixelSize: Theme.sizeRead
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -213,7 +213,7 @@ Item {
                                 implicitWidth: 48
                                 implicitHeight: 18
                                 color: Theme.signal
-                                ConnLabel { anchors.centerIn: parent; text: "Join"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                                ConnLabel { anchors.centerIn: parent; text: "Join"; color: Theme.base; font.pixelSize: Theme.sizeRead }
                                 PanelAction {
                                     label: qsTr("Join %1").arg(wifiList.drawer.pwTargetSsid)
                                     anchors.fill: parent
@@ -236,7 +236,7 @@ Item {
                                 color: "transparent"
                                 border.width: 1
                                 border.color: Theme.outline
-                                ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                                ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 PanelAction {
                                     label: qsTr("Cancel password for %1").arg(wifiList.drawer.pwTargetSsid)
                                     anchors.fill: parent

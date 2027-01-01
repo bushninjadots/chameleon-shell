@@ -11,8 +11,8 @@ Column {
     visible: famCol.leaf.isKey && famCol.leaf.siblings.length > 0
     width: parent.width; spacing: 2; topPadding: 12
     Mono {
-        text: qsTr("ALSO IN %1").arg(famCol.leaf.it ? String(famCol.leaf.it.group).replace(/^(KEYS \/\/|IN) /, "") : "")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
+        text: qsTr("Also in %1").arg(famCol.leaf.it ? String(famCol.leaf.it.group).replace(/^(KEYS \/\/|IN) /, "") : "")
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
         bottomPadding: 4
     }
     Repeater {
@@ -31,7 +31,7 @@ Column {
                 id: sibKeys
                 anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
                 text: String(sib.modelData.keys[0] || "").split("+").join(" + ")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
             HoverHandler { id: sibHover; cursorShape: Qt.PointingHandCursor }
             TapHandler {
@@ -47,7 +47,7 @@ Column {
     Mono {
         visible: famCol.leaf.family.length > famCol.leaf.siblings.length
         text: qsTr("+%1 more in the list").arg(famCol.leaf.family.length - famCol.leaf.siblings.length)
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
         leftPadding: 6; topPadding: 4
     }
     component Mono: ChamLabel { font.letterSpacing: 0.4 }

@@ -164,5 +164,8 @@ ok(near(F.withTick(shallowRest, shallowRest, { p: .5, totalDepth: 60, width: 400
 const square = Object.assign({}, shallowRest, { radius: 0 });
 ok(!F.withTick(square, square, { p: 1, totalDepth: 60, width: 400, radius: 17 }).radius, "a chamfered notch stays chamfered");
 
+// a model of the shown modules rebuilt them at each refit; half-built ones measured small, and the bar drew without end
+const barSrc = fs.readFileSync(new URL("../modules/DynamicBar.qml", import.meta.url), "utf8");
+ok(/model: tabWrap\.keys\b/.test(barSrc) && !/model: tabWrap\.shownKeys/.test(barSrc), "a refit hides a module, it does not rebuild them");
 console.log(failed === 0 ? "\nnotch-fit: PASS" : "\nnotch-fit: " + failed + " failure(s)");
 process.exit(failed === 0 ? 0 : 1);

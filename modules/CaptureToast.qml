@@ -99,7 +99,7 @@ Scope {
         textFormat: Text.PlainText
         color: Theme.text
         font.family: Theme.font; font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.4
+        font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.4
     }
     component Act: Rectangle {
         id: act
@@ -110,7 +110,7 @@ Scope {
         color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
         border.width: 1; border.color: actM.containsMouse ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
         InkPointerReaction { radius: parent.radius; showRail: false }
-        Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0 }
+        Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0 }
         MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.hint || act.text; onClicked: act.hit() }
         ChameleonTooltip { visible: act.hint !== "" && actM.containsMouse; text: act.hint }
     }
@@ -233,11 +233,11 @@ Scope {
                                     Layout.fillWidth: true; elide: Text.ElideRight
                                     text: root.kind === "error" ? "[!] " + root.title : root.title
                                     color: card.accentTone
-                                    font.pixelSize: root.kind === "song" ? Theme.sizeMd : Theme.sizeSm
+                                    font.pixelSize: root.kind === "song" ? Theme.sizeMd : Theme.sizeRead
                                 }
                                 Item {
                                     Layout.preferredWidth: 20; Layout.preferredHeight: 20
-                                    Label { anchors.centerIn: parent; text: "×"; color: closeM.containsMouse ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeSm }
+                                    Label { anchors.centerIn: parent; text: "×"; color: closeM.containsMouse ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                     MouseArea { id: closeM; anchors.fill: parent; anchors.margins: -2; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.leave() }
                                 }
                             }
@@ -245,7 +245,7 @@ Scope {
                                 visible: text.length > 0
                                 Layout.fillWidth: true; elide: Text.ElideMiddle
                                 text: root.kind === "song" ? root.detail : root.filePath.replace(/^.*\//, "")
-                                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                             }
                             Item { Layout.fillHeight: true }
                             Flow {

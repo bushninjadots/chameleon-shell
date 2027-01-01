@@ -9,7 +9,7 @@ CustomizerCard {
     id: card
     readonly property bool on: (ShellState.layout.appDock || {}).enabled === true
     title: "App dock"
-    badge: card.on ? "ON" : "OFF"
+    badge: card.on ? "On" : "Off"
     description: "A dock at the bottom of the screen with your pinned and open apps."
     TacticalToggle {
         settingsRow: true

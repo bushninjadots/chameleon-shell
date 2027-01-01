@@ -15,7 +15,7 @@ CustomizerCard {
     function put(key, v) { ShellState.set("layout", "inkwell." + key, v) }
 
     title: qsTr("Inkwell music player")
-    badge: card.on ? qsTr("ON") : qsTr("OFF")
+    badge: card.on ? qsTr("On") : qsTr("Off")
     description: qsTr("A small round cover of what is playing. Point at it for the song and its buttons; the three dots hold the volume, the lists and the rest. Right-click plays or pauses, scrolling changes the volume, a middle click is for favourites, and dragging its ring, or turning the cover like a record, moves through the song. The pointer stirs the cover’s ink.")
 
     TacticalToggle {
@@ -35,8 +35,8 @@ CustomizerCard {
         showLabel: true
         label: qsTr("Inkwell position")
         settingFile: "layout"; settingPath: "inkwell.place"
-        options: [ { v: "top-left", t: qsTr("TOP LEFT") }, { v: "top", t: qsTr("TOP") }, { v: "top-right", t: qsTr("TOP RIGHT") },
-                   { v: "bottom-left", t: qsTr("BOTTOM LEFT") }, { v: "bottom", t: qsTr("BOTTOM") }, { v: "bottom-right", t: qsTr("BOTTOM RIGHT") } ]
+        options: [ { v: "top-left", t: qsTr("Top left") }, { v: "top", t: qsTr("Top") }, { v: "top-right", t: qsTr("Top right") },
+                   { v: "bottom-left", t: qsTr("Bottom left") }, { v: "bottom", t: qsTr("Bottom") }, { v: "bottom-right", t: qsTr("Bottom right") } ]
         current: card.inkwell.place || "bottom-left"
         onChose: v => card.put("place", v)
     }
@@ -46,9 +46,9 @@ CustomizerCard {
         settingFile: "layout"; settingPath: "inkwell.closed"
         enabled: card.on
         opacity: enabled ? 1 : 0.5
-        options: [ { v: "well", t: qsTr("SMALL COVER"), hint: qsTr("The round cover with its ring") },
-                   { v: "drop", t: qsTr("INK DROP"), hint: qsTr("A very small cover that grows when you point at it") },
-                   { v: "hidden", t: qsTr("NOTHING"), hint: qsTr("Nothing on the desktop until its shortcut opens it") } ]
+        options: [ { v: "well", t: qsTr("Small cover"), hint: qsTr("The round cover with its ring") },
+                   { v: "drop", t: qsTr("Ink drop"), hint: qsTr("A very small cover that grows when you point at it") },
+                   { v: "hidden", t: qsTr("Nothing"), hint: qsTr("Nothing on the desktop until its shortcut opens it") } ]
         current: card.inkwell.closed || "well"
         onChose: v => card.put("closed", v)
     }
@@ -56,8 +56,8 @@ CustomizerCard {
         showLabel: true
         label: qsTr("In the round cover")
         settingFile: "layout"; settingPath: "inkwell.show"
-        options: [ { v: "cover", t: qsTr("ALBUM COVER") },
-                   { v: "visuals", t: qsTr("VISUALISER"), hint: qsTr("Visuals that move with the music. They stand still while it is paused") } ]
+        options: [ { v: "cover", t: qsTr("Album cover") },
+                   { v: "visuals", t: qsTr("Visualiser"), hint: qsTr("Visuals that move with the music. They stand still while it is paused") } ]
         current: card.inkwell.show || "cover"
         onChose: v => card.put("show", v)
     }
@@ -66,7 +66,7 @@ CustomizerCard {
         showLabel: true
         label: qsTr("Look in the round cover")
         settingFile: "layout"; settingPath: "inkwell.look"
-        options: V.looks(InkLevel.off).map(l => ({ v: l.id, t: l.name.toUpperCase() })).concat([{ v: "change", t: qsTr("A NEW ONE WITH EVERY SONG") }])
+        options: V.looks(InkLevel.off).map(l => ({ v: l.id, t: l.name.toUpperCase() })).concat([{ v: "change", t: qsTr("A new one with every song") }])
         current: card.inkwell.look || "tunnel"
         onChose: v => card.put("look", v)
     }
@@ -75,9 +75,9 @@ CustomizerCard {
         showLabel: true
         label: qsTr("Album cover")
         settingFile: "layout"; settingPath: "inkwell.cover"
-        options: [ { v: "sharp", t: qsTr("SHARP"), hint: qsTr("The real cover") },
-                   { v: "ink", t: qsTr("ALWAYS INK"), hint: qsTr("The cover drawn in grains of ink; small lettering looks soft") },
-                   { v: "theme", t: qsTr("THEME INK"), hint: qsTr("Ink in your theme's colours") } ]
+        options: [ { v: "sharp", t: qsTr("Sharp"), hint: qsTr("The real cover") },
+                   { v: "ink", t: qsTr("Always ink"), hint: qsTr("The cover drawn in grains of ink; small lettering looks soft") },
+                   { v: "theme", t: qsTr("Theme ink"), hint: qsTr("Ink in your theme's colours") } ]
         current: card.inkwell.cover || "sharp"
         onChose: v => card.put("cover", v)
     }

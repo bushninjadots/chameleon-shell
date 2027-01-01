@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "../../services/widgets/WidgetLayoutMath.js" as WM
+import "../../components/PlainWords.js" as Plain
 
 // WidgetEditOverlay — a WidgetFrame's edit chrome (only while editing). Every widget: drag to move, with an outline and
 // name tag on hover. The selected one also gets eight resize handles and, beside it, one panel: its options
@@ -115,9 +116,9 @@ Item {
             anchors.centerIn: parent
             text: overlay.busy && overlay.host.hung ? qsTr("IN THE FRAME") : overlay.busy ? qsTr("%1 × %2  at  %3, %4").arg(Math.round(overlay.host.width)).arg(Math.round(overlay.host.height))
                                      .arg(Math.round(overlay.host.x)).arg(Math.round(overlay.host.y))
-                               : overlay.label.toUpperCase()
+                               : Plain.say(overlay.label.toUpperCase())
             color: overlay.host.selected ? Theme.base : Theme.text
-            font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold }
+            font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold }
         }
     }
 

@@ -616,8 +616,7 @@ PanelWindow {
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, tabWrap.baseH,
                                                                  tabRow.implicitWidth, tabWrap.roof > 0 ? Math.max(22, tabWrap.bandH - 10) : Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom, tabWrap.roof)
-                // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
-                // never re-enter the model that created it (the DelegateModel index loop).
+                // Whole modules only. Measurements and the fitted list are imperative.
                 property var widths: ({})
                 property var pendingWidths: ({})
                 property bool widthFlushQueued: false
@@ -628,7 +627,7 @@ PanelWindow {
                 readonly property int gap: fitData.compact ? 6 : 10
                 readonly property real innerW: fitData.innerWidth
                 function noteWidth(k, w) {
-                    if (!k || w <= 0 || widths[k] === w || pendingWidths[k] === w) return
+                    if (!k || w < 0 || widths[k] === w || pendingWidths[k] === w) return
                     const p = Object.assign({}, pendingWidths); p[k] = w; pendingWidths = p
                     if (!widthFlushQueued) { widthFlushQueued = true; Qt.callLater(tabWrap.flushWidths) }
                 }
@@ -686,13 +685,14 @@ PanelWindow {
                     spacing: tabWrap.gap
                     onImplicitWidthChanged: if (implicitWidth > 0) notchMotionHost.noteContentWidth(tabWrap.index, implicitWidth)
                     Repeater {
-                        model: tabWrap.shownKeys   // kept alive while folded: hidden by tabWrap.visible, not rebuilt mid-morph
+                        // all stay built, and one that does not fit is hidden: rebuilt at each refit they measured small, and it never came to rest
+                        model: tabWrap.keys
                         ModuleSlot {
-                            required property string modelData
-                            key: modelData; section: "notch" + tabWrap.index
+                            required property string modelData; required property int index
+                            overflowHidden: index >= tabWrap.shownKeys.length; key: modelData; section: "notch" + tabWrap.index
                             notchMaxH: tabWrap.fitData.height
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth)
+                            onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth); function fold() { if (folded && !overflowHidden) tabWrap.noteWidth(modelData, 0) } onFoldedChanged: Qt.callLater(fold); onOverflowHiddenChanged: Qt.callLater(fold)   // no battery: no room
                         }
                     }
                     OverflowBadge {

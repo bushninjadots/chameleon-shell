@@ -72,7 +72,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: qsTr("Adjust %1").arg(root.meta.label)
                     color: Theme.signal
-                    font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold }
+                    font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold }
                 }
                 Rectangle {
                     width: 22; height: 22; radius: Theme.corner(4)

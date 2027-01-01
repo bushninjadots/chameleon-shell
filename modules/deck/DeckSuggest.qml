@@ -13,8 +13,8 @@ Column {
     spacing: 1
 
     ChamLabel {
-        text: qsTr("SUGGESTIONS · ↑↓ pick · Tab take")
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
+        text: qsTr("Suggestions · ↑↓ pick · Tab take")
+        color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1
         bottomPadding: 3
     }
     Repeater {

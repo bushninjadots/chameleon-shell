@@ -7,7 +7,7 @@ import qs.services
 CustomizerCard {
     required property var tab   // HyprTab: its h/sc/dw/ma/de/an/wl shorthand, workspaceIds, liveLayout and ctx
     title: "Window layout"
-    description: "How windows share the screen. SCROLLING puts them in a sideways strip, DWINDLE halves the space for each new one, MASTER keeps one big window beside the rest."
+    description: "How windows share the screen. Scrolling puts them in a sideways strip, Dwindle halves the space for each new one, Master keeps one big window beside the rest."
     badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" · " + Math.round(Number(tab.sc.column_width || 0.65) * 100) + "%") : "")
 
     CustomizerPicker {

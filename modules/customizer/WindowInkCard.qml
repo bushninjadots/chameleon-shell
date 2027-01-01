@@ -7,7 +7,7 @@ import qs.components
 // WindowInkCard — THEME › INK: the ink that draws a window's outline as it opens and closes (modules/WindowInk.qml).
 CustomizerCard {
     title: "Window ink"
-    badge: (ShellState.theme || {}).windowInk !== false ? "ON" : "OFF"
+    badge: (ShellState.theme || {}).windowInk !== false ? "On" : "Off"
     searchWords: "app icon open close move float workspace"
     description: "Ink draws a window's outline as it opens and gathers it in as it closes."
     InkOffNote {}

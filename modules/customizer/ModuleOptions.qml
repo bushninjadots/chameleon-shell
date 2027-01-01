@@ -122,7 +122,7 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: placeInput.text.length === 0
-                textFormat: Text.PlainText; text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
+                textFormat: Text.PlainText; text: (WeatherService.placeName || qsTr("City or lat,lon")) + qsTr(" · Enter to set")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
@@ -224,7 +224,7 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: pinInput.text.length === 0
-                text: qsTr("SEARCH APPS TO PIN…")
+                text: qsTr("Search apps to pin…")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures

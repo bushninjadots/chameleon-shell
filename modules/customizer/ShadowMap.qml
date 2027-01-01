@@ -13,16 +13,16 @@ Rectangle {
     readonly property real k: 0.5        // the shadows are drawn this much smaller
     readonly property bool bright: Shadows.wallLuma > SL.BRIGHT
     readonly property var spots: [
-        { id: "windows", t: qsTr("WINDOWS"), x: 0.04, y: 0.19, w: 0.32, h: 0.38 },
-        { id: "widgets", t: qsTr("WIDGETS"), x: 0.04, y: 0.68, w: 0.17, h: 0.21 },
-        { id: "words", t: qsTr("WORDS"), x: 0.24, y: 0.68, w: 0.13, h: 0.21 },
-        { id: "launcher", t: qsTr("LAUNCHER"), x: 0.41, y: 0.5, w: 0.2, h: 0.29 },
-        { id: "panels", t: qsTr("PANELS"), x: 0.66, y: 0.64, w: 0.3, h: 0.25 },
-        { id: "popups", t: qsTr("POP-UPS"), x: 0.41, y: 0.125, w: 0.14, h: 0.26 },
-        { id: "control", t: qsTr("CONTROL CENTER"), x: 0.59, y: 0.125, w: 0.16, h: 0.33 },
-        { id: "notes", t: qsTr("NOTIFICATIONS"), x: 0.8, y: 0.19, w: 0.16, h: 0.15 },
-        { id: "dock", t: qsTr("DOCK"), x: 0.42, y: 0.88, w: 0.18, h: 0.09 },
-        { id: "bar", t: qsTr("BAR"), x: 0.02, y: 0.03, w: 0.96, h: 0.095 } ]
+        { id: "windows", t: qsTr("Windows"), x: 0.04, y: 0.19, w: 0.32, h: 0.38 },
+        { id: "widgets", t: qsTr("Widgets"), x: 0.04, y: 0.68, w: 0.17, h: 0.21 },
+        { id: "words", t: qsTr("Words"), x: 0.24, y: 0.68, w: 0.13, h: 0.21 },
+        { id: "launcher", t: qsTr("Launcher"), x: 0.41, y: 0.5, w: 0.2, h: 0.29 },
+        { id: "panels", t: qsTr("Panels"), x: 0.66, y: 0.64, w: 0.3, h: 0.25 },
+        { id: "popups", t: qsTr("Pop-ups"), x: 0.41, y: 0.125, w: 0.14, h: 0.26 },
+        { id: "control", t: qsTr("Control center"), x: 0.59, y: 0.125, w: 0.16, h: 0.33 },
+        { id: "notes", t: qsTr("Notifications"), x: 0.8, y: 0.19, w: 0.16, h: 0.15 },
+        { id: "dock", t: qsTr("Dock"), x: 0.42, y: 0.88, w: 0.18, h: 0.09 },
+        { id: "bar", t: qsTr("Bar"), x: 0.02, y: 0.03, w: 0.96, h: 0.095 } ]
     function specOf(id) {
         const s = id === "windows" ? (Shadows.windowsOn ? Shadows.windows : null)
             : id === "widgets" ? Shadows.forWidget(Shadows.wanted({}, false), Shadows.wallLuma, Shadows.wallTint) : Shadows.panels[id] ?? null
@@ -101,7 +101,7 @@ Rectangle {
                 text: spot.modelData.t
                 elide: Text.ElideRight
                 color: !spot.words ? (hov.containsMouse || spot.picked ? Theme.text : Theme.textSecondary) : map.bright ? Theme.base : Theme.text
-                font { family: Theme.fontMono; pixelSize: spot.words ? Theme.sizeMd : Theme.sizeXs; weight: spot.words ? Font.Bold : Font.Medium }
+                font { family: Theme.fontMono; pixelSize: spot.words ? Theme.sizeMd : Theme.sizeRead; weight: spot.words ? Font.Bold : Font.Medium }
             }
             // it has something of its own
             Rectangle { visible: spot.own; anchors { right: parent.right; top: parent.top; margins: 6 } width: 6; height: 6; radius: width / 2; color: Theme.text }

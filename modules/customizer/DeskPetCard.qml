@@ -7,7 +7,7 @@ import qs.components
 // DeskPetCard — DESKTOP › DOCK, PET & ASH: the Cham desk pet switch.
 CustomizerCard {
     title: "Desk pet"
-    badge: ((ShellState.hud.pet || {}).enabled === true) ? "ON" : "OFF"
+    badge: ((ShellState.hud.pet || {}).enabled === true) ? "On" : "Off"
     description: "Cham reacts to your vitals, music and window focus in the bottom-right corner."
     TacticalToggle {
         settingsRow: true

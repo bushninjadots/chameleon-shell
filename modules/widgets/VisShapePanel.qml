@@ -84,20 +84,20 @@ FocusScope {
         x: 8; y: 8; width: parent.width - 16
         spacing: 6
         Row2 {
-            Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("SHAPE · %1").arg(panel.styleName)
-                   color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Shape · %1").arg(panel.styleName)
+                   color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.8 }
         }
         Text {
             visible: !panel.usable && !panel.helix
             width: col.width; wrapMode: Text.Wrap
-            text: qsTr("LIQUID is one poured surface with no bars to panel. Pick another layout with the layout chip to use these.")
-            color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+            text: qsTr("Liquid is one poured surface with no bars to panel. Pick another layout with the layout chip to use these.")
+            color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
         }
         Column {
             width: col.width; spacing: 6
             visible: panel.helix
-            VisShapeChoice { host: panel; key: "helixAngle"; label: qsTr("Angle"); options: [ { v: "auto", t: qsTr("AUTO") }, { v: "up", t: qsTr("UP") }, { v: "tilt", t: qsTr("TILT") }, { v: "across", t: qsTr("ACROSS") } ] }
-            VisShapeChoice { host: panel; key: "helixInks"; label: qsTr("Colours"); options: [ { v: "four", t: qsTr("FOUR INKS") }, { v: "theme", t: qsTr("THEME") } ] }
+            VisShapeChoice { host: panel; key: "helixAngle"; label: qsTr("Angle"); options: [ { v: "auto", t: qsTr("Auto") }, { v: "up", t: qsTr("Up") }, { v: "tilt", t: qsTr("Tilt") }, { v: "across", t: qsTr("Across") } ] }
+            VisShapeChoice { host: panel; key: "helixInks"; label: qsTr("Colours"); options: [ { v: "four", t: qsTr("Four inks") }, { v: "theme", t: qsTr("Theme") } ] }
             ShapeSlider { key: "helixReact"; label: qsTr("Reaction") }
             ShapeSlider { key: "helixTurn"; label: qsTr("Turning speed") }
         }
@@ -114,12 +114,12 @@ FocusScope {
                 enabled: VF.supports(panel.style, "visCaps")
                 opacity: enabled ? 1 : 0.45
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Peak caps"); color: Theme.textSecondary
-                       font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+                       font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 0.8 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 4
                     Repeater {
-                        model: [ { v: "", t: qsTr("STYLE") }, { v: "on", t: qsTr("ON") }, { v: "off", t: qsTr("OFF") } ]
+                        model: [ { v: "", t: qsTr("Style") }, { v: "on", t: qsTr("On") }, { v: "off", t: qsTr("Off") } ]
                         VisShapeChip {
                             required property var modelData
                             text: modelData.t
@@ -133,12 +133,12 @@ FocusScope {
                 visible: panel.partial
                 width: col.width; wrapMode: Text.Wrap
                 text: qsTr("Greyed-out rows don't apply to %1.").arg(panel.styleName)
-                color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+                color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead
             }
         }
         Row2 {
-            VisShapeChip { anchors.left: parent.left; text: qsTr("RESET ALL"); enabled: panel.anySet; onHit: panel.resetAll() }
-            VisShapeChip { anchors.right: parent.right; text: qsTr("DONE"); on: true; onHit: panel.close() }
+            VisShapeChip { anchors.left: parent.left; text: qsTr("Reset all"); enabled: panel.anySet; onHit: panel.resetAll() }
+            VisShapeChip { anchors.right: parent.right; text: qsTr("Done"); on: true; onHit: panel.close() }
         }
     }
 }

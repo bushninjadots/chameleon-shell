@@ -117,7 +117,7 @@ Item {
                 textFormat: Text.PlainText
                 text: qsTr("← All groups · ") + (root.activeGroup ? root.activeGroup.title + " (" + root.activeGroup.count + ")" : "")
                 color: Theme.text
-                font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.DemiBold }
+                font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold }
             }
             MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to all groups"); onClicked: root.openedId = "" }
         }

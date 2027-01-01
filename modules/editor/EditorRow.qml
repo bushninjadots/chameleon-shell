@@ -18,7 +18,7 @@ ColumnLayout {
         Layout.fillWidth: true
         EditorLabel { text: row.title; color: Theme.textSecondary; Layout.preferredWidth: 100 }
         EditorLabel { text: row.value; color: row.overridden ? Theme.text : Theme.textSecondary; Layout.fillWidth: true; elide: Text.ElideRight }
-        EditorLabel { text: row.parentText; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
+        EditorLabel { text: row.parentText; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
         EditorChip {
             text: "↺"; hint: "Reset " + row.title.toLowerCase() + " to its parent value"
             enabled: row.overridden && row.resetFn !== null

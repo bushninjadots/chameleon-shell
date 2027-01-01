@@ -25,7 +25,7 @@ Row {
                 anchors.centerIn: parent
                 text: chip.modelData.t
                 color: chip.active ? Theme.base : Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
+                font.pixelSize: Theme.sizeRead
             }
 
             PanelAction {

@@ -53,7 +53,7 @@ Rectangle {
                 required property var modelData
                 width: col.width
                 spacing: 1
-                Text { text: row.modelData.label; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm }
+                Text { text: row.modelData.label; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead }
                 Text {
                     width: parent.width
                     text: row.modelData.value

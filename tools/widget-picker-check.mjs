@@ -10,9 +10,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 let missing = ''
 const dir = mkdtempSync(join(tmpdir(), 'cham-widget-picker-'))
 try {
-    for (const sub of ['qs/services','qs/components','services/widgets','modules/widgets/content'])
+    for (const sub of ['components','qs/services','qs/components','services/widgets','modules/widgets/content'])
         mkdirSync(join(dir,sub), { recursive:true })
-    for (const file of ['services/widgets/WidgetVisuals.js','modules/widgets/WidgetVisualContext.qml',
+    for (const file of ['components/PlainWords.js','services/widgets/WidgetVisuals.js','modules/widgets/WidgetVisualContext.qml',
         'modules/widgets/WidgetVisualPicker.qml','modules/widgets/content/WidgetAction.qml'])
         copyFileSync(join(root,file),join(dir,file))
     copyFileSync(join(root,'components/WidgetGlyph.qml'),join(dir,'qs/components/WidgetGlyph.qml'))

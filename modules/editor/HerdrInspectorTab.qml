@@ -21,7 +21,7 @@ ColumnLayout {
         required property var choices
         Layout.fillWidth: true
         spacing: 4
-        EditorLabel { text: choice.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: choice.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 64 }
         Repeater {
             model: choice.choices
             EditorChip {
@@ -35,26 +35,26 @@ ColumnLayout {
     }
 
     ChoiceRow {
-        label: "TRIGGER"; key: "herdrTrigger"; fallback: "hover-pin"
+        label: "Trigger"; key: "herdrTrigger"; fallback: "hover-pin"
         choices: [{ v: "hover-pin", t: "HOV+PIN" }, { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }]
     }
     ChoiceRow {
-        label: "BAR STYLE"; key: "herdrBarStyle"; fallback: "quiet"
+        label: "Bar style"; key: "herdrBarStyle"; fallback: "quiet"
         choices: [{ v: "quiet", t: "QUIET" }, { v: "notch-ears", t: "EARS" }, { v: "telemetry", t: "TELEM" }]
     }
     ChoiceRow {
-        label: "DRAWER"; key: "herdrDrawerLayout"; fallback: "flyout"
+        label: "Drawer"; key: "herdrDrawerLayout"; fallback: "flyout"
         choices: [{ v: "flyout", t: "FLYOUT" }, { v: "split", t: "SPLIT" }, { v: "compact", t: "COMPACT" }, { v: "trace", t: "TRACE" }]
     }
     ChoiceRow {
-        label: "ANNOUNCE"; key: "herdrAnnounce"; fallback: true
+        label: "Announce"; key: "herdrAnnounce"; fallback: true
         choices: [{ v: true, t: "ON" }, { v: false, t: "OFF" }]
     }
     EditorLabel {
         Layout.fillWidth: true
         text: "Shortcut: qs ipc call herdr toggle | openTab 0/1"
         color: Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         wrapMode: Text.Wrap
     }
 }

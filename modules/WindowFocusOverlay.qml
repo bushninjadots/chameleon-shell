@@ -123,7 +123,7 @@ PanelWindow {
 
     component Mono: Text {
         textFormat: Text.PlainText
-        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
         font.weight: Font.Bold; font.letterSpacing: 0.8
     }
 
@@ -227,7 +227,7 @@ PanelWindow {
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
                 border.width: 1; border.color: Theme.hairline
-                Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.w.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.w.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeRead }
             }
 
             Decoder { id: plateDec; enabled: frame.focused && win.showTab; target: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]" }
@@ -247,7 +247,7 @@ PanelWindow {
                     id: tab; anchors.centerIn: parent
                     text: plateDec.shown   // decodes into place when the window gains focus (R1)
                     color: win.tabStyle === "pill" ? Theme.base : win.focusColor
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeRead
                 }
             }
             Rectangle {
@@ -257,7 +257,7 @@ PanelWindow {
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary
-                Mono { id: tag; anchors.centerIn: parent; text: tagDec.shown; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                Mono { id: tag; anchors.centerIn: parent; text: tagDec.shown; color: Theme.base; font.pixelSize: Theme.sizeRead }
             }
         }
     }

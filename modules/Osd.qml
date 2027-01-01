@@ -42,6 +42,10 @@ PanelWindow {
 
     function show(kind, value, muted) { if (InklineState.takeLevel(kind, value, muted)) return; win.message = ""; win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.interval = 1300; hideTimer.restart() }
     function say(kind, on, text) { win.kind = kind; win.messageOn = on; win.message = text; win.muted = false; hideTimer.interval = 2200; hideTimer.restart() }
+    readonly property var names: ({ VOL: qsTr("Volume"), LUM: qsTr("Brightness"), FOCUS: qsTr("Do not disturb"), COPY: qsTr("Copied"), SAFE: qsTr("Bar"), NOTE: qsTr("Note"),
+        MIC: qsTr("Microphone"), KBD: qsTr("Keyboard light"), CAPS: qsTr("Caps lock"), NUM: qsTr("Num lock"), KEYMAP: qsTr("Keyboard") })
+    // muted or not, the meter stays where it is
+    TextMetrics { id: names; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold } text: win.kind === "VOL" ? win.names.VOL : "" }
     function iconName() {
         if (win.kind === "LUM") return "sun"
         if (win.kind === "FOCUS") return "bell"
@@ -64,8 +68,8 @@ PanelWindow {
         target: NotificationService
         function onDndChanged() {
             if (!win.armed) return
-            if (NotificationService.dnd) win.say("FOCUS", true, qsTr("ON · notifications quiet"))
-            else win.say("FOCUS", false, qsTr("OFF · notifications back"))
+            if (NotificationService.dnd) win.say("FOCUS", true, qsTr("On"))
+            else win.say("FOCUS", false, qsTr("Off"))
         }
     }
     Timer { interval: 1500; running: true; onTriggered: win.armed = true }
@@ -115,22 +119,22 @@ PanelWindow {
                 Rectangle {
                     width: 24; height: 24; radius: Theme.corner(6); anchors.verticalCenter: parent.verticalCenter
                     readonly property bool warnMic: win.kind === "MIC" && !win.messageOn
-                    color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.16) : (win.muted ? Theme.surface : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16))
-                    border.width: 1; border.color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55) : (win.muted ? Theme.outline : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45))
+                    color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.16) : Theme.surface
+                    border.width: 1; border.color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55) : Theme.outline
                     LineIcon {
                         anchors.centerIn: parent; width: 12; height: 12
                         name: win.iconName()
-                        color: parent.warnMic ? Theme.warning : (win.muted ? Theme.muted : Theme.signal)
+                        color: parent.warnMic ? Theme.warning : (win.muted ? Theme.muted : Theme.text)
                     }
                 }
 
                 Text {
-                    text: (win.kind === "VOL" && win.muted) ? "MUTE" : win.kind
-                    width: win.message ? undefined : 32
+                    text: win.kind === "VOL" && win.muted ? qsTr("Muted") : win.names[win.kind] || win.kind
+                    width: win.message ? undefined : Math.max(names.advanceWidth + 2, implicitWidth)
                     anchors.verticalCenter: parent.verticalCenter
                     color: (win.kind === "VOL" && win.muted) ? Theme.muted : Theme.text
                     font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Bold
                 }
                 Text {
@@ -140,7 +144,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     color: (win.kind === "MIC" && !win.messageOn) ? Theme.warning : (win.messageOn ? Theme.nominal : Theme.textSecondary)
                     font.family: Theme.font
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Bold
                 }
                 SegmentedMeter {
@@ -155,7 +159,7 @@ PanelWindow {
                     text: Math.round(win.value * 100) + "%"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 42; horizontalAlignment: Text.AlignRight
-                    color: win.muted ? Theme.textSecondary : Theme.signal
+                    color: win.muted ? Theme.textSecondary : Theme.text
                     font.family: Theme.fontDisplay
                     font.features: Theme.fontFeatures
                     font.pixelSize: Theme.sizeMd

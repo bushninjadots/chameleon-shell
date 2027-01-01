@@ -20,7 +20,7 @@ Column {
     property real room: 1000               // how high it may be, in the screen's pixels; what does not fit is in the words
     spacing: 8
     visible: room >= 70 * Theme.textScale
-    NumberAnimation on opacity { from: 0; to: 1; duration: Theme.animMs(420); easing.type: Easing.InQuad }
+    NumberAnimation on opacity { from: 0; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
     Text { text: shelf.title; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeText } }
     Flow {
         readonly property real row: Math.max(26, 8 + Theme.sizeText * 1.32) + spacing

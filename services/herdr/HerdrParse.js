@@ -179,10 +179,10 @@ function announcementFor(events) {
     const a = events[0]
     if (!a) return null
     const verb = a.state === "done" ? "finished" : a.state === "fault" ? "hit an error" : "needs you"
-    const short = a.state === "done" ? "done" : a.state === "fault" ? "error" : "needs input"
+    const says = a.state === "done" ? "done" : a.state === "fault" ? "error" : "needs input"
     return { state: a.state, text: (a.spaceName || a.address) + " " + verb
         + (events.length > 1 ? " and " + (events.length - 1) + " more" : ""),
-        shortText: (a.address + ": " + short).slice(0, 18) }
+        shortText: (a.address + ": " + says).slice(0, 18) }
 }
 
 function cleanRead(text, keep) {

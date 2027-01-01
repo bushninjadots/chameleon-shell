@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import "../PenBar.js" as PenBar
+import "../../components/PlainWords.js" as Plain
 
 // SettingsCompactHeader — fallback top header + tab strip when SYS.CFG is resized narrower than 620 px.
 ColumnLayout {
@@ -29,8 +30,8 @@ ColumnLayout {
             CustomizerLabel {
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)
-                text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
-                                           : (compactNav.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
+                text: Plain.say((style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " px"
+                                           : (compactNav.host.bar().shape || "islands").toUpperCase() + " · BOTTOM BAR " + (ShellState.bar("bottom").mode || "off").toUpperCase()))
                 color: Theme.muted
                 font.pixelSize: Theme.sizeText
                 Layout.fillWidth: true
@@ -49,10 +50,10 @@ ColumnLayout {
             TapHandler { onDoubleTapped: compactNav.panel.resetPos() }
             HoverHandler { cursorShape: Qt.SizeAllCursor }
         }
-        CustomizerChoice { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0 && compactNav.width >= 420; text: qsTr("%1 CHANGED").arg(compactNav.host.changedCount); hint: qsTr("Opens Undo & reset"); Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.jumpTo("system", "history") }
-        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
-        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
+        CustomizerChoice { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0 && compactNav.width >= 420; text: qsTr("%1 changed").arg(compactNav.host.changedCount); hint: qsTr("Opens Undo & reset"); Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.jumpTo("system", "history") }
+        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "Undo " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
+        CustomizerChoice { text: "Advanced"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+        CustomizerChoice { text: "Edit"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
         CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
     }
 

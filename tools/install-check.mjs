@@ -85,9 +85,10 @@ const shell = ".config/quickshell/chameleon", lua = ".config/hypr/hyprland.lua",
     assert.match(read(h, ".local/state/chameleon/installer.conf"), /capture=y\n[^]*subject=n/)
 
     // the look somebody new starts with: a bar with ways in, and a wallpaper waiting for the first login
-    const start = JSON.parse(read(h, join(shell, "state/layout.json"))), top = start.bars.top
-    assert.ok(top.left.includes("launcher") && top.right.includes("settings"))
-    assert.deepEqual(top.center, ["bento", "clock", "player"])
+    const start = JSON.parse(read(h, join(shell, "state/layout.json")))
+    const placed = Object.values(start.bars).flatMap(b => [...["left", "center", "right", "top", "bottom"].flatMap(k => b[k] || []), ...(b.notches || []).flatMap(n => n.modules || [])])
+    assert.deepEqual(placed.filter((k, i) => placed.indexOf(k) !== i), [], "nothing stands on the bars twice")
+    for (const k of ["launcher", "workspaces", "pinned", "clock", "bento", "player", "tray", "net", "volume", "battery", "notifications", "settings"]) assert.ok(placed.includes(k), k + " is on a bar")
     assert.ok(start.games.placed && !("radio" in start), "no button for games that are not there")
     assert.match(start.clockFormat, /^ddd d MMM  (HH:mm|h:mm AP)$/)
     assert.ok(existsSync(join(h, ".local/state/chameleon/welcome")), "the keys are shown at the first login")

@@ -12,7 +12,7 @@ CustomizerCard {
     readonly property int count: Corners.used(cfg).length
     title: qsTr("Hot corners")
     searchWords: "corner of the screen edge mouse push trigger active corners"
-    badge: count ? qsTr("%1 ON").arg(count) : qsTr("OFF")
+    badge: count ? qsTr("%1 on").arg(count) : qsTr("Off")
     description: qsTr("Push the mouse into a corner of the screen to open something. Rests while Settings, a full-screen window or a game is open.")
     Repeater {
         model: Corners.PLACES
@@ -30,7 +30,7 @@ CustomizerCard {
         Layout.fillWidth: true
         label: qsTr("How long to stay in the corner"); showLabel: true
         settingFile: "layout"; settingPath: "hotCorners.wait"
-        options: [{ v: "now", t: qsTr("AT ONCE") }, { v: "short", t: qsTr("A MOMENT") }, { v: "long", t: qsTr("LONGER") }]
+        options: [{ v: "now", t: qsTr("At once") }, { v: "short", t: qsTr("A moment") }, { v: "long", t: qsTr("Longer") }]
         current: card.cfg.wait || "short"
         onChose: v => ShellState.set("layout", "hotCorners.wait", v)
     }

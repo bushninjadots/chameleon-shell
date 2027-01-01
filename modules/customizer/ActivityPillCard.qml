@@ -16,7 +16,7 @@ CustomizerCard {
 
     title: qsTr("Activity pill")
     open: card.live
-    badge: card.isPillShape ? qsTr("ALWAYS ON") : ActivityService.enabled ? qsTr("ON") : qsTr("OFF")
+    badge: card.isPillShape ? qsTr("Always on") : ActivityService.enabled ? qsTr("On") : qsTr("Off")
     description: qsTr("The middle of the bar opens for a moment to show music, alerts, volume, timers and more. On a bar with a notch, the notch itself grows. Point at it to keep it, right-click to send it away.")
 
     TacticalToggle {

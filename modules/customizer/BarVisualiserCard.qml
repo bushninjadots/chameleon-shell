@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../../components/PlainWords.js" as Plain
 
 // BarVisualiserCard — BAR › MODULES: spectrum style, palette and the in-bar audio dots.
 CustomizerCard {
@@ -46,7 +47,7 @@ CustomizerCard {
                 Layout.fillWidth: true; implicitHeight: 26 + tileName.implicitHeight + 6; color: Theme.base
                 border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.outline)
                 SpectrumVis { x: 4; y: 4; width: parent.width - 8; height: 20; style: tile.modelData; preview: true; wanted: false; levels: visCard.visSample }
-                CustomizerLabel { id: tileName; x: 6; y: 26; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeText }
+                CustomizerLabel { id: tileName; x: 6; y: 26; text: Plain.say(tile.modelData.toUpperCase()); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeText }
                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: visCard.ctx.setG("visStyle", tile.modelData) }
             }
         }
@@ -61,7 +62,7 @@ CustomizerCard {
 
     CustomizerMore {
         text: qsTr("Bar dots")
-        status: visCard.dotsOn ? qsTr("ON") : qsTr("OFF")
+        status: visCard.dotsOn ? qsTr("On") : qsTr("Off")
         CustomizerPicker {
             showLabel: true
             // units-check: allow picks which bar the controls below edit

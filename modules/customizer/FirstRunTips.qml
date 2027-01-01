@@ -36,22 +36,22 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: root.layers ? qsTr("Type anywhere to search every setting, or press Common settings for the ones people look for. ALL LAYERS, or Esc, takes you back to the desktop in pieces.") : qsTr("CTRL+K searches every setting and jumps straight to the row.")
+            text: root.layers ? qsTr("Type anywhere to search every setting, or press Common settings for the ones people look for. All layers, or Esc, takes you back to the desktop in pieces.") : qsTr("CTRL+K searches every setting and jumps straight to the row.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: root.layers ? qsTr("Every change lands on the thread below: pull its ring back to undo. ADVANCED shows the finer settings.") : qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED shows the finer settings. Drag the title to move the panel; double-click it to put it back.")
+            text: root.layers ? qsTr("Every change lands on the thread below: pull its ring back to undo. Advanced shows the finer settings.") : qsTr("Each tab has sections: in the sidebar when the panel is wide, as chips under the tab when it is narrow. ADVANCED shows the finer settings. Drag the title to move the panel; double-click it to put it back.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Choose a look first, then a context profile. OFF changes nothing, AUTO follows what you do, BATTERY saves power. Your clock, wallpaper, control center and privacy choices stay when you switch looks.")
+            text: qsTr("Choose a look first, then a context profile. Off changes nothing, Auto follows what you do, Battery saves power. Your clock, wallpaper, control center and privacy choices stay when you switch looks.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. UNDO & RESET, under %1, resets one part at a time.").arg(root.layers ? qsTr("System") : qsTr("SYSTEM"))
+            text: qsTr("Risky changes get a 10 second undo. Undo & Reset, under %1, resets one part at a time.").arg(root.layers ? qsTr("System") : qsTr("System"))
             color: Theme.textSecondary; font.pixelSize: Theme.sizeText
         }
     }

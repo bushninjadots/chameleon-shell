@@ -316,7 +316,7 @@ AdaptiveContainer {
             visible: root.panel.editLayout && ControlCenterService.hidden.length > 0
             spacing: 6
             Layout.fillWidth: true
-            BentoLabel { text: "Hidden:"; font.pixelSize: Theme.sizeSm; color: Theme.muted; height: 22; verticalAlignment: Text.AlignVCenter }
+            BentoLabel { text: "Hidden:"; font.pixelSize: Theme.sizeRead; color: Theme.muted; height: 22; verticalAlignment: Text.AlignVCenter }
             Repeater {
                 model: ControlCenterService.hidden
                 BentoPillChip {
@@ -343,7 +343,7 @@ AdaptiveContainer {
             BentoLabel {
                 anchors.centerIn: parent
                 text: ":: " + (LayoutMath.CARD_META[root.panel.dragCardId]?.title || root.panel.dragCardId)
-                font.pixelSize: Theme.sizeSm; color: Theme.signal
+                font.pixelSize: Theme.sizeRead; color: Theme.signal
             }
         }
     }

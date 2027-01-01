@@ -51,7 +51,8 @@ Item {
     onAllowedChanged: { root.starts = [-100, -100, -100, -100, -100, -100, -100, -100]; root._next = 4; if (allowed) burst() }
     onLeavingChanged: if (!leaving) burst()      // opened again before it was gone
     InkformLetters { id: letters; parent: root.parent; anchors.fill: parent; z: 5; opacity: root.opacity * (root.leave?.cover ?? 1); pull: root }
-    FrameAnimation { running: root.flying; onTriggered: root.time += Math.min(0.05, frameTime) }
+    // a slow screen drops pictures, and lands no later
+    FrameAnimation { running: root.flying; onTriggered: root.time += Math.min(0.12, frameTime) }
 
     ShaderEffect {
         id: warp

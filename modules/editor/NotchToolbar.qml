@@ -127,7 +127,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: tb.sel ? qsTr("NOTCH %1").arg(tb.sel.index + 1) + " · " + tb.editor.barName(tb.sel.barId) : ""
+                    text: tb.sel ? qsTr("Notch %1").arg(tb.sel.index + 1) + " · " + tb.editor.barName(tb.sel.barId) : ""
                     color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
@@ -135,77 +135,77 @@ PanelWindow {
             }
             EditorOptionRow {
                 Layout.fillWidth: true
-                title: qsTr("SIDES")
-                choices: [{ v: "", t: qsTr("ANGLED") }, { v: "concave", t: qsTr("CURVED") }]
+                title: qsTr("Sides")
+                choices: [{ v: "", t: qsTr("Angled") }, { v: "concave", t: qsTr("Curved") }]
                 current: tb.isConcave ? "concave" : ""
                 onPicked: v => tb.patchNotch({ curve: v })
             }
             EditorOptionRow {
                 Layout.fillWidth: true
-                title: qsTr("CORNERS")
-                choices: [{ v: "0", t: qsTr("SHARP") }, { v: "8", t: qsTr("SOFT") }, { v: "14", t: qsTr("ROUND") }]
+                title: qsTr("Corners")
+                choices: [{ v: "0", t: qsTr("Sharp") }, { v: "8", t: qsTr("Soft") }, { v: "14", t: qsTr("Round") }]
                 current: String(Math.round(tb.curRadius))
                 onPicked: v => tb.patchNotch({ radius: Number(v) })
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: 12; rowSpacing: 4
-                NotchSizeRow { label: qsTr("WIDTH"); hint: qsTr("width"); value: Math.round(tb.size.width) + "px"; onStepped: d => tb.sizeStep("width", d) }
-                NotchSizeRow { label: qsTr("DEPTH"); hint: qsTr("depth"); stepPx: 2; value: Math.round(tb.size.depth) + "px"; onStepped: d => tb.sizeStep("depth", d) }
-                NotchSizeRow { label: qsTr("SLOPE"); hint: qsTr("slope"); stepPx: 2; value: Math.round(tb.size.slope) + "px"; onStepped: d => tb.sizeStep("slope", d) }
-                NotchSizeRow { label: qsTr("POS"); hint: qsTr("position"); value: Math.round(tb.size.cx / Math.max(1, tb.barLen) * 100) + "%"; onStepped: d => tb.sizeStep("pos", d) }
+                NotchSizeRow { label: qsTr("Width"); hint: qsTr("width"); value: Math.round(tb.size.width) + "px"; onStepped: d => tb.sizeStep("width", d) }
+                NotchSizeRow { label: qsTr("Depth"); hint: qsTr("depth"); stepPx: 2; value: Math.round(tb.size.depth) + "px"; onStepped: d => tb.sizeStep("depth", d) }
+                NotchSizeRow { label: qsTr("Slope"); hint: qsTr("slope"); stepPx: 2; value: Math.round(tb.size.slope) + "px"; onStepped: d => tb.sizeStep("slope", d) }
+                NotchSizeRow { label: qsTr("Pos"); hint: qsTr("position"); value: Math.round(tb.size.cx / Math.max(1, tb.barLen) * 100) + "%"; onStepped: d => tb.sizeStep("pos", d) }
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
             RowLayout {
                 visible: tb.hiddenByTabs
                 Layout.fillWidth: true; spacing: 6
                 EditorLabel {
-                    text: qsTr("[!] TABS FRAME HIDES NOTCH BAYS")
-                    color: Theme.warning; font.pixelSize: Theme.sizeXs
+                    text: qsTr("[!] Tabs frame hides notch bays")
+                    color: Theme.warning; font.pixelSize: Theme.sizeRead
                     Layout.fillWidth: true
                 }
                 EditorChip {
-                    text: qsTr("FLOATING")
+                    text: qsTr("Floating")
                     onPicked: if (tb.sel) ShellState.set("geometry", "bezel.frameModes." + tb.sel.barId, "floating")
                 }
             }
             EditorOptionRow {
                 visible: tb.canMove
                 Layout.fillWidth: true
-                title: qsTr("MODE")
-                choices: [{ v: "static", t: qsTr("ALWAYS"), hint: qsTr("Always open") }, { v: "fold-in", t: qsTr("FOLD-IN"), hint: qsTr("Shallow until used") },
-                          { v: "extend", t: qsTr("EXTEND"), hint: qsTr("Grows deeper when used") }, { v: "fold-away", t: qsTr("FOLD-AWAY"), hint: qsTr("Hidden until used") }]
+                title: qsTr("Mode")
+                choices: [{ v: "static", t: qsTr("Always"), hint: qsTr("Always open") }, { v: "fold-in", t: qsTr("Fold-in"), hint: qsTr("Shallow until used") },
+                          { v: "extend", t: qsTr("Extend"), hint: qsTr("Grows deeper when used") }, { v: "fold-away", t: qsTr("Fold-away"), hint: qsTr("Hidden until used") }]
                 current: tb.curBehavior
                 onPicked: v => tb.patchNotch({ behavior: v })
             }
             EditorOptionRow {
                 visible: tb.canMove && tb.curBehavior !== "static"
                 Layout.fillWidth: true
-                title: qsTr("TRIGGER")
-                choices: [{ v: "hover", t: qsTr("HOVER") }, { v: "click", t: qsTr("CLICK") }, { v: "hover+click", t: qsTr("HOVER + PIN") }, { v: "event", t: qsTr("EVENTS") }]
+                title: qsTr("Trigger")
+                choices: [{ v: "hover", t: qsTr("Hover") }, { v: "click", t: qsTr("Click") }, { v: "hover+click", t: qsTr("Hover + Pin") }, { v: "event", t: qsTr("Events") }]
                 current: tb.curTrigger
                 onPicked: v => tb.patchNotch({ trigger: v })
             }
             EditorOptionRow {
                 visible: tb.canMove && tb.curBehavior !== "static"
                 Layout.fillWidth: true
-                title: qsTr("SHOW ON")
-                choices: [{ v: "music", t: qsTr("MUSIC") }, { v: "volume", t: qsTr("VOLUME") }, { v: "notifications", t: qsTr("ALERTS") },
-                          { v: "workspace", t: qsTr("WORKSPACE") }, { v: "agents", t: qsTr("AGENTS") }]
+                title: qsTr("Show on")
+                choices: [{ v: "music", t: qsTr("Music") }, { v: "volume", t: qsTr("Volume") }, { v: "notifications", t: qsTr("Alerts") },
+                          { v: "workspace", t: qsTr("Workspace") }, { v: "agents", t: qsTr("Agents") }]
                 currents: tb.curEvents
                 onPicked: v => tb.toggleEvent(v)
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
             Row {
                 spacing: 4
-                EditorChip { width: captionWidth + 18; text: qsTr("CENTER"); hint: qsTr("Move it to the middle of the bar"); onPicked: tb.patchNotch({ pos: 0.5 }) }
-                EditorChip { width: captionWidth + 18; text: qsTr("DUPLICATE"); hint: qsTr("A second, empty notch beside it"); onPicked: tb.duplicateNotch() }
-                EditorChip { width: captionWidth + 18; text: qsTr("REMOVE"); hint: qsTr("Its modules go back to the bar (Delete)"); onPicked: tb.removeNotch() }
+                EditorChip { width: captionWidth + 18; text: qsTr("Center"); hint: qsTr("Move it to the middle of the bar"); onPicked: tb.patchNotch({ pos: 0.5 }) }
+                EditorChip { width: captionWidth + 18; text: qsTr("Duplicate"); hint: qsTr("A second, empty notch beside it"); onPicked: tb.duplicateNotch() }
+                EditorChip { width: captionWidth + 18; text: qsTr("Remove"); hint: qsTr("Its modules go back to the bar (Delete)"); onPicked: tb.removeNotch() }
             }
             EditorLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("Arrows move and deepen it · Alt+arrows change the width · Shift for 1 px")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; font.letterSpacing: 0
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; font.letterSpacing: 0
             }
         }
     }

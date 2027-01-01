@@ -99,9 +99,9 @@ CustomizerCard {
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
-        CustomizerChoice { text: "RELOAD"; hint: "Read the current state again (drops your edits)"; onPicked: card.refresh() }
-        CustomizerChoice { text: "COPY"; hint: "Copy the JSON to the clipboard"; onPicked: card.copy() }
-        CustomizerChoice { text: "APPLY JSON"; hint: "Validate and apply the edited JSON (10 s auto-revert)"; onPicked: card.apply() }
+        CustomizerChoice { text: "Reload"; hint: "Read the current state again (drops your edits)"; onPicked: card.refresh() }
+        CustomizerChoice { text: "Copy"; hint: "Copy the JSON to the clipboard"; onPicked: card.copy() }
+        CustomizerChoice { text: "Apply JSON"; hint: "Validate and apply the edited JSON (10 s auto-revert)"; onPicked: card.apply() }
     }
     CustomizerLabel {
         visible: card.status.length > 0

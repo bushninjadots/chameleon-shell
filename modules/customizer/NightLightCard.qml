@@ -7,7 +7,7 @@ import qs.components
 CustomizerCard {
     title: qsTr("Night light")
     searchWords: "blue light warm evening eyes hyprsunset"
-    badge: NightLightService.enabled ? NightLightService.temperature + " K" : qsTr("OFF")
+    badge: NightLightService.enabled ? NightLightService.temperature + " K" : qsTr("Off")
     description: qsTr("Makes the whole screen warmer. It stays as you set it until you log out.")
     TacticalToggle {
         settingsRow: true

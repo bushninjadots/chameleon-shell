@@ -217,6 +217,7 @@ function _walk(file, key, value, where, depth) {
     if (hmErr) return hmErr
     var wsErr = R.workspaceLayoutsError(file, where, value)
     if (wsErr) return wsErr
+    if (file === "hypr" && where === "owned" && value !== undefined && !(Array.isArray(value) && value.length <= 64 && value.every(function (p) { return typeof p === "string" && p.length <= 64 }))) return "ERR: owned must be a list of option names"
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)

@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.editor
 import "../../services/widgets/WidgetLayoutMath.js" as WM
+import "../../components/PlainWords.js" as Plain
 
 // WidgetEditDock — the widget editor's dock, bottom centre of each display (or top centre, see atTop): add a widget,
 // start from a ready layout, undo / redo, done, and one line saying what the keys do right now.
@@ -45,33 +46,33 @@ AdaptiveContainer {
         spacing: 8
         RowLayout {
             Layout.fillWidth: true; spacing: 6
-            EditorLabel { text: qsTr("EDIT WIDGETS"); color: Theme.text; font.pixelSize: Theme.sizeMd }
+            EditorLabel { text: qsTr("Edit widgets"); color: Theme.text; font.pixelSize: Theme.sizeMd }
             EditorLabel {
                 Layout.fillWidth: true; elide: Text.ElideRight
-                text: dockBox.outputName + (dockBox.coding ? " · " + qsTr("CODING PROFILE") : "")
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                text: dockBox.outputName + (dockBox.coding ? " · " + qsTr("Coding profile") : "")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
             EditorHistoryChips {}
-            EditorChip { Layout.fillWidth: false; implicitWidth: captionWidth + 24; text: qsTr("DONE"); active: true; onPicked: WidgetLayoutService.editMode = false }
+            EditorChip { Layout.fillWidth: false; implicitWidth: captionWidth + 24; text: qsTr("Done"); active: true; onPicked: WidgetLayoutService.editMode = false }
         }
         EditorOptionRow {
             Layout.fillWidth: true
-            title: qsTr("ADD")
-            choices: Object.keys(WidgetLayoutService.catalog).map(k => ({ v: k, t: "+ " + WidgetLayoutService.catalog[k].label.toUpperCase() }))
+            title: qsTr("Add")
+            choices: Object.keys(WidgetLayoutService.catalog).map(k => ({ v: k, t: "+ " + Plain.say(WidgetLayoutService.catalog[k].label.toUpperCase()) }))
             onPicked: v => WidgetLayoutService.add(dockBox.outputName, v, dockBox.bounds)
         }
         EditorOptionRow {
             Layout.fillWidth: true
-            title: qsTr("START")
-            choices: WidgetLayoutService.presets.map(p => ({ v: p, t: p.toUpperCase(), hint: qsTr("Replace the widgets on this display with the %1 layout").arg(p) }))
-                .concat([{ v: "", t: dockBox.coding ? qsTr("RESET") : qsTr("CLEAR"), hint: qsTr("Remove every widget from this display") }])
+            title: qsTr("Start")
+            choices: WidgetLayoutService.presets.map(p => ({ v: p, t: Plain.say(p.toUpperCase()), hint: qsTr("Replace the widgets on this display with the %1 layout").arg(p) }))
+                .concat([{ v: "", t: dockBox.coding ? qsTr("Reset") : qsTr("Clear"), hint: qsTr("Remove every widget from this display") }])
             current: "-"
             onPicked: v => { if (v) WidgetLayoutService.applyPreset(dockBox.outputName, v, dockBox.bounds); else WidgetLayoutService.clear(dockBox.outputName) }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.6; Accessible.ignored: true }
         EditorLabel {
             Layout.fillWidth: true; elide: Text.ElideRight
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; font.weight: Font.Medium; font.letterSpacing: 0
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; font.letterSpacing: 0
             text: EditHistory.note || (!dockBox.items.length ? qsTr("No widgets here yet. Add one, or start from a layout.")
                 : dockBox.picked ? qsTr("Arrows move · Alt+arrows resize · Shift for 1 px · Ctrl+D copy · Delete remove · Esc deselect")
                 : qsTr("Drag to move · Drop at an edge to join the screen frame · Tab picks the next · Esc closes"))

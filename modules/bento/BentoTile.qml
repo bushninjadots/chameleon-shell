@@ -105,14 +105,14 @@ Item {
             text: tile.label
             font.pixelSize: Theme.sizeRead
             font.weight: Font.DemiBold; font.letterSpacing: 0
-            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.sizeXs
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.sizeRead
             color: Theme.text
         }
         BentoLabel {
             width: parent.width
             text: tile.busy ? qsTr("Working") : tile.sub
-            font.pixelSize: Theme.sizeSm; font.letterSpacing: 0
-            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeRead; font.letterSpacing: 0
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: Theme.sizeRead
             color: tile.on ? Theme.nominal : Theme.textSecondary
         }
     }

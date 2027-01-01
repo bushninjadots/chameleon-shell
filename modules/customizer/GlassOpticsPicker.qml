@@ -13,9 +13,9 @@ RowLayout {
     signal chose(string v)
 
     readonly property var options: [
-        { v: "bevel",   t: qsTr("BEVEL"),   sub: qsTr("Edge shine") },
-        { v: "refract", t: qsTr("REFRACT"), sub: qsTr("Wallpaper lens") },
-        { v: "liquid",  t: qsTr("LIQUID"),  sub: qsTr("Live screen rim") }
+        { v: "bevel",   t: qsTr("Bevel"),   sub: qsTr("Edge shine") },
+        { v: "refract", t: qsTr("Refract"), sub: qsTr("Wallpaper lens") },
+        { v: "liquid",  t: qsTr("Liquid"),  sub: qsTr("Live screen rim") }
     ]
 
     Layout.fillWidth: true
@@ -110,13 +110,13 @@ RowLayout {
                 CustomizerLabel {
                     text: tile.modelData.t
                     color: tile.active ? Theme.signal : Theme.text
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Bold
                 }
                 CustomizerLabel {
                     text: tile.modelData.sub
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }

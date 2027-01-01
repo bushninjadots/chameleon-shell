@@ -72,7 +72,7 @@ Item {
         text: graph.seconds + " S"
         color: Theme.textSecondary
         font.family: Theme.fontMono
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         Accessible.ignored: true
     }
 }

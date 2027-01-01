@@ -9,7 +9,7 @@ import "OverviewInkMarks.js" as M
 Item {
     id: root
 
-    required property CanvasOverview host
+    required property var host      // the CanvasOverview; not by its type, which needs this file
     property OverviewInkMarks front: null
 
     readonly property bool liveMotion: host.inkActive && root.width > 0 && root.height > 0

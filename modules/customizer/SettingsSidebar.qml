@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import "../PenBar.js" as PenBar
 import "SettingsNav.js" as Nav
+import "../../components/PlainWords.js" as Plain
 
 // SettingsSidebar — left navigation rail for wide SYS.CFG (>= 620 px). Uses Column + explicit anchors
 // for the nav tree and icons so dynamic sub-section toggles lay out deterministically with zero overlap.
@@ -67,11 +68,11 @@ Rectangle {
                 readonly property string style: ShellState.layout.barStyle || "classic"
                 readonly property var pen: PenBar.resolve(ShellState.layout, style)
                 anchors { left: brandTitle.left; right: parent.right; top: brandTitle.bottom; topMargin: 2 }
-                text: style !== "classic"
-                    ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + "PX"
-                    : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
+                text: Plain.say(style !== "classic"
+                    ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " px"
+                    : (sidebar.host.bar().shape || "islands").toUpperCase() + " · BOTTOM BAR " + (ShellState.bar("bottom").mode || "off").toUpperCase())
                 color: Theme.muted
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 elide: Text.ElideRight
             }
 
@@ -234,7 +235,7 @@ Rectangle {
                                     anchors { left: subDot.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
                                     text: subRow.modelData.t
                                     color: subRow.subOn ? Theme.text : Theme.textSecondary
-                                    font.pixelSize: Theme.sizeSm
+                                    font.pixelSize: Theme.sizeRead
                                     font.weight: subRow.subOn ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -267,7 +268,7 @@ Rectangle {
 
             CustomizerChoice {
                 visible: ShellState.sessionChanges > 0
-                text: "UNDO " + ShellState.sessionChanges
+                text: "Undo " + ShellState.sessionChanges
                 hint: "Undo every change made since you opened settings"
                 Accessible.name: qsTr("Undo this session's changes")
                 implicitHeight: 26
@@ -276,7 +277,7 @@ Rectangle {
 
             CustomizerChoice {
                 visible: sidebar.host.changedCount > 0 && ShellState.sessionChanges === 0
-                text: qsTr("%1 CHANGED").arg(sidebar.host.changedCount)
+                text: qsTr("%1 changed").arg(sidebar.host.changedCount)
                 hint: qsTr("Settings that differ from a new install. Opens Undo & reset")
                 implicitHeight: 26
                 onPicked: sidebar.host.jumpTo("system", "history")
@@ -286,14 +287,14 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 4
                 CustomizerChoice {
-                    text: "EDIT BAR"
+                    text: "Edit bar"
                     active: Ui.editMode
                     hint: "Drag modules around on the bar itself"
                     implicitHeight: 26
                     onPicked: Ui.editMode = !Ui.editMode
                 }
                 CustomizerChoice {
-                    text: "ADVANCED"
+                    text: "Advanced"
                     active: Ui.settingsAdvanced
                     hint: "Show the finer settings on every page"
                     implicitHeight: 26

@@ -15,7 +15,7 @@ RowLayout {
     signal stepped(real delta)
     spacing: 3
 
-    EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
+    EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 50 }
     EditorChip {
         text: "−"; Layout.fillWidth: false; implicitWidth: 26
         hint: qsTr("Smaller %1").arg(row.hint)
@@ -27,7 +27,7 @@ RowLayout {
         border.width: 1; border.color: wheelHover.hovered ? Theme.signal : Theme.outline
         Accessible.role: Accessible.SpinBox
         Accessible.name: row.label + " " + row.value
-        EditorLabel { anchors.centerIn: parent; text: row.value; color: Theme.text; font.pixelSize: Theme.sizeXs }
+        EditorLabel { anchors.centerIn: parent; text: row.value; color: Theme.text; font.pixelSize: Theme.sizeRead }
         HoverHandler { id: wheelHover }
         WheelStepper {
             cooldownMs: 0

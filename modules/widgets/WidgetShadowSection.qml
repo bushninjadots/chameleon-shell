@@ -4,6 +4,7 @@ import qs.services
 import qs.components
 import qs.modules.editor
 import "../../services/shadow/ShadowLook.js" as SL
+import "../../components/PlainWords.js" as Plain
 
 // WidgetShadowSection — SHADOW in a widget's options (WidgetInspector): its look, then how wide, how dark and how far down, and
 // one press to give every widget here the same. On top of the look for all (Settings, THEME › SHADOWS).
@@ -22,10 +23,10 @@ Column {
     EditorOptionRow {
         opacity: sec.hung ? 0.45 : 1
         enabled: !sec.hung
-        title: qsTr("SHADOW")
-        choices: [{ v: "auto", t: qsTr("SAME AS ALL"), hint: sec.hung ? qsTr("A widget in the frame has none") : qsTr("The look you chose for everything: Settings, THEME › SHADOWS") },
-                  { v: "soft", t: qsTr("SOFT"), hint: qsTr("Dark, wide, falling down") }, { v: "halo", t: qsTr("HALO"), hint: qsTr("A glow all around, in the wallpaper's colour") },
-                  { v: "hard", t: qsTr("HARD"), hint: qsTr("A sharp copy, down and to the right") }, { v: "off", t: qsTr("NONE") }]
+        title: qsTr("Shadow")
+        choices: [{ v: "auto", t: qsTr("Same as all"), hint: sec.hung ? qsTr("A widget in the frame has none") : qsTr("The look you chose for everything: Settings, Theme › Shadows") },
+                  { v: "soft", t: qsTr("Soft"), hint: qsTr("Dark, wide, falling down") }, { v: "halo", t: qsTr("Halo"), hint: qsTr("A glow all around, in the wallpaper's colour") },
+                  { v: "hard", t: qsTr("Hard"), hint: qsTr("A sharp copy, down and to the right") }, { v: "off", t: qsTr("None") }]
         current: sec.look
         onPicked: v => sec.insp.put({ shadow: v })
     }
@@ -33,10 +34,10 @@ Column {
         id: dial
         required property string name       // size | strength | drop
         required property string caption
-        readonly property string key: "shadow" + name[0].toUpperCase() + name.slice(1)
+        readonly property string key: "shadow" + Plain.say(name[0].toUpperCase()) + name.slice(1)
         readonly property real now: SL.dial(name, sec.wd[key])
         width: sec.width; height: 20
-        EditorLabel { anchors.verticalCenter: parent.verticalCenter; text: dial.caption.toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        EditorLabel { anchors.verticalCenter: parent.verticalCenter; text: Plain.say(dial.caption.toUpperCase()); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         ParametricSlider {
             anchors.verticalCenter: parent.verticalCenter
             x: 58; width: parent.width - x - 44
@@ -49,7 +50,7 @@ Column {
         EditorLabel {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             text: Math.round(dial.now * 100) + "%"
-            color: Theme.text; font.pixelSize: Theme.sizeXs
+            color: Theme.text; font.pixelSize: Theme.sizeRead
         }
     }
     Dial { visible: sec.shown; name: "size"; caption: qsTr("Size") }
@@ -60,7 +61,7 @@ Column {
         x: 58
         visible: !sec.hung && WidgetLayoutService.savedWidgets(sec.insp.host.outputName).length > 1
         width: captionWidth + 16
-        text: qsTr("SAME ON ALL WIDGETS"); hint: qsTr("Gives every widget on this display this shadow")
+        text: qsTr("Same on all widgets"); hint: qsTr("Gives every widget on this display this shadow")
         onPicked: WidgetLayoutService.setAllShadow(sec.insp.host.outputName, sec.wd)
     }
 }

@@ -61,16 +61,16 @@ CustomizerCard {
         CustomizerFlowPicker {
             showLabel: true
             label: qsTr("Silk look")
-            options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "THREADS", hint: "Fine flowing dotted lines" },
-                       { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" }, { v: "aurora", t: "AURORA", hint: "Vertical northern-light veils" },
-                       { v: "contours", t: "CONTOURS", hint: "Slow map-like lines" }, { v: "vortex", t: "CURRENTS", hint: "Slow swirls of ink" } ]
+            options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "Threads", hint: "Fine flowing dotted lines" },
+                       { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" }, { v: "aurora", t: "Aurora", hint: "Vertical northern-light veils" },
+                       { v: "contours", t: "CONTOURS", hint: "Slow map-like lines" }, { v: "vortex", t: "Currents", hint: "Slow swirls of ink" } ]
             current: card.silk.look
             onChose: v => card.put("wallProceduralParams", Object.assign({}, card.params, { look: v }))
         }
         CustomizerPicker {
             showLabel: true
             label: qsTr("Silk colours")
-            options: [ { v: "theme", t: "THEME", hint: "Follow the wallpaper colours" }, { v: "ember", t: "EMBER" }, { v: "lagoon", t: "LAGOON" },
+            options: [ { v: "theme", t: "THEME", hint: "Follow the wallpaper colours" }, { v: "ember", t: "Ember" }, { v: "lagoon", t: "Lagoon" },
                        { v: "aurora", t: "AURORA" }, { v: "dusk", t: "DUSK" }, { v: "mono", t: "MONO" } ]
             current: card.silk.palette
             onChose: v => card.put("wallProceduralParams", Object.assign({}, card.params, { palette: v }))
@@ -88,7 +88,7 @@ CustomizerCard {
         CustomizerSlider { Layout.fillWidth: true; label: "Music reaction"; from: 0; to: 1.5; step: 0.05; unit: "×"; displayScale: 1
                            value: card.silk.music; onMoved: v => card.put("wallProceduralParams.music", Math.round(v * 100) / 100) }
         CustomizerChoice {
-            text: "SHUFFLE COLOURS"
+            text: "Shuffle colours"
             hint: "Three new hues"
             onPicked: {
                 const h = Math.round(Math.random() * 360)
@@ -106,7 +106,7 @@ CustomizerCard {
         CustomizerPicker {
             showLabel: true
             label: qsTr("Koi colours")
-            options: [ { v: "theme", t: "THEME", hint: "Markings in the wallpaper colours" }, { v: "classic", t: "CLASSIC" }, { v: "ogon", t: "OGON" },
+            options: [ { v: "theme", t: "THEME", hint: "Markings in the wallpaper colours" }, { v: "classic", t: "Classic" }, { v: "ogon", t: "Ogon" },
                        { v: "sakura", t: "SAKURA" }, { v: "mono", t: "MONO" } ]
             current: card.koi.palette
             onChose: v => card.put("wallProceduralParams", Object.assign({}, card.params, { palette: v }))
@@ -190,7 +190,7 @@ CustomizerCard {
         CustomizerSlider { Layout.fillWidth: true; label: "Pattern size"; from: 0.3; to: 3; step: 0.05; unit: "×"; displayScale: 1
                            value: card.param("scale"); onMoved: v => card.put("wallProceduralParams.scale", Math.round(v * 100) / 100) }
         CustomizerChoice {
-            text: "NEW RANDOM SCENE"
+            text: "New random scene"
             hint: "Pick a new seed and hue"
             onPicked: {
                 const next = Object.assign({}, card.params, { seed: 1 + Math.floor(Math.random() * 99), hue: Math.round(Math.random() * 360) })

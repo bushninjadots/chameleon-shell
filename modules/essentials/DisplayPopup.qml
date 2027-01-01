@@ -50,7 +50,7 @@ PanelWindow {
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (cma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
         border.width: 1; border.color: active ? accent : Theme.outlineOf(Theme.text, cma.containsMouse ? 0.3 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
-        Text { id: cbTxt; anchors.centerIn: parent; text: cb.label; color: active ? accent : (cma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        Text { id: cbTxt; anchors.centerIn: parent; text: cb.label; color: active ? accent : (cma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
         MouseArea { id: cma; anchors.fill: parent; enabled: !cb.disabled; hoverEnabled: true; cursorShape: cb.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: cb.label; onClicked: cb.triggered() }
     }
 
@@ -90,10 +90,10 @@ PanelWindow {
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "monitor"; width: 12; height: 12; color: Theme.signal }
                     }
-                    Text { text: qsTr("DISPLAYS"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
-                    Text { text: DisplayService.activeCount + " / " + DisplayService.count + " " + qsTr("ACTIVE"); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                    Text { text: qsTr("Displays"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { text: DisplayService.activeCount + " / " + DisplayService.count + " " + qsTr("Active"); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                     Item { Layout.fillWidth: true }
-                    ChipBtn { label: qsTr("REFRESH"); onTriggered: DisplayService.refresh() }
+                    ChipBtn { label: qsTr("Refresh"); onTriggered: DisplayService.refresh() }
                     ChipBtn { label: qsTr("ESC"); onTriggered: Ui.displaysOpen = false }
                 }
 
@@ -115,7 +115,7 @@ PanelWindow {
                             color: pma.containsMouse && modelData.en ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
                             border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                             InkPointerReaction { radius: parent.radius; showRail: false }
-                            Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                             MouseArea { id: pma; anchors.fill: parent; enabled: modelData.en && !DisplayService.busy; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; Accessible.role: Accessible.Button; Accessible.name: modelData.t; onClicked: DisplayService.applyPreset(modelData.k) }
                         }
                     }
@@ -126,7 +126,7 @@ PanelWindow {
                     Layout.fillWidth: true; height: 28; radius: Theme.corner(6)
                     color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
                     border.width: 1; border.color: Theme.warning
-                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                 }
 
                 Repeater {
@@ -145,11 +145,11 @@ PanelWindow {
                                 Rectangle { width: 8; height: 8; radius: 4; color: monCard.modelData.disabled ? Theme.muted : (monCard.modelData.focused ? Theme.signal : Theme.nominal) }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { textFormat: Text.PlainText; text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                    Text { textFormat: Text.PlainText; text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · Built-in") : qsTr(" · External")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                                 }
                                 ChipBtn {
-                                    label: monCard.modelData.disabled ? qsTr("OFF") : qsTr("ON")
+                                    label: monCard.modelData.disabled ? qsTr("Off") : qsTr("On")
                                     active: !monCard.modelData.disabled
                                     accent: Theme.nominal
                                     disabled: !monCard.modelData.disabled && DisplayService.activeCount <= 1
@@ -175,7 +175,7 @@ PanelWindow {
                             RowLayout {
                                 visible: !monCard.modelData.disabled
                                 Layout.fillWidth: true; spacing: 4
-                                Text { text: qsTr("SCALE"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                Text { text: qsTr("Scale"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                                 Repeater {
                                     model: [1.0, 1.25, 1.5, 2.0]
                                     delegate: ChipBtn {
@@ -200,9 +200,9 @@ PanelWindow {
                         HazardBar { Layout.fillWidth: true; height: 5; variant: "warning"; opacity: 0.75 }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            Text { Layout.fillWidth: true; text: qsTr("[!] AUTO-REVERT IN %1s").arg(DisplayService.revertSeconds); color: Theme.warning; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                            ChipBtn { label: qsTr("KEEP"); active: true; accent: Theme.signal; onTriggered: DisplayService.keepChanges() }
-                            ChipBtn { label: qsTr("REVERT"); onTriggered: DisplayService.revertNow() }
+                            Text { Layout.fillWidth: true; text: qsTr("[!] AUTO-REVERT IN %1s").arg(DisplayService.revertSeconds); color: Theme.warning; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                            ChipBtn { label: qsTr("Keep"); active: true; accent: Theme.signal; onTriggered: DisplayService.keepChanges() }
+                            ChipBtn { label: qsTr("Revert"); onTriggered: DisplayService.revertNow() }
                         }
                     }
                 }

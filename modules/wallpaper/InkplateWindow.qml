@@ -21,7 +21,6 @@ PanelWindow {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     anchors { top: true; left: true; right: true; bottom: true }
-    margins.bottom: ShellState.bottomBarReservedHeight + 4
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "chameleon-wallpaper"
@@ -57,7 +56,7 @@ PanelWindow {
         active: root.opened || root.warm
         onLoaded: if (item && root.opened) Qt.callLater(() => item.forceActiveFocus())
         sourceComponent: InkplateStage {
-            anchors.fill: parent
+            floor: ShellState.bottomBarReservedHeight + 4      // the dimming goes under the bottom bar, what you use stays above it
             active: root.opened
             onDismissRequested: Ui.wallpaperOpen = false
         }

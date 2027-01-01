@@ -67,7 +67,7 @@ CustomizerCard {
 
     title: "Prism"
     description: "The centre of the top bar becomes a prism. Scroll or drag it to roll between faces; each face holds the modules you choose."
-    badge: !on ? "OFF" : (layoutMode === "solo" ? "PRISM ONLY" : layoutMode === "wings" ? "PRISM + WINGS" : "IN BAR") + " · " + faces.length + " FACES"
+    badge: !on ? "Off" : (layoutMode === "solo" ? "Prism only" : layoutMode === "wings" ? "Prism + wings" : "In bar") + " · " + faces.length + " faces"
 
     function setP(key, v) { ShellState.set("layout", "bars." + ctx.barId + ".prism." + key, v) }
     // faces and the home face in one write: home follows its face through reorders and deletes
@@ -121,9 +121,9 @@ CustomizerCard {
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerChoice { Layout.fillWidth: true; text: qsTr("MINIMAL"); hint: qsTr("2 quiet faces, no labels, side dots"); onPicked: card.applyPreset("minimal") }
-            CustomizerChoice { Layout.fillWidth: true; text: qsTr("DAILY"); hint: qsTr("3 faces for every day, the default"); onPicked: card.applyPreset("daily") }
-            CustomizerChoice { Layout.fillWidth: true; text: qsTr("COCKPIT"); hint: qsTr("4 dense faces with labels & bottom bars"); onPicked: card.applyPreset("cockpit") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("Minimal"); hint: qsTr("2 quiet faces, no labels, side dots"); onPicked: card.applyPreset("minimal") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("Daily"); hint: qsTr("3 faces for every day, the default"); onPicked: card.applyPreset("daily") }
+            CustomizerChoice { Layout.fillWidth: true; text: qsTr("Cockpit"); hint: qsTr("4 dense faces with labels & bottom bars"); onPicked: card.applyPreset("cockpit") }
         }
         CustomizerPicker {
             showLabel: true
@@ -177,7 +177,7 @@ CustomizerCard {
                             text: isl.modelData.t + " · " + isl.cnt
                             color: isl.sel ? Theme.text : Theme.textSecondary
                             font.family: Theme.font
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeRead
                             font.weight: isl.sel ? Font.Bold : Font.Medium
                         }
                         MouseArea {
@@ -193,7 +193,7 @@ CustomizerCard {
         }
         CustomizerChoice {
             visible: card.layoutMode === "wings" && card.sideNow !== "center" && Boolean(card.pcfg.wings && card.pcfg.wings[card.sideNow])
-            text: qsTr("↺ RESET %1 WING TO AUTO").arg(card.sideNow.toUpperCase())
+            text: qsTr("↺ Reset %1 wing to auto").arg(card.sideNow.toUpperCase())
             hint: qsTr("Drop custom faces on this wing and return to the smart template")
             onPicked: {
                 const p = ShellState.clone(card.pcfg)
@@ -236,7 +236,7 @@ CustomizerCard {
             }
         }
         CustomizerChoice {
-            text: qsTr("+ EMPTY FACE")
+            text: qsTr("+ Empty face")
             enabled: card.faces.length < 6
             hint: card.faces.length < 6 ? qsTr("Add an empty face (up to 6)") : qsTr("A prism takes at most 6 faces")
             onPicked: {
@@ -294,7 +294,7 @@ CustomizerCard {
         }
         CustomizerMore {
             text: qsTr("Events")
-            status: card.pcfg.react !== false ? qsTr("ON") : qsTr("OFF")
+            status: card.pcfg.react !== false ? qsTr("On") : qsTr("Off")
             TacticalToggle {
                 settingsRow: true
                 label: qsTr("Show events (music, workspace, alerts…)")
@@ -335,7 +335,7 @@ CustomizerCard {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             text: qsTr("On the bar: scroll or drag to turn it, middle-click to keep a face, ↑ ↓ and Home on the keyboard.")
         }
     }

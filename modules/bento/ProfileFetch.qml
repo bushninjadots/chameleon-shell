@@ -52,7 +52,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: Theme.decor
             font.family: Theme.font
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Bold
             lineHeight: 0.92
             Layout.alignment: Qt.AlignVCenter
@@ -90,14 +90,14 @@ Rectangle {
                     Layout.fillWidth: true
                     BentoLabel {
                         text: row.modelData.key
-                        font.pixelSize: Theme.sizeSm
+                        font.pixelSize: Theme.sizeRead
                         color: Theme.textSecondary
                         Layout.preferredWidth: 54
                     }
                     BentoLabel {
                         text: row.modelData.key === "UPTIME" && SysInfoService.bootMs > 0
                               ? Parse.uptime(root.now - SysInfoService.bootMs) : row.modelData.value
-                        font.pixelSize: Theme.sizeSm
+                        font.pixelSize: Theme.sizeRead
                         font.weight: Font.Medium
                         Layout.fillWidth: true
                     }
@@ -110,7 +110,7 @@ Rectangle {
                     : SysInfoService.error === "failed" ? "[!] " + qsTr("fastfetch failed — press ↻ to retry")
                     : qsTr("Reading system info…")
                 color: SysInfoService.error ? Theme.warning : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeRead
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }

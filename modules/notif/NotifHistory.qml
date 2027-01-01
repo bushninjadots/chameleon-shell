@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
+import "NotifPlace.js" as Place
 
 PanelWindow {
     required property var drawer
@@ -15,7 +16,7 @@ PanelWindow {
     visible: Ui.notificationsOpen
     screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
-    margins { top: drawerWin.drawer.topClearance - room; right: Ui.panelInset - room; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) - room }
+    margins { top: drawerWin.drawer.topClearance - room; right: Place.right(Ui.notificationsFrom, screen ? screen.width : 1920, Ui.panelInset) - room; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) - room }
     readonly property real room: Shadows.room      // around the panel, for its shadow
     implicitWidth: 376 + 2 * room
     exclusiveZone: 0
@@ -36,7 +37,7 @@ PanelWindow {
     PanelShadows { part: "notes" }
     AdaptiveContainer {
         id: drawerFrame; casts: true
-        x: drawerWin.room; y: drawerWin.room
+        x: drawerWin.room; y: Place.y(Ui.notificationsFrom, drawerWin.drawer.topClearance, drawerWin.room, parent.height, height)
         width: 376
         height: Math.min(parent.height - 2 * drawerWin.room, Math.max(180, drawerCol.implicitHeight + 24))
         barId: "top"
@@ -90,7 +91,7 @@ PanelWindow {
                     radius: Theme.corner(4); color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                     border.width: 1; border.color: Theme.signal
                     implicitWidth: cntLbl.implicitWidth + 8; implicitHeight: 16
-                    NotifLabel { id: cntLbl; anchors.centerIn: parent; text: String(NotificationService.unreadCount); color: Theme.signal; font.pixelSize: Theme.sizeXs }
+                    NotifLabel { id: cntLbl; anchors.centerIn: parent; text: String(NotificationService.unreadCount); color: Theme.signal; font.pixelSize: Theme.sizeRead }
                 }
                 Item { Layout.fillWidth: true }
                 BentoPillChip {
@@ -167,7 +168,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: (drawerWin.drawer.query || drawerWin.drawer.activeSource) ? qsTr("Nothing matches") : qsTr("No notifications")
                     color: Theme.muted
-                    font.pixelSize: Theme.sizeXs
+                    font.pixelSize: Theme.sizeRead
                     font.weight: Font.Medium
                 }
             }
@@ -211,13 +212,13 @@ PanelWindow {
                                 NotifLabel {
                                     text: appGroup.modelData.appName
                                     color: Theme.textSecondary   // a heading; signal is for focus and selection
-                                    font.pixelSize: Theme.sizeXs
+                                    font.pixelSize: Theme.sizeRead
                                 }
                                 Item { Layout.fillWidth: true }
                                 NotifLabel {
                                     text: String(appGroup.modelData.items.length)
                                     color: Theme.muted
-                                    font.pixelSize: Theme.sizeXs
+                                    font.pixelSize: Theme.sizeRead
                                     font.weight: Font.Medium
                                 }
                             }
@@ -274,16 +275,16 @@ PanelWindow {
                                                 elide: Text.ElideRight
                                                 text: (histCard.isCritical ? "[!] " : "") + (histCard.modelData.summary || histCard.modelData.appName)
                                                 color: histCard.isCritical ? Theme.warning : Theme.text
-                                                font.pixelSize: Theme.sizeSm
+                                                font.pixelSize: Theme.sizeRead
                                             }
 
                                             NotifLabel {
                                                 text: NotificationService.formatTime(histCard.modelData.timestamp)
                                                 color: Theme.muted
-                                                font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                                                font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
                                             }
                                             NotifLabel {
-                                                text: "✕"; color: hClose.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                                                text: "✕"; color: hClose.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead
                                                 PanelAction { id: hClose; label: qsTr("Dismiss notification"); anchors { fill: parent; margins: -6 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: NotificationService.dismiss(histCard.modelData.id) }
                                             }
                                         }
@@ -293,7 +294,7 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             text: histCard.modelData.body
                                             color: Theme.textSecondary
-                                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+                                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead
                                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                         }
 
@@ -319,7 +320,7 @@ PanelWindow {
                                                         anchors.centerIn: parent
                                                         text: hAct.modelData.label
                                                         color: hActMouse.containsMouse ? Theme.base : Theme.text
-                                                        font.pixelSize: Theme.sizeXs
+                                                        font.pixelSize: Theme.sizeRead
                                                     }
 
                                                     PanelAction {

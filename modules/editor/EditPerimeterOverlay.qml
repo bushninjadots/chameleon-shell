@@ -185,9 +185,9 @@ PanelWindow {
                     Accessible.name: (nCtrl.it ? nCtrl.it.barId + " notch " + (nCtrl.it.index + 1) : "notch") + (nCtrl.sel ? ", selected" : "")
                     Text {
                         anchors.centerIn: parent
-                        text: nCtrl.it && nCtrl.it.vert ? "✥" : "✥ MOVE"
+                        text: nCtrl.it && nCtrl.it.vert ? "✥" : "✥ Move"
                         color: nCtrl.sel ? Theme.base : Theme.text
-                        font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                        font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     }
                     NotchDragArea { id: gripMa; ctrl: nCtrl; anchors.margins: -5 }
                 }
@@ -242,7 +242,7 @@ PanelWindow {
             objectName: "notchHudLabel"
             anchors.centerIn: parent
             text: PDrag.formatNotchHud(notchHud.d)
-            color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
         }
     }
 }

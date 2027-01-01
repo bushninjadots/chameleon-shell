@@ -31,7 +31,7 @@ Item {
         anchors.centerIn: parent
         text: "Bluetooth off"
         color: Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
     }
 
@@ -40,7 +40,7 @@ Item {
         anchors.centerIn: parent
         text: NetworkService.btScanning ? qsTr("Scanning…") : qsTr("No devices — scan")
         color: NetworkService.btScanning ? Theme.signal : Theme.muted
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeRead
         font.weight: Font.Medium
     }
 
@@ -78,7 +78,7 @@ Item {
             width: parent.width
             text: "Paired"
             color: Theme.muted
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Medium
         }
         Repeater {
@@ -117,7 +117,7 @@ Item {
                         text: pairedRow.isBusy ? "Wait…" : (pairedRow.modelData.connected ? "Connected" : "Connect")
                         color: pairedRow.isBusy ? Theme.signal
                              : (pairedRow.modelData.connected ? Theme.nominal : Theme.textSecondary)
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeRead
                     }
                 }
 
@@ -146,7 +146,7 @@ Item {
                         anchors.centerIn: parent
                         text: pairedRow.armed ? qsTr("[!] Forget?") : "×"
                         color: pairedRow.armed || forgetAction.containsMouse ? Theme.warning : Theme.muted
-                        font.pixelSize: pairedRow.armed ? Theme.sizeXs : Theme.sizeMd
+                        font.pixelSize: pairedRow.armed ? Theme.sizeRead : Theme.sizeMd
                         font.weight: Font.Bold
                     }
                     PanelAction {
@@ -171,7 +171,7 @@ Item {
             width: parent.width
             text: "Nearby"
             color: Theme.muted
-            font.pixelSize: Theme.sizeXs
+            font.pixelSize: Theme.sizeRead
             font.weight: Font.Medium
         }
         Repeater {
@@ -205,7 +205,7 @@ Item {
                     ConnLabel {
                         text: nearbyRow.isBusy ? "Wait…" : "Pair"
                         color: nearbyRow.isBusy ? Theme.signal : Theme.textSecondary
-                        font.pixelSize: Theme.sizeXs
+                        font.pixelSize: Theme.sizeRead
                         font.weight: Font.Bold
                     }
                 }

@@ -130,7 +130,7 @@ Scope {
                     Text {
                         id: dimTxt; anchors.centerIn: parent
                         text: Math.round(win.selW) + " × " + Math.round(win.selH)
-                        color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold }
+                        color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold }
                     }
                 }
             }
@@ -189,7 +189,7 @@ Scope {
                             color: hitArea.containsMouse || act.primary ? Theme.base : Theme.textSecondary
                             font.family: Theme.font
                             font.features: Theme.fontFeatures
-                            font.pixelSize: Theme.sizeXs
+                            font.pixelSize: Theme.sizeRead
                             font.weight: Font.Bold
                             font.letterSpacing: 0.4
                         }
@@ -205,10 +205,10 @@ Scope {
                         ChameleonTooltip { visible: act.hint !== "" && hitArea.containsMouse; text: act.hint }
                     }
 
-                    Act { text: "COPY"; key: "C"; onHit: win.act("copy") }
-                    Act { text: "EDIT"; key: "E"; onHit: win.act("edit") }
-                    Act { text: "TEXT"; key: "T"; onHit: win.act("text") }
-                    Act { text: "GOOGLE LENS"; key: "↵"; primary: true; hint: "Sends the selected picture to Google"; onHit: win.act("search") }
+                    Act { text: "Copy"; key: "C"; onHit: win.act("copy") }
+                    Act { text: "Edit"; key: "E"; onHit: win.act("edit") }
+                    Act { text: "Text"; key: "T"; onHit: win.act("text") }
+                    Act { text: "Google Lens"; key: "↵"; primary: true; hint: "Sends the selected picture to Google"; onHit: win.act("search") }
                 }
             }
 

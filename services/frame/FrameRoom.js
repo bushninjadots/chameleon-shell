@@ -12,12 +12,12 @@ var EDGES = ["top", "right", "bottom", "left"]
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
 function flat(edge) { return edge === "top" || edge === "bottom" }
-function long(spot) { return flat(spot.edge) ? spot.w : spot.h }
+function span(spot) { return flat(spot.edge) ? spot.w : spot.h }
 function deep(spot) { return flat(spot.edge) ? spot.h : spot.w }
 
 // the screen rectangle of a spot that reaches "d" px into the opening (all of it when left out)
 function rect(o, spot, d) {
-    var l = long(spot), k = d === undefined ? deep(spot) : d, a = spot.at - l / 2
+    var l = span(spot), k = d === undefined ? deep(spot) : d, a = spot.at - l / 2
     return spot.edge === "top" ? { x: a, y: o[1], w: l, h: k } : spot.edge === "bottom" ? { x: a, y: o[3] - k, w: l, h: k }
         : spot.edge === "left" ? { x: o[0], y: a, w: k, h: l } : { x: o[2] - k, y: a, w: k, h: l }
 }
@@ -91,11 +91,11 @@ function _spread(o, row, margin) {
     if (!row.length) return
     var isFlat = flat(row[0].edge), lo = (isFlat ? o[0] : o[1]) + margin, hi = (isFlat ? o[2] : o[3]) - margin
     row.sort(function (a, b) { return a.at - b.at })
-    if (row.reduce(function (n, s) { return n + long(s) + PANEL_GAP }, -PANEL_GAP) > hi - lo) return
+    if (row.reduce(function (n, s) { return n + span(s) + PANEL_GAP }, -PANEL_GAP) > hi - lo) return
     var end = lo
-    row.forEach(function (s) { s.at = Math.max(s.at, end + long(s) / 2); end = s.at + long(s) / 2 + PANEL_GAP })
+    row.forEach(function (s) { s.at = Math.max(s.at, end + span(s) / 2); end = s.at + span(s) / 2 + PANEL_GAP })
     end = hi
-    row.slice().reverse().forEach(function (s) { s.at = Math.round(Math.min(s.at, end - long(s) / 2)); end = s.at - long(s) / 2 - PANEL_GAP })
+    row.slice().reverse().forEach(function (s) { s.at = Math.round(Math.min(s.at, end - span(s) / 2)); end = s.at - span(s) / 2 - PANEL_GAP })
 }
 
 // a widget dragged to an edge: the spot it takes there, or null when it is at none. raw: its rectangle, also past the edge;
@@ -175,7 +175,7 @@ function same(a, b) {
 // ── travelling ──────────────────────────────────────────────────────────────────────────────────
 // What is drawn: { edge, at, len, deep, ink (how much of the content shows), spot (whose content that is) }
 function resting(spot) {
-    return { edge: spot.edge, at: spot.at, len: long(spot), deep: spot.folded ? 0 : deep(spot), ink: spot.folded ? 0 : 1, spot: spot }
+    return { edge: spot.edge, at: spot.at, len: span(spot), deep: spot.folded ? 0 : deep(spot), ink: spot.folded ? 0 : 1, spot: spot }
 }
 function drawnRect(o, d) { return rect(o, { edge: d.edge, at: d.at, w: d.len, h: d.len }, d.deep) }
 

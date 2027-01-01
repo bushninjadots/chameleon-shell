@@ -5,7 +5,7 @@ import qs.services
 // BarTipWindow — BarTip's own window, for hosts too small to show a hint inside themselves. It never takes the pointer.
 PopupWindow {
     id: win
-    property Module owner: null
+    property Item owner: null      // a Module; not by its type, which needs this file
     required property Item target
     property string text: ""
     readonly property var bar: owner ? owner.bar : null

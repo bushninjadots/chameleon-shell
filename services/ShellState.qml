@@ -17,7 +17,7 @@ import "./state/StateDiff.js" as SD
 import "./state/PresetApply.js" as PA
 import "./state/LayoutEdits.js" as LE
 import "./state/ModuleStyle.js" as MS
-import "./shadow/DeskStyle.js" as DS
+import "./shadow/DeskStyle.js" as DS; import "./hypr/HyprOwned.js" as HO
 
 // ShellState — the single source of truth for every setting.
 // Composes focused state slices (ThemeState, GeometryState, LayoutState, HudState)
@@ -185,7 +185,7 @@ Singleton {
     // returns "" on success or an "ERR: …" string; a rejected write leaves state and state/*.json untouched
     function set(file, path, value) {
         const err = V.checkPath(file, path) || V.checkValue(file, path, value); if (err) return err
-        Touched.note(file, path)
+        Touched.note(file, path); if (file === "hypr" && value !== undefined && HO.adds(hypr, path)) { hypr = HO.own(hypr, path); scheduleSave(file) }
         const before = get(file, path)
         if (before === value || (before !== undefined && value !== undefined && typeof value === "object" && JSON.stringify(before) === JSON.stringify(value))) return ""
         const obj = clone(root[file])

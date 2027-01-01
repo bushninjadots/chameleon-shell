@@ -24,7 +24,7 @@ Rectangle {
         width: Math.max(0, parent.width - 12)
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
-        font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.4
+        font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.4
         color: chip.primary ? Theme.base : Theme.text
     }
     PanelAction {

@@ -18,8 +18,8 @@ CustomizerCard {
     readonly property bool on: real !== "off"
     readonly property string drawn: on ? SL.kind(real, Shadows.wallLuma) : "off"
     readonly property bool some: part !== "" && Object.keys(own).length > 0
-    readonly property var names: ({ "": qsTr("EVERYTHING"), bar: qsTr("BAR"), popups: qsTr("BAR POP-UPS"), control: qsTr("CONTROL CENTER"), launcher: qsTr("LAUNCHER"), notes: qsTr("NOTIFICATIONS"),
-        windows: qsTr("APP WINDOWS"), widgets: qsTr("WIDGETS"), words: qsTr("WORDS ON THE WALLPAPER"), panels: qsTr("OTHER PANELS"), dock: qsTr("APP DOCK") })
+    readonly property var names: ({ "": qsTr("Everything"), bar: qsTr("Bar"), popups: qsTr("Bar pop-ups"), control: qsTr("Control center"), launcher: qsTr("Launcher"), notes: qsTr("Notifications"),
+        windows: qsTr("App windows"), widgets: qsTr("Widgets"), words: qsTr("Words on the wallpaper"), panels: qsTr("Other panels"), dock: qsTr("App dock") })
     title: qsTr("Shadow look")
     searchWords: "window widget words text bar panel launcher control center notification dock pop-up shadow halo glow soft hard depth border hyprland app size strength drop sideways part own"
     description: qsTr("Click any part of the little desktop, then change its shadow. Click the wallpaper for everything at once.")
@@ -31,7 +31,7 @@ CustomizerCard {
         // units-check: allow the look and Hyprland's own switch are one choice
         showLabel: true
         label: card.part ? qsTr("Look: %1").arg(card.names[card.part].toLowerCase()) : qsTr("Look: everything")
-        options: [ { v: "auto", t: card.part ? qsTr("SAME AS EVERYTHING") : qsTr("LIKE THE WALLPAPER") }, { v: "soft", t: qsTr("SOFT") }, { v: "halo", t: qsTr("HALO") }, { v: "hard", t: qsTr("HARD") }, { v: "off", t: qsTr("NONE") } ]
+        options: [ { v: "auto", t: card.part ? qsTr("Same as everything") : qsTr("Like the wallpaper") }, { v: "soft", t: qsTr("Soft") }, { v: "halo", t: qsTr("Halo") }, { v: "hard", t: qsTr("Hard") }, { v: "off", t: qsTr("None") } ]
         current: card.on || card.part && card.look === "auto" && card.own.look !== undefined ? card.look : card.part && SL.look(Shadows.cfg.look) === "off" && card.look === "auto" ? "auto" : "off"
         onChose: v => Shadows.setPart(card.part, "look", v)
         changed: current !== "auto"
@@ -64,7 +64,7 @@ CustomizerCard {
         Dial { name: "side"; label: qsTr("Shadow sideways") }
     }
     CustomizerNote { visible: card.part !== "" && card.on; text: qsTr("100% is the same as everything. Sideways: left is below 0, right is above.") }
-    CustomizerChoice { visible: card.some; text: qsTr("SAME AS EVERYTHING AGAIN"); onPicked: Shadows.clearPart(card.part) }
+    CustomizerChoice { visible: card.some; text: qsTr("Same as everything again"); onPicked: Shadows.clearPart(card.part) }
     TacticalToggle { visible: card.on && (!card.part || card.part === "windows"); settingsRow: true; label: qsTr("App windows: only the focused one"); settingFile: "layout"; settingPath: "shadows.focusedOnly"
                      checked: Shadows.cfg.focusedOnly === true; onToggled: on => Shadows.set("focusedOnly", on) }
 
@@ -72,7 +72,7 @@ CustomizerCard {
         id: more
         visible: card.on && (!card.part || card.part === "windows")
         text: qsTr("Choose for one app")
-        status: SL.skipped(Shadows.cfg).length ? qsTr("%1 WITHOUT").arg(SL.skipped(Shadows.cfg).length) : ""
+        status: SL.skipped(Shadows.cfg).length ? qsTr("%1 without").arg(SL.skipped(Shadows.cfg).length) : ""
         WindowFeedHold { when: card.visible && more.open }
 
         // the apps with a window open, and the ones that have none
@@ -97,5 +97,5 @@ CustomizerCard {
             }
         }
     }
-    CustomizerNote { visible: !card.part || card.part === "widgets" || card.part === "words"; text: qsTr("One widget can look different: DESKTOP › WIDGETS, edit, and select it. Its sliders then work on top of these.") }
+    CustomizerNote { visible: !card.part || card.part === "widgets" || card.part === "words"; text: qsTr("One widget can look different: Desktop › Widgets, edit, and select it. Its sliders then work on top of these.") }
 }

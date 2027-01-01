@@ -47,7 +47,7 @@ CustomizerCard {
     title: "Events"
     open: false
     advanced: true
-    badge: "WS " + card.wsId + " · VOL " + Math.round(AudioService.volume * 100) + "%" + (NotificationService.dnd ? " · DND" : "")
+    badge: "Workspace " + card.wsId + " · Vol " + Math.round(AudioService.volume * 100) + "%" + (NotificationService.dnd ? " · DND" : "")
     description: "Fire real shell events to test how every surface reacts. Nothing here is simulated."
 
     GridLayout {

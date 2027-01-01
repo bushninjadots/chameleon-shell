@@ -56,7 +56,7 @@ PanelWindow {
         Row {
             id: btnRow; anchors.centerIn: parent; spacing: 4
             LineIcon { visible: btn.icon !== ""; name: btn.icon; width: 11; height: 11; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone }
-            Text { text: btn.label; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+            Text { text: btn.label; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
         }
         MouseArea {
             id: ma; anchors.fill: parent; enabled: !btn.disabled; hoverEnabled: true; cursorShape: btn.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
@@ -105,15 +105,15 @@ PanelWindow {
                         LineIcon { anchors.centerIn: parent; name: "usb"; width: 12; height: 12; color: Theme.signal }
                     }
                     Text {
-                        text: qsTr("REMOVABLE DRIVES")
-                        color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 }
+                        text: qsTr("Removable drives")
+                        color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 }
                     }
                     Text {
-                        text: DriveService.count > 0 ? (DriveService.count + " " + qsTr("DETECTED")) : ""
-                        color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }
+                        text: DriveService.count > 0 ? (DriveService.count + " " + qsTr("Detected")) : ""
+                        color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead }
                     }
                     Item { Layout.fillWidth: true }
-                    ChipBtn { label: qsTr("REFRESH"); onTriggered: DriveService.refresh() }
+                    ChipBtn { label: qsTr("Refresh"); onTriggered: DriveService.refresh() }
                     ChipBtn { icon: "close"; label: qsTr("ESC"); onTriggered: Ui.drivesOpen = false }
                 }
 
@@ -127,7 +127,7 @@ PanelWindow {
                     ColumnLayout {
                         id: errCol; anchors { fill: parent; margins: 6 } spacing: 4
                         HazardBar { Layout.fillWidth: true; height: 6; variant: "warning"; opacity: 0.7 }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     }
                 }
 
@@ -137,8 +137,8 @@ PanelWindow {
                     Column {
                         anchors.centerIn: parent; spacing: 6
                         LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: "usb"; width: 20; height: 20; color: Theme.muted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("NO REMOVABLE DRIVES CONNECTED"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Plug in a USB drive or SD card to mount & eject here"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("No removable drives connected"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Plug in a USB drive or SD card to mount & eject here"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeRead } }
                     }
                 }
 
@@ -159,23 +159,23 @@ PanelWindow {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle { width: 8; height: 8; radius: 4; color: modelData.mounted ? Theme.nominal : Theme.muted }
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.label; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Bold } }
-                                Text { textFormat: Text.PlainText; text: modelData.fstype + " · " + modelData.sizeText; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                                Text { textFormat: Text.PlainText; text: modelData.fstype + " · " + modelData.sizeText; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                             }
                             Text {
                                 Layout.fillWidth: true; elide: Text.ElideMiddle
                                 textFormat: Text.PlainText
                                 text: modelData.mounted ? modelData.mountPoint : (modelData.devPath + (modelData.model ? " · " + modelData.model : ""))
                                 color: modelData.mounted ? Theme.nominal : Theme.muted
-                                font { family: Theme.font; pixelSize: Theme.sizeXs }
+                                font { family: Theme.font; pixelSize: Theme.sizeRead }
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 6
-                                Text { visible: rowCard.busy; text: qsTr("WORKING…"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                Text { visible: rowCard.busy; text: qsTr("Working…"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                                 Item { Layout.fillWidth: true }
-                                ChipBtn { visible: !modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("MOUNT"); onTriggered: DriveService.mount(modelData.devPath, false) }
-                                ChipBtn { visible: modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("OPEN"); onTriggered: DriveService.open(modelData.mountPoint) }
-                                ChipBtn { visible: modelData.mounted; disabled: rowCard.busy; label: qsTr("UNMOUNT"); onTriggered: DriveService.unmount(modelData.devPath) }
-                                ChipBtn { disabled: rowCard.busy; icon: "eject"; label: qsTr("EJECT"); tone: Theme.warning; onTriggered: DriveService.eject(modelData.devPath, modelData.parentDev) }
+                                ChipBtn { visible: !modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("Mount"); onTriggered: DriveService.mount(modelData.devPath, false) }
+                                ChipBtn { visible: modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("Open"); onTriggered: DriveService.open(modelData.mountPoint) }
+                                ChipBtn { visible: modelData.mounted; disabled: rowCard.busy; label: qsTr("Unmount"); onTriggered: DriveService.unmount(modelData.devPath) }
+                                ChipBtn { disabled: rowCard.busy; icon: "eject"; label: qsTr("Eject"); tone: Theme.warning; onTriggered: DriveService.eject(modelData.devPath, modelData.parentDev) }
                             }
                         }
                     }

@@ -2,19 +2,13 @@
 set -u
 # hyprctl -j output may lack a trailing newline: always emit \n---\n so QML can split on it
 sep() { printf '\n---\n'; }
-case "${1:-state}" in
-  state)
-    hyprctl getoption decoration:blur:enabled -j 2>/dev/null || echo '{}'
-    sep
-    hyprctl getoption general:layout -j 2>/dev/null || echo '{}'
-    sep
-    hyprctl getoption scrolling:column_width -j 2>/dev/null || echo '{}'
-    sep
-    hyprctl getoption scrolling:direction -j 2>/dev/null || echo '{}'
-    sep
-    hyprctl getoption decoration:dim_inactive -j 2>/dev/null || echo '{}'
-    sep
-    hyprctl getoption animations:enabled -j 2>/dev/null || echo '{}'
+case "${1:-}" in
+  options)   # NAME…: one line each, the name, a tab and Hyprland's answer as JSON
+    shift
+    for name in "$@"; do
+      [[ "$name" =~ ^[A-Za-z0-9_.:]+$ ]] || continue
+      printf '%s\t%s\n' "$name" "$(hyprctl getoption "$name" -j 2>/dev/null | tr -d '\n')"
+    done
     ;;
   geometry)
     hyprctl getoption general:gaps_out -j 2>/dev/null || echo '{}'

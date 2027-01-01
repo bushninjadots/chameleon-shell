@@ -8,7 +8,7 @@ import { runInNewContext } from "node:vm"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = f => readFileSync(join(root, f), "utf8")
-const K = runInNewContext(read("services/notify/NotifKeep.js").replace(/^\.pragma library\s*/m, "") + "\n;({ pack, unpack, matches, daysAgo, sourceOf, sourceKey, sources, inSource })", { JSON, Date, Math, isFinite })
+const K = runInNewContext(read("services/notify/NotifKeep.js").replace(/^\.pragma library\s*/m, "") + "\n;({ pack, unpack, matches, daysAgo, sourceOf, sourceKey, sources, inSource, words, wish, oneLine })", { JSON, Date, Math, isFinite })
 const note = (id, more) => ({ id, appName: "Mail", summary: "Subject " + id, body: "Text", urgency: "normal", timestamp: 1000 + id, actions: [{ id: "x", label: "X" }], image: "image://qsimage/1",
     appIcon: "mail", desktopEntry: "org.mail", pid: 77, dismissed: false, toastActive: true, read: false, passing: false, ...more })
 
@@ -55,4 +55,17 @@ assert.match(s, /Component\.onCompleted: root\.notifications = store\.load\(\)/,
 assert.match(read("shell.qml"), /onDestruction: \{ NotesService\.flushNow\(\); NotificationService\.flushNow\(\) \}/)
 assert.match(store, /"-m", "600"/, "only you can read the file")
 assert.match(store, /Keep\.pack\(on \? list : \[\]\)/, "turned off, it is erased")
+// what a program writes is shown: only the tags of the notification standard go
+assert.equal(K.words("Vec<String> and a < b and c > d"), "Vec<String> and a < b and c > d")
+assert.equal(K.words("<b>New</b> mail<br>from <a href=\"https://x\">Ana</a>"), "New mail\nfrom Ana")
+assert.equal(K.words("5 &lt; 6 &amp;&amp; &quot;yes&quot;"), "5 < 6 && \"yes\"")
+// how long it stays is the sender's wish (milliseconds; 0: until you take it away), within reason
+const wish = v => ({ ...K.wish(v) })
+assert.deepEqual(wish(20000), { holdMs: 20000, stays: false })
+assert.deepEqual(wish(0), { holdMs: 0, stays: true })
+for (const none of [-1, undefined, null, "x"]) assert.deepEqual(wish(none), { holdMs: 0, stays: false })
+assert.equal(K.wish(900).holdMs, 2000); assert.equal(K.wish(9e6).holdMs, 60000)
+// the notch's one line is enough only when there is nothing more to read or press
+assert.ok(K.oneLine(note(1, { body: " ", actions: [{ id: "default" }] })))
+for (const more of [{ body: "Text", actions: [] }, { body: "" }, { body: "", actions: [], stays: true }, { body: "", actions: [], hasInlineReply: true }]) assert.ok(!K.oneLine(note(1, more)))
 console.log("notif-keep-check: OK")

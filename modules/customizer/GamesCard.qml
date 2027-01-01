@@ -13,11 +13,11 @@ CustomizerCard {
     id: card
     title: qsTr("Games")
     searchWords: "steam heroic lutris faugus anker folder launcher gamepad play library wine umu"
-    badge: GameLibrary.games.length ? qsTr("%1 FOUND").arg(GameLibrary.games.length) : GameLibrary.checked ? qsTr("NONE FOUND") : ""
+    badge: GameLibrary.games.length ? qsTr("%1 found").arg(GameLibrary.games.length) : GameLibrary.checked ? qsTr("None found") : ""
     description: qsTr("The gamepad on the bar opens your games. Steam, Heroic, Lutris, Faugus and Anker Launcher games are found on their own.")
     readonly property bool onBar: StateHelpers.gamesOnBar(ShellState.layout)
     readonly property string home: Quickshell.env("HOME") || ""
-    function short(p) { return home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p }
+    function tilde(p) { return home && p.startsWith(home + "/") ? "~" + p.slice(home.length) : p }
     readonly property string counts: {
         const n = {}
         for (const g of GameLibrary.games) n[g.source] = (n[g.source] || 0) + 1
@@ -43,13 +43,13 @@ CustomizerCard {
             model: GameLibrary.folders
             CustomizerChoice {
                 required property string modelData
-                text: card.short(modelData) + "  ×"; hint: qsTr("Stop looking in %1. Nothing in it is deleted.").arg(card.short(modelData))
+                text: card.tilde(modelData) + "  ×"; hint: qsTr("Stop looking in %1. Nothing in it is deleted.").arg(card.tilde(modelData))
                 implicitWidth: Math.min(card.width - 40, Math.max(60, captionWidth + 14)); implicitHeight: 24; Layout.fillWidth: false
                 onPicked: GameLibrary.removeFolder(modelData)
             }
         }
         CustomizerChoice {
-            text: picker.running ? qsTr("CHOOSING") : qsTr("+ ADD A FOLDER"); hint: qsTr("Choose the folder your games are in")
+            text: picker.running ? qsTr("Choosing") : qsTr("+ Add a folder"); hint: qsTr("Choose the folder your games are in")
             implicitWidth: Math.max(60, captionWidth + 14); implicitHeight: 24; Layout.fillWidth: false
             onPicked: if (!picker.running) { card.fault = ""; picker.running = true }
         }
@@ -57,7 +57,7 @@ CustomizerCard {
     CustomizerNote {
         readonly property var more: GameLibrary.autoFolders.filter(f => !GameLibrary.folders.includes(f))
         visible: more.length > 0
-        text: qsTr("Found on their own: %1").arg(more.map(card.short).join(", "))
+        text: qsTr("Found on their own: %1").arg(more.map(card.tilde).join(", "))
     }
     property string fault: ""
     CustomizerNote { visible: card.fault !== ""; text: "[!] " + card.fault; color: Theme.warning }

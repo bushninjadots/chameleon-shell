@@ -49,7 +49,7 @@ CustomizerCard {
         visible: desktopCard.widgets.length > 0        // nothing to style on an empty desktop
         // Apply visual to this display: patches the visual of every widget on the focused output; layouts, sizes,
         // fill, tone and data stay; an empty display stays empty
-        label: qsTr("Widget drawing style") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: qsTr("Widget drawing style") + (current === "mixed" ? qsTr(" · Mixed") : "")
         options: WV.VISUALS.map(v => ({ v: v, t: v.toUpperCase() }))
         current: desktopCard.shared("visual", "original")
         onChose: v => WidgetLayoutService.applyVisualToOutput(WidgetLayoutService.focusedOutput, "visual", v)
@@ -58,7 +58,7 @@ CustomizerCard {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         visible: desktopCard.widgets.length > 0
-        label: qsTr("Widget surface") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: qsTr("Widget surface") + (current === "mixed" ? qsTr(" · Mixed") : "")
         options: [
             { v: "tinted", t: "WALLPAPER TINT" }, { v: "glass", t: "GLASS" },
             { v: "solid", t: "SOLID" }, { v: "frameless", t: "NONE" }
@@ -70,7 +70,7 @@ CustomizerCard {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
         visible: desktopCard.widgets.length > 0
-        label: qsTr("Widget colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: qsTr("Widget colours") + (current === "mixed" ? qsTr(" · Mixed") : "")
         options: [ { v: "prism", t: "WALLPAPER" }, { v: "signal", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
         current: desktopCard.shared("tone", "prism")
         onChose: v => WidgetLayoutService.setFocusedTone(v)
@@ -78,7 +78,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "clock") ? qsTr("Clock layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "clock") ? qsTr("Clock layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Clock (pick one to add it)")
         options: [
             { v: "orb", t: "ORB" }, { v: "editorial", t: "POSTER" },
@@ -92,7 +92,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.visWidgets.length > 0 ? qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.visWidgets.length > 0 ? qsTr("Visualiser style") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Visualiser (pick one to add it)")
         options: [
             { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" },
@@ -108,7 +108,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "lyrics") ? qsTr("Lyrics layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "lyrics") ? qsTr("Lyrics layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Live lyrics (pick one to add them)")
         options: [ { v: "sheet", t: "SONG SHEET" }, { v: "line", t: "ONE LINE" }, { v: "poster", t: "POSTER" } ]
         current: desktopCard.shared("style", "sheet", "lyrics")
@@ -117,7 +117,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "games") ? qsTr("Continue playing layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "games") ? qsTr("Continue playing layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Continue playing (pick one to add your last game)")
         options: [ { v: "cover", t: "COVER" }, { v: "picture", t: "PICTURE" }, { v: "strip", t: "STRIP" } ]
         current: desktopCard.shared("style", "cover", "games")
@@ -126,7 +126,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "week") ? qsTr("Your week layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "week") ? qsTr("Your week layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Your week (pick one to add your games and music)")
         options: [ { v: "days", t: "DAYS" }, { v: "cover", t: "MOST PLAYED" }, { v: "strip", t: "STRIP" } ]
         current: desktopCard.shared("style", "days", "week")
@@ -135,7 +135,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "songs") ? qsTr("Your songs layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "songs") ? qsTr("Your songs layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Your songs (pick one to count what you play)")
         options: [ { v: "top", t: "MOST PLAYED" }, { v: "song", t: "THIS SONG" }, { v: "strip", t: "STRIP" } ]
         current: desktopCard.shared("style", "top", "songs")
@@ -144,7 +144,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "herdr") ? qsTr("Agents layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "herdr") ? qsTr("Agents layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Agents (pick one to add your coding agents)")
         options: [ { v: "list", t: "LIST" }, { v: "heart", t: "HEARTBEATS" } ]
         current: desktopCard.shared("style", "list", "herdr")
@@ -153,7 +153,7 @@ CustomizerCard {
     CustomizerPicker {
         showLabel: true
         // units-check: allow per-monitor desktop widget array helper
-        label: desktopCard.widgets.some(w => w && w.type === "wiki") ? qsTr("Artist wiki layout") + (current === "mixed" ? qsTr(" · MIXED") : "")
+        label: desktopCard.widgets.some(w => w && w.type === "wiki") ? qsTr("Artist wiki layout") + (current === "mixed" ? qsTr(" · Mixed") : "")
             : qsTr("Artist wiki (pick one to read about who is playing)")
         options: [ { v: "page", t: "PAGE" }, { v: "short", t: "SHORT" }, { v: "records", t: "RECORDS" } ]
         current: desktopCard.shared("style", "page", "wiki")
@@ -166,13 +166,13 @@ CustomizerCard {
             visible: desktopCard.visHero
             Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.sizeText
             text: desktopCard.visHelix ? qsTr("HELIX has no bars to shape. Its own options are here; pick another visualiser style to use the greyed-out ones.")
-                : qsTr("LIQUID is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
+                : qsTr("Liquid is one poured surface with no bars to shape: pick another visualiser style to use the options below.")
         }
         CustomizerPicker {
             showLabel: true
             // units-check: allow per-monitor desktop widget array helper
             visible: desktopCard.visHelix
-            label: qsTr("Helix angle") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            label: qsTr("Helix angle") + (current === "mixed" ? qsTr(" · Mixed") : "")
             options: [ { v: "auto", t: "AUTO" }, { v: "up", t: "UPRIGHT" }, { v: "tilt", t: "TILTED" }, { v: "across", t: "ACROSS" } ]
             current: desktopCard.visShared("helixAngle", "auto")
             onChose: v => desktopCard.setVis("helixAngle", v === "auto" ? "" : v, false)
@@ -181,7 +181,7 @@ CustomizerCard {
             showLabel: true
             // units-check: allow per-monitor desktop widget array helper
             visible: desktopCard.visHelix
-            label: qsTr("Helix colours") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            label: qsTr("Helix colours") + (current === "mixed" ? qsTr(" · Mixed") : "")
             options: [ { v: "four", t: "FOUR INKS" }, { v: "theme", t: "THEME" } ]
             current: desktopCard.visShared("helixInks", "four")
             onChose: v => desktopCard.setVis("helixInks", v === "four" ? "" : v, false)
@@ -209,7 +209,7 @@ CustomizerCard {
             // units-check: allow per-monitor desktop widget array helper
             visible: desktopCard.visWidgets.length > 0
             enabled: desktopCard.visWidgets.some(w => VF.supports(w.style, "visCaps"))
-            label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · MIXED") : "")
+            label: qsTr("Visualiser peak caps") + (current === "mixed" ? qsTr(" · Mixed") : "")
             options: [ { v: "", t: "STYLE" }, { v: "on", t: "ON" }, { v: "off", t: "OFF" } ]
             current: { const c = desktopCard.visShared("visCaps", ""); return c === "true" ? "on" : c === "false" ? "off" : c }
             onChose: v => desktopCard.setVis("visCaps", v, false)

@@ -9,7 +9,7 @@ CustomizerCard {
     title: "Launcher"
     badge: String((ShellState.layout || {}).launcherStyle || "inkform").toUpperCase()
     searchWords: "silk appimage search transparent clear background"
-    description: "CLASSIC is a compact list, INKFORM is drawn in ink. Both find apps, clipboard, commands and the web."
+    description: "Classic is a compact list, Inkform is drawn in ink. Both find apps, clipboard, commands and the web."
     CustomizerPicker {
         showLabel: true
         label: qsTr("Launcher style")
@@ -41,7 +41,7 @@ CustomizerCard {
     CustomizerLabel {
         visible: ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
         Layout.fillWidth: true; wrapMode: Text.Wrap
-        text: qsTr("The silk needs the INKFORM launcher. Your choice is kept for when you go back to it.")
+        text: qsTr("The silk needs the Inkform launcher. Your choice is kept for when you go back to it.")
         color: Theme.textSecondary; font.pixelSize: Theme.sizeText
     }
     CustomizerPicker {

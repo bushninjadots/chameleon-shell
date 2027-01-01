@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../../components/PlainWords.js" as Plain
 
 Rectangle {
     id: ch
@@ -28,7 +29,7 @@ Rectangle {
     readonly property bool usable: enabled && interactive
     readonly property bool filled: active && usable   // unavailable: the chosen option is outlined, so its name stays readable
     opacity: usable ? 1 : active ? 0.8 : 0.5
-    HintTip { shown: m.containsMouse && (ch.hint.length > 0 || caption.truncated); text: ch.hint || ch.text }
+    HintTip { shown: m.containsMouse && (ch.hint.length > 0 || caption.truncated); text: Plain.say(ch.hint || ch.text) }
 
     // In a layout a chip asks for its whole caption and is never narrower than its longest word; past that the caption
     // wraps and the chip grows taller, so larger text or a narrow panel never cuts it off.
@@ -40,7 +41,7 @@ Rectangle {
     TextMetrics {
         id: longestWord
         font: caption.font
-        text: ch.text.split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
+        text: Plain.say(ch.text).split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
     }
     implicitHeight: ch.segmented ? 26 : 30
     radius: Theme.corner(ch.segmented ? 4 : 5)
@@ -61,7 +62,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
         elide: Text.ElideRight      // last resort, for callers that set a fixed size
-        text: ch.text
+        text: Plain.say(ch.text)
         color: ch.filled ? Theme.base : ch.active ? Theme.text : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: ch.textSize
         font.weight: ch.active ? Font.Bold : Font.Medium

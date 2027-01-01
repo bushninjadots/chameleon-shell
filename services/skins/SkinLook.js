@@ -92,6 +92,12 @@ function wear(domains, skin, parts) {
     var apps = ((now.hud || {}).frameWidgets || {}).apps
     if (apps && out.hud.frameWidgets) out.hud.frameWidgets.apps = apps
     out.hypr = _swap(now.hypr, b.hypr, _in(HYPR))
+    // what the skin changes about the windows is chosen now; what it has like yours stays your own Hyprland configuration's
+    var mine = (now.hypr || {}).decoration || {}, theirs = (out.hypr || {}).decoration || {}, owned = (now.hypr || {}).owned
+    if (owned && owned.indexOf("*") < 0) {
+        out.hypr.owned = owned.slice()
+        for (var d in theirs) if (theirs[d] !== mine[d] && owned.indexOf("decoration." + d) < 0) out.hypr.owned.push("decoration." + d)
+    }
     return out
 }
 

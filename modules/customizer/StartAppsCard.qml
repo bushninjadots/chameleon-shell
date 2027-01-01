@@ -12,7 +12,7 @@ CustomizerCard {
     readonly property var ids: StartAppsService.ids
     title: qsTr("Apps that start with the computer")
     searchWords: "autostart startup login boot launch automatically open apps"
-    badge: ids.length ? qsTr("%1 APPS").arg(ids.length) : qsTr("NONE")
+    badge: ids.length ? qsTr("%1 apps").arg(ids.length) : qsTr("None")
     description: qsTr("They open once after you log in. If your Hyprland settings start one of them too, it opens twice.")
     readonly property var found: {
         const q = query.trim().toLowerCase()
@@ -31,7 +31,7 @@ CustomizerCard {
             Layout.fillWidth: true; spacing: 8
             Image { Layout.preferredWidth: 20; Layout.preferredHeight: 20; sourceSize: Qt.size(40, 40); source: AppCatalog.iconFor(row.modelData); Accessible.ignored: true }
             CustomizerLabel { Layout.fillWidth: true; elide: Text.ElideRight; text: AppCatalog.entryFor(row.modelData) ? row.label : qsTr("%1 (not installed)").arg(row.modelData); color: Theme.text; font.pixelSize: Theme.sizeText }
-            CustomizerChoice { text: qsTr("REMOVE"); hint: qsTr("Do not start %1 any more").arg(row.label); Layout.fillWidth: false; Layout.preferredWidth: Math.max(64, captionWidth + 16); implicitHeight: 26; onPicked: StartAppsService.remove(row.modelData) }
+            CustomizerChoice { text: qsTr("Remove"); hint: qsTr("Do not start %1 any more").arg(row.label); Layout.fillWidth: false; Layout.preferredWidth: Math.max(64, captionWidth + 16); implicitHeight: 26; onPicked: StartAppsService.remove(row.modelData) }
         }
     }
     Rectangle {

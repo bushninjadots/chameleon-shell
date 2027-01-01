@@ -197,7 +197,7 @@ Flickable {
                     id: urlIn
                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                    color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeRead
                     clip: true; selectByMouse: true
                     text: root.studio.galleryUrl
                     onTextChanged: root.studio.galleryUrl = text

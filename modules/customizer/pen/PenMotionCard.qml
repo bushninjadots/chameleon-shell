@@ -28,7 +28,7 @@ CustomizerCard {
     function line(name, s) { return name + "  k " + Math.round(s[0]) + "  c " + s[1].toFixed(1) + "  ζ " + card.ratio(s).toFixed(2) }
 
     title: "Motion"
-    badge: Theme.reducedMotion ? "REDUCED" : Theme.motionName.toUpperCase()
+    badge: Theme.reducedMotion ? "Reduced" : Theme.motionName.toUpperCase()
     description: "How panels open and close. The graph shows the movement: the accent line is opening, the grey one closing. Reduced motion makes everything appear at once."
 
     CustomizerPicker {
@@ -66,13 +66,13 @@ CustomizerCard {
         text: qsTr("Spring numbers")
         CustomizerLabel {
             Layout.fillWidth: true
-            text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
+            text: card.line("Open ", card.springs.open) + "  ·  90% " + graph.readout(graph.open90Ms)
             color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; font.weight: Font.Medium
             wrapMode: Text.WordWrap
         }
         CustomizerLabel {
             Layout.fillWidth: true
-            text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
+            text: card.line("Close", card.springs.close) + "  ·  90% " + graph.readout(graph.close90Ms)
             color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeText; font.weight: Font.Medium
             wrapMode: Text.WordWrap
         }

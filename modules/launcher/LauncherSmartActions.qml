@@ -21,9 +21,9 @@ Row {
 
     Repeater {
         model: [
-            { n: 1, icon: "region", label: qsTr("SHOT"), name: qsTr("Screenshot a region (Alt+1)"), missing: false },
-            { n: 2, icon: "lens", label: qsTr("LENS"), name: qsTr("Lens: read text or a QR code from a region (Alt+2)"), missing: CaptureService.probed && (!CaptureService.hasLens || !CaptureService.hasOcr) },
-            { n: 3, icon: "note", label: qsTr("SONG"), name: qsTr("Song ID: name what is playing, by sending a sound fingerprint to Shazam (Alt+3)"), missing: CaptureService.probed && !CaptureService.hasSongrec }
+            { n: 1, icon: "region", label: qsTr("Shot"), name: qsTr("Screenshot a region (Alt+1)"), missing: false },
+            { n: 2, icon: "lens", label: qsTr("Lens"), name: qsTr("Lens: read text or a QR code from a region (Alt+2)"), missing: CaptureService.probed && (!CaptureService.hasLens || !CaptureService.hasOcr) },
+            { n: 3, icon: "note", label: qsTr("Song"), name: qsTr("Song ID: name what is playing, by sending a sound fingerprint to Shazam (Alt+3)"), missing: CaptureService.probed && !CaptureService.hasSongrec }
         ]
         Item {
             id: btn
@@ -50,7 +50,7 @@ Row {
                 anchors.right: parent.right; anchors.rightMargin: 2; anchors.bottom: parent.bottom
                 text: btn.modelData.n
                 color: acts.dim
-                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
             }
             Rectangle { visible: btn.modelData.missing; x: parent.width - 5; y: 1; width: 4; height: 4; color: Theme.warning }
             MouseArea {

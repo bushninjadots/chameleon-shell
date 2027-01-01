@@ -50,7 +50,7 @@ ColumnLayout {
         }
         IslandButton { text: qsTr("Start"); label: qsTr("Start custom timer"); enabled: custom.acceptable && !root.full; onActivated: root.startCustom() }
     }
-    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeSm }
+    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeRead }
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
     Repeater {
         id: timerRows
@@ -69,7 +69,7 @@ ColumnLayout {
                 color: row.paused ? Theme.textSecondary : Theme.text
                 Layout.preferredWidth: 72
             }
-            BentoLabel { text: row.modelData.label + (row.paused ? ", " + qsTr("paused") : ""); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
+            BentoLabel { text: row.modelData.label + (row.paused ? ", " + qsTr("paused") : ""); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
             IslandButton {
                 id: toggleBtn
                 text: row.paused ? qsTr("Resume") : qsTr("Pause")
@@ -88,7 +88,7 @@ ColumnLayout {
         visible: TimeService.timers.length === 0
         text: qsTr("No timers running")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
     }
 
     function startCustom() {

@@ -65,7 +65,7 @@ ColumnLayout {
         visible: !lv.synced && LyricsService.plain.length === 0
         text: LyricsService.loading ? qsTr("Looking for lyrics…") : MprisService.hasPlayer ? qsTr("No lyrics for this track") : qsTr("Nothing playing")
         color: Theme.textSecondary
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Theme.sizeRead
         horizontalAlignment: Text.AlignHCenter
         Layout.fillWidth: true
     }

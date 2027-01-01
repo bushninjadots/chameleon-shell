@@ -36,6 +36,8 @@ Singleton {
     property string settingsTab: "home"         // a tab id or "tab/section" (modules/customizer/SettingsNav.js; old names and bare section names map too)
     property bool editMode: false
     property int notchTickerNotifUsers: 0
+    property int topTickerNotif: 0      // notches at the top that tell it: one at the bottom then does not say the same again (NotchTicker)
+    property int topTickerMusic: 0
     readonly property bool notchOwnsNotifications: notchTickerNotifUsers > 0
     // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
     property string islandPopup: ""
@@ -56,7 +58,7 @@ Singleton {
         ShellState.set("layout", "bars.top.shape", "islands")
         ShellState.set("layout", "contextProfile", "off")
         WidgetLayoutService.editMode = false
-        InputWatchService.osdRequested("SAFE", 1, true, "BAR RESTORED")
+        InputWatchService.osdRequested("SAFE", 1, true, "Put back")
     }
     function returnKeys(bar, item) {
         if (!bar || !item) return
@@ -146,6 +148,7 @@ Singleton {
         deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true
     }
     property bool notificationsOpen: false
+    property var notificationsFrom: null      // the bell that opened the list: { side, at, clear } (NotificationsModule), or null: the top right corner
     property bool timelineOpen: false
     property string timelineQuery: ""
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
@@ -314,7 +317,7 @@ Singleton {
     onSetupsOpenChanged: if (setupsOpen) _only("setupsOpen")
     onSkinsOpenChanged: if (skinsOpen) _only("skinsOpen")
     onPrivacyOpenChanged: if (privacyOpen) _only("privacyOpen")
-    onNotificationsOpenChanged: if (notificationsOpen) _only("notificationsOpen")
+    onNotificationsOpenChanged: if (notificationsOpen) _only("notificationsOpen"); else notificationsFrom = null
     onTimelineOpenChanged: if (timelineOpen) _only("timelineOpen")
     onDeckOpenChanged: if (deckOpen) _only("deckOpen")
     onWorkspaceOverviewOpenChanged: if (workspaceOverviewOpen) _only("workspaceOverviewOpen")

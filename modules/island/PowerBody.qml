@@ -38,7 +38,7 @@ ColumnLayout {
         IslandButton { text: qsTr("Lock"); Layout.fillWidth: true; onActivated: root.act("lock") }
         IslandButton { text: qsTr("Sleep"); Layout.fillWidth: true; onActivated: root.act("suspend") }
     }
-    BentoLabel { Layout.fillWidth: true; text: qsTr("Hold for a second to:"); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm }
+    BentoLabel { Layout.fillWidth: true; text: qsTr("Hold for a second to:"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -70,7 +70,7 @@ ColumnLayout {
         Keys.onReleased: e => { if ((e.key === Qt.Key_Space || e.key === Qt.Key_Return) && !e.isAutoRepeat) { e.accepted = true; root.letGo() } }
         onActiveFocusChanged: if (!k.activeFocus && k.on) root.letGo()
         HazardBar { visible: k.on; x: 1; height: 5; y: parent.height - height - 1; width: (parent.width - 2) * InklineState.holding; variant: "warning" }
-        BentoLabel { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeSm }
+        BentoLabel { id: lbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeRead }
         MouseArea {
             id: mouse
             anchors.fill: parent

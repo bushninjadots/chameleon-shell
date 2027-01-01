@@ -88,7 +88,7 @@ ColumnLayout {
                 BentoLabel {
                     text: root.playbackLabel()
                     color: root.playing ? Theme.nominal : Theme.textSecondary
-                    font.pixelSize: Theme.sizeSm
+                    font.pixelSize: Theme.sizeRead
                     Layout.fillWidth: true
                 }
                 BentoPillChip {

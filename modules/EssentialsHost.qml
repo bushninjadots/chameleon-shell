@@ -74,7 +74,7 @@ Scope {
         function osd(kind: string): void {
             if (kind === "mic") {
                 const live = !AudioService.micMuted
-                InputWatchService.osdRequested("MIC", live ? 1 : 0, live, live ? qsTr("LIVE") : qsTr("MUTED"))
+                InputWatchService.osdRequested("MIC", live ? 1 : 0, live, live ? qsTr("On") : qsTr("Muted"))
             } else if (kind === "caps") {
                 InputWatchService.showLed("CAPS")
             } else if (kind === "kbd") {
