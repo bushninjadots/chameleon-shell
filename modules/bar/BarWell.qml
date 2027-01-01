@@ -77,7 +77,7 @@ Item {
         lineWidth: root.lineWidth
         line: root.fault ? Theme.warning : root.accent
         kind: root.frameless || root.faced ? "" : root.plateKind
-        ink: root.accent
+        ink: root.accent; zone: root.mod?.bar?.edge || "top"
         standing: root.vertical
         first: !root.mod || root.mod.rowFirst; last: !root.mod || root.mod.rowLast
         heat: root.pressed ? 1 : root.active || root.hovered ? 0.6 : 0
