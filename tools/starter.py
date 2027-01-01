@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """starter.py — what somebody who just installed the shell sees first. install.sh runs it, once, on a new download only.
 
-  starter.py setup       the bar and the shell's three wallpapers in ~/Pictures/Wallpapers. The bar reads from left to right:
-                         where to go (search, workspaces, the user's own browser, files and terminal), what is on
-                         (control centre, date and time, music), how the computer is (network, sound, battery, messages)
+  starter.py setup       the bars and the shell's three wallpapers in ~/Pictures/Wallpapers. The look's own places stay:
+                         where to go on the left (search, workspaces, the user's own browser, files and terminal), the
+                         date and the control centre at the top, music at the bottom, the computer's state on the right
   starter.py wallpaper   show the first wallpaper and take the colours from it, once: later calls do nothing
   starter.py welcome     once the shell runs, say which keys open what; once, like the wallpaper
   starter.py first       wallpaper, then welcome: what Hyprland's start runs
@@ -69,13 +69,14 @@ def setup():
     state = SHELL / "state"
     if not any(state.glob("*.json")):
         preset = json.loads((SHELL / "presets" / f"{PRESET}.json").read_text())
-        bar = preset["layout"]["bars"]["top"]
-        bar["left"] = ["launcher", "workspaces", "pinned"] + ["games"] * any(map(installed, GAMES))
-        bar["center"] = ["bento", "clock", "player"]
-        bar["right"] = ["tray", "net", "volume", "battery", "notifications", "settings"]
+        # the look says where everything stands; only what depends on this computer is added here
+        bays = [bay["modules"] for bar in preset["layout"]["bars"].values() for bay in bar.get("notches", [])]
+        next(bay for bay in bays if "net" in bay).insert(0, "tray")
         # the shell puts a gamepad on the bar by itself; here it comes only with something to open
-        preset["layout"].update(pinnedApps=pins(), clockFormat=clock(), games={"placed": True},
-                                moduleOverrides={"top.center.bento": {"density": "icon"}, "top.center.player": {"density": "icon"}})
+        if not any(map(installed, GAMES)):
+            for bay in bays:
+                bay[:] = [key for key in bay if key != "games"]
+        preset["layout"].update(pinnedApps=pins(), clockFormat=clock(), games={"placed": True})
         state.mkdir(exist_ok=True)
         for name in ("layout", "geometry"):
             (state / f"{name}.json").write_text(json.dumps(preset[name], indent=2) + "\n")

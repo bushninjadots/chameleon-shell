@@ -40,15 +40,22 @@ Row {
     readonly property real fullW: _all.full
     readonly property bool trimStart: name === "right"
     readonly property var hiddenKeys: (budget < 0 || Ui.editMode) ? [] : SideFit.hidden(keys, _all.widths, budget, gap, 28 + gap, trimStart)
-    readonly property var _m: {
+    // Measured once, after everything that changed in this turn and before the next frame. As a binding it was a loop: the width of
+    // the row gives a button its room, that changes the button's width, and the second change was dropped
+    property var _m: ({ w: 0, n: 0 })
+    function remeasure() { Qt.callLater(sec.measure) }
+    function measure() {
         let w = 0, n = 0
-        for (let i = 0; sec.slotsRev >= 0 && i < rep.count; i++) {
+        for (let i = 0; i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (it && !it.overflowHidden && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ }
         }
         if (hiddenKeys.length > 0) { w += (trimStart ? badgeStart : badgeEnd).implicitWidth; n++ }
-        return { w: w, n: n }
+        if (w !== _m.w || n !== _m.n) _m = { w: w, n: n }
     }
+    onSlotsRevChanged: remeasure()
+    onHiddenKeysChanged: remeasure()
+    Connections { target: Ui; function onEditModeChanged() { sec.remeasure() } }
     readonly property real contentW: _m.w
     readonly property int shown: _m.n
     readonly property int firstShown: {
@@ -75,6 +82,7 @@ Row {
         hiddenKeys: sec.trimStart ? sec.hiddenKeys : []
         sectionPrefix: sec.name
         enabledTrigger: !Ui.editMode
+        onImplicitWidthChanged: sec.remeasure()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
     Repeater {
@@ -95,6 +103,8 @@ Row {
             inSingleBar: sec.inSingleBar
             dividerBefore: sec.grouped && index > sec.firstShown && sec.firstShown >= 0
             overflowHidden: sec.hiddenKeys.indexOf(modelData) >= 0
+            onImplicitWidthChanged: sec.remeasure()
+            onOverflowHiddenChanged: sec.remeasure()
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         }
     }
@@ -104,6 +114,7 @@ Row {
         hiddenKeys: sec.trimStart ? [] : sec.hiddenKeys
         sectionPrefix: sec.name
         enabledTrigger: !Ui.editMode
+        onImplicitWidthChanged: sec.remeasure()
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
 }
