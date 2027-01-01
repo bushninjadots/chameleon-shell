@@ -72,9 +72,9 @@ ok("no cut: every cell present", up.cells.length === 60, up.cells.length)
 ok("whole reveal stays short (<= 360 ms) even for tall panels", M.revealCells(430, 900, 16, 8, true, Math.random).totalMs <= 360)
 ok("empty panel: nothing to do", M.revealCells(0, 0, 16, 0, true, zero).cells.length === 0)
 
-// a thing that only reacts (a Behavior, a Transition) takes one of Theme's six lengths: tap, quick, move, panel, slow, scene. A block
-// that is played in steps (SequentialAnimation, PauseAnimation) keeps its own, and so does what is listed below, file by file with its
-// exact lengths: a new one fails here until it takes a name or is added on purpose
+// a thing that only reacts (a Behavior, a Transition) takes one of Theme's six lengths: tap, quick, move, panel, slow, scene. What
+// keeps lengths of its own is listed below, file by file with the exact numbers: a new one fails here until it takes a name or is added
+// on purpose. Staged scenes are animations outside these two, and not looked at
 const ladder = [...readFileSync(root + "services/Theme.qml", "utf8").matchAll(/readonly property int anim(Tap|Quick|Move|Panel|Slow|Scene): animMs\((\d+)\)/g)].map(m => Number(m[2]))
 ok("six lengths, each clearly longer than the one before", ladder.length === 6 && ladder.every((n, i) => !i || n / ladder[i - 1] >= 1.2), ladder)
 const own = {
@@ -102,7 +102,6 @@ function literalLengths(source) {
         let depth = 0, to = from
         for (; to < s.length; to++) if (s[to] === "{") depth++; else if (s[to] === "}" && !--depth) break
         const block = s.slice(from, to)
-        if (/\b(?:Sequential|Pause)Animation\b/.test(block)) continue
         for (const d of block.matchAll(/\bduration\s*:\s*((?:[^\n;}]|\n\s*[?:])*)/g))
             for (const n of d[1].matchAll(/(?<![\w.])\d+(?:\.\d+)?/g))
                 if (Number(n[0]) > 0) found.push([s.slice(0, from + d.index).split("\n").length, Number(n[0])])
@@ -113,7 +112,8 @@ const ms = source => literalLengths(source).map(x => x[1]).join()
 ok("finds a length on one line", ms("Behavior on x { NumberAnimation { duration: Theme.animMs(140) } }") === "140")
 ok("finds a length on a later line", ms("Behavior on x {\n  NumberAnimation {\n    duration: Theme.animMs(140)\n  }\n}") === "140")
 ok("finds a long length, a bare one and both sides of a choice", ms("Transition { A { duration: Theme.animMs(900) } B { duration: 75 } C { duration: on\n ? 0\n : Theme.animMs(260) } }") === "900,75,260")
-ok("leaves named lengths, staged blocks, comments and what stands outside alone", ms("Behavior on x { A { duration: Theme.animQuick /* 140 */ } } // duration: 9\nTransition { SequentialAnimation { A { duration: 90 } } }\nA { duration: 70 }") === "")
+ok("finds the steps of a sequence and what runs next to it", ms("Transition { SequentialAnimation { A { duration: 90 } } A { duration: 60 } }") === "90,60")
+ok("leaves named lengths, comments and what stands outside alone", ms("Behavior on x { A { duration: Theme.animQuick /* 140 */ } } // duration: 9\\nA { duration: 70 }") === "")
 const stray = [], gone = []
 const seen = new Set()
 for (const dir of ["modules", "components"]) for (const f of readdirSync(root + dir, { recursive: true }).map(String)) {
