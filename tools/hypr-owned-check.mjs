@@ -32,6 +32,7 @@ assert.match(read("services/state/StateRepair.js"), /owned = \["\*"\]|owned: \["
 // what Hyprland says now is shown for the options that are not ours
 assert.equal(O.reply({ int: 7 }, 2), 7); assert.equal(O.reply({ css: "20 20 20 20" }, 5), 20); assert.equal(O.reply({ custom: "1 2 3 4" }, 5), undefined)
 assert.equal(O.reply({ bool: false }, true), false); assert.equal(O.reply({ str: "[[EMPTY]]" }, "x"), undefined); assert.equal(O.reply(null, 1), undefined)
+for (const none of [{ css: "" }, { custom: " " }, { str: "" }]) assert.equal(O.reply(none, 5), undefined, "an empty answer is not a zero")
 const live = O.adopt(mine, defaults, { "decoration:rounding": { int: 22 }, "general:border_size": { int: 6 } })
 assert.equal(live.decoration.rounding, 4, "your choice in the shell stands"); assert.equal(live.decoration.border_size, 6)
 assert.equal(mine.decoration.border_size, 2, "the settings themselves are not touched")

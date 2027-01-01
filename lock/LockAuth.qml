@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import "Seal.js" as Seal
 
 // LockAuth — the PAM conversation for lock/shell.qml (kept out of it for the 280-line ceiling). Self-contained like
 // the rest of lock/: no qs.* imports. State (pass, busy, phase, pamPrompt, …) lives on the lock root; this drives it.
@@ -24,7 +25,7 @@ Item {
             try {
                 const layout = JSON.parse(text()), value = layout.clockFormat
                 if (layout.inkLevel === "light" || layout.inkLevel === "off") auth.inkLevel = layout.inkLevel
-                if (typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)) auth.clockFormat = value
+                if (typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)) auth.clockFormat = Seal.timeOnly(value)      // the date has a line of its own
             } catch (e) {}
         }
     }
