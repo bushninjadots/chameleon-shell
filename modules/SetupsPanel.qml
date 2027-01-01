@@ -91,7 +91,7 @@ Scope {
                 onDismiss: Ui.setupsOpen = false
                 onLaunch: index => root.launch(index)
                 notice: SessionService.status
-                onSaveSessionRequested: SessionService.saveCurrent("", ContextProfile.current)
+                onSaveSessionRequested: SessionService.saveCurrent("", ContextProfile.kept)
                 onRemoveRequested: id => SessionService.remove(id)
                 onChoose: mode => {
                     const error = ShellState.set("layout", "contextProfile", mode)

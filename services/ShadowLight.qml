@@ -17,7 +17,7 @@ Singleton {
     readonly property bool follows: light === "mouse"
     readonly property bool parts: cfg.part !== false && !InkLevel.plain && !calm && sensed
     readonly property bool rises: cfg.rise !== false && !calm
-    readonly property bool dances: cfg.music !== false && !InkLevel.plain && !calm
+    readonly property bool dances: cfg.music === true && !InkLevel.plain && !calm
     readonly property bool wanted: users > 0 && (follows || parts)
 
     // where it stands, gliding after the mouse; false until the mouse was seen once

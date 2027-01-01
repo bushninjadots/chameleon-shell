@@ -45,16 +45,28 @@ Item {
         target: platter.host
         function onAnimateChanged() { if (!platter.host.animate) { platter.angle = 0; platter.speed = 0 } }
     }
+    // the small cover's edge moves a pixel in 1/30 s: more pictures than that only cost; large or fast it gets 60. At 30 a Timer
+    // turns it: while a FrameAnimation runs, Qt draws every frame, also those in which it does nothing
+    readonly property bool turning: platter.host.animate && platter.host.shown && platter.moving
+    readonly property bool quick: platter.host.opening || Math.abs(platter.speed) > 90
+    function turn(dt) {
+        platter.speed = I.spinNext(platter.speed, platter.goal, dt)
+        platter.angle = (platter.angle + platter.speed * dt) % 360
+    }
     FrameAnimation {
-        running: platter.host.animate && platter.host.shown && platter.moving
-        // the small cover's edge moves a pixel in 1/30 s: more pictures than that only cost; large or fast it gets 60
-        readonly property real least: platter.host.opening || Math.abs(platter.speed) > 90 ? 0.0145 : 0.030
+        running: platter.turning && platter.quick
         onTriggered: {
             platter._due += Math.min(0.05, frameTime)
-            if (platter._due < least) return
-            platter.speed = I.spinNext(platter.speed, platter.goal, platter._due)
-            platter.angle = (platter.angle + platter.speed * platter._due) % 360
+            if (platter._due < 0.0145) return
+            platter.turn(platter._due)
             platter._due = 0
         }
+    }
+    Timer {
+        property double last: 0
+        interval: 33; repeat: true
+        running: platter.turning && !platter.quick
+        onRunningChanged: last = Date.now()
+        onTriggered: { const now = Date.now(); platter.turn(Math.max(0, Math.min(0.1, (now - last) / 1000))); last = now }
     }
 }

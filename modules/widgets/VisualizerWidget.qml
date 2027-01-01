@@ -12,6 +12,7 @@ Item {
     property QtObject widgetInk: Theme
     property QtObject widgetVisual: null      // WidgetVisualContext (null: Original)
     property bool active: true
+    property bool buried: false               // windows lie over it (WidgetFrame)
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
     property color accentSecondary: Theme.prismSecondary
@@ -44,7 +45,7 @@ Item {
     // Own a single AudioService.spectrumUsers refcount for whichever face is active.
     property bool holdingAudio: false
     // Only while something plays (a PipeWire stream, so games and browser tabs count too): cava costs CPU even in silence.
-    readonly property bool canListen: root.visible && root.active && root.width > 0
+    readonly property bool canListen: root.visible && root.active && !root.buried && !ContextProfile.lowMotion && root.width > 0
     readonly property bool shouldHoldAudio: canListen && (AudioService.playbackStreamRunning || MprisService.playing)
     property bool watchingPlayback: false
     function syncWatch() {
@@ -70,7 +71,7 @@ Item {
         if (watchingPlayback) { AudioService.playbackStateUsers--; watchingPlayback = false }
     }
 
-    readonly property var spectrum: AudioService.spectrum || []
+    readonly property var spectrum: root.canListen ? AudioService.spectrum || [] : []
     readonly property real bass: _avgRange(0, 6)
     readonly property real mid: _avgRange(6, 18)
     readonly property real high: _avgRange(18, 32)
@@ -154,6 +155,7 @@ Item {
                     id: linearVis
                     anchors.fill: parent
                     wanted: false
+                    levels: root.canListen ? null : []
                     style: root.isHeroFace ? "strands" : root.style
                     colourMode: root.tone === "mono" ? "mono" : "prism"
                     customInks: root.customInks

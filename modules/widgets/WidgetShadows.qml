@@ -13,6 +13,7 @@ PanelWindow {
     id: win
     required property var frames          // the WidgetFrames
     required property bool editing        // they draw their own then, above the editor's backdrop
+    property bool buried: false           // windows lie over the desktop: no beat
     readonly property bool cast: frames.some(f => f && f.still !== null)
     readonly property bool lamp: Shadows.lamp && ShadowLight.here && frames.length > 0
     visible: !editing && (cast || lamp)
@@ -39,7 +40,8 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(500) } }
         at: Qt.point(ShadowLight.x - win.seat.x, ShadowLight.y - win.seat.y)
     }
-    MusicBands { id: heard; wanted: win.lit && ShadowLight.dances; output: win.screen?.name ?? ""; onBandsChanged: win._hear(); onAmountChanged: if (amount === 0) ShadowLight.beat = 0 }
+    readonly property bool dances: cast || frames.some(f => f && f.letters !== null)      // without a shadow there is nothing to move
+    MusicBands { id: heard; wanted: win.lit && !win.buried && win.dances && ShadowLight.dances; output: win.screen?.name ?? ""; onBandsChanged: win._hear(); onAmountChanged: if (amount === 0) ShadowLight.beat = 0 }
     property var _pulse: ({ slow: 0, beat: 0 })
     property real _heard: 0
     function _hear() {

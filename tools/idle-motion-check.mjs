@@ -26,7 +26,7 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     check("the ink exists only during a turn", /visible: turn\.busy/.test(t) && /model: turn\.busy \? turn\.blocks \* 2 : 0/.test(t) && /if \(to >= 1\) turn\.finish\(\)/.test(t))
     check("a song that plays moves the ring once a second", /id: second\n\s*interval: 1000; repeat: true\n\s*running: root\.active && root\.shown && MprisService\.playing\n/.test(s))
     const d = read("modules/inkwell/InkwellPlatter.qml")
-    check("the cover turns only while it plays, or a push runs out, and no window hides it", /goal: MprisService\.playing && !platter\.host\.buried && platter\.host\.face === platter\.host\.art \? I\.SPIN : 0\n/.test(d) && /moving: !platter\.held && !platter\.host\.turn\.song && \(platter\.goal > 0 \|\| platter\.speed !== 0\)\n/.test(d) && /running: platter\.host\.animate && platter\.host\.shown && platter\.moving\n/.test(d))
+    check("the cover turns only while it plays, or a push runs out, and no window hides it", /goal: MprisService\.playing && !platter\.host\.buried && platter\.host\.face === platter\.host\.art \? I\.SPIN : 0\n/.test(d) && /moving: !platter\.held && !platter\.host\.turn\.song && \(platter\.goal > 0 \|\| platter\.speed !== 0\)\n/.test(d) && /turning: platter\.host\.animate && platter\.host\.shown && platter\.moving\n/.test(d) && (d.match(/running: [^\n]*/g) || []).every(r => r.startsWith("running: platter.turning && ")))
     const v = read("modules/inkwell/InkwellVisual.qml")
     check("the visualiser in the cover runs only while it is chosen and can be seen, and a song plays", /live: visual\.wanted && visual\.host\.animate && visual\.host\.shown && !visual\.host\.buried && MprisService\.playing && !VisualsState\.wanted\n/.test(v) && /active: visual\.wanted\n/.test(v) && /live: visual\.live\n/.test(v))
     const g = read("modules/inkwell/InkwellStir.qml")
@@ -64,6 +64,31 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     const s = read("modules/launcher/InkformActivity.qml")
     check("InkformActivity hover handler is parented to the stage", /HoverHandler \{[^}]*parent: activity\.stage/.test(s))
     check("InkformActivity is not stacked above the canvas", !/^\s*z:\s*[1-9]/m.test(s))
+}
+
+// The speed and battery audit: what played, drew or asked for nobody
+{
+    const shell = read("modules/widgets/WidgetShadows.qml"), light = read("services/ShadowLight.qml"), layout = read("services/state/LayoutState.qml")
+    check("shadows move with the music only when asked to, for a shadow that is there, in the open", /dances: cfg\.music === true/.test(light) && /rise: true, music: false/.test(layout)
+        && /wanted: win\.lit && !win\.buried && win\.dances && ShadowLight\.dances/.test(shell))
+    const ctx = read("services/ContextProfile.qml")
+    check("on battery the shell saves power without a mode of your own", /batterySaver: true/.test(layout)
+        && /saving: selection === "off" && \(ShellState\.layout \|\| \{\}\)\.batterySaver !== false && BatteryWatch\.discharging/.test(ctx) && /saving \? "battery" : selection/.test(ctx))
+    check("a session saved on battery does not keep the battery mode", ["services/SessionService.qml", "modules/SetupsPanel.qml"].every(f => /saveCurrent\([^)]*, ContextProfile\.kept\)/.test(read(f))))
+    check("a visualiser listens only on screen, and not while saving power", /shouldHold: wanted && levels === null && onScreen && !ContextProfile\.lowMotion/.test(read("components/SpectrumVis.qml")))
+    check("a bar that is off has no modules", /active: slot\.barWin\.activeBar !== false/.test(read("modules/bar/BarModuleSlot.qml")))
+    const wall = read("modules/wallpaper/ProceduralWallpaper.qml"), content = read("modules/wallpaper/ProceduralWallpaperContent.qml"), gate = read("components/FrameGate.qml")
+    check("a live wallpaper draws one picture a step", /FrameGate \{ id: gate; target: win; active: win\.visible && wall\.stepping \}/.test(wall) && /onStepped: gate\.step\(\)/.test(wall)
+        && (content.match(/root\.stepped\(\)/g) || []).length === 3)
+    check("a clock that stalls does not leave the window frozen", /id: late; interval: 1200; onTriggered: gate\._open\(\)/.test(gate) && /onActiveChanged: if \(!gate\.active && gate\.held\) gate\._open\(\)/.test(gate))
+    check("Silk slows down under windows, music or not", /music\.moving && !root\.idle/.test(content))
+    check("Inkwell's small cover turns by a Timer, not by a frame loop", /running: platter\.turning && platter\.quick/.test(read("modules/inkwell/InkwellPlatter.qml")))
+    for (const f of ["VisHorizonFace", "VisRadialFace"]) {
+        const moves = (read("modules/widgets/vis/" + f + ".qml").match(/Behavior on (?!color)[^\n]*/g) || [])
+        check(f + ": no animation runs between two sound samples", moves.length > 0 && moves.every(b => /^Behavior on \w+ \{ enabled: face\.motionOn && !face\.isLive;/.test(b)))
+    }
+    for (const f of ["VisualizerWidget", "MediaOrbWidget"]) check(f + " doesn't listen behind windows", /!root\.buried && !ContextProfile\.lowMotion/.test(read("modules/widgets/" + f + ".qml")))
+    check("the system monitor on the desktop asks less often than an open panel", /detailUsers > root\.deskUsers \? 4000 : 10000/.test(read("services/SystemStats.qml")) && /deskUsers/.test(read("modules/widgets/VitalsArcWidget.qml")))
 }
 
 process.exit(fails ? 1 : 0)

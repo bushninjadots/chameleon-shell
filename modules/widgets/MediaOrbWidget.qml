@@ -17,6 +17,7 @@ Item {
     property color accentPrimary: Theme.prismPrimary
     property color accentSecondary: Theme.prismSecondary
     property bool isFrameless: false
+    property bool buried: false                   // windows lie over it (WidgetFrame)
     UsersDemand { service: MprisService; active: root.visible }
 
     // layouts: orb (the original monolith), vinyl, tape, spectrum, liquid; artwork, metadata, transport and seeking stay
@@ -26,7 +27,7 @@ Item {
     }
     readonly property bool motionOn: widgetVisual ? widgetVisual.motionOn : !Theme.reducedMotion
     // one AudioService.spectrum refcount, only for the layouts that draw it and only while shown
-    readonly property bool wantsSpectrum: (style === "spectrum" || style === "liquid") && root.visible && root.width > 0
+    readonly property bool wantsSpectrum: (style === "spectrum" || style === "liquid") && root.visible && !root.buried && !ContextProfile.lowMotion && root.width > 0
     property bool _holdingSpectrum: false
     function _syncSpectrum() {
         if (wantsSpectrum === _holdingSpectrum) return

@@ -8,11 +8,11 @@ Module {
     id: root
 
     readonly property var codes: ({ normal: "Norm", coding: "Code", gaming: "Game", battery: "Batt", focus: "Focus", music: "Music", presentation: "Pres" })      // short, for a side bar
-    readonly property bool on: ContextProfile.selection !== "off"
+    readonly property bool on: ContextProfile.selection !== "off" || ContextProfile.saving
     readonly property string code: root.word(root.codes[ContextProfile.current] || String(ContextProfile.current).slice(0, 4))
     readonly property string now: String(ContextProfile.current)
     readonly property string label: root.word(!root.on ? qsTr("Context off") : ContextProfile.automatic ? qsTr("Auto · %1").arg(root.now) : root.now.charAt(0).toUpperCase() + root.now.slice(1))
-    tip: (!root.on ? qsTr("Context switching is off") : ContextProfile.automatic ? qsTr("Automatic, now: %1").arg(root.now) : qsTr("Always: %1").arg(root.now))
+    tip: (ContextProfile.saving ? qsTr("On battery: effects are paused to save power") : !root.on ? qsTr("Context switching is off") : ContextProfile.automatic ? qsTr("Automatic, now: %1").arg(root.now) : qsTr("Always: %1").arg(root.now))
         + (ContextProfile.automatic ? qsTr(" · click for setups, middle-click to turn off") : qsTr(" · click for setups, middle-click for automatic"))
 
     visible: true

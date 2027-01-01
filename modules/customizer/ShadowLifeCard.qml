@@ -47,7 +47,7 @@ CustomizerCard {
     TacticalToggle { settingsRow: true; label: qsTr("Widgets rise under the mouse"); settingFile: "layout"; settingPath: "shadows.rise"
                      checked: Shadows.cfg.rise !== false; onToggled: on => Shadows.set("rise", on) }
     TacticalToggle { settingsRow: true; label: qsTr("Shadows move with the music"); settingFile: "layout"; settingPath: "shadows.music"
-                     checked: Shadows.cfg.music !== false; onToggled: on => Shadows.set("music", on) }
+                     checked: Shadows.cfg.music === true; onToggled: on => Shadows.set("music", on) }
     CustomizerNote { visible: card.calm; text: qsTr("Reduced motion or safe mode is on, so the shadows rest until you turn it off.") }
-    CustomizerNote { visible: !card.calm && InkLevel.plain && (Shadows.cfg.part !== false || Shadows.cfg.music !== false); text: qsTr("Opening around the mouse and moving with the music rest while ink effects are off (Theme › Ink).") }
+    CustomizerNote { visible: !card.calm && InkLevel.plain && (Shadows.cfg.part !== false || Shadows.cfg.music === true); text: qsTr("Opening around the mouse and moving with the music rest while ink effects are off (Theme › Ink).") }
 }

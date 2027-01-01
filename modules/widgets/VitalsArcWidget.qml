@@ -26,6 +26,7 @@ ColumnLayout {
     function _syncStats(on) {
         if (on === root._held) return
         root._held = on
+        SystemStats.deskUsers = Math.max(0, SystemStats.deskUsers + (on ? 1 : -1))
         SystemStats.detailUsers = Math.max(0, SystemStats.detailUsers + (on ? 1 : -1))
     }
     onStatsLiveChanged: _syncStats(statsLive)

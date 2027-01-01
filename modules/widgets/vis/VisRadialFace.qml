@@ -15,6 +15,15 @@ Item {
     readonly property color colA: host ? host.accentPrimary : Theme.prismPrimary
     readonly property color colB: host ? host.accentSecondary : Theme.prismSecondary
     readonly property bool isLive: host ? host.isLive : false
+    // eased once per sound sample (the tips slower); the Behaviors below only let it sink when the sound stops
+    readonly property bool motionOn: (host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0
+    property var eased: []
+    property var easedTips: []
+    property real easedBass: 0
+    onLvChanged: {
+        eased = VS.ease(eased, lv, motionOn ? 0.7 : 1); easedTips = VS.ease(easedTips, lv, motionOn ? 0.45 : 1)
+        easedBass = lv.length ? easedBass + (bass - easedBass) * (motionOn ? 0.7 : 1) : 0
+    }
     readonly property real bass: host ? host.bass : 0
     readonly property real mid: host ? host.mid : 0
     readonly property real dim: Math.max(80, Math.min(width, height))
@@ -31,9 +40,9 @@ Item {
     readonly property QtObject vis: host ? host.widgetVisual : null
     readonly property bool plain: !vis || vis.visual === "original"
     readonly property bool caps: sh.caps === true
-    function lvAt(i) {
-        const L = lv ? lv.length : 0
-        return L ? Number(lv[Math.min(L - 1, Math.floor((i + 0.5) * L / n))]) || 0 : 0
+    function lvAt(i, from) {
+        const a = from || eased, L = a.length
+        return L ? a[Math.min(L - 1, Math.floor((i + 0.5) * L / n))] : 0
     }
 
     function mixColor(t, a) {
@@ -55,8 +64,8 @@ Item {
         color: face.host && face.host.isFrameless ? "transparent" : face.mixColor(0.35, face.isLive ? 0.10 + face.bass * 0.14 : 0.03)   // frameless: the ring only
         border.width: 1
         border.color: face.mixColor(0.5, face.isLive ? 0.35 : 0.14)
-        scale: (face.innerR * 2.15 + face.bass * face.maxLen * 1.4) / Math.max(1, full)
-        Behavior on scale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
+        scale: (face.innerR * 2.15 + face.easedBass * face.maxLen * 1.4) / Math.max(1, full)
+        Behavior on scale { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
     }
 
     // Precision outer hairline + rotating active arc
@@ -120,15 +129,14 @@ Item {
                     color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
                     transform: Scale {
                         xScale: spoke.len / Math.max(3, face.maxLen)
-                        Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
+                        Behavior on xScale { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                     }
                 }
                 Rectangle {     // tip tick (caps): trails the spoke's tip, settling a little slower
                     visible: face.caps && face.isLive && spoke.v > 0.05
-                    x: spoke.len + 2; y: -(face.spokeH + 2) / 2
+                    x: Math.max(3, Math.pow(face.lvAt(spoke.index, face.easedTips), 0.85) * face.maxLen) + 2; y: -(face.spokeH + 2) / 2
                     width: 2; height: face.spokeH + 2
                     color: face.colB
-                    Behavior on x { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMove > 0; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                 }
             }
         }

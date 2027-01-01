@@ -9,6 +9,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -140,7 +141,7 @@ ShellRoot {
     delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|Cannot connect to hyprland|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|Cannot connect to hyprland|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|qrc:|file:)|ERROR|WARN scene:|WARN qml:/i.test(l))
     const pass = out.includes("CHECK_OK overview") && !out.includes("CHECK_FAIL") && bad.length === 0
     if (!pass) { failed++; console.log("FAIL overview smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-30) }, null, 1)) }

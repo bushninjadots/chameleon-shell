@@ -118,6 +118,7 @@ Item {
             readonly property string modSrc: slot.barWin.resolveModuleSource(slot.key)
             x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW + slot.leadGap)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((slot.height - height) / 2)
+            active: slot.barWin.activeBar !== false        // a bar that is off has no modules: nothing in them listens or polls
             source: modSrc !== "" ? Qt.resolvedUrl("../" + modSrc) : ""
             onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key, String(source))
             onLoaded: {
