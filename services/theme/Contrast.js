@@ -55,6 +55,16 @@ function zoneScrimAlpha(mode, luma) {
 
 function zoneGlassFloor(mode, luma) { return Math.min(0.85, zoneScrimAlpha(mode, luma) * 1.06) }
 
+// The fill of a glass drop (Plates.js), a button on see-through glass. Over a calm wall it is a light veil of the text colour;
+// as the wall nears the text's lightness (inkLuma) it turns into a veil of the base, so small grey and amber words stay
+// >= 4.5:1. lift: how much lighter it is made by the pointer. -> { r, g, b, a }
+function glassDrop(text, base, inkLuma, lift) {
+    var s = Math.max(0, Math.min(1, (Number(inkLuma) - 0.06) / 0.3)) || 0
+    var up = 0.10 * (1 - s) + (lift || 0) * (1 - 0.5 * s), down = 0.80 * s
+    var a = 1 - (1 - up) * (1 - down), t = a > 0 ? up / a : 0
+    return { r: base.r + (text.r - base.r) * t, g: base.g + (text.g - base.g) * t, b: base.b + (text.b - base.b) * t, a: a }
+}
+
 // Estimate the background behind a desktop widget from the zone's linear luminance.
 // Composite in sRGB, matching the shell. Never change the user's fill or opacity.
 function widgetBackground(luma, fill) {

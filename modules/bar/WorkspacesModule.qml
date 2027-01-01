@@ -210,7 +210,7 @@ Module {
                          : pill.isEmptyDot ? Theme.hairline
                          : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
                          : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                    kind: root.styled ? root.plate : ""; ink: root.accentColor; standing: root.vertical; lit: pill.active && !root.invertedStyle
+                    kind: root.styled ? root.plate : ""; ink: root.accentColor; zone: root.bar?.edge || "top"; standing: root.vertical; lit: pill.active && !root.invertedStyle
                     first: pill.index === 0; last: pill.index === root.count - 1
                     heat: mouse.containsMouse ? 0.7 : 0
                     lineWidth: root.styled ? (mouse.activeFocus ? 1 : 0) : mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
