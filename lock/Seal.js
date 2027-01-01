@@ -102,6 +102,8 @@ function layout(w, h, text) {
 
 // The time in a clock format that may hold the date as well: "ddd d MMM  HH:mm" -> "HH:mm". One without hours stays as it is.
 function timeOnly(format) {
-    var f = String(format || ""), m = /[Hh][^dMy]*[msPp]/.exec(f) || /[Hh]+/.exec(f)
-    return m ? m[0] : f
+    // words in quotes are no part of it, unless they stand inside: HH'h'mm
+    var f = String(format || ""), bare = f.replace(/'[^']*'/g, function (q) { return q.replace(/./g, "_") })
+    var m = /[Hh][^dMy]*[msPp]/.exec(bare) || /[Hh]+/.exec(bare)
+    return m ? f.slice(m.index, m.index + m[0].length) : f
 }

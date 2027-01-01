@@ -61,7 +61,7 @@ for (const [w, h] of [[1920, 1080], [3440, 1440], [1080, 1920], [1280, 720], [25
     check(`${t} fits the ring at ${w}x${h}`, l.cx - l.r > 0 && l.cy - l.r > 0 && l.cy + l.r < h - 120 && wide < l.r * 1.75, l)
 }
 const only = {}; vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") + "\nout.timeOnly = timeOnly", { out: only, Math, String })
-for (const [is, want] of [["ddd d MMM  HH:mm", "HH:mm"], ["HH:mm", "HH:mm"], ["hh:mm AP", "hh:mm AP"], ["ddd hh:mm AP", "hh:mm AP"], ["HH:mm:ss ddd d", "HH:mm:ss"], ["h ap", "h ap"], ["HH", "HH"], ["ddd", "ddd"]])
+for (const [is, want] of [["ddd d MMM  HH:mm", "HH:mm"], ["HH:mm", "HH:mm"], ["hh:mm AP", "hh:mm AP"], ["ddd hh:mm AP", "hh:mm AP"], ["HH:mm:ss ddd d", "HH:mm:ss"], ["h ap", "h ap"], ["HH", "HH"], ["ddd", "ddd"], ["d. MMMM 'Uhr' HH:mm", "HH:mm"], ["HH'h'mm", "HH'h'mm"]])
     check(`the lock's clock for "${is}"`, only.timeOnly(is) === want, only.timeOnly(is))
 console.log(fails ? `${fails} failed` : "all passed")
 process.exit(fails ? 1 : 0)
