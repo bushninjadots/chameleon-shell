@@ -53,7 +53,7 @@ Item {
         id: real
         active: root.itself
         enabled: false                     // a picture: the hand over it takes the mouse
-        visible: root.drawn
+        opacity: root.drawn ? 1 : 0      // not visible: hidden, it has no width, and by that width it is decided (a binding loop)
         anchors.centerIn: parent
         sourceComponent: BarModuleSlot { barWin: root.paper; key: root.key; section: root.section; forceVertical: root.narrow }
     }

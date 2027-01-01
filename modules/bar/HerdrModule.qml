@@ -34,7 +34,7 @@ Module {
         return (f === "@local" ? "local" : f !== "" ? f : ids.length > 1 ? "ALL" : (ids[0] || "local")).toUpperCase()
     }
 
-    readonly property string machineLabel: offline > 0 ? "[!] " + offline + " OFF" : machineTag
+    readonly property string machineLabel: offline > 0 ? "[!] " + offline + root.word(" off") : machineTag
     readonly property color machineInk: offline > 0 ? Theme.warning : Theme.muted
     readonly property color machineEdge: offline > 0 ? Theme.warning : Theme.hairline
 
@@ -171,9 +171,9 @@ Module {
             spacing: 6
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
             BarLabel {
-                text: root.faulted ? "[!] HERDR" : !root.up ? "AGT --"
+                text: root.faulted ? "[!] " + root.word("Herdr") : !root.up ? root.word("Agents", "AGT") + " --"
                     : root.needs > 0 ? "[!] " + root.pad2(root.needs) + " · " + root.waitText
-                    : "AGT " + root.pad2(root.working)
+                    : root.word("Agents", "AGT") + " " + root.pad2(root.working)
                 font.pixelSize: Theme.sizeSm
                 strong: true
                 baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.textSecondary
@@ -199,13 +199,13 @@ Module {
                     spacing: 6
                     BarLabel {
                         visible: root.needs > 0 || root.faulted
-                        text: root.faulted ? "[!] HERDR" : "[!] " + root.pad2(root.needs) + " · " + root.waitText
+                        text: root.faulted ? "[!] " + root.word("Herdr") : "[!] " + root.pad2(root.needs) + " · " + root.waitText
                         font.pixelSize: Theme.sizeSm; strong: true
                         baseColor: root.faulted ? Theme.warning : Theme.signal
                         ignoreTextOverride: true
                     }
-                    BarLabel { visible: root.up && root.working > 0; text: root.pad2(root.working) + " RUN"; font.pixelSize: Theme.sizeXs; baseColor: Theme.nominal; strong: true }
-                    BarLabel { visible: !root.faulted && root.needs === 0 && root.working === 0; text: root.up ? "IDLE" : "--"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
+                    BarLabel { visible: root.up && root.working > 0; text: root.pad2(root.working) + root.word(" running", " RUN"); font.pixelSize: Theme.sizeXs; baseColor: Theme.nominal; strong: true }
+                    BarLabel { visible: !root.faulted && root.needs === 0 && root.working === 0; text: root.up ? root.word("Idle") : "--"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
                 }
             }
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
@@ -228,12 +228,12 @@ Module {
         Row {
             spacing: 6
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
-            BarLabel { text: "AGT"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
+            BarLabel { text: root.word("Agents", "AGT"); font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
             BarLabel {
-                text: root.faulted ? "[!ERR]" : !root.up ? "[--]"
+                text: root.faulted ? root.word("[!] Error", "[!ERR]") : !root.up ? "[--]"
                     : root.needs > 0 ? "[!" + root.pad2(root.needs) + "·" + root.waitText + "]"
-                    : root.working > 0 ? root.pad2(root.working) + " RUN"
-                    : root.unseen > 0 ? "+" + root.unseen + " FIN" : "00 RUN"
+                    : root.working > 0 ? root.pad2(root.working) + root.word(" running", " RUN")
+                    : root.unseen > 0 ? "+" + root.unseen + root.word(" done", " FIN") : root.word("None running", "00 RUN")
                 font.pixelSize: Theme.sizeSm; strong: true
                 baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal
                          : Theme.textSecondary

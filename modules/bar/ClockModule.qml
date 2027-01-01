@@ -81,7 +81,7 @@ Module {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 BarLabel {
-                    text: root.activity ? root.activity.text : ""
+                    text: root.activity ? root.word(root.activity.text, root.activity.text.toUpperCase().replace("RECORDING", "REC")) : ""
                     baseColor: !root.activity ? Theme.textSecondary : root.activity.tone === "nominal" ? Theme.nominal
                              : root.activity.tone === "live" ? Theme.text : Theme.textSecondary
                     font.pixelSize: Theme.sizeSm

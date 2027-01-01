@@ -12,8 +12,8 @@ Module {
     readonly property bool healthy: connected && !limited
     readonly property bool wired: connected && NetworkService.wired
     // a fault keeps its [!]; on a rail that mark sits over the short word
-    readonly property string word: !connected ? (vertical ? "[!]\nOFF" : "[!] OFFLINE") : limited ? (vertical ? "[!]\nNET" : "[!] NO INTERNET")
-        : wired ? (vertical ? "LAN" : "WIRED") : full && !vertical && NetworkService.ssid ? NetworkService.ssid : vertical ? "WIFI" : "WI-FI"
+    readonly property string said: !connected ? (vertical ? "[!]\n" + root.word("Off") : "[!] " + root.word("Offline")) : limited ? (vertical ? "[!]\n" + root.word("Net") : "[!] " + root.word("No internet"))
+        : wired ? (vertical ? "LAN" : root.word("Wired")) : full && !vertical && NetworkService.ssid ? NetworkService.ssid : root.word(vertical ? "Wifi" : "Wi-Fi")
     tip: bar && bar.popouts ? "" : (!connected ? qsTr("No network") : limited ? qsTr("Connected, but no internet") : wired ? qsTr("Wired network") : qsTr("Wi-Fi: %1").arg(NetworkService.ssid || qsTr("connected"))) + qsTr(" · click for networks")
     readonly property bool full: density === "full" && !compactPressure
     readonly property string rates: "↑" + mbs(NetworkService.txRate) + " ↓" + mbs(NetworkService.rxRate)
@@ -62,7 +62,7 @@ Module {
                 property bool settled: false                                     // an animation started before the item is built would stop short of its end
                 Component.onCompleted: settled = true
                 visible: root.density !== "icon"
-                text: root.word
+                text: root.said
                 width: root.vertical ? implicitWidth : Math.min(implicitWidth, 150)
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter

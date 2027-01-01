@@ -46,7 +46,7 @@ Module {
             }
             BarLabel {
                 visible: root.vertical && root.density !== "icon"
-                text: "VOL"
+                text: root.word("Vol")
                 baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeXs
                 strong: true

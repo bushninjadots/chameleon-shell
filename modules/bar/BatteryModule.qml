@@ -16,8 +16,8 @@ Module {
     readonly property color tint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.textSecondary
     readonly property int percent: Math.round(root.pct * 100)
     readonly property bool onMains: present && !BatteryWatch.discharging && !charging
-    // The bar's tag style (UPD 0, MUTE): CHG while charging, AC when full on mains, the bare % on battery.
-    readonly property string tag: root.charging ? "CHG " : root.onMains ? "AC " : ""
+    // said while charging and when full on mains; the bare % on battery
+    readonly property string tag: root.charging ? root.word("Charging ", "CHG ") : root.onMains ? root.word("Plugged in ", "AC ") : ""
     readonly property int secsLeft: !present ? 0 : root.charging ? Number(BatteryWatch.device.timeToFull) || 0
                                                                  : Number(BatteryWatch.device.timeToEmpty) || 0
     readonly property bool open: popupHost.open

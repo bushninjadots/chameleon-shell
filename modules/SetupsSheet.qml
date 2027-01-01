@@ -152,18 +152,10 @@ AdaptiveContainer {
             InkOrb { cx: 26; cy: 27; orbR: 18; time: 2 }
             Column {
                 x: 56; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                ChamLabel { text: qsTr("Setups"); font.pixelSize: Theme.sizeXl }
+                ChamLabel { text: qsTr("Setups"); font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeTitle; font.weight: Font.Bold }
                 ChamLabel { text: ContextProfile.selection === "off" ? qsTr("Open your apps where you left them") : qsTr("Mode: %1").arg(ContextProfile.current + (ContextProfile.automatic ? qsTr(", chosen by itself") : "")); font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; font.letterSpacing: 0; color: Theme.textSecondary }
             }
-            ChamLabel {
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                width: 28; height: 28; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: "×"; font.pixelSize: Theme.sizeXl; color: closeMouse.containsMouse ? Theme.signal : Theme.textSecondary
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Close setups")
-                Accessible.onPressAction: root.dismiss()
-                MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dismiss() }
-            }
+            CloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: qsTr("Close setups"); onActivated: root.dismiss() }
         }
         RowLayout {
             width: parent.width; spacing: 0

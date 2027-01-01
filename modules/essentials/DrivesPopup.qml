@@ -106,15 +106,15 @@ PanelWindow {
                     }
                     Text {
                         text: qsTr("Removable drives")
-                        color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 }
+                        color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeTitle; weight: Font.Bold }
                     }
                     Text {
-                        text: DriveService.count > 0 ? (DriveService.count + " " + qsTr("Detected")) : ""
+                        text: DriveService.count > 0 ? (DriveService.count + " " + qsTr("detected")) : ""
                         color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead }
                     }
                     Item { Layout.fillWidth: true }
                     ChipBtn { label: qsTr("Refresh"); onTriggered: DriveService.refresh() }
-                    ChipBtn { icon: "close"; label: qsTr("ESC"); onTriggered: Ui.drivesOpen = false }
+                    CloseButton { onActivated: Ui.drivesOpen = false }
                 }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }

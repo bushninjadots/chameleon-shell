@@ -244,7 +244,7 @@ PanelWindow {
                             TapHandler { onDoubleTapped: panel.resetPos() }
                             HoverHandler { cursorShape: Qt.SizeAllCursor }
                         }
-                        CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 26; implicitHeight: 26; onPicked: Ui.settingsOpen = false }
+                        CloseButton { label: qsTr("Close Settings"); onActivated: Ui.settingsOpen = false }
                     }
                     Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 12 } height: 1; color: Theme.hairline; opacity: 0.7 }
                 }

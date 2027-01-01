@@ -135,7 +135,7 @@ PanelWindow {
                         text: qsTr("↺ Same as bar"); hint: insp.all ? qsTr("Take away the style these modules have of their own") : qsTr("Take away this module's own style; its options stay"); Layout.fillWidth: false; implicitWidth: captionWidth + 16
                         onPicked: insp.put(Pill.clearPatch())
                     }
-                    EditorChip { text: "✕"; hint: qsTr("Close inspector"); Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selected = null }
+                    CloseButton { size: 24; label: qsTr("Close inspector"); onActivated: Ui.selected = null }
                 }
 
                 // one pill or all of them: the same controls below, aimed at more modules

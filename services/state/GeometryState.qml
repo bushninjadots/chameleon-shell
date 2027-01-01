@@ -14,6 +14,7 @@ QtObject {
             opacity: 0.92,
             buttonStyle: "",           // "" like the bar | tile | glass | blade | disc | key | light | segments | outline (modules/bar/Plates.js)
             density: "compact",        // icon | compact | full
+            barWords: "plain",         // the bar's own words: plain ("No media") | capitals ("NO MEDIA", the cockpit looks). Never your titles and names
             prismRim: false,           // Wave 1 prismatic chrome rim on bars (design/master-spec.md §2.2)
             liquidGauges: false,       // battery + volume chips hold liquid that sloshes when they move (Bar Lab)
             dayRibbon: false,          // the top bar's surface is today's 24 h timeline: past lit, now marker, hour ticks

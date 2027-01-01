@@ -44,7 +44,7 @@ Module {
             }
             BarLabel {
                 visible: root.density !== "icon"
-                text: DisplayService.count > 1 ? (DisplayService.activeCount + (root.vertical ? " SCR" : " SCREENS")) : (root.focusedMon ? (Math.round(root.focusedMon.refreshRate) + "Hz") : root.vertical ? "SCR" : "SCREEN")
+                text: DisplayService.count > 1 ? (DisplayService.activeCount + root.word(root.vertical ? " Scr" : " screens")) : (root.focusedMon ? (Math.round(root.focusedMon.refreshRate) + " Hz") : root.word(root.vertical ? "Scr" : "Screen"))
                 baseColor: Theme.text
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true

@@ -20,7 +20,7 @@ Text {
 
     visible: k > 0.02
     opacity: k
-    text: tag.mins > 0 ? qsTr("FOCUS %1 MIN").arg(tag.mins) : qsTr("FOCUS")
+    text: { const t = tag.mins > 0 ? qsTr("Focus %1 min").arg(tag.mins) : qsTr("Focus"); return ShellState.barValue(tag.barWin.barId, "barWords") === "capitals" ? t.toUpperCase() : t }
     color: Theme.nominal
     font.family: Theme.fontMono
     font.pixelSize: Theme.sizeXs

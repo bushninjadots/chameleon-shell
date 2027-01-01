@@ -82,7 +82,7 @@ PanelWindow {
                 NotifLabel {
                     text: qsTr("Notifications")
                     font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.sizeMd
+                    font.pixelSize: Theme.sizeTitle
                     font.weight: Font.Bold
                     color: Theme.text
                 }
@@ -100,12 +100,7 @@ PanelWindow {
                     label: qsTr("Open the activity history")
                     onActivated: { Ui.notificationsOpen = false; Ui.timelineOpen = true }
                 }
-                BentoPillChip {
-                    iconName: "close"
-                    compact: true
-                    label: qsTr("Close notification history")
-                    onActivated: Ui.notificationsOpen = false
-                }
+                CloseButton { label: qsTr("Close notification history"); onActivated: Ui.notificationsOpen = false }
             }
 
             RowLayout {

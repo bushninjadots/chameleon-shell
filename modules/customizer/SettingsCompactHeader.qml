@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "../PenBar.js" as PenBar
 import "../../components/PlainWords.js" as Plain
 
@@ -54,7 +55,7 @@ ColumnLayout {
         CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "Undo " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
         CustomizerChoice { text: "Advanced"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
         CustomizerChoice { text: "Edit"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: captionWidth + 12; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
-        CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
+        CloseButton { label: qsTr("Close Settings"); onActivated: Ui.settingsOpen = false }
     }
 
     GridLayout {

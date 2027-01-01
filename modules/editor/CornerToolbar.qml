@@ -106,7 +106,7 @@ PanelWindow {
                 }
                 Item { Layout.fillWidth: true }
                 EditorChip { text: "↺"; hint: qsTr("Back to the automatic shape"); Layout.fillWidth: false; implicitWidth: 24; onPicked: cb.resetStyle() }
-                EditorChip { text: "✕"; hint: qsTr("Close"); Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selectedCorner = null }
+                CloseButton { size: 24; onActivated: Ui.selectedCorner = null }
             }
             Flow {        // what sits in this corner: the name opens its settings, ✕ takes it out
                 Layout.fillWidth: true; spacing: 4

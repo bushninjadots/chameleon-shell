@@ -91,11 +91,11 @@ PanelWindow {
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "eyedropper"; width: 12; height: 12; color: Theme.signal }
                     }
-                    Text { text: qsTr("Color picker"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { text: qsTr("Color picker"); color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeTitle; weight: Font.Bold } }
                     Text { visible: ColorPickService.copiedLabel !== ""; text: ColorPickService.copiedLabel; color: Theme.nominal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Item { Layout.fillWidth: true }
                     PillBtn { label: qsTr("Pick new"); primary: true; onTriggered: { Ui.colorPickerOpen = false; Qt.callLater(() => ColorPickService.pick()) } }
-                    PillBtn { label: qsTr("ESC"); onTriggered: Ui.colorPickerOpen = false }
+                    CloseButton { onActivated: Ui.colorPickerOpen = false }
                 }
 
                 Rectangle {

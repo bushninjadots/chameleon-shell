@@ -65,7 +65,7 @@ Module {
             }
             BarLabel {
                 visible: !root.vertical && root.density === "full" && !root.compactPressure
-                text: "CONTROL"
+                text: root.word("Control")
                 font.pixelSize: Theme.sizeSm
                 strong: true
                 baseColor: root.open || root.activeFocus ? root.accentColor : Theme.text
