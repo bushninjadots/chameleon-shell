@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../../services/hypr/HyprOwned.js" as Owned
 
 // WindowEffectsCard — WINDOWS › LOOK: gaps, rounding, blur, dim and opacity.
 CustomizerCard {
@@ -11,7 +12,7 @@ CustomizerCard {
     title: "Window effects"
     searchWords: "kitty xray vibrancy noise active inactive opacity inner outer gaps dim hyprland"
     description: "How your app windows look: opacity, gaps, corners and blur. Hyprland draws all of this."
-    badge: (tab.de.blur_enabled !== false ? "BLUR ON" : "BLUR OFF") + " · " + (tab.an.enabled !== false ? "ANIMATED" : "NO ANIMATION")
+    badge: (tab.de.blur_enabled !== false ? "Blur on" : "Blur off") + " · " + (tab.an.enabled !== false ? "Animated" : "No animation")
 
     function appGlassPreset(preset) {
         if (preset === "crystal")
@@ -36,7 +37,7 @@ CustomizerCard {
         const p = appGlassPreset(preset)
         const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
         h.decoration = Object.assign({}, h.decoration || {}, p)
-        ShellState.hypr = h
+        ShellState.hypr = Owned.own(h, Object.keys(p).map(k => "decoration." + k))
         Hypr.blurEnabled = p.blur_enabled
         Hypr.setOptions({
             "decoration:blur:size": p.blur_size,
@@ -51,9 +52,9 @@ CustomizerCard {
 
     RowLayout {
         Layout.fillWidth: true; spacing: 6
-        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("FROSTED GLASS"); active: fxCard.matchesAppGlass("frosted"); hint: qsTr("Focused windows 86% solid, others 74%, with a strong blur"); onPicked: fxCard.applyAppGlass("frosted") }
-        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("CRYSTAL"); active: fxCard.matchesAppGlass("crystal"); hint: qsTr("Focused windows 78% solid, others 68%, with a crisp, colourful blur"); onPicked: fxCard.applyAppGlass("crystal") }
-        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("SOLID"); active: fxCard.matchesAppGlass("solid"); hint: qsTr("Focused windows fully solid, others 94%"); onPicked: fxCard.applyAppGlass("solid") }
+        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("Frosted glass"); active: fxCard.matchesAppGlass("frosted"); hint: qsTr("Focused windows 86% solid, others 74%, with a strong blur"); onPicked: fxCard.applyAppGlass("frosted") }
+        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("Crystal"); active: fxCard.matchesAppGlass("crystal"); hint: qsTr("Focused windows 78% solid, others 68%, with a crisp, colourful blur"); onPicked: fxCard.applyAppGlass("crystal") }
+        CustomizerChoice { Layout.fillWidth: true; implicitHeight: 28; text: qsTr("Solid"); active: fxCard.matchesAppGlass("solid"); hint: qsTr("Focused windows fully solid, others 94%"); onPicked: fxCard.applyAppGlass("solid") }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 16

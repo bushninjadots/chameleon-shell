@@ -9,6 +9,8 @@ var retired = { border: { brackets: "hairline", clamps: "hairline" } }   // corn
 // Replaces retired values in place; true when something changed.
 function migrateRetired(file, doc) {
     if (file === "hud") return dropWidgets(doc)
+    // from before hypr.owned: everything in it was written to Hyprland, and stays so
+    if (file === "hypr") { if (!doc || doc.owned !== undefined) return false; doc.owned = ["*"]; return true }
     if (file !== "layout" && file !== "geometry") return false
     var changed = false
     function walk(o, depth) {

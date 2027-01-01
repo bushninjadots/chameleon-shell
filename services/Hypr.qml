@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import "./hypr"
 import "./hypr/HyprColor.js" as HyprColor
 import "./hypr/HyprOptions.js" as Options
+import "./hypr/HyprOwned.js" as Owned
 import "./state/LayoutNames.js" as LayoutNames
 import "./hypr/HyprGlassConfig.js" as GlassCfg
 import "./hypr/HyprimateConfig.js" as HmCfg
@@ -59,34 +60,23 @@ Singleton {
     }
     Process { id: rules }
     function readLiveState() { liveQuery.running = true }
+    // what Hyprland has for the options the shell does not own is shown in Settings, and never written back (hypr/HyprOwned.js)
     Process {
         id: liveQuery
-        command: [root.toolDir + "/hypr-query.sh", "state"]
+        command: [root.toolDir + "/hypr-query.sh", "options"].concat(Object.values(Owned.OPTIONS))
         stdout: StdioCollector {
             onStreamFinished: {
-                const segs = text.split(/^---$/m)
-                const parse = s => { try { return JSON.parse(s.trim()) } catch (e) { return null } }
-                const b = parse(segs[0] || "")
-                if (b) root.blurEnabled = (b.int !== undefined ? b.int : b.bool) ? true : false
-                const l = parse(segs[1] || "")
-                const cw = parse(segs[2] || "")
-                const dr = parse(segs[3] || "")
-                const di = parse(segs[4] || "")
-                const an = parse(segs[5] || "")
-                const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
-                let changed = false
-                if (l && l.str && h.layout !== l.str) { h.layout = l.str; changed = true }
-                if (cw && typeof cw.float === "number" && cw.float > 0.1 && Math.abs((h.scrolling.column_width || 0.65) - cw.float) > 0.005) {
-                    h.scrolling.column_width = Math.round(cw.float * 100) / 100; changed = true
+                const live = {}
+                for (const line of text.split("\n")) {
+                    const at = line.indexOf("\t")
+                    if (at > 0) try { live[line.slice(0, at)] = JSON.parse(line.slice(at + 1)) } catch (e) {}
                 }
-                if (dr && dr.str && h.scrolling.direction !== dr.str) { h.scrolling.direction = dr.str; changed = true }
-                if (di && di.bool !== undefined && h.decoration.dim_inactive !== di.bool) { h.decoration.dim_inactive = di.bool; changed = true }
-                if (an && !root.calmWindows && (an.int !== undefined || an.bool !== undefined)) {   // calm: live off is ours, not saved
-                    const av = (an.int !== undefined ? an.int : an.bool) ? true : false
-                    if (h.animations.enabled !== av) { h.animations.enabled = av; changed = true }
-                }
-                if (h.decoration.blur_enabled !== root.blurEnabled) { h.decoration.blur_enabled = root.blurEnabled; changed = true }
-                if (changed) ShellState.hypr = h
+                const h = ShellState.hypr || ShellState.defaultHypr
+                const blur = Owned.reply(live["decoration:blur:enabled"], true)
+                if (blur !== undefined) root.blurEnabled = blur
+                // off for a while is ours (reduced motion; borders off), not the user's
+                const next = Owned.adopt(h, ShellState.defaultHypr, live, (root.calmWindows ? ["animations.enabled"] : []).concat(root.borderOurs ? ["decoration.border_size"] : []))
+                if (next !== h) ShellState.hypr = next
             }
         }
     }
@@ -193,6 +183,8 @@ Singleton {
         return perimeterOverrides[path] ?? decoration[name] ?? fallback
     }
     readonly property int borderSize: ShellState.windowLineless ? 0 : Math.max(0, Math.round(Number(decorationValue("border_size", 1)) || 0))   // no lines anywhere: the saved width stays saved (sent by WindowShadow)
+    // ours once its size or the borders of windows were chosen in the shell; until then the user's border stays
+    readonly property bool borderOurs: Owned.owns(cfg, "decoration.border_size") || perimeterOverrides["general:border_size"] !== undefined || ((ShellState.layout.shadows || {}).edges || {}).windows !== undefined
     property bool _reloadAfterSave: false; property string runtimeSaveError: ""
     function saveRuntime() { runtimeWriteTimer.restart() }
     function refreshRuntime() {
@@ -206,8 +198,10 @@ Singleton {
     readonly property int baselineGaps: Math.max(0, Math.round(Number(typeof perimeterOverrides["general:gaps_out"] === "object"
         ? decoration.gaps_out ?? 12 : perimeterOverrides["general:gaps_out"] ?? decoration.gaps_out ?? 12) || 0))
     readonly property var effectiveGaps: bezelGaps() || baselineGaps
-    readonly property string gapKey: !ShellState.safeMode && ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
-    onGapKeyChanged: syncBezelGaps()
+    // the room around the windows is ours while there is a screen frame, or once it was chosen in the shell
+    readonly property bool gapsOurs: perimeterManaged || Owned.owns(cfg, "decoration.gaps_out") || perimeterOverrides["general:gaps_out"] !== undefined
+    readonly property string gapKey: gapsOurs && !ShellState.safeMode && ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
+    onGapKeyChanged: if (gapKey) syncBezelGaps(); else if (_appliedGapsKey && !gapsOurs) { _appliedGapsKey = ""; refreshRuntime() }      // the frame is gone: the user's own again
     function cssValue(value) { return Options.cssValue(value) }
     function edgeValue(value, edge) {
         if (value && typeof value === "object") return Math.max(0, Number(value[edge]) || 0)
@@ -276,49 +270,11 @@ Singleton {
     function writeRuntimeLua() {
         if (ShellState.safeMode || !lua || !ShellState.bezelGapsReady) return
         const h = ShellState.hypr || ShellState.defaultHypr
-        const sc = h.scrolling || {}
-        const dw = h.dwindle || {}
-        const ma = h.master || {}
-        const de = h.decoration || {}
-        const an = h.animations || {}
-        const tree = {
-            general: {
-                layout: h.layout || "dwindle",
-                gaps_in: de.gaps_in ?? 6,
-                border_size: de.border_size !== undefined ? Math.round(Number(de.border_size)) : 1
-            },
-            scrolling: {
-                direction: sc.direction || "right",
-                column_width: Number(sc.column_width) || 0.65,
-                fullscreen_on_one_column: sc.fullscreen_on_one_column !== false,
-                focus_fit_method: sc.focus_fit_method !== undefined ? Number(sc.focus_fit_method) : 0,
-                follow_focus: sc.follow_focus !== false,
-                wrap_focus: sc.wrap_focus !== false,
-                explicit_column_widths: sc.explicit_column_widths || "0.333, 0.5, 0.667, 1.0"
-            },
-            dwindle: { preserve_split: dw.preserve_split !== false },
-            master: { mfact: Number(ma.mfact) || 0.55, orientation: ma.orientation || "left" },
-            decoration: {
-                rounding: de.rounding !== undefined ? Math.round(Number(de.rounding)) : 4,
-                rounding_power: de.rounding_power ?? 2,
-                active_opacity: de.active_opacity !== undefined ? Number(de.active_opacity) : 1.0,
-                inactive_opacity: de.inactive_opacity !== undefined ? Number(de.inactive_opacity) : 0.94,
-                dim_inactive: Boolean(de.dim_inactive),
-                dim_strength: de.dim_strength !== undefined ? Number(de.dim_strength) : 0.12,
-                blur: {
-                    enabled: de.blur_enabled !== false,
-                    size: de.blur_size !== undefined ? Math.round(Number(de.blur_size)) : 6,
-                    passes: de.blur_passes !== undefined ? Math.round(Number(de.blur_passes)) : 2,
-                    vibrancy: de.blur_vibrancy !== undefined ? Number(de.blur_vibrancy) : 0.17,
-                    noise: de.blur_noise !== undefined ? Number(de.blur_noise) : 0.01,
-                    xray: Boolean(de.blur_xray)
-                },
-                shadow: Object.assign({ enabled: de.shadow_enabled !== false }, Shadows.hyprOptions)
-            },
-            input: { mouse_refocus: false },
-            animations: { enabled: root.animOn },
-            misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0, focus_on_activate: true }
-        }
+        const de = h.decoration || {}, an = h.animations || {}
+        const tree = Owned.tree(h, ShellState.defaultHypr)      // only what was chosen in the shell: this file is read after the user's own
+        if (!animOn || Owned.owns(h, "animations.enabled")) Options.setNested(tree, "animations:enabled", root.animOn)
+        for (const k in Shadows.hyprOptions) Options.setNested(tree, "decoration:shadow:" + k, Shadows.hyprOptions[k])   // the shadows are the shell's own
+        Options.setNested(tree, "decoration:shadow:enabled", de.shadow_enabled !== false)
         const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false
         for (const k of Object.keys(extra)) {
             if (!Options.validPath(k)) continue
@@ -330,8 +286,9 @@ Singleton {
             Options.setNested(tree, k, value)
         }
         if (migratedBorderGradient) _reloadAfterSave = true
-        if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
-        tree.general.gaps_out = effectiveGaps; if (ShellState.windowLineless) tree.general.border_size = 0
+        if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general = tree.general || {}; tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
+        if (gapsOurs) Options.setNested(tree, "general:gaps_out", effectiveGaps)
+        if (borderOurs) Options.setNested(tree, "general:border_size", borderSize)
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
             "-- Loaded last by hyprland.lua; delete this file to drop all Chameleon overrides.",
