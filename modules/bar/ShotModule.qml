@@ -41,7 +41,7 @@ Module {
             }
             BarLabel {
                 visible: root.density !== "icon"
-                text: "SHOT"
+                text: root.word("Shot")
                 baseColor: area.containsMouse || root.activeFocus ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true

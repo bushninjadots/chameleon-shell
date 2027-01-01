@@ -11,6 +11,7 @@
       "density": "full",
       "borderColor": "signal",
       "chamferAngle": 45,
+      "barWords": "capitals",
       "buttonStyle": "light"
     },
     "bezel": {

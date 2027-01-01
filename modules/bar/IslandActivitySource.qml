@@ -35,7 +35,7 @@ Item {
     readonly property string profile: ContextProfile.current
     onProfileChanged: {
         if (!active || profile === "off" || Date.now() - born < 1000 || event?.kind === "power" || ActivityService.enabled) return
-        event = { kind: "profile", text: profile.toUpperCase() }
+        event = { kind: "profile", text: profile.charAt(0).toUpperCase() + profile.slice(1) }
         eventTimer.restart()
     }
 

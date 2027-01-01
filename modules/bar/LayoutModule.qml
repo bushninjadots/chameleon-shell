@@ -11,13 +11,13 @@ Module {
 
     readonly property string lay: Hypr.focusedLayout
     readonly property bool workspaceOverride: lay !== Hypr.currentLayout
-    readonly property string tag: (lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : lay === "dwindle" ? "TILE" : lay.toUpperCase())
+    readonly property string tag: (lay === "scrolling" ? mod.word("Scr") : lay === "master" ? mod.word("Mst") : lay === "dwindle" ? mod.word("Tile") : mod.word(lay))
         + (workspaceOverride ? "*" : "")
     readonly property string value: lay === "scrolling" ? Math.round(Hypr.columnWidth * 100) + "%" : lay === "master" ? Math.round(Hypr.masterMfact * 100) + "%" : ""
     readonly property string name: lay === "scrolling" ? qsTr("scroll") : lay === "dwindle" ? qsTr("tiled") : lay
     readonly property string readout: {
         if (density === "icon") return tag
-        return name.toUpperCase() + (workspaceOverride ? "*" : "") + (value !== "" ? " " + value : "")
+        return mod.word(name.charAt(0).toUpperCase() + name.slice(1)) + (workspaceOverride ? "*" : "") + (value !== "" ? " " + value : "")
     }
 
     activeFocusOnTab: mod.bar !== null && !Ui.editMode

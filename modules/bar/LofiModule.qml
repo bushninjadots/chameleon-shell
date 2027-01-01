@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// LofiModule — a "LOFI" chip while hypr/backends/lofi-mode.sh is on (focus + warm light + radio). The script keeps
+// LofiModule — a root.word("Lofi") chip while hypr/backends/lofi-mode.sh is on (focus + warm light + radio). The script keeps
 // its state in $XDG_RUNTIME_DIR/lofi-mode, so the chip is on exactly while that file exists. Click stops lofi.
 Module {
     id: root
@@ -44,7 +44,7 @@ Module {
             verticalItemAlignment: Grid.AlignVCenter
             Rectangle { width: 6; height: 6; radius: 3; color: Theme.nominal }
             BarLabel {
-                text: root.density === "icon" ? "" : "LOFI"
+                text: root.density === "icon" ? "" : root.word("Lofi")
                 visible: text !== ""
                 baseColor: Theme.text
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm

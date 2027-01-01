@@ -54,8 +54,8 @@ Module {
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {
-                text: root.missing ? (root.density === "icon" || root.vertical ? (root.vertical ? "[!]\nREC" : "[!] REC") : "[!] NO RECORDER")
-                    : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : "REC")
+                text: root.missing ? (root.density === "icon" || root.vertical ? (root.vertical ? "[!]\n" : "[!] ") + root.word("Rec") : "[!] " + root.word("No recorder"))
+                    : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : root.word("Record", "REC"))
                 visible: text !== ""
                 baseColor: root.missing ? Theme.warning : root.live ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm

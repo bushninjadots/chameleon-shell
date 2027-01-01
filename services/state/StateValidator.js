@@ -32,6 +32,7 @@ var enums = {
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     buttonStyle: ["", "tile", "glass", "blade", "disc", "key", "light", "segments", "outline"],   // = Plates.kinds
     density: ["icon", "compact", "full"],
+    barWords: ["plain", "capitals"],
     dayRibbonStyle: ["prism", "rail", "solar"],
     workspaceStyle: ["pills", "chevrons", "sectors"],
     notchStyle: ["cells", "pins"],

@@ -24,7 +24,7 @@ Module {
     // override pillLyrics: the pill shows the line being sung instead of the title (holds LyricsService while playing)
     readonly property bool lyricLine: root.ov.pillLyrics === true && MprisService.playing && !root.vertical
     readonly property string pillText: root.lyricLine && LyricsService.current ? LyricsService.current
-                                       : MprisService.hasPlayer ? MprisService.title : "NO MEDIA"
+                                       : MprisService.hasPlayer ? MprisService.title : root.word("No media")
     readonly property bool open: popupHost.open
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight

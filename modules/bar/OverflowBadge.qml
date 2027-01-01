@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "./ModuleCatalog.js" as Catalog
+import "../../components/PlainWords.js" as Plain
 
 // OverflowBadge — interactive +N badge for fitted notch & expander rows.
 // Opens a scrollable overflow view by pointer or keyboard (Enter/Space) and returns focus to +N on close.
@@ -145,7 +146,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 6
                 BarLabel {
-                    text: "HIDDEN (" + badge.count + ")"
+                    text: qsTr("Hidden (%1)").arg(badge.count)
                     baseColor: Theme.textSecondary
                     font.pixelSize: Theme.sizeXs
                     strong: true
@@ -210,7 +211,7 @@ Item {
                                 anchors.fill: parent
                                 spacing: 8
                                 BarLabel {
-                                    text: Catalog.label(ovRow.modelData)
+                                    text: Plain.say(Catalog.label(ovRow.modelData))
                                     baseColor: Theme.muted
                                     font.pixelSize: Theme.sizeXs
                                     Layout.preferredWidth: 112

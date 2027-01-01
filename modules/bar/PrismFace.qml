@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import "../../components/PlainWords.js" as Plain
 
 // PrismFace — one face of the prism island (chameleon-66b): a name tag and a row of ordinary bar modules
 // (BarModuleSlot, so modules, overrides, failure tags and popouts behave as in any section).
@@ -67,7 +68,7 @@ Item {
             id: tag
             visible: face.hasTag
             anchors.verticalCenter: parent.verticalCenter
-            text: String((face.spec && face.spec.name) || "")
+            text: { const n = String((face.spec && face.spec.name) || ""); return ShellState.barValue(face.barWin.barId, "barWords") === "capitals" ? n : Plain.say(n) }
             color: tagMa.containsMouse ? Theme.text : Theme.textSecondary
             font.family: Theme.font
             font.pixelSize: Theme.sizeXs

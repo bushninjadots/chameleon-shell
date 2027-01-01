@@ -44,7 +44,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 - Code rules live in `ARCHITECTURE.md`: file size ceilings, no `sh -c` (argument arrays only), all colour and type from `services/Theme.qml`, GPU-first static geometry (`QtQuick.Shapes`), `Canvas` only for live visualisers and the radial dial.
 - External tools are optional and must degrade gracefully when missing (`nmcli`, `bluetoothctl`, `cava`, `brightnessctl`, `matugen`, `herdr-app`, `hc`). Quickshell may start without `~/.local/bin` on `PATH`; launch user-installed tools PATH-safely.
 ## Brand Commitments
-- Name: **Chameleon Shell**. Voice in the UI: plain words in sentence case in every panel ("Power", "Shut down", "Nothing saved yet"). The bar and the cockpit look keep terse hardware-telemetry labels (`NET // OK`, `SYS.CFG`, `[!]` for faults), uppercase tabular readouts.
+- Name: **Chameleon Shell**. Voice in the UI: plain words in sentence case in every panel ("Power", "Shut down", "Nothing saved yet"). The bar speaks the same way, in few words; `[!]` marks a fault. Only the cockpit looks keep terse hardware-telemetry labels (`NET // OK`, `SYS.CFG`) and uppercase tabular readouts (Settings › Bar › Style › Words on the bar).
 - Binding visual rules already recorded in `DESIGN.md` and `AGENTS.md` (JetBrains Mono, semantic accents, compact spec). This file does not restate them.
 
 ## Evidence on Hand

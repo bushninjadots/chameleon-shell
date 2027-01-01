@@ -11,6 +11,10 @@ Item {
     property string density: "compact"     // icon | compact | full
     property var bar: null                 // the DynamicBar window (drawer state, screen, …)
     readonly property bool placed: bar !== null && bar.paper !== true      // on a real bar, not on the picture of one in Settings
+    // the module's own words, as its look writes them (geometry barWords). caps: the short form for capitals, when it is not the same words.
+    // Never for a song, a network or a window: those keep the name they have
+    readonly property bool capitals: ShellState.barValue(barId, "barWords") === "capitals"
+    function word(plain, caps) { return !capitals ? plain : caps !== undefined ? caps : String(plain).toUpperCase() }
     property string accentName: ""         // per-module accent override ("" | "signal" | "nominal" | "warning" | "text" | "muted" | hex token)
     property string textRole: ""           // per-module text override
     property string shapeOverride: "inherit" // inherit | pill | chamfer | square | parallelogram

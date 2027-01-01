@@ -11,9 +11,9 @@ function clock(sec) {
 
 function pick(s) {
     s = s || {}
-    if (s.recording && !s.recordShown) return { kind: "rec", text: "REC " + clock(s.recElapsed), tone: "live" }
+    if (s.recording && !s.recordShown) return { kind: "rec", text: "Recording " + clock(s.recElapsed), tone: "live" }
     if (s.event && s.event.text) return { kind: s.event.kind || "event", text: String(s.event.text), tone: s.event.tone || "quiet" }
-    if (s.listening) return { kind: "song", text: "LISTENING", tone: "quiet" }
+    if (s.listening) return { kind: "song", text: "Listening", tone: "quiet" }
     if (s.timerText) return { kind: "timer", text: String(s.timerText), tone: "nominal" }
     return null
 }
@@ -21,6 +21,6 @@ function pick(s) {
 // the charger event: plugged in reads healthy (nominal), unplugged stays quiet; pct is 0..1 (or < 0 when unknown)
 function powerEvent(discharging, pct) {
     const p = Number(pct) >= 0 ? " " + Math.round(Number(pct) * 100) + "%" : ""
-    return discharging ? { kind: "power", text: "ON BATTERY" + p, tone: "quiet" }
-                       : { kind: "power", text: "CHARGING" + p, tone: "nominal" }
+    return discharging ? { kind: "power", text: "On battery" + p, tone: "quiet" }
+                       : { kind: "power", text: "Charging" + p, tone: "nominal" }
 }

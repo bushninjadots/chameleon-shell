@@ -59,8 +59,8 @@ Module {
             }
             RollingLabel {
                 visible: root.density !== "icon"
-                text: !root.hasOutput ? (root.vertical ? "--" : "NO SOUND")
-                      : AudioService.muted ? "MUTE" : Math.round(AudioService.volume * 100) + "%"
+                text: !root.hasOutput ? (root.vertical ? "--" : root.word("No sound"))
+                      : AudioService.muted ? root.word("Muted", "MUTE") : Math.round(AudioService.volume * 100) + "%"
                 baseColor: root.silent ? Theme.textSecondary : Theme.text
                 pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true

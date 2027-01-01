@@ -52,7 +52,7 @@ Module {
             }
             BarLabel {
                 visible: root.failed || root.density !== "icon"
-                text: root.vertical ? (root.failed ? "[!]\nUPD" : "UPD") : root.failed ? (root.density === "icon" ? "[!] UPD" : "[!] UPDATES") : "UPDATES"
+                text: root.vertical ? (root.failed ? "[!]\n" : "") + root.word("New", "UPD") : root.failed ? "[!] " + (root.density === "icon" ? root.word("New", "UPD") : root.word("Updates")) : root.word("Updates")
                 horizontalAlignment: Text.AlignHCenter
                 baseColor: root.failed ? Theme.warning : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm

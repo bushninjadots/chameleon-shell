@@ -83,7 +83,7 @@ Module {
             }
             BarLabel {
                 visible: root.dnd && root.density !== "icon"
-                text: "DND"
+                text: root.vertical ? "DND" : root.word("Quiet", "DND")
                 baseColor: Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true

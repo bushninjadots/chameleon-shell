@@ -23,6 +23,7 @@ Module {
 
     function open() { Ui.privacyOpen = !Ui.privacyOpen }
 
+    function said(tag) { return root.capitals ? tag : ({ MIC: "Mic", CAM: "Camera", SCR: "Screen" })[tag] || tag }
     BarWell {
         id: well
         mod: root
@@ -42,7 +43,7 @@ Module {
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {
-                text: root.live ? (root.density === "icon" ? PrivacyWatch.tags[0] : PrivacyWatch.tags.join(root.vertical ? "\n" : " ")) : (root.density === "icon" ? "" : root.vertical ? "PRIV" : "PRIVACY")
+                text: root.live ? (root.density === "icon" ? root.said(PrivacyWatch.tags[0]) : root.vertical || root.capitals ? PrivacyWatch.tags.join(root.vertical ? "\n" : " ") : PrivacyWatch.tags.map(root.said).join(", ")) : (root.density === "icon" ? "" : root.vertical ? root.word("Priv") : root.word("Privacy"))
                 visible: text !== ""
                 baseColor: root.live ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm

@@ -40,7 +40,7 @@ Item {
                 id: under
                 visible: clock.dated
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                text: hub.wide ? (hub.root.activity ? hub.root.activity.text : Qt.formatDateTime(clock.now, "ddd d MMM") + (clock.twelve ? " · " + Qt.formatDateTime(clock.now, "AP") : "")) : clock.minutes
+                text: hub.wide ? (hub.root.activity ? hub.root.word(hub.root.activity.text) : Qt.formatDateTime(clock.now, "ddd d MMM") + (clock.twelve ? " · " + Qt.formatDateTime(clock.now, "AP") : "")) : clock.minutes
                 strong: !hub.wide; font.pixelSize: hub.wide ? Theme.sizeSm : Theme.sizeXl
                 baseColor: hub.wide && hub.root.activity && hub.root.activity.tone === "live" ? Theme.text : Theme.textSecondary
             }

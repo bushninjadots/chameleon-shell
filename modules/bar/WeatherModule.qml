@@ -71,7 +71,7 @@ Module {
             }
             BarLabel {
                 visible: !root.vertical && root.density === "full" && WeatherService.ok
-                text: WeatherService.condition.toUpperCase()
+                text: root.word(WeatherService.condition)
                 baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeXs
             }

@@ -12,7 +12,7 @@ CustomizerCard {
     title: qsTr("Module text and extras")
     open: false
     badge: ({ icon: "Icons only", compact: "Short", full: "Full" })[root.ctx.g("density") || "compact"] || ""
-    searchWords: "density widgets liquid gauges day ribbon focus fold"
+    searchWords: "density words capitals uppercase widgets liquid gauges day ribbon focus fold"
     description: qsTr("How much text the modules show, and small extras in the bar.")
 
     CustomizerPicker {
@@ -21,6 +21,13 @@ CustomizerCard {
         options: [ { v: "icon", t: "ICONS ONLY" }, { v: "compact", t: "SHORT" }, { v: "full", t: "FULL" } ]
         current: root.ctx.g("density")
         onChose: v => root.ctx.setG("density", v)
+    }
+    CustomizerPicker {
+        showLabel: true
+        label: qsTr("Words on the bar")
+        options: [ { v: "plain", t: "NORMAL" }, { v: "capitals", t: "CAPITALS" } ]
+        current: root.ctx.g("barWords") || "plain"
+        onChose: v => root.ctx.setG("barWords", v)
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 8

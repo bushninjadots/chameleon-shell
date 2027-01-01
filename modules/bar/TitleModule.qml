@@ -12,14 +12,15 @@ Module {
     readonly property int wsId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property var win: Hypr.activeWindow
     readonly property bool here: win && win.workspace && win.workspace.id === root.wsId
-    readonly property string cls: root.here ? String(win["class"] || "window").trim().toUpperCase() : ""
+    // "org.mozilla.firefox" is Firefox to anyone
+    readonly property string cls: { const c = root.here ? String(win["class"] || "window").trim() : "", s = c.slice(c.lastIndexOf(".") + 1) || c; return root.capitals ? c.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1) }
     readonly property string rawTitle: root.here ? String(win.title || "").trim() : ""
-    readonly property bool redundant: root.rawTitle.length === 0 || root.rawTitle.toUpperCase() === root.cls
+    readonly property bool redundant: root.rawTitle.length === 0 || root.rawTitle.toUpperCase() === root.cls.toUpperCase()
     readonly property string label: root.here
         ? (root.redundant ? root.cls : root.cls + " · " + root.rawTitle)
-        : qsTr("WORKSPACE %1 · EMPTY").arg(root.wsId)
+        : root.word(qsTr("Workspace %1 · empty")).arg(root.wsId)
     readonly property string iconTag: root.here ? root.cls.slice(0, 4) : "--"
-    readonly property string stateTag: root.here ? (win.fullscreen ? " · FULL SCREEN" : win.floating ? " · FLOATING" : "") : ""
+    readonly property string stateTag: root.here ? (win.fullscreen ? root.word(qsTr(" · full screen")) : win.floating ? root.word(qsTr(" · floating")) : "") : ""
     readonly property real maxW: root.compactPressure ? 120 : root.density === "full" ? 280 : 170
     tip: root.label + root.stateTag + qsTr(" · click for the workspace overview")
     implicitWidth: well.implicitWidth
@@ -55,7 +56,7 @@ Module {
             width: Math.min(implicitWidth, root.maxW)
             value: root.label
             elide: Text.ElideRight
-            font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.capitalization: Font.AllUppercase
+            font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.capitalization: root.capitals ? Font.AllUppercase : Font.MixedCase
             color: root.here ? Theme.text : Theme.textSecondary
         }
         FlipText {

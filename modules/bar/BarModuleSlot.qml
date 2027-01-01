@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import "ModuleCatalog.js" as Catalog
+import "../../components/PlainWords.js" as Plain
 
 Item {
     id: slot
@@ -145,7 +146,7 @@ Item {
             visible: slot.failed   // failed or unknown key: never vanish silently
             x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
-            text: slot.vertical ? "[!]" : ("[!] " + slot.key.toUpperCase())
+            text: slot.vertical ? "[!]" : ("[!] " + Plain.say(Catalog.label(slot.key)))
             color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         BarLabel {
@@ -153,7 +154,7 @@ Item {
             visible: slot.ghost
             x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
-            text: slot.vertical ? Catalog.label(slot.key).slice(0, 4) : Catalog.label(slot.key)
+            text: slot.vertical ? Plain.say(Catalog.label(slot.key)).slice(0, 4) : Plain.say(Catalog.label(slot.key))
             baseColor: Theme.textSecondary
             font.pixelSize: Theme.sizeXs
         }
