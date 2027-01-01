@@ -11,6 +11,7 @@ WellShape {
     property color mark: Theme.signal
     anchors.fill: parent
     z: -1
+    zone: "global"                            // a panel can hang from any edge: the whole wallpaper, not the strip under the top bar
     visible: styled
     kind: String(ShellState.barValue("top", "buttonStyle") || "")
     readonly property real endRadius: ball ? height / 2 : 0      // how round its ends are, for what is drawn over it

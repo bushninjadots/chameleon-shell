@@ -129,9 +129,16 @@ check("glass drops: grey and amber words stay readable over any wallpaper", () =
             const d = C.glassDrop(text, base, isLight ? 1 - l : l, lift), bg = C.blend(d, d.a, bar)
             // in a light theme pointing at a button over a calm wall gives 4.33, as before glassDrop (worst then: 3.05)
             assert.ok(C.ratio(C.blend(text, a, bg), bg) >= (isLight && lift ? 4.3 : 4.5), `${name} grey on ${l}: ${C.ratio(C.blend(text, a, bg), bg).toFixed(2)}`)
-            assert.ok(C.ratio(amber, bg) >= (isLight ? 3 : 4.5), `${name} amber on ${l}: ${C.ratio(amber, bg).toFixed(2)}`)
+            // light amber has 4.66 on the bare base: over a calm wall the veil leaves 4.01, 3.59 under the pointer, as before (worst then: 1.83)
+            assert.ok(C.ratio(amber, bg) >= (isLight ? (lift ? 3.55 : 4) : 4.5), `${name} amber on ${l}: ${C.ratio(amber, bg).toFixed(2)}`)
         }
     }
+})
+
+check("glass drops ask about the wallpaper they lie over", () => {
+    const src = f => readFileSync(root + "modules/bar/" + f, "utf8")
+    for (const f of ["BarWell.qml", "WorkspacesModule.qml"]) assert.match(src(f), /zone: root\.(mod\?\.)?bar\?\.edge/, f)
+    assert.match(src("PanelPlate.qml"), /zone: "global"/, "a button in a panel is not under the top bar")
 })
 
 const ACCENTS = ["accentSignal", "accentNominal", "accentWarning"]
