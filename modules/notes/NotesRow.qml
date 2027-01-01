@@ -73,7 +73,7 @@ Item {
         width: row.width - x - (row.menu ? tools.width : Math.max(28, time.implicitWidth + 12))
         height: main.implicitHeight + (small.visible ? small.implicitHeight : 0) + 20
         opacity: row.away ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(row.away ? 0 : 140) } }
+        Behavior on opacity { NumberAnimation { duration: row.away ? 0 : Theme.animQuick } }
         NotesText {
             id: main
             y: 10
