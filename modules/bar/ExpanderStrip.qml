@@ -32,7 +32,7 @@ Item {
     readonly property alias overflowOpen: overflowBadge.overflowOpen
 
     function noteWidth(k, w) {
-        if (!k || !(w >= 0) || widths[k] === w || pendingWidths[k] === w) return
+        if (!k || !(w >= 0) || (pendingWidths[k] !== undefined ? pendingWidths[k] : widths[k]) === w) return
         const p = Object.assign({}, pendingWidths); p[k] = w; pendingWidths = p
         if (!widthFlushQueued) { widthFlushQueued = true; Qt.callLater(cs.flushWidths) }
     }
@@ -67,7 +67,7 @@ Item {
     implicitWidth: width
     implicitHeight: height
     width: host.expanded ? Math.round(isVert ? Math.max(24, naturalW) : naturalW) : 0
-    height: isVert ? (host.expanded ? Math.round(naturalH) : 0) : 20
+    height: isVert ? (host.expanded ? Math.round(naturalH) : 0) : 24
     opacity: host.reveal
 
     AdaptiveContainer {
@@ -93,18 +93,20 @@ Item {
          : Math.round((cs.height - implicitHeight) / 2)
 
         Repeater {
-            model: cs.shownKeys
+            model: cs.keys     // all of them: those past the room are hidden, never rebuilt (a new one reports a loading width)
             Item {
                 id: cSlot
                 required property string modelData
                 readonly property string src: host.bar && typeof host.bar.resolveModuleSource === "function"
                     ? host.bar.resolveModuleSource(modelData) : ""
-                visible: !cLoader.item || cLoader.item.implicitWidth > 0.5   // a folded module leaves no gap
+                readonly property bool past: cs.hiddenKeys.indexOf(modelData) >= 0      // behind +N: keeps its last width
+                onPastChanged: if (!past) Qt.callLater(cSlot.measure)
+                visible: !past && (!cLoader.item || cLoader.item.implicitWidth > 0.5)   // a folded module leaves no gap
                 implicitWidth: cLoader.item ? cLoader.item.implicitWidth : 0
                 implicitHeight: cLoader.item ? cLoader.item.implicitHeight : 20
                 onImplicitWidthChanged: if (cLoader.item) cSlot.measure()
                 onImplicitHeightChanged: if (cLoader.item) cSlot.measure()
-                function measure() { if (cLoader.item) cs.noteWidth(modelData, implicitWidth < 0.5 ? 0 : cs.isVert ? implicitHeight : implicitWidth) }
+                function measure() { if (cLoader.item && !past) cs.noteWidth(modelData, implicitWidth < 0.5 ? 0 : cs.isVert ? implicitHeight : implicitWidth) }
                 Loader {
                     id: cLoader
                     active: cs.shown && cSlot.src !== ""

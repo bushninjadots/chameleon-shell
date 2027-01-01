@@ -199,7 +199,7 @@ Module {
     tip: isOpen ? "" : childModules.length === 0 ? qsTr("Folding group, empty · add modules in Settings") : qsTr("%1 more: %2").arg(childModules.length).arg(childModules.map(k => Catalog.label(k).toLowerCase()).join(", "))
 
     implicitWidth: mainRow.implicitWidth
-    implicitHeight: exp.vertical ? mainRow.implicitHeight : 20
+    implicitHeight: exp.vertical ? mainRow.implicitHeight : 24
 
     Grid {
         id: mainRow
@@ -218,7 +218,7 @@ Module {
         Item {
             id: toggleChip
             implicitWidth: exp.vertical ? 24 : chipRow.implicitWidth + 8
-            implicitHeight: exp.vertical ? chipRow.implicitHeight + 6 : 20
+            implicitHeight: exp.vertical ? chipRow.implicitHeight + 6 : 24
             width: implicitWidth; height: implicitHeight
             activeFocusOnTab: !Ui.editMode && exp.childModules.length > 0
             Accessible.role: Accessible.Button
