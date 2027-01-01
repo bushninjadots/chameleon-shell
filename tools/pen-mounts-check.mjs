@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -73,7 +74,7 @@ ShellRoot {
     delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /CHECK_FAIL|WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|ERROR|WARN scene:|qml:.*Error/i.test(l))
     if (!out.includes("CHECK_OK pen-mounts") || bad.length) { failed++; console.log("FAIL pen-mounts smoke\n" + (bad.join("\n") || out.slice(-3000))) }
     else console.log("PASS pen-mounts smoke")

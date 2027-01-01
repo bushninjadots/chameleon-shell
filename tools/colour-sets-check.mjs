@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isNoDesktopWarning } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -36,7 +37,7 @@ try {
     delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|qml)|ERROR|WARN scene:/i.test(l))
     ok("offscreen: neon / relay / wallpaper restore / neon-noir preset, zero warnings", out.includes("CHECK_OK colour-sets") && !out.includes("CHECK_FAIL") && bad.length === 0,
        { status: res.status, bad, tail: out.split("\n").filter(l => /CHECK|WARN|ERROR/.test(l)).slice(-12) })

@@ -290,11 +290,11 @@ ShellRoot {
 `)
     const soft = spawnSync("quickshell", ["-p", shellDir], { env: Object.assign({}, env, { QT_QUICK_BACKEND: "software" }), encoding: "utf8", timeout: 30000 })
     const softOut = (soft.stdout || "") + "\n" + (soft.stderr || "")
-    const softBad = softOut.split("\n").filter(l => /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type)|ERROR|WARN qml:/i.test(l))
+    const softBad = softOut.split("\n").filter(l => !isNoDesktopWarning(l) && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type)|ERROR|WARN qml:/i.test(l))
     ok("offscreen, software scene graph: the koi pond falls back to the Canvas replay, draws and takes a paw; ASCII shows Theme.base; zero warnings", softOut.includes("CHECK_OK koi-soft") && softBad.length === 0,
        { status: soft.status, bad: softBad, tail: softOut.split("\n").slice(-12) })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !isNoDesktopWarning(l) && !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|shader|ShaderEffect)|ERROR|WARN scene:|WARN qml:/i.test(l))
     // Without a GPU driver Qt cannot create the renderer these shaders need, so nothing below would be a finding about them.
     // Any other warning (a TypeError, a missing property) is still a failure.

@@ -74,18 +74,18 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     const ctx = read("services/ContextProfile.qml")
     check("on battery the shell saves power without a mode of your own", /batterySaver: true/.test(layout)
         && /saving: selection === "off" && \(ShellState\.layout \|\| \{\}\)\.batterySaver !== false && BatteryWatch\.discharging/.test(ctx) && /saving \? "battery" : selection/.test(ctx))
-    check("a session saved on battery does not keep the battery mode", !/saveCurrent\([^)]*ContextProfile\.current/.test(read("services/SessionService.qml") + read("modules/SetupsPanel.qml")))
+    check("a session saved on battery does not keep the battery mode", ["services/SessionService.qml", "modules/SetupsPanel.qml"].every(f => /saveCurrent\([^)]*, ContextProfile\.kept\)/.test(read(f))))
     check("a visualiser listens only on screen, and not while saving power", /shouldHold: wanted && levels === null && onScreen && !ContextProfile\.lowMotion/.test(read("components/SpectrumVis.qml")))
     check("a bar that is off has no modules", /active: slot\.barWin\.activeBar !== false/.test(read("modules/bar/BarModuleSlot.qml")))
     const wall = read("modules/wallpaper/ProceduralWallpaper.qml"), content = read("modules/wallpaper/ProceduralWallpaperContent.qml"), gate = read("components/FrameGate.qml")
     check("a live wallpaper draws one picture a step", /FrameGate \{ id: gate; target: win; active: win\.visible && wall\.stepping \}/.test(wall) && /onStepped: gate\.step\(\)/.test(wall)
         && (content.match(/root\.stepped\(\)/g) || []).length === 3)
-    check("a clock that stalls does not leave the window frozen", /id: late; interval: 1200; onTriggered: gate\._open\(\)/.test(gate) && /onActiveChanged: if \(!gate\.active\) gate\._open\(\)/.test(gate))
+    check("a clock that stalls does not leave the window frozen", /id: late; interval: 1200; onTriggered: gate\._open\(\)/.test(gate) && /onActiveChanged: if \(!gate\.active && gate\.held\) gate\._open\(\)/.test(gate))
     check("Silk slows down under windows, music or not", /music\.moving && !root\.idle/.test(content))
     check("Inkwell's small cover turns by a Timer, not by a frame loop", /running: platter\.turning && platter\.quick/.test(read("modules/inkwell/InkwellPlatter.qml")))
     for (const f of ["VisHorizonFace", "VisRadialFace"]) {
-        const v = read("modules/widgets/vis/" + f + ".qml"), eased = v.match(/Behavior on (?:x|y|scale|xScale|yScale) \{[^;]*/g) || []
-        check(f + ": no animation runs between two sound samples", eased.length > 0 && eased.every(b => b.includes("!face.isLive")))
+        const moves = (read("modules/widgets/vis/" + f + ".qml").match(/Behavior on (?!color)[^\n]*/g) || [])
+        check(f + ": no animation runs between two sound samples", moves.length > 0 && moves.every(b => /^Behavior on \w+ \{ enabled: face\.motionOn && !face\.isLive;/.test(b)))
     }
     for (const f of ["VisualizerWidget", "MediaOrbWidget"]) check(f + " doesn't listen behind windows", /!root\.buried && !ContextProfile\.lowMotion/.test(read("modules/widgets/" + f + ".qml")))
     check("the system monitor on the desktop asks less often than an open panel", /detailUsers > root\.deskUsers \? 4000 : 10000/.test(read("services/SystemStats.qml")) && /deskUsers/.test(read("modules/widgets/VitalsArcWidget.qml")))

@@ -15,7 +15,7 @@ Item {
     function step() { if (gate.held) gate._open() }
     function _open() { gate.held = false; late.stop(); if (gate.able) gate.target.updatesEnabled = true }
     function _hold() { if (!gate.active || !gate.able || gate.held) return; gate.held = true; gate.target.updatesEnabled = false; late.restart() }
-    onActiveChanged: if (!gate.active) gate._open()
+    onActiveChanged: if (!gate.active && gate.held) gate._open()
     Component.onDestruction: if (gate.held) gate._open()
 
     Connections {

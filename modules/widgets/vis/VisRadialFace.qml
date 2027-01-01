@@ -137,7 +137,6 @@ Item {
                     x: Math.max(3, Math.pow(face.lvAt(spoke.index, face.easedTips), 0.85) * face.maxLen) + 2; y: -(face.spokeH + 2) / 2
                     width: 2; height: face.spokeH + 2
                     color: face.colB
-                    Behavior on x { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                 }
             }
         }

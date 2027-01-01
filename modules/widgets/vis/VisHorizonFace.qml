@@ -151,7 +151,6 @@ Item {
                             x: 0; y: Math.max(1, stage.midY - Math.max(2, Math.min(1, Math.pow(face.lvAt(col.index, face.easedPeaks), 0.84)) * stage.topSpan) - 4)
                             width: col.width; height: 2; radius: 1
                             color: face.colB
-                            Behavior on y { enabled: face.motionOn && !face.isLive; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                         }
 
                         // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
