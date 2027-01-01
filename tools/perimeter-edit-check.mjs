@@ -306,9 +306,8 @@ ShellRoot {
                 r.fail("maskRects grips or unselected primary hnds missing"); return
             }
             Ui.selectedCorner = { cornerId: "tl", screen: Quickshell.screens[0], x: 6, y: 6, w: 80, h: 52 }
-            const arcChip = r.findObj(ed.cornerToolbar, o => o.text === "ARC")
-            const fullChip = r.findObj(ed.cornerToolbar, o => o.text === "FULL")
-            if (!arcChip || !fullChip || !ed.cornerToolbar.anchorRect) { r.fail("CornerToolbar ARC/FULL chips or anchorRect missing"); return }
+            const missing = ["Auto", "Quarter", "Bracket", "Cut", "Island"].filter(l => !r.findObj(ed.cornerToolbar, o => o.text === l))
+            if (missing.length || !ed.cornerToolbar.anchorRect) { r.fail("CornerToolbar shape chips or anchorRect missing: " + missing.join(", ")); return }
             Ui.selectedCorner = null
             Ui.selectedNotch = { barId: "top", index: 0, screen: Quickshell.screens[0] }
             if (!ed.toolbar.anchorRect) { r.fail("D-006 NotchToolbar anchorRect missing"); return }

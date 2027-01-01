@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import "SideFit.js" as SideFit
 
 // PrismFace — one face of the prism island (chameleon-66b): a name tag and a row of ordinary bar modules
 // (BarModuleSlot, so modules, overrides, failure tags and popouts behave as in any section).
@@ -18,10 +19,31 @@ Item {
     property bool showTag: true
     property bool sheen: true
     signal nextFace()
+    // a wing with less room than its modules need: those at its inner end go behind +N, like a bar section's (BarSection)
+    property real budget: -1
+    readonly property real tagW: hasTag ? tag.implicitWidth + 12 : 0
+    readonly property var _all: {
+        const widths = {}
+        let w = 0, n = 0
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (!it) continue
+            const mw = it.measuredW
+            widths[it.modelData] = mw
+            if (mw > 0.5) { w += mw; n++ }
+        }
+        return { widths: widths, full: w + Math.max(0, n - 1) * row.spacing }
+    }
+    property real cachedFull: 0
+    readonly property real fullW: live ? tagW + _all.full : cachedFull
+    onFullWChanged: if (live && _all.full > 0) cachedFull = fullW
+    readonly property bool trimStart: section === "right"
+    readonly property string hiddenList: budget < 0 || Ui.editMode ? "" : SideFit.hidden(keyList, _all.widths, budget - tagW, row.spacing, 28 + row.spacing, trimStart).join(",")
+    readonly property var hiddenKeys: hiddenList ? hiddenList.split(",") : []
     readonly property var keyList: face.live && face.spec && face.spec.keys && face.spec.keys.length > 0 ? face.spec.keys : []   // QVariantList: no Array.isArray
     readonly property int swapAt: {
         if (!flash || flash.key === "" || keyList.length === 0) return -1
-        for (let i = 0; i < keyList.length; i++) if (keyList[i] === flash.key) return i   // held here: that module nods
+        for (let i = 0; i < keyList.length; i++) if (keyList[i] === flash.key && hiddenKeys.indexOf(flash.key) < 0) return i   // held here: that module nods
         return -1
     }
     readonly property bool adding: flash !== null && flash.key !== "" && swapAt < 0      // not here: it flips in at the end
@@ -88,7 +110,12 @@ Item {
             x: face.hasTag ? tag.implicitWidth + 12 : 0
             height: parent.height
             spacing: 10
+            OverflowBadge {
+                barWin: face.barWin; hiddenKeys: face.trimStart ? face.hiddenKeys : []; sectionPrefix: face.section; enabledTrigger: !Ui.editMode
+                anchors.verticalCenter: parent.verticalCenter
+            }
             Repeater {
+                id: rep
                 model: face.keyList
                 Item {
                     id: cell
@@ -98,8 +125,11 @@ Item {
                     readonly property bool cardUp: swapping && face.flash.inA < 89.5
                     width: cardUp && card.item ? card.item.width : slot.width
                     height: row.height
+                    readonly property real measuredW: slot.measuredW
+                    visible: !slot.overflowHidden
                     BarModuleSlot {
                         id: slot
+                        overflowHidden: face.hiddenKeys.indexOf(cell.modelData) >= 0
                         barWin: face.barWin
                         key: cell.modelData
                         section: face.section
@@ -116,6 +146,10 @@ Item {
                         sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
                     }
                 }
+            }
+            OverflowBadge {
+                barWin: face.barWin; hiddenKeys: face.trimStart ? [] : face.hiddenKeys; sectionPrefix: face.section; enabledTrigger: !Ui.editMode
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
         Loader {   // the event's module, added for a moment beside everything else on the face (nothing is replaced)

@@ -33,7 +33,7 @@ Item {
     // SideFit: the width this side wants with every module shown (one shared island), and the room it gets
     property int islandsRev: 0      // as BarSection.slotsRev
     function recount() { islandsRev++ }
-    readonly property real need: islandsRev >= 0 && clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
+    readonly property real need: strip.prismOn ? (prismLoader.item ? prismLoader.item.needW : 0) : islandsRev >= 0 && clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
     readonly property real sideBudget: strip.barWin.sideFit ? (strip.barWin.sideFit[name] ?? -1) : -1
     readonly property real revealSlideDx: {
         const w = strip.barWin
@@ -102,7 +102,7 @@ Item {
         y: strip.barWin.isBottom
            ? strip.height - strip.barWin.barH - (strip.barWin.attach === "flush" ? 0 : strip.barWin.rawInset) - strip.barWin.floatRimY
            : (strip.barWin.attach === "flush" ? 0 : strip.barWin.rawInset) + strip.barWin.floatRimY
-        sourceComponent: Component { PrismStrip { barWin: strip.barWin; wing: strip.name === "center" ? "" : strip.name } }
+        sourceComponent: Component { PrismStrip { barWin: strip.barWin; wing: strip.name === "center" ? "" : strip.name; budget: strip.sideBudget } }
     }
 
     Row {
@@ -161,7 +161,8 @@ Item {
                 // a frameless bar draws no notch body: its centre keeps the sides' line instead of hugging the screen edge
                 readonly property real bareSeat: win.shape === "frameless" && isNotch && win.attach !== "flush" ? win.rawInset : 0
 
-                visible: clSec.shown > 0 || showNotchExtraMods || Ui.editMode
+                // fullW, not shown: shown follows the live widths, and those change with this very visibility (binding loop)
+                visible: clSec.fullW > 0.5 || showNotchExtraMods || Ui.editMode
                 edge: win.edge
                 barId: win.barId
                 moduleKey: isSplit ? splitMk : Catalog.keyOf(win.barId, strip.name, "*")   // no module of its own: the section's style, then the bar's
