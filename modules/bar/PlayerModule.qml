@@ -92,7 +92,7 @@ Module {
             }
             BarLabel {
                 visible: !root.vertical && root.density !== "icon"
-                width: Math.min(implicitWidth, root.density === "full" && !root.compactPressure ? 180 : 110)
+                width: Math.min(implicitWidth, root.density === "full" && !root.compactPressure ? 180 : 145)
                 elide: Text.ElideRight
                 text: root.pillText
                 baseColor: MprisService.playing ? Theme.text : Theme.textSecondary
