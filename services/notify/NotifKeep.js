@@ -44,7 +44,7 @@ function wish(expire) {
     var n = Number(expire)
     if (!isFinite(n) || expire === undefined || expire === null || n < 0) return { holdMs: 0, stays: false }
     if (n === 0) return { holdMs: 0, stays: true }
-    return { holdMs: Math.max(2000, Math.min(60000, Math.round(n < 500 ? n * 1000 : n))), stays: false }
+    return { holdMs: Math.max(2000, Math.min(60000, Math.round(n <= 60 ? n * 1000 : n))), stays: false }
 }
 // Says it all in its title: the one line a notch has room for is enough. Anything with a text, a button or a reply needs a card.
 function oneLine(n) {

@@ -62,7 +62,7 @@ function reply(r, like) {
     if (!r || typeof r !== "object") return undefined
     var v = r.bool !== undefined ? r.bool : r.int !== undefined ? r.int : r.float !== undefined ? r.float : r.str
     if (v === undefined) v = r.css !== undefined ? r.css : r.custom                     // gaps: "20 20 20 20", or four numbers that differ
-    if (v === undefined || v === null || v === "[[EMPTY]]") return undefined
+    if (v === undefined || v === null || v === "[[EMPTY]]" || String(v).trim() === "") return undefined
     if (typeof like === "boolean") return typeof v === "string" ? undefined : Boolean(v)
     if (typeof like !== "number") return typeof v === "string" && v ? v : undefined
     var parts = String(v).trim().split(/\s+/).map(Number)

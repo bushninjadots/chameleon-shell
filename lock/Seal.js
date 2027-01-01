@@ -99,3 +99,9 @@ function layout(w, h, text) {
     var r = Math.min(w * 0.41, h * 0.315), p = split(text), wide = p[0].length * 0.6 + (p[1] ? 0.14 + p[1].length * 0.6 * SMALL : 0)
     return { r: r, cx: w / 2, cy: Math.max(r + 34, h * 0.415), font: r * 1.62 / Math.max(3, wide), thick: r * 0.092 }
 }
+
+// The time in a clock format that may hold the date as well: "ddd d MMM  HH:mm" -> "HH:mm". One without hours stays as it is.
+function timeOnly(format) {
+    var f = String(format || ""), m = /[Hh][^dMy]*[msPp]/.exec(f) || /[Hh]+/.exec(f)
+    return m ? m[0] : f
+}

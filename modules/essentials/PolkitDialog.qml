@@ -84,7 +84,7 @@ PanelWindow {
                     }
                     Text {
                         Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
-                        text: win.flow && win.flow.supplementaryIsError ? qsTr("[!] That did not work") : qsTr("Password needed")
+                        text: win.flow && win.flow.supplementaryIsError ? qsTr("[!] That did not work") : win.flow && !win.flow.isResponseRequired ? qsTr("Permission needed") : qsTr("Password needed")
                         color: win.flow && win.flow.supplementaryIsError ? Theme.warning : Theme.text
                         font { family: Theme.fontDisplay; pixelSize: Theme.sizeTitle; weight: Font.DemiBold }
                     }

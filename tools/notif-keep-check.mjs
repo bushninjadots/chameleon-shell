@@ -64,7 +64,7 @@ const wish = v => ({ ...K.wish(v) })
 assert.deepEqual(wish(20000), { holdMs: 20000, stays: false })
 assert.deepEqual(wish(0), { holdMs: 0, stays: true })
 for (const none of [-1, undefined, null, "x"]) assert.deepEqual(wish(none), { holdMs: 0, stays: false })
-assert.equal(K.wish(900).holdMs, 2000); assert.equal(K.wish(9e6).holdMs, 60000)
+assert.equal(K.wish(900).holdMs, 2000); assert.equal(K.wish(100).holdMs, 2000, "a tenth of a second is not a hundred seconds"); assert.equal(K.wish(5).holdMs, 5000); assert.equal(K.wish(9e6).holdMs, 60000)
 // the notch's one line is enough only when there is nothing more to read or press
 assert.ok(K.oneLine(note(1, { body: " ", actions: [{ id: "default" }] })))
 for (const more of [{ body: "Text", actions: [] }, { body: "" }, { body: "", actions: [], stays: true }, { body: "", actions: [], hasInlineReply: true }]) assert.ok(!K.oneLine(note(1, more)))
