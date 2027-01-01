@@ -22,6 +22,7 @@ Item {
         return AM.slot(["top", "center", "bottom"], mids, p.y, height)
     }
     readonly property var cfg: ShellState.bar(barId)
+    opacity: BarGeometry.hidesAway(cfg) ? 0.4 : 1          // hidden until you point at its edge (Auto-hide)
     readonly property real wide: BarGeometry.railWidth(cfg)
     readonly property bool framed: ShellState.barInFrame(barId)
     readonly property real inset: framed ? 0 : ShellState.bezelWidth + (cfg.attach === "flush" ? 0 : Number(cfg.gapsOut) || 0)

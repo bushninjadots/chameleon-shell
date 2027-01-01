@@ -131,7 +131,7 @@ Singleton {
     }
     function barExclusiveExtent(id, outputName) {
         const cfg = bar(id)
-        if (barInFrame(id) || cfg.exclusiveZone === false) return 0
+        if (barInFrame(id) || cfg.exclusiveZone === false || BarGeometry.hidesAway(cfg)) return 0
         return BarGeometry.extent(cfg, id, BarGeometry.metrics(cfg, id === "bottom", screenProfile(outputName), false), layout.moduleOverrides || {}) + floatRim(id)
     }
 
@@ -142,7 +142,7 @@ Singleton {
             return pb.edge === "top" ? Math.round(pb.height + pb.inset) : 0
         }
         const b = bar("top")
-        if (b.enabled === false) return 0
+        if (b.enabled === false || BarGeometry.hidesAway(b)) return 0
         const sh = b.shape || "islands"
         if (sh === "pill-only") return 0
         const att = barInFrame("top") ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
@@ -160,7 +160,7 @@ Singleton {
             : 0
         const b = bar("bottom")
         const metrics = BarGeometry.metrics(b, true, {}, barInFrame("bottom"))
-        if (!metrics.active) return penH
+        if (!metrics.active || BarGeometry.hidesAway(b)) return penH
         if (metrics.ruler) return Math.max(penH, frameModeOf("bottom") === "fused" ? bezelRimBottom : metrics.height)
         const inset = metrics.attach === "flush" ? 0 : metrics.inset
         const depth = barNotches("bottom").reduce((max, notch) => Math.max(max, notch.depth), 0)

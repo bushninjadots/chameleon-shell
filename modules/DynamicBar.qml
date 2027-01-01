@@ -102,7 +102,7 @@ PanelWindow {
         }
         return rawNotches
     }
-    readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
+    readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged && !away.hides
     readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRimY,
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
@@ -143,7 +143,7 @@ PanelWindow {
     property bool revealEventPeek: false
     property bool herdrOpen: false
     property bool herdrPinned: false       // a pinned Herdr drawer beats hover popouts (HerdrModule writes it)
-    readonly property bool revealActive: revealMode === "all" || keyMode || revealHoverOpen || revealPinned || revealEventPeek
+    readonly property bool revealActive: revealMode === "all" || away.called || keyMode || revealHoverOpen || revealPinned || revealEventPeek
                                       || anyExpanderOpen || barPopouts.open || barPopouts.reveal > 0 || herdrOpen
                                       || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
                                       || bentoView !== ""
@@ -393,7 +393,7 @@ PanelWindow {
         Region { intersection: Intersection.Subtract; width: win._cL ? win._cL.w : 0; height: win._cL ? win._cL.h : 0; y: win.isBottom ? win.height - height : 0 }
         Region { intersection: Intersection.Subtract; width: win._cR ? win._cR.w : 0; height: win._cR ? win._cR.h : 0; x: win.width - width; y: win.isBottom ? win.height - height : 0 }
     }
-    mask: Ui.editMode ? editMask : normalMask
+    mask: Ui.editMode ? editMask : away.still ? normalMask : away.mask
 
     // Screen-edge hotspot strip when bar reveal trigger === "edge"
     Item {
@@ -458,10 +458,10 @@ PanelWindow {
     HoverHandler {
         id: popoutHover
         enabled: !win.isRuler && !Ui.editMode
-        onPointChanged: barPopouts.trackPointer(hovered, point.position)
-        onHoveredChanged: barPopouts.trackPointer(hovered, point.position)
+        onPointChanged: if (away.still) barPopouts.trackPointer(hovered, point.position)
+        onHoveredChanged: barPopouts.trackPointer(hovered && away.still, point.position)
     }
-    BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
+    BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }     BarAway { id: away; bar: win; held: win.revealActive || win.dragInAir || win.dragTargetsHere; span: win.barSurfaceH + Shadows.room; rim: win.floatRimY + (win.attach === "flush" ? 0 : win.rawInset); corner0: win.cornerClearL; corner1: win.cornerClearR }
     BarRulerOverlay { id: rulerBar; barWin: win }
     BarWheel { bar: win } InklineMount { id: inkMount; bar: win } CenterSeat { id: seat; bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
     PointerInkLayer { x: 0; y: win.isBottom ? win.height - win.barSurfaceH : 0; width: win.width; height: win.barSurfaceH; z: 55; barMode: true; active: win.visible && !win.isRuler && !Ui.editMode }

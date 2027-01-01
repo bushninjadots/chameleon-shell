@@ -29,6 +29,7 @@ Item {
     Behavior on grow { NumberAnimation { duration: Theme.animMs(420); easing.type: Easing.InOutCubic } }
     readonly property bool below: barId === "bottom"
     readonly property var cfg: ShellState.bar(barId)
+    opacity: !themed && BarGeometry.hidesAway(cfg) ? 0.4 : 1          // hidden until you point at its edge (Auto-hide)
     readonly property bool framed: ShellState.barInFrame(barId)
     readonly property var m: BarGeometry.metrics(cfg, below, {}, framed)
     readonly property bool themed: !below && ((ShellState.layout || {}).barStyle || "classic") !== "classic"

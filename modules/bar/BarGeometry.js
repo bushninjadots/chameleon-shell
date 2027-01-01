@@ -8,6 +8,9 @@ function sectionPinned(mode, sec) {
     return !pinned || pinned.indexOf(sec) >= 0
 }
 
+// a bar that hides altogether and slides out when the pointer comes to its edge (BarAway.qml)
+function hidesAway(cfg) { return ((cfg || {}).reveal || {}).mode === "none" && cfg.mode !== "ruler" }
+
 function numberOr(value, fallback) {
     return value !== undefined && value !== null && Number.isFinite(Number(value)) ? Number(value) : fallback
 }
@@ -105,6 +108,7 @@ function frameMode(bezelCfg, bezelWidth, id) {
 function barFrameMode(cfg, id, bezelCfg, bezelWidth) {
     const b = cfg || {}, m = frameMode(bezelCfg, bezelWidth, id), shape = id === "bottom" ? ({ notched: "notch", frameless: "frameless" })[b.mode] || b.shape : b.shape
     if (m === "none") return m
+    if (hidesAway(b)) return "floating"                // it slides over the windows, and the frame lies under them
     if (id === "top" && shape === "frameless" || id === "bottom" && b.mode === "frameless") return "floating"
     if (m === "fused" && isWings(b, id)) return "tabs"
     if (m === "tabs" && shape === "notch" && (b.notches || []).some(function (n) { return ((n || {}).modules || []).length > 0 })) return "fused"
