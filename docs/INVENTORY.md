@@ -1,8 +1,8 @@
 # Inventory
 
-Made by `node tools/inventory.mjs` from commit `973bc96` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
+Made by `node tools/inventory.mjs` from commit `60fbcf5` with changes not committed yet, 2026-12-31. Do not edit it; run it again.
 
-1527 files, 159907 lines, 177 checks, 9 presets (classic-island, cutout-prism, glass-pills, minimal-islands, neon-noir, notch, prism-wings, rounded-islands, straight).
+1532 files, 160484 lines, 177 checks, 12 presets (centre-pill, classic-island, cutout-prism, floating-islands, glass-pills, minimal-islands, neon-noir, notch, pills, prism-wings, rounded-islands, straight).
 
 "Named by a check" says that a check mentions the file, not that everything in it is tested.
 What needs a real desktop: [TESTING.md](TESTING.md).
@@ -10,20 +10,20 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | Folder | Files | Lines | Longest file | Named by a check |
 |---|---:|---:|---|---:|
 | (top) | 1 | 199 | shell.qml (199) | 1 |
-| components | 99 | 7723 | Geometry.js (469) | 57 |
+| components | 99 | 7732 | Geometry.js (472) | 57 |
 | components/shaders | 96 | 7027 | frame-music-swell.frag (471) | 29 |
 | components/vis | 6 | 1312 | circuitVisPaint.mjs (333) | 5 |
 | integrations/dropdown | 2 | 349 | cham-fetch.py (254) | 0 |
 | integrations/zen | 16 | 3064 | startpage-browser.sys.mjs (413) | 8 |
 | lock | 12 | 1348 | SealFace.qml (246) | 8 |
 | matugen | 1 | 29 | chameleon.json (29) | 1 |
-| modules | 40 | 7101 | DynamicBar.qml (719) | 29 |
+| modules | 40 | 7119 | DynamicBar.qml (719) | 29 |
 | modules/activity | 6 | 474 | ActivityFace.qml (158) | 1 |
 | modules/apart | 41 | 2922 | ApartMath.js (246) | 8 |
-| modules/bar | 103 | 10410 | PrismStrip.qml (346) | 57 |
+| modules/bar | 104 | 10533 | ModuleCatalog.js (350) | 57 |
 | modules/bento | 42 | 6673 | BentoSlab.qml (350) | 11 |
 | modules/connections | 6 | 568 | ConnWifiList.qml (252) | 2 |
-| modules/customizer | 134 | 11399 | ModuleRow.qml (349) | 58 |
+| modules/customizer | 134 | 11402 | ModuleRow.qml (349) | 58 |
 | modules/deck | 20 | 2130 | CommandDeck.qml (305) | 3 |
 | modules/editor | 23 | 2426 | ModuleInspector.qml (349) | 12 |
 | modules/essentials | 13 | 1902 | TaskManagerDrawer.qml (303) | 12 |
@@ -32,7 +32,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/inkfx | 7 | 494 | WorkspaceInkSweep.qml (115) | 2 |
 | modules/inkline | 12 | 1106 | InklineLayer.qml (311) | 7 |
 | modules/inkwell | 27 | 2139 | InkwellPlayer.qml (347) | 10 |
-| modules/island | 42 | 3581 | BarPopoutStage.qml (350) | 24 |
+| modules/island | 43 | 3681 | BarPopoutStage.qml (349) | 25 |
 | modules/launcher | 34 | 5964 | emojis.json (1916) | 20 |
 | modules/lens | 1 | 259 | LensOverlay.qml (259) | 1 |
 | modules/mixer | 3 | 163 | MixerStreamList.qml (142) | 0 |
@@ -48,7 +48,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | modules/visuals | 21 | 1393 | VisualsScreen.qml (185) | 11 |
 | modules/wallpaper | 71 | 9652 | KoiPaint.mjs (381) | 26 |
 | modules/widgets | 87 | 9289 | MediaOrbWidget.qml (282) | 48 |
-| presets | 9 | 1093 | prism-wings.json (187) | 3 |
+| presets | 12 | 1382 | prism-wings.json (187) | 3 |
 | presets/colours | 2 | 30 | neon.json (15) | 1 |
 | presets/cost | 1 | 16 | looks.json (16) | 0 |
 | services | 83 | 11572 | Hypr.qml (417) | 58 |
@@ -71,7 +71,7 @@ What needs a real desktop: [TESTING.md](TESTING.md).
 | services/settings | 2 | 38 | Corners.js (26) | 1 |
 | services/shadow | 3 | 295 | ShadowLook.js (154) | 3 |
 | services/skins | 1 | 149 | SkinLook.js (149) | 1 |
-| services/state | 24 | 2606 | StateHelpers.js (317) | 21 |
+| services/state | 24 | 2641 | StateHelpers.js (350) | 21 |
 | services/stats | 1 | 78 | StatsParse.js (78) | 1 |
 | services/sysinfo | 1 | 92 | SysInfoParse.js (92) | 1 |
 | services/theme | 5 | 420 | Oklch.js (191) | 4 |

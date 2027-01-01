@@ -1,0 +1,123 @@
+{
+  "name": "Pills",
+  "geometry": {
+    "global": {
+      "fill": "glass",
+      "border": "hairline",
+      "cornerRadius": 999,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.8,
+      "density": "compact",
+      "prismRim": false,
+      "hazardIntensity": 1,
+      "visStyle": "strands",
+      "visColour": "gradient"
+    },
+    "bars": {
+      "top": {}
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off",
+      "frameModes": {
+        "top": "floating"
+      }
+    },
+    "windowFocus": {
+      "mode": "hairline",
+      "padding": 6
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "islands",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 8,
+        "islandGap": 6,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces",
+          "pinned"
+        ],
+        "center": [
+          "weather",
+          "clock",
+          "bento",
+          "games"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ]
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.left.launcher": {
+        "split": true
+      },
+      "top.left.workspaces": {
+        "split": true
+      },
+      "top.left.pinned": {
+        "split": true
+      },
+      "top.center.weather": {
+        "split": true
+      },
+      "top.center.clock": {
+        "split": true
+      },
+      "top.center.bento": {
+        "split": true
+      },
+      "top.center.games": {
+        "split": true
+      },
+      "top.right.player": {
+        "split": true
+      },
+      "top.right.net": {
+        "split": true
+      },
+      "top.right.volume": {
+        "split": true
+      },
+      "top.right.battery": {
+        "split": true
+      },
+      "top.right.notifications": {
+        "split": true
+      },
+      "top.right.settings": {
+        "split": true
+      }
+    }
+  },
+  "theme": {}
+}

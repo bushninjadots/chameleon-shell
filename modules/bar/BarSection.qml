@@ -21,10 +21,14 @@ Row {
     property real targetWidth: 0
     property real budget: -1
     readonly property var keys: customKeys !== null ? customKeys : (barWin.cfg[name] || [])
+    // the slots there are, asked again whenever one comes or goes: a Repeater does not report a new list that is as long as the
+    // old one, and an island kept the width of the modules it held before
+    property int slotsRev: 0
+    function recount() { slotsRev++ }
     readonly property var _all: {
         const widths = {}
         let w = 0, n = 0
-        for (let i = 0; i < rep.count; i++) {
+        for (let i = 0; sec.slotsRev >= 0 && i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (!it) continue
             const mw = it.measuredW
@@ -38,7 +42,7 @@ Row {
     readonly property var hiddenKeys: (budget < 0 || Ui.editMode) ? [] : SideFit.hidden(keys, _all.widths, budget, gap, 28 + gap, trimStart)
     readonly property var _m: {
         let w = 0, n = 0
-        for (let i = 0; i < rep.count; i++) {
+        for (let i = 0; sec.slotsRev >= 0 && i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (it && !it.overflowHidden && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ }
         }
@@ -48,7 +52,7 @@ Row {
     readonly property real contentW: _m.w
     readonly property int shown: _m.n
     readonly property int firstShown: {
-        for (let i = 0; i < rep.count; i++) {
+        for (let i = 0; sec.slotsRev >= 0 && i < rep.count; i++) {
             const it = rep.itemAt(i)
             if (it && it.visible) return i
         }
@@ -61,7 +65,7 @@ Row {
     function lead(i) { return joined && i > firstShown && (keys[i] === "workspaces" || keys[i - 1] === "workspaces") ? 8 : 0 }
     readonly property int lastShown: {
         let at = -1
-        for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && it.visible) at = i }
+        for (let i = 0; sec.slotsRev >= 0 && i < rep.count; i++) { const it = rep.itemAt(i); if (it && it.visible) at = i }
         return at
     }
     spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
@@ -76,6 +80,8 @@ Row {
     Repeater {
         id: rep
         model: sec.keys
+        onItemAdded: Qt.callLater(sec.recount)
+        onItemRemoved: Qt.callLater(sec.recount)
         BarModuleSlot {
             required property string modelData
             barWin: sec.barWin

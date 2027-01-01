@@ -253,6 +253,17 @@ function _ensureTargetBar(L, bid) {
     return bars[bid]
 }
 
+// StateHelpers.thinSeat: the part of a thin-edged bar that takes a button meant for one of its sections, or -1
+function thinSeat(bar, section) {
+    var at = { left: 0, center: 0.5, right: 1 }[section], bays = (bar && bar.notches) || [], best = -1, far = 9
+    if (at === undefined || !(Number(bar.height) < 24) || bar.shape === "islands" || bar.shape === "frameless") return -1
+    for (var i = 0; i < bays.length; i++) {
+        var n = bays[i], pos = Number(n && n.pos), d = Math.abs((pos > 1 ? pos / 1920 : pos) - at)
+        if (Array.isArray(n && n.modules) && n.modules.length && d < far) { best = i; far = d }
+    }
+    return best
+}
+
 // Move `key` anywhere across all 4 bars (left/center/right or top/center/bottom), notch bays, or 4 corners.
 function moveModuleAnywhere(L, key, target, insertIdx) {
     if (!L || !key) return L
@@ -261,7 +272,12 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
         if (oldKey && L.moduleOverrides && L.moduleOverrides[oldKey]) delete L.moduleOverrides[oldKey]
         return L
     }
-    var newKey = ""
+    var newKey = "", seat = target.kind === "bar" && L.bars ? thinSeat(L.bars[target.barId], target.section) : -1
+    if (seat >= 0) {
+        target = { kind: "notch", barId: target.barId, bayIndex: seat }
+        var part = L.bars[target.barId].notches[seat]
+        part.width = (Number(part.width) || 260) + 44
+    }
     if (target.kind === "corner" && cornerIds.indexOf(target.id) >= 0) {
         var cs = L.corners || (L.corners = { tl: [], tr: [], bl: [], br: [] })
         var list = (cs[target.id] || []).filter(function (k) { return k !== key })

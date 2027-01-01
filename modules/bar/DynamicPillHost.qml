@@ -139,7 +139,9 @@ FocusScope {
         anchors.fill: parent
         barId: root.bar ? root.bar.barId : "top"
         edge: root.bar ? root.bar.edge : "top"; stepKey: root.bar ? root.bar.outputName + ":" + root.bar.barId : ""; stepQuiet: root.popoutOpen
-        chassisProfile: "island"
+        // radius 99 and up asks for a pill, as on the islands; open, it keeps the round ends it had closed
+        readonly property bool pillShape: barCr >= 99 && barCh === 0
+        chassisProfile: pillShape ? "inherit" : "island"
         readonly property real barCh: Number(inh("chamferSize", 0)) || 0
         readonly property real barCr: Number(inh("cornerRadius", 8)) || 0
         readonly property bool trapezoidPill: barCh > 0 && Boolean(root.bar && root.bar.isCutout) && !root.expanded
@@ -148,7 +150,7 @@ FocusScope {
                 ? ({ tl: { chamfer: Math.min(barCh, 10), radius: 0 }, tr: { chamfer: Math.min(barCh, 10), radius: 0 }, br: { chamfer: 0, radius: 0 }, bl: { chamfer: 0, radius: 0 } })
                 : ({ tl: { chamfer: 0, radius: 0 }, tr: { chamfer: 0, radius: 0 }, br: { chamfer: Math.min(barCh, 10), radius: 0 }, bl: { chamfer: Math.min(barCh, 10), radius: 0 } }))
             : null
-        radius: barCh > 0 ? 0 : barCr
+        radius: barCh > 0 ? 0 : pillShape ? Math.round((root.bar ? root.bar.barH : 40) / 2) : barCr
         chamfer: barCh > 0 ? Math.min(barCh, 10) : 0
         fillMode: inh("fill", "solid")
         // smoked-glass floor: a low bar opacity never lets a light or dark wallpaper wash out the pill's text
@@ -172,7 +174,7 @@ FocusScope {
 
         // 1. IDLE: real center BarSection + fallback clock & workspace readout
         BarSection {
-            id: centerSec; z: 2; barWin: root.bar; name: "center"; inSingleBar: true; grouped: true
+            id: centerSec; z: 2; barWin: root.bar; name: "center"; inSingleBar: true; grouped: !plateKind     // buttons with a style of their own stand apart
             anchors.centerIn: parent; height: Math.min(parent.height, root.bar ? root.bar.barH : 36); visible: root.mode === "idle"
         }
         RowLayout {
