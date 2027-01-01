@@ -10,7 +10,7 @@ shows it with no other change. Only artist, album and song names leave the machi
 once a second; each artist/album/song is asked once per run.
 Progress goes to stderr; stdout gets one JSON line: {songs, had, embedded, album, song, artist, none}.
 """
-import hashlib, importlib.util, json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import hashlib, importlib.util, json, os, re, subprocess, sys, time, urllib.error, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,9 +36,7 @@ def mb(path, **q):
     for attempt in range(5):
         mb_wait()
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                return json.loads(r.read().decode("utf-8"))
+            return json.loads(cover.web.read(url, {"User-Agent": UA, "Accept": "application/json"}, timeout=15).decode("utf-8"))
         except OSError as e:          # 503 = throttled, or a dropped connection: back off and retry
             if (isinstance(e, urllib.error.HTTPError) and e.code != 503) or attempt == 4:
                 raise
@@ -47,9 +45,7 @@ def mb(path, **q):
 
 def image(url):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            data = r.read()
+        data = cover.web.read(url, {"User-Agent": UA}, timeout=15, limit=cover.web.PICTURE)
     except Exception:
         return b""
     return data if data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" else b""

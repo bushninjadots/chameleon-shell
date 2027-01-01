@@ -16,6 +16,7 @@ except ImportError:
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 IMAGE_HOST = "i.pinimg.com"
+MOST = 120 * 1024 * 1024      # bytes of one picture
 
 
 def page_image_url(url):
@@ -38,7 +39,8 @@ def page_image_url(url):
 def candidates(url):
     found = []
     for value in (url, page_image_url(url) if IMAGE_HOST not in url else ""):
-        if not value:
+        value = re.sub(r"^http://", "https://", value)
+        if not value.startswith("https://"):
             continue
         clean = value.split("?")[0]
         for size in ("originals", "1200x", "736x"):
@@ -94,10 +96,14 @@ def main():
             if response.status_code != 200 or "image" not in response.headers.get("content-type", ""):
                 continue
             with tempfile.NamedTemporaryFile(delete=False) as handle:
-                for chunk in response.iter_content(1024 * 64):
-                    if chunk:
-                        handle.write(chunk)
                 temporary = Path(handle.name)
+                for chunk in response.iter_content(1024 * 64):
+                    handle.write(chunk)
+                    if handle.tell() > MOST:
+                        break
+            if temporary.stat().st_size > MOST:
+                temporary.unlink()
+                continue
             width, height = dimensions(temporary)
             if width * height > best[0] * best[1]:
                 best = (width, height, url)

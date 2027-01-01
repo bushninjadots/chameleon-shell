@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "hypr"
+import "hypr/HyprOptions.js" as Options
 
 // PointerService — how large the mouse pointer is and how it looks (layout.pointer). Hyprland takes it at once
 // (hyprctl setcursor, which also tells GTK apps); Hypr.qml writes `lua` into the runtime file, so it is there after a login
@@ -15,7 +16,7 @@ Singleton {
     readonly property int usual: Number(own.was) || Number(Quickshell.env("HYPRCURSOR_SIZE") || Quickshell.env("XCURSOR_SIZE")) || 24
     readonly property int size: chosen || usual
     readonly property var lua: {
-        const env = (k, v) => ["XCURSOR_", "HYPRCURSOR_"].map(p => "pcall(hl.env, " + JSON.stringify(p + k) + ", " + JSON.stringify(String(v)) + ", true)")
+        const env = (k, v) => ["XCURSOR_", "HYPRCURSOR_"].map(p => "pcall(hl.env, " + Options.toLua(p + k) + ", " + Options.toLua(String(v)) + ", true)")
         return [].concat(chosen ? env("SIZE", chosen) : [], theme ? env("THEME", theme) : [])
     }
     property var themes: []                // [{ id, name }], read when Settings asks

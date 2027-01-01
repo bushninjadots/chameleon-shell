@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url)), src = f => readFileSync(join(root, f), "utf8")
 const lib = (f, names, ctx = {}) => runInNewContext(src(f).replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "") + `\n;({ ${names} })`, { Math, Number, Array, Object, JSON, isFinite, ...ctx })
 const Ok = lib("services/theme/Oklch.js", "fromOklch, toOklch")
-const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together, frostFrom, forPanel, FROST, forPart, PARTS, PANELS", { Ok })
-const O = lib("services/hypr/HyprOptions.js", "command, validPath")
+const O = lib("services/hypr/HyprOptions.js", "command, validPath, toLua")
+const S = lib("services/shadow/ShadowLook.js", "LOOKS, LIMITS, look, dial, kind, colour, resolve, hyprOptions, skipped, classRegex, ruleLua, toggled, ofWidget, byItself, letters, together, frostFrom, forPanel, FROST, forPart, PARTS, PANELS", { Ok, Options: O })
 let bad = 0
 const ok = (what, cond, got) => { if (!cond) { bad++; console.error("[!] " + what + (got === undefined ? "" : " · got " + JSON.stringify(got))) } }
 const orange = { h: 45, c: 0.08 }, lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b

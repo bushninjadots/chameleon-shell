@@ -76,7 +76,14 @@ Singleton {
         settle.start()
     }
     onReadyChanged: boot()
-    Component.onCompleted: boot()
+    Component.onCompleted: { closeFolders(); boot() }
+    // What the shell keeps about you (activity, notes, settings, covers of what you heard) is for you alone: its folders are
+    // closed to other accounts on this computer, whatever the files in them allow.
+    function closeFolders() {
+        const home = Quickshell.env("HOME"), at = (name, usual) => (Quickshell.env(name) || home + usual) + "/chameleon"
+        if (home) Quickshell.execDetached(["install", "-d", "-m", "700", "--", ShellState.dir, home + "/.local/state/chameleon",
+            at("XDG_STATE_HOME", "/.local/state"), at("XDG_CACHE_HOME", "/.cache")])
+    }
 
     // let migrations and the first debounced saves land before judging or copying the files
     Timer {

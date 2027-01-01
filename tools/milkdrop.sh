@@ -36,7 +36,7 @@ fresh() { [[ -x "$DIR/milkdrop" ]] && { ! can_build || [[ "$(cat "$DIR/built" 2>
 fetch() {
     local new="$DIR/$2.new"
     rm -rf -- "$new"; mkdir -p -- "$new"
-    curl -fsSL --retry 2 --max-time 600 -- "$1" > "$DIR/part.tar.gz" || { rm -rf -- "$new" "$DIR/part.tar.gz"; die "The download failed. Check the internet connection, then try again."; }
+    curl -fsSL --proto "=https" --max-filesize 100M --retry 2 --max-time 600 -- "$1" > "$DIR/part.tar.gz" || { rm -rf -- "$new" "$DIR/part.tar.gz"; die "The download failed. Check the internet connection, then try again."; }
     tar -xzf "$DIR/part.tar.gz" -C "$new" --strip-components=1 --no-same-owner --no-same-permissions --wildcards --no-anchored "$3" \
         || { rm -rf -- "$new" "$DIR/part.tar.gz"; die "The download is damaged. Nothing was changed."; }
     rm -rf -- "$DIR/part.tar.gz" "${DIR:?}/$2"

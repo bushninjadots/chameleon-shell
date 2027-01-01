@@ -61,7 +61,7 @@ Item {
     function fail(msg) { lock.busy = false; lock.pass = ""; lock.pamPrompt = ""; lock.pamInfo = ""; lock.attempts++; lock.phase = "bad"; lock.failMsg = msg || "" }
     PamContext {
         id: pam
-        config: "hyprlock"
+        config: Quickshell.env("LOCK_PAM") || "hyprlock"      // tools/lock.sh picks one that is there
         user: lock.user
         onActiveChanged: if (!active && auth.cancelled) auth.settleCancel()
         onPamMessage: {

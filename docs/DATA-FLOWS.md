@@ -7,6 +7,9 @@ that is not named here fails `tools/data-flows-check.mjs`.
 Everything else stays here: text and QR reading (Lens), notes, activity history, clipboard, usage counts, agents.
 There is no telemetry and no account of ours.
 
+The Python tools read the internet through `tools/web.py`: `https` only, at most so many bytes, and a key is not handed on to
+another site. The folders with what the shell keeps about you are closed to other accounts on the computer.
+
 ## On its own, while something shows it
 
 | Feature | Sent | To | When | Off |

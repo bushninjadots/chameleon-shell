@@ -1,5 +1,6 @@
 .pragma library
 .import "../theme/Oklch.js" as Ok
+.import "../hypr/HyprOptions.js" as Options
 
 // ShadowLook — the looks of a shadow, and what each one is on the wallpaper of the moment. One set of numbers for app windows
 // (Hyprland draws those: decoration:shadow, 0.57) and for desktop widgets (components/SoftShadow.qml), so they match.
@@ -126,7 +127,7 @@ function ruleLua(shadows, on) {
     var skip = skipped(shadows)
     return ['pcall(hl.window_rule, { name = "chameleon-shadow", enabled = ' + (on ? "true" : "false") + ', match = { class = ".+" }, no_shadow = false })',
             'pcall(hl.window_rule, { name = "chameleon-shadow-skip", enabled = ' + (on && skip.length ? "true" : "false") + ", match = { class = "
-                + JSON.stringify(skip.length ? classRegex(skip) : "^$") + " }, no_shadow = true })"]
+                + Options.toLua(skip.length ? classRegex(skip) : "^$") + " }, no_shadow = true })"]
 }
 function toggled(shadows, cls, on) {
     var rest = skipped(shadows).filter(function (c) { return c !== cls })

@@ -4,16 +4,18 @@
 # An empty place uses the city of the system timezone (Europe/Madrid -> Madrid). Geocoding is cached per place in
 # $XDG_CACHE_HOME/chameleon/weather-geo.json so a refresh is one request. A request that fails for a moment is tried
 # three times. Errors come back as {"ok":false,"error":<for people>,"detail":<for the log>}.
-import http.client, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import http.client, importlib.util, json, os, re, sys, time, urllib.error, urllib.parse
+
+_web_spec = importlib.util.spec_from_file_location("web", os.path.join(os.path.dirname(os.path.abspath(__file__)), "web.py"))
+web = importlib.util.module_from_spec(_web_spec)
+_web_spec.loader.exec_module(web)
 
 UA = {"User-Agent": "chameleon-shell-weather"}
 
 def get(url, params):
-    req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params), headers=UA)
     for wait in (2, 5, None):
         try:
-            with urllib.request.urlopen(req, timeout=12) as r:
-                return json.loads(r.read().decode("utf-8"))
+            return json.loads(web.read(url + "?" + urllib.parse.urlencode(params), UA, timeout=12).decode("utf-8"))
         except (OSError, ValueError, http.client.HTTPException) as e:
             refused = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429
             if refused or wait is None:

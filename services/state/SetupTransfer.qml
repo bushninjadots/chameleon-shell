@@ -6,6 +6,7 @@ import "./StateHelpers.js" as H
 import "./StateValidator.js" as V
 import "./StateRepair.js" as R
 import "./IpcParse.js" as Ipc
+import "../hypr/HyprOptions.js" as Options
 
 // SetupTransfer — whole-setup export/import (IPC target chameleon-setup) and restoreDomains(), which StateDoctor uses
 // for snapshots too. Limited to the five settings domains; every domain is checked before any is applied. Retired values
@@ -52,8 +53,16 @@ QtObject {
         const bundle = parsed.value
         if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== host.schemaVersion)
             return "ERR: unsupported setup version"
+        // a setup can come from anybody: of Hyprland's options it brings only those for the look (HyprOptions.js SHARED)
+        const geometry = bundle.domains?.geometry, theirs = geometry?.hyprPersist
+        let left = []
+        if (geometry && typeof geometry === "object" && (theirs === undefined || (theirs && typeof theirs === "object" && !Array.isArray(theirs)))) {
+            const taken = Options.shared(theirs, host.geometry.hyprPersist)
+            geometry.hyprPersist = taken.options; left = taken.left
+        }
         const error = xfer.restoreDomains(bundle.domains, host.editGeneration)
-        return error || "OK: setup applied; settings queued for saving"
+        return error || "OK: setup applied; settings queued for saving" + (left.length
+            ? ". Left out, because they are not about the look: " + left.slice(0, 20).map(k => k.replace(/[^\w:.]/g, "?").slice(0, 60)).join(", ") + (left.length > 20 ? " and " + (left.length - 20) + " more" : "") : "")
     }
     }
 }

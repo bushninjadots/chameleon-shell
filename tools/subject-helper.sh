@@ -24,7 +24,7 @@ fi
 if ! echo "$SUM  $DIR/u2netp.onnx" | sha256sum --check --status 2>/dev/null; then
   echo "Getting the model…"
   PART="$DIR/u2netp.part"; trap 'rm -f -- "$PART"' EXIT
-  curl -fsSL --max-time 300 -o "$PART" "$URL" || { echo "The model could not be downloaded." >&2; exit 1; }
+  curl -fsSL --proto "=https" --max-filesize 50M --max-time 300 -o "$PART" "$URL" || { echo "The model could not be downloaded." >&2; exit 1; }
   echo "$SUM  $PART" | sha256sum --check --status || { echo "The download is damaged. Nothing was installed." >&2; exit 1; }
   mv -f -- "$PART" "$DIR/u2netp.onnx"
 fi
