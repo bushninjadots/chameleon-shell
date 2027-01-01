@@ -17,6 +17,7 @@ Item {
     readonly property bool isPrismIsland: true     // BarPopoutStage: modules in here open islands on click only
     // "" = the centre prism; "left" / "right" = a wing (layout "wings"), with faces of its own under prism.wings.<side>
     property string wing: ""
+    property real budget: -1               // a wing beside a wide centre: the room it gets (SideFit); -1 = no limit
     readonly property var pcfg: barWin.cfg.prism || ({})
     readonly property var own: wing ? ((pcfg.wings && pcfg.wings[wing]) || ({})) : pcfg
     // hand-edited state may hold anything: PrismMath keeps only { name, keys[] } faces (QVariantList-safe)
@@ -75,6 +76,8 @@ Item {
         for (let i = 0; i < faceRep.count; i++) { const it = faceRep.itemAt(i); if (it) w = Math.max(w, it.contentW) }
         return Math.round(w + padL + padR + sidePipPad)
     }
+    property int facesRev: 0; function recount() { facesRev++ }      // as BarSection.slotsRev
+    readonly property real needW: { let w = 0; for (let i = 0; facesRev >= 0 && i < faceRep.count; i++) w = Math.max(w, faceRep.itemAt(i)?.fullW ?? 0); return Math.round(w + padL + padR + sidePipPad) }   // with every module shown (SideFit)
     height: faceH
 
     Accessible.role: Accessible.PageTabList
@@ -214,6 +217,7 @@ Item {
             clip: true   // neighbouring faces must not spill above or below the bar
             Repeater {
                 id: faceRep
+                onItemAdded: Qt.callLater(prism.recount)
                 model: prism.faces
                 PrismFace {
                     required property var modelData
@@ -221,7 +225,7 @@ Item {
                     barWin: prism.barWin
                     spec: modelData
                     section: prism.wing || "center"
-                    showTag: prism.showTag
+                    showTag: prism.showTag; budget: prism.budget < 0 ? -1 : Math.max(0, prism.budget - prism.padL - prism.padR - prism.sidePipPad)
                     sheen: prism.sheen
                     width: view.width - prism.sidePipPad
                     height: view.height

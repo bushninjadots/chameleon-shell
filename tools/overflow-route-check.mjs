@@ -19,6 +19,8 @@ const exStripSrc = readFileSync(join(root, "modules/bar/ExpanderStrip.qml"), "ut
 const exModSrc = readFileSync(join(root, "modules/bar/ExpanderModule.qml"), "utf8")
 
 assert.ok(/OverflowBadge\s*\{/.test(dySrc) && /hiddenKeys:\s*tabWrap\.hiddenKeys/.test(dySrc), "DynamicBar wires OverflowBadge with hiddenKeys")
+// a row that takes modules out of its model to fit rebuilds them, reads their loading widths and never settles
+assert.ok(!/model:\s*(tabWrap|cs)\.shownKeys/.test(dySrc + exStripSrc) && /overflowHidden:\s*index >= tabWrap\.shownKeys\.length/.test(dySrc), "fitted rows hide modules past the room, never rebuild them")
 assert.ok(/OverflowBadge\s*\{/.test(exStripSrc) && /hiddenKeys:\s*cs\.hiddenKeys/.test(exStripSrc), "ExpanderStrip wires OverflowBadge with hiddenKeys")
 assert.ok(/leftStrip\.overflowOpen \|\| rightStrip\.overflowOpen/.test(exModSrc), "ExpanderModule holds open while OverflowBadge popup is open")
 assert.ok(/Flickable\s*\{/.test(ovSrc) && /Controls\.ScrollIndicator\.vertical/.test(ovSrc) && /badge\.forceActiveFocus/.test(ovSrc), "OverflowBadge provides scrollable view and focus return")

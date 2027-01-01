@@ -623,7 +623,7 @@ PanelWindow {
                 property bool refitQueued: false
                 property var shownKeys: []
                 property int hiddenCount: 0
-                readonly property var hiddenKeys: keys.slice(shownKeys.length)
+                readonly property var hiddenKeys: keys.slice(shownKeys.length).filter(k => !(widths[k] <= 0.5))     // one that shows nothing now is not "one more"
                 readonly property int gap: fitData.compact ? 6 : 10
                 readonly property real innerW: fitData.innerWidth
                 function noteWidth(k, w) {
