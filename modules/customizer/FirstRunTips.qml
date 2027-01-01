@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 
 // FirstRunTips — three things a new user needs to know about SYS.CFG; dismissed once and remembered.
 Rectangle {
@@ -25,14 +26,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 4
             CustomizerLabel { text: "Start here"; color: Theme.text; font.pixelSize: Theme.sizeText; Layout.fillWidth: true }
-            CustomizerChoice {
-                Layout.fillWidth: false
-                implicitWidth: 22
-                implicitHeight: 24
-                text: "✕"
-                hint: qsTr("Dismiss tips")
-                onPicked: Ui.settingsTipsSeen = true
-            }
+            CloseButton { size: 24; label: qsTr("Dismiss tips"); onActivated: Ui.settingsTipsSeen = true }
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap

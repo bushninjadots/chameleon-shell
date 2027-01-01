@@ -284,10 +284,5 @@ RowLayout {
         onActivated: { Ui.powerOpen = true; hdr.panel.bar.bentoView = "" }
     }
 
-    BentoPillChip {
-        iconName: "close"
-        compact: true
-        label: qsTr("Close")
-        onActivated: hdr.panel.requestClose()
-    }
+    CloseButton { onActivated: hdr.panel.requestClose() }
 }

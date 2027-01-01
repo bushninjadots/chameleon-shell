@@ -144,9 +144,9 @@ PanelWindow {
                         border.width: 1; border.color: Theme.outlineOf(Theme.decor, 0.4)
                         LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.text }
                     }
-                    Text { text: qsTr("Task manager"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { text: qsTr("Task manager"); color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeTitle; weight: Font.Bold } }
                     Text {
-                        text: qsTr("CPU %1% · RAM %2/%3 gb%4")
+                        text: qsTr("CPU %1% · Memory %2 of %3 GB%4")
                             .arg(Math.round(SystemStats.cpu * 100))
                             .arg(SystemStats.memUsedGiB.toFixed(1))
                             .arg(Math.round(SystemStats.memTotalGiB))
@@ -154,8 +154,8 @@ PanelWindow {
                         color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead }
                     }
                     Item { Layout.fillWidth: true }
-                    Text { text: qsTr("LIVE · %1 s").arg(ProcessService.intervalSec.replace(/\.0$/, "")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
-                    PillBtn { label: qsTr("ESC"); onTriggered: Ui.tasksOpen = false }
+                    Text { text: qsTr("Every %1 s").arg(ProcessService.intervalSec.replace(/\.0$/, "")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
+                    CloseButton { onActivated: Ui.tasksOpen = false }
                 }
 
                 RowLayout {
@@ -181,7 +181,7 @@ PanelWindow {
                         }
                     }
                     Repeater {
-                        model: [{ k: "cpu", t: "CPU" }, { k: "mem", t: "MEM" }, { k: "name", t: "NAME" }, { k: "pid", t: "PID" }]
+                        model: [{ k: "cpu", t: "CPU" }, { k: "mem", t: qsTr("Memory") }, { k: "name", t: qsTr("Name") }, { k: "pid", t: "PID" }]
                         delegate: PillBtn {
                             required property var modelData
                             label: modelData.t
@@ -196,9 +196,9 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8 + (procList.contentHeight > procList.height ? 6 : 0); spacing: 8
                     Item { Layout.preferredWidth: 18 }
                     Text { Layout.fillWidth: true; text: qsTr("Process"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("Pid"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("PID"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Text { Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight; text: qsTr("CPU"); color: ProcessService.sortBy === "cpu" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: qsTr("Mem"); color: ProcessService.sortBy === "mem" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: qsTr("Memory"); color: ProcessService.sortBy === "mem" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                     Item { Layout.preferredWidth: win.colAct }
                 }
 

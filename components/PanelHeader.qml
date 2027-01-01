@@ -40,32 +40,5 @@ Item {
         font.pixelSize: Theme.sizeRead
     }
 
-    Rectangle {
-        id: closeBtn
-        visible: hdr.closeVisible
-        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        width: 28; height: 28
-        radius: Theme.corner(6)
-        color: closeArea.containsMouse ? Theme.elevated : "transparent"
-        border.width: 1
-        border.color: closeBtn.activeFocus ? Theme.signal : closeArea.containsMouse ? Theme.outline : "transparent"
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Close")
-        Accessible.onPressAction: hdr.closeRequested()
-        Keys.onReturnPressed: hdr.closeRequested()
-        Keys.onSpacePressed: hdr.closeRequested()
-        LineIcon {
-            anchors.centerIn: parent
-            name: "close"; width: 12; height: 12
-            color: closeArea.containsMouse || closeBtn.activeFocus ? Theme.text : Theme.textSecondary
-        }
-        MouseArea {
-            id: closeArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: hdr.closeRequested()
-        }
-    }
+    CloseButton { visible: hdr.closeVisible; anchors { right: parent.right; verticalCenter: parent.verticalCenter } onActivated: hdr.closeRequested() }
 }

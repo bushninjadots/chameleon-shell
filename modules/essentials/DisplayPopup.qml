@@ -90,11 +90,11 @@ PanelWindow {
                         border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                         LineIcon { anchors.centerIn: parent; name: "monitor"; width: 12; height: 12; color: Theme.signal }
                     }
-                    Text { text: qsTr("Displays"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 0.7 } }
-                    Text { text: DisplayService.activeCount + " / " + DisplayService.count + " " + qsTr("Active"); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
+                    Text { text: qsTr("Displays"); color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeTitle; weight: Font.Bold } }
+                    Text { text: DisplayService.activeCount + " / " + DisplayService.count + " " + qsTr("active"); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
                     Item { Layout.fillWidth: true }
                     ChipBtn { label: qsTr("Refresh"); onTriggered: DisplayService.refresh() }
-                    ChipBtn { label: qsTr("ESC"); onTriggered: Ui.displaysOpen = false }
+                    CloseButton { onActivated: Ui.displaysOpen = false }
                 }
 
                 GridLayout {
@@ -103,10 +103,10 @@ PanelWindow {
                     readonly property bool hasInt: (DisplayService.monitors || []).some(m => m.isInternal)
                     Repeater {
                         model: [
-                            { k: "extend", t: "EXTEND", en: true },
-                            { k: "mirror", t: "MIRROR", en: DisplayService.count >= 2 },
-                            { k: "internal", t: "INTERNAL", en: parent.hasInt && DisplayService.count >= 2 },
-                            { k: "external", t: "EXTERNAL", en: parent.hasExt }
+                            { k: "extend", t: qsTr("Extend"), en: true },
+                            { k: "mirror", t: qsTr("Mirror"), en: DisplayService.count >= 2 },
+                            { k: "internal", t: qsTr("Internal"), en: parent.hasInt && DisplayService.count >= 2 },
+                            { k: "external", t: qsTr("External"), en: parent.hasExt }
                         ]
                         delegate: Rectangle {
                             required property var modelData

@@ -112,12 +112,6 @@ Item {
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             PanelAction { anchors.fill: parent; label: qsTr("Pin drawer open"); Accessible.role: Accessible.CheckBox; Accessible.checked: hdr.pinned; onActivated: hdr.pinToggled() }
         }
-        HerdrLabel {
-            text: "×"
-            size: "md"
-            color: closeHover.hovered ? Theme.text : Theme.textSecondary
-            HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
-            PanelAction { anchors.fill: parent; label: qsTr("Close"); onActivated: hdr.closeRequested() }
-        }
+        CloseButton { size: 24; onActivated: hdr.closeRequested() }
     }
 }

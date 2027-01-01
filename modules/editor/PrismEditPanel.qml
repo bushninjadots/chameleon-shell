@@ -65,7 +65,7 @@ PanelWindow {
                     spacing: 6
                     EditorLabel { text: qsTr("Prism"); color: Theme.signal; font.pixelSize: Theme.sizeRead; anchors.verticalCenter: parent.verticalCenter }
                     EditorLabel { text: qsTr("Scroll the prism to see each face"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; elide: Text.ElideRight }
-                    EditorChip { text: "✕"; hint: qsTr("Close the prism panel"); width: 22; onPicked: Ui.prismEditOpen = false }
+                    CloseButton { size: 24; label: qsTr("Close the prism panel"); onActivated: Ui.prismEditOpen = false }
                 }
                 PrismCard { width: parent.width; ctx: ctx }
             }

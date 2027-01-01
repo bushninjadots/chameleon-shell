@@ -131,7 +131,7 @@ PanelWindow {
                     color: Theme.text; font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
-                EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedNotch = null }
+                CloseButton { size: 24; onActivated: Ui.selectedNotch = null }
             }
             EditorOptionRow {
                 Layout.fillWidth: true

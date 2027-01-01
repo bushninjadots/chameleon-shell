@@ -61,7 +61,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true; Layout.preferredHeight: 26; spacing: 6
         Rectangle { Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: 8; color: "transparent"; border.width: 2; border.color: Theme.signal; Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: Theme.signal } }
-        Text { text: qsTr("Wallpapers"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg; weight: Font.DemiBold } }
+        Text { text: qsTr("Wallpapers"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeTitle; weight: Font.Bold } }
         Chip { text: qsTr("All"); hint: qsTr("Every picture in ~/Pictures/Wallpapers"); active: !root.whActive && !root.showStars; onClicked: root.showAllClicked() }
         Chip { text: qsTr("★ Starred %1").arg(root.starCount); hint: qsTr("Only the ones you starred. F stars the picked one."); active: !root.whActive && root.showStars; onClicked: root.showStarsClicked() }
         Chip { text: qsTr("Wallhaven"); hint: qsTr("Search wallhaven.cc and download from there"); active: root.whActive; onClicked: root.toggleWallhavenClicked() }
@@ -82,7 +82,7 @@ ColumnLayout {
             }
         }
         Chip { text: qsTr("Edit in Studio"); hint: qsTr("Opens the picked picture in the Wallpaper Studio"); onClicked: root.studioClicked() }
-        Chip { text: "✕"; hint: qsTr("Close (Esc)"); labelName: qsTr("Close wallpaper switcher"); onClicked: root.closeClicked() }
+        CloseButton { label: qsTr("Close wallpaper switcher"); onActivated: root.closeClicked() }
     }
 
     RowLayout {
