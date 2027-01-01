@@ -18,5 +18,5 @@ Rectangle {
 
     opacity: shown ? 1 : 0
     visible: opacity > 0.01 && ringWidth > 0
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
 }

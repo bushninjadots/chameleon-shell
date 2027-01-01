@@ -81,7 +81,7 @@ Item {
         under = xs.map((x, i) => { const at = (2 * w + h - x) / (2 * (w + h)), up = body.presence > 0 && body.raises(at) ? body.heightAt(at) : 0; return Math.max(up, under[i] - (fall || 0.5)) })
     }
     opacity: (all.length ? 1 : 0) * there * (ov.searching ? 0.4 : 1)
-    Behavior on opacity { enabled: !swell.ov.motion.awake; NumberAnimation { duration: Theme.animMs(260) } }
+    Behavior on opacity { enabled: !swell.ov.motion.awake; NumberAnimation { duration: Theme.animPanel } }
     visible: opacity > 0.003
 
     Repeater {

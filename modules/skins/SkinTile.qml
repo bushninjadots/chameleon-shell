@@ -29,10 +29,10 @@ Item {
             origin.x: card.width / 2; origin.y: card.height / 2
             axis { x: 0; y: 1; z: 0 }
             angle: root.picked ? 0 : root.side * (mouse.containsMouse ? 12 : 30)
-            Behavior on angle { NumberAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic } }
+            Behavior on angle { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
         }
         scale: root.picked ? 1 : 0.92
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; color: root.ink.elevated }
         Image {
             anchors.fill: parent

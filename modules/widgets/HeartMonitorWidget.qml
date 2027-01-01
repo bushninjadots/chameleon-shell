@@ -76,7 +76,7 @@ Item {
                 radius: Theme.corner(8)
                 color: root.widgetInk.text
                 opacity: go.containsMouse ? 0.08 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(140) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
             }
             Words {
                 id: label

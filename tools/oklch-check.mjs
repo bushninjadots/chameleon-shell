@@ -73,6 +73,14 @@ ok(W.h >= 61 && W.h <= 96 && K.hueDist(W.h, K.toOklch(as).h) > K.hueDist(K.toOkl
 const sem3 = K.semantics({ signal: hex("#FF4D29"), nominal: hex("#B8FF2C"), warning: hex("#FFB800") })
 ok(near(sem3.nominal, hex("#B8FF2C")) && near(sem3.warning, hex("#FFB800")), "vermilion signal leaves semantics alone")
 
+// a dark teal wallpaper in light mode: Matugen's own light accent is grey, so the hue comes from the wallpaper; a grey wallpaper stays grey
+const pale = (hint, adjustments = {}, signal = "#6b6b6b") => K.accents({ signal: hex(signal), primary: hex("#737373"), hint: hint && hex(hint), adjustments }, true)
+const teal = K.toOklch(pale("#091d22").signal), rim = K.toOklch(pale("#091d22").primary)
+ok(teal.c > 0.07 && K.hueDist(teal.h, K.toOklch(hex("#091d22")).h) < 12 && rim.c < teal.c, "a light accent without a hue takes the wallpaper's")
+ok(K.toOklch(pale("#202020").signal).c < 0.01 && K.toOklch(pale(null).signal).c < 0.01, "a grey wallpaper keeps a grey accent")
+ok(near(pale("#091d22", {}, "#00687a").signal, hex("#00687a")), "an accent with a hue of its own stays")
+ok(K.toOklch(pale("#091d22", { saturation: -1 }).signal).c < 0.01, "the saturation slider still takes the colour away")
+
 const ma = hex("#FF4D29"), mb = hex("#3355FF")
 ok(near(K.mix(ma, mb, 0), ma) && near(K.mix(ma, mb, 1), mb), "mix endpoints")
 const mid = K.toOklch(K.mix(ma, mb, 0.5)), la = K.toOklch(ma).l, lb = K.toOklch(mb).l

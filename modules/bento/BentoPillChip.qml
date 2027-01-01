@@ -28,7 +28,7 @@ Rectangle {
         : ((root.hasIcon ? 12 + (root.hasText ? 4 : 0) : 0) + (root.hasText ? cap.implicitWidth : 0) + padH * 2)
     radius: Theme.corner(6)
     scale: Theme.reducedMotion ? 1.0 : (hit.pressed && enabled && root.interactive ? 0.95 : 1.0)
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
     opacity: enabled && root.interactive ? 1 : 0.48
     PanelPlate { id: plate; hovered: hit.containsMouse && root.enabled && root.interactive; marked: root.active || hit.activeFocus; mark: root.active ? root.accentColor : Theme.signal }
     color: plate.styled ? "transparent" : root.active
@@ -36,7 +36,7 @@ Rectangle {
          : (hit.pressed && enabled && root.interactive ? Theme.base : hit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
     border.width: plate.styled ? 0 : 1
     border.color: root.active ? accentColor : (hit.activeFocus || hit.containsMouse ? Theme.signal : Theme.outline)
-    Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+    Behavior on color { ColorAnimation { duration: Theme.animQuick } }
 
     FocusRing { shown: hit.activeFocus; controlRadius: Theme.corner(6) }
 

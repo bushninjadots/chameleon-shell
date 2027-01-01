@@ -26,7 +26,7 @@ Item {
         radius: root.radius
         color: Theme.elevated
         opacity: root.selected ? 0.85 : (root.lit ? 0.55 : 0.0)
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
 
     Rectangle {
@@ -37,7 +37,7 @@ Item {
         radius: 1
         color: root.accent
         opacity: root.selected ? 1.0 : (root.lit ? 0.45 : 0.0)
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
 
     // a soft accent sheen that follows the pointer along the row; clipped to the row, driven by the HoverHandler (no timer)
@@ -57,7 +57,7 @@ Item {
                 GradientStop { position: 0.5; color: Theme.prismPrimary }
                 GradientStop { position: 1; color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0) }
             }
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         }
         Rectangle {
             width: Math.min(120, parent.width * 0.45); height: 1
@@ -69,7 +69,7 @@ Item {
                 GradientStop { position: 0.5; color: Theme.prismPrimary }
                 GradientStop { position: 1; color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0) }
             }
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         }
     }
 }

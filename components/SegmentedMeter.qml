@@ -50,7 +50,7 @@ Rectangle {
                 radius: root.segmentRadius
                 color: index < root.activeCount ? root.activeColor : root.inactiveColor
 
-                Behavior on color { ColorAnimation { duration: Theme.animMs(90) } }
+                Behavior on color { ColorAnimation { duration: Theme.animTap } }
             }
         }
     }

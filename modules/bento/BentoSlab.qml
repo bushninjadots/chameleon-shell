@@ -219,8 +219,8 @@ AdaptiveContainer {
             id: wideBannerHost; clip: true; Layout.fillWidth: true
             Layout.preferredHeight: root.wideBannerVisible && wideProfileCard.item ? wideProfileCard.item.implicitHeight : 0
             opacity: root.wideBannerVisible ? 1 : 0; visible: Layout.preferredHeight > 0.5 || root.wideBannerVisible
-            Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
             Loader {
                 id: wideProfileCard; active: root.wideBannerVisible || wideBannerHost.Layout.preferredHeight > 0.5; width: wideBannerHost.width
                 sourceComponent: Component { ProfileCard { panel: root.panel; wide: true } }

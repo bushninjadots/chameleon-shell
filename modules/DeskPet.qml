@@ -291,7 +291,7 @@ PanelWindow {
         camoMix: root.mood.camoMix; camoOpacity: root.mood.camoOpacity
         skinColor: root.skinColor
         alert: root.brain.state === "curious" || root.brain.state === "held" ? 1 : 0
-        Behavior on alert { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+        Behavior on alert { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
         Behavior on camo { NumberAnimation { duration: Theme.animMs(700); easing.type: Easing.OutCubic } }
         Behavior on cheshire { NumberAnimation { duration: Theme.animMs(620); easing.type: Easing.InOutCubic } }
         tailCurl: 1 - Math.min(1, root.speed / 700)

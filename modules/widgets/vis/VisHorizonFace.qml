@@ -51,7 +51,7 @@ Item {
             spacing: 6
             VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9
                 color: face.isLive ? face.colA : face.widgetInk.muted
-                Behavior on color { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animQuick > 0; ColorAnimation { duration: Theme.animQuick } }
             }
             Text {
                 Layout.fillWidth: true
@@ -146,7 +146,7 @@ Item {
                             x: 0; y: Math.max(1, stage.midY - col.upH - 4)
                             width: col.width; height: 2; radius: 1
                             color: face.colB
-                            Behavior on y { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
+                            Behavior on y { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMove > 0; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                         }
 
                         // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
@@ -163,7 +163,7 @@ Item {
                             transform: Scale {
                                 origin.y: stage.topSpan
                                 yScale: col.upH / Math.max(1, stage.topSpan)
-                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                             }
                         }
 
@@ -193,7 +193,7 @@ Item {
                             }
                             transform: Scale {
                                 yScale: col.dnH / Math.max(1, stage.botSpan * 0.72)
-                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                             }
                         }
                     }

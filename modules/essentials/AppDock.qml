@@ -33,7 +33,7 @@ PanelWindow {
     property bool holding: false
     readonly property bool revealed: dockEnabled && (!autoHide || edgeHov.hovered || dockHov.hovered || menuIdx >= 0 || holding)
     property real revealT: revealed ? 1 : 0
-    Behavior on revealT { NumberAnimation { duration: Theme.animMs(170); easing.type: Easing.OutCubic } }
+    Behavior on revealT { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
 
     Timer { id: hideHold; interval: 420; onTriggered: win.holding = false }
     onHoverIdxChanged: { if (hoverIdx >= 0) { holding = true; hideHold.restart() } }
@@ -201,7 +201,7 @@ PanelWindow {
                                 width: win.iconSize; height: win.iconSize
                                 scale: slot.magScale
                                 transformOrigin: Item.Bottom
-                                Behavior on scale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                                Behavior on scale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                                 AppIcon { anchors.centerIn: parent; appId: slot.modelData.appId; entry: slot.entry; size: win.iconSize - 6 }
                             }
 

@@ -86,7 +86,7 @@ Item {
                 anchors.centerIn: parent
                 width: 24; height: 24
                 rotation: emblem.hot ? 45 : 0
-                Behavior on rotation { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                Behavior on rotation { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: emblem.hot ? root.host.onInk : Theme.text

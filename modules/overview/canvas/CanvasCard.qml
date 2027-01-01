@@ -49,11 +49,11 @@ Item {
     property real _hoverScale: (isHovered && !dropTarget && !host.drag && host.phase === "canvas" && !Theme.reducedMotion) ? 1.025 : 1.0
     property real _foldAlpha: (host.folded && !isActive && !isSelected) ? 0.12 : 1.0
     property real _searchAlpha: searchMatched ? 1 : 0.32
-    Behavior on _tiltY { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
-    Behavior on _tiltX { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
-    Behavior on _hoverScale { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
-    Behavior on _foldAlpha { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
-    Behavior on _searchAlpha { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+    Behavior on _tiltY { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    Behavior on _tiltX { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    Behavior on _hoverScale { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    Behavior on _foldAlpha { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on _searchAlpha { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
 
     readonly property var dropPreview: dropTarget
         ? CM.dropLayout(mini.rects, { x: mini.zone.x, y: mini.zone.y, w: mini.zone.w, h: mini.zone.h }, host.dragMode)

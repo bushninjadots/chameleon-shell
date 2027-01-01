@@ -88,7 +88,7 @@ Item {
     readonly property real ride: host.frameSwell ? host.outward * host.frameSwell.depth * host.frameSwell.presence * (0.04 + host.frameSwell.thickness * 0.2) : 0
     readonly property bool aside: Boolean(host.frameSwell && host.frameSwell.playing) && host.level < 0 && !host.faulty && !host.near && !host.searched
     property real shown: host.aside ? 0 : 1
-    Behavior on shown { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+    Behavior on shown { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
 
     InklineLine {
         id: line
@@ -100,16 +100,16 @@ Item {
         outward: host.outward
         lit: host.level >= 0 ? host.level : host.rest
         // a second of a song is less than a pixel: only a jump is worth a glide
-        Behavior on lit { enabled: Math.abs(line.lit - (host.level >= 0 ? host.level : host.rest)) > 0.004; NumberAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic } }
+        Behavior on lit { enabled: Math.abs(line.lit - (host.level >= 0 ? host.level : host.rest)) > 0.004; NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
         bead: host.level >= 0 || host.song && MprisService.hasPlayer || InklineState.line === "day" ? 1 : 0
         fault: host.faulty ? 1 : 0
-        Behavior on fault { NumberAnimation { duration: Theme.animMs(300) } }
+        Behavior on fault { NumberAnimation { duration: Theme.animSlow } }
         amp: hold.hears && !host.faulty && host.level < 0 ? 1 : 0
-        Behavior on amp { NumberAnimation { duration: Theme.animMs(350) } }
+        Behavior on amp { NumberAnimation { duration: Theme.animSlow } }
         skip: host.opening
         ptrX: hover.hovered ? hover.point.position.x : 0
         ptrK: host.near && !Theme.reducedMotion ? 1 : 0
-        Behavior on ptrK { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
+        Behavior on ptrK { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     }
     // where a panel hangs from the bar the line opens with it, as the bar's own border does: from, to, how far
     readonly property vector4d opening: {
@@ -226,7 +226,7 @@ Item {
     Component.onCompleted: { hold.writer(host.canWrite); if (host.primary) InklineState.setDock(host.output, host.dock) }
     // the middle's own modules make room while it speaks (DynamicBar, SectionStrip)
     property real dim: words.shown ? 0 : 1
-    Behavior on dim { NumberAnimation { duration: Theme.animMs(150) } }
+    Behavior on dim { NumberAnimation { duration: Theme.animQuick } }
     InklineWords {
         id: words
         anchors.fill: parent

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // motion-check — pure motion rules in components/MotionText.js (round 2:
 // R1 decode labels, R3 snap line, R5 in-place status). Run: node tools/motion-check.mjs  (exit 1 on failure)
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
@@ -71,6 +71,19 @@ ok("from bottom: bottom row first", up.cells.find(c => c.y === 80).delay < up.ce
 ok("no cut: every cell present", up.cells.length === 60, up.cells.length)
 ok("whole reveal stays short (<= 360 ms) even for tall panels", M.revealCells(430, 900, 16, 8, true, Math.random).totalMs <= 360)
 ok("empty panel: nothing to do", M.revealCells(0, 0, 16, 0, true, zero).cells.length === 0)
+
+// a thing that only reacts (a Behavior, a Transition) takes one of Theme's six lengths: tap, quick, move, panel, slow, scene. Lengths
+// of their own are for staged scenes, and for the files below, where a Timer or another check counts along
+const ladder = [...readFileSync(root + "services/Theme.qml", "utf8").matchAll(/readonly property int anim(Tap|Quick|Move|Panel|Slow|Scene): animMs\((\d+)\)/g)].map(m => Number(m[2]))
+ok("six lengths, each clearly longer than the one before", ladder.length === 6 && ladder.every((n, i) => !i || n / ladder[i - 1] >= 1.2), ladder)
+const counted = ["modules/apart/ApartStage.qml", "modules/bar/DynamicPillHost.qml", "modules/bar/ExpanderModule.qml", "modules/essentials/PolkitDialog.qml", "modules/notif/NotifToasts.qml", "modules/widgets/frame/FrameOver.qml", "modules/widgets/frame/FramePanels.qml"]
+const own = []
+for (const dir of ["modules", "components"]) for (const f of readdirSync(root + dir, { recursive: true }).map(String)) {
+    const rel = dir + "/" + f
+    if (!f.endsWith(".qml") || f.startsWith("pet/") || counted.includes(rel)) continue
+    readFileSync(root + rel, "utf8").split("\n").forEach((l, i) => { const m = /(?:Behavior on [\w.]+|\bTransition) *\{(?!.*(?:Sequential|Pause)Animation).*animMs\((\d+)\)/.exec(l); if (m && Number(m[1]) <= 440) own.push(rel + ":" + (i + 1) + " " + m[1]) })
+}
+ok("what reacts uses Theme.animTap … animScene", own.length === 0, own.slice(0, 8))
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

@@ -25,7 +25,7 @@ Item {
         x: root.pane.side; y: root.pane.base
         spacing: 8
         opacity: root.host.awake ? 0.3 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
         Repeater { model: Math.max(0, Math.floor((root.width - 2 * root.pane.side) / 10)); Rectangle { width: 2; height: 1; color: root.host.ink } }
     }
     Repeater {
@@ -37,7 +37,7 @@ Item {
             text: modelData === 30 || modelData === 1000 ? EQ.sayHz(modelData).replace(".0", "") : modelData < 1000 ? modelData : modelData / 1000 + "k"
             color: root.host.soft
             opacity: root.host.awake ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
             font { family: Theme.fontMono; pixelSize: root.host.tLabel }
         }
     }
@@ -104,7 +104,7 @@ Item {
             readonly property string says: EQ.sayHz(p[1]) + (EQ.cuts(p[0]) ? "" : "  " + EQ.sayDb(p[2]))
             x: root.pane.placeX(p[1]); y: root.pane.base - root.pane.curveAt(p[1]) * root.pane.one
             opacity: !EqualiserService.on ? 0.35 : root.host.awake || activeFocus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
             activeFocusOnTab: true
             onActiveFocusChanged: if (activeFocus) root.pane.picked = index
             Accessible.role: Accessible.Slider

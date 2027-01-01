@@ -39,7 +39,7 @@ FocusScope {
     readonly property real wordsIn: Math.max(0, win.e * 2.5 - 1.5)
     readonly property bool shown: Ui.noteCaptureOpen && track.ready
     property real e: win.shown ? 1 : 0
-    Behavior on e { NumberAnimation { duration: Theme.animMs(win.shown ? 200 : 150); easing.type: Easing.OutCubic } }
+    Behavior on e { NumberAnimation { duration: win.shown ? Theme.animMove : Theme.animQuick; easing.type: Easing.OutCubic } }
     signal folded()                              // closed, the line is gone and its ink has landed
 
     readonly property var rect: N.capturePlacement(track.winRect, win.screenRect, { w: Math.min(win.screenRect.w, 480), h: 64, gap: 14 })

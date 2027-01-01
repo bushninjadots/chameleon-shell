@@ -141,7 +141,7 @@ Item {
                     origin.y: cellHost.height / 2
                     xScale: cellHost.slotData ? (cellHost.slotData.scale || 1) : 1
                     yScale: xScale
-                    Behavior on xScale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+                    Behavior on xScale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                 }
             ]
 

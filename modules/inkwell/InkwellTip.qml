@@ -21,7 +21,7 @@ Rectangle {
     border.color: Theme.outline
     visible: opacity > 0.01
     opacity: tip.hit.ringHot && !tip.host.turn.busy ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
     Text {
         id: words
         anchors.centerIn: parent

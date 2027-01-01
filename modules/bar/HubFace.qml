@@ -102,7 +102,7 @@ Item {
                         required property var modelData
                         width: hub.face === "cell" ? 3 : modelData === hub.root.activeId ? 10 : 6; height: 3; radius: height / 2
                         color: modelData === hub.root.activeId ? hub.root.accentColor : hub.root.busy[modelData] ? Theme.textSecondary : Theme.hairline
-                        Behavior on width { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
                     }
                 }
             }

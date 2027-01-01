@@ -55,7 +55,7 @@ Singleton {
     function rung(i, name) { return _plan.ramp ? q(_plan.ramp[i]) : tok(name) }
     readonly property var _rawAcc: okPalette ? OK.accents({
         seed: fromMatugen && mat.wallpaperSeed && ["scheme-fidelity", "scheme-content"].includes(ShellState.theme.matugenScheme)
-              ? Qt.color(mat.wallpaperSeed) : null,
+              ? Qt.color(mat.wallpaperSeed) : null, hint: fromMatugen && mat.wallpaperSeed && !/monochrome|neutral/.test(ShellState.theme.matugenScheme) ? Qt.color(mat.wallpaperSeed) : null,
         adjustments: hsl, signal: tok("accentSignal", true),
         primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
         secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
@@ -330,11 +330,11 @@ Singleton {
     readonly property string motionSpring: motionPreset.spring || motionStyle
     readonly property var emphasizedDecel: motionPreset.decel
     readonly property var emphasized: motionPreset.emphasized
-    readonly property int animPanel: animMs(220)
-    // one timing table for surfaces that grow out of the bar (Bento, Herdr drawer) and hover intent (Herdr; the stage keeps
-    // PopoutIntent.graceMs = 280, notch/expander keep their per-bar settings). Close ≈ 0.7× open, ease-in.
-    readonly property int surfaceOpenMs: animMs(220)
-    readonly property int surfaceCloseMs: animMs(160)
+    // how long things take (DESIGN.md, Motion): tap a press · quick a colour, a hover · move a row, a marker · panel · slow · scene a large change
+    readonly property int animTap: animMs(100); readonly property int animQuick: animMs(140); readonly property int animMove: animMs(180)
+    readonly property int animPanel: animMs(220); readonly property int animSlow: animMs(320); readonly property int animScene: animMs(420)
+    // surfaces that grow out of the bar (close ≈ 0.7× open, ease-in), and hover intent (Herdr; the stage has PopoutIntent.graceMs)
+    readonly property int surfaceOpenMs: animMs(220); readonly property int surfaceCloseMs: animMs(160)
     readonly property int hoverOpenMs: 120
     readonly property int hoverCloseMs: 280
     // revealOpacity / revealScale: keep identical to modules/island/BarPopoutMath.js revealOpacity / revealScale (the

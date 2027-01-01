@@ -40,8 +40,8 @@ Item {
     width: mw.rect.w
     height: mw.rect.h
     opacity: mw.lifted ? 0.15 : mw.rect.hidden ? 0.35 : 1
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
-    transform: Translate { y: mw.hot ? -2 : 0; Behavior on y { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    transform: Translate { y: mw.hot ? -2 : 0; Behavior on y { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } } }
 
     CutShape {
         anchors.fill: parent
@@ -65,7 +65,7 @@ Item {
             constraintSize: Qt.size(Math.min(1280, Math.max(1, Math.round(shot.width * _k))),
                                     Math.min(720, Math.max(1, Math.round(shot.height * _k))))
             opacity: hasContent ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         }
     }
     AppIcon {

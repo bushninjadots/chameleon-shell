@@ -63,7 +63,7 @@ PanelWindow {
             x: 12; y: 12; width: parent.width - 24
             spacing: 8
             opacity: Ui.drag !== null ? 0.25 : 1
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 EditorLabel { text: qsTr("Edit bar"); color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.rightMargin: 4 }

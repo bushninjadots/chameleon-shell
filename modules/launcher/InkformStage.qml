@@ -67,7 +67,7 @@ Item {
         field: Qt.rect(card.x + stageBox.x, card.y + stageBox.y, stageBox.width, stageBox.height)
     }
     InkformActivity { id: activity; stage: parent; busy: pull.flying }
-    Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on openT { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
     Rectangle {
         anchors.fill: parent
@@ -237,7 +237,7 @@ Item {
                         x: 0; width: listHost.width; height: 46; z: 0
                         y: stage.curIdx * 46 - listView.contentY
                         color: Qt.alpha(stage.accentTint, stage.clear ? 0 : 0.11)
-                        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+                        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                     }
 
                     ListView {

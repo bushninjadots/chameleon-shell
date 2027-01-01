@@ -26,7 +26,7 @@ Item {
     property bool called: false                   // the pointer brought it out
     readonly property bool out: !hides || held || called
     property real frac: out ? 1 : 0
-    Behavior on frac { NumberAnimation { duration: Theme.animMs(away.out ? 240 : 200); easing.type: away.out ? Easing.OutCubic : Easing.InCubic } }
+    Behavior on frac { NumberAnimation { duration: away.out ? Theme.animPanel : Theme.animMove; easing.type: away.out ? Easing.OutCubic : Easing.InCubic } }
     readonly property real shift: Math.round((1 - frac) * span) * (edge === "top" || edge === "left" ? -1 : 1)
     readonly property bool still: bar.contentItem.x === 0 && bar.contentItem.y === 0      // at its place: its islands take input again
     readonly property Region mask: Region {}

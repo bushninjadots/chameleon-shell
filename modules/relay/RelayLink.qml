@@ -30,7 +30,7 @@ Item {
         color: root.hot ? root.host.onInk : "transparent"
         border.width: 1
         border.color: root.hot ? root.host.onInk : root.host.dimInk
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        Behavior on color { ColorAnimation { duration: Theme.animQuick } }
     }
     RelayMicro {
         id: label

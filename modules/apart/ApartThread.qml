@@ -80,7 +80,7 @@ Item {
             color: Theme.base
             border.width: 2; border.color: root.count ? Theme.signal : Theme.textSecondary
             scale: pull.pressed ? 1.25 : 1
-            Behavior on scale { NumberAnimation { duration: Theme.animMs(120) } }
+            Behavior on scale { NumberAnimation { duration: Theme.animQuick } }
             Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: width / 2; color: root.count ? Theme.signal : Theme.textSecondary }
         }
         MouseArea {

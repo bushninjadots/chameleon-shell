@@ -18,14 +18,14 @@ Rectangle {
     radius: primary ? 16 : Theme.corner(6)
     clip: true
     scale: Theme.reducedMotion ? 1.0 : (hit.pressed ? 0.94 : 1.0)
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
     color: button.primary
          ? (hit.pressed ? Qt.darker(Theme.signal, 1.15) : hit.containsMouse ? Qt.lighter(Theme.signal, 1.08) : Theme.signal)
          : button.selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
          : (hit.pressed ? Theme.base : hit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
     border.width: button.primary ? 0 : 1
     border.color: enabled && (selected || hit.activeFocus || hit.containsMouse) ? Theme.signal : Theme.outline
-    Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
+    Behavior on color { ColorAnimation { duration: Theme.animTap } }
 
     FocusRing { shown: hit.activeFocus; controlRadius: button.radius }
 

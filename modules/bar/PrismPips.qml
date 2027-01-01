@@ -96,7 +96,7 @@ Item {
                          : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pipMa.containsMouse ? 0.72 : (pips.prism.isHovered ? 0.48 : 0.25))
                     border.width: dot.active && pips.pinned ? 1 : 0
                     border.color: Theme.text
-                    Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                    Behavior on color { ColorAnimation { duration: Theme.animQuick } }
                 }
                 ChameleonTooltip {
                     visible: pipMa.containsMouse

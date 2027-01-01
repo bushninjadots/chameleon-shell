@@ -44,7 +44,7 @@ Item {
     readonly property bool wantsOut: mine && !quiet && !Ui.editMode && visible
         && (show === "music" ? MprisService.playing && !Theme.reducedMotion : show === "open" && StepNews.kind !== "")
     property real out: wantsOut ? 1 : 0
-    Behavior on out { NumberAnimation { duration: Theme.animMs(root.wantsOut ? 260 : 200); easing.type: root.wantsOut ? Easing.OutCubic : Easing.InOutCubic } }
+    Behavior on out { NumberAnimation { duration: root.wantsOut ? Theme.animPanel : Theme.animMove; easing.type: root.wantsOut ? Easing.OutCubic : Easing.InOutCubic } }
 
     // the workspace button, followed through its parents (each x / y read here is tracked)
     function sceneAt(item) { let v = 0; for (let i = item; i; i = i.parent) v += vertical ? i.y : i.x; return v }
@@ -53,7 +53,7 @@ Item {
     property real followC: target ? sceneAt(target) - sceneAt(root) + (vertical ? target.height : target.width) / 2 : 0
     property bool settled: false
     onTargetChanged: { settled = false; if (target) Qt.callLater(() => root.settled = true) }
-    Behavior on followC { enabled: root.settled; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on followC { enabled: root.settled; NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
     readonly property bool listens: S.opens.indexOf(show) >= 0 && visible && spec !== null && spec.long >= 90
     property bool _listening: false

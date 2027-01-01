@@ -22,7 +22,7 @@ Item {
     z: -Math.round(plane[2]) + 1
     opacity: hole && !ov.landing ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
     Shape {
         anchors.fill: parent

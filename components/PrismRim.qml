@@ -26,7 +26,7 @@ Item {
     // spec's "fluid state"; it eases back over 180 ms once the surface settles
     property real phase: 0
     property real _soft: Theme.reducedMotion ? 0 : phase
-    Behavior on _soft { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+    Behavior on _soft { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     property color colorA: Theme.prismPrimary
     property color colorB: Theme.prismTertiary
     property color colorC: Theme.prismSecondary

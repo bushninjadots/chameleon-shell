@@ -54,8 +54,8 @@ Item {
             readonly property var r: root.model ? root.plan[index] : of
             readonly property bool front: of ? of.front || root.order.length === 1 : index === 0
             x: r ? r.x : 0; y: r ? r.y : 0; width: r ? r.w : 0; height: r ? r.h : 0
-            Behavior on x { enabled: root.model && root.sheet?.stage?.standing !== false; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: root.model && root.sheet?.stage?.standing !== false; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: root.model && root.sheet?.stage?.standing !== false; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: root.model && root.sheet?.stage?.standing !== false; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
             scale: 1 - 0.13 * (1 - root.arrive); opacity: root.arrive
             SoftShadow { spec: Shadows.windowsOn ? Shadows.windows : null; of: Qt.rect(0, 0, win.width, win.height); radius: root.rounding }
             WindowBlur { anchors.fill: parent; at: Qt.point(win.x, win.y); screenSize: Qt.size(root.width, root.height); rounding: root.rounding }

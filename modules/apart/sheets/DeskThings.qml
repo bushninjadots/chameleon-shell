@@ -19,7 +19,7 @@ Item {
         width: apps.implicitWidth + 24; height: root.icon + 24
         x: (root.width - width) / 2; y: root.floor - height + (away ? height * 0.6 : 0)
         opacity: away ? 0.6 : 1
-        Behavior on y { NumberAnimation { duration: Theme.animMs(170); easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         barId: "top"; edge: "none"; fillMode: "glass"; borderMode: "hairline"; lineless: ShellState.lineless
         radius: Theme.corner(12); chamfer: Math.min(inh("chamferSize", 0), 8); panelOpacity: inh("opacity", 0.84)
         Row {

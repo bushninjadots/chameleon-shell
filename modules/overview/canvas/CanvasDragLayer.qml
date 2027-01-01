@@ -130,8 +130,8 @@ Item {
         height: chipRow.height + 34
         x: layer.spot.x
         y: layer.spot.y
-        transform: Translate { y: chips.shown ? 0 : 8; Behavior on y { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } } }
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+        transform: Translate { y: chips.shown ? 0 : 8; Behavior on y { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
         CanvasSurface { anchors.fill: parent; active: true; fillBase: Theme.base; bgAlpha: 0.94 }
         Text {
@@ -174,7 +174,7 @@ Item {
                         color: chip.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.1) : Theme.elevated
                         border.width: 1
                         border.color: chip.on ? Theme.signal : Theme.outline
-                        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                        Behavior on color { ColorAnimation { duration: Theme.animQuick } }
                     }
                     Item {
                         id: wireBox

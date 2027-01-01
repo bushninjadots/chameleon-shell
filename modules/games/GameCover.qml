@@ -49,7 +49,7 @@ Item {
             anchors.fill: parent
             color: Theme.text
             opacity: ma.containsMouse && !tile.chosen ? 0.12 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(110) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animTap } }
         }
         Rectangle {   // still downloading
             visible: tile.game.progress >= 0

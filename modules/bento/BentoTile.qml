@@ -22,7 +22,7 @@ Item {
 
     implicitHeight: 46
     scale: Theme.reducedMotion ? 1.0 : (body.pressed ? 0.965 : 1.0)
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
 
     PanelPlate { id: plate; hovered: body.containsMouse; marked: tile.on || body.activeFocus; mark: body.activeFocus ? Theme.signal : Theme.nominal }
     Rectangle {
@@ -37,7 +37,7 @@ Item {
         border.color: body.activeFocus ? Theme.signal
                     : tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.58)
                     : Theme.hairline
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        Behavior on color { ColorAnimation { duration: Theme.animQuick } }
 
         InkPointerReaction {
             z: 0

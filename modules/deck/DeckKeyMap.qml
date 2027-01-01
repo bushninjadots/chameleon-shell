@@ -125,8 +125,8 @@ Item {
                 border.width: 1
                 border.color: sel ? Theme.signal : lit ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.55) : Theme.outline
                 opacity: lit || hot || modelData.mod ? 1 : 0.55
-                Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animMs(120) } }
-                Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animQuick } }
+                Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick } }
                 ChamLabel {
                     x: 4; y: 3; width: parent.width - 8
                     text: cap.modelData.legend; elide: Text.ElideRight

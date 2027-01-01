@@ -250,7 +250,7 @@ Module {
         anchors.fill: parent; anchors.margins: -2; radius: root.wellRadius
         color: !root.unframed && modHover.hovered ? Theme.elevated : "transparent"
         border.width: root.activeFocus ? 1 : 0; border.color: root.accentName ? root.accentColor : Theme.signal
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
     Loader {
         id: content

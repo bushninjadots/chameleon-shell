@@ -11,7 +11,7 @@ Rectangle {
     z: 9
     color: Theme.signal
     opacity: prism.awayFromHome ? (prism.facePinned ? 0.9 : 0.5) : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
-    Behavior on width { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on width { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
     Accessible.ignored: true
 }

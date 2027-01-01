@@ -30,7 +30,7 @@ Loader {
         radius: 1
         color: Theme.signal
         opacity: host.item && host.item.awayFromHome ? (host.item.facePinned ? 0.85 : 0.4) : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         Accessible.ignored: true
     }
 }

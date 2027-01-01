@@ -56,7 +56,7 @@ Item {
         border.width: 1
         border.color: face.mixColor(0.5, face.isLive ? 0.35 : 0.14)
         scale: (face.innerR * 2.15 + face.bass * face.maxLen * 1.4) / Math.max(1, full)
-        Behavior on scale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
     }
 
     // Precision outer hairline + rotating active arc
@@ -120,7 +120,7 @@ Item {
                     color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
                     transform: Scale {
                         xScale: spoke.len / Math.max(3, face.maxLen)
-                        Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                        Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animTap > 0; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                     }
                 }
                 Rectangle {     // tip tick (caps): trails the spoke's tip, settling a little slower
@@ -128,7 +128,7 @@ Item {
                     x: spoke.len + 2; y: -(face.spokeH + 2) / 2
                     width: 2; height: face.spokeH + 2
                     color: face.colB
-                    Behavior on x { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
+                    Behavior on x { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMove > 0; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutQuad } }
                 }
             }
         }

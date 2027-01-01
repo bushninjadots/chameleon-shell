@@ -94,7 +94,7 @@ Item {
             width: root.cardWidth; height: root.cardHeight
             opacity: tile.sel || tm.containsMouse ? 1.0 : 0.72
             // selection = brackets + full opacity; tiles keep one height so the strip's baseline stays even
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(180) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMove } }
             ListView.onReused: thumbMissing = false
             onModelDataChanged: thumbMissing = false
             onThumbsRevisionChanged: thumbMissing = false

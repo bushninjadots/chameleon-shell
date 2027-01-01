@@ -44,7 +44,7 @@ Item {
         radius: Theme.corner(8)
         color: root.ink.surface; border.width: 1; border.color: Theme.outlineOf(root.ink.text, 0.2)
         opacity: on ? 1 : 0; visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove } }
         Accessible.role: Accessible.AlertMessage; Accessible.name: root.view.told
         Row {
             id: said

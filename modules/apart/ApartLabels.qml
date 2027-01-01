@@ -18,7 +18,7 @@ Item {
     readonly property var ys: AM.spread(corners.map(c => c.y), 2 * Theme.sizeTitle + 18)
     opacity: on ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.on ? 220 : 140); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: root.on ? Theme.animPanel : Theme.animQuick; easing.type: Easing.OutCubic } }
 
     Repeater {
         id: rep
@@ -36,7 +36,7 @@ Item {
             x: root.lineEnd + 8
             y: Math.round(root.ys[index] - 6 - title.implicitHeight / 2)
             onImplicitWidthChanged: Qt.callLater(root.measure)
-            Behavior on y { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
             activeFocusOnTab: root.on
             onActiveFocusChanged: if (activeFocus) root.stage.hot = index
             Accessible.role: Accessible.Button

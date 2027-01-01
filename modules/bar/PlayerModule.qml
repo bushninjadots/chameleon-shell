@@ -61,7 +61,7 @@ Module {
         focused: root.activeFocus
         transform: Translate {
             x: lean.hovered && root.eqPill && !Theme.reducedMotion && !root.vertical ? Math.max(-3, Math.min(3, (lean.point.position.x - well.width / 2) * 0.05)) : 0
-            Behavior on x { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         }
 
         Loader {

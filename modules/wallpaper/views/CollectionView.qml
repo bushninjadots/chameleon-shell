@@ -198,8 +198,8 @@ Item {
                         applyPulse: layerOrd === 0 ? root.applyPulse : 0
                         sourceSizeW: 300; sourceSizeH: 220
                         transform: [
-                            Translate { x: coverCard.dir * (stackMa.containsMouse ? 14 : 8) * coverCard.layerOrd; y: -coverCard.layerOrd * 6; Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } } },
-                            Rotation { origin.x: cardsBox.width / 2; origin.y: cardsBox.height * 0.8; angle: coverCard.dir * (root.stackTilt + (stackMa.containsMouse ? 4 : 0)); Behavior on angle { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } } }
+                            Translate { x: coverCard.dir * (stackMa.containsMouse ? 14 : 8) * coverCard.layerOrd; y: -coverCard.layerOrd * 6; Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } } },
+                            Rotation { origin.x: cardsBox.width / 2; origin.y: cardsBox.height * 0.8; angle: coverCard.dir * (root.stackTilt + (stackMa.containsMouse ? 4 : 0)); Behavior on angle { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } } }
                         ]
                     }
                 }

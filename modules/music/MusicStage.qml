@@ -188,7 +188,7 @@ Item {
         visible: !stage.eq
         x: stage.shape.x; y: stage.shape.tabs; width: stage.shape.w
         opacity: stage.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
     }
     Item {
         visible: !stage.eq
@@ -206,7 +206,7 @@ Item {
         visible: !stage.eq
         x: stage.shape.x; y: stage.shape.controls; width: stage.shape.w
         opacity: stage.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
     }
     SongLine {
         host: stage
@@ -220,7 +220,7 @@ Item {
         x: stage.eq ? stage.width - width - 24 : 24
         y: stage.shape.wide && !stage.eq ? stage.height - height - 24 : 16
         opacity: stage.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
     }
     MouseArea { anchors.fill: parent; visible: !stage.awake; acceptedButtons: Qt.NoButton; cursorShape: Qt.BlankCursor; Accessible.ignored: true }
 }

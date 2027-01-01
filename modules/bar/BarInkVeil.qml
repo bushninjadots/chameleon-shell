@@ -29,6 +29,6 @@ RectangularShadow {
     radius: Math.min(height / 2, 14); blur: 18; spread: 2
     cached: true
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, alpha)
-    Behavior on color { ColorAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
+    Behavior on color { ColorAnimation { duration: Theme.animScene; easing.type: Easing.OutCubic } }
     Accessible.ignored: true
 }

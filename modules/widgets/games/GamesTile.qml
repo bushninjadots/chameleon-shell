@@ -21,14 +21,14 @@ Item {
     NumberAnimation { id: fadeIn; target: tile; property: "come"; from: 0; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
     z: big ? 0 : 3
     x: place?.x ?? 0; y: place?.y ?? 0; width: place?.w ?? 0; height: place?.h ?? 0
-    Behavior on x { enabled: !tile.big && !tile.flying && !tile.swaps && tile.host.sliding; NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+    Behavior on x { enabled: !tile.big && !tile.flying && !tile.swaps && tile.host.sliding; NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
 
     GamesPicture { id: pic; anchors.fill: parent; game: tile.game; wide: tile.wide }
     Rectangle {   // pointed at
         anchors.fill: parent; radius: pic.radius
         color: Theme.text
         opacity: act.containsMouse && tile.usable ? 0.1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(110) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animTap } }
     }
     Rectangle {   // still downloading
         visible: (tile.game?.progress ?? -1) >= 0
@@ -40,7 +40,7 @@ Item {
     Rectangle {   // the play mark
         visible: opacity > 0
         opacity: tile.usable && !tile.wide && GameLibrary.runId !== tile.gameId && (act.containsMouse || act.activeFocus) ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(110) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animTap } }
         anchors.centerIn: parent
         width: Math.round(Math.max(22, Math.min(46, tile.width * 0.38))); height: width; radius: width / 2
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)

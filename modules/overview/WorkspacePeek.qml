@@ -51,16 +51,16 @@ Item {
     y: py.value
     visible: opacity > 0
     opacity: peek.shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
     Item {
         id: inner
         width: peek.width
         height: col.height + 16
         transform: [
-            Translate { y: peek.shown ? 0 : (peek.fromBelow ? 6 : -6); Behavior on y { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } } },
+            Translate { y: peek.shown ? 0 : (peek.fromBelow ? 6 : -6); Behavior on y { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } } },
             Scale { origin.x: inner.width / 2; origin.y: peek.fromBelow ? inner.height : 0; xScale: peek.shown ? 1 : 0.97; yScale: xScale
-                    Behavior on xScale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } } }
+                    Behavior on xScale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } } }
         ]
         CutShape {
             visible: !peek.borderless && peek.chamfer > 0

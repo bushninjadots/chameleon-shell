@@ -295,7 +295,7 @@ Item {
         id: readout
         visible: opacity > 0.01 && rib.hoverText !== ""
         opacity: rib.hoverActive && rib.width >= 80 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         width: tipTxt.implicitWidth + 10
         height: 15
         radius: Theme.corner(4)

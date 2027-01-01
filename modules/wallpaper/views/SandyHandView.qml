@@ -108,7 +108,7 @@ Item {
             transform: [
                 Translate {
                     y: (root.mode === "hand" && cardHost.slotData && !cardHost.slotData.selected && card.hovered) ? -18 : 0
-                    Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                 },
                 Rotation {
                     origin.x: cardHost.width / 2

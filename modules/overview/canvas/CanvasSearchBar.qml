@@ -151,7 +151,7 @@ Item {
                     width: 2; height: Math.round(Theme.sizeXl * 1.45); anchors.verticalCenter: parent.verticalCenter
                     x: Math.min(parent.width - 2, Math.max(0, searchInput.cursorRectangle.x))
                     color: bar.accentTint; visible: searchInput.activeFocus && searchInput.selectedText.length === 0
-                    Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                    Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

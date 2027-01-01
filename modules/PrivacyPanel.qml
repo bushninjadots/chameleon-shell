@@ -217,7 +217,7 @@ Scope {
                                 Rectangle {   // ink bleed: the focus colour soaking in from the rail, left to right
                                     anchors.fill: parent; anchors.margins: 1; radius: parent.radius - 1
                                     opacity: row.selected ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
                                     gradient: Gradient {
                                         orientation: Gradient.Horizontal
                                         GradientStop { position: 0.0; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.26) }
@@ -229,7 +229,7 @@ Scope {
                                     x: 1; y: 6; width: 2; height: parent.height - 12; radius: 1
                                     color: Theme.signal
                                     opacity: row.selected ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                                 }
 
                                 Column {

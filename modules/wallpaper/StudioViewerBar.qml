@@ -13,7 +13,7 @@ Item {
     readonly property color sheet: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9)
     opacity: viewer.chrome ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
 
     Rectangle {
         id: head

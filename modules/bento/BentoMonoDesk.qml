@@ -287,7 +287,7 @@ RowLayout {
                             width: 1.5; height: 14; radius: 1
                             color: lit ? Theme.signal : Theme.hairline
                             opacity: lit ? 1.0 : 0.45
-                            Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
                         }
 
                         RowLayout {

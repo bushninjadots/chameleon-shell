@@ -101,7 +101,7 @@ Item {
                     width: parent.width; height: parent.height; radius: height / 2
                     color: face.v.dim ? Theme.muted : face.v.mode === "volume" ? Theme.signal : Theme.nominal
                     x: -width * (1 - Math.max(0, face.v.meter))
-                    Behavior on x { enabled: face.visible && face.width > 0; NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                    Behavior on x { enabled: face.visible && face.width > 0; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                 }
             }
         }

@@ -243,7 +243,7 @@ Item {
         }
     }
 
-    Behavior on radius { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
-    Behavior on chamfer { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
-    Behavior on chamferAngle { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+    Behavior on radius { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    Behavior on chamfer { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+    Behavior on chamferAngle { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 }

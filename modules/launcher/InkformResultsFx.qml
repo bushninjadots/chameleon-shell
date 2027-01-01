@@ -51,7 +51,7 @@ Item {
         x: 1; width: Math.min(180, root.width * 0.45); height: 54
         y: Math.max(8, Math.min(root.height - 62, root.activeRowY - 27))
         visible: root.activeRowVisible
-        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter

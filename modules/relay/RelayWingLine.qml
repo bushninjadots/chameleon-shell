@@ -49,7 +49,7 @@ Item {
             strokeStyle: root.draw < 1 ? ShapePath.DashLine : ShapePath.SolidLine
             dashPattern: [root.len / 1.3, root.len / 1.3]
             dashOffset: (1 - root.draw) * root.len / 1.3
-            Behavior on strokeColor { ColorAnimation { duration: Theme.animMs(220) } }
+            Behavior on strokeColor { ColorAnimation { duration: Theme.animPanel } }
             PathSvg { path: root.wingPath }
         }
     }

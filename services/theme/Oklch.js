@@ -98,6 +98,13 @@ function accents(t, light) {
         pri = toOklch(out.primary)
         seed.l = Math.max(0.64, seed.l + 0.04)
         out.signal = fromOklch(seed)
+    } else if (light && t.hint && Math.max(sig.c, pri.c) < 0.02 && toOklch(t.hint).c >= 0.015) {
+        // from a dark wallpaper Matugen's fidelity and content schemes make the light primary black, and grey once it is lightened:
+        // the hue is asked of the wallpaper itself. One without a hue stays grey
+        var wall = toOklch(t.hint), adj = t.adjustments || {}, most = Math.max(0, 1 + (adj.saturation || 0))
+        out.signal = fromOklch({ l: 0.5, c: 0.13 * most, h: wall.h + (adj.hue || 0), a: 1 })
+        pri = { l: 0.54, c: 0.085 * most, h: wall.h + (adj.hue || 0), a: 1 }
+        out.primary = fromOklch(pri); pri = toOklch(out.primary)
     } else if (same) {
         // light pastels sit on the gamut edge (no room for chroma): the signal moves to mid lightness to get vivid
         out.signal = light ? fromOklch({ l: Math.max(0.46, Math.min(0.54, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })   // light chassis: a darker vivid

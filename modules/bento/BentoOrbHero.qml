@@ -65,13 +65,13 @@ Item {
         signal activated()
         implicitWidth: 26; implicitHeight: 26
         scale: Theme.reducedMotion ? 1.0 : (ghit.pressed ? 0.90 : 1.0)
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
         Rectangle {
             anchors.centerIn: parent; width: 26; height: 26; radius: 13
             color: gbtn.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                  : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, ghit.pressed ? 0.72 : ghit.containsMouse ? 0.45 : 0.0)
             border.width: ghit.activeFocus ? 1 : 0; border.color: Theme.signal
-            Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+            Behavior on color { ColorAnimation { duration: Theme.animQuick } }
         }
         LineIcon {
             anchors.centerIn: parent; width: gbtn.iconPx; height: gbtn.iconPx; name: gbtn.iconName
@@ -142,7 +142,7 @@ Item {
                     PathAngleArc {
                         centerX: 114; centerY: 114; radiusX: 55; radiusY: 55; startAngle: -90
                         sweepAngle: Math.max(2, Math.min(359.5, 360 * root.ringProgress))
-                        Behavior on sweepAngle { enabled: !root.scrubbing; NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
+                        Behavior on sweepAngle { enabled: !root.scrubbing; NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -156,7 +156,7 @@ Item {
                 color: Theme.text; border.width: 1.5; border.color: Theme.signal
                 opacity: root.showingMedia && root.loaded && MprisService.canSeek && (arcScrub.ringHovered || root.scrubbing) ? 1.0 : 0.0
                 visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
                 Accessible.ignored: true
             }
 
@@ -189,8 +189,8 @@ Item {
             Item {
                 id: artCore; anchors.centerIn: parent; z: 2; width: 86; height: 86
                 visible: opacity > 0.01; opacity: root.showingMedia ? 1 : 0; scale: root.showingMedia ? 1.0 : 0.92
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
                 Item {
                     id: artSrc; anchors.fill: parent; visible: false; layer.enabled: true
@@ -199,7 +199,7 @@ Item {
                         id: coverImg; anchors.fill: parent; source: root.loaded ? MprisService.artUrl : ""
                         cache: true; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(320, 320)
                         opacity: status === Image.Ready ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
                     }
                     LineIcon { anchors.centerIn: parent; width: 22; height: 22; visible: coverImg.opacity < 0.99; name: "note"; color: Theme.textSecondary }
                 }
@@ -213,8 +213,8 @@ Item {
             ColumnLayout {
                 anchors.centerIn: parent; z: 2; spacing: 1
                 visible: opacity > 0.01; opacity: !root.showingMedia ? 1 : 0; scale: !root.showingMedia ? 1.0 : 0.92
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                 BentoLabel {
                     Layout.alignment: Qt.AlignHCenter; text: root.heroTimeText
                     Layout.maximumWidth: 92; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8   // stays inside the 110 px ring

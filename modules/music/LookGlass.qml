@@ -20,7 +20,7 @@ Item {
         readonly property real unit: look.host.shape.k
         readonly property real edge: Math.round((look.host.player.length > 0 ? look.host.progress : 0.5) * width * look.host.ratio) / look.host.ratio
         property real held: hand.near || hand.holding ? 1 : 0
-        Behavior on held { NumberAnimation { duration: Theme.animMs(200) } }
+        Behavior on held { NumberAnimation { duration: Theme.animMove } }
         readonly property vector2d box: Qt.vector2d(width, height)
         readonly property vector2d dim: Qt.vector2d(look.host.shape.dim[0], look.host.shape.dim[1])
         readonly property real down: look.host.shape.wide ? 0 : 1

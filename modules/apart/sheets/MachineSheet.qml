@@ -84,7 +84,7 @@ Item {
             x: root.cx; y: root.cy
             rotation: AM.handAt(root.valueOf(modelData))
             opacity: root.idle ? 0.35 : 1
-            Behavior on rotation { enabled: root.held === ""; RotationAnimation { duration: Theme.animMs(260); direction: RotationAnimation.Shortest; easing.type: Easing.OutCubic } }
+            Behavior on rotation { enabled: root.held === ""; RotationAnimation { duration: Theme.animPanel; direction: RotationAnimation.Shortest; easing.type: Easing.OutCubic } }
             Rectangle { x: -width / 2; y: -height; width: hand.modelData.w * root.k; height: root.r * hand.modelData.len; radius: width / 2; color: hand.modelData.c; antialiasing: true }
             Rectangle {                 // its tip, to turn it by
                 id: tip
