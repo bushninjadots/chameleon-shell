@@ -32,7 +32,7 @@ Item {
     property real _tipY: selectedRowY
     Behavior on _tipY {
         enabled: root.tendrilFade && !Theme.reducedMotion && root._tipY > 0 && root.selectedRowY > 0
-        NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic }
     }
 
     property real _time: 0

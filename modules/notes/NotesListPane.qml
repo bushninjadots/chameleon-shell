@@ -201,7 +201,7 @@ FocusScope {
                 onDropped: pane.drop(modelData)
                 onOpened: pane.openAsked(modelData)
             }
-            displaced: Transition { NumberAnimation { property: "y"; duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
+            displaced: Transition { NumberAnimation { property: "y"; duration: Theme.animPanel; easing.type: Easing.OutCubic } }
             Keys.onPressed: e => {
                 const k = pane.cur, row = pane.book.byKey[k]
                 if (e.key === Qt.Key_Down) { const d = pane.book.near(k, 1); if (d) pane.select(d) }

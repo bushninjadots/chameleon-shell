@@ -24,7 +24,7 @@ Item {
 
     implicitHeight: 50
     scale: Theme.reducedMotion ? 1.0 : (body.pressed ? 0.975 : 1.0)
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
 
     Item {
         anchors.fill: parent
@@ -35,7 +35,7 @@ Item {
             radius: Theme.corner(6)
             opacity: sw.on ? (body.containsMouse || drillHit.containsMouse ? 1.0 : 0.86) : 0.0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) }
@@ -51,7 +51,7 @@ Item {
             color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.24)
             opacity: !sw.on && (body.containsMouse || drillHit.containsMouse) ? 1.0 : 0.0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(130); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         }
 
         // Expanding ink ripple on toggle
@@ -87,7 +87,7 @@ Item {
         radius: 1.5
         color: Theme.signal
         opacity: sw.on ? 1.0 : (body.containsMouse ? 0.32 : 0.0)
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
 
     RowLayout {

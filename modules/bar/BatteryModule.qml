@@ -98,7 +98,7 @@ Module {
                     transform: Scale {
                         origin.x: 0
                         xScale: Math.max(0.08, root.pct)
-                        Behavior on xScale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                        Behavior on xScale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                     }
                 }
             }

@@ -35,8 +35,8 @@ AdaptiveContainer {
     onDraggingChanged: settle()
     x: Math.round((parent.width - width) / 2)
     y: atTop ? bounds.y : parent.height - height - 28
-    Behavior on y { NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+    Behavior on y { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: w => { w.accepted = true } }   // presses stay on the dock
 

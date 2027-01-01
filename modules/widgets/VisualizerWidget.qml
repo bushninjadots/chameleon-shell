@@ -116,7 +116,7 @@ Item {
                 visualCtx: root.widgetVisual
                 width: 9; height: 9
                 color: root.isLive ? root.accentPrimary : root.widgetInk.muted
-                Behavior on color { enabled: (root.widgetVisual?.motionOn ?? true) && Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { enabled: (root.widgetVisual?.motionOn ?? true) && Theme.animQuick > 0; ColorAnimation { duration: Theme.animQuick } }
             }
             Text {
                 Layout.fillWidth: true

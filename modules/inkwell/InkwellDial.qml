@@ -43,7 +43,7 @@ Item {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62)
         opacity: dial.dim ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(150) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
         LineIcon {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: dial.sign === "play" ? dial.r * 0.02 : 0

@@ -33,7 +33,7 @@ Item {
     }
 
     property real p: open ? 1 : 0
-    Behavior on p { NumberAnimation { duration: Theme.animMs(na.open ? 260 : 180); easing.type: na.open ? Easing.OutCubic : Easing.InCubic } }
+    Behavior on p { NumberAnimation { duration: na.open ? Theme.animPanel : Theme.animMove; easing.type: na.open ? Easing.OutCubic : Easing.InCubic } }
 
     // ── room ──
     readonly property var restBay: armed ? NotchFit.bay(bar.baseNotches[0], hostBox.width) : null
@@ -50,8 +50,8 @@ Item {
     // while it is up, a change of size travels too
     property real depthNow: wantDepth
     property real widthNow: wantW
-    Behavior on depthNow { enabled: na.p > 0.5; NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
-    Behavior on widthNow { enabled: na.p > 0.5; NumberAnimation { duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
+    Behavior on depthNow { enabled: na.p > 0.5; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on widthNow { enabled: na.p > 0.5; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     readonly property var tick: p > 0.001 ? ({ p: p, depth: 0, totalDepth: depthNow, width: widthNow, radius: round }) : null
     readonly property real maxDepth: armed ? Math.max(110, wantDepth) : 0       // the surface keeps room for the tallest one
 

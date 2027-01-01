@@ -38,7 +38,7 @@ Item {
     onWayChanged: if (_from) _at = way >= 1 ? want : AM.between(_from, want, way)
     Component.onCompleted: { _size = stage.width + "x" + stage.height; _at = want }
     NumberAnimation { id: glide; target: sheet; property: "way"; to: 1; duration: Theme.animMs(sheet.stage.leaving ? 280 : sheet.stage.settledApart ? 220 : 420); easing.type: sheet.stage.leaving ? Easing.InOutCubic : Easing.OutCubic }
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
 
     width: stage.width; height: stage.height
     opacity: want.o
@@ -53,7 +53,7 @@ Item {
         anchors.fill: parent
         visible: opacity > 0
         opacity: sheet.stage.mode === "apart" && sheet.kind !== "wall" && sheet.kind !== "machine" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(320) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animSlow } }
         color: Qt.alpha(Theme.text, sheet.stage.hot === sheet.index ? 0.09 : 0.035)
         antialiasing: true
     }
@@ -74,7 +74,7 @@ Item {
         sheet: sheet_
         anchors.fill: parent
         opacity: body.status === Loader.Loading ? 0 : 1
-        Behavior on opacity { enabled: sheet.stage.mode !== "flat"; NumberAnimation { duration: Theme.animMs(160) } }
+        Behavior on opacity { enabled: sheet.stage.mode !== "flat"; NumberAnimation { duration: Theme.animMove } }
         Loader {
             id: body
             anchors.fill: parent

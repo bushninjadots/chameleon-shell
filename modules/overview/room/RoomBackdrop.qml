@@ -37,7 +37,7 @@ Item {
         readonly property var wall: wallTex
         readonly property real dark: root.ov.motion.still ? 1 : Math.pow(1 - Math.max(0, Math.min(1, root.ov.motion.n)), 0.7)
         property real quiet: root.ov.searching ? 1 : 0       // while you search the picture steps back behind the words
-        Behavior on quiet { NumberAnimation { duration: Theme.animMs(220) } }
+        Behavior on quiet { NumberAnimation { duration: Theme.animPanel } }
         readonly property var opening: root.ov.opening
         readonly property vector2d box: Qt.vector2d(width, height)
         readonly property vector2d light: Qt.vector2d(root.ov.lamp.x / Math.max(1, width), root.ov.lamp.y / Math.max(1, height))

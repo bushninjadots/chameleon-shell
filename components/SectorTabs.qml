@@ -80,7 +80,7 @@ Item {
                 border.width: 1
                 border.color: cell.active || cell.lit ? sec.accentColor : Theme.outlineOf(sec.accentColor, 0.28)
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.404, 0, 0.404 * 11, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { ColorAnimation { duration: Theme.animQuick } }
             }
             Rectangle {   // active glow
                 visible: cell.active

@@ -102,7 +102,7 @@ Item {
             anchors.centerIn: parent
             width: 4; height: dial.height * 0.56
             rotation: face.hrAngle
-            Behavior on rotation { enabled: face.motionOn; RotationAnimation { duration: Theme.animMs(180); direction: RotationAnimation.Shortest } }
+            Behavior on rotation { enabled: face.motionOn; RotationAnimation { duration: Theme.animMove; direction: RotationAnimation.Shortest } }
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
                 width: 3.5; height: parent.height * 0.48; radius: 1.75
@@ -115,7 +115,7 @@ Item {
             anchors.centerIn: parent
             width: 3; height: dial.height * 0.76
             rotation: face.mnAngle
-            Behavior on rotation { enabled: face.motionOn; RotationAnimation { duration: Theme.animMs(180); direction: RotationAnimation.Shortest } }
+            Behavior on rotation { enabled: face.motionOn; RotationAnimation { duration: Theme.animMove; direction: RotationAnimation.Shortest } }
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 3 }
                 width: 2.5; height: parent.height * 0.48; radius: 1.25

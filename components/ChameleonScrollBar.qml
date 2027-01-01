@@ -26,6 +26,6 @@ T.ScrollBar {
         radius: bar.thickness / 2
         color: Qt.alpha(bar.tint, bar.strength)
         opacity: bar.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove } }
     }
 }

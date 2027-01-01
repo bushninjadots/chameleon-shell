@@ -13,7 +13,7 @@ Item {
     signal changed()
 
     property real volume: AudioService.volume
-    Behavior on volume { enabled: pic.active; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+    Behavior on volume { enabled: pic.active; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     readonly property var timer: TimeService.timers.find(t => t.endsAt > 0 && t.pausedLeft === null) || null
     // in sixtieths, so an hour of sand is not an hour of redrawing
     readonly property real sand: pic.timer ? Math.round(60 * TimeService.timerLeft(pic.timer) / Math.max(1, pic.timer.durationMs)) / 60 : -1

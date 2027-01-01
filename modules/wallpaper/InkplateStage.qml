@@ -60,7 +60,7 @@ Item {
     Timer { id: searchDebounce; interval: 60; onTriggered: root.rebuildList() }
     onShowStarsChanged: rebuildList()
     Component.onCompleted: _initOpen()
-    Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on openT { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
     readonly property string layoutWallView: (ShellState.layout || {}).wallView || "darkroom"
     onLayoutWallViewChanged: if (viewMode !== layoutWallView && WVS.MODES.indexOf(layoutWallView) >= 0) viewMode = layoutWallView

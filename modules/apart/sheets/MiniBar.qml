@@ -26,7 +26,7 @@ Item {
     property real want: 1                 // drawn larger while its layer lies open, as far as its modules leave room
     readonly property real need: parts.need
     property real grow: framed ? 1 : Math.min(want, Math.max(1, stageW / Math.max(1, need, bayNeed)))     // in the frame it is as large as the frame
-    Behavior on grow { NumberAnimation { duration: Theme.animMs(420); easing.type: Easing.InOutCubic } }
+    Behavior on grow { NumberAnimation { duration: Theme.animScene; easing.type: Easing.InOutCubic } }
     readonly property bool below: barId === "bottom"
     readonly property var cfg: ShellState.bar(barId)
     opacity: !themed && BarGeometry.hidesAway(cfg) ? 0.4 : 1          // hidden until you point at its edge (Auto-hide)

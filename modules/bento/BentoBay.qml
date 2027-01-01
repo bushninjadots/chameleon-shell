@@ -220,7 +220,7 @@ Item {
                                 windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)
                                 baseLevel: 0.22; echo: 0.4
                                 intensity: cardHover.hovered ? 0.95 : 0.4
-                                Behavior on intensity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+                                Behavior on intensity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
                             }
                             Loader {
                                 id: cardLoader

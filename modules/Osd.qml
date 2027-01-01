@@ -21,7 +21,7 @@ PanelWindow {
     property bool messageOn: false
     readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume || InkwellState.showsVolume
     property real openT: hideTimer.running ? 1 : 0
-    Behavior on openT { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+    Behavior on openT { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
     visible: hideTimer.running || openT > 0.01
     screen: {

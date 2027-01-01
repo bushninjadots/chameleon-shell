@@ -112,8 +112,8 @@ Module {
                             border.width: 1
                             border.color: workspaceCell.current ? Theme.signal
                                 : (cellMouse.containsMouse || workspaceCell.activeFocus) ? Theme.textSecondary : Theme.hairline
-                            Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
-                            Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
+                            Behavior on color { ColorAnimation { duration: Theme.animQuick } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.animQuick } }
                         }
                         AppIcon {
                             visible: workspaceCell.hasAppIcon
@@ -200,8 +200,8 @@ Module {
                             radius: 1.5
                             color: pinCell.current ? Theme.signal : Theme.textSecondary
                             opacity: pinCell.current ? 1 : pinCell.occupied ? 0.80 : (pinMouse.containsMouse ? 0.60 : 0.35)
-                            Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
-                            Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
+                            Behavior on color { ColorAnimation { duration: Theme.animQuick } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.animQuick } }
                         }
                         MouseArea {
                             id: pinMouse
@@ -243,7 +243,7 @@ Module {
                     : (overviewMouse.containsMouse || overviewBtn.activeFocus) ? Theme.elevated : "transparent"
                 border.width: (root.open || overviewMouse.containsMouse || overviewBtn.activeFocus) ? 1 : 0
                 border.color: (root.open || overviewBtn.activeFocus) ? root.accentColor : Theme.barOutline
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { ColorAnimation { duration: Theme.animQuick } }
             }
             Grid {
                 anchors.centerIn: parent

@@ -4,15 +4,16 @@
 // hook-free temporary Matugen config into a temp dir (no post hooks, no other templates, isolated HOME),
 // for several seed colours, and checks WCAG contrast against chassisElevated and chassisBase;
 // also kitty.conf ANSI green/yellow against the kitty background.
-// Never touches live colours. Run: node tools/matugen-ink-check.mjs  (exit 1 on failure, 3 if matugen is missing)
+// Never touches live colours. Run: node tools/matugen-ink-check.mjs  (exit 1 on failure, 77 if matugen is missing)
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { hasProgram, skip } from "./check-env.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-if (spawnSync("matugen", ["--version"]).status !== 0) { console.error("[!] matugen not found (install matugen)"); process.exit(3) }
+if (!hasProgram("matugen")) skip("matugen is not installed")
 
 const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
 const lum = hex => { const n = parseInt(hex.replace("#", "").slice(-6), 16); return 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255) }

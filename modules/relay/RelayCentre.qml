@@ -77,8 +77,8 @@ Item {
         opacity: on ? 1 : 0
         scale: on ? 1 : 0.8
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
         Accessible.role: Accessible.AlertMessage
         Accessible.name: badgeText.text

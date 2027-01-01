@@ -282,7 +282,7 @@ Item {
         readonly property real hasBgTex: root.ground.ready ? 1.0 : 0.0
         readonly property var bgTex: root.ground.fieldTexture
         soak: root.ground.real ? 1 : 0
-        Behavior on ringAlpha { NumberAnimation { duration: Theme.animMs(300); easing.type: Easing.OutCubic } }
+        Behavior on ringAlpha { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
     }
 
     Canvas {

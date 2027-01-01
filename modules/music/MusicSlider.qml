@@ -60,7 +60,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         color: s.ink
         scale: ma.containsMouse || s.dragging ? 1.25 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
     FocusRing { shown: s.activeFocus; controlRadius: Theme.corner(4) }
     MouseArea {

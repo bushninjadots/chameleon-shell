@@ -185,7 +185,7 @@ Item {
             // fold-away collapses at progress=1, so editMode keeps it at progress=0 where its cut stays visible
             readonly property bool triggered: isDyn && (Ui.editMode ? behavior !== "fold-away" : _bayActive)
             property real progress: triggered ? 1.0 : 0.0
-            Behavior on progress { NumberAnimation { duration: Theme.animMs(baySlot.triggered ? 220 : 155); easing.type: baySlot.triggered ? Easing.OutCubic : Easing.InCubic } }
+            Behavior on progress { NumberAnimation { duration: baySlot.triggered ? Theme.animPanel : Theme.animQuick; easing.type: baySlot.triggered ? Easing.OutCubic : Easing.InCubic } }
 
             onProgressChanged: host.setProgress(index, progress)
             onEventPeekChanged: if (index === 0 && host.bar && host.bar.notchEventPeek !== eventPeek) host.bar.notchEventPeek = eventPeek

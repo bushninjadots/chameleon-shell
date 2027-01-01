@@ -184,8 +184,8 @@ ColumnLayout {
         Layout.preferredHeight: root.showDetails ? detailsCol.implicitHeight : 0
         opacity: root.showDetails ? 1 : 0
         visible: Layout.preferredHeight > 0.5 || root.showDetails
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
 
         ColumnLayout {
             id: detailsCol

@@ -49,7 +49,7 @@ Item {
     AdaptiveContainer {
         visible: root.plated && opacity > 0
         opacity: root.up ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove } }
         barId: root.bar.barId; onBar: true
         edge: root.bar.edge
         chassisProfile: Number(inh("cornerRadius", 0)) >= 99 || root.bar.shape === "pill" ? "inherit" : "island"
@@ -73,7 +73,7 @@ Item {
         x: ink.box.x; y: ink.box.y; width: ink.box.width; height: ink.box.height
         visible: opacity > 0 && !ink.plain
         opacity: ink.settled && root.up ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.up ? 200 : 60) } }
+        Behavior on opacity { NumberAnimation { duration: root.up ? Theme.animMove : Theme.animTap } }
         Face { w: root.cur; limit: root.room }
     }
     MouseArea {

@@ -24,7 +24,7 @@ Item {
                 text: modelData
                 color: on || area.containsMouse || activeFocus ? rail.host.ink : rail.host.soft
                 font { family: Theme.font; pixelSize: rail.host.tRow }
-                Behavior on color { ColorAnimation { duration: Theme.animMs(200) } }
+                Behavior on color { ColorAnimation { duration: Theme.animMove } }
                 activeFocusOnTab: on
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData
@@ -34,7 +34,7 @@ Item {
                 Keys.onLeftPressed: e => { word.go(-1); e.accepted = true }
                 Keys.onRightPressed: e => { word.go(1); e.accepted = true }
                 FocusRing { shown: word.activeFocus; controlRadius: Theme.corner(3) }
-                Rectangle { anchors { top: parent.bottom; topMargin: 4 } width: parent.width; height: 1; color: rail.host.ink; opacity: word.on ? 0.8 : 0; Behavior on opacity { NumberAnimation { duration: Theme.animMs(200) } } }
+                Rectangle { anchors { top: parent.bottom; topMargin: 4 } width: parent.width; height: 1; color: rail.host.ink; opacity: word.on ? 0.8 : 0; Behavior on opacity { NumberAnimation { duration: Theme.animMove } } }
                 MouseArea { id: area; anchors { fill: parent; margins: -8 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rail.host.setTab(word.index) }
             }
         }

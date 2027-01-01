@@ -79,8 +79,8 @@ Rectangle {
     border.width: !settingsRow || activeFocus ? 1 : 0
     border.color: activeFocus ? (settingsRow ? Theme.signal : Theme.text) : checked ? Theme.textSecondary : Theme.hairline
 
-    Behavior on color { ColorAnimation { duration: Theme.animMs(100) } }
-    Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
+    Behavior on color { ColorAnimation { duration: Theme.animTap } }
+    Behavior on border.color { ColorAnimation { duration: Theme.animQuick } }
 
     Item {
         anchors.fill: parent
@@ -108,7 +108,7 @@ Rectangle {
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { ColorAnimation { duration: Theme.animQuick } }
             }
 
             Text {
@@ -142,7 +142,7 @@ Rectangle {
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { ColorAnimation { duration: Theme.animQuick } }
             }
 
             // Reserves switch housing space inside implicitWidth
@@ -170,7 +170,7 @@ Rectangle {
             border.width: 1
             border.color: root.checked ? Theme.nominal : Theme.hairline
 
-            Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
+            Behavior on border.color { ColorAnimation { duration: Theme.animQuick } }
 
             // Active left vertical tick ("|")
             Rectangle {
@@ -181,7 +181,7 @@ Rectangle {
                 color: Theme.nominal
                 opacity: root.checked ? 1.0 : 0.0
 
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(100) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animTap } }
             }
 
             // Inactive right vertical tick ("|")
@@ -193,7 +193,7 @@ Rectangle {
                 color: Theme.muted
                 opacity: root.checked ? 0.0 : 0.65
 
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs(100) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animTap } }
             }
 
             // Sliding pill thumb
@@ -207,10 +207,10 @@ Rectangle {
                 color: root.checked ? Theme.nominal : Theme.muted
                 // R6: the knob overshoots a touch on arrival and widens while pressed (scale only; instant under reduced motion)
                 transform: Scale { origin.x: thumb.width / 2; origin.y: thumb.height / 2; xScale: mouseArea.pressed && root.interactive ? 1.15 : 1
-                                   Behavior on xScale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } } }
+                                   Behavior on xScale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } } }
 
-                Behavior on x { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
+                Behavior on x { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: Theme.animTap } }
             }
         }
     }

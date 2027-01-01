@@ -30,7 +30,7 @@ for (const rel of [
 }
 for (const rel of ["components/FocusRing.qml", "components/ChameleonTooltip.qml", "components/ChameleonScrollBar.qml", "components/ChameleonSelect.qml"]) {
     const src = readFileSync(join(root, rel), "utf8")
-    ok(`${rel} scales motion via Theme.animMs`, src.includes("Theme.animMs("))
+    ok(`${rel} scales motion via Theme`, /Theme\.anim(Ms\(|Tap|Quick|Move|Panel|Slow|Scene)/.test(src))
 }
 
 // 2. Replacement coverage checks (no leftover unstyled Controls in updated modules)

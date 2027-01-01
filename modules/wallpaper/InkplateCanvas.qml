@@ -112,7 +112,7 @@ Item {
     onFitModeChanged: if (root.sourceUrl && root.liveMotion) sampleDebounce.restart()
     onVisibleChanged: if (visible && root.sourceUrl) sampleDebounce.restart()
 
-    Behavior on _printScale { NumberAnimation { duration: Theme.animMs(300); easing.type: Easing.OutCubic } }
+    Behavior on _printScale { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
 
     Timer { id: sampleDebounce; interval: 90; onTriggered: root._beginPrint(false) }
     Timer { id: revealFailsafe; interval: 900; onTriggered: if (!root._settled && root._photoReveal < 0.99) root._finishImmediate() }
@@ -128,7 +128,7 @@ Item {
         cache: false
         scale: Theme.reducedMotion ? 1.0 : root._printScale
         opacity: Theme.reducedMotion ? 1.0 : root._photoReveal
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         onStatusChanged: if (status === Image.Error && !root._photoFallback && root.sampleUrl && root.sampleUrl !== root.sourceUrl) root._photoFallback = true
     }
 

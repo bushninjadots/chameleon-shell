@@ -46,8 +46,8 @@ Item {
         target: root; property: "amount"
         onFinished: if (root.amount >= 1) root.arrived(); else root.gone()
     }
-    Behavior on run { enabled: root.amount > 0.02 && root.amount < 1; NumberAnimation { duration: Theme.animMs(120) } }
-    Behavior on ptrK { NumberAnimation { duration: Theme.animMs(180) } }
+    Behavior on run { enabled: root.amount > 0.02 && root.amount < 1; NumberAnimation { duration: Theme.animQuick } }
+    Behavior on ptrK { NumberAnimation { duration: Theme.animMove } }
 
     Item {
         id: holder

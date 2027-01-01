@@ -220,7 +220,7 @@ AdaptiveContainer {
                 Rectangle {   // ink bleed from the focus rail, left to right
                     anchors.fill: parent; radius: parent.radius
                     opacity: row.picked ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) }

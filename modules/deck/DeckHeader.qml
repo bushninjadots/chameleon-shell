@@ -36,8 +36,8 @@ Column {
             opacity: (s.deckWin.query === "" || s.history) && on ? 1 : 0
             color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
             border.width: 1; border.color: Theme.signal
-            Behavior on x { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         }
         Row {
             id: tabsRow
@@ -124,7 +124,7 @@ Column {
             width: 2; height: s.promptSize + 4; anchors.verticalCenter: parent.verticalCenter
             x: input.x + Math.min(input.width - 2, Math.max(0, input.cursorRectangle.x))
             color: Theme.prismPrimary; visible: input.activeFocus && input.selectedText.length === 0
-            Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
         }
         Text {
             visible: !input.text

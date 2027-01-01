@@ -137,7 +137,7 @@ PanelWindow {
         // out quickly when a move starts, back once Hyprland's animation has landed (instant with reduced motion)
         opacity: win.settling ? 0 : 1
         // NumberAnimation, not OpacityAnimator: render-thread animators stall while this layer is unmapped (empty workspace)
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(win.settling ? 60 : 140); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: win.settling ? Theme.animTap : Theme.animQuick; easing.type: Easing.OutCubic } }
         // masked only while there is a hole to cut (a floating window over a frame, or a window past the edge)
         layer.enabled: win.holes.length > 0
         layer.effect: MultiEffect { maskEnabled: true; maskInverted: true; maskSource: holeMask; maskThresholdMin: 0.5; maskSpreadAtMin: 0 }
@@ -202,8 +202,8 @@ PanelWindow {
             x: x0; y: y0
             width: Math.max(0, x1 - x0)
             height: Math.max(0, y1 - y0)
-            Behavior on x { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
             // width/height snap: animating them rebuilds the AdaptiveContainer outline every frame
 
             // Perimeter frame: hairline / double-bevel / stepped for focused, hairline for unfocused

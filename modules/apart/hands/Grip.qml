@@ -36,7 +36,7 @@ Item {
         anchors.centerIn: parent
         width: 16 * grip.px; height: width; radius: width / 2; antialiasing: true
         scale: grip.lit ? 1.25 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
         color: grip.lit ? Theme.signal : Theme.text
         border.width: 3 * grip.px; border.color: Theme.base
     }

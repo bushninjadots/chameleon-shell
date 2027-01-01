@@ -138,7 +138,7 @@ FocusScope {
         anchors.fill: parent
         opacity: root.shown ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(220) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animPanel } }
         VisualsKey {
             id: shut
             anchors { top: parent.top; right: parent.right; margins: 16 }

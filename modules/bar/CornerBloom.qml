@@ -31,8 +31,8 @@ Item {
     // what comes later (a list of networks), or another panel of this corner, moves the free edges gently. The windows of the pages
     // take the size itself (bodyW): one that changed its size in every frame would flicker
     property real drawnW: bodyW
-    Behavior on bodyH { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(190); easing.type: Easing.OutCubic } }
-    Behavior on drawnW { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(190); easing.type: Easing.OutCubic } }
+    Behavior on bodyH { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on drawnW { enabled: bloom.t > 0.6 && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     readonly property bool handing: on && ready && t > 0.6      // open: the next panel takes this one's place
     readonly property var plan: Shapes.bloom(rest, row, drawnW + lip, row.h + bodyH + lip, t)
     // The window is large enough for its panels all the time: a window at the right or bottom edge that changes its size shows its

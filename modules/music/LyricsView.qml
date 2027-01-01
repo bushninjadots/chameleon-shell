@@ -64,7 +64,7 @@ Item {
                         opacity: line.past ? 0.72 : 1
                         color: line.isCur ? lv.host.ink : lv.host.soft
                         font { family: Theme.font; pixelSize: lv.synced ? lv.host.tWord : lv.host.tRow; letterSpacing: lv.synced ? -lv.host.tWord * 0.03 : 0 }
-                        Behavior on color { ColorAnimation { duration: Theme.animMs(300) } }
+                        Behavior on color { ColorAnimation { duration: Theme.animSlow } }
                         MouseArea {
                             anchors.fill: parent
                             enabled: lv.synced && lv.host.canSeek

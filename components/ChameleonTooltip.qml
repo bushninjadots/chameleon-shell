@@ -37,6 +37,6 @@ T.ToolTip {
         font { family: Theme.font; pixelSize: Theme.sizeMd; features: Theme.fontFeatures }
     }
 
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.animMs(120) } }
-    exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.animMs(120) } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.animQuick } }
+    exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.animQuick } }
 }

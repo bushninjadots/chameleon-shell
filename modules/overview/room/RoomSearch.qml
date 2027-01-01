@@ -16,7 +16,7 @@ Item {
     readonly property real cy: ov.height * 0.44
     readonly property real r: Math.min(ov.width * 0.104, ov.height * 0.185)
     property real on: ov.searching ? 1 : 0
-    Behavior on on { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on on { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
     // the picture of the ring rests a moment after the last key or move, like the launcher's
     property bool inking: false

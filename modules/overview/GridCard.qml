@@ -36,7 +36,7 @@ Item {
     opacity: card.reveal
     transform: Translate {
         y: (Theme.reducedMotion ? 0 : 12 * (1 - card.reveal)) + (card.drop ? -4 : 0)
-        Behavior on y { enabled: !Theme.reducedMotion && card.reveal >= 1; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: !Theme.reducedMotion && card.reveal >= 1; NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
 
     CutShape {

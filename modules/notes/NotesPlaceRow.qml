@@ -40,7 +40,7 @@ Item {
         name: "chevron"
         rotation: row.it.open ? 0 : -90
         color: row.current ? Theme.signal : Theme.textSecondary
-        Behavior on rotation { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on rotation { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
     }
     NotesText {
         visible: !row.writes

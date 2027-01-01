@@ -220,7 +220,7 @@ PanelWindow {
                             border.width: 1; border.color: Theme.base
                             opacity: hMa.hot || nCtrl.sel ? 1 : 0.8
                             scale: hMa.hot ? 1.25 : 1
-                            Behavior on scale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                         }
                     }
                 }

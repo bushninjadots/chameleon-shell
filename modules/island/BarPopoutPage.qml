@@ -62,7 +62,7 @@ Item {
         Behavior on y {
             enabled: page.popouts.open && !page.popouts.instant && !Theme.reducedMotion
             NumberAnimation {
-                duration: Theme.animMs(150)
+                duration: Theme.animQuick
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.emphasizedDecel
             }

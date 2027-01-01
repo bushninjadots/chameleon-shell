@@ -44,7 +44,7 @@ Item {
     readonly property real along: vertical ? height : width
     readonly property real litLen: spaces ? along / Math.max(1, ids.length) : along * pct
     property real litAt: spaces ? Math.max(0, ids.indexOf(activeId)) * litLen : vertical ? along - litLen : 0    // a side bar fills upwards
-    Behavior on litAt { enabled: root.spaces; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on litAt { enabled: root.spaces; NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
     // read a source only while it is on show
     property string _held: ""

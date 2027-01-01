@@ -20,8 +20,8 @@ Item {
     readonly property real run: Math.max(0, (upright ? height : width) - 2 * clear)
     readonly property real deep: thickness + 2 + 6 * glow      // room for the glow at its loudest, both sides
     property real reveal: lit ? 1 : 0
-    Behavior on reveal { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
-    Behavior on strength { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+    Behavior on reveal { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
+    Behavior on strength { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
     // whole pixels for every thickness: the line starts on the item's outermost pixel and grows outward
     readonly property real start: -(thickness + 3 * glow)                                     // top and left
     readonly property real end: (upright ? width : height) - 2 - 3 * glow                     // bottom and right

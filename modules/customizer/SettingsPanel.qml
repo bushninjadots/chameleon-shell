@@ -155,7 +155,7 @@ PanelWindow {
         barId: host.barId
         opacity: panel.wordsShown ? 1 : 0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(260); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
         x: panel.apart ? (panel.stage ? panel.stage.words.x : 0) : panel.targetX()
         y: panel.apart ? (panel.stage ? panel.stage.words.y : 0) : panel.targetY()
         width: panel.apart ? (panel.stage ? panel.stage.words.w : 440) : Ui.settingsW > 0

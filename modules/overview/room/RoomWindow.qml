@@ -41,7 +41,7 @@ ShaderEffect {
     readonly property var use: ov.costs.of(win)
     property real cost: use && use[0] >= 0.01 ? Math.min(1, use[0]) : 0
     // it glides only while the room moves anyway: a glide every two seconds would redraw everything for nothing
-    Behavior on cost { enabled: sheet.ov.motion.awake; NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+    Behavior on cost { enabled: sheet.ov.motion.awake; NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
 
     anchors.fill: parent
     z: ov.heldAddr === addr || ov.nearAddr === addr ? 9000 : -Math.round(p[2] + p[6]) - (win && win.ws === ov.frontId ? 0 : 60) + (win ? win.order * 0.001 : 0)

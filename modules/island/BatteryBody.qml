@@ -100,7 +100,7 @@ ColumnLayout {
                     transform: Scale {
                         origin.x: 0
                         xScale: root.present ? Math.max(0.02, root.pct) : 0.02
-                        Behavior on xScale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                        Behavior on xScale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -176,7 +176,7 @@ ColumnLayout {
                      : (profAction.containsMouse || profAction.activeFocus) ? Theme.elevated : Theme.surface
                 border.width: 1
                 border.color: selected || profAction.activeFocus ? Theme.signal : Theme.outline
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { ColorAnimation { duration: Theme.animQuick } }
                 BentoLabel {
                     anchors.centerIn: parent
                     text: BentoPowerService.label(profBtn.modelData)

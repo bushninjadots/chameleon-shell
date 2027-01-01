@@ -194,7 +194,7 @@ Item {
                 visible: view.activeWorkspace !== null && view.hlH > 0
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: Theme.outlineOf(Theme.text, 0.12)
-                Behavior on y { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
             }
             Column {
                 id: listCol

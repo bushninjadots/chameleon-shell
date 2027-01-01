@@ -39,7 +39,7 @@ Item {
     readonly property bool dormant: !editing && monolithLoader.item !== null && monolithLoader.item.dormant === true
     opacity: dormant ? 0 : 1
     enabled: !dormant
-    Behavior on opacity { NumberAnimation { duration: Theme.animMs(root.dormant ? 420 : 180); easing.type: root.dormant ? Easing.InCubic : Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: root.dormant ? Theme.animScene : Theme.animMove; easing.type: root.dormant ? Easing.InCubic : Easing.OutCubic } }
 
     QtObject {
         id: cardBridge
@@ -90,10 +90,10 @@ Item {
         property color second: Qt.rgba(wall.second.r, wall.second.g, wall.second.b, 1)
         property color shade: Qt.rgba(wall.shade.r, wall.shade.g, wall.shade.b, 1)
         property color sourceInk: tint ? Qt.rgba(wall.text.r, wall.text.g, wall.text.b, 1) : shaded ? Qt.rgba(0.94, 0.94, 0.94, 1) : root.plan.ink
-        Behavior on accent { ColorAnimation { duration: Theme.animMs(420) } }
-        Behavior on second { ColorAnimation { duration: Theme.animMs(420) } }
-        Behavior on shade { ColorAnimation { duration: Theme.animMs(420) } }
-        Behavior on sourceInk { ColorAnimation { duration: Theme.animMs(420) } }
+        Behavior on accent { ColorAnimation { duration: Theme.animScene } }
+        Behavior on second { ColorAnimation { duration: Theme.animScene } }
+        Behavior on shade { ColorAnimation { duration: Theme.animScene } }
+        Behavior on sourceInk { ColorAnimation { duration: Theme.animScene } }
         readonly property var background: shaded ? wall.shade : root.plan.background
         readonly property bool contour: root.plan.contour && !shaded        // mixed wall: faces outline display glyphs in contourColor
         readonly property color contourColor: tint ? shade : root.plan.inverse ? Theme.text : Theme.base
@@ -118,7 +118,7 @@ Item {
     readonly property real parting: root.hung ? 0 : ShadowLight.open
     readonly property real dropDial: SL.dial("drop", root.want.shadowDrop)
     property real lift: ShadowLight.rises && frameHover.hovered && !root.editing && !root.hung ? 1 : 0
-    Behavior on lift { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on lift { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
     readonly property var still: root.hung || root.isFrameless ? null : Shadows.forWidget(root.want, root.wallStats.mean, root.wallTint)
     readonly property var shadow: SLi.live(still, fall, dropDial, lift, ShadowLight.beat)
     readonly property var letters: ink.straight && vctx.gpu && (ink.shaded || ink.bare && !ink.light || SL.look(root.want.shadow) !== "auto") ? SL.letters(root.want, ink.shade, root.wallTint, !ink.shaded) : null

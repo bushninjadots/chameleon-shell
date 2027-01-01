@@ -151,7 +151,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: active ? 26 : 0
         opacity: root.playing ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
         sourceComponent: SpectrumVis {
             implicitHeight: 26
             wanted: root.visible && root.panel.visible && root.playing

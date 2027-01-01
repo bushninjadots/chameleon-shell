@@ -149,7 +149,7 @@ ListView {
         DeckRowIcon { x: 40; y: 8; it: row.it; on: row.on }
         Row {
             x: 66
-            transform: Translate { x: row.on ? 2 : 0; Behavior on x { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } } }
+            transform: Translate { x: row.on ? 2 : 0; Behavior on x { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } } }
             width: Math.max(0, parent.width - x - right.width - 16)
             anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
             spacing: 10

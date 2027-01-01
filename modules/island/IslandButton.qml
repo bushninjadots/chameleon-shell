@@ -22,7 +22,7 @@ Rectangle {
     color: plate.styled ? "transparent" : act.containsMouse && root.enabled ? Theme.surface : Theme.base
     border.width: plate.styled ? 0 : 1
     border.color: act.activeFocus || root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.outline
-    Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
+    Behavior on color { ColorAnimation { duration: Theme.animTap } }
     BentoLabel {
         id: lbl
         anchors.centerIn: parent

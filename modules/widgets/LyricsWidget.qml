@@ -115,7 +115,7 @@ Item {
             host: root
             visible: opacity > 0
             opacity: text !== "" && !(root.untimed && root.noteOver) ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.animMs(320) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animSlow } }
             text: root.note
             width: parent.width
             horizontalAlignment: root.style === "line" ? Text.AlignHCenter : Text.AlignLeft

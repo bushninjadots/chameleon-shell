@@ -35,7 +35,7 @@ Item {
     property bool session: false           // the steady lyrics strip is up
     readonly property bool open: eventShown || session
     property real p: open ? 1 : 0
-    Behavior on p { NumberAnimation { duration: Theme.animMs(tk.open ? 220 : 155); easing.type: tk.open ? Easing.OutCubic : Easing.InCubic } }
+    Behavior on p { NumberAnimation { duration: tk.open ? Theme.animPanel : Theme.animQuick; easing.type: tk.open ? Easing.OutCubic : Easing.InCubic } }
 
     // ── geometry ─────────────────────────────────────────────────────────
     readonly property bool hasBayMods: Boolean(bar && (bar.nmModules.length > 0

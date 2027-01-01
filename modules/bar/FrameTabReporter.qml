@@ -24,7 +24,7 @@ Item {
     anchors.fill: parent
     readonly property bool extending: active && !Ui.editMode && ((extend === "hover" && hover.hovered) || (extend === "event" && eventPeek))
     property real progress: extending ? 1 : 0
-    Behavior on progress { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on progress { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
     readonly property real liveDepth: restDepth + Math.max(0, extendTo - restDepth) * progress
     readonly property var bay: active && x1 - x0 >= 16 ? BarGeometry.tabBay(Math.round(x0), Math.round(x1), Math.round(liveDepth), shape) : null
 

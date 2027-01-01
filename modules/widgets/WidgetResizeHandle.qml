@@ -22,7 +22,7 @@ Item {
         color: handle.hot ? Theme.text : Theme.signal
         border.width: 1; border.color: Theme.base
         scale: handle.hot ? 1.2 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
     }
     MouseArea {
         id: grab

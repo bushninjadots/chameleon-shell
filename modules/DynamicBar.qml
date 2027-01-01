@@ -72,7 +72,7 @@ PanelWindow {
     // Focus (Do Not Disturb, the hub's Focus tile, or a double-click on the prism) folds the top bar's sides into the centre
     readonly property bool focusOn: NotificationService.dnd && barId === "top" && !isBottom && ShellState.barValue(barId, "focusFold") !== false
     property real focusFrac: focusOn ? 1 : 0
-    Behavior on focusFrac { NumberAnimation { duration: Theme.animMs(360); easing.type: Easing.InOutCubic } }
+    Behavior on focusFrac { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.InOutCubic } }
     // day ribbon (geometry "dayRibbon"): the fraction of today gone, ticked once a minute while it shows
     readonly property bool dayRibbonOn: ShellState.barValue(barId, "dayRibbon") === true && !isRuler && shape !== "frameless" && visible
     property real dayFrac: 0
@@ -148,7 +148,7 @@ PanelWindow {
                                       || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
                                       || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
-    Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
+    Behavior on revealFrac { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
 
     function setRevealZoneHover(zone, hovered) {
         const next = Object.assign({}, _revealHoverZones)

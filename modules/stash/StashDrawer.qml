@@ -212,8 +212,8 @@ PanelWindow {
                 onPicked: { grid.currentIndex = index; root.picked = modelData.id }
                 onOpened: root.openItem(modelData)
             }
-            move: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
-            displaced: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMs(200); easing.type: Easing.OutCubic } }
+            move: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMove; easing.type: Easing.OutCubic } }
+            displaced: Transition { NumberAnimation { properties: "x,y"; duration: Theme.animMove; easing.type: Easing.OutCubic } }
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Stashed items")
             onCurrentIndexChanged: if (grid.activeFocus && grid.currentItem) root.picked = grid.currentItem.modelData.id

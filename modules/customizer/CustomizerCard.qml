@@ -90,7 +90,7 @@ Rectangle {
                         height: 11
                         color: card.open ? Theme.signal : Theme.textSecondary
                         rotation: card.open ? 0 : -90
-                        Behavior on rotation { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                        Behavior on rotation { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
                     }
                 }
 

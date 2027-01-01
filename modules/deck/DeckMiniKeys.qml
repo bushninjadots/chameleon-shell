@@ -29,7 +29,7 @@ Item {
             radius: Theme.corner(4)
             color: on ? Theme.prismPrimary : Theme.elevated
             opacity: on ? 1 : 0.55
-            Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animMs(140) } }
+            Behavior on color { enabled: !Theme.reducedMotion; ColorAnimation { duration: Theme.animQuick } }
             ChamLabel {
                 visible: cap.on
                 anchors.centerIn: parent; width: parent.width - 2; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight

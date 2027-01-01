@@ -206,7 +206,7 @@ Scope {
 
                                     Layout.fillWidth: true; implicitHeight: tileCol.implicitHeight + 24; radius: Theme.corner(8); clip: true
                                     scale: Theme.reducedMotion ? 1.0 : (tileMouse.pressed ? 0.95 : 1.0)
-                                    Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
                                     color: confirming ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
                                          : selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                                          : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)

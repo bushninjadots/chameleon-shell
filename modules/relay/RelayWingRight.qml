@@ -31,7 +31,7 @@ Item {
                     transformOrigin: Item.Left
                     scale: menu.hot ? 24 / modelData : 1
                     color: menu.hot ? root.host.onInk : Theme.text
-                    Behavior on scale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
                 }
             }
         }

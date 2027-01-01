@@ -19,5 +19,5 @@ WellShape {
     line: mark
     lineWidth: marked ? 1.25 : 0
     heat: hovered ? 0.6 : 0
-    Behavior on heat { NumberAnimation { duration: Theme.animMs(120) } }
+    Behavior on heat { NumberAnimation { duration: Theme.animQuick } }
 }

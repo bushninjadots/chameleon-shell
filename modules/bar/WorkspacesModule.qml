@@ -215,7 +215,7 @@ Module {
                     heat: mouse.containsMouse ? 0.7 : 0
                     lineWidth: root.styled ? (mouse.activeFocus ? 1 : 0) : mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
                     line: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.barOutline
-                    Behavior on fill { ColorAnimation { duration: Theme.animMs(120) } }
+                    Behavior on fill { ColorAnimation { duration: Theme.animQuick } }
                 }
                 Rectangle {
                     visible: !root.chevrons && root.pillStyle && pill.active && mouse.activeFocus
@@ -230,8 +230,8 @@ Module {
                         strokeWidth: pill.active && !mouse.activeFocus ? 0 : 1
                         strokeColor: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : pill.occupied ? Theme.textSecondary : Theme.hairline
                         fillColor: pill.active ? root.accentColor : mouse.containsMouse ? Theme.elevated : Theme.base
-                        Behavior on strokeColor { ColorAnimation { duration: Theme.animMs(120) } }
-                        Behavior on fillColor { ColorAnimation { duration: Theme.animMs(120) } }
+                        Behavior on strokeColor { ColorAnimation { duration: Theme.animQuick } }
+                        Behavior on fillColor { ColorAnimation { duration: Theme.animQuick } }
                         startX: 1; startY: 0.5
                         PathLine { x: pill.width - 5; y: 0.5 }
                         PathLine { x: pill.width - 0.5; y: pill.height / 2 }

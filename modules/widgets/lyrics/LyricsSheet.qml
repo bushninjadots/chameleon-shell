@@ -71,14 +71,14 @@ Item {
                         height: rest ? sheet.px * 1.4 : words.implicitHeight + sheet.px * (sheet.still ? 0.2 : 0.4)
                         readonly property real edge: sheet.onSheet(column.y + y - flick.contentY, height)
                         property real bright: now || hit.containsMouse || hit.activeFocus || sheet.still ? 1 : near ? 0.62 : 0.36
-                        Behavior on bright { NumberAnimation { duration: Theme.animMs(320) } }
+                        Behavior on bright { NumberAnimation { duration: Theme.animSlow } }
                         opacity: bright * edge
                         Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width; height: line.rest ? dots.height : words.implicitHeight
                             transformOrigin: Item.Left
                             scale: line.now || sheet.still ? 1 : sheet.small
-                            Behavior on scale { enabled: sheet.host.motionOn; NumberAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
+                            Behavior on scale { enabled: sheet.host.motionOn; NumberAnimation { duration: Theme.animScene; easing.type: Easing.OutCubic } }
                             Text {
                                 id: words
                                 visible: !line.rest

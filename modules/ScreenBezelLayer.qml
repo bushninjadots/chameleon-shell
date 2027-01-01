@@ -50,7 +50,7 @@ PanelWindow {
         color: Theme.base
         opacity: paint.joined ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(360); easing.type: Easing.InOutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.InOutCubic } }
     }
 
     Shape {

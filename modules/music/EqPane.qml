@@ -100,6 +100,6 @@ Item {
         x: pane.side; width: pane.width - 2 * pane.side
         y: pane.height - height - 28 * pane.host.k
         opacity: pane.host.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(400) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animScene } }
     }
 }

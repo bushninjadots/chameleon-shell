@@ -24,7 +24,7 @@ Item {
     activeFocusOnTab: enabledState
     opacity: enabledState ? 1 : 0.55
     scale: ma.pressed ? 0.88 : 1
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animQuick; easing.type: Easing.OutCubic } }
 
     Accessible.role: Accessible.Button
     Accessible.name: b.label

@@ -63,8 +63,8 @@ Item {
     x: root.vertical && parent ? Math.round((parent.width - width) / 2) : 0
     y: !root.vertical && parent ? Math.round((parent.height - height) / 2) : 0
 
-    Behavior on wellColor { enabled: !root.frameless; ColorAnimation { duration: Theme.animMs(120) } }
-    Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+    Behavior on wellColor { enabled: !root.frameless; ColorAnimation { duration: Theme.animQuick } }
+    Behavior on scale { NumberAnimation { duration: Theme.animTap; easing.type: Easing.OutCubic } }
 
     WellShape {
         id: shape
@@ -82,7 +82,7 @@ Item {
         first: !root.mod || root.mod.rowFirst; last: !root.mod || root.mod.rowLast
         heat: root.pressed ? 1 : root.active || root.hovered ? 0.6 : 0
         cutCorner: root.cell && root.cell.corner ? root.cell.corner : ""; cutBy: root.cell && root.cell.cut ? root.cell.cut : 0
-        Behavior on heat { NumberAnimation { duration: Theme.animMs(120) } }
+        Behavior on heat { NumberAnimation { duration: Theme.animQuick } }
     }
 
     Item {

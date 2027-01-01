@@ -166,7 +166,7 @@ Item {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 6; rightMargin: 6 }
                             height: 2; radius: 1; color: Theme.signal
                             opacity: lensTab.selected ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.animMove; easing.type: Easing.OutCubic } }
                         }
 
                         PanelAction {

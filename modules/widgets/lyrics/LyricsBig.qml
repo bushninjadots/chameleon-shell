@@ -53,7 +53,7 @@ Item {
     LyricsDots {
         visible: opacity > 0
         opacity: big.rest && !ink.busy ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(200) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMove } }
         anchors.verticalCenter: parent.verticalCenter
         x: big.centred ? Math.round((parent.width - width) / 2) : 0
         host: big.host
