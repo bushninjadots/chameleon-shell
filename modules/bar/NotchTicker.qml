@@ -4,7 +4,7 @@ import qs.services
 import "./NotchFit.js" as NotchFit
 
 // NotchTicker — one line of text in the bar's first notch bay.
-//  • Events (a new notification, a song change) open it for notchMotion.peekHoldMs, then it folds.
+//  • Events (a new notification that is one line, a song change) open it for notchMotion.peekHoldMs, then it folds.
 //  • Lyrics (opt-in) are a steady strip: it opens once synced lyrics are playing, stays open between lines and only
 //    swaps the text, and folds after a pause/skip grace. An event during the strip replaces the line briefly.
 // The line gets its own band below the bay's resting depth; the width only grows while open, so nothing twitches.
@@ -18,8 +18,8 @@ Item {
     anchors.fill: parent
 
     readonly property var cfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
-    readonly property bool onNotif: cfg.notifications !== false && !(activity && activity.handles("notifications"))
-    readonly property bool onMusic: cfg.music !== false && !(activity && activity.handles("music")) && ContextProfile.allows("music", "")
+    readonly property bool onNotif: cfg.notifications !== false && !(bar?.isBottom && Ui.topTickerNotif > 0) && !(activity && activity.handles("notifications"))
+    readonly property bool onMusic: cfg.music !== false && !(bar?.isBottom && Ui.topTickerMusic > 0) && !(activity && activity.handles("music")) && ContextProfile.allows("music", "")
     readonly property bool onLyrics: (cfg.lyrics === true || Boolean(activity && activity.armed && ActivityService.lyricsEnabled)) && !ContextProfile.lowMotion && ContextProfile.allows("music", "")
     readonly property string style: ["fade", "type", "roll"].indexOf(cfg.style) >= 0 ? cfg.style : "fade"
     readonly property bool hasBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
@@ -134,6 +134,17 @@ Item {
         Ui.notchTickerNotifUsers = Math.max(0, Ui.notchTickerNotifUsers + (wantNotifOwner ? 1 : -1))
     }
     onWantNotifOwnerChanged: syncNotifOwner()
+    // a notch at the top says what it tells, so that one at the bottom leaves it out
+    readonly property bool tellsNotif: hasBay && !bar.isBottom && onNotif
+    readonly property bool tellsMusic: hasBay && !bar.isBottom && onMusic
+    property int _toldNotif: 0
+    property int _toldMusic: 0
+    function tell(notif, music) {
+        if (notif !== _toldNotif) { Ui.topTickerNotif += notif - _toldNotif; _toldNotif = notif }
+        if (music !== _toldMusic) { Ui.topTickerMusic += music - _toldMusic; _toldMusic = music }
+    }
+    onTellsNotifChanged: tell(tellsNotif ? 1 : 0, _toldMusic)
+    onTellsMusicChanged: tell(_toldNotif, tellsMusic ? 1 : 0)
     property bool _lyricsHeld: false
     readonly property bool wantLyrics: armed && onLyrics
     function syncLyrics() {
@@ -142,8 +153,9 @@ Item {
         LyricsService.users = Math.max(0, LyricsService.users + (wantLyrics ? 1 : -1))
     }
     onWantLyricsChanged: syncLyrics()
-    Component.onCompleted: { syncLyrics(); syncNotifOwner() }
+    Component.onCompleted: { syncLyrics(); syncNotifOwner(); tell(tellsNotif ? 1 : 0, tellsMusic ? 1 : 0) }
     Component.onDestruction: {
+        tell(0, 0)
         if (_lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
         if (_notifOwned) Ui.notchTickerNotifUsers = Math.max(0, Ui.notchTickerNotifUsers - 1)
     }
@@ -172,8 +184,8 @@ Item {
             const n = (NotificationService.notifications || [])[0]
             if (!n || n.id === tk._lastNotif) return
             tk._lastNotif = n.id
-            if (!n.toastActive || n.dismissed || Ui.notificationsOpen) return
-            tk.show("notifications", n.appName, n.summary || String(n.body || "").replace(/<[^>]*>/g, ""), n.urgency === "critical")
+            if (!n.toastActive || n.dismissed || Ui.notificationsOpen || !NotificationService.oneLine(n)) return      // with a text or buttons: a card (NotifToasts)
+            tk.show("notifications", n.appName, n.summary, n.urgency === "critical")
         }
     }
     // song change: title and artist arrive as separate property updates, so settle them before showing
