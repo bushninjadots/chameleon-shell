@@ -91,7 +91,7 @@ PanelWindow {
                     radius: Theme.corner(4); color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                     border.width: 1; border.color: Theme.signal
                     implicitWidth: cntLbl.implicitWidth + 8; implicitHeight: 16
-                    NotifLabel { id: cntLbl; anchors.centerIn: parent; text: String(NotificationService.unreadCount); color: Theme.signal; font.pixelSize: Theme.sizeRead }
+                    NotifLabel { id: cntLbl; anchors.centerIn: parent; text: String(NotificationService.unreadCount); color: Theme.signalInk; font.pixelSize: Theme.sizeRead }
                 }
                 Item { Layout.fillWidth: true }
                 BentoPillChip {
@@ -247,7 +247,7 @@ PanelWindow {
                                     }
 
                                     PanelAction {
-                                        label: qsTr("Open notification")
+                                        label: qsTr("Open notification: %1").arg(histCard.modelData.summary || histCard.modelData.appName)
                                         id: cardMouse
                                         anchors.fill: parent
                                         hoverEnabled: true
@@ -280,7 +280,7 @@ PanelWindow {
                                             }
                                             NotifLabel {
                                                 text: "✕"; color: hClose.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead
-                                                PanelAction { id: hClose; label: qsTr("Dismiss notification"); anchors { fill: parent; margins: -6 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: NotificationService.dismiss(histCard.modelData.id) }
+                                                PanelAction { id: hClose; label: qsTr("Dismiss notification: %1").arg(histCard.modelData.summary || histCard.modelData.appName); anchors { fill: parent; margins: -6; leftMargin: -9; rightMargin: -9 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: NotificationService.dismiss(histCard.modelData.id) }
                                             }
                                         }
 

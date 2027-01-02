@@ -11,7 +11,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const C = {}
 vm.runInNewContext(readFileSync(root + "services/theme/Contrast.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha, glassDrop, widgetInk, widgetBackground, framelessPlan })", { C, Math, Infinity })
+    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha, tintInk, glassDrop, widgetInk, widgetBackground, framelessPlan })", { C, Math, Infinity })
 const hex = h => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 })
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
@@ -52,6 +52,22 @@ check("frameless plan: no veil on calm walls, a readable worst patch on busy one
     assert.equal(p.inverse, false); assert.ok(p.alpha > 0.3)
     assert.ok(C.ratio(text, p.background) >= 4.5)
     assert.equal(C.framelessPlan({ mean: 0.02, lo: 0.01, hi: 0.04 }, text, base, 4.5, 0.82, true).alpha, 0)
+})
+
+check("the accent as words on its own veil: readable in the fixed palettes, unchanged where it already is", () => {
+    const dark = ["#111214", "#1C1E22", "#25282E"].map(hex), light = ["#E9EAEC", "#F2F3F4", "#FBFBFC"].map(hex)
+    for (const [on, accents] of [[dark, ["#FF4D29", "#B8FF2C", "#FFB800"]], [light, ["#C4321A", "#3F7F00", "#9A6700"]]])
+        for (const a of accents) for (const veil of [0, 0.16, 0.22]) {
+            const ink = C.tintInk(hex(a), veil, on, 4.8)
+            for (const bg of on) assert.ok(C.ratio(ink, C.blend(hex(a), veil, bg)) >= 4.8, a + " on " + veil)
+        }
+    assert.deepEqual({ ...C.tintInk(hex("#FFB800"), 0.18, dark, 4.8) }, hex("#FFB800"))
+    // a middle grey nothing can be read on: the better of the two, never a worse one
+    const grey = [hex("#77777a")], white = hex("#ffffff")
+    assert.ok(C.ratio(C.tintInk(white, 0.18, grey, 9), C.blend(white, 0.18, grey[0])) >= C.ratio(white, C.blend(white, 0.18, grey[0])))
+    // a see-through colour handed to a shader as a color arrives darkened by Qt: the silk takes a vector
+    for (const f of ["components/SilkField.qml", "modules/launcher/InkformCanvas.qml", "modules/bento/BentoInkBackdrop.qml"])
+        assert.match(readFileSync(root + f, "utf8"), /readonly property vector4d baseColor:/, f)
 })
 
 check("ratio-basics", () => {

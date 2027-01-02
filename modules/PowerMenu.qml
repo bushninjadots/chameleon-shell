@@ -151,6 +151,10 @@ Scope {
 
                 Item {
                     id: keyBox
+                    SpokenChoice {
+                        readonly property var at: root.actions[root.currentIndex]
+                        active: win.visible; text: !at ? "" : root.pendingId === at.id ? qsTr("Press again: %1").arg(at.label) : at.label
+                    }
                     x: 16; y: 16
                     width: frame.width - 32
                     height: mainCol.implicitHeight

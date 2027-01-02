@@ -105,7 +105,7 @@ Item {
                 text: host.dropWs > 0 ? qsTr("To workspace %1, %2").arg(host.dropWs).arg(layer.modeNames[host.dragMode].toLowerCase())
                                       : qsTr("Drop it on a workspace")
                 font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
-                color: Theme.signal
+                color: Theme.signalInk
             }
             Text {
                 width: parent.width
@@ -144,7 +144,7 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 12; y: 8
             text: layer.host.dropWs > 0 ? qsTr("Workspace %1").arg(layer.host.dropWs) : ""
             font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
-            color: Theme.signal
+            color: Theme.signalInk
         }
 
         Row {
@@ -205,7 +205,7 @@ Item {
                         y: 60
                         text: chip.modelData.label
                         font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
-                        color: chip.on ? Theme.signal : Theme.text
+                        color: chip.on ? Theme.signalInk : Theme.text
                     }
                 }
             }

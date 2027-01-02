@@ -162,6 +162,10 @@ Scope {
                     }
                     Item {
                         id: keyBox
+                        SpokenChoice {
+                            readonly property var at: root.st ? root.rows[root.currentIndex] : null
+                            active: win.visible; text: at ? at.label + ": " + (at.on ? at.onText : at.offText) : ""
+                        }
                         Layout.fillWidth: true
                         Layout.preferredHeight: col.implicitHeight
                         focus: true
@@ -204,7 +208,7 @@ Scope {
                                 readonly property color stateColor: modelData.id === "panic" ? Theme.warning
                                                                   : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
                                 Layout.fillWidth: true
-                                implicitHeight: 42
+                                implicitHeight: Math.max(42, words.implicitHeight + 12)
                                 radius: Theme.corner(6)
                                 // smoked-glass row: a translucent surface over the HudFrame, hairline edge from the ink so it
                                 // holds on light and dark Matugen schemes alike
@@ -233,12 +237,13 @@ Scope {
                                 }
 
                                 Column {
+                                    id: words
                                     x: 12; anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - stateTag.width - 30
                                     spacing: 2
                                     Label { text: row.modelData.label; font.pixelSize: Theme.sizeRead; color: row.selected ? Theme.text : Theme.textSecondary }
                                     Label {
-                                        width: parent.width; elide: Text.ElideRight
+                                        width: parent.width; wrapMode: Text.Wrap
                                         text: row.modelData.detail
                                         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: Font.Normal
                                     }
@@ -257,7 +262,7 @@ Scope {
                                         anchors.centerIn: parent
                                         text: root.busy === row.modelData.id ? "…"
                                             : (row.modelData.id === "panic" ? "[!] " : "") + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
-                                        color: row.stateColor
+                                        color: row.modelData.on && row.usable ? Theme.onTint(row.stateColor, 0.16) : row.stateColor
                                         font.pixelSize: Theme.sizeRead
                                     }
                                 }

@@ -115,7 +115,7 @@ PanelWindow {
                             color: pma.containsMouse && modelData.en ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
                             border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
                             InkPointerReaction { radius: parent.radius; showRail: false }
-                            Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                            Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                             MouseArea { id: pma; anchors.fill: parent; enabled: modelData.en && !DisplayService.busy; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; Accessible.role: Accessible.Button; Accessible.name: modelData.t; onClicked: DisplayService.applyPreset(modelData.k) }
                         }
                     }

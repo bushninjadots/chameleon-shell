@@ -20,7 +20,7 @@ Item {
         signal hit()
         font.pixelSize: Theme.sizeRead
         color: ma.containsMouse ? Theme.text : Theme.textSecondary
-        MouseArea { id: ma; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: a.hint; onClicked: a.hit() }
+        MouseArea { id: ma; anchors { fill: parent; margins: -5 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: a.hint; onClicked: a.hit() }
     }
 
     // large text or a small screen: the picture gives its room to the buttons

@@ -97,6 +97,8 @@ PanelWindow {
         anchors.fill: panel
         anchors.margins: 12
         spacing: 8
+        Keys.onEscapePressed: Ui.timelineOpen = false      // from the filters and the close button too; the search field clears itself first
+        SpokenChoice { readonly property var e: root.entries[root.currentIndex]; active: root.visible; text: e ? String(e.title || "") : "" }
 
         PanelHeader {
             Layout.fillWidth: true

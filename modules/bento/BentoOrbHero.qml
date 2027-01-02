@@ -244,7 +244,7 @@ Item {
                         MprisService.length > 0 ? root.fmtTime(root.scrubbing ? root.scrubFrac * MprisService.length : MprisService.position) + " / " + root.fmtTime(MprisService.length) : ""]
                         .filter(Boolean).join(" · "))
                     : qsTr("Start playback to see live artwork")
-                font.pixelSize: Theme.sizeRead; color: root.scrubbing ? Theme.signal : Theme.textSecondary; maximumLineCount: 1; elide: Text.ElideRight
+                font.pixelSize: Theme.sizeRead; color: root.scrubbing ? Theme.signalInk : Theme.textSecondary; maximumLineCount: 1; elide: Text.ElideRight
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; spacing: 10
@@ -302,7 +302,7 @@ Item {
             BentoLabel {
                 id: clockAgendaLink; visible: ControlCenterService.calendarPath.length > 0
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Agenda ›")
-                font.pixelSize: Theme.sizeRead; color: clockAgendaHit.containsMouse || clockAgendaHit.activeFocus ? Theme.signal : Theme.muted
+                font.pixelSize: Theme.sizeRead; color: clockAgendaHit.containsMouse || clockAgendaHit.activeFocus ? Theme.signalInk : Theme.muted
                 PanelAction {
                     id: clockAgendaHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     label: qsTr("Open calendar agenda")
@@ -320,19 +320,19 @@ Item {
             BentoLabel {
                 text: (parent.mode === "media" ? "● " : "") + qsTr("Media")
                 font.pixelSize: Theme.sizeRead; font.weight: root.showingMedia ? Font.Bold : Font.Medium
-                color: parent.mode === "media" ? Theme.signal : root.showingMedia ? Theme.text : (mediaHit.containsMouse ? Theme.text : Theme.muted)
+                color: parent.mode === "media" ? Theme.signalInk : root.showingMedia ? Theme.text : (mediaHit.containsMouse ? Theme.text : Theme.textSecondary)
                 PanelAction { id: mediaHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Focus media artwork in Arrival orb"); onActivated: { ControlCenterService.setOrbMode("media"); root.slab.burstAt(parent, 20) } }
             }
             BentoLabel {
                 text: parent.mode === "auto" ? qsTr("● Auto") : qsTr("Auto")
                 font.pixelSize: Theme.sizeRead; font.weight: parent.mode === "auto" ? Font.Bold : Font.Medium
-                color: parent.mode === "auto" ? Theme.signal : (autoHit.containsMouse ? Theme.text : Theme.muted)
+                color: parent.mode === "auto" ? Theme.signalInk : (autoHit.containsMouse ? Theme.text : Theme.textSecondary)
                 PanelAction { id: autoHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Automatic media or clock orb focus"); onActivated: { ControlCenterService.setOrbMode("auto"); root.slab.burstAt(parent, 20) } }
             }
             BentoLabel {
                 text: (parent.mode === "clock" ? "● " : "") + qsTr("Clock")
                 font.pixelSize: Theme.sizeRead; font.weight: !root.showingMedia ? Font.Bold : Font.Medium
-                color: parent.mode === "clock" ? Theme.signal : !root.showingMedia ? Theme.text : (clockHit.containsMouse ? Theme.text : Theme.muted)
+                color: parent.mode === "clock" ? Theme.signalInk : !root.showingMedia ? Theme.text : (clockHit.containsMouse ? Theme.text : Theme.textSecondary)
                 PanelAction { id: clockHit; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Focus clock in Arrival orb"); onActivated: { ControlCenterService.setOrbMode("clock"); root.slab.burstAt(parent, 20) } }
             }
         }

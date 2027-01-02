@@ -58,6 +58,7 @@ Scope {
             }             // active placeholder chip in the inspector, -1 = typing filters
             readonly property var rows: { const r = DeckService.rank(query, Ui.deckTab); return assign ? r.filter(x => DeckService.giveable(x.item)) : r }
             readonly property var anchorsList: DeckService.anchors(rows)
+            SpokenChoice { readonly property var it: win.rows[win.sel]?.item; active: win.visible; text: it ? [it.name].concat(it.keys || []).join(", ") : "" }
             readonly property var current: rows.length ? rows[Math.min(sel, rows.length - 1)].item : null
             readonly property real topY: Math.max(ShellState.topBarReservedHeight, ShellState.bezelCutTop) + 4
             readonly property real bottomY: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelCutBottom) + 4

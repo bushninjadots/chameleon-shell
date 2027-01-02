@@ -137,7 +137,7 @@ PanelWindow {
                             spacing: 8
                             Text { Layout.preferredWidth: 48; text: fmtRow.modelData.k; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fmtRow.modelData.v; color: Theme.text; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead } }
-                            Text { text: qsTr("Copy"); color: fma.containsMouse ? Theme.signal : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                            Text { text: qsTr("Copy"); color: fma.containsMouse ? Theme.signalInk : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                         }
                         MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Copy %1 %2").arg(fmtRow.modelData.k).arg(fmtRow.modelData.v); Accessible.onPressAction: clicked(null); onClicked: ColorPickService.copyValue(fmtRow.modelData.v, fmtRow.modelData.k) }
                     }

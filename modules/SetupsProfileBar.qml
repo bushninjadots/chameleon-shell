@@ -47,7 +47,7 @@ Item {
             anchors.centerIn: parent
             text: p.label
             font.pixelSize: Theme.sizeRead
-            color: p.active ? Theme.signal : Theme.text
+            color: p.active ? Theme.signalInk : Theme.text
         }
         MouseArea {
             id: ma

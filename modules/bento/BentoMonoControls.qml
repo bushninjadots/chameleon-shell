@@ -233,7 +233,7 @@ ColumnLayout {
             font.pixelSize: Theme.sizeRead
             color: vitalsHit.containsMouse || vitalsHit.activeFocus ? Theme.text : Theme.textSecondary
             PanelAction {
-                id: vitalsHit; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true
+                id: vitalsHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor; label: qsTr("Open system vitals")
                 onActivated: root.openVitals()
             }

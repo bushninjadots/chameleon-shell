@@ -60,7 +60,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter      // a stretched chip keeps its content centred
         anchors.horizontalCenterOffset: root.hasIcon ? 8 : 0    // half of the icon and its gap
         text: root.text
-        color: root.active ? root.accentColor : Theme.text
+        color: root.active ? (root.nominal ? Theme.onTint(Theme.nominal, 0.16) : Theme.signalInk) : Theme.text
         font.pixelSize: root.compact ? Theme.sizeRead : Theme.sizeRead
         font.weight: root.active ? Font.DemiBold : Font.Medium
     }

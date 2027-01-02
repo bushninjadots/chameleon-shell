@@ -71,7 +71,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("Adjust %1").arg(root.meta.label)
-                    color: Theme.signal
+                    color: Theme.signalInk
                     font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold }
                 }
                 Rectangle {
@@ -105,7 +105,7 @@ Rectangle {
                         implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 22; radius: Theme.corner(3)
                         color: prChip.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: prChip.on ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
-                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: prChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium } }
+                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: prChip.on ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Medium } }
                         MouseArea { id: prMa; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
@@ -157,7 +157,7 @@ Rectangle {
                                 color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18)
                                      : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                                 border.width: 1; border.color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
-                                Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
+                                Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
                                 MouseArea { id: pm; anchors.fill: parent; anchors.margins: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pickChip.modelData.t; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
                             }
                         }
@@ -181,7 +181,7 @@ Rectangle {
                     Layout.fillWidth: true; implicitHeight: 24; radius: Theme.corner(4)
                     color: rstMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
-                    Text { anchors.centerIn: parent; text: qsTr("Reset"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
+                    Text { anchors.centerIn: parent; text: qsTr("Reset"); color: Theme.signalInk; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
                     MouseArea { id: rstMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset view"); onClicked: root.resetRequested(root.viewMode) }
                 }
             }

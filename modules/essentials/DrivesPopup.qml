@@ -170,7 +170,7 @@ PanelWindow {
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 6
-                                Text { visible: rowCard.busy; text: qsTr("Working…"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+                                Text { visible: rowCard.busy; text: qsTr("Working…"); color: Theme.signalInk; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.Bold } }
                                 Item { Layout.fillWidth: true }
                                 ChipBtn { visible: !modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("Mount"); onTriggered: DriveService.mount(modelData.devPath, false) }
                                 ChipBtn { visible: modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("Open"); onTriggered: DriveService.open(modelData.mountPoint) }

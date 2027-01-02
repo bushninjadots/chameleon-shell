@@ -67,7 +67,7 @@ Module {
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter
                 ignoreTextOverride: !root.healthy
-                baseColor: root.healthy ? Theme.text : Theme.warning
+                baseColor: root.healthy ? Theme.text : Theme.warningInk
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
                 // R5: a status change drops the new word in where you look (no toast); instant under reduced motion
@@ -78,7 +78,7 @@ Module {
             BarLabel {   // icon-only density: the fault still reads as [!] (warnings always carry the marker)
                 visible: root.density === "icon" && !root.healthy
                 text: "[!]"
-                baseColor: Theme.warning
+                baseColor: Theme.warningInk
                 ignoreTextOverride: true
                 font.pixelSize: Theme.sizeXs
                 strong: true

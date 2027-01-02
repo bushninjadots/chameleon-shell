@@ -129,7 +129,7 @@ Item {
         opacity: card.frontFacing * card._searchAlpha * (card.host.inkActive && card.host.overviewInkMode === "full" && !card.host.searchActive && !card.host.editMode && !card.host.hudOpen ? 0.22 : 1.0)
         text: "+"
         font.family: Theme.font; font.pixelSize: Theme.sizeXl * 2; font.weight: Font.Light
-        color: card.isHovered || card.isSelected ? Theme.signal : Theme.textSecondary
+        color: card.isHovered || card.isSelected ? Theme.signalInk : Theme.textSecondary
     }
 
     // an existing workspace with no windows says so instead of showing a blank panel
@@ -216,20 +216,20 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold
-                color: label.lit ? Theme.signal : Theme.text
+                color: label.lit ? Theme.signalInk : Theme.text
             }
             Text {
                 text: card.dropTarget ? qsTr("Drop here")
                     : card.isNew ? qsTr("New workspace")
                     : card.winCount === 0 ? qsTr("Empty") : card.winCount === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(card.winCount)
                 font.family: Theme.font; font.pixelSize: Theme.sizeRead
-                color: card.dropTarget || card.searchSpotlit ? Theme.signal : Theme.textSecondary
+                color: card.dropTarget || card.searchSpotlit ? Theme.signalInk : Theme.textSecondary
             }
             Text {
                 visible: !card.dropTarget && (card.isActive || card.keyboardTarget)
                 text: card.keyboardTarget && card.host.pickedClient ? qsTr("↵ open window")
                     : card.isActive ? qsTr("Current") : qsTr("↵ go here")
-                color: card.keyboardTarget ? Theme.signal : Theme.textSecondary
+                color: card.keyboardTarget ? Theme.signalInk : Theme.textSecondary
                 font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
             }
         }

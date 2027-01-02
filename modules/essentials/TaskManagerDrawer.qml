@@ -79,13 +79,13 @@ PanelWindow {
 
     component PillBtn: Rectangle {
         id: pb
-        property string label: ""
+        property string label: ""; property string of: ""      // of: the process, for a screen reader
         property bool active: false
         property color accent: Theme.signal
         signal triggered()
         activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
-        Accessible.name: label
+        Accessible.name: of ? label + " " + of : label
         Accessible.onPressAction: if (enabled) triggered()
         Keys.onReturnPressed: if (enabled) triggered()
         Keys.onEnterPressed: if (enabled) triggered()
@@ -94,7 +94,7 @@ PanelWindow {
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
         border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Theme.outlineOf(Theme.text, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
-        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
+        Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? Theme.onTint(accent, 0.22) : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeRead; weight: Font.Bold } }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pb.forceActiveFocus(Qt.MouseFocusReason); pb.triggered() } }
     }
 
@@ -268,7 +268,7 @@ PanelWindow {
                                 }
                                 PillBtn {
                                     visible: !rowItem.critical
-                                    label: rowItem.armedKill ? qsTr("[!] Sure") : qsTr("Kill")
+                                    of: rowItem.name; label: rowItem.armedKill ? qsTr("[!] Sure") : qsTr("Kill")
                                     active: rowItem.armedKill
                                     accent: Theme.warning
                                     enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
@@ -279,7 +279,7 @@ PanelWindow {
                                 }
                                 PillBtn {
                                     visible: !rowItem.critical
-                                    label: qsTr("End"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
+                                    of: rowItem.name; label: qsTr("End"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
                                     onTriggered: ProcessService.terminate(rowItem.pid, rowItem.name, rowItem.identity)
                                 }
                             }

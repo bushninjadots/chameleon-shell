@@ -121,7 +121,7 @@ Item {
         readonly property real mouseStrength: root.activePointerStrength
         readonly property vector2d mousePos: Qt.vector2d(root.activePointerPos.x - x, root.activePointerPos.y - y)
         readonly property vector2d mouseVel: root._vel
-        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
+        readonly property vector4d baseColor: Qt.vector4d(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)   // not a color: see SilkField.qml
         readonly property color inkColor: Theme.text
         readonly property color primaryColor: Theme.prismPrimary
         readonly property color secondaryColor: Theme.prismSecondary

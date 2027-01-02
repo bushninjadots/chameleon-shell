@@ -72,7 +72,10 @@ ShaderEffect {
     property real kickDir: 1
     readonly property real hasBgTex: root.wallpaperTint && wallTex.ready ? 1.0 : 0.0
     readonly property var bgTex: wallTex
-    readonly property color baseColor: root.colors ? root.colors.base : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
+    readonly property color _baseTo: root.colors ? root.colors.base : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
+    // a vector, not a color: Qt multiplies a color by its alpha before a shader gets it, and the shaders do that themselves. Twice
+    // made this veil nearly black: unseen on a dark theme, a grey haze over a light one.
+    readonly property vector4d baseColor: Qt.vector4d(_baseTo.r, _baseTo.g, _baseTo.b, _baseTo.a)
     // the shader's colours glide to a new palette through OKLab (OkTween), not an RGB ColorAnimation
     readonly property color _bodyTo: root._tame(root.colors ? root.colors.body : root._ranked.length >= 3 ? root._ranked[2] : Theme.prismSecondary)
     readonly property color _crestTo: root._tame(root.colors ? root.colors.crest : root._ranked.length ? root._ranked[0] : Theme.prismPrimary)

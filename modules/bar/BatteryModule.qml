@@ -72,7 +72,7 @@ Module {
             BarLabel {
                 visible: root.low
                 text: "[!]"
-                baseColor: Theme.warning
+                baseColor: Theme.warningInk
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
             Item {
@@ -106,7 +106,7 @@ Module {
                 visible: root.density !== "icon"
                 text: (root.vertical ? "" : root.tag) + qsTr("%1%").arg(root.percent)
                     + (!root.vertical && root.density === "full" && root.secsLeft > 60 && !root.onMains ? " · " + root.span(root.secsLeft) : "")
-                baseColor: root.low ? Theme.warning : Theme.text
+                baseColor: root.low ? Theme.warningInk : Theme.text
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
             }
         }

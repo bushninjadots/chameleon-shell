@@ -113,7 +113,7 @@ Item {
             Text {
                 id: num
                 text: String(card.wsId)
-                color: card.current || card.drop ? Theme.signal : Theme.text
+                color: card.current || card.drop ? Theme.signalInk : Theme.text
                 font.family: Theme.fontMono
                 font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeMd
@@ -165,7 +165,7 @@ Item {
     Text {
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 4 }
         text: card.drop ? qsTr("Drop here") : card.current ? qsTr("Current") : qsTr("Go here")
-        color: card.drop || card.current ? Theme.signal : Theme.textSecondary
+        color: card.drop || card.current ? Theme.signalInk : Theme.textSecondary
         font.family: Theme.font
         font.pixelSize: Theme.sizeSm
     }

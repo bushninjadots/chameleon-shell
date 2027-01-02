@@ -35,8 +35,8 @@ Rectangle {
     // wraps and the chip grows taller, so larger text or a narrow panel never cuts it off.
     readonly property real captionPad: 8
     Layout.fillWidth: true
-    Layout.preferredWidth: Math.max(ch.implicitWidth, ch.captionWidth + ch.captionPad)
-    Layout.minimumWidth: Math.ceil(longestWord.advanceWidth) + ch.captionPad
+    Layout.preferredWidth: Math.max(24, ch.implicitWidth, ch.captionWidth + ch.captionPad)
+    Layout.minimumWidth: Math.max(24, Math.ceil(longestWord.advanceWidth) + ch.captionPad)
     Layout.minimumHeight: Math.ceil(caption.implicitHeight) + 4
     TextMetrics {
         id: longestWord

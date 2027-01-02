@@ -43,7 +43,7 @@ Item {
         color: hit.containsMouse ? Theme.text : Theme.signal; font.pixelSize: Theme.sizeRead
         MouseArea {
             id: hit
-            anchors.fill: parent; anchors.margins: -4
+            anchors.fill: parent; anchors.margins: -5
             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             Accessible.role: Accessible.Button; Accessible.name: act.text
             onClicked: { if (act.upgrades) { UpdatesService.upgrade(); Ui.deckOpen = false } else UpdatesService.refresh() }

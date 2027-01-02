@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import qs.modules.inkline
 import "../../components/FileUrl.js" as FileUrl
+import "../../services/theme/Contrast.js" as Contrast
 // InkformStage — the launcher drawn in ink, with everything the classic one finds (= # / : and Lens, clipboard, the web).
 Item {
     id: stage
@@ -38,11 +39,13 @@ Item {
     readonly property bool flip: clear && (groundLuma >= 0 ? groundLuma > 0.22 : overWindows ? Theme.isLight : WallZonesService.rectStats(0.2, 0.26, 0.6, 0.5, Theme.bgLuma).mean > 0.22) !== Theme.isLight
     readonly property color ink: flip ? Theme.base : Theme.text
     readonly property color paper: flip ? Theme.text : Theme.base
-    readonly property color accentTint: !flip ? Theme.prismPrimary : Theme.isLight ? Qt.lighter(Theme.prismPrimary, 1.9) : Qt.darker(Theme.prismPrimary, 2.4)
-    readonly property color fgSub: clear ? Qt.alpha(ink, 0.9) : Theme.textSecondary
-    readonly property color fgDim: clear ? Qt.alpha(ink, 0.72) : Theme.muted
+    readonly property color behind: Theme.q(Contrast.widgetBackground(groundLuma >= 0 ? groundLuma : Theme.zoneLuma("center"), Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, backdropAlpha)))   // the backdrop over the screen: the words keep 4.5:1 on it
+    function legible(c) { const f = Contrast.floorColor(c, [behind], 5.1); return Qt.rgba(f.r, f.g, f.b, c.a < 1 ? Contrast.floorAlpha(f, c.a, [behind], 5.1) : 1) }
+    readonly property color accentTint: !flip ? (clear || dock ? Theme.prismPrimary : legible(Theme.prismPrimary)) : Theme.isLight ? Qt.lighter(Theme.prismPrimary, 1.9) : Qt.darker(Theme.prismPrimary, 2.4)
+    readonly property color fgSub: clear ? Qt.alpha(ink, 0.9) : dock ? Theme.textSecondary : legible(Theme.textSecondary)
+    readonly property color fgDim: clear ? Qt.alpha(ink, 0.72) : dock ? Theme.muted : legible(Theme.muted)
     readonly property color wash: clear ? Qt.alpha(paper, 0.6) : Theme.surface   // under the pointer
-    readonly property real backdropAlpha: Hypr.blurEnabled ? Math.max(0.54, Theme.hudScrimAlpha, Math.min(0.84, 0.34 + Theme.zoneLuma("center") * 0.52)) : 0.88
+    readonly property real backdropAlpha: Hypr.blurEnabled ? Math.max(0.54, Theme.hudScrimAlpha, Math.min(0.84, 0.34 + Theme.zoneInkLuma("center") * 0.52)) : 0.88
     readonly property bool backdropOn: String((ShellState.layout || {}).launcherBackdrop || "backdrop") !== "transparent"
     readonly property bool clear: !dock && !backdropOn   // no backing at all: the ink and the words lie on whatever is behind
     readonly property bool emptyMatches: launcher.query.trim() !== "" && (!res.length || res.every(row => (row.web && !row.promoted) || (row.file && row.kind === "WARN" && !row.path)))
@@ -69,6 +72,7 @@ Item {
     InkformActivity { id: activity; stage: parent; busy: pull.flying }
     Behavior on openT { NumberAnimation { duration: Theme.animPanel; easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
+    SpokenChoice { active: stage.shown && !stage.imprinting; text: !stage.activeItem ? (stage.launcher.query ? qsTr("No matches") : "") : stage.launcher.clipMode ? String(stage.activeItem.text || qsTr("Clipboard entry")) : String(stage.activeItem.name || "") }
     Rectangle {
         anchors.fill: parent
         opacity: (1 - stage.imprintT) * (stage.imprinting ? 1 : stage.cover)
@@ -106,8 +110,7 @@ Item {
             anchors { left: parent.left; right: parent.right; top: topHdr.bottom; bottom: keyBar.top; topMargin: 6; bottomMargin: 6 }
             Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
-            Text { x: -4; y: -8; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
-            Text { x: -4; y: parent.height - 9; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+            Repeater { model: [-8, stageBox.height - 9]; Text { required property real modelData; x: -4; y: modelData; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } } }
             InkformCanvas {
                 id: inkCanvas
                 advancing: activity.advancing; clear: stage.clear || !!stage.dock; ink: stage.ink; ground: ground; held: !stage.revealed
@@ -311,7 +314,7 @@ Item {
                 Repeater {
                     model: stage.launcher.clipMode ? [{ k: "↑↓", l: qsTr("Choose") }, { k: "↵", l: qsTr("Copy") }, { k: "Del", l: qsTr("Remove") }, { k: "Ctrl+Tab", l: qsTr("Apps") }, { k: "Esc", l: qsTr("Close") }]
                                                    : [{ k: "↵", l: qsTr("Open") }, { k: "Tab", l: qsTr("Complete a folder") }, { k: "Alt+↵", l: qsTr("Search the web") }, { k: "Esc", l: qsTr("Close") }]
-                    RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k; bare: stage.clear; foregroundColor: stage.clear ? stage.ink : Theme.textSecondary } LauncherLabel { text: kh.modelData.l; color: stage.fgSub; font.pixelSize: Theme.sizeRead } }
+                    RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k; bare: stage.clear; foregroundColor: stage.clear ? stage.ink : stage.fgSub } LauncherLabel { text: kh.modelData.l; color: stage.fgSub; font.pixelSize: Theme.sizeRead } }
                 }
             }
         }

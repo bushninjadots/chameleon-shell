@@ -54,7 +54,7 @@ Module {
             BarLabel {
                 visible: root.severe
                 text: "[!]"
-                baseColor: Theme.warning
+                baseColor: Theme.warningInk
                 font.pixelSize: Theme.sizeSm
             }
             LineIcon {

@@ -14,7 +14,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent; text: qsTr("Done")
         font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold
-        color: doneMa.containsMouse ? Theme.base : Theme.signal
+        color: doneMa.containsMouse ? Theme.base : Theme.signalInk
     }
     MouseArea {
         id: doneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

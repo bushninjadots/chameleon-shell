@@ -162,10 +162,10 @@ RowLayout {
                 BentoLabel {
                     id: monoLbl; anchors.centerIn: parent; text: qsTr("Mono")
                     font.pixelSize: Theme.sizeRead; font.weight: parent.act ? Font.Bold : Font.Medium
-                    color: parent.act ? Theme.signal : Theme.textSecondary
+                    color: parent.act ? Theme.signalInk : Theme.textSecondary
                 }
                 PanelAction {
-                    id: monoAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: monoAct; anchors { fill: parent; topMargin: -3; bottomMargin: -3 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.RadioButton; Accessible.checked: parent.act
                     label: qsTr("Switch to Inkform Monolith")
                     onActivated: { ControlCenterService.setStyle("monolith"); hdr.panel.editLayout = false; hdr.slab.burstAt(styleChip, 28); hdr.panel.changed() }
@@ -179,10 +179,10 @@ RowLayout {
                 BentoLabel {
                     id: gridLbl; anchors.centerIn: parent; text: qsTr("Grid")
                     font.pixelSize: Theme.sizeRead; font.weight: parent.act ? Font.Bold : Font.Medium
-                    color: parent.act ? Theme.signal : Theme.textSecondary
+                    color: parent.act ? Theme.signalInk : Theme.textSecondary
                 }
                 PanelAction {
-                    id: gridAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    id: gridAct; anchors { fill: parent; topMargin: -3; bottomMargin: -3 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.RadioButton; Accessible.checked: parent.act
                     label: qsTr("Switch to 3-bay Grid layout")
                     onActivated: { ControlCenterService.setStyle("grid"); hdr.slab.burstAt(styleChip, 28); hdr.panel.changed() }

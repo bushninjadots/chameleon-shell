@@ -318,6 +318,7 @@ FocusScope {
             highlightRangeMode: ListView.ApplyRange; preferredHighlightBegin: width * 0.35; preferredHighlightEnd: width * 0.65
             boundsBehavior: Flickable.StopAtBounds
             Accessible.role: Accessible.List; Accessible.name: qsTr("Your skins")
+            SpokenChoice { text: root.picked ? String(root.picked.name || "") : "" }
             delegate: SkinTile {
                 required property var modelData
                 required property int index

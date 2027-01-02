@@ -180,7 +180,7 @@ ColumnLayout {
                 BentoLabel {
                     anchors.centerIn: parent
                     text: BentoPowerService.label(profBtn.modelData)
-                    color: profBtn.selected ? Theme.signal : Theme.text
+                    color: profBtn.selected ? Theme.signalInk : Theme.text
                     font.pixelSize: Theme.sizeRead
                 }
                 PanelAction {

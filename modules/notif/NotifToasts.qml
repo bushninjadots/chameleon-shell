@@ -171,7 +171,7 @@ PanelWindow {
                     }
 
                     PanelAction {
-                        id: hoverArea; label: qsTr("Open notification")
+                        id: hoverArea; label: qsTr("Open notification: %1").arg(toastCard.modelData.summary || toastCard.modelData.appName)
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onActivated: NotificationService.open(toastCard.modelData.id)
                     }
@@ -205,7 +205,7 @@ PanelWindow {
                                 color: closeAct.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                                 NotifLabel { anchors.centerIn: parent; text: "✕"; color: closeAct.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 PanelAction {
-                                    id: closeAct; label: qsTr("Dismiss notification")
+                                    id: closeAct; label: qsTr("Dismiss notification: %1").arg(toastCard.modelData.summary || toastCard.modelData.appName)
                                     anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onActivated: NotificationService.dismiss(toastCard.modelData.id)
                                 }
