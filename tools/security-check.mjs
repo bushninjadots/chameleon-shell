@@ -96,6 +96,17 @@ print(json.dumps(out))`
     for (const f of readdirSync(join(root, "tools")).filter(f => f.endsWith(".py") && f !== "web.py"))
         assert.ok(!/urlopen\(/.test(read("tools/" + f)), f + " reads the internet without tools/web.py")
 
+    // ── what is downloaded to run or to keep is exactly the version that was looked at ──
+    for (const f of readdirSync(join(root, ".github/workflows")))
+        for (const [, use] of read(".github/workflows/" + f).matchAll(/uses:\s*(\S+)/g)) assert.match(use, /^\.\/|@[0-9a-f]{40}$/, f + ": a name like @v4 can be moved to other code, a commit cannot")
+    const sh = read("tools/milkdrop.sh"), fetchOf = sh.match(/^fetch\(\) \{[\s\S]*?^\}$/m)[0], md = join(dir, "md")
+    mkdirSync(join(md, "src/top"), { recursive: true }); writeFileSync(join(md, "src/top/a.milk"), "a\n")
+    const pack = spawnSync("bash", ["-c", 'tar -cf "$1/p.tar" -C "$1/src" top && sha256sum < "$1/p.tar" && gzip "$1/p.tar"', "-", md], { encoding: "utf8" })
+    const fetched = sum => spawnSync("bash", ["-euc", 'DIR=$1; die() { echo "no: $*"; exit 1; }; curl() { cat "$DIR/p.tar.gz"; }\n' + fetchOf + '\nfetch https://x presets "*.milk" "$2"', "-", md, sum], { encoding: "utf8" })
+    let f = fetched("0".repeat(64)); assert.ok(f.status === 1 && /^no: .*not the one/.test(f.stdout) && !existsSync(join(md, "presets")) && !existsSync(join(md, "presets.new")), "another archive is refused · " + f.stdout + f.stderr)
+    f = fetched(pack.stdout.slice(0, 64)); assert.ok(f.status === 0 && existsSync(join(md, "presets/a.milk")), "the right one is taken · " + f.stdout + f.stderr)
+    assert.equal(sh.match(/^(PRESETS|TEXTURES)_SUM=[0-9a-f]{64};/gm)?.length, 2)
+
     // ── a lock that can be opened again ──
     const pick = read("tools/lock.sh").match(/^PAM_DIR=[\s\S]*?^done$[\s\S]*?^fi$/m)?.[0]
     assert.ok(pick, "lock.sh settles the password check")
