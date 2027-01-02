@@ -5,9 +5,14 @@ Scans ~/.config/quickshell/chameleon, ~/Projects/* and the paths in ~/.config/ch
 array) if it exists. Skips linked worktrees (.git is a file) that are clean. Prints
 {ok, repos: [{name, path, branch, ahead, behind, staged, modified, untracked, stashes, dirty, lastCommitTs,
 commits: [{hash, subject, age}]}] (dirty first, then most recent commit; at most 10), localGitDays: {"YYYY-MM-DD": n}}
-where localGitDays counts commits over the last 140 days across every discovered repo."""
+where localGitDays counts commits over the last 140 days across every discovered repo.
+
+A folder can bring Git settings of its own that name a program to run (a project unzipped with its .git in it), and here
+nobody chose to run one. So those settings are off, and Git neither downloads nor looks into submodules, which have
+settings of their own."""
 from __future__ import annotations
 
+import functools
 import json
 import os
 import subprocess
@@ -17,11 +22,36 @@ from pathlib import Path
 HOME = Path.home()
 MAX_REPOS = 10
 GIT = ["git", "-c", "core.quotepath=off", "--no-optional-locks"]
+OFF = [("core.fsmonitor", "false"), ("core.hooksPath", "/dev/null"), ("log.showSignature", "false")]
+NO_DOWNLOADS = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none", "GIT_TERMINAL_PROMPT": "0"}
+
+
+@functools.cache
+def own_filters(path: Path) -> list[tuple[str, str]]:
+    """The file filters this folder brings itself, switched off. The user's own (Git LFS in ~/.gitconfig) stay on."""
+    out = subprocess.run(["git", "-C", str(path), "config", "--show-scope", "--includes", "--name-only", "-z",
+                          "--get-regexp", r"^filter\."], capture_output=True, text=True, timeout=5)
+    if out.returncode not in (0, 1):      # 1: there are none
+        raise OSError("git config could not be read")
+    words = out.stdout.split("\0")
+    names = {key[:key.rindex(".")] for scope, key in zip(words[::2], words[1::2]) if scope in ("local", "worktree")}
+    return [(f"{name}.{what}", value) for name in sorted(names)
+            for what, value in (("clean", ""), ("smudge", ""), ("process", ""), ("required", "false"))]
+
+
+def environment(path: Path) -> dict:
+    """Git's settings by environment: unlike `-c name=value`, a name with "=" in it cannot slip through."""
+    env = {**os.environ, **NO_DOWNLOADS}
+    settings = OFF + own_filters(path)
+    env["GIT_CONFIG_COUNT"] = str(len(settings))
+    for i, (key, value) in enumerate(settings):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
+    return env
 
 
 def git(path: Path, *args: str, timeout: float = 5) -> str | None:
     try:
-        out = subprocess.run([*GIT, "-C", str(path), *args], capture_output=True, text=True, timeout=timeout)
+        out = subprocess.run([*GIT, "-C", str(path), *args], capture_output=True, text=True, timeout=timeout, env=environment(path))
         return out.stdout if out.returncode == 0 else None
     except (subprocess.SubprocessError, OSError):
         return None
@@ -74,7 +104,7 @@ def parse_status(text: str) -> dict:
 
 
 def repo_info(path: Path) -> dict | None:
-    status = git(path, "status", "--porcelain=v2", "--branch")
+    status = git(path, "status", "--porcelain=v2", "--branch", "--ignore-submodules=dirty")
     if status is None:
         return None
     info = parse_status(status)

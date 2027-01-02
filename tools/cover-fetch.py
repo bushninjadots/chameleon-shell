@@ -10,6 +10,7 @@ Covers live in ~/.cache/chameleon/covers/ with an atomic index.json for 0 ms UI 
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -18,7 +19,10 @@ import threading
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
+
+_web_spec = importlib.util.spec_from_file_location("web", os.path.join(os.path.dirname(os.path.abspath(__file__)), "web.py"))
+web = importlib.util.module_from_spec(_web_spec)
+_web_spec.loader.exec_module(web)
 
 UA = "chameleon-shell-inkform-music/2.0 (desktop music player)"
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "chameleon", "covers")
@@ -63,9 +67,7 @@ def valid_img(data):
 
 
 def get(url, raw=False, timeout=5):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*" if raw else "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = r.read()
+    data = web.read(url, {"User-Agent": UA, "Accept": "*/*" if raw else "application/json"}, timeout, web.PICTURE if raw else web.TEXT)
     return data if raw else json.loads(data.decode("utf-8"))
 
 

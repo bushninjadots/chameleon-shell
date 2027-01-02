@@ -156,7 +156,7 @@ Singleton {
         ShellState.hypr = h
         ShellState.scheduleSave("hypr")
         if (own) {
-            Quickshell.execDetached(lua ? ["hyprctl", "eval", "pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(mode) + " })"]
+            Quickshell.execDetached(lua ? ["hyprctl", "eval", "pcall(hl.workspace_rule, { workspace = " + _toLua(ws) + ", layout = " + _toLua(mode) + " })"]
                 : ["hyprctl", "keyword", "workspace", ws + ", layout:" + mode])
             runtimeWriteTimer.restart()
         } else refreshRuntime()
@@ -170,7 +170,7 @@ Singleton {
     }
     function layoutMsg(msg) {
         if (!msg) return
-        if (lua) luaEval(["hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]); else Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
+        if (lua) luaEval(["hl.dispatch(hl.dsp.layout(" + _toLua(String(msg)) + "))"]); else Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
     function luaEval(lines) { if (lua) Quickshell.execDetached(["hyprctl", "eval", lines.join("; ")]) }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
@@ -301,7 +301,7 @@ Singleton {
         }
         const wl = h.workspaceLayouts || {}
         for (const ws in wl) {
-            if (!LayoutNames.error(ws, wl[ws])) lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(wl[ws]) + " })")
+            if (!LayoutNames.error(ws, wl[ws])) lines.push("pcall(hl.workspace_rule, { workspace = " + _toLua(ws) + ", layout = " + _toLua(wl[ws]) + " })")
         }
         lines.push(...PointerService.lua); lines.push(...Shadows.ruleLua); lines.push(GlassCfg.blurLayerLua(Shadows.frostFrom)); lines.push(...GlassCfg.luaLines(cfg.hyprglass, Theme.deskLight, false, Shadows.frostFrom))
         runtimeFile.setText(lines.join("\n") + "\n")
@@ -311,7 +311,7 @@ Singleton {
         onSaveFailed: error => { root.runtimeSaveError = String(error); console.warn("chameleon: runtime configuration save failed", error) }
     }
     function focusWorkspace(w) {
-        if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
+        if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : _toLua(String(w))) + " })")
         else Hyprland.dispatch("workspace " + w)
     }
     // Move one window to a workspace without changing focus; used by the workspace overview drag-and-drop.
@@ -320,8 +320,8 @@ Singleton {
         const sel = "address:" + address
         const ws = Number(wsId)
         if (lua) {
-            Hyprland.dispatch("hl.dsp.window.move({ workspace = " + (isFinite(ws) ? ws : JSON.stringify(String(wsId)))
-                + ", window = " + JSON.stringify(sel) + ", follow = " + (follow ? "true" : "false") + " })")
+            Hyprland.dispatch("hl.dsp.window.move({ workspace = " + (isFinite(ws) ? ws : _toLua(String(wsId)))
+                + ", window = " + _toLua(sel) + ", follow = " + (follow ? "true" : "false") + " })")
         } else {
             Hyprland.dispatch("movetoworkspacesilent " + ws + "," + sel)
         }
@@ -339,12 +339,12 @@ Singleton {
     function focusWindow(address) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
         const sel = "address:" + address
-        Hyprland.dispatch(lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
+        Hyprland.dispatch(lua ? "hl.dsp.focus({ window = " + _toLua(sel) + " })" : "focuswindow " + sel)
     }
     function closeWindow(address) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
         const sel = "address:" + address
-        Hyprland.dispatch(lua ? "hl.dsp.window.close({ window = " + JSON.stringify(sel) + " })" : "closewindow " + sel)
+        Hyprland.dispatch(lua ? "hl.dsp.window.close({ window = " + _toLua(sel) + " })" : "closewindow " + sel)
     }
     readonly property var glassPosition: lensProbe.position
     readonly property bool glassMoving: lensProbe.moving

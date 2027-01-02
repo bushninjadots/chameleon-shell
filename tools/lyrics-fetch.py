@@ -7,6 +7,7 @@ Answers are cached in ~/.cache/chameleon/lyrics (misses too, for a day) so a tra
 Only the track's artist / title / album / length leave the machine. Exit 0 always unless the arguments are bad (2).
 """
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -14,7 +15,10 @@ import sys
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
+
+_web_spec = importlib.util.spec_from_file_location("web", os.path.join(os.path.dirname(os.path.abspath(__file__)), "web.py"))
+web = importlib.util.module_from_spec(_web_spec)
+_web_spec.loader.exec_module(web)
 
 API = "https://lrclib.net/api"
 UA = "chameleon-shell (quickshell lyrics)"
@@ -31,10 +35,8 @@ def cache_path(key):
 
 def get(path, params):
     url = API + path + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:
-            return json.loads(r.read().decode("utf-8"))
+        return json.loads(web.read(url, {"User-Agent": UA}, timeout=8).decode("utf-8"))
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None

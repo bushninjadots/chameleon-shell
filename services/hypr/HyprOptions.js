@@ -20,6 +20,24 @@ function legacyPath(key) {
 function validPath(key) {
     return typeof key === "string" && canonicalPath(key).split(":").every(safeKey)
 }
+// What a setup from someone else may change in Hyprland: how windows look, move and lie. Everything else can weaken the
+// lock screen (misc:session_lock_xray), load a file (decoration:screen_shader), run a command (plugin:hyprbars:on_double_click)
+// or take the keyboard away, so the setup's own values for that are left out and yours stay.
+var SHARED = new RegExp("^(" + [
+    "decoration:(rounding|rounding_power|active_opacity|inactive_opacity|fullscreen_opacity|dim_[a-z_]+|border_part_of_window|(blur|shadow|glow):[a-z_]+)",
+    "general:(layout|border_size|gaps_[a-z_]+|float_gaps|resize_on_border|extend_border_grab_area|col:[a-z_]+|snap:[a-z_]+)",
+    "(animations|dwindle|master|scrolling):[a-z_]+", "group:col:[a-z_]+", "group:groupbar:[a-z_:]+", "misc:vrr"
+].join("|") + ")$")
+// the options to keep after an import: { options, left: names that were not taken over }
+function shared(theirs, mine) {
+    const out = {}, left = [], has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), a = theirs || {}, b = mine || {}
+    for (const k in b) if (!SHARED.test(canonicalPath(k))) out[k] = b[k]
+    for (const k in a) {
+        if (validPath(k) && SHARED.test(canonicalPath(k))) out[k] = a[k]
+        else if (!has(b, k) || JSON.stringify(a[k]) !== JSON.stringify(b[k])) left.push(k)
+    }
+    return { options: out, left: left }
+}
 function setNested(tree, key, value) {
     if (!validPath(key)) return false
     const parts = canonicalPath(key).split(":")

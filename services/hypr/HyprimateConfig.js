@@ -1,4 +1,5 @@
 .pragma library
+.import "HyprOptions.js" as Options
 
 var WIN_STYLES = ["liquid", "paper", "cloth", "swarm", "bubble", "smoke", "burn", "construction"]
 var WS_STYLES = ["rotation", "cube", "planet_hop", "lava"]
@@ -7,7 +8,7 @@ var LAVA_VARIANTS = ["crust_plates", "cooling_flow", "basalt_flow", "pahoehoe"]
 var SWARM_SPRITES = ["spider", "bird", "cat"]
 
 function _luaStr(s) {
-    return JSON.stringify(String(s || ""))
+    return Options.toLua(String(s || ""))
 }
 
 function _num(v, d, lo, hi) {

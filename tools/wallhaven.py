@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Wallhaven v1 API client & secure API-key state helper for Chameleon WallpaperSwitcher."""
 import concurrent.futures
+import importlib.util
 import json
 import os
 import re
@@ -9,8 +10,11 @@ import sys
 import threading
 import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
+
+_web_spec = importlib.util.spec_from_file_location("web", os.path.join(os.path.dirname(os.path.abspath(__file__)), "web.py"))
+web = importlib.util.module_from_spec(_web_spec)
+_web_spec.loader.exec_module(web)
 
 STATE_FILE = Path.home() / ".local/state/chameleon/wallhaven.json"
 WALL_DIR = Path.home() / "Pictures/Wallpapers"
@@ -37,9 +41,7 @@ def cache_thumb(wid, url):
     tmp = dst.with_name(".%s.%d.%d.tmp" % (wid, os.getpid(), threading.get_ident()))
     try:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            data = resp.read(2 * 1024 * 1024)
+        data = web.read(url, {"User-Agent": UA}, timeout=3, limit=2 * 1024 * 1024)
         if len(data) < 512 or not data.startswith(b"\xff\xd8"):
             return ""
         tmp.write_bytes(data)
@@ -157,10 +159,8 @@ def cmd_search(page_arg):
     headers = {"User-Agent": UA, "Accept": "application/json"}
     if cfg["apiKey"]:
         headers["X-API-Key"] = cfg["apiKey"]
-    req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=14) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+        payload = json.loads(web.read(url, headers, timeout=14).decode("utf-8"))
     except urllib.error.HTTPError as e:
         msg = "Invalid Wallhaven API key" if e.code == 401 else (
             "Rate limited — wait a moment" if e.code == 429 else f"Wallhaven HTTP {e.code}"
@@ -231,10 +231,8 @@ def cmd_download(wid, url):
     headers = {"User-Agent": UA}
     if cfg["apiKey"]:
         headers["X-API-Key"] = cfg["apiKey"]
-    req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = resp.read()
+        data = web.read(url, headers, timeout=30, limit=web.WALLPAPER)
         if len(data) < 1024:
             raise ValueError("Empty image response")
         tmp.write_bytes(data)

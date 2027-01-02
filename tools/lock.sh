@@ -35,6 +35,17 @@ if pgrep -u "$(id -u)" -x hyprlock >/dev/null; then
     log "Fallback locker already running"; exit 1
 fi
 
+# The lock screen checks the password with one of the computer's own PAM services. Without one it would lock and then take
+# no password at all, so that is settled before anything locks: hyprlock's, else the one for logging in.
+PAM_DIR=/etc/pam.d
+pam=""
+for service in hyprlock login system-auth common-auth; do
+    [[ -r "$PAM_DIR/$service" ]] && { pam="$service"; break; }
+done
+if [[ -z "$pam" ]] && ! command -v hyprlock >/dev/null; then
+    fail "The screen was not locked: nothing here can check your password. Install hyprlock, then lock again."; exit 1
+fi
+
 # Never put desktop pixels or trusted markers in a shared /tmp directory.
 # Optional background capture is bounded; default is an opaque lock surface.
 if (( private_run )) && [[ "$(jq -r '.lock.capture_background // false' "$settings" 2>/dev/null)" == true ]]; then
@@ -79,7 +90,7 @@ fi
 
 chameleon_lock() {
     local rc i
-    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 LOCK_POUR="$pour" LOCK_BREATH="$breath" quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
+    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PAM="$pam" LOCK_PREVIEW=0 LOCK_POUR="$pour" LOCK_BREATH="$breath" quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
     pid=$!
     for ((i=0;i<40;i++)); do
         [[ -f "$attempt/secure" ]] && break
@@ -106,7 +117,7 @@ chameleon_lock() {
 }
 
 engine="$(jq -r '.lock.engine // "chameleon"' "$settings" 2>/dev/null)"
-if (( private_run )) && [[ "$engine" != hyprlock ]] && chameleon_lock; then
+if (( private_run )) && [[ -n "$pam" && "$engine" != hyprlock ]] && chameleon_lock; then
     :
 else
     # hyprlock owns its own authentication and compositor lock lifecycle.

@@ -11,7 +11,7 @@ Prints one JSON line: {name, mbid, type, country, from, begin, end, disambiguati
 members: [{name, does, begin, end, ended}], image, wiki, albums: [{title, year, type, mbid, cover}]} or {"none": true}.
 With --early a first line comes before the pictures are fetched, with "early": true and none of them. Exit 2 = network failure ([!] on stderr).
 """
-import hashlib, importlib.util, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import hashlib, importlib.util, json, os, re, sys, time, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,9 +31,7 @@ def fetch_file(url, path, timeout=4):
     if os.path.exists(path):
         return path
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            data = r.read()
+        data = _cover.web.read(url, {"User-Agent": UA}, timeout, _cover.web.PICTURE)
         if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n"):
             return ""
         with open(path + ".tmp", "wb") as f:
@@ -68,9 +66,7 @@ def localize(out):
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=8) as r:
-        return json.loads(r.read().decode("utf-8"))
+    return json.loads(_cover.web.read(url, {"User-Agent": UA, "Accept": "application/json"}, timeout=8).decode("utf-8"))
 
 
 def mb(path, **q):
