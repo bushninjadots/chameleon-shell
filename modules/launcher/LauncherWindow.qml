@@ -57,6 +57,7 @@ PanelWindow {
             width: frame.width - frame.padding * 2
             spacing: 6
 
+            SpokenChoice { readonly property var at: win.launcher.results[win.launcher.currentIndex]; active: win.visible; text: !at ? "" : String((win.launcher.clipMode ? at.preview : at.name) || "") }
             // Search input + compact mode switch ([APPS] [CLIP])
             RowLayout {
                 Layout.fillWidth: true
@@ -76,7 +77,7 @@ PanelWindow {
                         anchors.rightMargin: 8
                         spacing: 6
 
-                        LauncherLabel { text: win.launcher.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                        LauncherLabel { text: win.launcher.clipMode ? "#" : ">"; color: Theme.signalInk; font.pixelSize: Theme.sizeMd }
 
                         TextInput {
                             id: searchInput
@@ -264,7 +265,7 @@ PanelWindow {
                             LauncherLabel {
                                 visible: rowItem.selected
                                 text: "Enter"
-                                color: Theme.signal
+                                color: Theme.signalInk
                                 font.pixelSize: Theme.sizeRead
                             }
                         }

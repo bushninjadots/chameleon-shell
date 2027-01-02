@@ -87,7 +87,7 @@ Rectangle {
                 width: 24; height: 24; radius: Theme.corner(4)
                 color: stMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                 border.width: 1; border.color: root.starred ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
-                Text { anchors.centerIn: parent; text: root.starred ? "★" : "☆"; color: root.starred ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd } }
+                Text { anchors.centerIn: parent; text: root.starred ? "★" : "☆"; color: root.starred ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd } }
                 MouseArea { id: stMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: root.starred ? qsTr("Remove the star") : qsTr("Star it"); onClicked: root.starToggled() }
             }
 
@@ -110,7 +110,7 @@ Rectangle {
                         width: 36; height: 24; radius: Theme.corner(4)
                         color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (fm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.16)
-                        Text { anchors.centerIn: parent; text: fc.modelData; color: fc.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
+                        Text { anchors.centerIn: parent; text: fc.modelData; color: fc.on ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: Font.DemiBold } }
                         MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: fc.modelData; onClicked: root.fitChangedTo(fc.modelData) }
                     }
                 }

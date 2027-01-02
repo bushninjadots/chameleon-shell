@@ -57,7 +57,7 @@ Module {
                 text: root.missing ? (root.density === "icon" || root.vertical ? (root.vertical ? "[!]\n" : "[!] ") + root.word("Rec") : "[!] " + root.word("No recorder"))
                     : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : root.word("Record", "REC"))
                 visible: text !== ""
-                baseColor: root.missing ? Theme.warning : root.live ? Theme.text : Theme.textSecondary
+                baseColor: root.missing ? Theme.warningInk : root.live ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true
             }

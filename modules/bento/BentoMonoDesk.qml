@@ -141,7 +141,7 @@ RowLayout {
             BentoLabel {
                 visible: ControlCenterService.calendarPath.length > 0 || Ui.noteDay.length > 0
                 text: qsTr("Agenda ›"); font.pixelSize: Theme.sizeRead
-                color: agendaHit.containsMouse || agendaHit.activeFocus ? Theme.signal : Theme.textSecondary
+                color: agendaHit.containsMouse || agendaHit.activeFocus ? Theme.signalInk : Theme.textSecondary
                 PanelAction {
                     id: agendaHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     label: qsTr("Open calendar agenda")
@@ -151,7 +151,7 @@ RowLayout {
             Item { Layout.fillWidth: true }
             BentoLabel {
                 text: qsTr("Widgets ›"); font.pixelSize: Theme.sizeRead
-                color: widgetHit.containsMouse || widgetHit.activeFocus ? Theme.signal : Theme.textSecondary
+                color: widgetHit.containsMouse || widgetHit.activeFocus ? Theme.signalInk : Theme.textSecondary
                 PanelAction {
                     id: widgetHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     label: qsTr("Edit desktop widgets")
@@ -182,7 +182,7 @@ RowLayout {
                 Layout.fillWidth: true
                 text: root.day ? root.dayLabel : qsTr("Notes without a date")
                 font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeText; font.weight: Font.Bold
-                color: root.day ? Theme.signal : Theme.text
+                color: root.day ? Theme.signalInk : Theme.text
                 PanelAction {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     label: root.day ? qsTr("Return to undated scratchpad") : qsTr("Filter notes to today")
@@ -192,7 +192,7 @@ RowLayout {
             BentoLabel {
                 visible: root.day !== ""
                 text: "×"; font.pixelSize: Theme.sizeMd
-                color: clearDayHit.containsMouse ? Theme.signal : Theme.muted
+                color: clearDayHit.containsMouse ? Theme.signalInk : Theme.muted
                 PanelAction { id: clearDayHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Clear date filter"); onActivated: Ui.noteDay = "" }
             }
             Item {

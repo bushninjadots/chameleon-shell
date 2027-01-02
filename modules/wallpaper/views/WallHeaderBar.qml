@@ -53,7 +53,7 @@ ColumnLayout {
         color: pc.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
         border.width: 1; border.color: pc.active ? Theme.signal : (pm.containsMouse ? Theme.signal : Theme.outline)
         FocusRing { shown: pc.activeFocus; controlRadius: Theme.corner(3) }
-        Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
+        Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pc.clicked() }
         Keys.onSpacePressed: pc.clicked(); Keys.onReturnPressed: pc.clicked(); Keys.onEnterPressed: pc.clicked()
         Loader { active: pc.hint !== "" && pm.containsMouse; sourceComponent: ChameleonTooltip { parent: pc; visible: true; text: pc.hint; width: Math.min(280, implicitWidth) } }

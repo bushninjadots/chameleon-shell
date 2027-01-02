@@ -105,7 +105,7 @@ Rectangle {
             }
             // it has something of its own
             Rectangle { visible: spot.own; anchors { right: parent.right; top: parent.top; margins: 6 } width: 6; height: 6; radius: width / 2; color: Theme.text }
-            MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: map.chose(spot.part) }
+            MouseArea { id: hov; anchors { fill: parent; margins: -1 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: map.chose(spot.part) }
         }
     }
     Rectangle { anchors.fill: parent; radius: map.radius; color: "transparent"; border.width: map.part === "" || map.activeFocus ? 2 : 0; border.color: Theme.signal }

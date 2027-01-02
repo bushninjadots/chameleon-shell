@@ -57,7 +57,7 @@ ColumnLayout {
         BentoLabel {
             text: root.day ? root.dayLabel : qsTr("Notes without a date")
             font.pixelSize: Theme.sizeRead
-            color: root.day ? Theme.signal : Theme.textSecondary
+            color: root.day ? Theme.signalInk : Theme.textSecondary
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
             PanelAction {
@@ -224,7 +224,7 @@ ColumnLayout {
                         BentoLabel {
                             text: noteRow.modelData.pinned ? "★" : "·"
                             font.pixelSize: Theme.sizeRead
-                            color: noteRow.modelData.pinned ? Theme.signal : Theme.muted
+                            color: noteRow.modelData.pinned ? Theme.signalInk : Theme.muted
                             PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Pin note"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.togglePin(noteRow.modelData.id) }
                         }
 

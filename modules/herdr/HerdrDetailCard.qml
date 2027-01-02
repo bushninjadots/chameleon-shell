@@ -130,7 +130,7 @@ Item {
                         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         text: card.agentRight(line.modelData)
                         size: "xs"; elide: Text.ElideNone
-                        color: line.modelData.state === "needs" ? Theme.signal : line.modelData.state === "fault" ? Theme.warning : Theme.muted
+                        color: line.modelData.state === "needs" ? Theme.signalInk : line.modelData.state === "fault" ? Theme.warning : Theme.muted
                     }
                     HoverHandler {
                         id: lineHover
@@ -216,7 +216,7 @@ Item {
                     id: decCol
                     anchors { fill: parent; margins: 6 }
                     spacing: 4
-                    HerdrLabel { text: qsTr("It asks you"); size: "xs"; color: Theme.signal }
+                    HerdrLabel { text: qsTr("It asks you"); size: "xs"; color: Theme.signalInk }
                     HerdrLabel { Layout.fillWidth: true; text: card.decision.prompt; size: "xs"; strong: false; color: Theme.text; wrapMode: Text.Wrap; maximumLineCount: 2 }
                 }
             }
@@ -272,7 +272,7 @@ Item {
                 Layout.preferredWidth: jumpLabel.implicitWidth + 18; Layout.preferredHeight: 20; radius: Theme.corner(5)
                 color: jumpHover.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : "transparent"
                 border.width: 1; border.color: Theme.signal
-                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("Go to it ↗"); size: "xs"; color: Theme.signal }
+                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("Go to it ↗"); size: "xs"; color: Theme.signalInk }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
             }

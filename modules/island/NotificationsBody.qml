@@ -44,7 +44,7 @@ ColumnLayout {
             border.width: 1; border.color: row.urgent ? Theme.warning : Theme.outline
             readonly property var buttons: (row.modelData.actions || []).filter(a => a.id !== "default")   // "default" is a click on the row
             HoverHandler { id: over }
-            PanelAction { anchors.fill: parent; label: qsTr("Open notification"); cursorShape: Qt.PointingHandCursor; onActivated: { if (root.popouts) root.popouts.close(); NotificationService.openAndClear(row.modelData.id) } }
+            PanelAction { anchors.fill: parent; label: qsTr("Open notification: %1").arg(row.modelData.summary || row.modelData.appName); cursorShape: Qt.PointingHandCursor; onActivated: { if (root.popouts) root.popouts.close(); NotificationService.openAndClear(row.modelData.id) } }
             ColumnLayout {
                 id: col
                 x: 10; y: 6; width: parent.width - 16

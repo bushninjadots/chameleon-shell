@@ -242,7 +242,7 @@ PanelWindow {
             objectName: "notchHudLabel"
             anchors.centerIn: parent
             text: PDrag.formatNotchHud(notchHud.d)
-            color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
+            color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
         }
     }
 }

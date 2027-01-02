@@ -116,7 +116,7 @@ Item {
                 Layout.fillWidth: true
                 text: sw.busy ? qsTr("Working…") : (sw.sub || (sw.on ? qsTr("On") : qsTr("Off")))
                 font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
-                color: sw.busy ? Theme.signal
+                color: sw.busy ? Theme.signalInk
                      : sw.sub.indexOf("[!]") === 0 ? Theme.warning
                      : sw.on ? Theme.nominal : Theme.muted
             }
@@ -126,7 +126,7 @@ Item {
             visible: sw.drill || sw.navOnly
             text: "›"
             font.pixelSize: Theme.sizeLg
-            color: drillHit.containsMouse || drillHit.activeFocus || (sw.navOnly && body.containsMouse) ? Theme.signal : Theme.muted
+            color: drillHit.containsMouse || drillHit.activeFocus || (sw.navOnly && body.containsMouse) ? Theme.signalInk : Theme.muted
             Layout.preferredWidth: 14
             horizontalAlignment: Text.AlignRight
         }

@@ -274,7 +274,7 @@ Item {
         readonly property real mouseStrength: root._mouseStrength
         readonly property vector2d mousePos: Qt.vector2d(root._mx, root._my)
         haloFloor: root.clear ? 0 : 0.16
-        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.clear ? 0 : Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
+        readonly property vector4d baseColor: Qt.vector4d(Theme.base.r, Theme.base.g, Theme.base.b, root.clear ? 0 : Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))   // not a color: see SilkField.qml
         readonly property color inkColor: root.ink
         readonly property color primaryColor: root.hue(0)
         readonly property color secondaryColor: root.hue(1)

@@ -151,7 +151,7 @@ Item {
                         border.color: on ? Theme.signal : Theme.outlineOf(Theme.text, 0.14)
                         HerdrLabel {
                             id: fLbl; anchors.centerIn: parent; text: fChip.modelData.t; size: "xs"
-                            color: fChip.on ? Theme.signal : Theme.textSecondary
+                            color: fChip.on ? Theme.signalInk : Theme.textSecondary
                         }
                         HoverHandler { id: fHov; cursorShape: Qt.PointingHandCursor }
                         PanelAction {

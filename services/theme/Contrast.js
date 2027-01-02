@@ -36,6 +36,12 @@ function floorColor(fg, bgs, target) {
     return { r: toward, g: toward, b: toward }
 }
 
+// c as words on a veil of itself (alpha a) over each bg: a chosen chip, a fault's well. Unchanged while it can be read.
+function tintInk(c, a, bgs, target) {
+    var on = bgs.map(function (b) { return blend(c, a, b) }), f = floorColor(c, on, target)
+    return worst(f, on) > worst(c, on) ? f : { r: c.r, g: c.g, b: c.b }
+}
+
 // the smallest alpha (>= minAlpha) at which fg over each bg reaches target; 1 when even opaque cannot
 function floorAlpha(fg, minAlpha, bgs, target) {
     var t = target || 4.5

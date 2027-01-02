@@ -49,7 +49,7 @@ Rectangle {
         color: sc.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (sm.pressed ? Theme.base : (sm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)))
         border.width: 1; border.color: sc.on ? Theme.signal : (sm.containsMouse ? Theme.signal : Theme.outline)
         FocusRing { shown: sc.activeFocus; controlRadius: Theme.corner(3) }
-        Text { anchors.centerIn: parent; text: sc.text; textFormat: Text.PlainText; color: sc.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: sc.on ? Font.DemiBold : Font.Medium } }
+        Text { anchors.centerIn: parent; text: sc.text; textFormat: Text.PlainText; color: sc.on ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: sc.on ? Font.DemiBold : Font.Medium } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sc.clicked() }
         Keys.onSpacePressed: sc.clicked()
         Keys.onReturnPressed: sc.clicked()
@@ -67,7 +67,7 @@ Rectangle {
         color: ib.accent ? Theme.signal : (ibm.pressed ? Theme.base : (ibm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.76)))
         border.width: 1; border.color: (ib.accent || ib.lit || ibm.containsMouse) ? Theme.signal : Theme.outline
         FocusRing { shown: ib.activeFocus; controlRadius: Theme.corner(3) }
-        Text { anchors.centerIn: parent; text: ib.text; textFormat: Text.PlainText; color: ib.accent ? Theme.base : (ib.lit ? Theme.signal : Theme.text); font { family: Theme.font; pixelSize: Theme.sizeMd; weight: ib.accent ? Font.DemiBold : Font.Medium } }
+        Text { anchors.centerIn: parent; text: ib.text; textFormat: Text.PlainText; color: ib.accent ? Theme.base : (ib.lit ? Theme.signalInk : Theme.text); font { family: Theme.font; pixelSize: Theme.sizeMd; weight: ib.accent ? Font.DemiBold : Font.Medium } }
         MouseArea { id: ibm; anchors.fill: parent; enabled: ib.enabledState; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
         Keys.onSpacePressed: if (ib.enabledState) ib.clicked()
         Keys.onReturnPressed: if (ib.enabledState) ib.clicked()

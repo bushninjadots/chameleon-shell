@@ -104,7 +104,7 @@ PanelWindow {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("Drop to stash")
-                color: Theme.signal
+                color: Theme.signalInk
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
@@ -208,7 +208,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: row.modelData.icon
-                                color: row.isActive ? Theme.base : row.hovered ? Theme.signal : Theme.muted
+                                color: row.isActive ? Theme.base : row.hovered ? Theme.signalInk : Theme.muted
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.sizeSm
                                 font.weight: Font.Bold
@@ -223,7 +223,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: row.modelData.label
-                                color: row.hovered || row.isActive ? Theme.signal : Theme.text
+                                color: row.hovered || row.isActive ? Theme.signalInk : Theme.text
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.sizeXs
                                 font.weight: Font.Bold

@@ -53,6 +53,7 @@ AdaptiveContainer {
     }
     signal dismiss()
     implicitWidth: 424
+    SpokenChoice { readonly property var at: root.entries[root.cursor]; active: root.visible && Ui.setupsOpen; text: at ? String(at.name || at.id) : "" }
     implicitHeight: body.implicitHeight + 20
     // smoked glass: near-opaque base so text never depends on the wallpaper; the edge comes from the ink (not the
     // surface ramp) so it reads on bright light schemes and deep dark ones alike
@@ -237,7 +238,7 @@ AdaptiveContainer {
                 ChamLabel {
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     text: String(row.index + 1).padStart(2, "0")
-                    color: row.picked ? Theme.signal : Theme.textSecondary
+                    color: row.picked ? Theme.signalInk : Theme.textSecondary
                 }
                 Column {
                     x: 42; width: row.width - 54 - tag.width; anchors.verticalCenter: parent.verticalCenter

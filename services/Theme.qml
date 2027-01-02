@@ -71,11 +71,12 @@ Singleton {
     // text — chameleon-4ss (3): a contrast floor keeps every text and accent role >= 4.5:1 on base, surface AND elevated,
     // whatever Matugen or a preset writes (nudged toward white / black, hue kept); accents are readable as text too
     readonly property var chassis: [_base, _surface, _elevated]   // the targets: floors never read a mid-glide colour
-    function _floor(c, on) { const f = Contrast.floorColor(c, on, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
-    function contrastFloor(c) { return _floor(c, look ? look.colours.slice(0, 3) : chassis) }
+    readonly property real _least: deskLight ? 5.1 : 4.5      // light panels let some of a dark wallpaper through: grey words start with room to lose
+    function _floor(c, on, t) { const f = Contrast.floorColor(c, on, t || 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
+    function contrastFloor(c) { return _floor(c, look ? look.colours.slice(0, 3) : chassis) } function onTint(c, a) { return q(Contrast.tintInk(c, a, [base, surface, elevated], _least + 0.3)) }   // onTint: c as words on a veil of itself
     readonly property color _text: _floor(tok("textPrimary"), chassis)
-    readonly property real secondaryAlpha: look ? look.alpha : Contrast.floorAlpha(_text, 0.65, chassis, 4.5)
-    readonly property color _muted: _floor(tok("textMuted"), chassis)
+    readonly property real secondaryAlpha: look ? look.alpha : Contrast.floorAlpha(_text, 0.65, chassis, _least)
+    readonly property color _muted: _floor(tok("textMuted"), chassis, _least)
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 4.5)) : _floor(tok("accentSignal", true), chassis)   // >= 4.5:1 on every chassis
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
@@ -110,8 +111,7 @@ Singleton {
                                         "prismPrimary", "prismTertiary", "prismSecondary"]
     on_OutChanged: { const o = _out; if (o && o.length === _shownNames.length) _shownNames.forEach((n, i) => root[n] = o[i]) }
     NumberAnimation { id: glideAnim; target: root; property: "_g"; from: 0; to: 1; duration: root.animMs(520); easing.type: Easing.InOutCubic }
-    property color base: _base
-    property color surface: _surface
+    property color base: _base; property color surface: _surface
     property color elevated: _elevated
     property color hairline: _hairline
     property color text: _text
@@ -121,8 +121,8 @@ Singleton {
     function outlineOf(c, alpha, off) { return off ?? ShellState.lineless ? "transparent" : Qt.rgba(c.r, c.g, c.b, alpha) }
     readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
     property color muted: _muted
-    property color signal: _signal
-    property color nominal: _nominal
+    property color signal: _signal; readonly property color signalInk: onTint(signal, 0.18)   // the accent as words: the same colour, unless that is too faint on its own tint
+    property color nominal: _nominal; readonly property color warningInk: onTint(warning, 0.18)
     property color warning: _warning
     property color prismPrimary: _prismPrimary
     // chassis outlines follow the wallpaper (Matugen prism): rim = accent/glow border ink, rimLine = the plain hairline outline

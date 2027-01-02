@@ -57,7 +57,7 @@ Item {
                         id: lbl
                         anchors.centerIn: parent
                         text: chip.modelData.label + " · " + chip.modelData.count
-                        color: chip.selected ? Theme.signal : Theme.textSecondary
+                        color: chip.selected ? Theme.signalInk : Theme.textSecondary
                         font.pixelSize: Theme.sizeRead
                     }
 

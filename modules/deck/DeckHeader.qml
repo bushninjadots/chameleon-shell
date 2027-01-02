@@ -27,7 +27,7 @@ Column {
             x: 16; anchors.verticalCenter: parent.verticalCenter
             text: s.deckWin.assign ? qsTr("Command deck · New shortcut") : !s.deckWin.query ? qsTr("Command deck")
                 : s.history ? qsTr("Command deck · Searching what you ran") : qsTr("Command deck · Searching all tabs")
-            color: Theme.prismPrimary; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
+            color: Theme.onTint(Theme.prismPrimary, 0); font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
         }
         Rectangle {   // one plate slides between the tabs; hidden while a query searches all of them
             readonly property Item on: tabRep.count ? tabRep.itemAt(Math.max(0, DeckService.tabs.indexOf(Ui.deckTab))) : null

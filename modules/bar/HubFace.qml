@@ -60,7 +60,7 @@ Item {
             BarLabel {
                 text: (WeatherService.severe ? "[!] " : "") + WeatherService.tempText
                 strong: true; font.pixelSize: hub.wide ? Theme.sizeXl : Theme.sizeTitle
-                baseColor: WeatherService.severe ? Theme.warning : WeatherService.ok ? Theme.text : Theme.textSecondary
+                baseColor: WeatherService.severe ? Theme.warningInk : WeatherService.ok ? Theme.text : Theme.textSecondary
             }
         }
     }

@@ -61,7 +61,7 @@ ColumnLayout {
                     anchors.verticalCenterOffset: -2
                     text: cell.modelData.day
                     font.pixelSize: Theme.sizeRead
-                    color: cell.isSel ? Theme.signal : cell.modelData.inMonth ? Theme.text : Theme.muted
+                    color: cell.isSel ? Theme.signalInk : cell.modelData.inMonth ? Theme.text : Theme.muted
                 }
                 Rectangle {
                     visible: TimeService.noteDays[cell.key] === true

@@ -7,7 +7,7 @@
 //   offscreen  every page of Settings is opened in a real Quickshell without a screen: no control ends up with an empty name.
 //              (The Control Center's tree is in audit-sweep-verify.mjs.)
 // Neither is a test with a screen reader. That needs the real desktop: docs/TESTING.md.
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
@@ -30,6 +30,12 @@ check("comments and strings do not count as labels",
     area(`Item { MouseArea { /* Accessible.role: x; Accessible.name: y */ onClicked: { x("}") } } }`).every(t => !t.named))
 check("margins widen a hit area", area(`Rectangle { width: 20; height: 20; MouseArea { anchors { fill: parent; margins: -2 } onClicked: x() } }`)[0].width === 24)
 check("a small hit area is seen", area(`Rectangle { width: 20; height: 30; MouseArea { anchors.fill: parent; onClicked: x() } }`)[0].width === 20)
+
+// ── panels where the arrows move a highlight while the keyboard stays in one place: they say what is chosen ──
+for (const f of ["PowerMenu", "PrivacyPanel", "SetupsSheet", "TimelineDrawer", "skins/SkinsView", "deck/CommandDeck", "launcher/InkformStage", "launcher/LauncherWindow"])
+    check(f + " tells a screen reader what is chosen", /\bSpokenChoice \{/.test(readFileSync(join(root, "modules", f + ".qml"), "utf8")))
+check("what is said is never marked ignored: Qt then drops it", !/Accessible\.ignored:/.test(readFileSync(join(root, "components/SpokenChoice.qml"), "utf8")))
+check("Escape closes Activity history from every control in it", /Keys\.onEscapePressed: Ui\.timelineOpen = false/.test(readFileSync(join(root, "modules/TimelineDrawer.qml"), "utf8")))
 
 // ── source ──
 // Areas without a name of their own, and what a screen reader finds instead. A new one needs a line here.

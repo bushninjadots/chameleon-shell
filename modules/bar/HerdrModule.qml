@@ -159,10 +159,10 @@ Module {
                 text: root.faulted ? "[!]" : !root.up ? "[--]" : "[" + root.pad2(root.needs > 0 ? root.needs : root.working) + "]"
                 font.pixelSize: Theme.sizeSm
                 strong: true
-                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.textSecondary
+                baseColor: root.faulted ? Theme.warningInk : root.needs > 0 ? Theme.signalInk : root.working > 0 ? Theme.nominal : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
-            BarLabel { visible: root.offline > 0; text: "[!]"; font.pixelSize: Theme.sizeXs; strong: true; baseColor: Theme.warning; ignoreTextOverride: true }
+            BarLabel { visible: root.offline > 0; text: "[!]"; font.pixelSize: Theme.sizeXs; strong: true; baseColor: Theme.warningInk; ignoreTextOverride: true }
         }
     }
     Component {
@@ -176,7 +176,7 @@ Module {
                     : root.word("Agents", "AGT") + " " + root.pad2(root.working)
                 font.pixelSize: Theme.sizeSm
                 strong: true
-                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.textSecondary
+                baseColor: root.faulted ? Theme.warningInk : root.needs > 0 ? Theme.signalInk : root.working > 0 ? Theme.nominal : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
             BarLabel { visible: root.up && root.unseen > 0 && !root.banner; text: "+" + root.unseen; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
@@ -201,7 +201,7 @@ Module {
                         visible: root.needs > 0 || root.faulted
                         text: root.faulted ? "[!] " + root.word("Herdr") : "[!] " + root.pad2(root.needs) + " · " + root.waitText
                         font.pixelSize: Theme.sizeSm; strong: true
-                        baseColor: root.faulted ? Theme.warning : Theme.signal
+                        baseColor: root.faulted ? Theme.warningInk : Theme.signalInk
                         ignoreTextOverride: true
                     }
                     BarLabel { visible: root.up && root.working > 0; text: root.pad2(root.working) + root.word(" running", " RUN"); font.pixelSize: Theme.sizeXs; baseColor: Theme.nominal; strong: true }
@@ -235,7 +235,7 @@ Module {
                     : root.working > 0 ? root.pad2(root.working) + root.word(" running", " RUN")
                     : root.unseen > 0 ? "+" + root.unseen + root.word(" done", " FIN") : root.word("None running", "00 RUN")
                 font.pixelSize: Theme.sizeSm; strong: true
-                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal
+                baseColor: root.faulted ? Theme.warningInk : root.needs > 0 ? Theme.signalInk : root.working > 0 ? Theme.nominal
                          : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
